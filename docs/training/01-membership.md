@@ -117,11 +117,7 @@ right. Wherever the roster is cards, a **Sort by** list above them sorts it by
 Date**; the arrow button beside it switches between ascending and descending.
 On a desktop, select a column heading as before.
 
-> **Screenshot needed** (`01-75-member-roster-tablet.png`): **Members** on a
-> tablet with the side navigation open: the **Sort by** list above the cards,
-> and each member's card with the name at the top, the selection box in its
-> corner and the other details in columns. See
-> [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
+![Members on a tablet, with side navigation open and Sort by above the cards. Each card shows the member's name and selection box above the other details.](./images/01-75-member-roster-tablet.png)
 
 ![The Member Directory as an ordinary member: name, rank, member number and status only, with no usernames, no hire-date column, no Actions column and no selection checkboxes](./images/01-40-member-directory-member.png)
 
@@ -301,14 +297,9 @@ Organization settings.
 Print one **Test card** first to check the alignment. Cards print in black
 only, so they look the same on a black-only ribbon as on a colour one.
 
-> **Screenshot needed** (`01-73-print-id-cards-certifications.png`): **Print
-> ID Cards** with **Front and back** chosen and **Certifications and
-> valid-through date** ticked, its hint reading that each certification goes on
-> the back. See [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
+![Print ID Cards with Front and back selected and Certifications and valid-through date checked. The hint explains that each certification and its date appear on the back.](./images/01-73-print-id-cards-certifications.png)
 
-> **Screenshot needed** (`01-74-id-card-back-certifications.png`): the back of
-> a printed test card with the return address, the **Certifications** list and
-> the barcode.
+![Back of a sample ID card with a return address, certification names and expiration dates, and an example barcode.](./images/01-74-id-card-back-certifications.png)
 
 ![Print ID Cards for two members with Front and back chosen: the Orientation, Sides and Code choices, Test card and Save as department layout, the duplex printing note, and the Accept old badges switch at the bottom](./images/01-43-print-id-cards.png)
 
@@ -1157,8 +1148,9 @@ dropped members."
   actions for _name_". Your own row has no menu. It closes on Escape, a click
   elsewhere, scrolling or a choice; the arrow keys move between items.
 
-> **Screenshots needed:** the Roster strip with **Former Members**; a member row
-> with the **More actions** menu open; a row reading **No other positions**.
+  ![Members Administration with Former Members beside Member Management in the Roster tab strip.](./images/01-80-roster-former-members.png)
+
+  ![A member row reading No other positions, with the More actions menu open to Reset Password and Delete.](./images/01-81-roster-more-actions.png)
 
 - **Reset Password** lists the password rules as you type. If the password
   breaks a rule, it says "Password does not meet every rule listed below". On
@@ -3569,10 +3561,13 @@ hidden on a day with nothing.
 and Clearance** like sources: rename one to correct every record, retire or
 merge it, but you cannot delete one in use.
 
-> **Screenshots needed:** `01-64-history-timeline` (a decade open, the
-> Milestones boxes showing), `01-65-history-event-form` (People with a Role,
-> Apparatus, Photos and documents), `01-66-history-apparatus-page` (Unit
-> numbers and its Timeline), `01-67-today-in-history-dashboard`.
+![History Timeline with the 1960s open and the Milestones filters above it.](./images/01-64-history-timeline.png)
+
+![The event editor with a person's role and the Apparatus and Photos and documents pickers.](./images/01-65-history-event-form.png)
+
+![An archive apparatus record with its Unit numbers and Timeline.](./images/01-66-history-apparatus-page.png)
+
+![The Today in history card on a member's Dashboard.](./images/01-67-today-in-history-dashboard.png)
 
 ### Articles _(2026-11-23)_
 
@@ -3669,16 +3664,11 @@ coming week is empty too.
 
 The Public Portal's **Configuration** tab points to this section.
 
-> **Screenshot needed** (`01-76-history-article-form.png`): a text block and
-> a half-width photo block, with **Add text below** and **Add photo below**.
+![An article's text block and half-width photo block, each with Add text below and Add photo below.](./images/01-76-history-article-form.png)
 
-> **Screenshot needed** (`01-77-history-article-page.png`): the **PDF** and
-> **Word** buttons, Sources, and **Photos not cleared for the public** in the
-> side column.
+![A History article with PDF and Word download buttons, Sources, and a Photos not cleared for the public notice.](./images/01-77-history-article-page.png)
 
-> **Screenshot needed** (`01-78-history-public-website.png`): the **Show on
-> the website** switches and the widget section, just after **Make a widget
-> link**.
+![History's Show on the website switches above the Today in history widget settings, with the one-time embed snippet and Copy code button.](./images/01-78-history-public-website.png)
 
 ### What History Does Not Do Yet
 

@@ -464,10 +464,6 @@ station, are greyed out. Only an officer can change those.
 
 ![My Account on its Account tab — the tab row leads to Password, Security, Privacy, Emergency Contacts, Event Needs, Appearance, Notifications and App](./images/00-09-account-settings.png)
 
-> **Screenshot needed:** replace `00-09-account-settings.png`. It was taken
-> before the **Event Needs** tab was added (2026-12-02), so its tab row is one
-> short.
-
 **Phone numbers.** Use digits, with spaces, dashes, dots or brackets if you
 like, and a `+` at the start for an international number. A number needs 7 to
 15 digits. You can add an extension, such as `703-555-0101 ext 4`. Words such

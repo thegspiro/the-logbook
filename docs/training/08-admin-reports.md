@@ -923,10 +923,7 @@ hours history; without it the card is not shown. The four cards above the
 table are **Total Hours**, **Shifts**, **Calls** and **Members**, and a period
 with nothing credited reads "No credited shifts in this period."
 
-> **Screenshot needed** (`08-128-report-hours-by-position.png`): the **Hours
-> by Position** report for a month, its four cards, the **Position** list set
-> to Driver/Operator with that seat's total beside it, and the table below
-> showing only Driver/Operator rows.
+![Hours by Position filters to Driver/Operator, with that position's total and member rows](./images/08-128-report-hours-by-position.png)
 
 > **Important: two reports measure training-program progress, not
 > compliance.** **Program Requirement Progress** and the **Program Progress by
@@ -1066,12 +1063,9 @@ every time, because most downloads are working copies nobody signs, and the
 member's training history, the training **Member Records** export and the
 equipment-check compliance and failure reports.
 
-> **Screenshot needed** (`08-130-report-signature-lines.png`): a report open
-> on the Reports page with **Add signature lines to PDF** ticked beside the
-> **CSV** and **PDF** buttons; and, as `08-126-report-pdf-signature-block.png`,
-> the last page of that PDF showing the **Prepared by** / **Reviewed by** /
-> **Approved by** lines with their date lines and the preparer's name under
-> the first.
+![The report's Add signature lines to PDF checkbox is checked alongside the CSV and PDF export buttons](./images/08-130-report-signature-lines.png)
+
+![The report PDF shows Prepared by, Reviewed by and Approved by signature and date lines](./images/08-126-report-pdf-signature-block.png)
 
 The download needs the same permissions as **Generate Report**. If the
 server refuses it, a message says why. A saved report downloads exactly what
@@ -1112,9 +1106,7 @@ between ascending and descending; it is greyed out while **Default order** is
 chosen. Picking another column keeps the direction you had. Before, a report
 could not be sorted on a phone at all.
 
-> **Screenshot needed** (`08-129-report-card-sort.png`): a report on a phone,
-> its results as cards, with the **Sort by** list above them set to a column
-> and the direction button beside it showing the descending arrow.
+![On a phone, the Hours by Position report cards are sorted by hours in descending order](./images/08-129-report-card-sort.png)
 
 **A Source column where rows can come from an import** _(2026-11-19)_. Two
 reports say where each row came from in their **CSV** and **PDF** downloads
@@ -1481,18 +1473,11 @@ IT administrator; see
 
 Every create, edit and delete is written to the audit log.
 
-> **Screenshot needed** (`08-161-short-links-list.png`): **Short Links** as an
-> officer with `links.manage`, with three links (one **On**, one **Off**, one
-> **Expired**), each with its click count and the **Copy short link**, **QR
-> code**, **Clicks**, **Edit** and **Delete** buttons.
+![Short Links lists an active, disabled and expired demo link with click counts and management actions](./images/08-161-short-links-list.png)
 
-> **Screenshot needed** (`08-162-short-link-form.png`): the **New short link**
-> dialog with **Goes to**, **Label** and **Short name** filled in, showing the
-> finished address under **Short name**, and **Expires** blank.
+![New short link with a destination, a label, the custom name open-house and its resulting address, and no expiry](./images/08-162-short-link-form.png)
 
-> **Screenshot needed** (`08-163-short-link-clicks.png`): a link's click
-> report on **Last 30 days**, with **Clicks**, **Visitors** and **Automated
-> visits**, the **Clicks per day** chart and **Where clicks came from**.
+![A short link's 30-day click report shows visitors, automated visits, daily clicks, and referrers](./images/08-163-short-link-clicks.png)
 
 ---
 
@@ -1525,9 +1510,7 @@ tabs:
   nothing has called yet has no last use. Check **Expires** before a key the
   website depends on runs out.
 
-  > **Screenshot needed** (`08-160-portal-api-keys-expires-column.png`): the
-  > **API Keys** tab with one key listed, showing the **Last Used** column
-  > reading **Never** and the **Expires** column with a date.
+  ![API Keys lists one demo key that has never been used and has an expiration date](./images/08-160-portal-api-keys-expires-column.png)
 
 - **Access Logs** — every request to the portal, refused ones included, newest
   first. Filter by **IP Address**, **Endpoint**, **Status Code** and
@@ -1539,8 +1522,7 @@ tabs:
   it. It still counts towards the suspicious-activity check, so a run of failed
   keys from one address is flagged.
 
-  > **Screenshot needed** (`08-140-portal-access-logs-not-flagged.png`):
-  > **Access Logs** with **Suspicious Activity** set to **Not Flagged**.
+  ![Public Portal Access Logs with the Suspicious Activity filter set to Not Flagged](./images/08-140-portal-access-logs-not-flagged.png)
 
 - **Statistics** — traffic over the last 24 hours and 7 days, error rate,
   rate-limit hits and suspicious requests. An **Attention Required** banner
@@ -1662,15 +1644,9 @@ this switch says." Withdrawing a public copy, or turning public posting off,
 takes it off the website at once. Executive-session minutes follow their own
 rules there as well.
 
-> **Screenshot needed** (`08-142-public-website-minutes-history-support.png`):
-> **Public Website** settings, as an officer with **settings.manage**,
-> scrolled to the **Minutes page**, **History pages** and **Support page**
-> sections, with the Minutes warning showing (public posting off) and a
-> PayPal link filled in.
+![Minutes, History and Support settings show the public-posting warning and a filled PayPal link](./images/08-142-public-website-minutes-history-support.png)
 
-> **Screenshot needed** (`08-143-public-website-minutes-list.png`): the
-> public **Meeting minutes** page on the website, with three meetings listed
-> and one reading "These minutes are being corrected."
+![The public Meeting minutes page lists three posted meetings and marks one as being corrected](./images/08-143-public-website-minutes-list.png)
 
 #### The History pages _(2026-12-02)_
 
@@ -1686,9 +1662,7 @@ Only each record's cleared public copy is shown. A draft, a withdrawn
 record, a member-only field or an edit still on the clearance list never
 reaches the website. Recordings and films are listed but not played.
 
-> **Screenshot needed** (`08-145-public-website-history.png`): the public
-> **Our history** page with "Today in history" filled and links to the
-> timeline, honor roll and photos.
+![The public Our history page shows a station anniversary and links to the timeline, honor roll and photos](./images/08-145-public-website-history.png)
 
 #### The Support page _(2026-12-02)_
 
@@ -1708,9 +1682,7 @@ for PayPal cannot lead anywhere else. A wrong address is refused on its box
 with "Enter the address of your PayPal page, starting with
 https://paypal.com" (Venmo and Zeffy likewise), and nothing is saved.
 
-> **Screenshot needed** (`08-144-public-website-support.png`): the public
-> **Support** page with the department's text and **Give with PayPal** and
-> **Give with Zeffy** buttons.
+![The public Support page explains what gifts fund and shows the PayPal and Zeffy buttons](./images/08-144-public-website-support.png)
 
 ##### Fundraising goals on the Support page _(2026-12-05)_
 
@@ -1743,10 +1715,7 @@ Campaigns are listed soonest to end first, up to 24.
 - Turning on the switch after an upgrade lists nothing by itself: every
   campaign starts unmarked, with no figures chosen.
 
-> **Screenshot needed** (`08-164-public-website-fundraising-goals.png`): the
-> public **Support** page with **What we are raising for** listing two
-> campaigns, one showing "raised of" its goal with a progress bar and one
-> showing only its name and description, above the **Give with** buttons.
+![The public Support page shows two funds, one with progress figures and one without](./images/08-164-public-website-fundraising-goals.png)
 
 #### The Join page _(2026-11-30)_
 
@@ -1812,42 +1781,21 @@ tells search engines its own address, and the website publishes a sitemap for
 them. Leaving it empty does not stop the website working; it only leaves those
 out. Typing the address here does not change where the website is served.
 
-> **Screenshot needed** (`08-131-public-website-settings.png`):
-> **Administration > Organization Settings > Public Website** with **Publish
-> the website** off, the **Classic** look chosen, and the Contact page's three
-> switches showing the department's phone, email and address on record.
+![Public Website settings show publishing off, the Classic look selected and the phone, email and address on record](./images/08-131-public-website-settings.png)
 
-> **Screenshot needed** (`08-132-public-website-home.png`): the published
-> Home page in the Classic look, opened at the public website's own address,
-> with an emergency notice band, a tagline and two paragraphs of welcome text.
+![The Classic public home page shows the emergency notice, tagline and welcome text](./images/08-132-public-website-home.png)
 
-> **Screenshot needed** (`08-133-public-website-events-join-settings.png`):
-> **Public Website** settings scrolled to the **Events page**, **News page**
-> and **Join page** sections, with **Show the Events page** and **Show the Join
-> page** on, a **Membership interest form** chosen, and the hint naming the
-> address members sign in at.
+![Events, News and Join settings show the enabled pages and the selected Membership interest form](./images/08-133-public-website-events-join-settings.png)
 
-> **Screenshot needed** (`08-134-public-website-events.png`): the published
-> Events page in the Classic look, at the public website's own address, listing
-> two upcoming events (a public education class and a fundraiser) with When,
-> Where and Type, and the **Request a visit or program** button below.
+![The public Events page lists a fire safety class and a fundraiser and offers a link to request a program](./images/08-134-public-website-events.png)
 
-> **Screenshot needed** (`08-135-public-website-join.png`): the published
-> Join us page with two paragraphs of join text and the **Tell us you are
-> interested** button.
+![The public Join page shows the department's invitation and membership interest button](./images/08-135-public-website-join.png)
 
-> **Screenshot needed** (`08-136-public-website-news-list.png`): **Website
-> News** with one published post and one draft, each showing its status line,
-> its `/news/...` address and the **Edit**, **Publish** / **Take back to
-> draft** and **Delete** buttons.
+![Website News shows one published post and a draft, with their addresses and actions](./images/08-136-public-website-news-list.png)
 
-> **Screenshot needed** (`08-137-public-website-news-editor.png`): the **New
-> post** dialog with a title and two paragraphs typed, the hint saying the
-> address is made from the title, and **Status** on **Draft**.
+![The New post dialog with a demo title and two paragraphs, the address hint and Draft status](./images/08-137-public-website-news-editor.png)
 
-> **Screenshot needed** (`08-138-public-website-news-page.png`): the
-> published News page in the Classic look, listing two posts newest first with
-> their dates and opening lines.
+![The public News page shows two dated posts, newest first, with their opening lines](./images/08-138-public-website-news-page.png)
 
 ---
 
@@ -3109,9 +3057,7 @@ approval stops counting as current once its end date passes, so a member can
 file a new request for the same address straight away rather than the next
 day.
 
-> **Screenshot needed** (`08-139-ip-security-paging.png`): **IP Security** on
-> **All Exceptions** with more than 50 exceptions, the page buttons under the
-> list.
+![All Exceptions shows the pagination controls below the first 50 rows](./images/08-139-ip-security-paging.png)
 
 **What the status says** _(2026-12-01)_. An approval shows its end date under
 its duration: **Expires** and a date while it counts, **Expired** and a date
@@ -3130,15 +3076,9 @@ filed again and was refused. Signing out also clears the page, so the next
 member on a shared station computer does not see the last one's addresses,
 reasons or rejection notes.
 
-> **Screenshot needed** (`08-146-my-ip-exceptions-load-failed.png`): **My IP
-> Exceptions** as an ordinary member while the list request fails, showing
-> _"Your IP exceptions could not be loaded."_ with the reason line and **Try
-> again** in place of the table.
+![My IP Exceptions shows a load failure and Try again instead of a table](./images/08-146-my-ip-exceptions-load-failed.png)
 
-> **Screenshot needed** (`08-141-ip-exception-expiry-line.png`): **IP
-> Security → All Exceptions** as an officer with **security.manage**, showing
-> one approved row with **Expires** and a date under its duration, and one
-> lapsed approval reading **Expired** with its date and no **Revoke**.
+![All Exceptions shows a future expiry date for an approved row and an expired row without a Revoke action](./images/08-141-ip-exception-expiry-line.png)
 
 **A block or unblock applies at once** _(2026-12-01)_. Where your server lets
 officers block countries, a change now applies to addresses that have already
