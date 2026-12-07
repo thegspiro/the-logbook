@@ -215,7 +215,8 @@ A preview's sections break across pages between items _(2026-12-05)_. A
 signed record keeps each section on one page; a preview prints several lines
 under every item, so a section kept whole often left most of the page above
 it empty. A break never falls inside an item, and a section's heading and
-description stay with its first item.
+description stay with its first item. A page a section runs onto opens
+with the section's heading again, marked "(continued)" _(2026-12-07)_.
 
 Every page carries a "PREVIEW – NOT A RECORD" banner, footer and diagonal
 mark, the document has no record fingerprint, it is not PDF/A and nothing is
