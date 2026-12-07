@@ -423,6 +423,9 @@ offers it, with **Clear time**, once a scheduled date is set.
 `screening_appointment_reminder_service.py`, run daily by the scheduled task
 `medical_screening_appointment_reminders` (06:20). A member whose screening is
 `scheduled` for tomorrow, in the organization's timezone, is emailed once.
+Since 2026-12-07 an applicant is too, at the address on their application,
+with their private physicals link (below) as `{{info_url}}` in place of the
+members' page.
 
 - **Template:** `screening_appointment_reminder` ("Medical Screening
   Appointment Reminder"), with the same variables as the confirmation, so
@@ -431,7 +434,10 @@ offers it, with **Clear time**, once a scheduled date is set.
   copied (`RECIPIENT_ONLY_TYPES`), sent without `db`. Switched off, nothing is
   claimed: it only looks one day ahead, so there is no backlog.
 - **Gates:** the module is on; a current member with an address; the member's
-  `EmailKind.TRAINING_REMINDERS` choice. Skipped when a confirmation for that
+  `EmailKind.TRAINING_REMINDERS` choice. For an applicant's record: the
+  applicant is in this department and in `OPEN_PROSPECT_STATUSES`, the test
+  that also decides whether their link opens. A record carried across to
+  membership reminds the member. Skipped when a confirmation for that
   date was sent in the last 24 hours (an appointment booked today for
   tomorrow).
 - **Runs twice, sends once:** `(screening_record_id, scheduled_date)` is
