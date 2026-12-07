@@ -139,6 +139,24 @@ describe('CampaignPublicNamesReview, several names at once', () => {
     expect(screen.getByLabelText('Select Seymour Butts')).not.toBeChecked();
   });
 
+  it('drops the tick from a gift that comes back from a reload under another name', async () => {
+    mockDecide.mockRejectedValue(new Error('The name has changed'));
+    mockDecideSeveral.mockResolvedValue({ decided: [{ ...ann, status: 'approved' }], skipped: [] });
+    const user = await open();
+    await user.click(screen.getByLabelText('Select Ann Lee'));
+    await user.click(screen.getByLabelText('Select Bo Diaz'));
+    mockListNames.mockResolvedValue([ann, row('d-2', 'Please keep me private'), zoe]);
+    await user.click(screen.getByRole('button', { name: 'Decline Bo Diaz' }));
+
+    expect(await screen.findByLabelText('Select Please keep me private')).not.toBeChecked();
+    expect(screen.getByLabelText('Select Ann Lee')).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Approve selected' }));
+
+    await waitFor(() =>
+      expect(mockDecideSeveral).toHaveBeenCalledWith('c-1', [{ donationId: 'd-1', name: 'Ann Lee' }], 'approved')
+    );
+  });
+
   it('keeps nothing ticked and reloads when the batch fails', async () => {
     mockDecideSeveral.mockRejectedValue(new Error('down'));
     const user = await open();

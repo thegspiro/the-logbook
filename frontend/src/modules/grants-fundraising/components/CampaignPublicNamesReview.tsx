@@ -49,15 +49,24 @@ export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps>
   const [names, setNames] = useState<CampaignPublicName[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [deciding, setDeciding] = useState<string | null>(null);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  // Gift id to the name that was ticked. A tick is consent to that text only.
+  const [selected, setSelected] = useState<ReadonlyMap<string, string>>(new Map());
 
   const load = useCallback(async () => {
     setLoadError(null);
     try {
       const loaded = await fundraisingService.listCampaignPublicNames(campaignId);
       setNames(loaded);
-      // A tick on a row that is no longer listed would be sent unseen.
-      setSelected((prev) => new Set(loaded.filter((row) => prev.has(row.donationId)).map((row) => row.donationId)));
+      // A reload can bring a gift back under a different name. Its tick was
+      // made against the old one, so it is dropped, not carried to the new.
+      setSelected(
+        (prev) =>
+          new Map(
+            loaded
+              .filter((row) => prev.get(row.donationId) === row.name)
+              .map((row) => [row.donationId, row.name] as const)
+          )
+      );
     } catch (err: unknown) {
       setLoadError(getErrorMessage(err, 'Could not load the names'));
     }
@@ -86,16 +95,16 @@ export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps>
     }
   };
 
-  const toggle = (donationId: string) => {
+  const toggle = (entry: CampaignPublicName) => {
     setSelected((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(donationId)) next.add(donationId);
+      const next = new Map(prev);
+      if (!next.delete(entry.donationId)) next.set(entry.donationId, entry.name);
       return next;
     });
   };
 
   const decideSelected = async (decision: 'approved' | 'declined') => {
-    const chosen = (names ?? []).filter((row) => selected.has(row.donationId));
+    const chosen = (names ?? []).filter((row) => selected.get(row.donationId) === row.name);
     if (chosen.length === 0) return;
     setDeciding(BATCH);
     try {
@@ -106,7 +115,7 @@ export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps>
       );
       const byId = new Map(decided.map((row) => [row.donationId, row]));
       setNames((prev) => (prev ?? []).map((row) => byId.get(row.donationId) ?? row));
-      setSelected(new Set());
+      setSelected(new Map());
       if (decided.length > 0) {
         toast.success(
           `${decided.length} ${decided.length === 1 ? 'name' : 'names'} ${decision === 'approved' ? 'approved' : 'declined'}`
@@ -126,17 +135,15 @@ export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps>
     }
   };
 
-  const waitingIds = (names ?? [])
-    .filter((row) => row.status === PublicNameStatus.PENDING)
-    .map((row) => row.donationId);
-  const waiting = waitingIds.length;
-  const allWaitingSelected = waiting > 0 && waitingIds.every((id) => selected.has(id));
+  const waitingRows = (names ?? []).filter((row) => row.status === PublicNameStatus.PENDING);
+  const waiting = waitingRows.length;
+  const allWaitingSelected = waiting > 0 && waitingRows.every((row) => selected.has(row.donationId));
   const selectWaiting = () => {
     setSelected((prev) => {
-      const next = new Set(prev);
-      for (const id of waitingIds) {
-        if (allWaitingSelected) next.delete(id);
-        else next.add(id);
+      const next = new Map(prev);
+      for (const row of waitingRows) {
+        if (allWaitingSelected) next.delete(row.donationId);
+        else next.set(row.donationId, row.name);
       }
       return next;
     });
@@ -223,7 +230,7 @@ export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps>
                     aria-label={`Select ${entry.name}`}
                     checked={selected.has(entry.donationId)}
                     disabled={deciding !== null}
-                    onChange={() => toggle(entry.donationId)}
+                    onChange={() => toggle(entry)}
                   />
                 </label>
                 <div className="min-w-0 flex-1">
