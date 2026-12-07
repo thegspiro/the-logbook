@@ -12,11 +12,13 @@ import type { ScreeningInfoPage } from '../types';
 import { useAuthStore } from '../../../stores/authStore';
 
 const getInfoPage = vi.fn();
+const getMyScreenings = vi.fn();
 const downloadDocument = vi.fn();
 
 vi.mock('../services/api', () => ({
   medicalScreeningService: {
     getInfoPage: (...a: unknown[]) => getInfoPage(...a) as unknown,
+    getMyScreenings: (...a: unknown[]) => getMyScreenings(...a) as unknown,
   },
 }));
 vi.mock('../../../services/documentsService', () => ({
@@ -46,6 +48,7 @@ const EMPTY_PAGE: ScreeningInfoPage = {
   updated_at: null,
   documents: [],
   documents_folder_id: null,
+  admin_hours_category_id: null,
 };
 
 const FILLED_PAGE: ScreeningInfoPage = {
@@ -107,8 +110,12 @@ const renderPage = () =>
 describe('PhysicalsInfoPage', () => {
   beforeEach(() => {
     getInfoPage.mockReset();
+    getMyScreenings.mockReset();
     downloadDocument.mockReset();
     getInfoPage.mockResolvedValue(FILLED_PAGE);
+    // No requirement applies, so "Your physicals" stays out of these tests;
+    // MyPhysicalsPanel.test.tsx covers it.
+    getMyScreenings.mockResolvedValue({ items: [], claims_admin_hours: false });
     downloadDocument.mockResolvedValue({ blob: new Blob(['pdf']), filename: 'Medical-History-Questionnaire.pdf' });
     signInWith([]);
   });

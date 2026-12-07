@@ -22,6 +22,12 @@ vi.mock('../services/api', () => ({
     updateInfoPage: (...a: unknown[]) => updateInfoPage(...a) as unknown,
   },
 }));
+const listCategories = vi.fn();
+vi.mock('../../admin-hours/services/api', () => ({
+  adminHoursCategoryService: {
+    list: (...a: unknown[]) => listCategories(...a) as unknown,
+  },
+}));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import { ScreeningInfoPageForm } from './ScreeningInfoPageForm';
@@ -45,6 +51,7 @@ const SAVED: ScreeningInfoPage = {
   updated_at: '2026-12-01T00:00:00Z',
   documents: [],
   documents_folder_id: null,
+  admin_hours_category_id: null,
 };
 
 const renderForm = () =>
@@ -65,16 +72,22 @@ describe('buildInfoPagePayload', () => {
       // The editor's empty document holds no words, so it is cleared.
       general_information: '<p></p>',
     };
-    const payload = buildInfoPagePayload(values, [
-      { question: ' Q ', answer: '<p>A</p>' },
-      { question: '', answer: '<p></p>' },
-    ]);
+    const payload = buildInfoPagePayload(
+      values,
+      [
+        { question: ' Q ', answer: '<p>A</p>' },
+        { question: '', answer: '<p></p>' },
+      ],
+      ''
+    );
 
     expect(payload.office_name).toBe('New Clinic');
     expect(payload.phone).toBeNull();
     expect(payload.general_information).toBeNull();
-    // The twelve fields, the FAQ and the format: nothing is left out.
-    expect(Object.keys(payload)).toHaveLength(14);
+    // The twelve fields, the FAQ, the format and the hours category: nothing
+    // is left out, and "no category" is an explicit null, so it clears.
+    expect(Object.keys(payload)).toHaveLength(15);
+    expect(payload.admin_hours_category_id).toBeNull();
     expect(payload.content_format).toBe('html');
     expect(payload.faq_entries).toEqual([{ question: 'Q', answer: '<p>A</p>' }]);
   });
@@ -105,7 +118,12 @@ describe('ScreeningInfoPageForm', () => {
   beforeEach(() => {
     getInfoPage.mockReset();
     updateInfoPage.mockReset();
+    listCategories.mockReset();
     getInfoPage.mockResolvedValue(SAVED);
+    listCategories.mockResolvedValue([
+      { id: 'cat-1', name: 'Medical appointments' },
+      { id: 'cat-2', name: 'Station duties' },
+    ]);
     updateInfoPage.mockImplementation((payload: ScreeningInfoPageUpdate) => Promise.resolve({ ...SAVED, ...payload }));
   });
 
@@ -196,5 +214,57 @@ describe('ScreeningInfoPageForm', () => {
     await user.click(screen.getByRole('button', { name: 'Save page' }));
 
     expect(await screen.findByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  describe('the admin hours category', () => {
+    it('sends the category an officer chooses', async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      const picker = await screen.findByLabelText('Credit physicals to');
+      await screen.findByRole('option', { name: 'Medical appointments' });
+      await user.selectOptions(picker, 'cat-1');
+      await user.click(screen.getByRole('button', { name: 'Save page' }));
+
+      expect(sentPayload().admin_hours_category_id).toBe('cat-1');
+    });
+
+    it('keeps the saved category, and sends no category as null so it clears', async () => {
+      const user = userEvent.setup();
+      getInfoPage.mockResolvedValue({ ...SAVED, admin_hours_category_id: 'cat-2' });
+      renderForm();
+
+      const picker = await screen.findByLabelText('Credit physicals to');
+      await screen.findByRole('option', { name: 'Station duties' });
+      expect(picker).toHaveValue('cat-2');
+      await user.selectOptions(picker, '');
+      await user.click(screen.getByRole('button', { name: 'Save page' }));
+
+      expect(sentPayload().admin_hours_category_id).toBeNull();
+    });
+
+    it('names a deactivated category as one that offers no hours', async () => {
+      getInfoPage.mockResolvedValue({ ...SAVED, admin_hours_category_id: 'cat-gone' });
+      renderForm();
+
+      const picker = await screen.findByLabelText('Credit physicals to');
+      expect(
+        await screen.findByRole('option', { name: 'A deactivated category (offers no hours)' })
+      ).toBeInTheDocument();
+      expect(picker).toHaveValue('cat-gone');
+    });
+
+    it('still saves the page when the categories cannot be loaded, keeping the choice', async () => {
+      const user = userEvent.setup();
+      listCategories.mockRejectedValue(new Error('offline'));
+      getInfoPage.mockResolvedValue({ ...SAVED, admin_hours_category_id: 'cat-2' });
+      renderForm();
+
+      expect(await screen.findByText('The admin hours categories could not be loaded.')).toBeInTheDocument();
+      expect(screen.getByLabelText('Credit physicals to')).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Save page' }));
+
+      expect(sentPayload().admin_hours_category_id).toBe('cat-2');
+    });
   });
 });
