@@ -49,7 +49,7 @@ _STORED = SimpleNamespace(
 
 
 @pytest.mark.parametrize(
-    "period, field",
+    ("period", "field"),
     [
         ({"period_start_month": 9, "period_start_day": 31}, "period_start_day"),
         ({"period_end_day": 31}, "period_end_day"),
