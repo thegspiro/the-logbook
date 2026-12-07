@@ -265,6 +265,14 @@ scheduled emails; every immediate send dropped them (defect D1).
   and `screening_expiry_reminder` (`RECIPIENT_ONLY_TYPES`). The editor says so on a credential template: _"This
   email carries a password, a sign-in or reset link, a ballot link or an
   applicant's private link, so it is never copied to anyone."_
+- _(2026-12-06)_ **Scheduling** an email (`POST /email-templates/schedule`)
+  with CC or BCC addresses is refused (400, "This email is sent to its
+  recipient alone and cannot be copied to anyone") when the template it sends
+  is never copied. The check reads the type of the template the `template_id`
+  resolves to, the one the send task renders, not the `template_type` the
+  request declares, so pairing a copyable type with a credential or medical
+  template's id no longer carries the copies through (MSG2-37). An unknown or
+  other-department `template_id` answers 400 "Invalid email template".
 - **CC positions** (`email_templates.default_cc_position_ids`): a checkbox
   list under **Default CC / BCC Recipients**. Whoever holds a chosen position
   when an email is sent is CC'd, limited to current members. Saving checks
@@ -305,10 +313,10 @@ Two more templates under **Training & Certifications**, both never copied,
 sent without a message-history copy, and muted by the member's **Training and
 certification reminders** choice:
 
-| Template                                   | Type                             | Sent                                                                                                                                                  |
-| ------------------------------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Medical Screening Appointment Reminder** | `screening_appointment_reminder` | Daily task `medical_screening_appointment_reminders`: the day before a member's scheduled screening. Subject "Reminder: your appointment is tomorrow" |
-| **Medical Screening Due Reminder**         | `screening_expiry_reminder`      | Daily task `medical_screening_expiry_reminders`: 90, 60, 30 and 7 days before a screening falls due. Subject "A medical screening is due soon"        |
+| Template                                   | Type                             | Sent                                                                                                                                                                                               |
+| ------------------------------------------ | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Medical Screening Appointment Reminder** | `screening_appointment_reminder` | Daily task `medical_screening_appointment_reminders`: the day before a member's or applicant's scheduled screening (applicants since 2026-12-07). Subject "Reminder: your appointment is tomorrow" |
+| **Medical Screening Due Reminder**         | `screening_expiry_reminder`      | Daily task `medical_screening_expiry_reminders`: 90, 60, 30 and 7 days before a screening falls due. Subject "A medical screening is due soon"                                                     |
 
 The due reminder used to be fixed wording linking to the dashboard; its
 default now links to the physicals information page and lists the office

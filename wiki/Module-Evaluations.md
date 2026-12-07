@@ -249,12 +249,11 @@ keep the old figure until **Update figures**. See `docs/UPGRADING.md`.
   calculated grade and the evaluator's, with the reason. A section the
   evaluator regraded counts in the overall at the grade they gave it.
   _(2026-11-27)_ The **Your grade** list shows the calculated grade by name,
-  marked "(calculated)" (for example **Meets expectations (calculated)**),
-  and that is the choice already made. Picking any other level asks for the
-  reason; picking the calculated one again clears the change. The separate
-  **Use the calculated grade** entry now appears only when no grade could be
-  calculated.
-  _(2026-12-07)_ A grade you pick by name is now kept. The list opens on the
+  marked "(calculated)" (for example **Meets expectations (calculated)**).
+  Picking any other level asks for the reason. **Use the calculated grade**
+  appears, as the first entry, only when no grade could be calculated.
+  _(2026-12-07)_ A grade you pick by name is now kept: before, picking the
+  calculated level by name was treated as no choice at all. The list opens on the
   calculated grade, marked "(calculated)", which follows your ratings as they
   change. Every grade is listed below it by name, including the calculated
   one. Pick that one by name and the box shows it as your choice, with a note
@@ -320,6 +319,9 @@ member's figures on screen under the second one's name. _(2026-12-05)_ In
 the preview PDF a section may run on to the next page between two items,
 rather than moving whole and leaving most of a page blank; an item is never
 split, and a signed evaluation's PDF still keeps each section on one page.
+_(2026-12-07)_ A page a section runs onto opens with the section's heading
+again, marked "(continued)", so you can tell which section the page carries
+on.
 
 _(2026-12-05)_ A **goal review** item in the preview follows the member too.
 With a member chosen it shows the goals that member's last finalized review on

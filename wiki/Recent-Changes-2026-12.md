@@ -5,6 +5,64 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 6 – 7, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-6--7-2026).
+
+- **Donors on the public website.** A fundraising campaign can now say
+  nothing about donors (the default), show how many gifts it has had, or
+  thank donors by name. A name appears only after a fundraising manager
+  approves it, never with an amount, and several can be approved or declined
+  at once. See [Grants & Fundraising](Module-Grants-Fundraising) and
+  [Public Website](Public-Website).
+- **Forms.** A published form has an **Unpublish** button. **Export CSV** now
+  exports every submission, not just the page you are looking at. Dates and
+  times are checked, and there is an **Other** category. See the
+  [Documents & Forms guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/07-documents-forms.md).
+- **Published minutes in Documents** open in place and can be downloaded,
+  and count toward the folder's total size. See
+  [Meeting Minutes](Module-Meeting-Minutes).
+- **Shifts.** Once a shift is closed out, nobody can change its crew, not
+  even a scheduling administrator. Reopen it to fix a mistake. Rooms whose
+  building matches no station now show on Locations. See
+  [Scheduling](Module-Scheduling).
+- **Admin hours.** A list that fails to load now says so, with **Try again**,
+  instead of looking empty. See [Admin Hours](Module-Admin-Hours).
+- **Evaluations.** A grade the evaluator picks by name is kept, and the work
+  of a deleted evaluator can be handed over. See
+  [Evaluations](Module-Evaluations).
+- **Training.** The cohort **Add member** button opens a name search. An
+  inactive provider no longer offers **Sync Now**. See
+  [Training](Module-Training).
+- **Members and inventory.** The **Scan Member ID** page has a box to type a
+  member's ID code when the camera will not work. **Assign Item →
+  Temporary** creates a proper temporary loan. The dashboard hides buttons for
+  modules that are switched off. See [Member ID Cards](Member-ID-Cards) and
+  [Inventory](Module-Inventory).
+- **Physicals.** Applicants, not just members, now get the day-before
+  screening reminder. See [Medical Screening](Module-Medical-Screening).
+- **Guest sign-in at a kiosk** locks an internet address out for 10 minutes
+  after too many tries in a minute. On a busy venue's shared wi-fi, add guests
+  by hand with **Add guest**. See [Events](Module-Events).
+- **For the IT manager.** Stored sign-in tokens are now hashed. Upgrading
+  keeps everyone signed in, but **restoring a backup now signs everyone
+  out**, and older backup files can hold live tokens, so keep them locked
+  down. If an upgrade fails, do **not** run `docker compose down -v`, which
+  deletes your data; follow
+  [Backup & Recovery](Backup-Recovery). Scheduled tasks now run once
+  straight after each restart. See
+  [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
+- **Videos.** Two training-officer videos showed a **Reverse Approval**
+  button the app does not have. Their scripts now void the record instead,
+  and those beats need re-recording.
+
+**Screenshots to take:** five new (donor name review, manual ID entry, a
+Locations building card, the Documents preview, the Unpublish dialog) and
+four to replace (the forms list, a finalized shift, the camera-refused scan
+page, the rejoin dialog). The list is in
+[`SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Training guide review: December 6, 2026
 
 The [Training & Certification guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md#find-the-right-training-workflow)

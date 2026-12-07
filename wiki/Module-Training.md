@@ -855,7 +855,7 @@ so later cohorts of the same course reuse it.
 | Shift remaining         | Slides upcoming classes by N local days; past and cancelled classes are left alone                                           |
 | Cancel cohort           | Cancels the cohort and its remaining classes; a class already cancelled from the calendar is left alone                      |
 | Create N missing events | Shown only when classes lack an event. Repairs a class whose event failed to create or was deleted; idempotent               |
-| Add member (Roster tab) | Enrols the member and invites them to the classes still to come                                                              |
+| Add member (Roster tab) | Enrols the member and invites them to the classes still to come. Picked by name search (2 characters or more)                |
 
 **Shift** and **Cancel** on a cohort are all-or-nothing: a finalized class or a
 taken room refuses the whole operation and nothing moves.
@@ -990,10 +990,16 @@ structured psychomotor evaluations (NREMT-style skill sheets).
   no void. Only an unvalidated submission can be returned. The candidate is not
   notified
 - **Candidate Lookup** — `GET /skills-testing/candidates?q=` returns
-  `{ id, name }` only. A **lookup, not a listing**: `q` is required (min 2
+  `{ id, name }`; _(2026-12-07)_ a `training.manage` holder also gets
+  `member_reference` (`#` and the membership number, when one is assigned) to
+  tell same-name members apart, and `name` is the display name only, never the
+  username. A **lookup, not a listing**: `q` is required (min 2
   chars), `LIKE` wildcards are escaped, results cap at 15, and it is gated on
   `training.view` or `training.manage`. It exists because `GET /users` needs
-  `users.view`, which the baseline member position does not carry
+  `users.view`, which the baseline member position does not carry. The
+  cohort roster's **Add member** picker uses it too (2026-12-07), in place of
+  the inventory member summary a training officer without inventory access
+  could not load
 - **Per-Template Disclosure Editor** — The template builder exposes the
   disclosure override. Fields default to **Inherit**, and the option names what
   it resolves to, read from the department's training configuration. Inherit
