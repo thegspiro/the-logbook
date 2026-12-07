@@ -94,9 +94,11 @@ src/stores/authStore.test.ts` (563 passed, 51 files).
 
 **Next feature:** 26 (Forms) — ⬜, once this PR merges.
 
-**PR (this pass, pass 18)** — pending creation; this note is updated with
-the PR number and branch in a second commit on the same branch once opened,
-per this rotation's own convention.
+**PR (this pass, pass 18)** —
+[#5031](https://github.com/thegspiro/the-logbook/pull/5031), branch
+`claude/security-review-messaging-notifications-p18` (no prior
+`claude/security-review-messaging*` branch existed, so no reuse question
+arose — Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
