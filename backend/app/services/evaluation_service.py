@@ -3045,7 +3045,7 @@ class EvaluationService:
                 if evaluator or named:
                     counts[holder] = counts.get(holder, 0) + 1
         people = await self._people(organization_id, list(counts))
-        options = [
+        options: List[Dict[str, Any]] = [
             {
                 "user_id": user_id,
                 "name": (
