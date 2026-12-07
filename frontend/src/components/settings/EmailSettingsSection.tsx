@@ -207,8 +207,10 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
 
       {/* Platform selection */}
       <div>
-        <label className="text-theme-text-primary mb-2 block text-sm font-medium">Email Platform</label>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <p id="email-platform-heading" className="text-theme-text-primary mb-2 block text-sm font-medium">
+          Email Platform
+        </p>
+        <div role="group" aria-labelledby="email-platform-heading" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {(
             [
               { id: 'gmail', label: 'Gmail', icon: <Mail className="h-4 w-4" /> },
@@ -221,6 +223,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
             <button
               key={p.id}
               type="button"
+              aria-pressed={emailSettings.platform === p.id}
               onClick={() =>
                 onEmailSettingsChange((s) => ({
                   ...s,
@@ -250,10 +253,11 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
       {/* Common fields */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="text-theme-text-muted mb-1 block text-xs">
+          <label htmlFor="email-from-address" className="text-theme-text-muted mb-1 block text-xs">
             {appPasswordPlatform ? 'Account Email Address (sends from and signs in as)' : 'From Email Address'}
           </label>
           <input
+            id="email-from-address"
             type="email"
             value={emailSettings.from_email || ''}
             onChange={(e) => onEmailSettingsChange((s) => ({ ...s, from_email: e.target.value }))}
@@ -263,8 +267,11 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
           />
         </div>
         <div>
-          <label className="text-theme-text-muted mb-1 block text-xs">From Name</label>
+          <label htmlFor="email-from-name" className="text-theme-text-muted mb-1 block text-xs">
+            From Name
+          </label>
           <input
+            id="email-from-name"
             type="text"
             value={emailSettings.from_name || ''}
             onChange={(e) => onEmailSettingsChange((s) => ({ ...s, from_name: e.target.value }))}
@@ -281,8 +288,14 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
 
           {isMicrosoft && (
             <div>
-              <label className="text-theme-text-muted mb-2 block text-xs">Authentication</label>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <p id="email-microsoft-auth-heading" className="text-theme-text-muted mb-2 block text-xs">
+                Authentication
+              </p>
+              <div
+                role="group"
+                aria-labelledby="email-microsoft-auth-heading"
+                className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+              >
                 {(
                   [
                     {
@@ -318,8 +331,14 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
 
           {isGmail && (
             <div>
-              <label className="text-theme-text-muted mb-2 block text-xs">Authentication</label>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <p id="email-google-auth-heading" className="text-theme-text-muted mb-2 block text-xs">
+                Authentication
+              </p>
+              <div
+                role="group"
+                aria-labelledby="email-google-auth-heading"
+                className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+              >
                 {(
                   [
                     {
@@ -631,8 +650,11 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">SMTP Host</label>
+              <label htmlFor="email-smtp-host" className="text-theme-text-muted mb-1 block text-xs">
+                SMTP Host
+              </label>
               <input
+                id="email-smtp-host"
                 type="text"
                 value={emailSettings.smtp_host || ''}
                 onChange={(e) => onEmailSettingsChange((s) => ({ ...s, smtp_host: e.target.value }))}
@@ -641,8 +663,11 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
               />
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Port</label>
+              <label htmlFor="email-smtp-port" className="text-theme-text-muted mb-1 block text-xs">
+                Port
+              </label>
               <input
+                id="email-smtp-port"
                 type="number"
                 value={emailSettings.smtp_port}
                 onChange={(e) => onEmailSettingsChange((s) => ({ ...s, smtp_port: parseInt(e.target.value) || 587 }))}
@@ -650,8 +675,11 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
               />
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Encryption</label>
+              <label htmlFor="email-smtp-encryption" className="text-theme-text-muted mb-1 block text-xs">
+                Encryption
+              </label>
               <select
+                id="email-smtp-encryption"
                 value={emailSettings.smtp_encryption}
                 onChange={(e) => onEmailSettingsChange((s) => ({ ...s, smtp_encryption: e.target.value }))}
                 className="form-input"
@@ -664,10 +692,11 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">
+              <label htmlFor="email-smtp-user" className="text-theme-text-muted mb-1 block text-xs">
                 Username <span className="font-normal">(leave blank for an unauthenticated relay)</span>
               </label>
               <input
+                id="email-smtp-user"
                 type="text"
                 value={emailSettings.smtp_user || ''}
                 onChange={(e) => onEmailSettingsChange((s) => ({ ...s, smtp_user: e.target.value }))}
@@ -676,9 +705,12 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
               />
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Password</label>
+              <label htmlFor="email-smtp-password" className="text-theme-text-muted mb-1 block text-xs">
+                Password
+              </label>
               <div className="relative">
                 <input
+                  id="email-smtp-password"
                   type={emailPasswordVisible ? 'text' : 'password'}
                   value={emailSettings.smtp_password || ''}
                   onChange={(e) => onEmailSettingsChange((s) => ({ ...s, smtp_password: e.target.value }))}
@@ -687,6 +719,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                 <button
                   type="button"
                   onClick={onTogglePasswordVisible}
+                  aria-label={emailPasswordVisible ? 'Hide password' : 'Show password'}
                   className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
                 >
                   {emailPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -702,8 +735,11 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
           <p className="text-theme-text-primary text-sm font-medium">Cloudflare Email Service</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Account ID</label>
+              <label htmlFor="email-cloudflare-account-id" className="text-theme-text-muted mb-1 block text-xs">
+                Account ID
+              </label>
               <input
+                id="email-cloudflare-account-id"
                 type="text"
                 value={emailSettings.cloudflare_account_id || ''}
                 onChange={(e) => onEmailSettingsChange((s) => ({ ...s, cloudflare_account_id: e.target.value }))}
@@ -712,9 +748,12 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
               />
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">API Token</label>
+              <label htmlFor="email-cloudflare-api-token" className="text-theme-text-muted mb-1 block text-xs">
+                API Token
+              </label>
               <div className="relative">
                 <input
+                  id="email-cloudflare-api-token"
                   type={emailPasswordVisible ? 'text' : 'password'}
                   value={emailSettings.cloudflare_api_token || ''}
                   onChange={(e) => onEmailSettingsChange((s) => ({ ...s, cloudflare_api_token: e.target.value }))}
@@ -724,6 +763,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                 <button
                   type="button"
                   onClick={onTogglePasswordVisible}
+                  aria-label={emailPasswordVisible ? 'Hide API token' : 'Show API token'}
                   className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
                 >
                   {emailPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -741,7 +781,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
       )}
 
       {enabledWithoutPlatform && (
-        <div className="alert-warning flex items-start gap-3">
+        <div className="alert-warning flex items-start gap-3" role="alert">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <p className="text-theme-text-secondary text-sm">
             Email notifications are switched on but no platform is selected, so nothing can be sent. Choose Gmail,

@@ -8,6 +8,7 @@ connects to the database, and configures routes.
 
 import os
 import signal
+import time
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timezone
 from typing import Optional
@@ -1927,9 +1928,9 @@ async def lifespan(app: FastAPI):
         # Built from TASK_INTERVALS_SECONDS (the single source of truth in
         # scheduled_tasks.py) so the loop runs every registered task and can't
         # silently drift out of sync with TASK_RUNNERS.
-        # Each entry: [task_name, interval_seconds, last_run_timestamp]
+        # Each entry: [task_name, interval_seconds, last_run_timestamp or None]
         task_schedule: list[list] = [
-            [name, interval, 0.0] for name, interval in TASK_INTERVALS_SECONDS.items()
+            [name, interval, None] for name, interval in TASK_INTERVALS_SECONDS.items()
         ]
 
         check_interval = 60  # Wake up every 60 seconds to see what's due
@@ -1966,8 +1967,6 @@ async def lifespan(app: FastAPI):
 
         Returns on claim loss, which sends the caller back to waiting for it.
         """
-        import time
-
         from app.core.database import async_session_factory
 
         while True:
@@ -1977,7 +1976,7 @@ async def lifespan(app: FastAPI):
                 interval = entry[1]
                 last_run = entry[2]
 
-                if (now - last_run) < interval:
+                if last_run is not None and (now - last_run) < interval:
                     continue
 
                 runner = task_runners.get(task_name)
@@ -2008,15 +2007,10 @@ async def lifespan(app: FastAPI):
 
                 entry[2] = now
 
-                # Renew inside the batch, not only at the end of it. On the
-                # first pass every task is due at once — `last_run` seeds to
-                # 0.0 and `time.monotonic()` is seconds since boot, so on a
-                # host up longer than the longest interval the whole set runs
-                # back to back, each one iterating every organization and
-                # sending email. That batch can outlast the TTL, and a lapsed
-                # claim is what lets a second worker in. Renewing per task
-                # keeps the claim alive through a long batch, so the overrun
-                # stops being a handover at all.
+                # Every task is eligible on the first pass so runners can
+                # find overdue work even after a cold boot. Renew inside the
+                # batch: the full set can outlast the TTL and let a second
+                # worker in if we only renew after all tasks finish.
                 if not await _renew_background_task_claim(
                     "scheduled_task_loop", claim_ttl
                 ):

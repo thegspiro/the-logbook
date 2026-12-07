@@ -9,7 +9,7 @@ Covers the two behaviours the redesigned submit form depends on:
 
 import json
 import os
-from datetime import date
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
@@ -227,6 +227,64 @@ class TestDrafts:
         )
         # An explicit filter is an officer asking for exactly that status.
         assert captured["exclude_statuses"] is None
+
+
+async def test_officer_listing_reads_credited_hours_without_changing_submission(
+    monkeypatch,
+):
+    record_id = str(uuid4())
+    submitted_at = datetime(2026, 9, 29, tzinfo=timezone.utc)
+    submission = _submission(
+        status=SubmissionStatus.APPROVED,
+        course_code=None,
+        description=None,
+        completion_date=submitted_at.date(),
+        hours_completed=2.0,
+        credit_hours=2.0,
+        instructor="Capt. Reyes",
+        location=None,
+        reviewed_by=None,
+        reviewed_at=submitted_at,
+        reviewer_notes=None,
+        training_record_id=record_id,
+        submitted_at=submitted_at,
+        updated_at=submitted_at,
+    )
+    record = SimpleNamespace(
+        id=record_id,
+        course_name=submission.course_name,
+        course_code=None,
+        training_type=submission.training_type,
+        completion_date=submission.completion_date,
+        hours_completed=3.0,
+        credit_hours=3.0,
+        instructor=None,
+        location=None,
+        certification_number=None,
+        issuing_agency=None,
+        expiration_date=None,
+    )
+    monkeypatch.setattr(
+        TrainingSubmissionService,
+        "get_submissions",
+        AsyncMock(return_value=[submission]),
+    )
+    execute = AsyncMock(return_value=SimpleNamespace(scalars=lambda: [record]))
+
+    (response,) = await training_submissions.get_all_submissions(
+        status=None,
+        user_id=None,
+        limit=50,
+        offset=0,
+        db=SimpleNamespace(execute=execute),
+        current_user=SimpleNamespace(organization_id=submission.organization_id),
+    )
+
+    assert response.hours_completed == 3.0
+    assert response.credit_hours == 3.0
+    assert response.instructor is None
+    assert submission.hours_completed == 2.0
+    assert submission.instructor == "Capt. Reyes"
 
 
 class TestAttachments:
