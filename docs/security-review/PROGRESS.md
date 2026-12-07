@@ -104,10 +104,12 @@ correct rather than re-done.
 
 **Next feature:** 28 (Security, audit & IP) — ⬜, once this PR merges.
 
-**PR (this pass, pass 18)** — this PR, branch
+**PR (this pass, pass 18)** —
+[#5044](https://github.com/thegspiro/the-logbook/pull/5044), branch
 `claude/security-review-integrations-p18` (every earlier
 `claude/security-review-integrations*` branch is an already-merged pass's
-own branch, per CLAUDE.md Pitfall #24).
+own branch, per CLAUDE.md Pitfall #24). Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 26, Forms, pass 18, PR #5043, merged), preserved for history</summary>
