@@ -336,7 +336,12 @@ class ScreeningAppointmentReminderService:
                 template=DAY_OF_TEMPLATE,
                 # Confirmed today means booked today: the confirmation is the
                 # reminder. One sent yesterday is the case this pass exists for.
-                confirmed_since=datetime.combine(today, time.min, tzinfo=tz),
+                # Converted to UTC before it reaches the query: the driver binds
+                # a datetime's clock fields without its offset, so the
+                # department's midnight would be read as midnight UTC.
+                confirmed_since=datetime.combine(today, time.min, tzinfo=tz).astimezone(
+                    timezone.utc
+                ),
                 passed_by=now,
             ),
         )

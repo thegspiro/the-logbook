@@ -69,16 +69,21 @@ def _run_on(monkeypatch, day: date) -> None:
     )
 
 
-async def _org(db, module_on: bool = True) -> str:
+async def _org(db, module_on: bool = True, tz: str = "UTC") -> str:
     org_id = _uid()
     settings = {"modules": {"medical_screening": module_on, "_user_configured": True}}
     await db.execute(
         text(
             "INSERT INTO organizations "
             "(id, name, organization_type, slug, timezone, settings) "
-            "VALUES (:id, 'Dept', 'fire_department', :slug, 'UTC', :settings)"
+            "VALUES (:id, 'Dept', 'fire_department', :slug, :tz, :settings)"
         ),
-        {"id": org_id, "slug": f"ar-{org_id[:8]}", "settings": json.dumps(settings)},
+        {
+            "id": org_id,
+            "slug": f"ar-{org_id[:8]}",
+            "tz": tz,
+            "settings": json.dumps(settings),
+        },
     )
     return org_id
 
@@ -110,8 +115,9 @@ async def _scene(
     module_on: bool = True,
     member_kwargs=None,
     scheduled_time=None,
+    tz: str = "UTC",
 ):
-    org_id = await _org(db, module_on=module_on)
+    org_id = await _org(db, module_on=module_on, tz=tz)
     member_id = await _member(db, org_id, **(member_kwargs or {}))
     requirement = ScreeningRequirement(
         id=_uid(),
@@ -345,6 +351,33 @@ class TestOnTheDay:
             db_session
         ).process_reminders(scene.org_id)
 
+        assert counts["day_of_sent"] == 1
+
+    async def test_an_evening_confirmation_is_yesterday_on_the_departments_clock(
+        self, db_session, mailer
+    ):
+        """9 p.m. in New York is 02:00 UTC the next day: still yesterday there.
+
+        The cutoff is the department's midnight, which is 05:00 UTC in
+        December. Bound as a zoned value it would reach MySQL as 00:00 UTC
+        and swallow this confirmation.
+        """
+        scene = await _scene(db_session, on=TODAY, tz="America/New_York")
+        db_session.add(
+            ScreeningScheduleNotice(
+                organization_id=scene.org_id,
+                screening_record_id=scene.record_id,
+                scheduled_date=TODAY,
+                sent_at=datetime.combine(TODAY, time(2, 0), tzinfo=timezone.utc),
+            )
+        )
+        await db_session.commit()
+
+        counts = await ScreeningAppointmentReminderService(
+            db_session
+        ).process_reminders(scene.org_id)
+
+        assert counts["skipped_recently_confirmed"] == 0
         assert counts["day_of_sent"] == 1
 
     async def test_one_booked_this_morning_has_its_confirmation_instead(
