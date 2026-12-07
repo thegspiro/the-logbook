@@ -45,6 +45,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useAutoSave } from '../hooks/useAutoSave';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { SkillsOfflineBanner } from '../components/training/SkillsOfflineBanner';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { formatDateTime } from '../utils/dateFormatting';
 import { findCriterionResult, findSectionResult } from '../utils/skillResultMatch';
 import { useTimezone } from '../hooks/useTimezone';
@@ -2012,7 +2013,15 @@ export const ActiveSkillTestPage: React.FC = () => {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <TrainingPageHeader icon={ClipboardCheck} title="Skills test" />
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
-          <p className="text-theme-text-primary">{loadError}</p>
+          {/* Announced, and retryable in place: signal coming back should not
+              mean finding the test again from the list. */}
+          <LoadFailedNotice
+            className="w-full text-left"
+            message={loadError}
+            onRetry={() => {
+              if (testId) void loadTest(testId);
+            }}
+          />
           <button type="button" className="btn-secondary" onClick={() => void navigate('/training/skills-testing')}>
             Back to skills testing
           </button>

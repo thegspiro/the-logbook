@@ -17,7 +17,7 @@
  * the Back link to that list rather than the Training Admin hub.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { ClipboardCheck, Search, User, FileText, Play, Award, BookOpen, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -30,6 +30,7 @@ import { useMemberSearch } from '../hooks/useMemberSearch';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { skillsTestingService } from '../services/api';
 import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { cacheSkillTemplates, listCachedSkillTemplates, listRecentCandidates } from '../utils/skillsTestOffline';
 import type { SkillTemplateListItem } from '../types/skillsTesting';
 import { MEMBER_SEARCH_MAX_RESULTS, MEMBER_SEARCH_MIN_CHARS } from '../constants/config';
@@ -45,7 +46,13 @@ export const StartSkillTestPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const templateParam = searchParams.get('template') ?? '';
   const fromMemberPage = searchParams.get('from') === 'member';
-  const { templates: loadedTemplates, templatesLoading, loadTemplates, createTest } = useSkillsTestingStore();
+  const {
+    templates: loadedTemplates,
+    templatesLoading,
+    templatesError,
+    loadTemplates,
+    createTest,
+  } = useSkillsTestingStore();
   const online = useOnlineStatus();
   // Published sheets and recently examined members kept on the device, so a
   // test can be started with no signal at all (owner decision: cold start).
@@ -87,27 +94,35 @@ export const StartSkillTestPage: React.FC = () => {
   const [memberSearch, setMemberSearch] = useState('');
   const [isStarting, setIsStarting] = useState(false);
 
+  const reloadTemplates = useCallback(() => loadTemplates({ status: 'published' }), [loadTemplates]);
+
   useEffect(() => {
     void (async () => {
-      await loadTemplates({ status: 'published' });
+      await reloadTemplates();
       setTemplatesLoaded(true);
     })();
     void listRecentCandidates()
       .then(setRecentCandidates)
       .catch(() => undefined);
-  }, [loadTemplates]);
+  }, [reloadTemplates]);
 
   // Once the published list has answered: with nothing back (no signal), offer
   // the sheets this device kept; otherwise keep the full sheets, not just the
   // list, so one can be scored later with no signal. Sheets carry no member
   // data. Bounded so a large library does not turn opening this page into
   // dozens of requests.
+  //
+  // The two halves are tracked apart because a failed load is followed by the
+  // cache lookup and then, after Try again, by a list that still needs keeping:
+  // one flag for both left the recovered sheets off the device.
   const [offlineChecked, setOfflineChecked] = useState(false);
-  const offlinePrepared = useRef(false);
+  const cacheLookedUp = useRef(false);
+  const sheetsKept = useRef(false);
   useEffect(() => {
-    if (!templatesLoaded || offlinePrepared.current) return;
-    offlinePrepared.current = true;
+    if (!templatesLoaded) return;
     if (loadedTemplates.length === 0) {
+      if (cacheLookedUp.current) return;
+      cacheLookedUp.current = true;
       void (async () => {
         const cached = await listCachedSkillTemplates();
         setOfflineTemplates(
@@ -130,6 +145,8 @@ export const StartSkillTestPage: React.FC = () => {
       return;
     }
     setOfflineChecked(true);
+    if (sheetsKept.current) return;
+    sheetsKept.current = true;
     void (async () => {
       const bodies = [];
       for (const t of loadedTemplates.slice(0, 25)) {
@@ -148,13 +165,17 @@ export const StartSkillTestPage: React.FC = () => {
   // selecting nothing.
   useEffect(() => {
     if (!templateParam || !templatesLoaded || !offlineChecked || preselectApplied.current) return;
+    // A failed load says nothing about whether the sheet is still published;
+    // the hand-off waits for Try again instead of being refused. Try again
+    // clears the error before the list arrives, so a load in flight waits too.
+    if (templatesLoading || (templates.length === 0 && templatesError)) return;
     preselectApplied.current = true;
     if (templates.some((t) => t.id === templateParam)) {
       setSelectedTemplateId(templateParam);
     } else {
       toast.error('That test is no longer available — choose one below.');
     }
-  }, [templateParam, templatesLoaded, offlineChecked, templates]);
+  }, [templateParam, templatesLoaded, offlineChecked, templates, templatesError, templatesLoading]);
 
   // A member arriving here is most often drilling on their own, and practice is
   // the mode that needs no sign-off — so it is the safer default to land on.
@@ -368,6 +389,10 @@ export const StartSkillTestPage: React.FC = () => {
                 <div className="flex justify-center py-4" role="status" aria-live="polite">
                   <div className="h-6 w-6 animate-spin rounded-full border-t-2 border-b-2 border-red-500" />
                 </div>
+              ) : templatesError && templates.length === 0 && offlineChecked ? (
+                // Not "No published templates found": the server did not answer,
+                // and this device kept no sheets to stand in for it.
+                <LoadFailedNotice message={templatesError} onRetry={() => void reloadTemplates()} />
               ) : (
                 <div className="max-h-48 space-y-2 overflow-y-auto">
                   {filteredTemplates.map((t) => (

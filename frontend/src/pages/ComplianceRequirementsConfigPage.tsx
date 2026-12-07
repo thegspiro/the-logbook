@@ -140,6 +140,9 @@ export default function ComplianceRequirementsConfigPage() {
   const [positions, setPositions] = useState<AvailablePosition[]>([]);
   const [reports, setReports] = useState<ComplianceReportSummary[]>([]);
   const [reportsTotal, setReportsTotal] = useState(0);
+  // A failed list read is not a department that has never generated a report.
+  const [reportsLoadFailed, setReportsLoadFailed] = useState(false);
+  const reportsLoadSeq = useRef(0);
 
   // Config form state
   const [thresholdType, setThresholdType] = useState('percentage');
@@ -253,12 +256,20 @@ export default function ComplianceRequirementsConfigPage() {
   }, []);
 
   const loadReports = useCallback(async () => {
+    // Refresh, generate and delete each reload the list; the last one asked
+    // for is the one shown.
+    const seq = ++reportsLoadSeq.current;
     try {
       const data = await complianceConfigService.listReports({ limit: 20 });
+      if (seq !== reportsLoadSeq.current) return;
       const list = asArray(data.reports);
       setReports(list);
       setReportsTotal(typeof data.total === 'number' ? data.total : list.length);
+      setReportsLoadFailed(false);
     } catch {
+      if (seq !== reportsLoadSeq.current) return;
+      setReports([]);
+      setReportsLoadFailed(true);
       toast.error('Failed to load reports');
     }
   }, []);
@@ -1609,7 +1620,9 @@ export default function ComplianceRequirementsConfigPage() {
           {/* Report History */}
           <div className="card p-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-theme-text-primary text-lg font-semibold">Report History ({reportsTotal})</h2>
+              <h2 className="text-theme-text-primary text-lg font-semibold">
+                {reportsLoadFailed ? 'Report History' : `Report History (${reportsTotal})`}
+              </h2>
               <button
                 onClick={() => void loadReports()}
                 className="btn-icon text-theme-text-secondary hover:bg-theme-surface-hover"
@@ -1619,7 +1632,9 @@ export default function ComplianceRequirementsConfigPage() {
               </button>
             </div>
 
-            {reports.length === 0 ? (
+            {reportsLoadFailed ? (
+              <LoadFailedNotice className="mt-4" message="Failed to load reports" onRetry={() => void loadReports()} />
+            ) : reports.length === 0 ? (
               <div className="border-theme-surface-border mt-4 rounded-lg border border-dashed p-8 text-center">
                 <FileText className="text-theme-text-secondary mx-auto mb-3 h-10 w-10 opacity-50" />
                 <p className="text-theme-text-secondary text-sm">

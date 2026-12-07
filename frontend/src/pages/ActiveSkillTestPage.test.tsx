@@ -335,6 +335,22 @@ describe('ActiveSkillTestPage', () => {
       renderWithRouter(<ActiveSkillTestPage />);
       expect(screen.getByText(mockStoreError)).toBeInTheDocument();
     });
+
+    // A failed open was plain text with only a way out: not announced to a
+    // screen reader, and once signal came back the examiner had to navigate
+    // away and find the test again.
+    it('announces a failed open and offers Try again', async () => {
+      currentMockTest = null;
+      mockStoreError = 'Network Error';
+      const user = userEvent.setup();
+      renderWithRouter(<ActiveSkillTestPage />);
+      expect(screen.getByRole('alert')).toHaveTextContent('Network Error');
+      mockLoadTest.mockClear();
+
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(mockLoadTest).toHaveBeenCalledWith('test-1');
+    });
   });
 
   describe('Loading state', () => {
