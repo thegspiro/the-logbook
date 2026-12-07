@@ -180,10 +180,18 @@ An installation can now publish a website for its department's community
   choices on the campaign and all start off. Completed, paused and cancelled
   campaigns are not listed, and a campaign has no page of its own. A campaign
   that already carried the older, unused "public page" flag is not listed on
-  upgrade, because the website's switch starts off. Decided and not yet built:
-  per campaign, a count of gifts or a list of donor names, each name approved
-  by a `fundraising.manage` holder before it shows, and never a gift marked
-  anonymous or an amount.
+  upgrade, because the website's switch starts off.
+- **Donor names on the public website are approved one at a time** (owner
+  decisions, 2026-12-05). Per campaign a department chooses nothing, a count
+  of completed gifts, or names. A name shows only after a `fundraising.manage`
+  holder approves that exact text; a name edited afterwards waits for review
+  again. A gift or donor marked anonymous is never named, and no amount is
+  printed beside a name. Not built: approving several names at once, a notice
+  when new names are waiting, editing how a name reads for the public without
+  editing the gift, and any guard on small campaigns, where the amount raised
+  beside a count or a short list of names can show what one person gave (the
+  dialog warns; the department decides). At most 500 gifts per campaign are
+  read for the review list and for the page.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
   formatting, no publishing at a set future time, and no RSS feed.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower

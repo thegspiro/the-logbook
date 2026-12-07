@@ -476,7 +476,7 @@ export const MemberProfilePage: React.FC = () => {
 
   const handleStatusChange = async () => {
     if (!userId || !newStatus || !user) return;
-    if (newStatus === user.status) return;
+    if (newStatus === user.status || (isRejoining && (rejoin.loading || rejoin.hasInvalidDates))) return;
 
     try {
       setStatusChanging(true);
@@ -1767,7 +1767,11 @@ export const MemberProfilePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void handleStatusChange()}
-                  disabled={statusChanging || newStatus === user?.status || (isRejoining && rejoin.loading)}
+                  disabled={
+                    statusChanging ||
+                    newStatus === user?.status ||
+                    (isRejoining && (rejoin.loading || rejoin.hasInvalidDates))
+                  }
                   className="flex-1 rounded-md bg-red-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {statusChanging ? 'Saving...' : 'Update Status'}

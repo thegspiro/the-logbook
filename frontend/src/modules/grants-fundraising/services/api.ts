@@ -16,6 +16,7 @@ import type {
   GrantExpenditure,
   GrantComplianceTask,
   GrantNote,
+  CampaignPublicName,
   FundraisingCampaign,
   Donor,
   Donation,
@@ -323,6 +324,26 @@ export const fundraisingService = {
 
   async deleteCampaign(id: string): Promise<void> {
     await api.delete(`/grants/campaigns/${id}`);
+  },
+
+  /** Donor names a campaign offers for the public website; needs `fundraising.manage`. */
+  async listCampaignPublicNames(campaignId: string): Promise<CampaignPublicName[]> {
+    const response = await api.get<CampaignPublicName[]>(`/grants/campaigns/${campaignId}/public-names`);
+    return response.data;
+  },
+
+  /** `name` is the text the reviewer was shown; the server refuses a decision on a name that has changed. */
+  async decideCampaignPublicName(
+    campaignId: string,
+    donationId: string,
+    name: string,
+    decision: 'approved' | 'declined'
+  ): Promise<CampaignPublicName> {
+    const response = await api.put<CampaignPublicName>(`/grants/campaigns/${campaignId}/public-names/${donationId}`, {
+      name,
+      decision,
+    });
+    return response.data;
   },
 
   // --- Donors ---

@@ -1,0 +1,153 @@
+"""
+Which donor names a campaign may show on the department's public website.
+
+Owner decision, 2026-12-05: a campaign may list its donors' names publicly,
+and each name is approved by somebody with ``fundraising.manage`` before it
+shows. A donor's name is free text typed by whoever recorded the gift, or by
+the donor at a payment provider, so it can be a prank or something the donor
+never meant to be published; nothing reaches the public unread.
+
+A gift is offered for review only when it is completed, belongs to the
+campaign, carries a name, and neither the gift nor its donor is marked
+anonymous. An anonymous gift is never offered, so it cannot be approved by
+mistake.
+
+The decision is stored against the exact text reviewed
+(``Donation.public_name``). It holds only while the gift's name still reads
+as that text: a name edited after approval is pending again. That is what
+keeps the approval from being a one-time gate somebody can walk a different
+name through afterwards.
+"""
+
+from typing import Any, Optional
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.grant import Donation, PaymentStatus
+
+PENDING = "pending"
+APPROVED = "approved"
+DECLINED = "declined"
+
+#: The most gifts one campaign's review list returns, and the most names the
+#: public website reads for one campaign.
+MAX_NAMES = 500
+
+
+def offered_name(donation: Donation) -> Optional[str]:
+    """The name this gift would show, or None when it may show none.
+
+    The gift's own name where it has one; otherwise the linked donor's, the
+    way the donor list reads it. The caller loads ``donation.donor``.
+    """
+    donor = donation.donor
+    if donation.is_anonymous or (donor is not None and donor.is_anonymous):
+        return None
+    name = " ".join((donation.donor_name or "").split())
+    if not name and donor is not None:
+        person = " ".join(part for part in (donor.first_name, donor.last_name) if part)
+        name = " ".join((person or donor.company_name or "").split())
+    return name or None
+
+
+def review_status(donation: Donation, name: str) -> str:
+    if donation.public_name != name:
+        return PENDING
+    if donation.public_name_decision in (APPROVED, DECLINED):
+        return donation.public_name_decision
+    return PENDING
+
+
+async def offered_donations(
+    db: AsyncSession, organization_id: str, campaign_ids: list[str]
+) -> list[tuple[Donation, str]]:
+    """The completed, named, non-anonymous gifts of these campaigns, newest
+    first, each with the name it offers."""
+    if not campaign_ids:
+        return []
+    result = await db.execute(
+        select(Donation)
+        .options(selectinload(Donation.donor))
+        .where(
+            Donation.organization_id == organization_id,
+            Donation.campaign_id.in_(campaign_ids),
+            Donation.payment_status == PaymentStatus.COMPLETED.value,
+            Donation.is_anonymous.is_(False),
+        )
+        .order_by(Donation.donation_date.desc(), Donation.id.asc())
+        .limit(MAX_NAMES * len(campaign_ids))
+    )
+    offered = []
+    for donation in result.scalars().all():
+        name = offered_name(donation)
+        if name:
+            offered.append((donation, name))
+    return offered
+
+
+async def list_names(
+    db: AsyncSession, organization_id: str, campaign_id: str
+) -> list[dict[str, Any]]:
+    """The review list for one campaign: names still to decide first."""
+    rows = [
+        {
+            "donation_id": donation.id,
+            "name": name,
+            "donation_date": donation.donation_date,
+            "status": review_status(donation, name),
+        }
+        for donation, name in await offered_donations(
+            db, organization_id, [campaign_id]
+        )
+    ]
+    rows.sort(key=lambda row: row["status"] != PENDING)
+    return rows
+
+
+async def decide_name(
+    db: AsyncSession,
+    organization_id: str,
+    campaign_id: str,
+    donation_id: str,
+    name: str,
+    decision: str,
+) -> Optional[dict[str, Any]]:
+    """Record a decision on one gift's name.
+
+    Returns None when the gift is not one this campaign offers. Raises
+    ``ValueError`` when the name has changed since the reviewer saw it, so a
+    decision is never filed against text nobody read.
+    """
+    result = await db.execute(
+        select(Donation)
+        .options(selectinload(Donation.donor))
+        .where(
+            Donation.id == donation_id,
+            Donation.organization_id == organization_id,
+            Donation.campaign_id == campaign_id,
+            Donation.payment_status == PaymentStatus.COMPLETED.value,
+        )
+        .with_for_update()
+    )
+    donation: Optional[Donation] = result.scalar_one_or_none()
+    if donation is None:
+        return None
+    current = offered_name(donation)
+    if current is None:
+        return None
+    if current != name:
+        raise ValueError(
+            "This name has changed since you opened the list. Reload it and "
+            "review the name as it reads now."
+        )
+    donation.public_name = current
+    donation.public_name_decision = decision
+    await db.flush()
+    return {
+        "donation_id": donation.id,
+        "name": current,
+        "donation_date": donation.donation_date,
+        "status": decision,
+    }
