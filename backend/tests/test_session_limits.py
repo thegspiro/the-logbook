@@ -12,6 +12,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy.engine import CursorResult
 
 from app.api.dependencies import get_current_user
 from app.core.config import settings
@@ -127,7 +128,7 @@ class TestRefreshEnforcesTheLimits:
         token = create_refresh_token({"sub": "user-123"})
         missing = MagicMock()
         missing.scalar_one_or_none.return_value = None
-        revoked = MagicMock(rowcount=2)
+        revoked = MagicMock(spec=CursorResult, rowcount=2)
         db = MagicMock()
         db.execute = AsyncMock(side_effect=[missing, revoked])
         db.flush = AsyncMock()

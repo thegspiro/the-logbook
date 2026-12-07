@@ -60,7 +60,7 @@ const AdminHoursQRCodePage: React.FC = () => {
   if (error) {
     return (
       <div className="mx-auto max-w-2xl p-6">
-        <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
+        <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4" role="alert">
           <p className="text-red-700 dark:text-red-400">{error}</p>
         </div>
         <Link to="/admin-hours/manage" className="text-blue-600 hover:text-blue-800 dark:hover:text-blue-400">

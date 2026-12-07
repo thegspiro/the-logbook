@@ -37,6 +37,7 @@ import { asArray } from '../utils/asArray';
 import { FolderManageDialog } from '../components/documents/FolderManageDialog';
 import { AdminOnlyFoldersNotice } from '../components/documents/AdminOnlyFoldersNotice';
 import { DocumentCorrectionNotice } from '../components/documents/DocumentCorrectionNotice';
+import { DocumentPreview } from '../components/documents/DocumentPreview';
 import { PublishedMinutesAttachments } from '../components/documents/PublishedMinutesAttachments';
 import { FolderAccessFields } from '../components/documents/FolderAccessFields';
 import {
@@ -137,6 +138,7 @@ const DocumentsPage: React.FC = () => {
   // Modal state
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showCreateFolder, setShowCreateFolder] = useState(false);
+  const [previewDocument, setPreviewDocument] = useState<DocumentRecord | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   // Shown in the dialog: the page banner sits under its scrim (DOC2-9).
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -448,6 +450,19 @@ const DocumentsPage: React.FC = () => {
       setError(getActionFailureMessage(err, 'download the document'));
     }
   }, []);
+
+  const renderDocumentName = (doc: DocumentRecord) =>
+    doc.has_file && doc.file_type === 'text/html' ? (
+      <button
+        type="button"
+        onClick={() => setPreviewDocument(doc)}
+        className="max-w-full truncate text-left underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-400"
+      >
+        {doc.name}
+      </button>
+    ) : (
+      doc.name
+    );
 
   const handleFolderSelect = useCallback((folder: DocFolder) => {
     requestGeneration.current += 1;
@@ -877,7 +892,9 @@ const DocumentsPage: React.FC = () => {
                       <div className="flex items-start space-x-3">
                         <File className="h-8 w-8 shrink-0 text-amber-700 dark:text-amber-400" />
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-theme-text-primary line-clamp-2 font-semibold break-words">{doc.name}</h3>
+                          <h3 className="text-theme-text-primary line-clamp-2 font-semibold break-words">
+                            {renderDocumentName(doc)}
+                          </h3>
                           {doc.description && (
                             <p className="text-theme-text-muted mt-1 line-clamp-2 text-sm">{doc.description}</p>
                           )}
@@ -997,7 +1014,7 @@ const DocumentsPage: React.FC = () => {
                                   className="text-theme-text-primary max-w-xs truncate text-sm font-medium"
                                   title={doc.name}
                                 >
-                                  {doc.name}
+                                  {renderDocumentName(doc)}
                                 </p>
                                 {doc.description && (
                                   <p
@@ -1153,6 +1170,14 @@ const DocumentsPage: React.FC = () => {
               )}
             </div>
           )}
+
+        {previewDocument && (
+          <DocumentPreview
+            key={previewDocument.id}
+            document={previewDocument}
+            onClose={() => setPreviewDocument(null)}
+          />
+        )}
 
         {/* Upload Modal */}
         {canManage && showUploadModal && (

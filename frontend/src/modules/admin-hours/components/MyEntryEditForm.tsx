@@ -40,8 +40,13 @@ interface MyEntryEditFormProps {
 const MyEntryEditForm: React.FC<MyEntryEditFormProps> = ({ entry, categories, timezone, onSaved, onCancel }) => {
   const isResubmit = entry.status === 'rejected';
   const [categoryId, setCategoryId] = useState(entry.categoryId);
-  const [clockIn, setClockIn] = useState(formatForDateTimeInput(entry.clockInAt, timezone));
-  const [clockOut, setClockOut] = useState(entry.clockOutAt ? formatForDateTimeInput(entry.clockOutAt, timezone) : '');
+  // The times as first shown. The form holds minutes, the entry seconds, so an
+  // untouched time is not re-sent: that rewrote a clocked entry to the minute
+  // and could move its duration by one on a description fix.
+  const [originalStart] = useState(() => formatForDateTimeInput(entry.clockInAt, timezone));
+  const [originalEnd] = useState(() => (entry.clockOutAt ? formatForDateTimeInput(entry.clockOutAt, timezone) : ''));
+  const [clockIn, setClockIn] = useState(originalStart);
+  const [clockOut, setClockOut] = useState(originalEnd);
   const [description, setDescription] = useState(entry.description ?? '');
   // The exact UTC instant behind `clockOut` when a duration preset or a start
   // shift derived it — see the identical field in AdminHoursPage.tsx and
@@ -94,8 +99,10 @@ const MyEntryEditForm: React.FC<MyEntryEditFormProps> = ({ entry, categories, ti
     // the department has since retired would be refused as inactive, which
     // would make a retired-category entry impossible to correct at all.
     const payload: AdminHoursEntryEdit = {
-      clock_in_at: localToUTC(clockIn, timezone),
-      clock_out_at: resolveEndUtc(clockOut, endPin, timezone),
+      ...(clockIn !== originalStart ? { clock_in_at: localToUTC(clockIn, timezone) } : {}),
+      ...(endPin !== null || clockOut !== originalEnd
+        ? { clock_out_at: resolveEndUtc(clockOut, endPin, timezone) }
+        : {}),
       // A blank string clears the description; the backend reads an omitted
       // key as "leave it alone".
       description: description.trim(),

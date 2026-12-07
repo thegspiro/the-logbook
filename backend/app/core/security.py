@@ -26,6 +26,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from loguru import logger
+from redis.asyncio import Redis
 
 from app.core.config import settings
 
@@ -985,6 +986,59 @@ def mask_sensitive_data(data: str, visible_chars: int = 4) -> str:
 # ============================================
 # Rate Limiting Helpers
 # ============================================
+
+
+_SLIDING_WINDOW_WITH_LOCKOUT_LUA = """
+local remaining_ms = redis.call('pttl', KEYS[2])
+if remaining_ms >= 0 then
+    return remaining_ms
+end
+
+local clock = redis.call('time')
+local now = tonumber(clock[1]) + tonumber(clock[2]) / 1000000
+redis.call('zremrangebyscore', KEYS[1], '-inf', now - tonumber(ARGV[2]))
+if redis.call('zcard', KEYS[1]) >= tonumber(ARGV[1]) then
+    redis.call('set', KEYS[2], '1', 'EX', ARGV[3])
+    redis.call('del', KEYS[1])
+    return -2
+end
+
+redis.call('zadd', KEYS[1], now, ARGV[4])
+redis.call('expire', KEYS[1], ARGV[2])
+return -1
+"""
+
+
+async def redis_rate_limit_with_lockout(
+    redis_client: Redis,
+    key: str,
+    limit: int,
+    window_seconds: int,
+    lockout_seconds: int,
+) -> tuple[bool, str | None]:
+    """Check a shared window and start a fixed lockout on the first rejection.
+
+    A separate expiry keeps retries from extending the lockout or spending
+    the next window's allowance. Redis errors propagate to the caller.
+    """
+    result = await redis_client.eval(
+        _SLIDING_WINDOW_WITH_LOCKOUT_LUA,
+        2,
+        f"rate_limit:{key}",
+        f"rate_limit_lockout:{key}",
+        limit,
+        window_seconds,
+        lockout_seconds,
+        secrets.token_hex(16),
+    )
+    if result == -1:
+        return False, None
+    if result == -2:
+        return (
+            True,
+            f"Too many requests. Account locked for {lockout_seconds // 60} minutes",
+        )
+    return True, f"Account locked. Try again in {result // 1000} seconds"
 
 
 async def is_rate_limited(

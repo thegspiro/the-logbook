@@ -59,6 +59,25 @@ describe('usePushNotifications', () => {
     await waitFor(() => expect(result.current.supported).toBe(false));
   });
 
+  it('does not call push endpoints while disabled', async () => {
+    installServiceWorker(SUB);
+    const { result, rerender } = renderHook(({ enabled }) => usePushNotifications(enabled), {
+      initialProps: { enabled: false },
+    });
+
+    expect(result.current.supported).toBe(false);
+    expect(mockGet).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current.subscribe();
+      await result.current.unsubscribe();
+    });
+    expect(mockPost).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.subscribed).toBe(true));
+    expect(mockGet).toHaveBeenCalledWith('/notifications/push/config');
+  });
+
   it('reports supported once config and service worker are available', async () => {
     const { result } = renderHook(() => usePushNotifications());
     await waitFor(() => expect(result.current.supported).toBe(true));

@@ -5,14 +5,18 @@ import { Link } from 'react-router';
 import { renderWithRouter } from '../test/utils';
 import { UserSettingsPage } from './UserSettingsPage';
 import * as apiModule from '../services/api';
+import { usePushNotifications } from '../hooks/usePushNotifications';
 import type { MemberEmailChoices } from '../types/user';
 import toast from 'react-hot-toast';
+
+const { mockGetEnabledModules } = vi.hoisted(() => ({ mockGetEnabledModules: vi.fn() }));
 
 // Mock the API module
 vi.mock('../services/api', () => ({
   authService: {
     changePassword: vi.fn().mockResolvedValue(undefined),
   },
+  organizationService: { getEnabledModules: mockGetEnabledModules },
   userService: {
     getUserWithRoles: vi.fn(),
     updateUserProfile: vi.fn(),
@@ -25,6 +29,10 @@ vi.mock('../services/api', () => ({
     setMyProfileVisibility: vi.fn(),
     checkContactInfoEnabled: vi.fn(),
   },
+}));
+
+vi.mock('../hooks/usePushNotifications', () => ({
+  usePushNotifications: vi.fn(() => ({ supported: false })),
 }));
 
 const defaultProfile = {
@@ -132,6 +140,10 @@ describe('UserSettingsPage', () => {
     // on.
     window.history.pushState({}, '', '/account');
     vi.clearAllMocks();
+    mockGetEnabledModules.mockResolvedValue({
+      configured: true,
+      enabled_modules: ['notifications'],
+    });
     vi.mocked(userService.getUserWithRoles).mockResolvedValue(defaultProfile as never);
     vi.mocked(userService.getNotificationPreferences).mockResolvedValue({
       email_notifications: true,
@@ -161,6 +173,36 @@ describe('UserSettingsPage', () => {
       show_phone: true,
       show_mobile: true,
     });
+  });
+
+  it('loads and saves email and SMS preferences without push when Notifications is off', async () => {
+    mockGetEnabledModules.mockResolvedValue({ configured: true, enabled_modules: [] });
+    window.history.replaceState({}, '', '/account?tab=notifications');
+    const user = userEvent.setup();
+    renderWithRouter(<UserSettingsPage />);
+
+    const shiftNotices = await screen.findByRole('switch', { name: 'Shift notices' });
+    expect(screen.getByRole('switch', { name: 'Email Notifications' })).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Push notifications on this device' })).not.toBeInTheDocument();
+    expect(usePushNotifications).toHaveBeenLastCalledWith(false);
+    expect(usePushNotifications).not.toHaveBeenCalledWith(true);
+    expect(userService.getNotificationPreferences).toHaveBeenCalledWith('user-123');
+    expect(userService.getMyEmailChoices).toHaveBeenCalled();
+
+    await user.click(shiftNotices);
+    await user.click(screen.getByRole('button', { name: 'Save Preferences' }));
+    expect(userService.updateNotificationPreferences).toHaveBeenCalledWith('user-123', {
+      email_notifications: true,
+      sms_notifications: true,
+      email_kinds: { event_reminders: true, shift_notices: true },
+    });
+  });
+
+  it('enables push requests once Notifications is known to be on', async () => {
+    renderWithRouter(<UserSettingsPage />);
+
+    expect(usePushNotifications).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(usePushNotifications).toHaveBeenLastCalledWith(true));
   });
 
   describe('Password Tab', () => {
@@ -358,14 +400,14 @@ describe('UserSettingsPage', () => {
     expect(screen.getByText('My Account')).toBeInTheDocument();
   });
 
-  it('should render all tabs including Emergency Contacts', () => {
+  it('should render all tabs including Emergency Contacts', async () => {
     renderWithRouter(<UserSettingsPage />);
 
     expect(screen.getByText('Account')).toBeInTheDocument();
     expect(screen.getByText('Password')).toBeInTheDocument();
     expect(screen.getByText('Emergency Contacts')).toBeInTheDocument();
     expect(screen.getByText('Appearance')).toBeInTheDocument();
-    expect(screen.getByText('Notifications')).toBeInTheDocument();
+    expect(await screen.findByText('Notifications')).toBeInTheDocument();
   });
 
   // W04-11: the member's own name, phone and address fields carried no
@@ -703,7 +745,7 @@ describe('UserSettingsPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<UserSettingsPage />);
 
-      await user.click(screen.getByText('Notifications'));
+      await user.click(await screen.findByText('Notifications'));
 
       for (const name of ['Email Notifications', 'Event reminders', 'Shift notices']) {
         expect(await screen.findByRole('switch', { name })).toBeInTheDocument();
@@ -714,7 +756,7 @@ describe('UserSettingsPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<UserSettingsPage />);
 
-      await user.click(screen.getByText('Notifications'));
+      await user.click(await screen.findByText('Notifications'));
 
       expect(await screen.findByRole('switch', { name: 'Event reminders' })).toHaveAttribute('aria-checked', 'true');
       expect(screen.getByRole('switch', { name: 'Shift notices' })).toHaveAttribute('aria-checked', 'false');
@@ -728,7 +770,7 @@ describe('UserSettingsPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<UserSettingsPage />);
 
-      await user.click(screen.getByText('Notifications'));
+      await user.click(await screen.findByText('Notifications'));
       await user.click(await screen.findByRole('switch', { name: 'Shift notices' }));
       await user.click(screen.getByRole('button', { name: 'Save Preferences' }));
 
@@ -745,7 +787,7 @@ describe('UserSettingsPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<UserSettingsPage />);
 
-      await user.click(screen.getByText('Notifications'));
+      await user.click(await screen.findByText('Notifications'));
       await user.click(await screen.findByRole('switch', { name: 'Email Notifications' }));
 
       const reminders = screen.getByRole('switch', { name: 'Event reminders' });
@@ -762,7 +804,7 @@ describe('UserSettingsPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<UserSettingsPage />);
 
-      await user.click(screen.getByText('Notifications'));
+      await user.click(await screen.findByText('Notifications'));
 
       const always = await screen.findByRole('region', { name: 'Always emailed to you' });
       expect(within(always).getByText('Shift notices')).toBeInTheDocument();
@@ -773,7 +815,7 @@ describe('UserSettingsPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<UserSettingsPage />);
 
-      await user.click(screen.getByText('Notifications'));
+      await user.click(await screen.findByText('Notifications'));
 
       const smsToggle = await screen.findByRole('switch', {
         name: /urgent text messages/i,
@@ -811,7 +853,7 @@ describe('UserSettingsPage', () => {
 
       const user = userEvent.setup();
       renderWithRouter(<UserSettingsPage />);
-      await user.click(screen.getByText('Notifications'));
+      await user.click(await screen.findByText('Notifications'));
       await user.click(await screen.findByRole('switch', { name: /urgent text messages/i }));
 
       await waitFor(() => expect(order).toEqual(['preference', 'consent']));
@@ -830,7 +872,7 @@ describe('UserSettingsPage', () => {
 
       const user = userEvent.setup();
       renderWithRouter(<UserSettingsPage />);
-      await user.click(screen.getByText('Notifications'));
+      await user.click(await screen.findByText('Notifications'));
       const smsToggle = await screen.findByRole('switch', { name: /urgent text messages/i });
       await waitFor(() => expect(smsToggle).toHaveAttribute('aria-checked', 'true'));
       await user.click(smsToggle);
@@ -850,7 +892,7 @@ describe('UserSettingsPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<UserSettingsPage />);
 
-      await user.click(screen.getByText('Notifications'));
+      await user.click(await screen.findByText('Notifications'));
 
       const smsToggle = await screen.findByRole('switch', {
         name: /urgent text messages/i,
