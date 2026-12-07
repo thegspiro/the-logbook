@@ -70,8 +70,17 @@ class _Dispatcher:
                         url=push.url,
                         tag=push.tag,
                     )
-            except Exception:
-                logger.exception("Queued web push to user %s failed", push.user_id)
+            except Exception as exc:
+                # The type only, not logger.exception's full traceback/text:
+                # PushService already catches its own errors, so what
+                # reaches here is a session or driver failure whose message
+                # can carry SQL/parameter text (pitfall #33) rather than
+                # anything about the push itself.
+                logger.error(
+                    "Queued web push to user %s failed: %s",
+                    push.user_id,
+                    type(exc).__name__,
+                )
 
 
 # Keyed by loop: each test and each worker process has its own, and a task or

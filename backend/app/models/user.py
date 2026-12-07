@@ -1316,6 +1316,7 @@ class Session(Base):
         index=True,
     )
 
+    # Indexed SHA-256 hex digests, never bearer credentials.
     token: Mapped[str] = mapped_column(
         String(512), nullable=False, unique=True, index=True
     )

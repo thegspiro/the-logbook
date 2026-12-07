@@ -2,9 +2,14 @@
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from alembic.config import Config
+from alembic.operations import Operations
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
@@ -14,8 +19,9 @@ from sqlalchemy.exc import OperationalError, StatementError
 from app.api.v1.endpoints import auth
 from app.core.error_codes import CodedHTTPException, ErrorCode
 from app.core.error_reporting import format_traceback
-from app.core.security import create_refresh_token
+from app.core.security import create_refresh_token, hash_data_sha256
 from app.models.user import Session as UserSession
+from app.models.user import User
 from app.services.auth_service import AuthService, RefreshTokenSuperseded
 
 
@@ -244,7 +250,84 @@ async def test_the_rotation_is_conditional_on_the_presented_token():
     rotation = db.execute.await_args_list[2].args[0]
     compiled = rotation.compile()
     assert "UPDATE sessions" in str(compiled)
-    assert compiled.params["refresh_token_1"] == token
+    assert compiled.params["refresh_token_1"] == hash_data_sha256(token)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("migrate_legacy_row", [False, True])
+async def test_session_credentials_are_only_stored_as_digests(
+    db_session, setup_org_and_admin, migrate_legacy_row
+):
+    _org_id, user_id = setup_org_and_admin
+    user = await db_session.get(User, user_id)
+    service = AuthService(db_session)
+
+    async def stored_credentials():
+        rows = await db_session.execute(
+            text("SELECT token, refresh_token FROM sessions WHERE user_id = :user_id"),
+            {"user_id": user_id},
+        )
+        return rows.all()
+
+    access_token, refresh_token = await service.create_user_tokens(user)
+    assert await stored_credentials() == [
+        (hash_data_sha256(access_token), hash_data_sha256(refresh_token))
+    ]
+    if migrate_legacy_row:
+        last_activity = datetime.now(timezone.utc).replace(
+            tzinfo=None, microsecond=0
+        ) - timedelta(minutes=1)
+        await db_session.execute(
+            text(
+                "UPDATE sessions SET token = :access, refresh_token = :refresh, "
+                "last_activity = :last_activity WHERE user_id = :user_id"
+            ),
+            {
+                "access": access_token,
+                "refresh": refresh_token,
+                "last_activity": last_activity,
+                "user_id": user_id,
+            },
+        )
+        # Use the real migration on the test's rollback-only database connection.
+        config = Config()
+        config.set_main_option(
+            "script_location", str(Path(__file__).resolve().parents[1] / "alembic")
+        )
+        migration = ScriptDirectory.from_config(config).get_revision("d3cdca675759")
+
+        def upgrade(session):
+            with Operations.context(MigrationContext.configure(session.connection())):
+                migration.module.upgrade()
+
+        await db_session.run_sync(upgrade)
+        assert await stored_credentials() == [
+            (hash_data_sha256(access_token), hash_data_sha256(refresh_token))
+        ]
+        migrated_last_activity = await db_session.scalar(
+            text("SELECT last_activity FROM sessions WHERE user_id = :user_id"),
+            {"user_id": user_id},
+        )
+        assert migrated_last_activity == last_activity
+    assert await service.get_user_from_token(access_token) == user
+
+    new_access, new_refresh = await service.refresh_access_token(refresh_token)
+    assert new_access
+    assert new_refresh
+    assert await stored_credentials() == [
+        (hash_data_sha256(new_access), hash_data_sha256(new_refresh))
+    ]
+    assert await service.get_user_from_token(access_token) is None
+    assert await service.get_user_from_token(new_access) == user
+
+    other_access, _ = await service.create_user_tokens(user)
+    assert await service.logout_user(other_access) is True
+    assert await service.get_user_from_token(other_access) is None
+    assert await service.get_user_from_token(new_access) == user
+
+    assert await service.refresh_access_token(refresh_token) == (None, None)
+    assert await stored_credentials() == []
+    assert await service.get_user_from_token(new_access) is None
 
 
 @pytest.mark.integration
@@ -267,15 +350,15 @@ async def test_losing_a_rotation_race_keeps_every_session(
             UserSession(
                 id=racing_id,
                 user_id=user_id,
-                token=f"access-{racing_id}",
-                refresh_token=token,
+                token=hash_data_sha256(f"access-{racing_id}"),
+                refresh_token=hash_data_sha256(token),
                 expires_at=expires,
             ),
             UserSession(
                 id=other_id,
                 user_id=user_id,
-                token=f"access-{other_id}",
-                refresh_token=f"refresh-{other_id}",
+                token=hash_data_sha256(f"access-{other_id}"),
+                refresh_token=hash_data_sha256(f"refresh-{other_id}"),
                 expires_at=expires,
             ),
         ]
@@ -293,7 +376,7 @@ async def test_losing_a_rotation_race_keeps_every_session(
             # read of the session and its own write.
             await real_execute(
                 text("UPDATE sessions SET refresh_token = :t WHERE id = :i"),
-                {"t": "rotated-by-the-other-tab", "i": racing_id},
+                {"t": hash_data_sha256("rotated-by-the-other-tab"), "i": racing_id},
             )
         return await real_execute(statement, *args, **kwargs)
 
@@ -312,6 +395,6 @@ async def test_losing_a_rotation_race_keeps_every_session(
         )
     ).all()
     assert dict(rows) == {
-        racing_id: "rotated-by-the-other-tab",
-        other_id: f"refresh-{other_id}",
+        racing_id: hash_data_sha256("rotated-by-the-other-tab"),
+        other_id: hash_data_sha256(f"refresh-{other_id}"),
     }

@@ -171,8 +171,9 @@ def test_a_preview_section_starts_where_the_last_ended_and_breaks_between_items(
     pages = _pages(render_evaluation_preview_pdf(record))
 
     # Not pushed whole to page two, leaving most of page one empty.
-    assert _page_of(pages, "Core duties") == 1
+    assert "Core duties" in pages[0]
     assert _page_of(pages, "What every member is rated on.") == 1
+    assert _page_of(pages, "Core duties (continued)") == 2
     assert _page_of(pages, "Duty 1 ") == 1
     assert _page_of(pages, "Duty 5 ") == 2
     # A break falls between items, never inside one.
@@ -180,6 +181,28 @@ def test_a_preview_section_starts_where_the_last_ended_and_breaks_between_items(
         on = _page_of(pages, f"Duty {n} ")
         assert _page_of(pages, f"What to look for in duty {n}.") == on
         assert _page_of(pages, f"Optional for duty {n}") == on
+
+
+def test_a_preview_section_that_runs_on_is_headed_continued_on_each_later_page():
+    record = {**PREVIEW, "sections": [_long_section(14), _long_section(1)]}
+    pages = _pages(render_evaluation_preview_pdf(record))
+
+    # Fourteen items run over four pages; the one-item section then starts
+    # on the fourth under its own heading.
+    assert [page.count("Core duties (continued)") for page in pages[:4]] == [0, 1, 1, 1]
+    for page in pages[1:4]:
+        # At the top of the page, before its first item.
+        assert page.index("Core duties (continued)") < page.index("Duty ")
+    last = pages[3]
+    assert last.index("Duty 14 ") < last.index("What every member is rated on.")
+    assert " ".join(pages).count("(continued)") == 3
+
+
+def test_a_preview_section_that_fits_its_page_has_no_continued_heading():
+    record = {**PREVIEW, "sections": [_long_section(2)]}
+    text = " ".join(_pages(render_evaluation_preview_pdf(record)))
+
+    assert "(continued)" not in text
 
 
 def test_a_record_keeps_a_section_on_one_page():
