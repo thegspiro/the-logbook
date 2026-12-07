@@ -324,7 +324,10 @@ def panel(paragraphs: List[Paragraph]) -> Table:
 
 
 def ruled_table(
-    data: List[List[Any]], fractions: List[float], bold_rows: List[int]
+    data: List[List[Any]],
+    fractions: List[float],
+    bold_rows: List[int],
+    split_rows: bool = False,
 ) -> Table:
     """A ruled table under a bold header row, columns sized as fractions.
 
@@ -333,6 +336,9 @@ def ruled_table(
     so the header row itself stays white to read as separate from it.
     *bold_rows* (data indexes, header is 0) mark the rows a reader is
     looking for, such as the winners.
+
+    *split_rows* lets a cell taller than a page break inside itself, as in
+    :func:`padded`.
     """
     commands: List[Any] = [
         ("FONTNAME", (0, 0), (-1, 0), BOLD_FONT),
@@ -354,6 +360,7 @@ def ruled_table(
         colWidths=[CONTENT_WIDTH * f for f in fractions],
         repeatRows=1,
         style=body_table_style(commands),
+        splitInRow=1 if split_rows else 0,
     )
 
 
@@ -381,11 +388,18 @@ def key_value_table(rows: List[List[Any]], label_fraction: float = 0.35) -> Tabl
     )
 
 
-def padded(paragraphs: List[Paragraph], lead: bool = True) -> Table:
+def padded(
+    paragraphs: List[Paragraph], lead: bool = True, split_rows: bool = False
+) -> Table:
     """Body text inset to line up with the heading and table text above.
 
     *lead* is the space that sets the text off from a heading band; a block
     that continues one already under its heading passes ``False``.
+
+    A table breaks across pages between its rows, so one paragraph taller
+    than a page cannot be laid out at all. *split_rows* lets such a paragraph
+    break inside itself, for text whose length the document does not control;
+    the table still breaks between rows wherever it can.
     """
     commands: List[Any] = [("LEFTPADDING", (0, 0), (-1, -1), 8)]
     if lead:
@@ -394,6 +408,7 @@ def padded(paragraphs: List[Paragraph], lead: bool = True) -> Table:
         [[p] for p in paragraphs],
         colWidths=[CONTENT_WIDTH],
         style=body_table_style(commands),
+        splitInRow=1 if split_rows else 0,
     )
 
 
