@@ -2676,10 +2676,26 @@ Left as they are, and worth knowing:
   sheet would still count as shift hours. None is expected on a sheet.
 - **A shift completion report's crew list still shows "Volunteer"** for a
   sheet seat. That endpoint does not carry the role.
-- **Emails and notifications about a sheet still say "shift".** The
-  2026-12-05 wording change covers the screens and the server-written
-  messages shown on them (the check-in and signup-closed lines). Reminders,
-  check-out nudges and cancellation emails were left for a later pass.
+- **What is sent about a sheet says "event" since 2026-12-07**, and names it
+  ("Station Tour for Lincoln Elementary on Dec 5"): the signup confirmation,
+  the check-out reminder, the swap and offer notices, the officer notices and
+  the end summary (`app/services/shift_wording.py`). Three limits:
+  - **The shift reminder and the shift cancellation notice are not sent for a
+    sheet whose event exists.** The event sends "Reminder: <title>" and
+    "Event Cancelled: <title>" to the same volunteers, and the owner chose one
+    message over two. A volunteer is therefore reminded on the event's
+    reminder schedule, not on Scheduling's. A sheet whose request has no event
+    yet still gets both, worded as an event.
+  - **A department's edited copy of a shift email template still says
+    "shift" on a sheet.** The four templates (assignment, coverage needed,
+    reminder, attendance validation) take their wording from new variables
+    (`{{shift_noun}}`, `{{shift_noun_title}}`, `{{shift_officer_label}}`,
+    `{{arrival_place}}`, `{{event_html}}`, `{{event_text}}`). Revision
+    `9d800ce9510b` rewrote only the stored copies nobody had edited. An edited
+    one changes when the department adds the variables or resets it.
+  - **Not reworded:** the reminder email's "Shift briefing" chip, the
+    "Shift notices" email preference label, and the preliminary-summary line
+    about the shift officer finalizing.
 - **A day's count still reads "2 shifts"** in the calendar's day header when
   one of the two is an outreach sheet, and the tab is still "Open Shifts".
 

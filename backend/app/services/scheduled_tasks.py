@@ -190,6 +190,7 @@ from app.services.email_policy import (
 from app.services.email_service import _redact_email
 from app.services.scheduling_module_config_service import department_seat_labels
 from app.services.shift_eligibility_service import ShiftEligibilityService
+from app.services.shift_wording import shift_wording
 from app.utils.email_providers import stored_email_section
 from app.utils.hours import hours_from_minutes
 from app.utils.org_timezone import (
@@ -2728,16 +2729,17 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                     if shift.shift_date
                     else "Unknown"
                 )
+                wording = await shift_wording(db, shift)
                 subject = (
                     f"Action Required: Validate attendance for "
-                    f"shift on {shift_date_str}"
+                    f"{wording.noun} on {shift_date_str}"
                 )
                 message = (
-                    f"Your shift on {shift_date_str} has ended. "
+                    f"{wording.yours_on(shift_date_str)} has ended. "
                     f"{att_count} member{'s' if att_count != 1 else ''} "
                     f"recorded. "
                     f"Please review and confirm the attendance records "
-                    f"and shift timing before finalizing."
+                    f"and {wording.noun} timing before finalizing."
                 )
                 if pending_checklists:
                     message += (
@@ -2858,6 +2860,8 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                             )
                             or "Shift"
                         )
+                        if wording.title is not None:
+                            shift_name = wording.title
                         (
                             v_subject,
                             v_html,
@@ -2872,6 +2876,7 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                                 "shift_name": shift_name,
                                 "shift_date": shift_date_str,
                                 "attendee_count": str(att_count),
+                                **wording.template_context(),
                                 "validation_url": (
                                     f"{settings.FRONTEND_URL}"
                                     f"/scheduling?shift={shift.id}"
@@ -3060,6 +3065,14 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         activities = shift.activities or {}
                         if activities.get("start_reminder_sent"):
                             continue
+                        wording = await shift_wording(db, shift)
+                        # An outreach sheet's volunteers are on the event's
+                        # own reminder ("Reminder: <event>"). Sending this
+                        # one as well reminded them twice, once as a shift
+                        # (owner decision, 2026-12-07). A sheet whose request
+                        # has no event yet still gets it.
+                        if wording.has_event:
+                            continue
 
                         # Fetch assignments for this shift
                         assign_result = await db.execute(
@@ -3184,7 +3197,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
 
                         # Build structured in-app message
                         msg_lines: list[str] = [
-                            f"Your shift on {shift_date_str} starts at {start_str}.",
+                            f"{wording.yours_on(shift_date_str)} starts at {start_str}.",
                         ]
                         if apparatus_name:
                             msg_lines.append(f"Apparatus: {apparatus_name}")
@@ -3200,7 +3213,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             msg_lines.append(
                                 f"Start-of-shift checklists: {', '.join(checklist_names)}"
                             )
-                        else:
+                        elif not wording.is_outreach:
                             msg_lines.append(
                                 "No equipment checklists are assigned for this shift."
                             )
@@ -3212,7 +3225,8 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         # own notifications ("Shift report flagged for revision"). The
                         # old subject sent members to the wrong one.
                         subject = (
-                            f"Shift Reminder \u2014 {shift_date_str} at {start_str}"
+                            f"{wording.noun_title} Reminder \u2014 "
+                            f"{shift_date_str} at {start_str}"
                         )
 
                         # In-app notification for each assigned member
@@ -3304,6 +3318,9 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                         "Start-of-shift checklists: "
                                         + ", ".join(checklist_names)
                                     )
+                                elif wording.is_outreach:
+                                    checklist_html = ""
+                                    checklist_text = ""
                                 else:
                                     checklist_html = (
                                         "<p><em>No equipment checklists "
@@ -3384,6 +3401,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                                 "checklist_html": checklist_html,
                                                 "checklist_text": checklist_text,
                                                 "arrival_url": arrival_url,
+                                                **wording.template_context(),
                                             },
                                             db=db,
                                             organization_id=str(org.id),
@@ -3780,6 +3798,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
             for shift in shifts:
                 activities = shift.activities or {}
                 already_sent = set(activities.get("member_summaries_sent") or [])
+                wording = await shift_wording(db, shift)
 
                 # Resolve apparatus name from the batch-loaded map
                 apparatus_name = (
@@ -3908,17 +3927,27 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                     report_id = report_by_trainee.get(uid)
 
                     is_preliminary = not bool(shift.is_finalized)
+                    summary_name = f"{wording.noun_title} Summary"
                     subject_prefix = (
-                        "Preliminary Shift Summary"
+                        f"Preliminary {summary_name}"
                         if is_preliminary
-                        else "Shift Summary"
+                        else summary_name
                     )
                     subject = f"{subject_prefix} — {shift_date_str}"
                     summary_lines = [
-                        f"Your shift on {shift_date_str} ({time_range}) " f"has ended.",
+                        f"{wording.yours_on(shift_date_str)} ({time_range}) "
+                        f"has ended.",
                         f"Hours recorded: {hours}",
                         f"Calls responded: {call_count}",
                     ]
+                    if wording.is_outreach:
+                        # A sheet's time is outreach hours, credited through
+                        # its event, and nobody ran calls from a station tour.
+                        summary_lines[1:] = [
+                            f"Time recorded: {hours} hours. It counts as "
+                            f"outreach hours through the event, not as shift "
+                            f"hours."
+                        ]
                     if apparatus_name:
                         summary_lines.insert(1, f"Apparatus: {apparatus_name}")
                     if call_types:
@@ -4086,10 +4115,20 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                     "officer finalizes the shift.</p>"
                                 )
 
-                            email_title = (
-                                "Preliminary End-of-Shift Summary"
-                                if is_preliminary
+                            end_summary_name = (
+                                "Event Summary"
+                                if wording.is_outreach
                                 else "End-of-Shift Summary"
+                            )
+                            ended_html = (
+                                _html.escape(str(wording.title))
+                                if wording.title is not None
+                                else "Your shift"
+                            )
+                            email_title = (
+                                f"Preliminary {end_summary_name}"
+                                if is_preliminary
+                                else end_summary_name
                             )
 
                             e_first = _html.escape(
@@ -4102,7 +4141,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                     org,
                                     email_title,
                                     f"<p>Hello {e_first},</p>"
-                                    "<p>Your shift has ended. Below is a "
+                                    f"<p>{ended_html} has ended. Below is a "
                                     "summary of what was recorded:</p>"
                                     f"{preliminary_html}"
                                     f"{details_html}"
@@ -4111,11 +4150,11 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                     "<p style='text-align: center;'>"
                                     f"<a href='{_html.escape(full_url)}' "
                                     "class='button' role='link'>"
-                                    "View Shift Details</a></p>",
+                                    f"View {wording.noun_title} Details</a></p>",
                                 ),
                                 text_body=(
                                     f"Hi {user.preferred_name or user.first_name or ''},\n\n"
-                                    f"End-of-Shift Summary\n"
+                                    f"{end_summary_name}\n"
                                     f"Date: {shift_date_str}\n"
                                     f"Time: {time_range}\n"
                                     + (
@@ -4139,7 +4178,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                         if report_id
                                         else ""
                                     )
-                                    + f"\nView Shift Details: {full_url}"
+                                    + f"\nView {wording.noun_title} Details: {full_url}"
                                 ),
                                 db=db,
                                 template_type="end_of_shift_summary",
@@ -7887,6 +7926,7 @@ async def run_shift_auto_checkout(db: AsyncSession) -> Dict[str, Any]:
 
                 # Phase 1: Send checkout reminder at shift end
                 if not activities.get("checkout_reminder_sent"):
+                    wording = await shift_wording(db, shift)
                     for att in open_attendances:
                         try:
                             shift_date_str = (
@@ -7900,9 +7940,9 @@ async def run_shift_auto_checkout(db: AsyncSession) -> Dict[str, Any]:
                                 recipient_id=str(att.user_id),
                                 channel=NotificationChannel.IN_APP,
                                 category="shift_checkout_reminder",
-                                subject="Reminder: Check out of your shift",
+                                subject=(f"Reminder: Check out of your {wording.noun}"),
                                 message=(
-                                    f"Your shift on {shift_date_str} has "
+                                    f"{wording.yours_on(shift_date_str)} has "
                                     f"ended. Please check out to record "
                                     f"your hours accurately."
                                 ),
