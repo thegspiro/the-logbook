@@ -198,6 +198,12 @@ def rsvp_deadline_at(
 
 BULK_ADD_MAX_SIZE = 200
 
+# How long after an event ends its RSVPs keep the dietary and accessibility
+# answers members gave (owner decision 2026-12-07). The Event Needs page tells
+# members this number from RSVP_NEEDS_RETENTION_DAYS in the frontend's
+# constants/config.ts; tests/test_rsvp_needs_followup.py holds the two equal.
+RSVP_NEEDS_RETENTION_DAYS = 30
+
 # Ceiling on how many waitlisted parties one seat release may promote. Freeing
 # N seats can legitimately admit N members, so this is generous rather than
 # tight — it exists only so a regression in promote_from_waitlist's "no longer
@@ -3341,6 +3347,82 @@ class EventService:
             .values(**changes)
             .execution_options(synchronize_session=False)
         )
+
+    async def apply_saved_needs_to_upcoming_rsvps(self, user: User) -> int:
+        """Bring the member's RSVPs to events not yet over into line with the
+        needs now saved on their profile (owner decision 2026-12-05).
+
+        The profile is copied onto an RSVP only when the RSVP is sent, so a
+        member who edited it afterwards left the hosts of events they had
+        already answered planning from the old text. Only the member's own
+        RSVPs in their own department, only where they are not declining (a
+        member who is not going is not asked what they need), and a dietary
+        answer only on an event that asks for one, as on the RSVP itself.
+        Returns the number of RSVPs matched. Flushes; the caller commits.
+        """
+        upcoming = select(Event.id).where(
+            Event.organization_id == str(user.organization_id),
+            Event.end_datetime > datetime.now(dt_timezone.utc),
+        )
+        mine = (
+            EventRSVP.user_id == str(user.id),
+            EventRSVP.organization_id == str(user.organization_id),
+            EventRSVP.status != RSVPStatus.NOT_GOING,
+        )
+        accessibility = await self.db.execute(
+            update(EventRSVP)
+            .where(*mine, EventRSVP.event_id.in_(upcoming))
+            .values(accessibility_needs=user.event_accessibility_needs)
+            .execution_options(synchronize_session=False)
+        )
+        await self.db.execute(
+            update(EventRSVP)
+            .where(
+                *mine,
+                EventRSVP.event_id.in_(
+                    upcoming.where(Event.ask_dietary_restrictions.is_(True))
+                ),
+            )
+            .values(dietary_restrictions=user.event_dietary_restrictions)
+            .execution_options(synchronize_session=False)
+        )
+        return int(accessibility.rowcount or 0)
+
+    async def clear_expired_rsvp_needs(
+        self, organization_id: UUID | str, now: Optional[datetime] = None
+    ) -> int:
+        """Clear the dietary and accessibility answers from RSVPs to events
+        that ended more than ``RSVP_NEEDS_RETENTION_DAYS`` ago (owner decision
+        2026-12-07).
+
+        The answers exist so an event's hosts can plan it; once it is well
+        over they are health-adjacent text with no reader. The RSVP itself and
+        the member's saved profile copy are untouched. Not reversible. Safe to
+        run twice: a cleared row no longer matches. Returns the number of
+        RSVPs cleared. Flushes; the caller commits.
+        """
+        cutoff = (now or datetime.now(dt_timezone.utc)) - timedelta(
+            days=RSVP_NEEDS_RETENTION_DAYS
+        )
+        result = await self.db.execute(
+            update(EventRSVP)
+            .where(
+                EventRSVP.organization_id == str(organization_id),
+                or_(
+                    EventRSVP.dietary_restrictions.is_not(None),
+                    EventRSVP.accessibility_needs.is_not(None),
+                ),
+                EventRSVP.event_id.in_(
+                    select(Event.id).where(
+                        Event.organization_id == str(organization_id),
+                        Event.end_datetime < cutoff,
+                    )
+                ),
+            )
+            .values(dietary_restrictions=None, accessibility_needs=None)
+            .execution_options(synchronize_session=False)
+        )
+        return int(result.rowcount or 0)
 
     async def create_or_update_rsvp(
         self,

@@ -206,6 +206,14 @@ export const eventService = {
   },
 
   /**
+   * Record that the roster is about to be exported. The CSV is built in the
+   * browser, so this is the server's only trace of it.
+   */
+  async recordAttendanceExport(eventId: string): Promise<void> {
+    await api.post(`/events/${eventId}/rsvps/export-record`);
+  },
+
+  /**
    * Get all RSVPs for an event
    */
   async getEventRSVPs(eventId: string, status_filter?: string): Promise<RSVP[]> {

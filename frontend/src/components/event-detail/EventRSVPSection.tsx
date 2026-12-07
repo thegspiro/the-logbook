@@ -16,10 +16,11 @@
  * the text of a request should not be readable over a shoulder.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Printer, Download, History as HistoryIcon, MoreVertical, Users } from 'lucide-react';
 import { getRSVPStatusLabel, getRSVPStatusColor, SHARED_REQUEST_NOTE } from '../../utils/eventHelpers';
 import { formatTime, formatDateTime } from '../../utils/dateFormatting';
+import { bottomNavInset } from '../../utils/popoverPlacement';
 import { ATTENDANCE_WAIVER_STATUS_COLORS, RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
 import { Collapsible, EmptyState } from '../ux';
 import type { RSVP, RSVPHistory } from '../../types/event';
@@ -57,7 +58,7 @@ const PAGE_SIZE = 25;
 /** Below this a roster is read at a glance and a search box is only clutter. */
 const SEARCH_THRESHOLD = 8;
 
-const ROSTER_FILTERS = ['all', 'checked_in', 'not_checked_in'] as const;
+const ROSTER_FILTERS = ['all', 'checked_in', 'not_checked_in', 'has_request'] as const;
 type RosterFilter = (typeof ROSTER_FILTERS)[number];
 
 const menuItemClass =
@@ -91,7 +92,15 @@ export interface EventRSVPSectionProps {
    * someone else vouches for them. Its check-in and row actions are hidden.
    */
   readOnlyUserId?: string | undefined;
+  /**
+   * The event's `ask_dietary_restrictions`. When it is off the roster says
+   * so, because an empty roster otherwise reads as "nobody has a restriction"
+   * when nobody was asked.
+   */
+  asksDietary?: boolean | undefined;
 }
+
+const hasText = (value: string | null | undefined): boolean => Boolean(value?.trim());
 
 export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
   rsvps,
@@ -107,12 +116,48 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
   attendanceFinalized = false,
   canCorrectTimes = true,
   readOnlyUserId,
+  asksDietary,
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RosterFilter>('all');
   const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
   const openMenuRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  const [menuOpensUp, setMenuOpensUp] = useState(false);
+
+  const closeMenu = (returnFocus: boolean) => {
+    if (returnFocus) openMenuRef.current?.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus();
+    setOpenMenuUserId(null);
+  };
+
+  // Measured downward first, then flipped: a menu on a row at the foot of the
+  // screen opened behind the phone's bottom bar (CLAUDE.md pitfall #21), and
+  // one on the last row of a long roster ran off the window.
+  useLayoutEffect(() => {
+    if (openMenuUserId === null) {
+      setMenuOpensUp(false);
+      return;
+    }
+    const panel = menuPanelRef.current;
+    const trigger = openMenuRef.current;
+    if (!panel || !trigger) return;
+    const height = panel.offsetHeight;
+    const anchor = trigger.getBoundingClientRect();
+    const overflowsBelow = anchor.bottom + height > window.innerHeight - bottomNavInset();
+    setMenuOpensUp(overflowsBelow && anchor.top - height > 0);
+    panel.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+  }, [openMenuUserId]);
+
+  const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const items = Array.from(menuPanelRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
+    if (items.length === 0) return;
+    event.preventDefault();
+    const index = items.findIndex((item) => item === document.activeElement);
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    items[(index + step + items.length) % items.length]?.focus();
+  };
 
   useEffect(() => {
     if (openMenuUserId === null) return undefined;
@@ -122,7 +167,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
       }
     };
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenuUserId(null);
+      if (e.key === 'Escape') closeMenu(true);
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleEscape);
@@ -133,20 +178,39 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
   }, [openMenuUserId]);
 
   const checkedInCount = rsvps.filter((r) => r.checked_in).length;
+  const dietaryCount = rsvps.filter((r) => hasText(r.dietary_restrictions)).length;
+  const accessibilityCount = rsvps.filter((r) => hasText(r.accessibility_needs)).length;
+  const requestCount = rsvps.filter((r) => hasText(r.dietary_restrictions) || hasText(r.accessibility_needs)).length;
   const filterLabels: Record<RosterFilter, string> = {
     all: `All (${rsvps.length})`,
     checked_in: `Checked in (${checkedInCount})`,
     not_checked_in: `Not checked in (${rsvps.length - checkedInCount})`,
+    has_request: `Has a request (${requestCount})`,
   };
   const showSearch = rsvps.length > SEARCH_THRESHOLD;
-  // With nobody checked in the three filters name the same list twice and an
-  // empty one, so they wait for the first check-in.
-  const showFilters = checkedInCount > 0;
+  // With nobody checked in the check-in filters name the same list twice and
+  // an empty one, so they wait for the first check-in; the request filter
+  // waits for the first request for the same reason.
+  const shownFilters = ROSTER_FILTERS.filter((value) => {
+    if (value === 'all') return true;
+    if (value === 'has_request') return requestCount > 0;
+    return checkedInCount > 0;
+  });
+  const showFilters = shownFilters.length > 1;
+  // Counts only: how many to plan for is safe to read at a glance, and what
+  // each member asked for stays in their row's menu.
+  const requestSummary = [
+    dietaryCount > 0 ? `${dietaryCount} dietary` : '',
+    accessibilityCount > 0 ? `${accessibilityCount} accessibility` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   const needle = query.trim().toLowerCase();
   const matchingRsvps = rsvps.filter((r) => {
     if (filter === 'checked_in' && !r.checked_in) return false;
     if (filter === 'not_checked_in' && r.checked_in) return false;
+    if (filter === 'has_request' && !hasText(r.dietary_restrictions) && !hasText(r.accessibility_needs)) return false;
     if (!needle) return true;
     return r.user_name?.toLowerCase().includes(needle) || r.user_email?.toLowerCase().includes(needle);
   });
@@ -190,6 +254,20 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
           />
         ) : (
           <>
+            {(requestSummary || asksDietary === false) && (
+              <div className="text-theme-text-secondary mb-3 space-y-1 text-sm">
+                {requestSummary && (
+                  <p>
+                    <span className="text-theme-text-primary font-medium">Requests:</span> {requestSummary}
+                  </p>
+                )}
+                {asksDietary === false && (
+                  <p className="text-theme-text-muted text-xs">
+                    This event does not ask about food, so members were not asked for dietary restrictions.
+                  </p>
+                )}
+              </div>
+            )}
             {(showSearch || showFilters) && (
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 {showSearch && (
@@ -206,7 +284,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                   />
                 )}
                 {showFilters &&
-                  ROSTER_FILTERS.map((value) => (
+                  shownFilters.map((value) => (
                     <button
                       key={value}
                       type="button"
@@ -343,7 +421,13 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                             <MoreVertical className="h-4 w-4" aria-hidden="true" />
                           </button>
                           {isMenuOpen && (
-                            <div className="popover-panel absolute top-full right-0 z-20 mt-1 w-64 py-1">
+                            <div
+                              ref={menuPanelRef}
+                              onKeyDown={onMenuKeyDown}
+                              className={`popover-panel absolute right-0 z-20 w-64 py-1 ${
+                                menuOpensUp ? 'bottom-full mb-1' : 'top-full mt-1'
+                              }`}
+                            >
                               {rsvp.user_email && (
                                 <p className="text-theme-text-muted px-4 py-2 text-xs break-all">{rsvp.user_email}</p>
                               )}

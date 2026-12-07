@@ -385,6 +385,21 @@ all read `getEventUrgency`, so they agree.
   making the file. **Print Roster** omits them. **Event Needs** and the RSVP
   form tell the member who will see what they enter; **Event Needs** also
   says both boxes are optional.
+- **Planning from the answers** _(2026-12-07)_. Above the roster a
+  **Requests** line counts the answers by kind (`2 dietary, 1 accessibility`)
+  without their text, and a **Has a request** filter narrows the roster to
+  those members. On an event with **Ask about dietary restrictions** off, the
+  roster says members were not asked about food. The row menu opens upward
+  when there is no room below it and its actions answer to the arrow keys.
+- **Keeping the answers current, and for how long** _(2026-12-07)_. Saving
+  **Event Needs** updates the member's RSVPs to events not yet over
+  (accessibility needs everywhere, a dietary answer only where the event
+  asks), except RSVPs that say Not going. The nightly
+  `event_rsvp_needs_retention` task clears both answers from RSVPs 30 days
+  after their event ends (`RSVP_NEEDS_RETENTION_DAYS`); the profile copy is
+  kept. **Export CSV** first records the export
+  (`POST /events/{id}/rsvps/export-record`, audit event
+  `event_attendance_exported`) and makes no file if that fails.
 - **Declining a session that counts** _(2026-11-29, #4771; 2026-11-30,
   #4788, #4801; reworked 2026-12-05, #4958)_. On a training session or
   business meeting whose waiver eligibility answer is `allowed`, the RSVP

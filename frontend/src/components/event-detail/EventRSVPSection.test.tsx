@@ -356,3 +356,73 @@ describe('EventRSVPSection excuse requests', () => {
     expect(screen.getByText('Excuse: escalated')).toBeInTheDocument();
   });
 });
+
+// Owner decision 2026-12-05: a host plans from the roster without opening
+// every row's menu.
+describe('EventRSVPSection planning from requests', () => {
+  const roster = () => [
+    attendee(1, { dietary_restrictions: 'Nut allergy', accessibility_needs: 'Ramp access' }),
+    attendee(2, { dietary_restrictions: 'Vegetarian' }),
+    attendee(3),
+  ];
+
+  it('counts the requests by kind without showing what any member asked for', () => {
+    setupRoster(roster());
+
+    expect(screen.getByText('2 dietary, 1 accessibility')).toBeInTheDocument();
+    expect(screen.queryByText('Nut allergy')).not.toBeInTheDocument();
+  });
+
+  it('narrows the roster to the members with a request', async () => {
+    const user = userEvent.setup();
+    setupRoster(roster());
+
+    await user.click(screen.getByRole('button', { name: 'Has a request (2)' }));
+
+    expect(screen.getByText('Member 1')).toBeInTheDocument();
+    expect(screen.getByText('Member 2')).toBeInTheDocument();
+    expect(screen.queryByText('Member 3')).not.toBeInTheDocument();
+    // Nobody is checked in, so the check-in filters still wait.
+    expect(screen.queryByRole('button', { name: /^Checked in/ })).not.toBeInTheDocument();
+  });
+
+  it('offers no request filter or count when nobody has one', () => {
+    setupRoster([attendee(1), attendee(2)]);
+
+    expect(screen.queryByRole('button', { name: /^Has a request/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Requests:')).not.toBeInTheDocument();
+  });
+
+  // An empty roster on an event that never asked read as "nobody has a
+  // restriction".
+  it('says when the event did not ask about food, and only then', () => {
+    setupRoster([attendee(1)], { asksDietary: false });
+    expect(screen.getByText(/members were not asked for dietary restrictions/)).toBeInTheDocument();
+  });
+
+  it('says nothing about food on an event that asks', () => {
+    setupRoster([attendee(1)], { asksDietary: true });
+    expect(screen.queryByText(/members were not asked for dietary restrictions/)).not.toBeInTheDocument();
+  });
+});
+
+describe('EventRSVPSection row menu keyboard', () => {
+  it('moves through the actions with the arrow keys and hands focus back on Escape', async () => {
+    const user = userEvent.setup();
+    setupRoster([attendee(1)]);
+    const trigger = screen.getByRole('button', { name: 'Actions for Member 1' });
+
+    await user.click(trigger);
+    expect(screen.getByRole('button', { name: 'Edit Times' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Edit Times' })).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+});

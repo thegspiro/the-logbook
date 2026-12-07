@@ -123,3 +123,11 @@ export const NEEDS_YOU_MAX_ROWS = 5;
  * cert flagged here is still recoverable without a lapse in coverage.
  */
 export const COMPLIANCE_EXPIRING_SOON_DAYS = 60;
+
+/**
+ * Days after an event ends before the dietary and accessibility answers on
+ * its RSVPs are cleared. The backend job enforces RSVP_NEEDS_RETENTION_DAYS in
+ * event_service.py; backend/tests/test_rsvp_needs_followup.py holds the two
+ * equal, so what members are told is what happens.
+ */
+export const RSVP_NEEDS_RETENTION_DAYS = 30;
