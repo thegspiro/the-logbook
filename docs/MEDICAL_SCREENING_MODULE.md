@@ -372,8 +372,9 @@ screenings from the physicals page (owner decision 2026-12-07).
   or creates one. A past date is refused: that is "mark done". With `notify`
   (the default) the confirmation and its calendar invite go out exactly as when
   an officer books it; the day-before reminder runs either way.
-- **Marking done.** Completes the open appointment, or creates a `completed`
-  record. It counts toward compliance at once and carries `self_recorded`, so
+- **Marking done.** Completes the open appointment booked for that date or
+  earlier, or creates a `completed` record; a booking for a later date stays
+  booked, with its reminder. It counts toward compliance at once and carries `self_recorded`, so
   officers see the member recorded it. A future date, or a second completion
   on the same date, is refused. The user row is locked and the records read
   with `FOR UPDATE` (pitfall #27), so two taps make one record.

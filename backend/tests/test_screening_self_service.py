@@ -412,6 +412,50 @@ class TestMarkingItDone:
         assert record.status == ScreeningStatus.COMPLETED
         assert str(record.requirement_id) == scene.requirement_id
 
+    async def test_a_visit_before_the_booking_leaves_the_booking_open(self, db_session):
+        """A walk-in before the booked date is a visit of its own.
+
+        Completing the later booking instead would drop it from the page and
+        from the day-before reminder.
+        """
+        scene = await _scene(db_session)
+        booked_for = _today() + timedelta(days=8)
+        saved = await scene.service.set_appointment(
+            scene.org_id, scene.member_id, scene.requirement_id, booked_for, None
+        )
+
+        done = await scene.service.mark_done(
+            scene.org_id, scene.member_id, scene.requirement_id, _today()
+        )
+
+        assert done.created is True
+        assert done.record.id != saved.record.id
+        by_id = {r.id: r for r in await _records(db_session, scene)}
+        assert by_id[saved.record.id].status == ScreeningStatus.SCHEDULED
+        assert by_id[saved.record.id].scheduled_date == booked_for
+        assert by_id[done.record.id].status == ScreeningStatus.COMPLETED
+
+    async def test_a_booking_already_past_is_the_one_completed(self, db_session):
+        scene = await _scene(db_session)
+        booked = ScreeningRecord(
+            id=_uid(),
+            organization_id=scene.org_id,
+            requirement_id=scene.requirement_id,
+            user_id=scene.member_id,
+            screening_type=ScreeningType.PHYSICAL_EXAM,
+            status=ScreeningStatus.SCHEDULED,
+            scheduled_date=_today() - timedelta(days=3),
+        )
+        db_session.add(booked)
+        await db_session.flush()
+
+        done = await scene.service.mark_done(
+            scene.org_id, scene.member_id, scene.requirement_id, _today()
+        )
+
+        assert done.created is False
+        assert done.record.id == booked.id
+
     async def test_a_date_in_the_future_is_refused(self, db_session):
         scene = await _scene(db_session)
 

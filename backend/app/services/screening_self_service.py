@@ -69,12 +69,16 @@ def _status(record: ScreeningRecord) -> str:
 
 
 def _open_appointment(
-    records: List[ScreeningRecord], requirement_id: str
+    records: List[ScreeningRecord],
+    requirement_id: str,
+    on_or_before: Optional[date] = None,
 ) -> Optional[ScreeningRecord]:
     """The member's booked appointment for a requirement: the latest one.
 
     An appointment whose date has passed is still open until it is marked
-    done, so the member can mark it done from the page.
+    done, so the member can mark it done from the page. With
+    ``on_or_before``, only a booking dated no later than that day counts: a
+    visit cannot be the appointment booked for after it.
     """
     booked = [
         r
@@ -83,6 +87,7 @@ def _open_appointment(
         and str(r.requirement_id) == str(requirement_id)
         and _status(r) == _SCHEDULED
         and r.scheduled_date is not None
+        and (on_or_before is None or r.scheduled_date <= on_or_before)
     ]
     if not booked:
         return None
@@ -261,6 +266,9 @@ class ScreeningSelfService:
     ) -> MarkedDone:
         """Mark the requirement done, completing the booked appointment if any.
 
+        Only a booking dated on or before ``completed_date`` is completed; a
+        later one stays booked beside the new completed record.
+
         Counts toward compliance at once, marked self-recorded (owner,
         2026-12-07). With hours, a pending admin-hours entry is created in the
         department's category, in the same transaction, so a refused entry
@@ -293,7 +301,11 @@ class ScreeningSelfService:
         ):
             raise ValueError("This is already marked done for that date.")
 
-        booked = _open_appointment(records, str(requirement.id))
+        # A visit before the booked date is a walk-in of its own; completing
+        # the later booking would drop it from the page and its reminder.
+        booked = _open_appointment(
+            records, str(requirement.id), on_or_before=completed_date
+        )
         created = booked is None
         record = booked or ScreeningRecord(
             id=generate_uuid(),
