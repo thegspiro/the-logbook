@@ -107,6 +107,7 @@ const ADMIN_SHELL: InventoryAdminShell = {
     attentionRows: [],
     failedSources: [],
     medicalExpiring: null,
+    medicalDisabled: false,
     loading: false,
     reload: () => Promise.resolve(),
   },
@@ -640,6 +641,28 @@ describe('InventoryItemsPage — a bulk change that only half applies', () => {
     await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled());
     expect(String(mockToastSuccess.mock.calls[0]?.[0])).toContain('1 item(s)');
     expect(String(mockToastError.mock.calls[0]?.[0])).toContain('1 item(s)');
+  });
+
+  it('includes inactive records when filtering by Retired', async () => {
+    mockGetItems.mockImplementation(({ status, active_only }: { status?: string; active_only?: boolean }) => {
+      if (status === 'retired') {
+        return Promise.resolve(
+          active_only === false
+            ? {
+                items: [makeItem({ id: 'retired', name: 'Retired Drill', active: false, status: 'retired' })],
+                total: 1,
+              }
+            : { items: [], total: 0 }
+        );
+      }
+      return Promise.resolve({ items: two, total: 2 });
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryItemsPage />);
+    await screen.findByText('Drill');
+    expect(screen.queryByText('Retired Drill')).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'retired');
+    expect(await screen.findByText('Retired Drill')).toBeInTheDocument();
   });
 
   it('does not offer Retired in the bulk status picker — the backend rejects that pair through this path', async () => {
@@ -1927,6 +1950,32 @@ describe('InventoryItemsPage — selecting every matching item for labels', () =
     expect(window.location.pathname).toBe('/inventory/print-labels');
     const qs = new URLSearchParams(window.location.search);
     expect(qs.get('all')).toBe('1');
+    expect(qs.has('ids')).toBe(false);
+  });
+
+  it('includes inactive retired items when printing every selected match', async () => {
+    const retired = everyMatch.map((item) => ({ ...item, active: false, status: 'retired' }));
+    mockGetItems.mockImplementation(
+      ({ status, active_only, limit }: { status?: string; active_only?: boolean; limit?: number }) =>
+        Promise.resolve(
+          status === 'retired' && active_only === false
+            ? { items: limit === 500 ? retired : retired.slice(0, 2), total: retired.length }
+            : { items: firstPage, total: firstPage.length }
+        )
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryItemsPage />);
+    await user.selectOptions(await screen.findByLabelText('Filter by status'), 'retired');
+    await user.click(await screen.findByRole('checkbox', { name: /^Select Tool 1$/ }));
+    await user.click(await screen.findByRole('button', { name: 'Select all 120 matching' }));
+    expect(await screen.findByText('All 120 matching selected')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Print Selected' }));
+
+    const qs = new URLSearchParams(window.location.search);
+    expect(window.location.pathname).toBe('/inventory/print-labels');
+    expect(qs.get('all')).toBe('1');
+    expect(qs.get('status')).toBe('retired');
+    expect(qs.get('active_only')).toBe('false');
     expect(qs.has('ids')).toBe(false);
   });
 

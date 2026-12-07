@@ -125,6 +125,15 @@ function assertOrganizationLowStockCount(count: number): void {
 }
 
 describe('MedicalSuppliesPage', () => {
+  it('replaces the workbench with a disabled state when the API reports the module off', async () => {
+    mockGetSummary.mockRejectedValue({
+      response: { status: 403, data: { detail: 'Module not enabled', code: 'LB-ORG-002' } },
+    });
+    renderWithRouter(<MedicalSuppliesPage />);
+    expect(await screen.findByRole('heading', { name: 'Medical Supplies is not enabled' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Medical supply actions')).not.toBeInTheDocument();
+  });
+
   beforeEach(() => {
     // mockReset, not just clearAllMocks: clearAllMocks wipes recorded calls
     // but leaves implementations and queued *Once values in place, so an

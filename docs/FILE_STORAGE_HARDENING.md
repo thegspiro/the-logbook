@@ -255,7 +255,8 @@ Still not done, by design or for later phases: files stored before scanning
 was on were not rescanned (since 2026-11-03 the `stored_file_malware_scan`
 task scans them once — `docs/KNOWN_LIMITATIONS.md`; since 2026-11-20 the
 hourly `pending_file_deletions` task retries the file removals a permanent
-member delete queued); `UPLOADS_ROOT` is the fixed `/app/uploads` mount and
+member delete queued, and since 2026-12-06 those of a document or folder
+delete); `UPLOADS_ROOT` is the fixed `/app/uploads` mount and
 the unread `UPLOAD_DIR` setting stays unread (`docs/KNOWN_LIMITATIONS.md`,
 CI3-33-4).
 

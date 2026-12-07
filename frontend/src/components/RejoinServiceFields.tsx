@@ -10,6 +10,7 @@
 import React from 'react';
 import { RejoinServiceCredit } from '../constants/enums';
 import type { RejoinServiceState } from '../hooks/useRejoinServiceOptions';
+import { formatCalendarDate } from '../utils/dateFormatting';
 import { formatServiceSpan, spanFromDays } from '../utils/serviceLength';
 
 /** Earlier service in days, as it will stand once the member is back. */
@@ -46,6 +47,7 @@ export const RejoinServiceFields: React.FC<RejoinServiceFieldsProps> = ({ state,
   }
 
   const earlier = formatServiceSpan(spanFromDays(earlierServiceDays(state), state.previousServiceEnd || state.today));
+  const noReturnDateYet = state.earliestReturnDate > state.today;
   const isDefault = (value: RejoinServiceCredit) =>
     state.history?.default_rejoin_credit === value ? ' (department default)' : '';
 
@@ -95,10 +97,20 @@ export const RejoinServiceFields: React.FC<RejoinServiceFieldsProps> = ({ state,
           id="rejoin-date"
           type="date"
           className="form-input"
-          value={state.rejoinDate}
+          value={noReturnDateYet ? '' : state.rejoinDate}
+          min={state.earliestReturnDate || undefined}
           max={state.today}
+          disabled={noReturnDateYet}
+          aria-describedby="rejoin-date-hint"
           onChange={(e) => state.setRejoinDate(e.target.value)}
         />
+        <p id="rejoin-date-hint" className="text-theme-text-muted mt-1 text-xs">
+          {noReturnDateYet
+            ? `There is no valid return date yet. The earliest return date is ${formatCalendarDate(state.earliestReturnDate)}.`
+            : state.earliestReturnDate
+              ? 'Choose a date after the last day of previous service and no later than today.'
+              : 'Choose a date no later than today.'}
+        </p>
       </div>
 
       {state.needsPreviousServiceEnd && (

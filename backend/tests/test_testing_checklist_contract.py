@@ -127,6 +127,54 @@ class TestTestingChecklistContract:
         assert body["testerCount"] == 1
         assert [entry["routePath"] for entry in body["entries"]] == ["/dashboard"]
 
+    async def test_returns_the_saved_mark_when_two_first_saves_race(
+        self, db_session, monkeypatch
+    ):
+        user = await _admin(db_session)
+        service = testing_checklist.TestingChecklistService(db_session)
+        async with _client(db_session, user) as client:
+            started = await client.post(
+                "/testing-checklist/runs", json={"label": "Fresh run"}
+            )
+            assert started.status_code == 201, started.text
+            path = "/testing-checklist/entries"
+            first = await client.put(
+                path, json={"routePath": "/dashboard", "status": "pass"}
+            )
+            assert first.status_code == 200, first.text
+
+            find_entry = service._find_entry
+            lookups = 0
+
+            async def miss_first_lookup(*args):
+                nonlocal lookups
+                lookups += 1
+                if lookups == 1:
+                    return None
+                return await find_entry(*args)
+
+            monkeypatch.setattr(service, "_find_entry", miss_first_lookup)
+            with monkeypatch.context() as patch:
+                patch.setattr(
+                    testing_checklist, "TestingChecklistService", lambda _: service
+                )
+                saved = await client.put(
+                    path,
+                    json={
+                        "routePath": "/dashboard",
+                        "status": "fail",
+                        "note": "Updated finding",
+                    },
+                )
+
+        assert lookups == 2
+        assert saved.status_code == 200, saved.text
+        body = saved.json()
+        assert body["status"] == "fail"
+        assert body["note"] == "Updated finding"
+        assert body["isMine"] is True
+        assert body["userName"] == "Ivy Manager"
+
     async def test_reports_the_run_a_mark_landed_in(self, db_session):
         user = await _member(db_session)
 

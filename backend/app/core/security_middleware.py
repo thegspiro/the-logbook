@@ -774,6 +774,8 @@ class RequestSizeLimitMiddleware:
     2. Slow path — wrap ``receive`` and count streamed bytes, signalling
        disconnect once the cap is passed, so a client that omits or lies about
        Content-Length (chunked upload) still cannot force unbounded buffering.
+       The app's response to that disconnect is replaced with the same 413,
+       unless the app had already started responding before the cap was hit.
     """
 
     def __init__(self, app: ASGIApp, max_body_size: int) -> None:
@@ -797,9 +799,16 @@ class RequestSizeLimitMiddleware:
                 break
 
         received = 0
+        exceeded = False
+        response_started = False
+        replaced = False
 
         async def limited_receive() -> Message:
-            nonlocal received
+            nonlocal received, exceeded
+            if exceeded:
+                # Never pull more of an oversized body from the client, however
+                # often the app asks.
+                return {"type": "http.disconnect"}
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b"") or b"")
@@ -807,18 +816,59 @@ class RequestSizeLimitMiddleware:
                     # Body exceeded the cap despite the header check (missing or
                     # dishonest Content-Length). Signal disconnect so the app
                     # stops consuming the oversized body.
+                    exceeded = True
                     return {"type": "http.disconnect"}
             return message
 
-        await self.app(scope, limited_receive, send)
+        async def limited_send(message: Message) -> None:
+            nonlocal response_started, replaced
+            if message["type"] == "http.response.start":
+                if exceeded:
+                    # Whatever the app answers to the synthetic disconnect
+                    # (FastAPI's 400 "error parsing the body", or a success
+                    # from an endpoint that ignores it) would hide that the
+                    # body was simply too large.
+                    # CORSMiddleware sits inside this one, so the CORS headers
+                    # it put on the app's response are carried over; without
+                    # them a browser hides the 413 from a cross-origin caller.
+                    replaced = True
+                    await self._send_413(
+                        send,
+                        [
+                            (name, value)
+                            for name, value in message.get("headers") or []
+                            if name.lower().startswith(b"access-control-")
+                            or name.lower() == b"vary"
+                        ],
+                    )
+                    return
+                response_started = True
+            elif replaced:
+                return
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, limited_send)
+        except Exception:
+            # An app that lets the synthetic disconnect escape (e.g. Starlette's
+            # ClientDisconnect) is answered with the 413 it stands for.
+            if not exceeded or response_started or replaced:
+                raise
+            await self._send_413(send)
+            return
+        if exceeded and not response_started and not replaced:
+            await self._send_413(send)
 
     @staticmethod
-    async def _send_413(send: Send) -> None:
+    async def _send_413(
+        send: Send, extra_headers: list[tuple[bytes, bytes]] | None = None
+    ) -> None:
         await send(
             {
                 "type": "http.response.start",
                 "status": 413,
-                "headers": [(b"content-type", b"application/json")],
+                "headers": [(b"content-type", b"application/json")]
+                + (extra_headers or []),
             }
         )
         await send(

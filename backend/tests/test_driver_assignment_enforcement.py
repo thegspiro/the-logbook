@@ -160,7 +160,9 @@ class TestEnforcementIsWiredIntoBothWritePaths:
         # ``positions``: the seat is resolved against the shift's own seats
         # before the candidate check (SCHED-CUSTOM-SEAT).
         svc.get_shift_by_id = AsyncMock(
-            return_value=SimpleNamespace(id="shift-1", positions=["officer"])
+            return_value=SimpleNamespace(
+                id="shift-1", positions=["officer"], is_finalized=False
+            )
         )
         svc._validate_training_slot_fields = AsyncMock(return_value=None)
         svc._validate_assignment_candidate = AsyncMock(return_value="ineligible")

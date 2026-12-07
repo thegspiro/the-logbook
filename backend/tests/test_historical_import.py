@@ -789,6 +789,30 @@ async def _training_world(db_session):
 
 
 class TestTraining:
+    async def test_a_bad_date_blocks_commit_without_counting_as_pending(
+        self, db_session
+    ):
+        org, admin = await _world(db_session)
+        service = HistoricalImportService(db_session)
+        data = "\n".join(
+            [
+                TRAINING_HEADER,
+                "101,not-a-date,1900,2100,2.0,8001,Ladders,NVCC,0",
+                "101,2016-02-01,1900,2100,2.0,8002,EMT-B,NVCC,0",
+            ]
+        )
+        record = await service.create(
+            org, admin, "training.csv", data, "FCVFD Hours DB", None
+        )
+
+        preview = await service.training_preview(await service.get(org, record.id))
+
+        assert preview["pending_records"] == 1
+        assert preview["problems"] == ["Line 2: the row has no date."]
+        assert preview["can_commit"] is False
+        with pytest.raises(HistoricalImportNotReady, match="the row has no date"):
+            await service.commit_training(org, record.id, admin)
+
     async def test_the_preview_finds_synced_rows_and_asks_about_the_rest(
         self, db_session
     ):

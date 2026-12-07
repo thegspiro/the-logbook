@@ -50,6 +50,7 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..", "..");
 const OUTPUT_DIR = resolve(REPO_ROOT, "docs", "training", "images");
+const WIKI_OUTPUT_DIR = resolve(REPO_ROOT, "wiki", "images");
 const BASE_URL = process.env.SCREENSHOT_BASE_URL || "http://localhost:3000";
 
 if (!DEMO_CREDENTIALS.password) {
@@ -775,7 +776,13 @@ function resolveChromium() {
 }
 
 async function main() {
+  const shots = SHOTS.filter(
+    (shot) => !only || only.some((prefix) => shot.id.startsWith(prefix)),
+  );
   await mkdir(OUTPUT_DIR, { recursive: true });
+  if (shots.some((shot) => shot.wiki)) {
+    await mkdir(WIKI_OUTPUT_DIR, { recursive: true });
+  }
 
   // PLAYWRIGHT_CHROMIUM_PATH lets an environment that ships a pre-installed
   // Chromium (whose build number may not match this Playwright release) point
@@ -804,17 +811,15 @@ async function main() {
   const sessions = makeSessions(browser, contextOptions);
 
   const results = [];
-  const shots = SHOTS.filter(
-    (shot) => !only || only.some((prefix) => shot.id.startsWith(prefix)),
-  );
   for (const shot of shots) {
-    const target = resolve(OUTPUT_DIR, `${shot.id}.png`);
+    const outputDir = shot.wiki ? WIKI_OUTPUT_DIR : OUTPUT_DIR;
+    const target = resolve(outputDir, `${shot.id}.png`);
     // The capture is written beside the image, and moved over it only once
     // every check below has passed. Writing straight to `target` meant a shot
     // rejected for an out-of-frame subject, an error page or a crash had
     // already replaced the committed image with the very frame it rejected,
     // and a whole run left dozens of those behind with nothing to say so.
-    const pending = resolve(OUTPUT_DIR, `${shot.id}.capturing.png`);
+    const pending = resolve(outputDir, `${shot.id}.capturing.png`);
 
     // Some states cannot exist in a seeded department — a first-run prompt is
     // gone the moment the thing it prompts for is seeded, and an empty-state

@@ -132,6 +132,15 @@ describe('ShiftSeatList', () => {
     expect(officerSeat).toBeDisabled();
   });
 
+  it('explains that an assigned member already holds a seat rather than implying they are not cleared', () => {
+    renderList({ shift: shift({ roster: [seat(ME, 'firefighter', 'You')], attendee_count: 1 }) });
+
+    expect(
+      screen.getByRole('button', { name: 'Firefighter seat — you already hold a seat on this shift' })
+    ).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /you are not cleared for it/ })).not.toBeInTheDocument();
+  });
+
   it('explains itself rather than showing a dead button', () => {
     // A greyed-out control with no reason reads as a broken page.
     renderList({ eligiblePositions: [] });

@@ -493,6 +493,7 @@ export const MyChecklistsPage: React.FC = () => {
                           )}
                         </span>
                       )}
+                      {item.notes && <p className="text-theme-text-secondary mt-1 whitespace-pre-wrap">{item.notes}</p>}
                     </div>
                     <span className="split-row-aside">{statusBadge(item.status)}</span>
                   </div>

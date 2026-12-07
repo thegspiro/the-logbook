@@ -3414,9 +3414,7 @@ item picker and **Catalog Links** allow for this:
   | **Check Reports**, **Compliance** tab      | The reason with **Try again** (it showed the date bar alone)                                                                                                                                                                    |
   | Checklist console, list of check templates | "The check templates could not be loaded." with **Try again** (it read "No check templates configured" with **Create First Template**, which led admins to re-create checklists)                                                |
 
-  > **Screenshot needed** (`05-160-fleet-board-load-failed.png`): Fleet
-  > Readiness after a failed load, showing the red "Fleet readiness could not
-  > be loaded, so no apparatus is shown." notice with **Try again**.
+  ![Fleet Readiness reports that no apparatus can be shown after its load failed, with a Try again button](./images/05-160-fleet-board-load-failed.png)
 
   > **Screenshot needed** (`05-161-apparatus-findings-supply-failed.png`): one
   > apparatus opened from Fleet Readiness, **Findings** tab, with the red "The
