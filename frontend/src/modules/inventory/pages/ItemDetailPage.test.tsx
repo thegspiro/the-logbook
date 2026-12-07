@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router';
@@ -15,6 +15,7 @@ const mockGetExposureRecords = vi.fn();
 const mockGetLocations = vi.fn();
 const mockCheckPermission = vi.fn();
 const mockUnassignItem = vi.fn();
+const mockCreateTemporaryLoan = vi.fn();
 
 vi.mock('../../../services/api', () => ({
   // Read by the Operations section strip in the page header.
@@ -30,6 +31,7 @@ vi.mock('../../../services/api', () => ({
     getNFPACompliance: (...a: unknown[]) => mockGetNFPACompliance(...a) as unknown,
     getExposureRecords: (...a: unknown[]) => mockGetExposureRecords(...a) as unknown,
     assignItem: vi.fn(),
+    createTemporaryLoan: (...a: unknown[]) => mockCreateTemporaryLoan(...a) as unknown,
     unassignItem: (...a: unknown[]) => mockUnassignItem(...a) as unknown,
   },
 }));
@@ -59,7 +61,16 @@ vi.mock('../components/ItemFormModal', () => ({
       </div>
     ) : null,
 }));
-vi.mock('../../../components/MemberPickerModal', () => ({ MemberPickerModal: () => null }));
+vi.mock('../../../components/MemberPickerModal', () => ({
+  MemberPickerModal: ({
+    isOpen,
+    onSelect,
+  }: {
+    isOpen: boolean;
+    onSelect: (member: { userId: string; memberName: string }) => void;
+  }) =>
+    isOpen ? <button onClick={() => onSelect({ userId: 'u-1', memberName: 'Pat Smith' })}>Pat Smith</button> : null,
+}));
 // Stubbed: it imports its own inventoryService rather than the mocked one
 // above, so rendered for real it sends a live request whose failure toasts
 // after its test has ended, into whichever test runs next. It has its own tests.
@@ -119,6 +130,20 @@ describe('ItemDetailPage', () => {
     renderPage();
     expect((await screen.findAllByText('Thermal Camera')).length).toBeGreaterThan(0);
     expect(mockGetItem).toHaveBeenCalledWith('it-1');
+  });
+
+  it('creates a check-in-able loan when the quartermaster chooses Temporary', async () => {
+    mockCreateTemporaryLoan.mockResolvedValue({ id: 'loan-1' });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Assign Item' }));
+    await user.click(screen.getByRole('button', { name: 'Pat Smith' }));
+    await user.click(screen.getByRole('radio', { name: 'Temporary' }));
+    fireEvent.change(screen.getByLabelText('Return date'), { target: { value: '2099-10-01T15:00' } });
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign to Pat Smith' }));
+    expect(mockCreateTemporaryLoan.mock.calls).toEqual([
+      [{ item_id: 'it-1', user_id: 'u-1', expected_return_at: '2099-10-01T15:00:00.000Z' }],
+    ]);
   });
 
   it('lets a long unbroken name wrap inside its column instead of running into the next one', async () => {

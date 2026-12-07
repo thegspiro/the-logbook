@@ -181,6 +181,10 @@ export function isAppError(error: unknown): error is AppError {
   );
 }
 
+export function isModuleDisabledError(error: unknown): boolean {
+  return toAppError(error).code === 'LB-ORG-002';
+}
+
 /**
  * Converts an unknown error to an AppError
  */
