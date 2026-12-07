@@ -265,7 +265,9 @@ class HistoryMediaService:
                 )
             )
             conditions.extend(
-                readable_station_conditions(viewer.can_view_archive, str(station_id))
+                readable_station_conditions(
+                    viewer.can_view_archive, viewer.organization_id, str(station_id)
+                )
             )
         total = int(
             await self.db.scalar(

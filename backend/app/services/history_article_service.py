@@ -272,7 +272,9 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
                 )
         if station_id:
             conditions.extend(
-                readable_station_conditions(viewer.can_view_archive, str(station_id))
+                readable_station_conditions(
+                    viewer.can_view_archive, viewer.organization_id, str(station_id)
+                )
             )
         if media_id:
             # A photo is in an article as its cover or as a photo block.

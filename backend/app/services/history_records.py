@@ -115,7 +115,7 @@ def station_tag_views(
 
 
 def readable_station_conditions(
-    can_view_archive: bool, station_id: str
+    can_view_archive: bool, organization_id: str, station_id: str
 ) -> list[ColumnElement[bool]]:
     """What a list filtered by station adds for a member: the station itself
     must be one they may read. A member can learn a draft station's id (an
@@ -128,6 +128,7 @@ def readable_station_conditions(
         exists(
             select(HistoryStation.id).where(
                 HistoryStation.id == station_id,
+                HistoryStation.organization_id == organization_id,
                 HistoryStation.publication_level.in_(READABLE_BY_MEMBERS),
             )
         )
