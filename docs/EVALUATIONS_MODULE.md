@@ -78,6 +78,9 @@ frontend/src/modules/reports/
 
 `member_id` is `RESTRICT` on `evaluations` and `evaluation_deletion_records`:
 a member with evaluation history cannot be hard-deleted, only archived.
+`evaluator_id` is `SET NULL`, so an evaluator's account can be hard-deleted;
+the work it leaves is handed over from **Deleted account** (see Handing over
+open work).
 
 ## Permissions
 
@@ -436,6 +439,15 @@ approval). The new evaluator or assignee gets the usual "Evaluation waiting on
 you" email for a step already open; the member is not emailed and sees the new
 name. Each evaluation moved is audited as `evaluation_work_reassigned` at
 `warning` with both people and what moved.
+
+**Deleted account** _(2026-12-07)_. A hard-deleted evaluator's account leaves
+`evaluator_id` NULL, and before this nothing could give such an evaluation a
+new evaluator: it could only be deleted. `reassign-options` now lists the
+holder `no-evaluator`, named "Deleted account", when an evaluation in progress
+in the period has no evaluator and its evaluator step is not done, and
+`from_user_id=no-evaluator` moves the evaluator's part of each, the draft
+included. It moves no step: a step with no one named belongs to its position.
+The audit row records `from_user_id` as `no-evaluator`.
 
 ## Self-evaluation beside the evaluation
 
