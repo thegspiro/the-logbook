@@ -90,7 +90,7 @@ findings doc and `PROGRESS.md`.
 **Next feature:** 31 (Scheduled tasks) — ⬜, once this PR merges.
 
 **PR (this pass, pass 18)** —
-[#PR_NUMBER_PLACEHOLDER](https://github.com/thegspiro/the-logbook/pull/PR_NUMBER_PLACEHOLDER),
+[#5064](https://github.com/thegspiro/the-logbook/pull/5064),
 branch `claude/security-review-onboarding-p18`. Subscribed to PR activity;
 awaiting CI and merge.
 
