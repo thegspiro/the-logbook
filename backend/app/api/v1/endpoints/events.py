@@ -2803,7 +2803,7 @@ async def record_attendance_export(
             )
         )
     ).one()
-    await log_audit_event(
+    entry = await log_audit_event(
         db=db,
         event_type="event_attendance_exported",
         event_category="events",
@@ -2816,6 +2816,20 @@ async def record_attendance_export(
         user_id=str(current_user.id),
         username=current_user.username,
     )
+    # log_audit_event swallows a failed insert and returns None so that an
+    # ordinary request is not broken by its own logging. Here the entry is the
+    # whole point: the page makes the file only on a 2xx.
+    if entry is None:
+        await db.rollback()
+        logger.error(
+            "Attendance export of event {} not recorded: the audit entry could "
+            "not be written",
+            event_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The export could not be recorded. Please try again.",
+        )
     await db.commit()
 
 

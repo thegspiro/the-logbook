@@ -394,7 +394,8 @@ all read `getEventUrgency`, so they agree.
 - **Keeping the answers current, and for how long** _(2026-12-07)_. Saving
   **Event Needs** updates the member's RSVPs to events not yet over
   (accessibility needs everywhere, a dietary answer only where the event
-  asks), except RSVPs that say Not going. The nightly
+  asks), except RSVPs that say Not going and rosters a host added the
+  member to. The nightly
   `event_rsvp_needs_retention` task clears both answers from RSVPs 30 days
   after their event ends (`RSVP_NEEDS_RETENTION_DAYS`); the profile copy is
   kept. **Export CSV** first records the export

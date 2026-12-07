@@ -102,6 +102,14 @@ export interface EventRSVPSectionProps {
 
 const hasText = (value: string | null | undefined): boolean => Boolean(value?.trim());
 
+// A member who declined keeps whatever they typed while they were going: the
+// form does not ask a declining member, so it never clears the old answer.
+// Nobody plans a meal for them, so it is not a request to count or filter on.
+const stands = (rsvp: RSVP): boolean => rsvp.status !== RSVPStatusEnum.NOT_GOING;
+const asksDietaryHelp = (rsvp: RSVP): boolean => stands(rsvp) && hasText(rsvp.dietary_restrictions);
+const asksAccessibilityHelp = (rsvp: RSVP): boolean => stands(rsvp) && hasText(rsvp.accessibility_needs);
+const hasStandingRequest = (rsvp: RSVP): boolean => asksDietaryHelp(rsvp) || asksAccessibilityHelp(rsvp);
+
 export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
   rsvps,
   rsvpHistory,
@@ -178,9 +186,9 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
   }, [openMenuUserId]);
 
   const checkedInCount = rsvps.filter((r) => r.checked_in).length;
-  const dietaryCount = rsvps.filter((r) => hasText(r.dietary_restrictions)).length;
-  const accessibilityCount = rsvps.filter((r) => hasText(r.accessibility_needs)).length;
-  const requestCount = rsvps.filter((r) => hasText(r.dietary_restrictions) || hasText(r.accessibility_needs)).length;
+  const dietaryCount = rsvps.filter(asksDietaryHelp).length;
+  const accessibilityCount = rsvps.filter(asksAccessibilityHelp).length;
+  const requestCount = rsvps.filter(hasStandingRequest).length;
   const filterLabels: Record<RosterFilter, string> = {
     all: `All (${rsvps.length})`,
     checked_in: `Checked in (${checkedInCount})`,
@@ -210,7 +218,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
   const matchingRsvps = rsvps.filter((r) => {
     if (filter === 'checked_in' && !r.checked_in) return false;
     if (filter === 'not_checked_in' && r.checked_in) return false;
-    if (filter === 'has_request' && !hasText(r.dietary_restrictions) && !hasText(r.accessibility_needs)) return false;
+    if (filter === 'has_request' && !hasStandingRequest(r)) return false;
     if (!needle) return true;
     return r.user_name?.toLowerCase().includes(needle) || r.user_email?.toLowerCase().includes(needle);
   });

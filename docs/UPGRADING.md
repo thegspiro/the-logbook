@@ -1236,7 +1236,8 @@ Nothing blocks a restart, and there is no migration.
   in the security download activity, at 0 bytes because the file is built in
   the browser.
 - **Saving Event Needs on a profile updates that member's RSVPs** to events
-  that have not ended, so hosts see the current answer.
+  that have not ended, so hosts see the current answer. Only RSVPs the member
+  answered themselves: a roster a host added them to is not updated.
 
 ### `/health` answers 503 when the database is lost; production MySQL flushes every commit; uploads volume ownership; document files cleaned up later (2026-12-06)
 

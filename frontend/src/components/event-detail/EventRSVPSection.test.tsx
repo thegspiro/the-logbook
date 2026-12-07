@@ -386,6 +386,16 @@ describe('EventRSVPSection planning from requests', () => {
     expect(screen.queryByRole('button', { name: /^Checked in/ })).not.toBeInTheDocument();
   });
 
+  // A member who changed to Not Going keeps the answer they gave while going.
+  it("does not count or list a declined member's old answer", async () => {
+    const user = userEvent.setup();
+    setupRoster([...roster(), attendee(4, { status: 'not_going', dietary_restrictions: 'Halal' })]);
+
+    expect(screen.getByText('2 dietary, 1 accessibility')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Has a request (2)' }));
+    expect(screen.queryByText('Member 4')).not.toBeInTheDocument();
+  });
+
   it('offers no request filter or count when nobody has one', () => {
     setupRoster([attendee(1), attendee(2)]);
 

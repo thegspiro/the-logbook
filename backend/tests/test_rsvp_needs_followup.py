@@ -11,6 +11,7 @@ import re
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import HTTPException
@@ -19,7 +20,7 @@ from sqlalchemy import select, update
 from app.api.v1.endpoints.events import record_attendance_export
 from app.api.v1.endpoints.users import set_my_event_needs
 from app.models.audit import AuditLog
-from app.models.event import Event, EventRSVP, RSVPStatus
+from app.models.event import Event, EventRSVP, RSVPHistory, RSVPStatus
 from app.models.user import User
 from app.schemas.user import EventNeeds
 from app.services.event_service import RSVP_NEEDS_RETENTION_DAYS, EventService
@@ -68,12 +69,25 @@ async def dept(db_session):
 
 
 async def _seat(
-    db, org, event_id, user_id, *, status=RSVPStatus.GOING, dietary=None, access=None
+    db,
+    org,
+    event_id,
+    user_id,
+    *,
+    status=RSVPStatus.GOING,
+    dietary=None,
+    access=None,
+    answered_by_member=True,
 ):
-    """An RSVP as it stands in the table, whenever its event was."""
+    """An RSVP as it stands in the table, whenever its event was.
+
+    A member's own answer leaves a history row with no ``changed_by``; a host
+    adding the member to the roster leaves none.
+    """
+    rsvp_id = uid()
     db.add(
         EventRSVP(
-            id=uid(),
+            id=rsvp_id,
             organization_id=org,
             event_id=event_id,
             user_id=user_id,
@@ -83,6 +97,18 @@ async def _seat(
         )
     )
     await db.flush()
+    if answered_by_member:
+        db.add(
+            RSVPHistory(
+                id=uid(),
+                rsvp_id=rsvp_id,
+                event_id=event_id,
+                user_id=user_id,
+                old_status=None,
+                new_status=status.value,
+            )
+        )
+        await db.flush()
 
 
 async def _needs(db, event_id, user_id):
@@ -121,6 +147,33 @@ class TestSavingTheProfileUpdatesUpcomingRsvps:
         # The drill serves no food, so it still takes no dietary answer.
         assert await _needs(db_session, dept.drill, dept.member) == (None, "Lift")
         assert await _needs(db_session, dept.banquet, dept.member) == ("Vegan", "Lift")
+
+    async def test_a_roster_a_host_put_the_member_on_is_not_told(
+        self, db_session, dept
+    ):
+        await _seat(
+            db_session, dept.org, dept.banquet, dept.member, answered_by_member=False
+        )
+
+        await _save(
+            db_session, dept, dietary_restrictions="Vegan", accessibility_needs="Lift"
+        )
+
+        assert await _needs(db_session, dept.banquet, dept.member) == (None, None)
+
+    async def test_an_event_ended_early_keeps_what_its_hosts_planned_from(
+        self, db_session, dept
+    ):
+        await _seat(db_session, dept.org, dept.banquet, dept.member, access="Ramp")
+        await db_session.execute(
+            update(Event)
+            .where(Event.id == dept.banquet)
+            .values(actual_end_time=LONG_AGO)
+        )
+
+        await _save(db_session, dept, accessibility_needs="Lift")
+
+        assert await _needs(db_session, dept.banquet, dept.member) == (None, "Ramp")
 
     async def test_clearing_the_profile_clears_them(self, db_session, dept):
         await _seat(
@@ -215,6 +268,25 @@ class TestClearingNeedsAfterTheEvent:
         # Safe to run twice: nothing is left to clear.
         assert await service.clear_expired_rsvp_needs(dept.org, now=now) == 0
 
+    async def test_an_event_that_ran_late_is_dated_from_its_recorded_finish(
+        self, db_session, dept
+    ):
+        now = _utc(2031, 3, 1, 12)
+        ran_late = await self._ended(db_session, dept.org, 31, now)
+        await db_session.execute(
+            update(Event)
+            .where(Event.id == ran_late)
+            .values(actual_end_time=now - timedelta(days=29))
+        )
+        await _seat(db_session, dept.org, ran_late, dept.member, access="Ramp")
+
+        cleared = await EventService(db_session).clear_expired_rsvp_needs(
+            dept.org, now=now
+        )
+
+        assert cleared == 0
+        assert await _needs(db_session, ran_late, dept.member) == (None, "Ramp")
+
     async def test_keeps_the_rsvp_the_profile_and_other_departments(
         self, db_session, dept
     ):
@@ -295,6 +367,20 @@ class TestRecordingAnExport:
             "rsvps": 2,
             "rsvps_with_needs": 1,
         }
+
+    async def test_an_export_that_cannot_be_recorded_is_refused(self, db_session, dept):
+        host = await self._host(db_session, dept)
+
+        # log_audit_event reports a failed insert by returning None.
+        with patch(
+            "app.api.v1.endpoints.events.log_audit_event", AsyncMock(return_value=None)
+        ):
+            with pytest.raises(HTTPException) as refused:
+                await record_attendance_export(
+                    dept.banquet, db=db_session, current_user=host
+                )
+
+        assert refused.value.status_code == 503
 
     async def test_a_member_who_does_not_run_the_event_is_refused(
         self, db_session, dept

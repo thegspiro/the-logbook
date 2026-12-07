@@ -217,9 +217,21 @@ export const eventService = {
    * Get all RSVPs for an event
    */
   async getEventRSVPs(eventId: string, status_filter?: string): Promise<RSVP[]> {
-    const params = status_filter ? { status_filter } : undefined;
-    const response = await api.get<RSVP[]>(`/events/${eventId}/rsvps`, { params });
-    return asArray(response.data);
+    // The endpoint serves 100 rows unless asked for more, and the roster, its
+    // request counts and the attendance export are all made from this array:
+    // a 101st member would be missing from every one of them. Paged to the
+    // end, with the same ceiling as getEventAttendees below.
+    const PAGE_SIZE = 200;
+    const MAX_PAGES = 25;
+    const all: RSVP[] = [];
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+      const params = { ...(status_filter ? { status_filter } : {}), skip: page * PAGE_SIZE, limit: PAGE_SIZE };
+      const response = await api.get<RSVP[]>(`/events/${eventId}/rsvps`, { params });
+      const batch = asArray(response.data);
+      all.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+    }
+    return all;
   },
 
   /**

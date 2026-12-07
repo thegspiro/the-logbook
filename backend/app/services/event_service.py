@@ -3297,6 +3297,14 @@ class EventService:
             .execution_options(synchronize_session=False)
         )
 
+    @staticmethod
+    def _event_ended_at() -> Any:
+        """When an event ended, in SQL: the recorded finish where a host
+        recorded one, otherwise the scheduled end. The same rule as
+        ``effective_end``; a query that tested ``end_datetime`` alone would
+        treat an event that ran late as over before it was."""
+        return func.coalesce(Event.actual_end_time, Event.end_datetime)
+
     async def apply_saved_needs_to_upcoming_rsvps(self, user: User) -> int:
         """Bring the member's RSVPs to events not yet over into line with the
         needs now saved on their profile (owner decision 2026-12-05).
@@ -3307,16 +3315,29 @@ class EventService:
         RSVPs in their own department, only where they are not declining (a
         member who is not going is not asked what they need), and a dietary
         answer only on an event that asks for one, as on the RSVP itself.
+
+        Only an RSVP the member answered themselves. A host can put a member
+        on a roster without the member doing anything, and copying the profile
+        there would show that host what the member never chose to send them.
+        The member's own answer is the history row with no ``changed_by`` that
+        is not automatic; a host's addition writes none.
+
         Returns the number of RSVPs matched. Flushes; the caller commits.
         """
         upcoming = select(Event.id).where(
             Event.organization_id == str(user.organization_id),
-            Event.end_datetime > datetime.now(dt_timezone.utc),
+            self._event_ended_at() > datetime.now(dt_timezone.utc),
+        )
+        answered_by_member = select(RSVPHistory.rsvp_id).where(
+            RSVPHistory.user_id == str(user.id),
+            RSVPHistory.changed_by.is_(None),
+            RSVPHistory.is_automatic.is_(False),
         )
         mine = (
             EventRSVP.user_id == str(user.id),
             EventRSVP.organization_id == str(user.organization_id),
             EventRSVP.status != RSVPStatus.NOT_GOING,
+            EventRSVP.id.in_(answered_by_member),
         )
         accessibility = await self.db.execute(
             update(EventRSVP)
@@ -3364,7 +3385,7 @@ class EventService:
                 EventRSVP.event_id.in_(
                     select(Event.id).where(
                         Event.organization_id == str(organization_id),
-                        Event.end_datetime < cutoff,
+                        self._event_ended_at() < cutoff,
                     )
                 ),
             )
@@ -4216,7 +4237,14 @@ class EventService:
         if status_filter:
             query = query.where(EventRSVP.status == status_filter)
 
-        query = query.order_by(EventRSVP.responded_at.desc()).offset(skip).limit(limit)
+        # The id breaks ties: members added in one batch share a responded_at,
+        # and a client reading the roster page by page would otherwise see a
+        # row twice or not at all.
+        query = (
+            query.order_by(EventRSVP.responded_at.desc(), EventRSVP.id)
+            .offset(skip)
+            .limit(limit)
+        )
 
         result = await self.db.execute(query)
         rsvps = list(result.scalars().all())
