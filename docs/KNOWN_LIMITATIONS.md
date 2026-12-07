@@ -280,16 +280,19 @@ prose (#4437) ran the full suite.
   in `scripts/ci_changed_areas.py` and summarized under "What CI Runs, by What
   Changed" in `CLAUDE.md`. The lint jobs, Migration Chain, the docs link check
   and both unit suites always run.
-- **`main` runs one CI run at a time, in full, and it is never cancelled.** Of
-  the merges that land while it runs, only the newest waits; the ones between
-  get no run of their own.
-- **MariaDB 10.11 is tested on `main`, in the merge queue and on a manual run,
-  not on pull requests.** Pull requests test MySQL 8.0.
+- **A push to `main` cancels the previous push run.** It still runs Migration
+  Chain, both unit suites, static checks and PWA smoke. Neither the nightly
+  full run (04:23 UTC) nor a manual run is cancelled by a push.
+- **Database-backed integration and contract tests, Chromium and WebKit E2E,
+  and Docker container tests run together on nightly, merge queue, and manual
+  CI.** The existing path rules still apply on PRs. PR database jobs use MySQL
+  8.0. The full runs use both MySQL 8.0 and MariaDB 10.11.
 
 ### Accepted
 
-- **A break that only a skipped suite can see is found after the merge, on
-  `main`.** That covers MariaDB-only SQL (`docker-compose.arm.yml` ships
+- **A break that only a skipped suite can see may wait for the nightly full
+  run, plus queue time.** Run full CI manually on `main` for immediate
+  validation. That covers MariaDB-only SQL (`docker-compose.arm.yml` ships
   MariaDB), and a suite skipped by area that turns out to depend on the other
   side. Two cases of the second kind are known and were measured: no Playwright
   spec reads outside `frontend/`, and the backend tests that parse frontend
