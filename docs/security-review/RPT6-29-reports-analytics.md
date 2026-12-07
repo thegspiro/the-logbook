@@ -2646,3 +2646,260 @@ left open. All four remain open, unchanged, carried into the next pass.
 
 Next in rotation: Feature 30 (Onboarding — `api/v1/onboarding.py`, 26
 unauth bootstrap routes).
+
+## Pass 20 (2026-12-07) — real delta confined to one correctness fix and a cluster of Evaluations work; `evaluations.py`/`evaluation_service.py` formally folded into this feature's scope and read in full for the first time against all seven dimensions; 0 fixed, 0 new findings
+
+**Step 0/1.** `gh api repos/thegspiro/the-logbook/pulls?state=open` returned
+zero PRs with a `claude/security-review-` head branch. The merge commit
+history confirms PR #5046 (Feature 28, Security, audit & IP, pass 18) had
+already merged as `435f8e63b` (current `HEAD`); row 29 (Reports &
+analytics) is the next `⬜` row in `PROGRESS.md`'s rotation table.
+
+**Baseline:** pass 19's own commit, `0354004fa` (PR #4907's merge,
+`f64f1e416`). Every scope file this pass diffs against that commit, not
+against the working tree's starting point. 995 commits landed on `main`
+between the two — the great majority touching other features entirely;
+this section only narrates the ones touching this feature's files.
+
+### Route inventory — re-enumerated by AST from source
+
+All eight declared endpoint files, unchanged from pass 19: 8 (`reports.py`)
+
+- 3 (`analytics.py`) + 1 (`platform_analytics.py`) + 14 (`dashboard.py`) +
+  12 (`labels.py`) + 18 (`crr.py`) + 4 (`outreach_goals.py`) + 10
+  (`youth_firesetter.py`) = **70**. `git log --oneline f64f1e416..HEAD --`
+  against all eight files returns zero commits — confirmed empty, not merely
+  assumed from an unchanged count. Every one of the 70 still carries a
+  recognized auth dependency (re-read directly off the decorator, not
+  inferred from the unchanged count).
+
+**`evaluations.py`/`evaluation_service.py` folded into this feature's
+declared scope this pass**, the same way `crr.py`/`outreach_goals.py` were
+folded at pass 17 and `youth_firesetter.py` at pass 18: it is reachable only
+through this feature's own frontend (`modules/reports`, routed under
+`/reports/evaluations/*`), `PROGRESS.md` has flagged it since pass 17 as
+"unreviewed by anyone" beyond a six-route light check, and it has kept
+growing in the meantime (49 routes noted at that flag, **50** now, AST
+count). All 50 enumerated and individually checked:
+
+- **Permission gating.** 29 routes carry `require_permission` with a
+  sensitivity-appropriate string (`evaluations.configure` for template
+  authoring, `evaluations.manage` for periods/reassignment/bulk drafting/
+  deletion, `evaluations.view_all` for grades/exports/history,
+  `evaluations.conduct` only where conducting is the point); 7 of those also
+  carry `require_stepup` (`reassign`, `export-pdfs`,
+  `steps/{step_key}/assignee`, `sign`, `{evaluation_id}/delete`,
+  `{evaluation_id}/amend`, plus the already-stepped-up PDF export) — every
+  one of them an operation that discards signed content, moves work between
+  people, or hands over a batch of personnel records, matching the
+  pattern `require_stepup` already follows elsewhere in this codebase for
+  bulk/destructive personnel actions. 14 routes carry only `get_current_user`
+  (self-scoped: `/mine`, `/crew`, `/mine/removed`, `/attention`,
+  `/mine/live-data`, `/{id}`, `/{id}/parts/{kind}`, `/{id}/parts/{kind}/submit`,
+  `/{id}/refresh-data`, `/{id}/calibration/complete`, `/{id}/sign` (also
+  step-up), `/{id}/document`, `/{id}/response`, `/{id}/response/submit`) —
+  every one of these already has a dated, reasoned entry in
+  `tests/permissionless_route_baseline.txt` explaining why sign-in alone is
+  the gate (role/visibility is resolved inside the handler, per the next
+  bullet), so none is a new gap this pass had to argue for from scratch.
+  **No route lacks an auth dependency.**
+- **XC-3 (self/role-scoped by-id access, not just org-scoped).**
+  `EvaluationService._evaluation` (`evaluation_service.py:530`) filters
+  `Evaluation.id == … , Evaluation.organization_id == …` on every by-id
+  read and write, and `detail()` (`:684`) layers a **role check on top of
+  that**, re-derived on every read rather than cached: `crew_supervisor` is
+  recomputed from `MemberSupervisorService.is_current_supervisor` each call
+  (so an ended supervisor assignment stops granting access the same day,
+  CLAUDE.md pitfall #14b), and a caller whose `roles.any` is false gets a
+  404 — existence is not disclosed to someone who may not see it at all.
+  `_people` (`:1297`) — the batch user lookup behind every summary/detail
+  view — filters `organization_id` on every call. `list_evaluations`
+  (`:1310`, the conduct/manage list) always excludes the caller's own
+  evaluation and additionally filters to `evaluator_id == viewer.id` for a
+  caller who holds neither `view_all` nor `manage`. `save_response`/
+  `submit_response`'s `_respondable` (`:3666`) raises `PermissionError`
+  for anyone whose role is not `is_member`, so a conductor or manager
+  cannot write the member-only response field through the self-scoped
+  route. `delete` (`:3311`) refuses with `PermissionError` when
+  `evaluation.member_id == actor.id` — nobody deletes their own evaluation,
+  whatever they hold.
+- **XC-1 (client-supplied FK ids validated in-org).** `create`
+  (`:2142`) validates `member_id`/`evaluator_id` through `_member`
+  (org-scoped, `deleted_at IS NULL`, and — pitfall #32 — rejects a
+  non-`ACTIVE_ACCOUNT_STATUSES` member or evaluator), `period_id` and
+  `template_id` through their own org-scoped lookups, and the evaluator
+  through `user_has_permission(evaluator, "evaluations.conduct")`.
+  `bulk_create` (`:3273`) drafts each listed member one at a time through
+  `create`, inheriting all of the above per item, so one bad row in a
+  batch cannot bypass validation for the rest. `_reassignment_inputs`
+  (`:2966`) validates both `from_user_id` and `to_user_id` through
+  org-scoped member lookups.
+- **The `NO_EVALUATOR_HOLDER` sentinel (new this window, `fbac5f951`,
+  "hand over work a hard-deleted evaluator left behind") read in full as
+  the highest-risk-looking piece of new code in this fold-in.**
+  `Evaluation.evaluator_id` is `ON DELETE SET NULL`, so a hard-deleted
+  evaluator's in-progress evaluations were orphaned with no evaluator and
+  no way to hand them over — only delete remained. `reassign-options` now
+  lists a synthetic holder, `user_id: "no-evaluator"` (`NO_EVALUATOR_HOLDER`,
+  `evaluation_service.py:107`), and `reassign-preview`/`reassign` accept it
+  as `from_user_id`. Checked directly for the obvious risk a magic string
+  standing in for a real id raises: `_reassignment_inputs` (`:2966`)
+  branches on `str(from_user_id) != NO_EVALUATOR_HOLDER` _before_ doing any
+  user lookup for that value, so `"no-evaluator"` never reaches the
+  org-scoped `User` query as a value to match — and because user ids are
+  UUIDs, the literal string `"no-evaluator"` could never collide with a
+  real one even if it did. `to_user_id` is unconditionally resolved through
+  the unchanged, org-scoped `_member` lookup regardless of what
+  `from_user_id` was, so passing `"no-evaluator"` as `to_user_id` instead
+  just fails "Name a current member of the department" like any other
+  non-existent id — it cannot be used to receive work. The request schema
+  (`ReassignmentRequest`) is unchanged (`from_user_id`/`to_user_id` stay
+  plain `str`, `max_length=36`), so no new validation surface was added for
+  this. **No finding.**
+- **`GradeResult.override_level` (schema, `evaluation.py:1068`) has no
+  `ge`/`le` bound — checked whether this is a client-writable gap and it is
+  not.** `GradeResult` is a response-only schema: the value it carries is
+  computed in `evaluation_grading._result` from the evaluator's _actual_
+  input, which is `GradeOverride.level: int = Field(ge=1, le=5)` and
+  `PartContent.overall_rating: Optional[int] = Field(ge=1, le=5)`
+  (`evaluation.py:877,897`) — both already bounded at the point the client
+  writes them. An initial read of `_result`'s unbounded parameter list
+  suggested otherwise; tracing where its `override_level` argument actually
+  originates closes that. **No finding.**
+- **CSV export.** `period_results_csv` (`evaluation_service.py:1355`) uses
+  `SafeCsvWriter` (pitfall #15), is reachable only for `evaluations.view_all`,
+  org-scopes the period before building any row, and excludes the caller's
+  own evaluation from the export the same way the list does.
+  `export_period_pdfs`'s zip bundle is bounded to one review period (not an
+  org-wide dump) and requires both `evaluations.view_all` and a fresh
+  step-up, audited as a bulk export.
+- **Step-up gating added this window:** `ac6c73f6d` ("amending asks the
+  manager to confirm their identity") adds `Depends(require_stepup)` to
+  `POST /{evaluation_id}/amend` (owner decision 2026-12-05) — amending
+  discards the signed PDF, the earlier parts and any member response, so it
+  now re-verifies the same way deleting does. Confirmed in
+  `tests/test_mfa_policy.py`'s `STEPUP_HANDLERS` registry and a
+  `real_stepup`-marked test that an unverified amend is refused (403,
+  `x-stepup-required`) and leaves the evaluation finalized. A net
+  **security improvement**, not a finding.
+- **`1333429b7`/`c3c846219` ("goal review follows the chosen member") —
+  `preview_template` (`evaluation_service.py:1772`) gained a `template_id`
+  parameter so the builder's preview can show the goals a member's last
+  review on that form set.** The member lookup (`:1843`) stays org-scoped
+  and `deleted_at IS NULL`-filtered exactly as before; `_goals_set_before`
+  (`:2344`) resolves the previous evaluation through `_previous_evaluation_id`
+  and then re-reads it through `self._evaluation` (org-scoped) before
+  reading its content, so a `template_id` naming another organization's
+  template simply finds no matching evaluation for this org — it cannot
+  pull another org's goals into the preview. `TemplatePreviewRequest.template_id`
+  (schema) is `Optional[str] = Field(max_length=36)`, consistent with every
+  other id field on this request. **No finding.**
+- **`d6ee68955` ("keep a grade the evaluator picks by name") — `GradePanel.tsx`
+  only.** Frontend-only UX fix to how a kept-by-name grade is distinguished
+  from a changed one in the `<select>`; the value sent to the server is
+  still routed through the same `GradeOverride`/`overall_rating`
+  bounded-int fields above. No new request shape. **No finding.**
+- **`dfd7d4946` ("six defects the November documentation pass recorded") —
+  the one diff this pass found in the eight-file declared scope's own
+  service layer, `reports_service.py:415-422` (+2/-0 inside this feature).**
+  The per-course `total_hours` in `_generate_training_summary` summed
+  `hours_completed` for every training record regardless of status; it is
+  now added only inside the `if status_val2 == TrainingStatus.COMPLETED.value`
+  branch, so the course breakdown's total agrees with the member table
+  above it on the same report (pitfall #29). Pure correctness, no query
+  shape or scoping changed, test-backed per the commit message (pitfall
+  #37). **No finding.**
+- **`028df3e32` (mypy typing only, `List[Dict[str, Any]]` annotation on
+  `reassignment_options`'s return) — no behavior change.** **No finding.**
+
+### Verified good ✅ (no findings; this pass's own checks)
+
+- **Every aggregate/count query in the eight declared endpoint files
+  remains org-scoped on every branch**, re-walked directly rather than
+  assumed unchanged: `analytics.py`'s `/metrics` (every one of its six
+  aggregate queries filters `AnalyticsEvent.organization_id`, bounds the
+  error-breakdown read to 500 rows, and caps `device_type`/failure-reason
+  strings before they can become unbounded dict keys) and `/export`
+  (`.limit(1000)`, org-scoped) — read in full this pass since neither had
+  been quoted in a prior pass's write-up by name.
+- **`POST /analytics/track`** (`analytics.py:83`, `get_current_user` only,
+  listed in `permissionless_route_baseline.txt:40`) still lets any
+  authenticated member record a check-in event against their own
+  `user_id`/org — this is app-review's own `RPT2-33` (LOW, 2026-11-26,
+  `docs/app-review/reports-analytics.md`), re-confirmed present and
+  unchanged, not re-opened as a new security-review finding: it is
+  data-integrity/abuse-resistance on an org's own metrics (a member could
+  post fabricated scan events), not a cross-tenant or data-exposure issue —
+  `organization_id`/`user_id` are always the caller's own, and `/metrics`'s
+  reader is already bounded and org-scoped as above.
+- **LBL-29-2 (LOW/policy)** — `GET /label-printers` (`labels.py:318`) still
+  carries only `get_current_user`; re-confirmed as the documented, unchanged
+  design (LAN host/port/location only, no credentials, changing one still
+  needs `settings.manage`). `labels.py` has zero diff since pass 18.
+  Unchanged.
+- **LBL-29-4 (Informational)** — `LabelService.generate()`
+  (`label_service.py:565`) still has no per-request count cap; re-confirmed
+  by grepping for `MAX_LABELS_PER_JOB`, which exists only in
+  `label_printer_service.py:56` (the network-print path), not here.
+  Unchanged asymmetry.
+- **RPT-5c / RPT-6 / RPT-7** — `reports_service.py:1256` (`float(item.current_value)`,
+  the codebase-wide FIN-7 Decimal refactor), `:1177`
+  (`apparatus_status.last_inspection_date` hardcoded `None`), and
+  `training_summary.requirement_breakdown`'s completion % able to exceed
+  100% in the shared-requirement double-enrollment case — re-grepped
+  directly; this pass's own `dfd7d4946` diff (above) touches a different
+  function in the same file and does not reach any of the three call
+  sites. Unchanged.
+- **DASH-2 (LOW)** — `GET /dashboard/stats` / `dashboardService.getStats()`
+  (`frontend/src/services/adminServices.ts:433`) still has zero frontend
+  callers (`grep -rn "dashboardService\.getStats" frontend/src/` — zero
+  hits, re-checked this pass). Delete-or-implement, unchanged since
+  2026-08-08.
+- **No banned frontend pattern** (`window.confirm`/`alert`/`prompt`,
+  `dangerouslySetInnerHTML`, `document.write`, `eval(`, the banned
+  locale-method/`date-fns` imports, a bare `toHaveBeenCalledWith()`) across
+  every file this pass's `git diff --name-only` against the baseline
+  touched, including the newly-folded `modules/reports/components/evaluations/`
+  — grepped directly, zero hits.
+- **No new `CHANGELOG.md` entry; no new middleware; no new JSON column.**
+
+### Still flagged, re-confirmed unchanged (carried into the next pass)
+
+Same four items pass 19 (correctly) left open — `LBL-29-2`, `LBL-29-4`,
+`RPT-5c`/`RPT-6`/`RPT-7`, `DASH-2` — re-verified against current source
+this pass, not carried forward from prose. No sixth or seventh item is
+reintroduced; see pass 19's own correction (`RPT6-29-7`) for why that
+matters.
+
+### Completion gate (Pass 20)
+
+| Check                                                                                                                                                                                                                                                                                                                              | Result                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`)                                                                                                                                                                                                                                                                                    | ✅ 0 violations                                                                                                                    |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`)                                                                                                                                                                                                                                                                            | ✅ clean, 3754 files unchanged                                                                                                     |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, already present in this sandbox)                                                                                                                                                                                                                                        | ✅ clean                                                                                                                           |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                                                  | ✅ 870 revisions, single head `3aa46a733fcb`                                                                                       |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                                                                                                                                                  | ✅ up to date                                                                                                                      |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                                                                                                                  | ✅ 351 routes (whole app; up from 348 at pass 19 on other features' work), 17 redirects skipped, 0 errors, 0 warnings              |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                                                                                                                                                               | ✅ 2,421 documented handlers, 0 errors, 0 warnings                                                                                 |
+| `python3 -m pytest tests/ -q -k "report or label or analytics or dashboard or crr or outreach_goal or youth_firesetter or evaluation"`                                                                                                                                                                                             | ✅ 3,289 passed, 1 pre-existing skip (`py_vapid`), 415.72s                                                                         |
+| `python3 -m pytest tests/test_youth_firesetter.py tests/test_youth_firesetter_grants.py tests/test_crr_activities.py tests/test_evaluation_workflow.py tests/test_mfa_policy.py` (direct, new-scope focus)                                                                                                                         | ✅ 276 passed                                                                                                                      |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                                                                                                                 | ✅ 0 errors                                                                                                                        |
+| `cd frontend && npm run lint`                                                                                                                                                                                                                                                                                                      | ✅ 0 errors, 5 pre-existing warnings in an unrelated scheduling test file (`ShiftBoard.test.tsx`), within the max-warnings-10 gate |
+| `npx vitest run src/modules/reports src/pages/AnalyticsDashboardPage.test.tsx src/pages/Dashboard.test.tsx src/components/labels/LabelPrintPage.test.tsx src/components/labels/barcodeGeometry.test.ts src/components/labels/printerDpi.test.ts src/pages/PlatformAnalyticsPage.test.tsx src/pages/crr src/pages/youth-firesetter` | ✅ 565 passed (46 files), up from 561 at pass 19                                                                                   |
+
+**0 fixed, 0 new findings.** The one real correctness delta in the declared
+eight-file scope (`dfd7d4946`'s training-summary hours fix) and the cluster
+of Evaluations work (step-up on amend, the hard-deleted-evaluator handover
+sentinel, the goal-review preview addition) were all read in full against
+the checklist and are clean; the handover sentinel in particular was
+checked line-by-line for the exact class of bug a magic non-UUID string
+could introduce, and does not have it. `evaluations.py`/`evaluation_service.py`
+are added to this feature's declared scope in `PROGRESS.md` going forward,
+closing the gap pass 17 first flagged ("unreviewed by anyone... needs the
+fold-in... before it goes another lap without a seven-dimension read") —
+the next pass re-diffs them rather than re-discovering them. All four
+standing items remain open, unchanged, carried into the next pass.
+
+Next in rotation: Feature 30 (Onboarding — `api/v1/onboarding.py`, 26
+unauth bootstrap routes).

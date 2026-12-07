@@ -16,6 +16,73 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** PR #5046 (Feature 28, Security, audit
+& IP, pass 18) merged into `main` as `435f8e63b` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls?state=open&per_page=100` (2026-12-07,
+this iteration's own Step 0 check, run before it started) returning zero
+`claude/security-review-*` results. Row 29 (Reports & analytics) confirmed
+as the next `⬜` row in `PROGRESS.md`'s rotation table on a freshly fetched
+`origin/main` (head `435f8e63b`). See the superseded block below for pass
+18's own Feature 28 write-up.
+
+This iteration worked **29 (Reports & analytics), pass 20**. Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`, and
+`RPT6-29-reports-analytics.md`'s own 12-pass history (passes 8–19), plus
+`docs/app-review/reports-analytics.md`'s Pass 7 (2026-12-01) and this row's
+own standing note that `evaluations.py` had been flagged unreviewed since
+pass 17.
+
+**All eight declared endpoint files diffed directly against pass 19's
+merge (`f64f1e416`), not trusted from the commit list:** zero commits touch
+any of them; the only diff in the declared scope's service layer is a
+2-line correctness fix in `reports_service.py` (training-summary hours,
+test-backed, pitfall #37). `evaluations.py`/`evaluation_service.py` (50
+AST-counted routes, up from the 49 noted when pass 17 first flagged it
+unreviewed) were **folded into this feature's declared scope and read in
+full against all seven dimensions for the first time** — every permission
+string, every `require_stepup` placement, the role-gated `detail()`
+visibility check layered on top of org-scoping, and a new hard-deleted-
+evaluator handover sentinel (`NO_EVALUATOR_HOLDER`, checked line-by-line
+for the exact "magic string collides with a real id" risk it could have
+introduced, and does not — it is compared before any user lookup and
+cannot match a UUID). The rest of the window's Evaluations work — step-up
+added to `amend` (owner decision 2026-12-05, a security improvement), a
+goal-review addition to the template preview — was also read in full.
+
+**0 fixed, 0 new findings.** Four standing items re-confirmed unchanged
+(`LBL-29-2`, `LBL-29-4`, `RPT-5c`/`RPT-6`/`RPT-7`, `DASH-2`). Full write-up:
+[`RPT6-29-reports-analytics.md`](./RPT6-29-reports-analytics.md) (Pass 20
+section).
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2,
+already present) clean on `app/ tests/ alembic/`, `validate_migrations.py
+--strict` (870 revisions, single head `3aa46a733fcb`),
+`check_route_permissions.py --strict` (351 routes, 0 errors/warnings),
+`check_endpoint_permissions.py --strict` (2,421 handlers, 0
+errors/warnings), `generate_schema_docs.py --check` (up to date), scoped
+backend unit suite (`-k "report or label or analytics or dashboard or crr
+or outreach_goal or youth_firesetter or evaluation"`: 3,289 passed, 1
+environment-only skip `py_vapid`), the direct new-scope test files (276
+passed), frontend typecheck clean (0 errors), frontend lint clean (0
+errors, 5 pre-existing warnings in an unrelated scheduling test file,
+within the max-warnings-10 gate), `npx vitest run src/modules/reports
+src/pages/AnalyticsDashboardPage.test.tsx src/pages/Dashboard.test.tsx
+src/components/labels/LabelPrintPage.test.tsx
+src/components/labels/barcodeGeometry.test.ts
+src/components/labels/printerDpi.test.ts
+src/pages/PlatformAnalyticsPage.test.tsx src/pages/crr
+src/pages/youth-firesetter` (565 passed, 46 files). No backend or frontend
+source file needed a code change this pass — the files this pass touched
+are its own findings doc and the tracker.
+
+**Next feature:** 30 (Onboarding) — ⬜, once this PR merges.
+
+**PR (this pass, pass 20)** — (this PR). Subscribed to PR activity;
+awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 28, Security audit & IP, pass 18, PR #5046, merged), preserved for history</summary>
+
 **None, pending this pass's own PR.** PR #5044 (Feature 27, Integrations,
 pass 18) merged into `main` as `f6e6fab69` — confirmed via `gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open` (2026-12-07, a
@@ -89,6 +156,8 @@ this pass — the one file this pass touched is its own findings doc.
 [#5046](https://github.com/thegspiro/the-logbook/pull/5046), branch
 `claude/security-review-security-audit-ip-p18`. Subscribed to PR activity;
 awaiting CI and merge.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 27, Integrations, pass 18, PR #5044, merged), preserved for history</summary>
@@ -1077,7 +1146,7 @@ repeated here.
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (904 L, 22 routes), `public/forms.py` (324 L, 3 routes) — 25 total, re-enumerated by AST pass 18 (unchanged from pass 17); `forms_service.py` (3,959 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                      | ✅     |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 18 (unchanged since pass 16); `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14)                                                           | ✅     |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 18 (unchanged from pass 17)                                                                                                                                                                                                                                                                                                                                                                     | ✅     |
-| 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19                                                                                                                                                                                                                                                       | ⬜     |
+| 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19; `evaluations.py`/`evaluation_service.py` (50 routes), folded in pass 20 — reachable only through this feature's own frontend (`modules/reports`), flagged unreviewed since pass 17                                                                   | ✅     |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 17); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                | ⬜     |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 17 — unchanged from pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 17 — unchanged from pass 16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜     |
@@ -1112,8 +1181,18 @@ A light check (permission decorator + `current_user.organization_id` passed
 into the service call, for these six only, not a full pass) found each
 correctly gated and org-scoped by construction, matching the module's own
 docstring. The other ~9 new routes since the 34-route baseline were not
-traced. This module still needs the fold-in named above, or its own SEC-00
-pass, before it goes another lap without a seven-dimension read.
+traced at pass 17.
+
+**✅ Resolved pass 20 (2026-12-07): `evaluations.py`/`evaluation_service.py`
+(50 routes, AST count) folded into Feature 29's declared scope and given
+the full seven-dimension read this note called for** — every route's
+permission string, `require_stepup` placement, XC-3/XC-1 scoping (including
+the role-gated `detail()` visibility check layered on top of org-scoping,
+and the new hard-deleted-evaluator handover sentinel), CSV export, and
+self-scoped-route documentation checked directly. 0 findings. Full write-up:
+`RPT6-29-reports-analytics.md`'s **Pass 20** section. Future growth in this
+file is now caught the same way the other seven files' is — by this
+feature's own re-diff each pass — rather than needing to be rediscovered.
 
 **Community risk reduction (CRR) and Outreach Goals (`crr.py`, 17 routes;
 `outreach_goals.py`, 4 routes) were a second, un-flagged gap in this same
@@ -7213,4 +7292,78 @@ pre-existing environment-only skip (`py_vapid`). `npm run typecheck` — 0
 errors. `npm run lint` (`--max-warnings 10`) — 0 errors/warnings.
 
 Row 20 → ✅ (pending this PR's merge). Next is Feature 21 (Admin hours) —
+re-check `gh api .../pulls` fresh rather than trusting this note.
+
+### 2026-12-07 — Feature 28 (Security, audit & IP, pass 18) merged (PR #5046); Feature 29 (Reports & analytics, pass 20): `evaluations.py` folded into scope and read in full for the first time, 0 fixed, 0 new findings
+
+**Step 0.** `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+returned zero `claude/security-review-*` results, confirming PR #5046
+(Feature 28) had merged as `435f8e63b` (current `main`/`HEAD`). Row 29
+(Reports & analytics) confirmed the next `⬜` row by reading
+`PROGRESS.md`'s rotation table directly. A stale, already-closed-without-
+merging PR #4821 on branch `claude/security-review-reports-analytics-p18`
+(opened and closed 2026-11-30, 2 minutes apart, `merged: false` via `gh api
+repos/.../pulls/4821`) was confirmed not reused per CLAUDE.md Pitfall #24;
+this iteration branches fresh as `-p18-2`.
+
+This iteration worked **29 (Reports & analytics), pass 20**. Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+`RPT6-29-reports-analytics.md`'s own history (passes 8–19, most recently
+pass 19's correction restoring the standing-item list to four), and
+`docs/app-review/reports-analytics.md`'s Pass 7 (2026-12-01).
+
+**Route inventory, re-enumerated by AST:** the eight declared endpoint
+files are unchanged at 70 routes (`git log --oneline` against all eight
+since pass 19's baseline `f64f1e416` returns zero commits). The one real
+backend delta in the declared scope is a 2-line correctness fix in
+`reports_service.py` (training-summary per-course hours now counts
+completed records only, test-backed, pitfall #37).
+
+**`evaluations.py`/`evaluation_service.py` folded into this feature's
+declared scope and given a full seven-dimension read for the first time**
+— flagged as "unreviewed by anyone" since pass 17, growing the whole time
+(34 → 49 → 50 routes). All 50 routes checked directly off their decorators:
+every one carries a recognized auth dependency; permission strings scale
+with sensitivity (`configure`/`manage`/`view_all`/`conduct`, 7 of them also
+behind `require_stepup` for destructive or batch-personnel operations);
+every by-id read/write is org-scoped through `_evaluation` and layers a
+role-visibility check on top (re-derived per request, never cached, so an
+ended supervisor assignment loses access the same day); every
+client-supplied member/evaluator/period/template id is validated in-org
+and against `ACTIVE_ACCOUNT_STATUSES`. The window's one new piece of
+business logic, a sentinel (`NO_EVALUATOR_HOLDER = "no-evaluator"`) that
+lets a hard-deleted evaluator's orphaned work be handed over, was read
+line-by-line for the obvious risk a magic non-UUID string standing in for
+a real id could raise, and does not have it: it is compared before any
+user lookup, and a real user id can never collide with it. A second look
+at `GradeResult.override_level` (response schema, no `ge`/`le` bound)
+traced back to where the client actually writes it
+(`GradeOverride.level`/`PartContent.overall_rating`, both
+`Field(ge=1, le=5)`) and found the bound already enforced upstream — no
+finding. Step-up was added to `amend_evaluation` this window (owner
+decision 2026-12-05) — a security improvement, not a gap.
+
+**0 fixed, 0 new findings.** Four standing items re-confirmed unchanged
+and current (`LBL-29-2`, `LBL-29-4`, `RPT-5c`/`RPT-6`/`RPT-7`, `DASH-2`).
+Full write-up: [`RPT6-29-reports-analytics.md`](./RPT6-29-reports-analytics.md)'s
+**Pass 20** section.
+
+**Completion gate:** `flake8==7.4.1` / `black==26.10.1 --check` /
+`isort==9.0.2 --check-only` (already installed) on `app/ tests/ alembic/`
+— all clean. `validate_migrations.py --strict` — single head
+`3aa46a733fcb`, 870 revisions. `generate_schema_docs.py --check` — up to
+date. `check_route_permissions.py --strict` (repo root) — 351 routes, 0
+errors/warnings. `check_endpoint_permissions.py --strict` (repo root) —
+2,421 handlers, 0 errors/warnings. Scoped backend pytest (`-k "report or
+label or analytics or dashboard or crr or outreach_goal or
+youth_firesetter or evaluation"`) — 3,289 passed, 1 pre-existing
+environment-only skip (`py_vapid`); the direct new-scope test files
+(`test_youth_firesetter.py`, `test_youth_firesetter_grants.py`,
+`test_crr_activities.py`, `test_evaluation_workflow.py`,
+`test_mfa_policy.py`) — 276 passed. `npm run typecheck` — 0 errors.
+`npm run lint` (`--max-warnings 10`) — 0 errors, 5 pre-existing warnings in
+an unrelated scheduling test file. Scoped `vitest run` — 565 passed, 46
+files.
+
+Row 29 → ✅ (pending this PR's merge). Next is Feature 30 (Onboarding) —
 re-check `gh api .../pulls` fresh rather than trusting this note.
