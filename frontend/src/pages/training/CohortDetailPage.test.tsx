@@ -7,13 +7,18 @@ import { useAuthStore } from '../../stores/authStore';
 import type { CourseCohortClass, CourseCohortDetail } from '../../types/training';
 
 const getCohort = vi.fn();
+const addMembers = vi.fn();
+const searchCandidates = vi.fn();
 const toastError = vi.fn();
 
 vi.mock('../../services/api', () => ({
   courseCohortService: {
     getCohort: (...args: unknown[]) => getCohort(...args) as unknown,
+    addMembers: (...args: unknown[]) => addMembers(...args) as unknown,
   },
-  inventoryService: {},
+  skillsTestingService: {
+    searchCandidates: (...args: unknown[]) => searchCandidates(...args) as unknown,
+  },
 }));
 
 vi.mock('react-hot-toast', () => ({
@@ -106,6 +111,8 @@ const renderPage = () => {
 describe('CohortDetailPage', () => {
   beforeEach(() => {
     getCohort.mockReset();
+    addMembers.mockReset();
+    searchCandidates.mockReset();
     toastError.mockReset();
     signInWith([]);
   });
@@ -160,6 +167,39 @@ describe('CohortDetailPage', () => {
       await user.click(screen.getByRole('button', { name: 'Roster (1)' }));
       expect(await screen.findByText('Dana Classmate')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Add member/ })).toBeInTheDocument();
+    });
+
+    it('lets an officer with only training.manage look up and add a member', async () => {
+      searchCandidates.mockResolvedValueOnce([{ id: 'u3', name: 'Sam Recruit' }]);
+      addMembers.mockResolvedValueOnce({ success_count: 1, warnings: [] });
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole('button', { name: 'Roster (1)' }));
+      await user.click(screen.getByRole('button', { name: 'Add member' }));
+      await user.type(screen.getByRole('searchbox', { name: 'Search members by name' }), 'Sam');
+      await user.click(await screen.findByRole('button', { name: 'Sam Recruit' }));
+
+      expect(searchCandidates).toHaveBeenCalledWith('Sam');
+      expect(addMembers).toHaveBeenCalledWith('c1', { user_ids: ['u3'] });
+    });
+
+    it('distinguishes same-name members and adds the one the officer selects', async () => {
+      searchCandidates.mockResolvedValueOnce([
+        { id: 'u3', name: 'Sam Recruit', member_reference: '#042' },
+        { id: 'u4', name: 'Sam Recruit', member_reference: '#043' },
+      ]);
+      addMembers.mockResolvedValueOnce({ success_count: 1, warnings: [] });
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole('button', { name: 'Roster (1)' }));
+      await user.click(screen.getByRole('button', { name: 'Add member' }));
+      await user.type(screen.getByRole('searchbox', { name: 'Search members by name' }), 'Sam');
+      expect(await screen.findByRole('button', { name: /Sam Recruit.*#042/ })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /Sam Recruit.*#043/ }));
+
+      expect(addMembers).toHaveBeenCalledExactlyOnceWith('c1', { user_ids: ['u4'] });
     });
   });
 
