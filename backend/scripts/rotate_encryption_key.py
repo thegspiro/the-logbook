@@ -23,8 +23,9 @@ key leaves the ring.
 
 Safety:
 - Idempotent: values already readable with the current key are skipped.
-- Safe beside a running application: a single-value column edited after
-  this run read it is left as edited, and the next run rotates it.
+- Safe beside a running application: a value edited after this run read it
+  (a column, a member's backup codes, the organization settings) is left as
+  edited, and the next run rotates it.
 - Dry-run by DEFAULT — pass --commit to persist.
 - A value that decrypts with NO configured key is reported and left
   untouched (never destroy data the ring can't read).
@@ -37,6 +38,7 @@ Safety:
 
 import argparse
 import asyncio
+import copy
 import json
 import os
 import sys
@@ -372,6 +374,26 @@ async def _rotate_fingerprints(session, stats, commit: bool) -> None:
             )
 
 
+async def _json_unchanged(session, table: str, column: str, pk, read) -> bool:
+    """Whether a JSON column still holds the value the drain read.
+
+    The value is compared after parsing rather than in the UPDATE's WHERE
+    clause because MySQL stores these columns as JSON and MariaDB as
+    LONGTEXT, so no one comparison works on both. The locking read holds the
+    row until the transaction commits, so nothing can change it between this
+    check and the write that follows.
+    """
+    current = (
+        await session.execute(
+            text(f"SELECT {column} FROM {table} WHERE id = :pk FOR UPDATE"),
+            {"pk": pk},
+        )
+    ).scalar_one_or_none()
+    if isinstance(current, str):
+        current = json.loads(current)
+    return current == read
+
+
 async def _rotate_backup_codes(session, stats, commit: bool) -> None:
     rows = (
         (
@@ -400,11 +422,17 @@ async def _rotate_backup_codes(session, stats, commit: bool) -> None:
                 rotated_codes.append(rotated)
             else:
                 rotated_codes.append(code)
-        if changed and commit:
-            await session.execute(
-                text("UPDATE users SET mfa_backup_codes = :codes WHERE id = :pk"),
-                {"codes": json.dumps(rotated_codes), "pk": row["id"]},
-            )
+        if not (changed and commit):
+            continue
+        if not await _json_unchanged(
+            session, "users", "mfa_backup_codes", row["id"], codes
+        ):
+            stats["changed_during_run"] += 1
+            continue
+        await session.execute(
+            text("UPDATE users SET mfa_backup_codes = :codes WHERE id = :pk"),
+            {"codes": json.dumps(rotated_codes), "pk": row["id"]},
+        )
 
 
 def _rotate_nested(obj, stats: dict):
@@ -445,11 +473,18 @@ async def _rotate_org_settings(session, stats, commit: bool) -> None:
             settings_json = json.loads(settings_json)
         if not isinstance(settings_json, dict):
             continue
-        if _rotate_nested(settings_json, stats) and commit:
-            await session.execute(
-                text("UPDATE organizations SET settings = :s WHERE id = :pk"),
-                {"s": json.dumps(settings_json), "pk": row["id"]},
-            )
+        read = copy.deepcopy(settings_json)
+        if not (_rotate_nested(settings_json, stats) and commit):
+            continue
+        if not await _json_unchanged(
+            session, "organizations", "settings", row["id"], read
+        ):
+            stats["changed_during_run"] += 1
+            continue
+        await session.execute(
+            text("UPDATE organizations SET settings = :s WHERE id = :pk"),
+            {"s": json.dumps(settings_json), "pk": row["id"]},
+        )
 
 
 async def main() -> int:

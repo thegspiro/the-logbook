@@ -76,8 +76,9 @@ current recommendation, which auditors do check.
    # Apply:
    docker exec -it intranet-backend python scripts/rotate_encryption_key.py --commit
    ```
-   The application stays up while this runs. A single-value field someone
-   edits after the run has read it is left as they saved it rather than
+   The application stays up while this runs. A value someone edits after
+   the run has read it (a field, a member's regenerated backup codes, or a
+   change to the organization settings) is left as they saved it rather than
    overwritten with the value read, and the report counts it under "edited
    while this ran"; the next `--commit` run rotates it.
 6. Move stored files to the new key too. On the uploads volume this rewraps
