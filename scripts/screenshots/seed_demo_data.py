@@ -12998,14 +12998,14 @@ class Seeder:
         instead drifted further from the capture each time, and each pass also
         raised another leave request.
 
-        The states the shot needs are one `available` and one `on_leave`, so
-        that is what this checks for.
+        An approved scheduling time-off request can appear as `time_off`;
+        `on_leave` is also sufficient to show an unavailable member.
         """
         shift_id = pick(shift, "id")
         detail = self.api.get(f"/scheduling/shifts/{shift_id}")
         roster = detail.get("platoon_roster") or []
         have = {str(entry.get("status")) for entry in roster}
-        if {"available", "on_leave"} <= have:
+        if "available" in have and have.intersection({"on_leave", "time_off"}):
             return
 
         assignments = items(

@@ -66,12 +66,28 @@ class ConsentService:
     async def set_consent(
         self, user: User, consent_type: ConsentType, granted: bool
     ) -> UserConsent:
-        """Record the member's choice (upsert on the unique user+type row)."""
+        """Record the member's choice (upsert on the unique user+type row).
+
+        A double tap on a consent never answered sends two saves at once, and
+        both used to find no row and insert one, so the second hit the unique
+        index and answered 500. The member's row is locked first, so the two
+        run one after the other, and the existing-row check is a locking read:
+        a plain SELECT answers from the snapshot the request took when it
+        authenticated, before the first save committed (Pitfall #27). Locking
+        the consent read alone is not enough: with no row there, both would
+        take a gap lock and deadlock on the insert.
+        """
+        await self.db.execute(
+            select(User.id).where(User.id == user.id).with_for_update()
+        )
         result = await self.db.execute(
-            select(UserConsent).where(
+            select(UserConsent)
+            .where(
                 UserConsent.user_id == user.id,
                 UserConsent.consent_type == consent_type,
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         row: UserConsent | None = result.scalar_one_or_none()
         if row is None:

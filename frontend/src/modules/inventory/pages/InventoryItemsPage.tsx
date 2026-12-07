@@ -1187,6 +1187,7 @@ const InventoryItemsPage: React.FC = () => {
       search: search.trim() || undefined,
       category_id: fCat || undefined,
       status: fStatus || undefined,
+      active_only: fStatus === 'retired' ? false : undefined,
       condition: fCond || undefined,
       item_type: fType || undefined,
       location_id: fLoc && fLoc !== UNASSIGNED_LOCATION ? fLoc : undefined,
@@ -1858,7 +1859,13 @@ const InventoryItemsPage: React.FC = () => {
   // of the rows shown. The low-stock filter has no print-page equivalent, so
   // under it "this list" is not offered rather than quietly labelling more.
   const listLabelPath = (() => {
-    if (!loadedParams || loadedParams.low_stock || loadedParams.low_stock_categories) return null;
+    if (
+      !loadedParams ||
+      loadedParams.low_stock ||
+      loadedParams.low_stock_categories ||
+      loadedParams.active_only === false
+    )
+      return null;
     const {
       group_by: _groupBy,
       low_stock: _lowStock,

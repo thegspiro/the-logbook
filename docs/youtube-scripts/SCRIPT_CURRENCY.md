@@ -1,5 +1,31 @@
 # Script currency
 
+## 2026-12-06 pass
+
+**Edited:** nothing. No script says anything these merges made wrong.
+
+**Flagged, not edited:**
+
+- **06 Member guide, RSVP note (about lines 261–276).** Still true, but does
+  not show declining a whole series with **Ask to be excused**, which now
+  sends one request per session and says how many (#4973).
+- **07 Secretary, admin hours (about line 452).** Still true; bulk approval
+  now says "…of your own left for another approver" (#4998).
+- **01 Installing (about line 594).** "healthy… all working" is still true.
+  Could add that `degraded` means Redis is down but the app runs, and that
+  HTTP 503 / `unhealthy` means it is not ready (#4993).
+- **02 First-time setup.** Does not show the onboarding service check, so
+  nothing is wrong; it could show the degraded warning and **Continue**
+  (#4993).
+- **03 IT manager (about line 2331).** `curl …/health` is still true. Could
+  tell the IT manager to alert on any code other than 200 (#4993), and that
+  production MySQL now keeps a week of binary logs (#4990).
+- **No script covers** medical screening workflows, so the appointment time,
+  the calendar invite, the day-before reminder and the formatted physicals
+  page (#4955 – #4961) have no beat to update. Candidates for 03 (IT
+  manager) or 04 (Fire Chief) at the next re-record. No script covers
+  generic webhooks (#4966).
+
 ## 2026-12-05 pass
 
 **Edited:** re-record the changed beats.

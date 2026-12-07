@@ -277,4 +277,52 @@ describe('MemberIdCardsAdminPage', () => {
     await user.click(save);
     await waitFor(() => expect(mockUpdateSettings).toHaveBeenCalledWith(12));
   });
+
+  describe('app review B21 pass 8: a tap log that failed to load', () => {
+    const tap = {
+      id: 'tap-1',
+      tappedAt: '2026-10-01T14:00:00Z',
+      outcome: 'unknown_card',
+      source: 'kiosk',
+      unknownCardKey: '3f9a1c2b',
+      locationName: 'Training Room',
+    };
+
+    beforeEach(() => {
+      mockListTaps.mockReset();
+      // The unfiltered log answers; any filtered request fails.
+      mockListTaps.mockImplementation((filters: { outcome?: string }) =>
+        filters.outcome
+          ? Promise.reject(new Error('boom'))
+          : Promise.resolve({ items: [tap], total: 1, limit: 50, offset: 0 })
+      );
+    });
+
+    it('does not leave the previous filter’s taps on screen under the new one', async () => {
+      const user = userEvent.setup();
+      renderAt('?tab=taps');
+      expect(await screen.findByText('Unknown card 3f9a1c2b')).toBeInTheDocument();
+
+      await user.selectOptions(screen.getByLabelText('Outcome'), 'checked_in');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/boom/);
+      expect(screen.queryByText('Unknown card 3f9a1c2b')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Export CSV/ })).toBeDisabled();
+    });
+
+    it('loads the log again from Try again', async () => {
+      const user = userEvent.setup();
+      let fail = true;
+      mockListTaps.mockImplementation(() =>
+        fail ? Promise.reject(new Error('boom')) : Promise.resolve({ items: [tap], total: 1, limit: 50, offset: 0 })
+      );
+      renderAt('?tab=taps');
+      await screen.findByText(/boom/);
+
+      fail = false;
+      await user.click(screen.getByRole('button', { name: /Try again/ }));
+
+      expect(await screen.findByText('Unknown card 3f9a1c2b')).toBeInTheDocument();
+    });
+  });
 });

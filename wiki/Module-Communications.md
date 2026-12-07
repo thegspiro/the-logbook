@@ -260,8 +260,9 @@ scheduled emails; every immediate send dropped them (defect D1).
   password reset, IT password, ballot, applicant status link, follow-up
   form, contact changed), `custom`, the attendance-waiver types (which send
   their own copies without buttons, category or the decider's note), the
-  pre-meeting package, and _(2026-12-02)_ the medical template
-  `screening_scheduled` (`RECIPIENT_ONLY_TYPES`). The editor says so on a credential template: _"This
+  pre-meeting package, and _(2026-12-02)_ the medical templates
+  `screening_scheduled` and, _(2026-12-05)_, `screening_appointment_reminder`
+  and `screening_expiry_reminder` (`RECIPIENT_ONLY_TYPES`). The editor says so on a credential template: _"This
   email carries a password, a sign-in or reset link, a ballot link or an
   applicant's private link, so it is never copied to anyone."_
 - **CC positions** (`email_templates.default_cc_position_ids`): a checkbox
@@ -291,6 +292,28 @@ only: _"This email names a member's medical screening, so it goes to the
 member alone and is never copied to anyone."_ Saving copies on it through the
 API is refused. It is also sent without a message-history copy. Full rules:
 [Medical Screening](Module-Medical-Screening#5-the-scheduled-screening-email-2026-12-02).
+
+_(2026-12-05)_ With an appointment time on the record, `{{scheduled_date}}`
+reads "January 12, 2027 at 9:30 AM", and `{{scheduled_time}}` holds the time
+alone. The email attaches `appointment.ics`, a calendar event always titled
+"Medical appointment". The record form's **Email the member a confirmation**
+box skips the email for one save.
+
+### Medical screening reminders _(2026-12-05)_
+
+Two more templates under **Training & Certifications**, both never copied,
+sent without a message-history copy, and muted by the member's **Training and
+certification reminders** choice:
+
+| Template                                   | Type                             | Sent                                                                                                                                                  |
+| ------------------------------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Medical Screening Appointment Reminder** | `screening_appointment_reminder` | Daily task `medical_screening_appointment_reminders`: the day before a member's scheduled screening. Subject "Reminder: your appointment is tomorrow" |
+| **Medical Screening Due Reminder**         | `screening_expiry_reminder`      | Daily task `medical_screening_expiry_reminders`: 90, 60, 30 and 7 days before a screening falls due. Subject "A medical screening is due soon"        |
+
+The due reminder used to be fixed wording linking to the dashboard; its
+default now links to the physicals information page and lists the office
+posted there. Switched off, a due reminder is marked sent with nothing going
+out, so switching it back on sends no backlog.
 
 ### Recruitment pause emails _(2026-12-04)_
 

@@ -22,11 +22,23 @@ BACKUP_SH = REPO / "scripts" / "backup.sh"
 
 # Logs its name and arguments, one per line; mysqldump also prints a dump.
 CLIENT_STUB = r"""#!/bin/bash
+if [[ "$(basename "$0")" == "mysqldump" && " $* " == *" --version "* ]]; then
+    echo "${STUB_DUMP_VERSION:-mysqldump  Ver 8.0.46 for Linux}"
+    exit 0
+fi
 { echo "$(basename "$0")"; printf '%s\n' "$@"; echo "--"; } >> "$STUB_LOG"
 if [[ "$(basename "$0")" == "mysqldump" ]]; then
-    echo "-- dump"
+    if [[ " $* " != *" --ignore-table=the_logbook.sessions "* ]]; then
+        echo 'CREATE TABLE sessions (token TEXT);'
+        if [[ " $* " != *" --no-data "* ]]; then
+            echo "INSERT INTO sessions VALUES ('test-token');"
+        fi
+    fi
+    if [[ " $* " != *" --no-data "* ]]; then
+        echo 'INSERT INTO members VALUES (42);'
+    fi
 else
-    cat > /dev/null
+    cat > "$TMP_ROOT/restore.sql"
 fi
 """
 
@@ -101,6 +113,7 @@ def _restore_archive(tmp: Path) -> Path:
     src.mkdir(parents=True)
     with gzip.open(src / "database.sql.gz", "wt") as dump:
         dump.write("-- dump\n")
+        dump.write("INSERT INTO sessions VALUES ('old-test-token');\n")
     archive = tmp / "logbook_backup_test.tar.gz"
     with tarfile.open(archive, "w:gz") as tar:
         tar.add(src, arcname=src.name)
@@ -114,9 +127,11 @@ class TestBackupUsesDbPort:
         result = _run(env, "backup_database")
 
         assert result.returncode == 0, result.stderr + result.stdout
-        [args] = _calls(env, "mysqldump")
-        assert "-P25060" in args
-        assert "-hprivate-db.example.internal" in args
+        calls = _calls(env, "mysqldump")
+        assert len(calls) == 2
+        for args in calls:
+            assert "-P25060" in args
+            assert "-hprivate-db.example.internal" in args
 
     def test_no_port_is_passed_when_db_port_is_unset(self, env):
         # Leaves a port= in ~/.my.cnf in charge, rather than overriding it
@@ -124,8 +139,28 @@ class TestBackupUsesDbPort:
         result = _run(env, "backup_database")
 
         assert result.returncode == 0, result.stderr + result.stdout
-        [args] = _calls(env, "mysqldump")
-        assert not [a for a in args if a.startswith("-P")]
+        calls = _calls(env, "mysqldump")
+        assert len(calls) == 2
+        for args in calls:
+            assert not [a for a in args if a.startswith("-P")]
+
+    @pytest.mark.parametrize("mariadb_client", [False, True])
+    def test_backup_keeps_session_schema_but_not_credentials(self, env, mariadb_client):
+        if mariadb_client:
+            env["STUB_DUMP_VERSION"] = "mysqldump from 11.8.10-MariaDB"
+
+        result = _run(env, "backup_database")
+
+        assert result.returncode == 0, result.stderr + result.stdout
+        dump = Path("/tmp") / env["TEST_BACKUP_NAME"] / "database.sql.gz"
+        with gzip.open(dump, "rt") as sql:
+            contents = sql.read()
+        assert "CREATE TABLE sessions" in contents
+        assert "INSERT INTO members" in contents
+        assert "INSERT INTO sessions" not in contents
+        primary_dump, schema_dump = _calls(env, "mysqldump")
+        assert "--set-gtid-purged=OFF" not in primary_dump
+        assert ("--set-gtid-purged=OFF" in schema_dump) is not mariadb_client
 
     def test_a_non_numeric_db_port_stops_the_backup(self, env):
         env["DB_PORT"] = "25060x"
@@ -138,7 +173,7 @@ class TestBackupUsesDbPort:
 
 
 class TestRestoreUsesDbPort:
-    def test_mysql_is_given_db_port(self, env):
+    def test_restore_uses_db_port_and_invalidates_legacy_sessions(self, env):
         env["DB_PORT"] = "25060"
         archive = _restore_archive(Path(env["TMP_ROOT"]))
 
@@ -148,3 +183,6 @@ class TestRestoreUsesDbPort:
         [args] = _calls(env, "mysql")
         assert "-P25060" in args
         assert "-hprivate-db.example.internal" in args
+        statements = (Path(env["TMP_ROOT"]) / "restore.sql").read_text().splitlines()
+        assert "INSERT INTO sessions VALUES ('old-test-token');" in statements
+        assert statements[-2:] == ["DELETE FROM `sessions`;", "COMMIT;"]
