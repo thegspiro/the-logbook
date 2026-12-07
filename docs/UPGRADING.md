@@ -125,6 +125,9 @@ _is_ the upgrade. Before it:
   run `alembic heads` first. It must print exactly one revision; two means the
   release itself has a fork, and it should be reported rather than repaired
   locally.
+- **If the upgrade fails, do not delete the volumes.** `docker compose down -v`
+  deletes the database and the uploads. Stop writes, keep the failed state,
+  and follow [Recover from a failed upgrade](BACKUP.md#recover-from-a-failed-upgrade).
 - **Never downgrade to "repair" a migration fork.** Several migrations
   deliberately do not reverse, and one loses data on the way down — the entries
   below name them. Downgrading past `20260201_0016` is no longer possible at
@@ -168,6 +171,14 @@ existing row changes.
   only appointments on the next day. The subject is "Reminder: your
   appointment is tomorrow"; the body names the requirement and the date,
   nothing about the result.
+- **Applicants too, from 2026-12-07** (#5040). No migration and no new
+  setting. From the next daily run, an applicant still in the pipeline
+  (active, on hold or approved) whose screening is tomorrow gets the same
+  reminder at the address on their application, with a link to their private
+  physicals page. A record carried across to membership reminds the member.
+  The template's switch still turns it off for everyone. A department that
+  already had the template keeps its old description, "Sent to a member the
+  day before…"; that text is a label only and does not change who is sent it.
 - **On by default** for every department with the Medical Screening module
   switched on. To turn it off, switch off **Medical Screening Appointment
   Reminder** under Communications → Email Templates.
@@ -1235,6 +1246,28 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### Public lockouts hold with Redis; scheduled tasks run on the first pass after a restart; a finalized shift's crew is locked for everyone (2026-12-06 – 07)
+
+Nothing blocks a restart and no migration is involved.
+
+- **Public rate-limit lockouts are now enforced through Redis** (#5009).
+  Before, a lockout applied only when Redis was down; with Redis up, the limit
+  was a plain 60-second window. Kiosk guest sign-in and email lookup now lock
+  an IP out for 10 minutes after more than 10 tries in a minute ("Too many
+  sign-in attempts. Please try again in a few minutes."), and kiosk badge taps
+  for 5 minutes after 60. Public forms and the other public endpoints that
+  name a lockout get it too. A venue where many guests share one internet
+  address can now hit this; an officer can still add guests by hand with
+  **Add guest**. New Redis keys: `rate_limit_lockout:*`.
+- **Every scheduled task runs once on the scheduler's first pass after a
+  start** (#5007), instead of waiting out its interval. Expect one batch of
+  due reminders, election closes and calendar checks shortly after each
+  restart. Each task's own markers still stop a notice going out twice.
+- **A finalized shift's crew cannot be changed, even by `scheduling.manage`
+  holders** (#5019). Assigning, removing, editing, confirming, declining and
+  withdrawing answer "Shift was finalized", and Shift Details hides those
+  controls. Reopen the shift to correct it.
+
 ### Dietary and accessibility answers are cleared from RSVPs 30 days after an event; roster exports are recorded (2026-12-07)
 
 Nothing blocks a restart, and there is no migration.
@@ -1273,6 +1306,65 @@ not changed: it keeps accepting answers without that question, and can still
 be edited. Nothing lists those forms. If the department has one, make the
 question optional, or turn **Public Access** off and fill the form in from
 **Preview & Submit**.
+
+### Stored session tokens are hashed; a restore signs everyone out (2026-12-06)
+
+Nothing blocks a restart. Migration `d3cdca675759` (#5013), after
+`c9f4b7e2a6d3`, replaces each `sessions.token` and `refresh_token` with its
+SHA-256 digest, a thousand rows at a time. **Members stay signed in**: the
+cookie still carries the token, and the server now hashes it before looking it
+up.
+
+- **Stop every old backend before the migration runs.** An old instance still
+  serving afterwards finds no session, so its members are sent to sign in. The
+  Docker restart already does this; a hand-run `alembic upgrade head` with the
+  old service still up does not.
+- **The migration does not reverse.** Its downgrade deletes every session, so
+  everyone signs in again.
+- **Backups no longer keep sign-ins.** `backup.sh` and the backup sidecar dump
+  the `sessions` table's structure without its rows, and `backup.sh --restore`
+  empties it, so every restore signs everyone out, including a restore of an
+  older archive. A raw `mysqldump` still includes the rows; use `backup.sh`.
+- **Archives taken before this upgrade can hold live session tokens.**
+  Restrict access to them and dispose of them under your retention policy.
+
+### A failed upgrade no longer tells you to delete your volumes (2026-12-06)
+
+Nothing blocks a restart and no migration is involved. The schema-error
+message in the backend log, `/health`'s `schema_error`, and the onboarding
+check (now titled **Database Recovery Needed**) used to suggest
+`docker compose down -v && docker compose up --build`, which deletes the
+database and the uploads (#4991). They now say to stop writes, keep the
+database and uploads, check the logs and the Alembic revision, and restore a
+verified pre-upgrade backup only if repair is unsafe. See
+[Recover from a failed upgrade](BACKUP.md#recover-from-a-failed-upgrade).
+`TROUBLESHOOTING.md` no longer offers `down -v` as an update step.
+
+### Fundraising: donors on the public website (2026-12-06)
+
+Nothing blocks a restart. `c9f4b7e2a6d3` (#4968), after `dc867b3cb490`, adds
+`fundraising_campaigns.public_donor_display` (`VARCHAR(10) NOT NULL DEFAULT
+'off'`) and, on `donations`, `public_name` and `public_name_decision` (both
+nullable). Each column is added only where absent. Existing campaigns read
+`off` and say nothing about donors, and no gift's name reaches the public
+website until a `fundraising.manage` holder approves it. The downgrade drops
+the three columns and every review decision with them. New routes (#4968,
+#5037): `GET /grants/campaigns/{id}/public-names`,
+`PUT …/public-names/{donation_id}` (409 when the name changed since it was
+read) and `POST …/public-names/decisions`. `GET
+/training/skills-testing/candidates` now returns `name` as the display name
+only, no longer falling back to the username, and a `member_reference` for
+`training.manage` holders (#5021).
+
+### Generated documents download and count toward Documents' total size (2026-12-06)
+
+Nothing blocks a restart and no migration is involved. Published minutes and
+property return reports, filed as generated HTML with no file, now open in
+place in Documents and have **Download** (#5006). `GET
+/documents/{id}/download` serves them as `.html` with
+`Content-Security-Policy: sandbox` where it used to answer 404. Their size is
+now counted, so Documents' **Total Size** rises after the upgrade without
+anything having been uploaded.
 
 ### `/health` answers 503 when the database is lost; production MySQL flushes every commit; uploads volume ownership; document files cleaned up later (2026-12-06)
 
