@@ -232,13 +232,15 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
   if (embedded) return <div className="py-6">{body}</div>;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+    // The page column, not the list's: a 4xl root centred the section strip
+    // 25px in from every other page's. The list keeps its reading width below.
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <workflow.PageHeader
         icon={CalendarX}
         title="Attendance waiver requests"
         subtitle={`Members asking to be excused from a ${workflow.sessionNoun}`}
       />
-      <div className="mt-6">{body}</div>
+      <div className="mx-auto mt-6 max-w-4xl">{body}</div>
     </div>
   );
 };

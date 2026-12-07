@@ -30,7 +30,6 @@ import { useTimezone } from '../hooks/useTimezone';
 import { useAuthStore } from '../stores/authStore';
 import { ConfirmDialog } from '../components/ux/ConfirmDialog';
 import { SkeletonPage } from '../components/ux/Skeleton';
-import { Breadcrumbs } from '../components/ux/Breadcrumbs';
 import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
 import { EmptyState } from '../components/ux/EmptyState';
 import { attributionName } from '../utils/memberName';
@@ -68,9 +67,12 @@ export const MySkillTestResultPage: React.FC = () => {
   }, [currentTest, discardPracticeTest, navigate]);
 
   if (testLoading || !currentTest) {
+    // The loaded page's header, titled for the record it does not have yet. A
+    // URL-generated trail here read "Training › My Skill Tests › T1": a list
+    // that is not a page, and the test's raw id.
     return (
-      <div className="space-y-4">
-        <Breadcrumbs />
+      <div className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
+        <TrainingPageHeader icon={ClipboardCheck} title="Skills test result" section="/training/my-training" />
         {testLoading ? (
           <SkeletonPage />
         ) : (

@@ -321,9 +321,9 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {header}
-        <div className="mt-6" role="status" aria-live="polite">
+        <div className="mx-auto mt-6 max-w-3xl" role="status" aria-live="polite">
           <span className="sr-only">Loading request…</span>
           <SkeletonCard />
         </div>
@@ -333,23 +333,27 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
 
   if (loadError || !request) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {header}
-        <div className="alert-danger mt-6 rounded-lg p-4 text-sm" role="alert">
-          {loadError ?? 'This request could not be loaded.'}
+        <div className="mx-auto max-w-3xl">
+          <div className="alert-danger mt-6 rounded-lg p-4 text-sm" role="alert">
+            {loadError ?? 'This request could not be loaded.'}
+          </div>
+          <Link to={workflow.queuePath} className="btn-secondary mt-4 inline-flex text-sm font-medium">
+            All waiver requests
+          </Link>
         </div>
-        <Link to={workflow.queuePath} className="btn-secondary mt-4 inline-flex text-sm font-medium">
-          All waiver requests
-        </Link>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {header}
 
-      <div className="mt-6 space-y-6">
+      {/* The request keeps its reading width under the full-width strip: a 3xl
+          root centred the strip 89px in from every other page's. */}
+      <div className="mx-auto mt-6 max-w-3xl space-y-6">
         <section className="card space-y-4 p-6" aria-labelledby="waiver-request-heading">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="waiver-request-heading" className="text-theme-text-primary text-lg font-semibold">

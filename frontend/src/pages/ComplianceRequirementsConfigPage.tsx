@@ -52,6 +52,7 @@ import type {
 } from '../types/training';
 import { useOverlaySurface } from '../hooks/useOverlaySurface';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
+import { TrainingSectionStrip } from '../components/training/TrainingPageHeader';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 
 // Shared form input classes
@@ -608,6 +609,7 @@ export default function ComplianceRequirementsConfigPage() {
         title="Compliance Settings"
         description="Define what makes members compliant, configure profiles, and schedule reports"
         underHub="/training/admin"
+        belowTrail={<TrainingSectionStrip />}
         className="mb-6"
       />
 

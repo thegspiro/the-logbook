@@ -37,6 +37,7 @@ import {
   Ban,
   CircleSlash,
 } from 'lucide-react';
+import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
 import toast from 'react-hot-toast';
 import { useSkillsTestingStore } from '../stores/skillsTestingStore';
 import { skillsTestingService } from '../services/api';
@@ -2004,13 +2005,18 @@ export const ActiveSkillTestPage: React.FC = () => {
 
   // Nothing to show and nothing coming: offline with no copy on this device,
   // or a test this member cannot open. Said, rather than spinning forever.
+  // With no test there is no runner to focus on, so the page keeps the
+  // Training header: the strip, and a trail back to Skills Testing.
   if (!testLoading && !currentTest && loadError) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
-        <p className="text-theme-text-primary">{loadError}</p>
-        <button type="button" className="btn-secondary" onClick={() => void navigate('/training/skills-testing')}>
-          Back to skills testing
-        </button>
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <TrainingPageHeader icon={ClipboardCheck} title="Skills test" />
+        <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
+          <p className="text-theme-text-primary">{loadError}</p>
+          <button type="button" className="btn-secondary" onClick={() => void navigate('/training/skills-testing')}>
+            Back to skills testing
+          </button>
+        </div>
       </div>
     );
   }
@@ -2060,6 +2066,9 @@ export const ActiveSkillTestPage: React.FC = () => {
   if (showingResults && !reviewing) {
     return (
       <div className="flex min-h-screen flex-col">
+        {/* The runner draws no page header, so its screens name themselves for
+            screen readers, which navigate by heading. */}
+        <h1 className="sr-only">{currentTest.template_name} result</h1>
         {/* Header */}
         <div className="modal-header-sticky px-4 py-3">
           <div className="flex items-center justify-between">
@@ -2343,6 +2352,7 @@ export const ActiveSkillTestPage: React.FC = () => {
   if (reviewing) {
     return (
       <div className="flex min-h-screen flex-col">
+        <h1 className="sr-only">Check the scorecard: {currentTest.template_name}</h1>
         {/* Review Header */}
         <div className="modal-header-sticky px-4 py-3">
           <div className="flex items-center justify-between">
@@ -2575,6 +2585,9 @@ export const ActiveSkillTestPage: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <h1 className="sr-only">
+        {currentTest.template_name}: {currentTest.candidate_name}
+      </h1>
       {/* Top Bar */}
       <div className="modal-header-sticky px-4 py-3">
         <div className="mb-2 flex items-center justify-between gap-2">

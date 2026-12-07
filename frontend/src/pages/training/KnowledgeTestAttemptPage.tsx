@@ -257,21 +257,31 @@ export const KnowledgeTestAttemptPage: React.FC = () => {
     }
   };
 
+  // Loading and a missing attempt keep the Training header, so the strip and
+  // the trail back to Knowledge Tests are there before the test is.
+  const placeholderHeader = <TrainingPageHeader icon={BookOpenCheck} title="Knowledge test" />;
+
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center" role="status">
-        <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-hidden="true" />
-        <span className="sr-only">Loading test</span>
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {placeholderHeader}
+        <div className="flex h-64 items-center justify-center" role="status">
+          <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-hidden="true" />
+          <span className="sr-only">Loading test</span>
+        </div>
       </div>
     );
   }
   if (error || !attempt) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-        <p className="alert-danger card p-4">{error ?? 'Test not found'}</p>
-        <Link to="/training/knowledge-tests" className="btn-secondary">
-          Back to knowledge tests
-        </Link>
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {placeholderHeader}
+        <div className="mx-auto max-w-3xl space-y-4">
+          <p className="alert-danger card p-4">{error ?? 'Test not found'}</p>
+          <Link to="/training/knowledge-tests" className="btn-secondary">
+            Back to knowledge tests
+          </Link>
+        </div>
       </div>
     );
   }
