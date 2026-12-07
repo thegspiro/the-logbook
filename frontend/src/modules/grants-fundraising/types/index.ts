@@ -525,6 +525,12 @@ export interface CampaignPublicName {
   status: PublicNameStatus;
 }
 
+/** The answer to a batch of decisions: the names decided, and the gifts left as they were. */
+export interface CampaignPublicNamesDecided {
+  decided: CampaignPublicName[];
+  skipped: string[];
+}
+
 export interface FundraisingCampaign {
   id: string;
   organizationId: string;

@@ -129,7 +129,7 @@ export const EquipmentTab: React.FC<EquipmentTabProps> = ({ equipment, loadingTa
                   </p>
                 )}
                 {(item.serialNumber || item.assetTag) && (
-                  <p className="text-theme-text-muted mt-1 text-xs">
+                  <p className="text-theme-text-muted mt-1 text-xs break-all">
                     {item.serialNumber && `S/N: ${item.serialNumber}`}
                     {item.serialNumber && item.assetTag && ' • '}
                     {item.assetTag && `Asset: ${item.assetTag}`}

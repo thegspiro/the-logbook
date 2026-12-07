@@ -126,6 +126,32 @@ def is_public_hidden(field_type: Any) -> bool:
     return getattr(field_type, "value", field_type) in PUBLIC_HIDDEN_FIELD_TYPES
 
 
+# Owner decision, 2026-12-07. The link leaves a Member Lookup out on purpose:
+# shown there it would list the department's members to whoever holds the
+# link. A *required* one therefore made a form a dead end on its link, since
+# the question was never shown and the integration reading its answer got
+# none. The question stays off the link, and the changes that would put a form
+# with a required one there are refused. A form already in that state is left
+# working (the public submit still excuses the question) and stays editable.
+LINK_HIDES_REQUIRED_QUESTION_ERROR = (
+    'The question "{label}" is a required Member Lookup, which the form\'s '
+    "link does not show. Make it optional, or turn off Public Access and "
+    "fill this form in from Preview & Submit."
+)
+
+
+def is_on_its_link(status: Any, is_public: Any) -> bool:
+    """Whether a form in this state is served at its public link."""
+    return bool(is_public) and (
+        getattr(status, "value", status) == FormStatus.PUBLISHED.value
+    )
+
+
+def link_hidden_required(required: Any, field_type: Any) -> bool:
+    """Whether a question is required and one the link never shows."""
+    return bool(required) and is_public_hidden(field_type)
+
+
 def as_plain_number(text: str) -> Optional[float]:
     return float(text) if _PLAIN_NUMBER.fullmatch(text) else None
 
@@ -1137,6 +1163,25 @@ class FormsService:
             if not form:
                 return None, "Form not found"
 
+            # Refused only on the change that puts the form on its link, so a
+            # form already there with such a question can still be edited.
+            if is_on_its_link(
+                update_data.get("status", form.status),
+                update_data.get("is_public", form.is_public),
+            ) and not is_on_its_link(form.status, form.is_public):
+                hidden = next(
+                    (
+                        f
+                        for f in form.fields
+                        if link_hidden_required(f.required, f.field_type)
+                    ),
+                    None,
+                )
+                if hidden is not None:
+                    return None, LINK_HIDES_REQUIRED_QUESTION_ERROR.format(
+                        label=hidden.label
+                    )
+
             # Handle status changes
             if "status" in update_data:
                 new_status = update_data["status"]
@@ -1439,6 +1484,12 @@ class FormsService:
             )
             if options_error:
                 return None, options_error
+            if is_on_its_link(form.status, form.is_public) and link_hidden_required(
+                field_data.get("required"), field_data.get("field_type")
+            ):
+                return None, LINK_HIDES_REQUIRED_QUESTION_ERROR.format(
+                    label=field_data.get("label")
+                )
 
             # Auto-set sort_order if not provided. Two adds at once both read
             # the same highest position and took the same place (CLAUDE.md
@@ -1538,6 +1589,20 @@ class FormsService:
                 )
                 if options_error:
                     return None, options_error
+
+            # Judged on what the question will be once this update is applied,
+            # and refused only when the update is what makes it so.
+            if (
+                is_on_its_link(form.status, form.is_public)
+                and link_hidden_required(
+                    update_data.get("required", field.required),
+                    update_data.get("field_type", field.field_type),
+                )
+                and not link_hidden_required(field.required, field.field_type)
+            ):
+                return None, LINK_HIDES_REQUIRED_QUESTION_ERROR.format(
+                    label=update_data.get("label", field.label)
+                )
 
             if "is_sensitive" in update_data and bool(
                 update_data["is_sensitive"]

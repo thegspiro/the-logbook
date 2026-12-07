@@ -78,6 +78,9 @@ frontend/src/modules/reports/
 
 `member_id` is `RESTRICT` on `evaluations` and `evaluation_deletion_records`:
 a member with evaluation history cannot be hard-deleted, only archived.
+`evaluator_id` is `SET NULL`, so an evaluator's account can be hard-deleted;
+the work it leaves is handed over from **Deleted account** (see Handing over
+open work).
 
 ## Permissions
 
@@ -215,7 +218,8 @@ A preview's sections break across pages between items _(2026-12-05)_. A
 signed record keeps each section on one page; a preview prints several lines
 under every item, so a section kept whole often left most of the page above
 it empty. A break never falls inside an item, and a section's heading and
-description stay with its first item.
+description stay with its first item. A page a section runs onto opens
+with the section's heading again, marked "(continued)" _(2026-12-07)_.
 
 Every page carries a "PREVIEW – NOT A RECORD" banner, footer and diagonal
 mark, the document has no record fingerprint, it is not PDF/A and nothing is
@@ -436,6 +440,15 @@ approval). The new evaluator or assignee gets the usual "Evaluation waiting on
 you" email for a step already open; the member is not emailed and sees the new
 name. Each evaluation moved is audited as `evaluation_work_reassigned` at
 `warning` with both people and what moved.
+
+**Deleted account** _(2026-12-07)_. A hard-deleted evaluator's account leaves
+`evaluator_id` NULL, and before this nothing could give such an evaluation a
+new evaluator: it could only be deleted. `reassign-options` now lists the
+holder `no-evaluator`, named "Deleted account", when an evaluation in progress
+in the period has no evaluator and its evaluator step is not done, and
+`from_user_id=no-evaluator` moves the evaluator's part of each, the draft
+included. It moves no step: a step with no one named belongs to its position.
+The audit row records `from_user_id` as `no-evaluator`.
 
 ## Self-evaluation beside the evaluation
 

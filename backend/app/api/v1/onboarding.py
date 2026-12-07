@@ -65,6 +65,7 @@ from app.services.onboarding import (
     modules_from_setup_answers,
 )
 from app.services.upload_scanning import scan_and_validate_logo
+from app.utils.constant_time import text_equals
 from app.utils.email_providers import (
     MICROSOFT_AUTH_METHODS,
     invalid_for_enabled,
@@ -965,7 +966,7 @@ async def validate_session(
         if (
             not csrf_token
             or not stored_csrf
-            or not secrets.compare_digest(csrf_token, stored_csrf)
+            or not text_equals(csrf_token, stored_csrf)
         ):
             raise CodedHTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

@@ -2,7 +2,9 @@
 
 A member whose screening is scheduled for tomorrow, in the department's
 timezone, is emailed once per appointment date (pitfall #36), unless the
-confirmation went out in the last 24 hours. Never copied, never written to
+confirmation went out in the last 24 hours. So is an applicant still in the
+pipeline (owner, 2026-12-07), at their application address and with their
+private physicals link. Never copied, never written to
 message history, and naming no result.
 """
 
@@ -25,6 +27,7 @@ from app.models.medical_screening import (
     ScreeningStatus,
     ScreeningType,
 )
+from app.models.membership_pipeline import ProspectiveMember, ProspectStatus
 from app.services.scheduled_tasks import TASK_INTERVALS_SECONDS, TASK_RUNNERS
 from app.services.screening_appointment_reminder_service import (
     ScreeningAppointmentReminderService,
@@ -267,6 +270,105 @@ class TestWhoIsReminded:
 
 
 @pytest.mark.integration
+async def _applicant_scene(
+    db,
+    prospect_status: ProspectStatus = ProspectStatus.ACTIVE,
+    carried_to_member: bool = False,
+):
+    """An applicant's screening scheduled for tomorrow.
+
+    ``carried_to_member`` gives the record the new member's id beside the
+    applicant's, as the transfer to membership does.
+    """
+    org_id = await _org(db)
+    applicant = ProspectiveMember(
+        id=_uid(),
+        organization_id=org_id,
+        first_name="Pat",
+        last_name="Applicant",
+        email="pat@applicant.test",
+        status=prospect_status,
+    )
+    db.add(applicant)
+    member_id = await _member(db, org_id) if carried_to_member else None
+    record = ScreeningRecord(
+        id=_uid(),
+        organization_id=org_id,
+        prospect_id=applicant.id,
+        user_id=member_id,
+        screening_type=ScreeningType.PHYSICAL_EXAM,
+        status=ScreeningStatus.SCHEDULED,
+        scheduled_date=TOMORROW,
+    )
+    db.add(record)
+    await db.commit()
+    return SimpleNamespace(
+        org_id=org_id,
+        applicant_id=applicant.id,
+        member_id=member_id,
+        record_id=record.id,
+    )
+
+
+class TestApplicants:
+    async def test_an_applicant_is_reminded_with_their_private_link(
+        self, db_session, mailer
+    ):
+        scene = await _applicant_scene(db_session)
+
+        counts = await ScreeningAppointmentReminderService(
+            db_session
+        ).process_reminders(scene.org_id)
+
+        assert counts["reminders_sent"] == 1
+        kwargs = mailer.await_args.kwargs
+        assert kwargs["to_emails"] == ["pat@applicant.test"]
+        assert "Hello Pat," in kwargs["text_body"]
+        assert "/physicals/" in kwargs["html_body"]
+        # The members' page needs a sign-in an applicant does not have.
+        assert "/medical-screening/info" not in kwargs["html_body"]
+        assert await _sends(db_session, scene.record_id) == 1
+
+    @pytest.mark.parametrize(
+        "status",
+        [
+            ProspectStatus.WITHDRAWN,
+            ProspectStatus.REJECTED,
+            ProspectStatus.INACTIVE,
+            ProspectStatus.TRANSFERRED,
+        ],
+    )
+    async def test_an_applicant_who_left_the_pipeline_is_not(
+        self, db_session, mailer, status
+    ):
+        scene = await _applicant_scene(db_session, prospect_status=status)
+
+        counts = await ScreeningAppointmentReminderService(
+            db_session
+        ).process_reminders(scene.org_id)
+
+        mailer.assert_not_awaited()
+        assert counts["reminders_sent"] == 0
+        assert await _sends(db_session, scene.record_id) == 0
+
+    async def test_a_record_carried_to_membership_reminds_the_member(
+        self, db_session, mailer
+    ):
+        scene = await _applicant_scene(
+            db_session,
+            prospect_status=ProspectStatus.TRANSFERRED,
+            carried_to_member=True,
+        )
+
+        await ScreeningAppointmentReminderService(db_session).process_reminders(
+            scene.org_id
+        )
+
+        kwargs = mailer.await_args.kwargs
+        assert kwargs["to_emails"] == [f"m-{scene.member_id[:8]}@test.com"]
+        assert "/medical-screening/info" in kwargs["html_body"]
+
+
 class TestTheEmail:
     async def test_names_the_requirement_and_date_and_nothing_clinical(
         self, db_session, mailer

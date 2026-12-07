@@ -1768,6 +1768,38 @@ class ShiftCompletionService:
                 report.shift_start_time = None
         return report
 
+    async def _lock_report_for_release(
+        self, report_id: str, organization_id: UUID | str
+    ) -> Optional[ShiftCompletionReport]:
+        """Lock the organization, then the report, before a status change.
+
+        Approving a report runs its deferred training progress once, on the
+        transition to released. Read unlocked, two approvals of one report (a
+        double click, two reviewers in batch review, a double submit with
+        review off) both saw it unreleased and both ran the progress, so a
+        competency could rise twice. The second now waits and reads the
+        report as released.
+
+        Organization first, then the report: the order
+        ``_reject_deleting_a_used_call_type`` takes them in, and the one
+        ``update_report`` keeps for its call-type check. A report-first lock
+        deadlocked against a call-type deletion.
+        """
+        await ShiftEligibilityService(self.db)._get_org(
+            str(organization_id), for_update=True
+        )
+        result = await self.db.execute(
+            select(ShiftCompletionReport)
+            .where(
+                ShiftCompletionReport.id == report_id,
+                ShiftCompletionReport.organization_id == str(organization_id),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        report: Optional[ShiftCompletionReport] = result.scalar_one_or_none()
+        return report
+
     async def update_report(
         self,
         report_id: str,
@@ -1799,6 +1831,19 @@ class ShiftCompletionService:
         report = await self.get_report(report_id, organization_id)
         if not report:
             return None
+        # Only a status change can release the report and run its progress,
+        # so an ordinary edit still takes no lock here. Re-read under the lock
+        # (the same object, refreshed) after the plain read, not before it:
+        # that read answers from the transaction's snapshot. The config is
+        # read before the lock: a department's first read creates its row and
+        # commits, which would release the lock half way through this update.
+        review_config = None
+        if updates.get("review_status") is not None:
+            review_config = await TrainingModuleConfigService(self.db).get_config(
+                organization_id
+            )
+            if await self._lock_report_for_release(report_id, organization_id) is None:
+                return None
         if report.organization_id != str(organization_id):
             raise ValueError("Report not found in this organization")
         # A draft whose filing officer's account was permanently deleted has
@@ -1833,9 +1878,9 @@ class ShiftCompletionService:
             # Submitting a draft: the department's review setting decides where
             # the report goes, exactly as create and submit-all decide it. The
             # client's choice of pending_review vs approved is not trusted.
-            config = await TrainingModuleConfigService(self.db).get_config(
-                organization_id
-            )
+            config = review_config or await TrainingModuleConfigService(
+                self.db
+            ).get_config(organization_id)
             updates = {
                 **updates,
                 "review_status": (
@@ -2361,6 +2406,10 @@ class ShiftCompletionService:
         """
         report = await self.get_report(report_id, organization_id)
         if not report or report.organization_id != str(organization_id):
+            return None
+        # After the plain read, which answers from the snapshot: the locking
+        # re-read refreshes this same object.
+        if await self._lock_report_for_release(report_id, organization_id) is None:
             return None
 
         was_released = report.review_status == "approved"

@@ -38,6 +38,7 @@ from app.models.audit import (
     AuditLogCheckpoint,
     AuditShipState,
 )
+from app.utils.constant_time import text_equals
 from app.utils.sql_results import rows_affected
 
 # Current hash-chain algorithm version. Version 1 was an *unkeyed* SHA-256 hash,
@@ -278,9 +279,7 @@ class AuditLogger:
                 "neither the configured audit signing key nor SECRET_KEY",
                 calculated,
             )
-        if recorded in (None, keyring.current_id) and hmac.compare_digest(
-            calculated, stored
-        ):
+        if recorded in (None, keyring.current_id) and text_equals(calculated, stored):
             return None, calculated
         if keyring.legacy is None or recorded == keyring.current_id:
             return "Hash mismatch - log entry has been tampered with", calculated
@@ -288,7 +287,7 @@ class AuditLogger:
         legacy_hash = self.calculate_hash(
             log_data, previous_hash, row_version, keyring.legacy
         )
-        if not hmac.compare_digest(legacy_hash, stored):
+        if not text_equals(legacy_hash, stored):
             return "Hash mismatch - log entry has been tampered with", (
                 calculated if recorded is None else legacy_hash
             )
@@ -979,7 +978,7 @@ class AuditLogger:
             expected = self.compute_archive_attestation(
                 cp.first_log_id, cp.last_log_id, cp.last_log_hash, keyring.current
             )
-            if hmac.compare_digest(cp.archive_attestation, expected):
+            if text_equals(cp.archive_attestation, expected):
                 return True
             if keyring.legacy is None or (
                 cutover_id is not None and cp.last_log_id >= cutover_id
@@ -988,7 +987,7 @@ class AuditLogger:
             legacy = self.compute_archive_attestation(
                 cp.first_log_id, cp.last_log_id, cp.last_log_hash, keyring.legacy
             )
-            if hmac.compare_digest(cp.archive_attestation, legacy):
+            if text_equals(cp.archive_attestation, legacy):
                 keyring.legacy_rows.append(cp.last_log_id)
                 return True
         return False
