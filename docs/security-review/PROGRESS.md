@@ -94,7 +94,10 @@ touched are its own findings doc and `PROGRESS.md`.
 
 **Next feature:** 30 (Onboarding) — ⬜, once this PR merges.
 
-**PR (this pass, pass 20)** — recorded below once opened.
+**PR (this pass, pass 20)** —
+[#5052](https://github.com/thegspiro/the-logbook/pull/5052), branch
+`claude/security-review-reports-analytics-p20`. Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 28, Security, audit & IP, pass 18, PR #5046, merged), preserved for history</summary>
