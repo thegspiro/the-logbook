@@ -318,6 +318,19 @@ evaluator picks another; picking it sends `null`, as before, so nothing stored
 changed. The "Use the calculated grade" option is rendered only when
 `calculated_level` is null.
 
+_(2026-12-07)_ A level picked by name is now kept. The list's first option,
+value `""`, is "<label> (calculated)" ("Use the calculated grade" when
+`calculated_level` is null) and sends `null`, which follows the calculation.
+Every level is listed below it by name, the calculated one included, and
+picking one stores it (`section_grades[key].level` or `overall_rating`) even
+when it equals the calculated level. No backend rule changed: `_result` in
+`evaluation_grading.py` already reports a stored level equal to the calculated
+one as no override, so it needs no reason and the record and PDF do not show
+it. If later ratings move the calculated grade, the stored level becomes an
+override and `override_reason_errors` requires its reason before submitting.
+Picking the calculated level by name clears any reason typed for another
+grade.
+
 **In the builder** _(2026-11-14)_:
 
 - **Data shown with this item** groups sources by their catalogue `module`

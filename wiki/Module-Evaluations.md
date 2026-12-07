@@ -254,6 +254,15 @@ keep the old figure until **Update figures**. See `docs/UPGRADING.md`.
   reason; picking the calculated one again clears the change. The separate
   **Use the calculated grade** entry now appears only when no grade could be
   calculated.
+  _(2026-12-07)_ A grade you pick by name is now kept. The list opens on the
+  calculated grade, marked "(calculated)", which follows your ratings as they
+  change. Every grade is listed below it by name, including the calculated
+  one. Pick that one by name and the box shows it as your choice, with a note
+  under it: it needs no reason while it matches the calculated grade, and it
+  stays if later ratings change the calculated grade, when you are asked why.
+  Choose the "(calculated)" entry to go back to following the calculation.
+  The record and PDF show an evaluator's grade only when it differs from the
+  calculated one.
 - **Calculated from item weights** — the older single percentage, where the
   lowest level of each item is 0% and the highest 100%, so "Meets
   expectations" on a five-level scale counts as 50%. Forms built with it keep
