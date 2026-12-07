@@ -23,6 +23,7 @@ Pinned here:
   Campaigns page reads the same list.
 """
 
+import hashlib
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -612,6 +613,32 @@ class TestDonorNamesWaiting:
             assert "Okafor" not in str(row.notification_metadata)
             assert "Okafor" not in row.subject
 
+    async def test_a_guess_at_a_name_cannot_be_checked_against_the_log(
+        self, db_session, dept, mailer
+    ):
+        gift = await _named_gift(db_session, await _names_campaign(db_session, dept))
+        await _run(db_session, dept)
+        row = (
+            (
+                await db_session.execute(
+                    select(NotificationLog).where(
+                        NotificationLog.organization_id == dept["org_id"],
+                        NotificationLog.category == reminders.NAMES_LOG_CATEGORY,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        stored = row.notification_metadata["gifts"][gift.id]
+        # What a reader of the send log could compute without the server's key.
+        for guess in ("Margaret Okafor", f"{gift.id}\x00Margaret Okafor"):
+            digest = hashlib.sha256(guess.encode("utf-8")).hexdigest()
+            assert not digest.startswith(stored)
+            assert stored not in digest
+        assert stored == reminders._name_key(gift.id, "Margaret Okafor")
+        assert stored != reminders._name_key(gift.id, "Someone Else")
+
     async def test_a_backlog_is_not_repeated(self, db_session, dept, mailer):
         await _named_gift(db_session, await _names_campaign(db_session, dept))
         assert await _run(db_session, dept) == 2
@@ -735,6 +762,38 @@ class TestDonorNamesWaiting:
             await _run(db_session, dept)
         mailer.raise_on_send = False
         assert await _run(db_session, dept) == 2
+
+
+@pytest.mark.integration
+class TestTheCountMatchesTheReviewList:
+    async def test_a_busy_campaign_does_not_crowd_out_another(
+        self, db_session, dept, monkeypatch
+    ):
+        from app.services import campaign_public_names as names
+
+        monkeypatch.setattr(names, "MAX_NAMES", 2)
+        busy = await _names_campaign(db_session, dept, name="Engine drive")
+        quiet = await _names_campaign(db_session, dept, name="Memorial")
+        old = datetime.now(timezone.utc) - timedelta(days=30)
+        await _named_gift(db_session, quiet, "Zoe Amos", donation_date=old)
+        for n in range(5):
+            await _named_gift(db_session, busy, f"Donor {n}")
+
+        waiting = {
+            entry["campaign_id"]: entry["gifts"]
+            for entry in await waiting_names(db_session, dept["org_id"])
+        }
+        for campaign in (busy, quiet):
+            listed = [
+                (row["donation_id"], row["name"])
+                for row in await names.list_names(
+                    db_session, dept["org_id"], campaign.id
+                )
+                if row["status"] == "pending"
+            ]
+            assert sorted(waiting[campaign.id]) == sorted(listed)
+        assert len(waiting[busy.id]) == 2
+        assert len(waiting[quiet.id]) == 1
 
 
 @pytest.mark.integration

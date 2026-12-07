@@ -143,20 +143,26 @@ async def waiting_names(db: AsyncSession, organization_id: str) -> list[dict[str
         )
         .order_by(FundraisingCampaign.name, FundraisingCampaign.id)
     )
-    campaigns = [(str(campaign_id), name) for campaign_id, name in result.all()]
-    gifts: dict[str, list[tuple[str, str]]] = {}
-    for donation, name in await offered_donations(
-        db, organization_id, [campaign_id for campaign_id, _ in campaigns]
-    ):
-        if review_status(donation, name) == PENDING:
-            gifts.setdefault(str(donation.campaign_id), []).append(
-                (str(donation.id), name)
+    waiting = []
+    for campaign_id, campaign_name in result.all():
+        # One campaign at a time, through the review list itself: asking for
+        # several at once shares one row limit between them, so a campaign
+        # with many gifts could crowd another's out, and the count would not
+        # match what the list shows.
+        gifts = [
+            (str(row["donation_id"]), row["name"])
+            for row in await list_names(db, organization_id, str(campaign_id))
+            if row["status"] == PENDING
+        ]
+        if gifts:
+            waiting.append(
+                {
+                    "campaign_id": str(campaign_id),
+                    "campaign_name": campaign_name,
+                    "gifts": gifts,
+                }
             )
-    return [
-        {"campaign_id": campaign_id, "campaign_name": name, "gifts": gifts[campaign_id]}
-        for campaign_id, name in campaigns
-        if campaign_id in gifts
-    ]
+    return waiting
 
 
 async def decide_name(

@@ -245,6 +245,8 @@ const CampaignsPage: React.FC = () => {
       await fundraisingService.updateCampaign(campaign.id, { status: status as FundraisingCampaign['status'] });
       toast.success(`${campaign.name} is now ${STATUS_LABELS[status] ?? status}`);
       void loadCampaigns();
+      // A completed or cancelled campaign's names no longer wait on anyone.
+      void loadNamesWaiting();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not change the campaign status'));
     } finally {

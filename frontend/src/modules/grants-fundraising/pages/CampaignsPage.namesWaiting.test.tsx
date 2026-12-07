@@ -11,6 +11,7 @@ const mockListCampaigns = vi.fn();
 const mockListWaiting = vi.fn();
 const mockListNames = vi.fn();
 const mockDecide = vi.fn();
+const mockUpdateCampaign = vi.fn();
 
 vi.mock('../../../stores/authStore', () => {
   const state = { checkPermission: (...args: unknown[]) => mockCheckPermission(...args) as boolean };
@@ -21,6 +22,7 @@ vi.mock('../services/api', () => ({
   fundraisingService: {
     listCampaigns: (...args: unknown[]) => mockListCampaigns(...args) as unknown,
     listPublicNamesWaiting: (...args: unknown[]) => mockListWaiting(...args) as unknown,
+    updateCampaign: (...args: unknown[]) => mockUpdateCampaign(...args) as unknown,
     listCampaignPublicNames: (...args: unknown[]) => mockListNames(...args) as unknown,
     decideCampaignPublicName: (...args: unknown[]) => mockDecide(...args) as unknown,
   },
@@ -61,6 +63,8 @@ beforeEach(() => {
   mockListNames.mockReset();
   mockListNames.mockResolvedValue([waitingName]);
   mockDecide.mockReset();
+  mockUpdateCampaign.mockReset();
+  mockUpdateCampaign.mockResolvedValue({});
 });
 
 describe('CampaignsPage, donor names waiting for review', () => {
@@ -108,6 +112,21 @@ describe('CampaignsPage, donor names waiting for review', () => {
 
     expect(await screen.findByText('Engine drive')).toBeInTheDocument();
     await waitFor(() => expect(mockListWaiting).toHaveBeenCalled());
+    expect(screen.queryByText(/waiting for review/)).not.toBeInTheDocument();
+  });
+
+  it('reads the count again after a campaign changes status', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<CampaignsPage />);
+    await screen.findByText('2 names to review');
+
+    // A completed campaign no longer counts, so the server's answer changes.
+    mockListWaiting.mockResolvedValue([]);
+    const status = screen.getByLabelText('Status', { selector: '#campaign-status-c-1' });
+    await user.selectOptions(status, 'completed');
+
+    await waitFor(() => expect(mockUpdateCampaign).toHaveBeenCalledWith('c-1', { status: 'completed' }));
+    await waitFor(() => expect(screen.queryByText('2 names to review')).not.toBeInTheDocument());
     expect(screen.queryByText(/waiting for review/)).not.toBeInTheDocument();
   });
 

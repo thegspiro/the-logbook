@@ -58,8 +58,8 @@ date and the reminder; a member already recorded for that combination is
 not sent it again. The due date is part of the key, so moving it starts a
 fresh set. ``last_reminder_sent`` on the task or pledge is stamped as well,
 for the screens; the sent-log, not that column, decides what is sent. The
-names notice records, per member, each gift it covered with a digest of the
-name as it then read; the name itself is not copied into the log.
+names notice records, per member, each gift it covered with a keyed digest of
+the name as it then read; the name itself is not copied into the log.
 
 Every query is constrained to the organization (pitfall #14): a compliance
 task has no ``organization_id`` of its own and is reached through its grant
@@ -69,6 +69,7 @@ application's.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import html
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -599,9 +600,19 @@ async def _pledge_reminders(
 # ============================================
 
 
-def _name_key(name: str) -> str:
-    """Stands for a name in the sent-log, so the log holds no donor's name."""
-    return hashlib.sha256(name.encode("utf-8")).hexdigest()[:16]
+def _name_key(gift_id: str, name: str) -> str:
+    """Stands for a gift's name in the sent-log, so the log holds no name.
+
+    Keyed with the server's secret: the organization's send log is readable
+    with ``notifications.manage`` alone, and a plain digest would let its
+    reader confirm a guess at who gave. A changed ``SECRET_KEY`` makes every
+    waiting name look new once, which costs one repeated notice.
+    """
+    return hmac.new(
+        settings.SECRET_KEY.encode("utf-8"),
+        f"{gift_id}\x00{name}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:32]
 
 
 async def _names_told(db: AsyncSession, org_id: str) -> set[tuple[str, str, str]]:
@@ -635,7 +646,7 @@ async def _public_name_notices(
     if not campaigns:
         return 0
     waiting = {
-        gift_id: _name_key(name)
+        gift_id: _name_key(gift_id, name)
         for campaign in campaigns
         for gift_id, name in campaign["gifts"]
     }
