@@ -196,6 +196,20 @@ describe('InventoryBarcodePrintPage', () => {
     });
   });
 
+  it('previews retired items when the print URL includes inactive matches', async () => {
+    mockGetItems.mockImplementation(({ active_only }: { active_only?: boolean }) =>
+      Promise.resolve(
+        active_only === false
+          ? { items: [makeItem({ name: 'Retired Hose', active: false, status: 'retired' })], total: 1 }
+          : { items: [], total: 0 }
+      )
+    );
+    renderPage('?all=1&status=retired&active_only=false');
+
+    expect((await screen.findAllByText('Retired Hose')).length).toBeGreaterThan(0);
+    expect(mockGetItems).toHaveBeenCalledWith({ active_only: false, status: 'retired', skip: 0, limit: 500 });
+  });
+
   it('refuses a filter run larger than one print page holds, before fetching the rest', async () => {
     mockGetItems.mockResolvedValue({ items: [makeItem()], total: 5001, skip: 0, limit: 500 });
     renderPage('?all=1');

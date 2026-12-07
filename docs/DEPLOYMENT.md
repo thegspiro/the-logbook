@@ -521,7 +521,12 @@ See [BACKUP.md](./BACKUP.md) for detailed backup configuration.
 
 **Health Checks:**
 
-- Backend: `https://yourdomain.com/health`
+- Backend: `https://yourdomain.com/health`. Alert on anything but HTTP 200:
+  it answers 503 with `"status": "unhealthy"` when startup failed, when the
+  database is unreachable, or when Redis is unreachable and
+  `REDIS_REQUIRED=true`. A lost Redis is otherwise `degraded` with HTTP 200.
+  The backend container's Docker healthcheck accepts 503 too, so
+  `docker compose ps` is not a readiness check
 - Database: `docker compose exec backend alembic current`
 
 **Monitoring Tools:**

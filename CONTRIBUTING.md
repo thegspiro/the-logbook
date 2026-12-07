@@ -104,7 +104,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed information about the projec
 2. **Add Tests**: All new code should include appropriate tests
 3. **Follow Code Style**: Run `make lint` and `make format`
 4. **Pass CI/CD**: Ensure all tests pass in GitHub Actions
-5. **Get Reviews**: At least one maintainer must approve your PR
+5. **Get Reviews**: At least one maintainer must approve your PR. A
+   pull request from a branch of this repository also gets an automated
+   Claude review on each push (`.github/workflows/claude-pr-review.yml`): one
+   summary comment, edited in place, checking the diff against the PR
+   description and `CLAUDE.md`, plus inline suggestions. It only comments,
+   never approves, and is not a required check. It runs once the repository
+   has an `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` secret and the
+   Claude GitHub App installed; until then it skips. Pull requests from forks
+   are not reviewed
 6. **Squash Commits**: Clean up commit history before merging
 
 `CHANGELOG.md` is closed to new entries — do not add one. See

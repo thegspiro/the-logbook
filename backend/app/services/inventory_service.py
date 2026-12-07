@@ -5360,8 +5360,6 @@ class InventoryService:
         inspection failed -- and INV-17 made the PATCH path the ordinary route
         for both Complete work and Record inspection.
         """
-        if condition_after:
-            item.condition = condition_after
         # Only an INSPECTION may move the inspection clock. This ran for any
         # completed record, so a repair or a cleaning rewrote
         # last_inspection_date and pushed next_inspection_due out by a whole
@@ -5379,6 +5377,12 @@ class InventoryService:
             elif next_due_date:
                 item.next_inspection_due = next_due_date
 
+        # Historical work may update inspection dates but cannot undo retirement.
+        if item.status == ItemStatus.RETIRED:
+            return
+
+        if condition_after:
+            item.condition = condition_after
         # Completion never silently returns equipment to service. A failed
         # inspection must remain unavailable; successful work has a separate,
         # deliberate "Return to service" action.

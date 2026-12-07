@@ -1194,6 +1194,8 @@ export default function LocationsPage() {
         l.room_number?.toLowerCase().includes(searchQuery.toLowerCase())
     )
   );
+  const stationNames = new Set(stations.map((station) => station.name));
+  const standaloneRoomGroups = [...rooms].filter(([building]) => !stationNames.has(building));
 
   const toggleStation = (stationName: string) => {
     setExpandedStations((prev) => {
@@ -1624,7 +1626,7 @@ export default function LocationsPage() {
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
-      ) : stations.length === 0 && !rooms.has('__other__') ? (
+      ) : stations.length === 0 && standaloneRoomGroups.length === 0 ? (
         <div className="py-20 text-center">
           <Building2 className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
           <h2 className="text-theme-text-primary mb-1 text-lg font-medium">No locations yet</h2>
@@ -1746,12 +1748,13 @@ export default function LocationsPage() {
             );
           })}
 
-          {/* Orphan rooms (rooms without a station) */}
-          {rooms.has('__other__') && (
-            <div className="card p-5">
-              <h2 className="text-theme-text-primary mb-3 text-lg font-semibold">Other Locations</h2>
+          {standaloneRoomGroups.map(([building, buildingRooms]) => (
+            <div key={building} className="card p-5">
+              <h2 className="text-theme-text-primary mb-3 text-lg font-semibold">
+                {building === '__other__' ? 'Other Locations' : building}
+              </h2>
               <div className="card-grid items-start gap-2 [--card-grid-min:18rem]">
-                {(rooms.get('__other__') || []).map((room) => (
+                {buildingRooms.map((room) => (
                   <RoomCard
                     key={room.id}
                     room={room}
@@ -1767,7 +1770,7 @@ export default function LocationsPage() {
                 ))}
               </div>
             </div>
-          )}
+          ))}
         </div>
       )}
 

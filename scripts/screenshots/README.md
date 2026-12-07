@@ -26,6 +26,45 @@ after a UI change refreshes the images rather than leaving stale ones behind.
 
 ## Running it
 
+### Printed ID card back
+
+`01-74-id-card-back-certifications.png` is page 2 of a PDF from the same
+renderer used by **Test card**, not a browser capture. The sample barcode
+cannot identify a member. From the repository root, with the backend
+dependencies and Poppler's `pdftoppm` installed:
+
+```bash
+set -o pipefail
+backend/.venv/bin/python scripts/screenshots/render_sample_id_card.py \
+  | pdftoppm -f 2 -l 2 -singlefile -r 300 -png - docs/training/images/01-74-id-card-back-certifications
+```
+
+To regenerate page 2 of the sample draft meeting minutes with the app's PDF renderer:
+
+```bash
+set -o pipefail
+backend/.venv/bin/python scripts/screenshots/render_sample_minutes.py \
+  | pdftoppm -f 2 -l 2 -singlefile -r 140 -png - docs/training/images/04-110-minutes-pdf-draft
+```
+
+To regenerate the meeting decline reminder, render the real email with the
+transport mocked, then capture a local preview. No mail is sent:
+
+```bash
+backend/.venv/bin/python scripts/screenshots/render_sample_waiver_reminder.py > waiver-reminder.html
+node scripts/screenshots/email-shots.mjs waiver-reminder.html 04-139-meeting-decline-reminder-email
+```
+
+To regenerate the sample report PDF with signature lines:
+
+```bash
+set -o pipefail
+backend/.venv/bin/python scripts/screenshots/render_sample_signed_report.py \
+  | pdftoppm -f 1 -l 1 -singlefile -r 130 -png - docs/training/images/08-126-report-pdf-signature-block
+```
+
+### Browser captures
+
 Bring up a backend on `:3001` and the frontend dev server on `:3000` (see
 `docs/DEPLOYMENT.md`, or run MySQL/MariaDB + Redis locally and start
 `uvicorn main:app --port 3001` and `npm run dev`). The backend creates its own
@@ -103,6 +142,17 @@ acting as the member.
 
 `SCREENSHOT_BASE_URL` overrides the frontend origin (default
 `http://localhost:3000`).
+
+**Admin & Reports public website shots:** After the regular demo seed, run
+`backend/.venv/bin/python scripts/screenshots/seed_public_website.py` against
+the disposable backend on port 3001. Use an HTTP(S) `FRONTEND_URL` on the
+backend so the public website can link to the member site's forms. Capture
+the public pages from the backend's local public-site route, not from Vite:
+
+```bash
+SCREENSHOT_BASE_URL=http://127.0.0.1:3001 node scripts/screenshots/capture.mjs \
+  --only 08-132,08-134,08-135,08-138,08-143,08-144,08-145,08-164
+```
 
 **The Claude (MCP) shots need two backend settings.** `16-09` to `16-15`
 picture the OAuth sign-in a claude.ai connector takes, which the backend offers
@@ -353,6 +403,10 @@ declines to guess if two placeholders match it.
 > Every one of those happened while these shots were being written.
 
 ### `expect` — the assertion that the shot landed where it says
+
+Manifest entries with `wiki: true` write PNGs to `wiki/images/` instead of
+`docs/training/images/`. After inspecting a wiki capture, link it directly
+from the wiki page; the placeholder applier only rewrites training guides.
 
 `expect` is checked at capture time, and it checks two things at once, because
 both have shipped a wrong image:

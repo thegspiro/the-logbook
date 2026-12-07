@@ -305,11 +305,11 @@ When a prospective member is converted to a full member:
 
 ### Cross-Module Integration
 
-| Module              | Integration                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline |
-| Compliance          | Medical screening compliance feeds into overall compliance calculations             |
-| Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule (see below)      |
+| Module              | Integration                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline                                                              |
+| Compliance          | Medical screening compliance feeds into overall compliance calculations                                                                          |
+| Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule; the scheduled-screening confirmation and the day-before reminder (see below) |
 
 ### Physicals information page _(2026-12-02)_
 
@@ -343,6 +343,9 @@ markup — to 5,000 characters; the stored HTML may reach 20,000. The page shows
 `html` through `RichText`, which cleans it again, and `text` as typed with
 links made clickable. The office fields stay plain: they are written into
 emails.
+
+The page shows **Last updated** with `updated_at` in the reader's timezone
+once the page is configured _(2026-12-05)_; a never-saved page shows none.
 
 ### Scheduled-screening email _(2026-12-02)_
 
@@ -486,6 +489,15 @@ urgent tier reached is sent, and the tiers skipped are marked spent.
 - **Email only.** No text and no bell entry, since a bell entry is stored in
   plaintext. The subject names nothing; the body names the requirement and
   the due date only.
+- **Template** _(2026-12-05, migration `1a54c458c998`)_:
+  `screening_expiry_reminder` ("Medical Screening Due Reminder",
+  `RECIPIENT_ONLY_TYPES`), rendered through `render_stored_or_default`. The
+  default keeps the old subject, links to `/medical-screening/info` (it
+  linked to the dashboard) and carries the office from the information page,
+  read once per run. A member with no name is greeted "Hello there,". Still
+  sent without `db=`, so no plaintext copy is kept. Switched off, the tier is
+  claimed and committed unsent (`skipped_switched_off`), so switching it back
+  on sends no backlog.
 - **Runs twice, sends once.** `(screening_record_id, tier_days, due_date)` is
   unique on `screening_reminder_sends` (migration `cf93f3b65274`). A run
   claims, sends and commits one screening at a time; a crash after the send

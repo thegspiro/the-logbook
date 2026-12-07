@@ -6,9 +6,11 @@ document CRUD, and file uploads.
 """
 
 from typing import Optional
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import Response
 from loguru import logger
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -723,7 +725,7 @@ async def download_document(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("documents.view")),
 ):
-    """Download a document's stored file.
+    """Download a document's uploaded file or generated HTML.
 
     ``DocumentResponse`` intentionally excludes ``file_path``, and until this
     endpoint existed there was no way to retrieve an uploaded file's bytes at
@@ -740,30 +742,26 @@ async def download_document(
     ):
         raise HTTPException(status_code=404, detail="Document not found")
 
-    # A generated document (published minutes, a property return) carries
-    # content_html and no file_path at all -- there is nothing to download,
-    # ever, for this row. Distinct 404 message from "file missing from disk"
-    # below purely for operator log clarity; both are 404 to the client.
-    if not document.file_path:
-        raise HTTPException(status_code=404, detail="Document has no downloadable file")
-
-    # Defence-in-depth: confine the resolved path to *this org's own* storage,
-    # not the shared uploads root. Every org's files live under that root, so
-    # a root-level containment check would still pass a tampered/corrupted
-    # file_path that points at another org's subdirectory and leak that org's
-    # document (DOC-24, P1).
-    resolved_path = file_storage.resolve(
-        document.file_path, current_user.organization_id, StorageArea.DOCUMENTS
-    )
-    if resolved_path is None:
-        logger.warning(
-            f"Path traversal attempt blocked for document {document_id}: "
-            f"{document.file_path} is outside the organization's storage"
+    resolved_path = None
+    generated = document.generated_file_bytes()
+    if document.file_path:
+        # Confine uploaded files to this org's own storage, not the shared
+        # uploads root: a tampered path must not expose another org's files.
+        resolved_path = file_storage.resolve(
+            document.file_path, current_user.organization_id, StorageArea.DOCUMENTS
         )
-        raise HTTPException(status_code=403, detail="Access denied")
-
-    if not await file_storage.exists(resolved_path):
-        raise HTTPException(status_code=404, detail="Document file not found on disk")
+        if resolved_path is None:
+            logger.warning(
+                f"Path traversal attempt blocked for document {document_id}: "
+                f"{document.file_path} is outside the organization's storage"
+            )
+            raise HTTPException(status_code=403, detail="Access denied")
+        if not await file_storage.exists(resolved_path):
+            raise HTTPException(
+                status_code=404, detail="Document file not found on disk"
+            )
+    elif generated is None:
+        raise HTTPException(status_code=404, detail="Document has no downloadable file")
 
     await log_audit_event(
         db=db,
@@ -775,17 +773,29 @@ async def download_document(
         username=current_user.username,
     )
 
-    extension = download_names.stored_extension(resolved_path)
+    extension = (
+        download_names.stored_extension(resolved_path) if resolved_path else ".html"
+    )
     tz = await resolve_scheduling_timezone(db, current_user.organization_id)
-    return await file_storage.file_response(
-        resolved_path,
-        filename=download_names.descriptive_filename(
-            download_names.local_day(document.created_at, tz),
-            download_names.without_extension(document.name, extension),
-            extension=extension,
-            fallback=download_names.original_stem(document.file_name) or "document",
-        ),
-        media_type=document.file_type or "application/octet-stream",
+    filename = download_names.descriptive_filename(
+        download_names.local_day(document.created_at, tz),
+        download_names.without_extension(document.name, extension),
+        extension=extension,
+        fallback=download_names.original_stem(document.file_name) or "document",
+    )
+    if resolved_path:
+        return await file_storage.file_response(
+            resolved_path,
+            filename=filename,
+            media_type=document.file_type or "application/octet-stream",
+        )
+    return Response(
+        generated,
+        media_type="text/html",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename, safe='')}",
+            "Content-Security-Policy": "sandbox",
+        },
     )
 
 
