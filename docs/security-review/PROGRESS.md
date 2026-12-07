@@ -16,6 +16,82 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** PR #5044 (Feature 27, Integrations,
+pass 18) merged into `main` as `f6e6fab69` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open` (2026-12-07, a
+watchdog pickup's own Step 0 check, run before this iteration started)
+returning zero `claude/security-review-*` results (18 other open PRs, none
+in this rotation). Row 28 (Security, audit & IP) confirmed as the next `⬜`
+row in `PROGRESS.md`'s rotation table on a freshly fetched `origin/main`
+(head `4dfe82989`, carrying PR #4987's merge — the most recent merge
+overall, unrelated to this rotation). See the superseded block below for
+pass 18's own Feature 27 write-up (0 fixes, 0 new findings).
+
+This iteration worked **28 (Security, audit & IP), pass 18** — a watchdog
+pickup. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md` (clean through its own pass 21,
+2026-12-04), and `SEC2-28-security-audit-ip.md`'s own 17-pass history.
+
+**All nine backend scope files, the IP-enforcement path of
+`core/security_middleware.py`, and the three frontend surfaces diffed
+directly against pass 17's merge (`4dcf321e3`), not trusted from the commit
+list:** exactly one commit touches anything in this list —
+`288a7476a`, a cross-cutting constant-time-comparison hardening
+(`text_equals`, the same one noted in the Integrations pass 18 write-up
+above) that routes 4 hash/attestation-compare call sites in `core/audit.py`
+through it, closing a request-triggerable 500 on non-ASCII tampered-hash
+input rather than a bypass. Verified directly against this feature's own
+code (not trusted from the other doc): correct, constant-time, no
+behavior change for ASCII input. Every other byte of the nine files is
+identical to pass 17.
+
+**0 fixed by this rotation's own files, 0 new findings of its own — but one
+cross-rotation cross-reference, not duplicated.** A parallel rotation
+(app-review B23 pass 8, 2026-12-05–06) found three real, currently-present
+bugs in this feature's own files — SEC8-1 (HIGH: `verify_integrity` misses
+the single largest truncation a checkpoint exists to catch, an entire
+chain deleted under an attesting checkpoint, because the empty-chain branch
+returns `verified: True` before the tail check ever runs), SEC8-2 (MEDIUM:
+`/audit-logs`'s date filters are naive UTC instants, dropping a
+department's evening rows and excluding the named end day), and SEC8-3
+(MEDIUM: the IP-allowlist lookup compares addresses as plain strings, so an
+approved IPv4 exception fails to match the same peer reported in
+IPv4-mapped IPv6 form by a dual-stack listener — fail-closed, not
+fail-open). All three confirmed present on `main` by direct read. Their
+fixes are drafted, tested, and sitting on an **open, unmerged** PR (#4982,
+`ccr-ab43fd77-app-review-p8-b23`) — confirmed not an ancestor of `HEAD` via
+`git merge-base --is-ancestor`. Deliberately not re-implemented here to
+avoid a conflicting duplicate edit to the same lines when #4982 merges;
+documented with disposition OPEN and a cross-reference instead. All
+prior findings (SEC2-28-1 through -11, SEC7-6/7-7) re-verified intact, no
+regression. Route count re-enumerated by a fresh, independent AST walk:
+unchanged at 37 across all four endpoint files. Full write-up:
+[`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md) (Pass 18
+section).
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`, `validate_migrations.py --strict` (869
+revisions, single head `d3cdca675759`), `check_route_permissions.py
+--strict` (351 routes, 0 errors/warnings), `check_endpoint_permissions.py
+--strict` (2,417 handlers, 0 errors/warnings), `generate_schema_docs.py
+--check` (up to date), scoped backend unit suite (334 passed, 1
+environment-only skip `py_vapid`), frontend typecheck clean (0 errors),
+frontend lint clean (0 errors, 5 pre-existing warnings in an unrelated
+scheduling test file, within the max-warnings-10 gate),
+`npx vitest run src/modules/ip-security src/pages/AuditLogPage.test.tsx
+src/pages/ErrorMonitoringPage.test.tsx src/pages/SecurityAlertsPage.test.tsx`
+(90 passed, 8 files). No backend or frontend source file needed a change
+this pass — the one file this pass touched is its own findings doc.
+
+**Next feature:** 29 (Reports & analytics) — ⬜, once this PR merges.
+
+**PR (this pass, pass 18)** — branch `claude/security-review-security-audit-ip-p18`,
+opening now; this row is updated with the PR number as a second commit on
+this same branch once it exists.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 27, Integrations, pass 18, PR #5044, merged), preserved for history</summary>
+
 **None, pending this pass's own PR.** PR #5043 (Feature 26, Forms, pass 18)
 merged into `main` as `90946a57d` — confirmed via `gh api
 repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`
@@ -999,7 +1075,7 @@ repeated here.
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 18 (unchanged since pass 14); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                | ✅     |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (904 L, 22 routes), `public/forms.py` (324 L, 3 routes) — 25 total, re-enumerated by AST pass 18 (unchanged from pass 17); `forms_service.py` (3,959 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                      | ✅     |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 18 (unchanged since pass 16); `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14)                                                           | ✅     |
-| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 17 (unchanged from pass 16)                                                                                                                                                                                                                                                                                                                                                                     | ⬜     |
+| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 18 (unchanged from pass 17)                                                                                                                                                                                                                                                                                                                                                                     | ✅     |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19                                                                                                                                                                                                                                                       | ⬜     |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 17); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                | ⬜     |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 17 — unchanged from pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
@@ -1194,6 +1270,54 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-07 — Feature 27 (Integrations, pass 18) merged (PR #5044); Feature 28 (Security, audit & IP, pass 18): 0 fixed in this rotation's own files, 0 new findings of its own — one cross-rotation cross-reference (SEC8-1/2/3, app-review B23 pass 8) found real and currently present on `main` but deliberately not duplicated, since a tested fix for all three already sits on open PR #4982
+
+Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open` found zero `claude/security-review-*` results among 18 open
+PRs, confirming PR #5044 (Feature 27, Integrations, pass 18) had merged
+into `main` as `f6e6fab69`. Row 28 (Security, audit & IP) was the next `⬜`
+row per the rotation table, read fresh. A never-before-used branch name was
+picked (`claude/security-review-security-audit-ip-p18`), per Pitfall #24.
+
+All nine of this feature's backend scope files, `security_middleware.py`'s
+IP-enforcement path and the three frontend surfaces diffed directly
+against pass 17's merge (`4dcf321e3`): byte-identical except one
+cross-cutting `text_equals` constant-time-comparison hardening already
+verified correct by the Integrations pass 18 write-up and independently
+re-verified here against this feature's own 4 call sites in `core/audit.py`.
+A fresh, independent AST walk re-enumerated all 37 routes across the four
+endpoint files, matching pass 4 through 17 exactly, every one carrying an
+auth dependency with its permission string unchanged.
+
+The one real delta: `docs/app-review/security-audit-ip.md` on `main` still
+shows only Pass 7 (2026-12-01); its Pass 8 (2026-12-05–06, "13 fixed, 1
+flagged") exists only on an **open, unmerged** PR (#4982). Three of those
+thirteen fixes are in this feature's own files and are genuine,
+currently-present bugs on `main` — SEC8-1 (HIGH: the audit chain's
+empty-walk branch reports `verified: True` without running the
+tail-truncation check, so deleting the entire chain under an attesting
+checkpoint, the largest truncation a checkpoint exists to catch, goes
+undetected), SEC8-2 (MEDIUM: `/audit-logs`'s date filters are naive UTC
+instants, dropping a department's evening rows and excluding the named end
+day), and SEC8-3 (MEDIUM: the IP-allowlist lookup's plain string compare
+misses an approved IPv4 exception's IPv4-mapped IPv6 spelling, fail-closed
+rather than fail-open). All three confirmed present by direct read, cited
+by exact `file.py:line`. Each already has a drafted, tested fix sitting on
+PR #4982, read directly and confirmed correct; re-implementing them here
+would risk a conflicting duplicate edit to the same lines once that PR
+merges, so they are recorded with disposition OPEN and a cross-reference
+rather than redone. All eleven of this feature's own prior findings
+(SEC2-28-1 through -11) plus SEC7-6/7-7 re-verified intact, no regression.
+Full write-up:
+[`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md) (Pass 18).
+
+Completion gate green across all checks (flake8/black/isort, migrations,
+route/endpoint-permission registries, schema-docs generation, scoped
+backend pytest — 334 passed, frontend typecheck/lint, scoped vitest — 90
+passed). No source file needed a change; the only file this pass touched
+is its own findings doc. PR opened as ready for review, not draft, and
+subscribed to its activity.
 
 ### 2026-12-07 — Feature 26 (Forms, pass 18) merged (PR #5043); Feature 27 (Integrations, pass 18): 0 findings fixed by this rotation, 0 new findings — app-review's own pass 8 (13 fixed, 3 flagged) and an unrelated Devin-authored fix re-verified end to end against the current code
 
