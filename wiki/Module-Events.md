@@ -908,6 +908,16 @@ nothing new.
   works only while the check-in window is open, and is **audited** on every
   call (outcome and applicant id, never the email), because it is the endpoint
   someone holding a room's link would script to learn who is applying.
+- **The per-IP limits lock out, on every worker** _(2026-12-06, #5009)_.
+  Guest sign-in and the email lookup allow 10 a minute per IP, then refuse
+  that IP for 10 minutes (`429`, "Too many sign-in attempts. Please try again
+  in a few minutes."); ID-card taps allow 60 a minute per IP and per room,
+  then 5 minutes. The lockout is now held in Redis beside the window, so it
+  applies across workers and restarts, and retrying during it does not extend
+  it. Before, the lockout existed only in the per-process fallback used when
+  Redis is down; with Redis healthy, a caller pacing at the limit was never
+  locked out. A crowd on one venue wi-fi shares one IP, so eleven sign-ins in
+  a minute from it lock that network out for 10 minutes.
 - A **honeypot field** that a real browser leaves empty. A populated honeypot is
   answered with a plausible success and nothing is written, so a bot gets no
   signal to adapt to.

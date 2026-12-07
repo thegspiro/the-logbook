@@ -494,23 +494,34 @@ no office posted, the email gives only the screening, the date and the link.
 
 #### The reminder the day before _(2026-12-05)_
 
-Once a day, The Logbook emails every member whose screening is
+Once a day, The Logbook emails every member and applicant whose screening is
 **Scheduled** for the next day, in your department's timezone. The subject is
 "Reminder: your appointment is tomorrow". The body names the screening, the
 date (with the time, when one is set) and the office, and has an **Open the
 Information Page** button. It carries no calendar invite; the confirmation
 already did.
 
-- **Members only.** Applicants get no day-before reminder.
+- **Applicants are reminded too** _(2026-12-07)_, at the email address on
+  their application, while they are still in the pipeline (active, on hold or
+  approved). Their **Open the Information Page** button opens their private
+  copy of the Physicals page, the same link their confirmation carried. A
+  record carried across when an applicant became a member reminds the member,
+  with the members' Physicals page. Before 2026-12-07 only members got this
+  reminder.
 - **Not sent** when the confirmation for that date went out in the last 24
   hours (an appointment booked for tomorrow), when the member has no email
-  address or has turned off **Training and certification reminders**, or
-  when the template is switched off.
+  address or has turned off **Training and certification reminders**, when
+  the applicant has left the pipeline, or when the template is switched off.
+  An applicant has no email choices of their own; switching the template off
+  stops the reminder for everyone.
 - **Once per appointment date**, never copied to anyone, and not kept in the
   message history.
 - **Changing the wording or switching it off:** the template is **Medical
   Screening Appointment Reminder** under **Training & Certifications** in
-  **Communications → Email Templates**.
+  **Communications → Email Templates**. If your department had this template
+  before 2026-12-07, its description still says "Sent to a member the day
+  before…". That text is only a label on the templates screen; applicants are
+  reminded all the same.
 
 #### The email an applicant gets _(2026-12-05)_
 
@@ -529,6 +540,8 @@ confirmation. Until 2026-12-05 only members were emailed.
   [The applicant's copy of the page](#the-applicants-copy-of-the-page-2026-12-05).
 - **Everything else is as for a member:** once per date, email only, never
   copied to anyone, and never naming a result, status or note.
+- **The day before, they are reminded** _(2026-12-07)_, with the same private
+  link. See [The reminder the day before](#the-reminder-the-day-before-2026-12-05).
 
 > **Screenshot needed** (`13-14-screening-scheduled-email.png`): the
 > **Medical Screening Scheduled** email as a member receives it, with an
@@ -1175,7 +1188,8 @@ everyone expiring in September.
 | The data looks out of date                             | Compliance is worked out each time you open it. Refresh the page                                                                                                                                                                                                                                  |
 | A member was not emailed when you scheduled them       | Check the date is today or later, and the member has an email address and has not turned off **Training and certification reminders**. Saving a record that was already scheduled for that date sends nothing; see [the scheduling email](#the-email-a-member-gets-when-you-schedule-a-screening) |
 | A member was not emailed after you changed only a note | Expected. Only a new date, a new time or a change to **Scheduled** sends the email. To skip one on purpose, clear **Email the member a confirmation**                                                                                                                                             |
-| A member got no reminder the day before                | The confirmation went out less than 24 hours earlier, or the member has turned off **Training and certification reminders**, or the **Medical Screening Appointment Reminder** template is switched off. Applicants get no day-before reminder                                                    |
+| A member got no reminder the day before                | The confirmation went out less than 24 hours earlier, or the member has turned off **Training and certification reminders**, or the **Medical Screening Appointment Reminder** template is switched off                                                                                           |
+| An applicant got no reminder the day before            | The confirmation went out less than 24 hours earlier, the application has no email address, the applicant has left the pipeline (withdrawn, rejected or inactive), or the **Medical Screening Appointment Reminder** template is switched off. Applicants are reminded from 2026-12-07            |
 | The calendar invite has the wrong time                 | The time is your department's local time. Check the record's **Appointment time**, correct it and save; the member gets a new email with the moved event                                                                                                                                          |
 | An applicant was not emailed when you scheduled them   | Check the date is today or later, the application has an email address, and the applicant is still in the pipeline (active, on hold or approved). See [The email an applicant gets](#the-email-an-applicant-gets-2026-12-05)                                                                      |
 | An applicant's link says **Link No Longer Active**     | It is more than 90 days old, or the applicant has left the pipeline, or the module is off. Reschedule their screening to send a fresh email, or give them the directions yourself                                                                                                                 |
@@ -1250,7 +1264,7 @@ If you are following older notes or an SOP, these things work differently.
 - **Appointments can have a time, and the email carries a calendar invite**
   _(2026-12-05)_. See [Recording a Screening](#recording-a-screening).
 - **You can skip the confirmation**, and **members are reminded the day
-  before** _(2026-12-05)_. See
+  before** _(2026-12-05)_. **Applicants are reminded too** _(2026-12-07)_. See
   [The reminder the day before](#the-reminder-the-day-before-2026-12-05).
 - **The due-soon reminder is an editable template that links to the
   Physicals page** _(2026-12-05)_. It used to be fixed wording that linked to
