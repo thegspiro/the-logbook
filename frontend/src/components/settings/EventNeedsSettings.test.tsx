@@ -55,5 +55,8 @@ describe('EventNeedsSettings', () => {
     expect(notice).toHaveTextContent(/When you RSVP as going, what you enter here is shown to the people running/);
     expect(notice).toHaveTextContent(/Dietary restrictions are shown only for events that serve food/);
     expect(notice).toHaveTextContent(/Both boxes are optional/);
+    // Owner decisions 2026-12-05 and 2026-12-07.
+    expect(notice).toHaveTextContent(/Saving here also updates your RSVPs to events that have not ended yet/);
+    expect(notice).toHaveTextContent(/stops showing what you entered 30 days after it ends/);
   });
 });

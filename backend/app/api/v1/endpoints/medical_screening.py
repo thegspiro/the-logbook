@@ -28,7 +28,11 @@ from app.schemas.medical_screening import (
     ComplianceStanding,
     ComplianceSummary,
     ExpiringScreening,
+    MyAppointmentSet,
     MyComplianceSummary,
+    MyScreeningComplete,
+    MyScreeningCompleted,
+    MyScreenings,
     ScreeningInfoPageResponse,
     ScreeningInfoPageUpdate,
     ScreeningRecordCreate,
@@ -45,6 +49,7 @@ from app.services.screening_schedule_notice_service import (
     ScheduleState,
     ScreeningScheduleNotices,
 )
+from app.services.screening_self_service import ScreeningSelfService
 from app.utils.org_scoping import is_in_org
 
 router = APIRouter()
@@ -584,6 +589,155 @@ async def get_my_compliance(
     )
 
 
+# --- The member's own physicals (owner, 2026-12-07) ---
+#
+# Self-scoped by construction, like /compliance/me: the subject is the
+# signed-in member and no route here accepts a member id, so there is nothing
+# for a caller to substitute. The requirement id in the path is resolved
+# through the member's own applicable requirements, which is its in-org check.
+# Not audit-logged on read, as /compliance/me is not: it discloses nothing
+# about anyone but the caller. Every write is audited.
+
+_REQUIREMENT_NOT_FOUND = "Screening requirement not found"
+
+
+@router.get("/my/screenings", response_model=MyScreenings)
+async def list_my_screenings(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The signed-in member's screening requirements and appointments.
+
+    **Authentication required**
+    """
+    return await ScreeningSelfService(db).list_mine(
+        str(current_user.organization_id), str(current_user.id)
+    )
+
+
+@router.put(
+    "/my/screenings/{requirement_id}/appointment",
+    response_model=MyScreenings,
+)
+async def set_my_appointment(
+    requirement_id: str,
+    data: MyAppointmentSet,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Book, or move, the signed-in member's own appointment.
+
+    With ``notify`` (the default), the member is emailed the confirmation and
+    its calendar invite, as when an officer books it.
+
+    **Authentication required**
+    """
+    org_id = str(current_user.organization_id)
+    service = ScreeningSelfService(db)
+    try:
+        saved = await service.set_appointment(
+            org_id,
+            str(current_user.id),
+            requirement_id,
+            data.scheduled_date,
+            data.scheduled_time,
+        )
+    except LookupError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=_REQUIREMENT_NOT_FOUND
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(exc)
+        )
+    await log_audit_event(
+        db=db,
+        event_type=(
+            "medical_screening.record_created"
+            if saved.before is None
+            else "medical_screening.record_updated"
+        ),
+        event_category="medical_screening",
+        severity="info",
+        event_data={
+            "record_id": saved.record.id,
+            "record_user_id": str(current_user.id),
+            "self_recorded": saved.record.self_recorded,
+            "self_service": "appointment",
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+    if data.notify:
+        await ScreeningScheduleNotices(db).notify(saved.record, saved.before)
+    return await service.list_mine(org_id, str(current_user.id))
+
+
+@router.post(
+    "/my/screenings/{requirement_id}/complete",
+    response_model=MyScreeningCompleted,
+)
+async def complete_my_screening(
+    requirement_id: str,
+    data: MyScreeningComplete,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Mark the signed-in member's own screening done.
+
+    It counts toward compliance at once and is shown as self-recorded. With
+    ``hours_start`` and ``hours_end``, the time is claimed as a pending
+    admin-hours entry in the department's category for physicals.
+
+    **Authentication required**
+    """
+    org_id = str(current_user.organization_id)
+    service = ScreeningSelfService(db)
+    try:
+        done = await service.mark_done(
+            org_id,
+            str(current_user.id),
+            requirement_id,
+            data.completed_date,
+            data.hours_start,
+            data.hours_end,
+        )
+    except LookupError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=_REQUIREMENT_NOT_FOUND
+        )
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(exc)
+        )
+    await log_audit_event(
+        db=db,
+        event_type=(
+            "medical_screening.record_created"
+            if done.created
+            else "medical_screening.record_updated"
+        ),
+        event_category="medical_screening",
+        severity="info",
+        event_data={
+            "record_id": done.record.id,
+            "record_user_id": str(current_user.id),
+            "self_recorded": True,
+            "self_service": "completed",
+            "admin_hours_entry_id": done.hours_entry.id if done.hours_entry else None,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+    mine = await service.list_mine(org_id, str(current_user.id))
+    return MyScreeningCompleted(
+        **mine.model_dump(), hours_claimed=done.hours_entry is not None
+    )
+
+
 @router.get(
     "/compliance/{user_id}",
     response_model=ComplianceSummary,
@@ -717,6 +871,12 @@ async def update_info_page(
     try:
         page = await service.save_page(
             current_user.organization_id, data, str(current_user.id)
+        )
+    except ValueError as exc:
+        # An admin-hours category that is not this department's.
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_error_detail(exc),
         )
     except IntegrityError:
         # Two first saves at once: the unique key on organization_id keeps one.

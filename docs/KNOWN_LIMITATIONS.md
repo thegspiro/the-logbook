@@ -508,6 +508,14 @@ stands.
   the RSVP form. The wording on both sides informs and asks: it makes no
   promise to the member and asks no undertaking of the reader, and should
   stay that way unless the department's counsel says otherwise.
+  **Owner decisions of 2026-12-05 and 2026-12-07:** the answers are cleared
+  from an RSVP 30 days after its event ends (one period for every
+  department, not a setting); saving Event Needs updates the member's RSVPs
+  to events not yet over; and an attendance export is written to the audit
+  log before the file is made. Still as it was: the RSVP's copies are plain
+  `String(500)` columns, while the profile's are `EncryptedText`. Encrypting
+  them needs a migration over existing rows and was not part of these
+  decisions.
 
   **Correction (2026-12-05, security review EV-16 pass 19):** "They are
   encrypted" above is true only of the profile mirror
