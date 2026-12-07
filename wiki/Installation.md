@@ -160,7 +160,9 @@ curl -s http://localhost:3000/health
 docker compose logs --tail=50 backend
 ```
 
-What the `/health` states mean:
+`healthy` is what you want. `degraded` (HTTP 200) means Redis is unavailable
+and the app runs without it; `unhealthy` (HTTP 503) means the database or
+startup has failed. Details:
 [Production → Monitoring](Deployment-Production#monitoring). ClamAV takes a few
 minutes to become healthy on first start.
 

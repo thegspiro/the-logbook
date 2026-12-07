@@ -92,6 +92,30 @@ describe('LocationsPage controls', () => {
     expect(screen.queryByRole('button', { name: 'Delete room' })).not.toBeInTheDocument();
   });
 
+  it('lists and searches a synchronized room even without a standalone location for its building', async () => {
+    permissions = [];
+    getLocations.mockResolvedValue([
+      station,
+      room,
+      {
+        ...room,
+        id: 'rm-2',
+        name: 'Drill Room',
+        building: 'Station 17',
+        facility_room_id: 'facility-room-17',
+        address: '17 Station Road',
+        room_number: null,
+      },
+    ]);
+    renderWithRouter(<LocationsPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Station 17' })).toBeInTheDocument();
+    expect(screen.getByText('Drill Room')).toBeInTheDocument();
+    await userEvent.setup().type(screen.getByRole('textbox', { name: /Search stations or rooms/ }), 'Drill Room');
+    expect(screen.queryByRole('heading', { name: 'Station 1' })).not.toBeInTheDocument();
+    expect(screen.getByText('Drill Room')).toBeInTheDocument();
+  });
+
   it('offers a location manager the location controls, and station mode only with settings access', async () => {
     permissions = ['locations.manage'];
     renderWithRouter(<LocationsPage />);

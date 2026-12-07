@@ -51,6 +51,27 @@ describe('AssignTermsModal', () => {
     });
   });
 
+  it('rejects a due minute that starts while the form is open', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-10-01T15:00:30Z'));
+      const user = userEvent.setup();
+      renderModal();
+      await user.click(screen.getByRole('radio', { name: 'Temporary' }));
+      const date = screen.getByLabelText('Return date');
+      expect(date).toHaveAttribute('min', '2026-10-01T10:01');
+      fireEvent.change(date, { target: { value: '2026-10-01T10:01' } });
+      vi.setSystemTime(new Date('2026-10-01T15:01:01Z'));
+
+      await user.click(screen.getByRole('button', { name: 'Assign to Pat Lee' }));
+
+      expect(onConfirm).not.toHaveBeenCalled();
+      expect(date).toHaveAccessibleDescription(/Return date must be in the future/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('describes each choice without folding the hint into its name', () => {
     renderModal();
 

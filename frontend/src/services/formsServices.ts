@@ -5,6 +5,7 @@
 import axios from 'axios';
 import api, { handleExpiredSession, performSharedRefresh } from './apiClient';
 import { CAPTCHA_HEADER } from '../hooks/useCaptcha';
+import { shouldEndSessionAfterRefreshFailure } from '../utils/errorHandling';
 import type {
   FormsSummary,
   FormsListResponse,
@@ -215,7 +216,7 @@ export const publicFormsService = {
       try {
         await performSharedRefresh();
       } catch (refreshError) {
-        await handleExpiredSession();
+        if (shouldEndSessionAfterRefreshFailure(refreshError)) await handleExpiredSession();
         throw refreshError;
       }
       response = await axios.post<PublicFormSubmissionResponse>(url, payload, config);

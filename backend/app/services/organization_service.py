@@ -319,14 +319,16 @@ class OrganizationService:
         return ModuleSettings()
 
     async def get_organization_settings(
-        self, organization_id: UUID | str
+        self, organization_id: UUID | str, for_update: bool = False
     ) -> OrganizationSettings:
         """
         Get organization settings
 
         Returns a parsed OrganizationSettings object with defaults if not set.
+        ``for_update`` locks the row and reads it under the lock, for a caller
+        that builds its update from what it read.
         """
-        org = await self.get_organization(organization_id)
+        org = await self.get_organization(organization_id, for_update=for_update)
         if not org:
             # Return default settings if org not found
             return OrganizationSettings()

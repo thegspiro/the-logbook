@@ -18,7 +18,7 @@ The Admin Hours module tracks administrative work hours for department members v
 - **Printable QR Codes** — Generate and print QR codes per category for posting at work locations
 - **NFC Tags** — _(2026-08-18)_ Write a category's clock-in URL to a reusable tag from `/admin-hours/categories/:id/qr-code`, and read one with **Tap Tag** on My Admin Hours. See [NFC Tags](#nfc-tags-2026-08-18) below
 - **Pagination & Filters** — Filter entries by status, category, member, and date range with paginated results
-- **Bulk Approve** — Select multiple pending entries and approve them in one action (your own entries are refused, as above)
+- **Bulk Approve** — Select multiple pending entries and approve them in one action (your own entries are skipped, as above). _(2026-12-06, #4998)_ The message names how many were skipped: "Approved 1 entry (1 of your own left for another approver)"
 - **CSV Export** — Export filtered admin hours data to CSV for external reporting.
   The export, and the Admin Hours report's downloads, end with a **Source**
   column: **Imported** for `entry_method = import`, otherwise **The Logbook**
@@ -85,8 +85,9 @@ finding AH-1). The form says so above its fields.
 3. **Withdraw** asks first ("Withdraw these hours?", **Keep it** / **Withdraw**)
    and keeps the entry in the member's history as _withdrawn_
 
-> **Screenshot needed:**
-> _[Member (no admin_hours.manage), /admin-hours, My Hours list with one pending row and one rejected row showing "Rejected: <reason> — edit and resubmit it, or withdraw it." and the Edit & resubmit / Withdraw buttons; a second capture with the inline edit form open on the rejected row showing "Returned with:" and the Resubmit button. Use demo data only.]_
+![My Hours showing pending and rejected entries, the rejection reason, and the Edit & resubmit and Withdraw actions](./images/admin-hours-rejected-entry.png)
+
+![The rejected entry's inline editor with the Returned with reason and the Resubmit button](./images/admin-hours-resubmit-entry.png)
 
 ### Approval
 
@@ -126,7 +127,7 @@ POST   /entries/my/{entry_id}/withdraw     # Withdraw your own pending/rejected 
 GET    /entries                            # M  All entries, with filters
 PATCH  /entries/{entry_id}                 # M  Edit a pending entry
 POST   /entries/{entry_id}/review          # M  Approve or reject (reason required to reject)
-POST   /entries/bulk-approve               # M  Approve several (your own are refused)
+POST   /entries/bulk-approve               # M  Approve several (your own are skipped; returns approved_count and skipped_self)
 GET    /pending-count                      # M  Badge count
 GET    /entries/export                     # M  CSV export (times in the department's timezone)
 
@@ -476,7 +477,7 @@ App-review B15 pass 6. Four open decisions from the same pass are in
 Pass 6": a member can still edit an auto-closed or force-closed entry and
 remove its note; a category with no session limit and no approval approves a
 session of any length; bulk approval skips the approver's own entries without
-saying so; and a retired category cannot be reactivated from the screen.
+saying so (fixed 2026-12-06, #4998); and a retired category cannot be reactivated from the screen.
 
 - **Clocking out past the session limit no longer keeps the whole session.**
   The limit used to be applied only by the 30-minute check, so a member who

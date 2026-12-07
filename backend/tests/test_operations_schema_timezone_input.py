@@ -93,23 +93,34 @@ class TestApparatusPhoto:
 
 
 class TestInventoryCheckout:
+    def test_due_minute_that_already_started_is_refused(self):
+        already_started = datetime.now(EDT).replace(second=0, microsecond=0)
+        with pytest.raises(
+            ValidationError, match="expected_return_at must be in the future"
+        ):
+            CheckOutCreate(
+                item_id=uuid4(), user_id=uuid4(), expected_return_at=already_started
+            )
+
     def test_offset_return_time_is_stored_as_the_utc_instant(self):
+        due = (datetime.now(EDT) + timedelta(days=7)).replace(microsecond=0)
         data = CheckOutCreate(
             item_id=uuid4(),
             user_id=uuid4(),
-            expected_return_at="2026-10-24T18:00:00-04:00",
+            expected_return_at=due.isoformat(),
         )
 
-        assert _stored(data.expected_return_at) == "'2026-10-24 22:00:00'"
+        assert _stored(data.expected_return_at) == _stored(due.astimezone(timezone.utc))
 
     def test_utc_input_is_unchanged(self):
+        due = (datetime.now(timezone.utc) + timedelta(days=7)).replace(microsecond=0)
         data = CheckOutCreate(
             item_id=uuid4(),
             user_id=uuid4(),
-            expected_return_at="2026-10-24T22:00:00Z",
+            expected_return_at=due.isoformat().replace("+00:00", "Z"),
         )
 
-        assert _stored(data.expected_return_at) == "'2026-10-24 22:00:00'"
+        assert _stored(data.expected_return_at) == _stored(due)
 
 
 class TestCheckoutExtend:

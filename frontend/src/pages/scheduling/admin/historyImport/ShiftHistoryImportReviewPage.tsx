@@ -202,10 +202,23 @@ const ShiftHistoryImportReviewPage: React.FC = () => {
     setBusy(true);
     try {
       const result = await historyImportService.commit(importId);
+      const summary = result.summary ?? {};
+      const attendance = summary.attendance_created ?? 0;
+      const shifts = (summary.shifts_created ?? 0) + (summary.shifts_updated ?? 0);
+      const outsideEntries = summary.external_hours_created ?? 0;
+      const outsideUnits = summary.external_units_created ?? 0;
+      const records: string[] = [];
+      if (attendance || shifts) {
+        records.push(
+          `${attendance} attendance record${attendance === 1 ? '' : 's'} on ${shifts} shift${shifts === 1 ? '' : 's'}`
+        );
+      }
+      if (outsideEntries) {
+        records.push(`${outsideEntries} outside-agency entr${outsideEntries === 1 ? 'y' : 'ies'}`);
+      }
+      const message = records.length ? `Imported ${records.join(' and ')}` : 'Import committed';
       toast.success(
-        `Imported ${result.summary?.attendance_created ?? 0} attendance records on ${
-          (result.summary?.shifts_created ?? 0) + (result.summary?.shifts_updated ?? 0)
-        } shifts`
+        outsideUnits ? `${message}; added ${outsideUnits} outside unit${outsideUnits === 1 ? '' : 's'}` : message
       );
       await load();
     } catch (err: unknown) {

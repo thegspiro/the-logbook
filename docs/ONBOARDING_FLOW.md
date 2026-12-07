@@ -195,7 +195,21 @@ the Ranks & Positions row controls are under 44px on a phone (W01-13).
 
 ### Onboarding Check (`/onboarding`)
 
-**Purpose**: Checks if onboarding is needed
+**Purpose**: Waits for the backend's services, then checks if onboarding is
+needed
+
+**Service check** _(2026-12-06, #4993)_: the page polls `GET /health` and shows
+**Backend API**, **Database** and **Cache (Redis)**. It moves on by itself only
+when the answer is `healthy`. When the backend answers `degraded` (it is up, but
+an optional service such as Redis is unavailable), the heading reads **The
+Logbook is ready with a warning** and a **Service health is degraded** notice
+offers **Continue**. Before, any successful response marked every service
+connected, so a degraded backend looked healthy. Once the backend has finished
+starting, `/health` no longer names the failed service, so the page marks
+**Database** and **Cache (Redis)** **Not reported** rather than guess; while it
+is still starting, the response names Redis and the row reads **Degraded**. An
+`unhealthy` answer (HTTP 503) reads "Backend is not ready", keeps retrying and
+hides **Continue Anyway**.
 
 **API Call**:
 

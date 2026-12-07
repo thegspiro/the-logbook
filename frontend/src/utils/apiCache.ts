@@ -85,6 +85,7 @@ const UNCACHEABLE_PREFIXES = [
   '/training/effectiveness/evaluations', // per-member evaluation: user_id + free-text comments/behavior/results notes (PII)
   '/training/records', // individual training records (scores, certs) — member PHI-adjacent
   '/training/skills-testing/tests', // per-member skills-test scores + evaluator notes (PHI)
+  '/training/skills-testing/candidates', // disambiguating member references for training officers
   '/training/knowledge-tests', // answer keys (officers) and members' test scores
   '/training/skill-evaluations', // evaluator_members on list + detail: a specific-users evaluator
   // rule's permitted evaluators, resolved to id + display_name (PII), even though the rest of the

@@ -648,7 +648,10 @@ GET    /api/v1/training/skills-testing/summary                # Department-wide 
 
 **Candidate lookup.** `GET /candidates?q=` exists because examining is open
 to every member while `GET /users` needs `users.view`. It returns
-`[{ id, name }]` only. `q` is required, at least 2 characters;
+`[{ id, name }]`. Officers with `training.manage` also receive a
+`member_reference` containing the membership number when one is assigned,
+so they can distinguish people with the same display name. The lookup does
+not return usernames or email addresses. `q` is required, at least 2 characters;
 whitespace-only is `422`; `LIKE` wildcards are escaped; results are capped at
 **15**; scope is the caller's organization, active, not deleted, matched on
 first + last name or preferred + last name.
