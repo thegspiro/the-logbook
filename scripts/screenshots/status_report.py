@@ -34,10 +34,10 @@ OUTPUT = DOCS_DIR / "SCREENSHOT_STATUS.md"
 # form: a placeholder is an HTML comment, so members reading a guide do not see
 # it. The blockquote form stays matched for branches written before that.
 MARKER = re.compile(
-    r"^(?:>\s*\*\*\[?|<!--\s*)(?:Screenshot placeholder|Screenshot needed)",
+    r"^[ \t]*(?:>\s*\*\*\[?|<!--\s*)(?:Screenshot placeholder|Screenshots? needed)",
     re.IGNORECASE,
 )
-IMAGE = re.compile(r"^!\[.*\]\(\./images/.*\.png\)$")
+IMAGE = re.compile(r"^[ \t]*!\[.*\]\(\./images/.*\.png\)$")
 
 # Documents *about* the pipeline. Their markers are illustrations of the syntax,
 # so counting them reports work that does not exist.

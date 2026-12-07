@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
 from uuid import UUID, uuid4
 
+from jwt import InvalidTokenError
 from loguru import logger
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -546,6 +547,7 @@ class AuthService:
 
         Returns:
             Tuple of (new_access_token, new_refresh_token) or (None, None)
+            for invalid credentials.
 
         Raises:
             RefreshTokenSuperseded: a concurrent request presenting the same
@@ -667,10 +669,7 @@ class AuthService:
 
             return new_access_token, new_refresh_token
 
-        except RefreshTokenSuperseded:
-            raise
-        except Exception as e:
-            logger.error(f"Token refresh failed: {e}")
+        except InvalidTokenError:
             return None, None
 
     async def _revoke_mcp_connections(self, user_id: str) -> int:

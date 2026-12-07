@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { inventoryService } from '../../../services/api';
 import { medicalSuppliesService } from '../../../services/medicalSuppliesService';
 import { formatCalendarDate, formatDate } from '../../../utils/dateFormatting';
+import { isModuleDisabledError } from '../../../utils/errorHandling';
 import type {
   InventorySummary,
   InventorySetupStatus,
@@ -68,6 +69,7 @@ export interface InventoryAdminData {
   attentionRows: AttentionRow[];
   failedSources: string[];
   medicalExpiring: number | null;
+  medicalDisabled: boolean;
   loading: boolean;
   reload: () => Promise<void>;
 }
@@ -107,6 +109,7 @@ export function useInventoryAdminData({
   const [attentionRows, setAttentionRows] = useState<AttentionRow[]>([]);
   const [failedSources, setFailedSources] = useState<string[]>([]);
   const [medicalExpiring, setMedicalExpiring] = useState<number | null>(null);
+  const [medicalDisabled, setMedicalDisabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pendingWriteOffs, setPendingWriteOffs] = useState(0);
 
@@ -177,7 +180,13 @@ export function useInventoryAdminData({
     const failed: string[] = sources.flatMap(([name], index) => (usable(index) ? [] : [name]));
 
     const medicalResult = medicalSettled[0];
-    if (medicalResult?.status === 'rejected') failed.push('EMS supplies');
+    if (medicalResult?.status === 'rejected') {
+      const disabled = isModuleDisabledError(medicalResult.reason);
+      setMedicalDisabled(disabled);
+      if (!disabled) failed.push('EMS supplies');
+    } else {
+      setMedicalDisabled(false);
+    }
     setMedicalExpiring(medicalResult?.status === 'fulfilled' ? medicalResult.value.expiring_soon : null);
 
     setFailedSources(failed);
@@ -335,6 +344,7 @@ export function useInventoryAdminData({
     attentionRows,
     failedSources,
     medicalExpiring,
+    medicalDisabled,
     loading,
     reload: loadSummary,
   };

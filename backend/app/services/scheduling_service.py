@@ -2976,11 +2976,14 @@ class SchedulingService:
         request, and withdraw deletes an assignment that hours have already
         been recorded against. Same bound, same exemption, so the two agree.
 
-        Only ``scheduling.manage`` is exempt. An assigner and a member are
+        Only ``scheduling.manage`` is exempt from the deadline, not from
+        finalization. An assigner and a member are
         bounded alike here, unlike the signup window where an officer gets the
         grace period to seat a late arrival: correcting a roster that is
         already a record is the administrator's path.
         """
+        if shift.is_finalized:
+            return "Shift was finalized"
         if actor == SignupActor.MANAGER:
             return None
         deadline = await self._roster_deadline(shift, organization_id)
@@ -5713,7 +5716,7 @@ class SchedulingService:
         ``self_signup=True`` marks a member self-service signup (vs an officer
         assigning someone). Self-signup is restricted to an open, current shift
         and never confers shift-officer authority (see below); managers keep the
-        flexibility to assign to cancelled/finalized/past shifts for records.
+        flexibility to assign to cancelled or past shifts for records.
 
         ``actor`` decides which signup-window deadline applies. It exists
         because the service cannot see the caller's permissions and
@@ -5737,6 +5740,9 @@ class SchedulingService:
             )
             if not shift:
                 return None, "Shift not found"
+
+            if shift.is_finalized:
+                return None, "Shift was finalized"
 
             # Placed before the candidate checks so the specific "this shift
             # has already started" wins over the generic capacity and
@@ -5774,10 +5780,7 @@ class SchedulingService:
                 shift=shift,
                 user_id=user_id,
                 position=assignment_data.get("position"),
-                # Only the records path may seat someone on a cancelled or
-                # finalized shift. The signup window lets both through on
-                # purpose, so this is the check a bounded assigner or a shift
-                # officer actually meets.
+                # Only the records path may seat someone on a cancelled shift.
                 require_mutable=effective_actor != SignupActor.MANAGER,
                 reject_past=self_signup,
                 window_checked=effective_actor != SignupActor.MANAGER,
@@ -6045,18 +6048,13 @@ class SchedulingService:
             if not assignment:
                 return None, "Shift assignment not found"
 
-            # Actor first, so the exempt path costs no extra query: the
-            # default is MANAGER precisely so every existing caller — the
-            # standing-shift release among them, which only ever touches dates
-            # still ahead — behaves exactly as before and only the HTTP paths
-            # opt in.
-            if actor != SignupActor.MANAGER:
-                shift = await self.get_shift_by_id(assignment.shift_id, organization_id)
-                locked = shift is not None and await self._roster_locked_error(
-                    shift, organization_id, actor
-                )
-                if locked:
-                    return None, locked
+            shift = await self.get_shift_by_id(
+                assignment.shift_id, organization_id, for_update=True
+            )
+            if shift is None:
+                return None, "Shift not found"
+            if locked := await self._roster_locked_error(shift, organization_id, actor):
+                return None, locked
 
             training_error = await self._validate_training_slot_fields(
                 update_data, organization_id
@@ -6091,13 +6089,8 @@ class SchedulingService:
             # is NOT NULL, so it is refused below like any other required field
             # rather than acknowledged and ignored.
             if update_data.get("position") is not None:
-                seat_shift = await self.get_shift_by_id(
-                    assignment.shift_id, organization_id
-                )
-                if seat_shift is None:
-                    return None, "Shift not found"
                 update_data["position"] = self.resolve_shift_seat(
-                    seat_shift, update_data["position"]
+                    shift, update_data["position"]
                 )
 
             reject_null_for_required(
@@ -6112,7 +6105,7 @@ class SchedulingService:
             # firefighter, PATCH to officer" open for every other rule, and a
             # declined row revived while somebody else held its seat.
             await self._validate_assignment_edit(
-                assignment, organization_id, update_data, actor, seat_override
+                assignment, shift, organization_id, update_data, actor, seat_override
             )
             if self.last_assignment_overrode_seat:
                 update_data["notes"] = self._seat_override_notes(
@@ -6200,6 +6193,7 @@ class SchedulingService:
     async def _validate_assignment_edit(
         self,
         assignment: ShiftAssignment,
+        shift: Shift,
         organization_id: UUID | str,
         update_data: Dict[str, Any],
         actor: SignupActor,
@@ -6222,21 +6216,13 @@ class SchedulingService:
         )
         if not (reactivated or seat_changed):
             return
-        # Locked for the same reason create_assignment locks it: the named-seat
-        # count below is a read-then-write.
-        shift = await self.get_shift_by_id(
-            assignment.shift_id, organization_id, for_update=True
-        )
-        if shift is None:
-            raise ValueError("Shift not found")
         error = await self._validate_assignment_candidate(
             organization_id=organization_id,
             shift=shift,
             user_id=assignment.user_id,
             position=new_position or assignment.position,
             exclude_assignment_ids={str(assignment.id)},
-            # The records path keeps its freedom to correct a cancelled or
-            # finalized roster, as it has on create.
+            # The records path can still correct a cancelled roster.
             require_mutable=actor != SignupActor.MANAGER,
             enforce_position_eligibility=True,
             seat_override=seat_override,
@@ -6293,18 +6279,13 @@ class SchedulingService:
             if not assignment:
                 return False, "Shift assignment not found"
 
-            # Actor first, so the exempt path costs no extra query: the
-            # default is MANAGER precisely so every existing caller — the
-            # standing-shift release among them, which only ever touches dates
-            # still ahead — behaves exactly as before and only the HTTP paths
-            # opt in.
-            if actor != SignupActor.MANAGER:
-                shift = await self.get_shift_by_id(assignment.shift_id, organization_id)
-                locked = shift is not None and await self._roster_locked_error(
-                    shift, organization_id, actor
-                )
-                if locked:
-                    return False, locked
+            shift = await self.get_shift_by_id(
+                assignment.shift_id, organization_id, for_update=True
+            )
+            if shift is None:
+                return False, "Shift not found"
+            if locked := await self._roster_locked_error(shift, organization_id, actor):
+                return False, locked
 
             # Capture info before deletion for notification
             shift_id = assignment.shift_id
@@ -6361,18 +6342,13 @@ class SchedulingService:
             if not assignment:
                 return None, "Shift assignment not found or not assigned to you"
 
-            # Actor first, so the exempt path costs no extra query: the
-            # default is MANAGER precisely so every existing caller — the
-            # standing-shift release among them, which only ever touches dates
-            # still ahead — behaves exactly as before and only the HTTP paths
-            # opt in.
-            if actor != SignupActor.MANAGER:
-                shift = await self.get_shift_by_id(assignment.shift_id, organization_id)
-                locked = shift is not None and await self._roster_locked_error(
-                    shift, organization_id, actor
-                )
-                if locked:
-                    return None, locked
+            shift = await self.get_shift_by_id(
+                assignment.shift_id, organization_id, for_update=True
+            )
+            if shift is None:
+                return None, "Shift not found"
+            if locked := await self._roster_locked_error(shift, organization_id, actor):
+                return None, locked
 
             # Confirming affirms a seat the member still holds. From a declined
             # or cancelled row it would put them back on the roster past every
@@ -6385,14 +6361,8 @@ class SchedulingService:
                 AssignmentStatus.CONFIRMED,
             ):
                 return None, "This assignment is no longer active to confirm"
-            confirm_shift = await self.get_shift_by_id(
-                assignment.shift_id, organization_id
-            )
-            if confirm_shift is not None:
-                if confirm_shift.status == ShiftStatus.CANCELLED:
-                    return None, "Shift was cancelled"
-                if confirm_shift.is_finalized:
-                    return None, "Shift was finalized"
+            if shift.status == ShiftStatus.CANCELLED:
+                return None, "Shift was cancelled"
             if assignment.assignment_status == AssignmentStatus.CONFIRMED:
                 return assignment, None
 
@@ -6455,19 +6425,15 @@ class SchedulingService:
                 AssignmentStatus.CONFIRMED,
             ):
                 return None, "This assignment is no longer active to decline"
-            shift = await self.get_shift_by_id(assignment.shift_id, organization_id)
-            if shift is not None:
-                if shift.status == ShiftStatus.CANCELLED:
-                    return None, "Shift was cancelled"
-                if shift.is_finalized:
-                    return None, "Shift was finalized"
-
-            if actor != SignupActor.MANAGER:
-                locked = shift is not None and await self._roster_locked_error(
-                    shift, organization_id, actor
-                )
-                if locked:
-                    return None, locked
+            shift = await self.get_shift_by_id(
+                assignment.shift_id, organization_id, for_update=True
+            )
+            if shift is None:
+                return None, "Shift not found"
+            if shift.status == ShiftStatus.CANCELLED:
+                return None, "Shift was cancelled"
+            if locked := await self._roster_locked_error(shift, organization_id, actor):
+                return None, locked
 
             already_declined = assignment.assignment_status == AssignmentStatus.DECLINED
             position = assignment.position

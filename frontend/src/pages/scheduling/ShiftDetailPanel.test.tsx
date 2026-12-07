@@ -609,6 +609,27 @@ describe('ShiftDetailPanel once the roster locks', () => {
 
     expect(await screen.findByRole('button', { name: /Withdraw from this shift/ })).toBeInTheDocument();
   });
+
+  it('keeps the crew visible but does not let the officer remove an assignment after finalization', async () => {
+    mockAssignments.mockResolvedValue([
+      { id: 'a-1', user_id: 'user-1', user_name: 'A Member', position: 'officer', status: 'assigned' },
+      { id: 'a-2', user_id: 'user-2', user_name: 'Crew Member', position: 'firefighter', status: 'assigned' },
+    ] as never);
+    const active = {
+      ...endedHoursAgo(0.25),
+      positions: [{ position: 'officer' }, { position: 'firefighter' }],
+    };
+    const { unmount } = renderWithRouter(<ShiftDetailPanel shift={active as never} onClose={vi.fn()} />);
+    expect(await screen.findByRole('button', { name: /Remove assignment/ })).toBeInTheDocument();
+    unmount();
+
+    renderWithRouter(<ShiftDetailPanel shift={{ ...active, is_finalized: true } as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByText('You are assigned to this shift')).toBeInTheDocument();
+    expect(screen.getByText('Crew Member')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Remove assignment/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Withdraw from this shift/ })).not.toBeInTheDocument();
+  });
 });
 
 /**

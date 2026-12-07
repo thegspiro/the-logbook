@@ -20,6 +20,7 @@ import { holdDuringPasswordChange } from '../services/passwordChangeGate';
 import { invalidateAfterMutation } from './apiCache';
 import { isStepUpRequired, requestStepUp } from './stepUp';
 import { decodeBlobErrorBody } from './decodeBlobErrorBody';
+import { shouldEndSessionAfterRefreshFailure } from './errorHandling';
 
 declare module 'axios' {
   export interface InternalAxiosRequestConfig {
@@ -114,10 +115,7 @@ export function createApiClient(baseURL = '/api/v1'): AxiosInstance {
           await performSharedRefresh();
           return api(originalRequest);
         } catch (refreshError) {
-          // Redirecting is a side effect, not a response. Reject the request as
-          // well so callers cannot continue with an `undefined` Axios response
-          // while the browser is navigating to the login page.
-          await handleExpiredSession();
+          if (shouldEndSessionAfterRefreshFailure(refreshError)) await handleExpiredSession();
           // Report the refresh failure, not the original request's 401: the
           // reporter deliberately filters 401s as routine session expiry, so
           // reporting the original error recorded nothing. A refresh 401 is
@@ -127,7 +125,7 @@ export function createApiClient(baseURL = '/api/v1'): AxiosInstance {
           if (axios.isAxiosError(refreshError)) {
             reportApiError(refreshError);
           }
-          return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+          return Promise.reject(refreshError instanceof Error ? refreshError : new Error(String(refreshError)));
         }
       }
 

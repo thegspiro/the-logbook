@@ -270,6 +270,14 @@ token names no administrator, the callback does not re-check
 not single-use within its 10 minutes, and the `salesforce.oauth.connected`
 audit event carries no `user_id`.
 
+**Refusals redirect** _(2026-12-06, INT2-31 in part, INT2-32)_: `authorize`
+is a top-level navigation, so its own refusals (no integration, no Connected
+App configured) now redirect to `/integrations?salesforce_error=<code>`, as
+the callback does, instead of answering JSON. The Integrations page picks its
+toast from codes it knows (`access_denied`, `invalid_state`, else a generic
+"Salesforce did not complete the connection…") and never prints the
+parameter's text, which anyone can put in a link.
+
 ---
 
 ## Configuration

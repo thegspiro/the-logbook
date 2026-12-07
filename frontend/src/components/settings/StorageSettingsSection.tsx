@@ -64,8 +64,10 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
 
       {/* Platform selection */}
       <div>
-        <label className="text-theme-text-primary mb-2 block text-sm font-medium">Storage Platform</label>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <p id="storage-platform-heading" className="text-theme-text-primary mb-2 block text-sm font-medium">
+          Storage Platform
+        </p>
+        <div role="group" aria-labelledby="storage-platform-heading" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {(
             [
               { id: 'googledrive', label: 'Google Drive', icon: <Cloud className="h-4 w-4" /> },
@@ -78,6 +80,7 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
             <button
               key={p.id}
               type="button"
+              aria-pressed={storageSettings.platform === p.id}
               onClick={() => onStorageSettingsChange((s) => ({ ...s, platform: p.id }))}
               className={`flex items-center gap-2 rounded-lg border-2 px-3 py-2.5 text-sm font-medium transition-colors ${
                 storageSettings.platform === p.id
@@ -181,8 +184,11 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
           <p className="text-theme-text-primary text-sm font-medium">OneDrive / SharePoint Configuration</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Tenant ID</label>
+              <label htmlFor="storage-onedrive-tenant-id" className="text-theme-text-muted mb-1 block text-xs">
+                Tenant ID
+              </label>
               <input
+                id="storage-onedrive-tenant-id"
                 type="text"
                 value={storageSettings.onedrive_tenant_id || ''}
                 onChange={(e) => onStorageSettingsChange((s) => ({ ...s, onedrive_tenant_id: e.target.value }))}
@@ -191,8 +197,11 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
               />
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Client ID</label>
+              <label htmlFor="storage-onedrive-client-id" className="text-theme-text-muted mb-1 block text-xs">
+                Client ID
+              </label>
               <input
+                id="storage-onedrive-client-id"
                 type="text"
                 value={storageSettings.onedrive_client_id || ''}
                 onChange={(e) => onStorageSettingsChange((s) => ({ ...s, onedrive_client_id: e.target.value }))}
@@ -203,9 +212,12 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Client Secret</label>
+              <label htmlFor="storage-onedrive-client-secret" className="text-theme-text-muted mb-1 block text-xs">
+                Client Secret
+              </label>
               <div className="relative">
                 <input
+                  id="storage-onedrive-client-secret"
                   type={storageSecretVisible ? 'text' : 'password'}
                   value={storageSettings.onedrive_client_secret || ''}
                   onChange={(e) => onStorageSettingsChange((s) => ({ ...s, onedrive_client_secret: e.target.value }))}
@@ -214,6 +226,7 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
                 <button
                   type="button"
                   onClick={onToggleSecretVisible}
+                  aria-label={storageSecretVisible ? 'Hide client secret' : 'Show client secret'}
                   className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
                 >
                   {storageSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -221,8 +234,11 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
               </div>
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">SharePoint Site URL (optional)</label>
+              <label htmlFor="storage-sharepoint-site-url" className="text-theme-text-muted mb-1 block text-xs">
+                SharePoint Site URL (optional)
+              </label>
               <input
+                id="storage-sharepoint-site-url"
                 type="text"
                 value={storageSettings.sharepoint_site_url || ''}
                 onChange={(e) => onStorageSettingsChange((s) => ({ ...s, sharepoint_site_url: e.target.value }))}
@@ -240,8 +256,11 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
           <p className="text-theme-text-primary text-sm font-medium">Amazon S3 / S3-Compatible Storage</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Access Key ID</label>
+              <label htmlFor="storage-s3-access-key-id" className="text-theme-text-muted mb-1 block text-xs">
+                Access Key ID
+              </label>
               <input
+                id="storage-s3-access-key-id"
                 type="text"
                 value={storageSettings.s3_access_key_id || ''}
                 onChange={(e) => onStorageSettingsChange((s) => ({ ...s, s3_access_key_id: e.target.value }))}
@@ -250,9 +269,12 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
               />
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Secret Access Key</label>
+              <label htmlFor="storage-s3-secret-access-key" className="text-theme-text-muted mb-1 block text-xs">
+                Secret Access Key
+              </label>
               <div className="relative">
                 <input
+                  id="storage-s3-secret-access-key"
                   type={storageSecretVisible ? 'text' : 'password'}
                   value={storageSettings.s3_secret_access_key || ''}
                   onChange={(e) => onStorageSettingsChange((s) => ({ ...s, s3_secret_access_key: e.target.value }))}
@@ -261,6 +283,7 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
                 <button
                   type="button"
                   onClick={onToggleSecretVisible}
+                  aria-label={storageSecretVisible ? 'Hide secret access key' : 'Show secret access key'}
                   className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
                 >
                   {storageSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -270,8 +293,11 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Bucket Name</label>
+              <label htmlFor="storage-s3-bucket" className="text-theme-text-muted mb-1 block text-xs">
+                Bucket Name
+              </label>
               <input
+                id="storage-s3-bucket"
                 type="text"
                 value={storageSettings.s3_bucket_name || ''}
                 onChange={(e) => onStorageSettingsChange((s) => ({ ...s, s3_bucket_name: e.target.value }))}
@@ -280,8 +306,11 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
               />
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Region</label>
+              <label htmlFor="storage-s3-region" className="text-theme-text-muted mb-1 block text-xs">
+                Region
+              </label>
               <input
+                id="storage-s3-region"
                 type="text"
                 value={storageSettings.s3_region || ''}
                 onChange={(e) => onStorageSettingsChange((s) => ({ ...s, s3_region: e.target.value }))}
@@ -339,8 +368,11 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
         <div className="border-theme-surface-border space-y-4 border-t pt-4">
           <p className="text-theme-text-primary text-sm font-medium">Local Storage</p>
           <div>
-            <label className="text-theme-text-muted mb-1 block text-xs">Storage Path (optional)</label>
+            <label htmlFor="storage-local-path" className="text-theme-text-muted mb-1 block text-xs">
+              Storage Path (optional)
+            </label>
             <input
+              id="storage-local-path"
               type="text"
               value={storageSettings.local_storage_path || ''}
               onChange={(e) => onStorageSettingsChange((s) => ({ ...s, local_storage_path: e.target.value }))}

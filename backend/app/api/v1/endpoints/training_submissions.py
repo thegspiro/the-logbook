@@ -39,6 +39,7 @@ from app.models.training import (
     ShiftAssignment,
     ShiftStatus,
     SubmissionStatus,
+    TrainingRecord,
     TrainingSubmission,
 )
 from app.models.user import User
@@ -290,7 +291,59 @@ async def get_all_submissions(
         # queue unless an officer explicitly asks for that status.
         exclude_statuses=None if status else [SubmissionStatus.DRAFT.value],
     )
-    return submissions
+    approved_ids = {
+        submission.training_record_id
+        for submission in submissions
+        if submission.status == SubmissionStatus.APPROVED
+        and submission.training_record_id
+    }
+    if not approved_ids:
+        return submissions
+
+    result = await db.execute(
+        select(TrainingRecord).where(
+            TrainingRecord.organization_id == current_user.organization_id,
+            TrainingRecord.id.in_(approved_ids),
+        )
+    )
+    records = {record.id: record for record in result.scalars()}
+    return [
+        _officer_submission_response(
+            submission,
+            (
+                records.get(submission.training_record_id)
+                if submission.status == SubmissionStatus.APPROVED
+                and submission.training_record_id is not None
+                else None
+            ),
+        )
+        for submission in submissions
+    ]
+
+
+def _officer_submission_response(
+    submission: TrainingSubmission, record: TrainingRecord | None
+) -> TrainingSubmissionResponse:
+    response = TrainingSubmissionResponse.model_validate(submission)
+    if record is None:
+        return response
+    # Keep the original submission intact. The officer queue displays and
+    # edits the credited record once it exists.
+    return response.model_copy(
+        update={
+            "course_name": record.course_name,
+            "course_code": record.course_code,
+            "training_type": record.training_type,
+            "completion_date": record.completion_date or submission.completion_date,
+            "hours_completed": record.hours_completed,
+            "credit_hours": record.credit_hours,
+            "certification_number": record.certification_number,
+            "issuing_agency": record.issuing_agency,
+            "expiration_date": record.expiration_date,
+            "instructor": record.instructor,
+            "location": record.location,
+        }
+    )
 
 
 # ==================== Crew-Recorded Training ====================

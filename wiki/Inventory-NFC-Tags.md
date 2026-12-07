@@ -250,8 +250,7 @@ Give a storage area an audit schedule and the app tracks when it is due.
 2. Under **Shelf audit schedule**, pick **Weekly**, **Monthly**, **Quarterly**
    or **Yearly**. It saves immediately. **Not scheduled** takes it off.
 
-> **Screenshot needed:**
-> _[Quartermaster (`inventory.manage`), inventory NFC tags on, `/inventory/storage-areas`, the Edit Storage Area dialog of an active shelf: the **NFC Tags** card and the **Shelf audit schedule** select set to **Monthly**, with its status line ("Last audited …; next due …" or "Overdue since …"). Demo data only; no real tag serials in view.]_
+![The Top Shelf edit dialog with the NFC Tags card and a monthly audit schedule showing the last audit and next due dates](./images/inventory-nfc-shelf-audit-schedule.png)
 
 Due dates count from the area's **latest saved audit**, in calendar periods: a
 monthly shelf audited on 31 January is next due on 28 February. An area that
@@ -287,8 +286,7 @@ their card.
    Administration → Self-Service Kiosk** (`/inventory/kiosk`) and presses
    **Start kiosk**.
 
-> **Screenshot needed:**
-> _[Quartermaster, `/inventory/admin/categories`, editing a loaner category with **Allow self-checkout at the kiosk** switched on and **Kiosk loan period (days)** set to 14; behind the dialog, the category card's **Kiosk · 14d** chip if visible. Demo category names only.]_
+![The Portable Radios category with kiosk self-checkout on and the loan period set to 14 days](./images/inventory-nfc-kiosk-loan-period.png)
 
 **Using it** (members)
 
