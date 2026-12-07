@@ -6,8 +6,9 @@ Default Email Templates — Medical Screening
   to a new date. Points the member at the department's physicals information
   page, where the office, what to bring and the forms to fill in are posted.
   Sent by ``ScreeningScheduleNotices``; see ``screening_schedule_notice_service``.
-- **Screening Appointment Reminder** — to the member the day before a
-  screening they are scheduled for, in the department's timezone. Sent by
+- **Screening Appointment Reminder** — to the member, or the applicant still
+  in the pipeline, the day before a screening they are scheduled for, in the
+  department's timezone. Sent by
   the daily ``medical_screening_appointment_reminders`` task; see
   ``screening_appointment_reminder_service``.
 - **Screening Due Reminder** — to the member 90, 60, 30 and 7 days before a
@@ -357,8 +358,9 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         "html": APPOINTMENT_HTML,
         "text": APPOINTMENT_TEXT,
         "description": (
-            "Sent to a member the day before a medical screening they are "
-            "scheduled for. Skipped when the confirmation went out in the last "
+            "Sent to a member or applicant the day before a medical screening "
+            "they are scheduled for; an applicant's links to their private "
+            "physicals page. Skipped when the confirmation went out in the last "
             "24 hours. Names the screening and the date only, and is never "
             "copied to anyone."
         ),
