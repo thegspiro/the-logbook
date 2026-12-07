@@ -67,8 +67,8 @@ describe('GrantApplicationFormPage — a retired linked opportunity', () => {
     renderEdit();
 
     const select = await screen.findByLabelText(/grant opportunity/i);
-    await waitFor(() => expect(select).toHaveValue('opp-old'));
-    expect(select).toHaveDisplayValue('Old Hose Fund (FEMA) — retired');
+    await waitFor(() => expect(select).toHaveDisplayValue('Old Hose Fund (FEMA) — retired'));
+    expect(select).toHaveValue('opp-old');
     expect(getOpportunity).toHaveBeenCalledWith('opp-old');
   });
 
