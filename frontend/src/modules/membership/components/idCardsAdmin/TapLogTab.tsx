@@ -81,6 +81,10 @@ export const TapLogTab: React.FC<TapLogTabProps> = ({ scope, onClearScope }) => 
       setTotal(data.total);
     } catch (err: unknown) {
       if (seq !== requestSeq.current) return;
+      // The rows on screen belong to the filters before this change; leaving
+      // them under the new filters would answer a question nobody asked.
+      setTaps([]);
+      setTotal(0);
       setError(getErrorMessage(err, 'Unable to load the tap log'));
     } finally {
       if (seq === requestSeq.current) setLoading(false);
@@ -199,9 +203,12 @@ export const TapLogTab: React.FC<TapLogTabProps> = ({ scope, onClearScope }) => 
       </div>
 
       {error && (
-        <div className="alert-danger flex items-start gap-2">
+        <div className="alert-danger flex flex-wrap items-start gap-2" role="alert">
           <AlertTriangle className="text-theme-alert-danger-icon mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p className="text-theme-alert-danger-text text-sm">{error}</p>
+          <p className="text-theme-alert-danger-text flex-1 text-sm">{error}</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+            Try again
+          </button>
         </div>
       )}
 
