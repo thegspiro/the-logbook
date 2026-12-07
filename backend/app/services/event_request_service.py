@@ -15,7 +15,7 @@ nobody — requester or coordinator — was told a request had arrived.
 import copy
 import html as _html
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Iterable, Optional, Union
+from typing import Any, Collection, Iterable, Optional, Union
 
 from loguru import logger
 from sqlalchemy import func, select
@@ -1752,8 +1752,14 @@ async def sync_staffing_shift_cancelled(
     event_request: EventRequest,
     actor_id: Optional[str],
     reason: Optional[str] = None,
+    *,
+    told_by_event: Collection[str] = (),
 ) -> None:
     """Cancel the signup sheet when its request is called off.
+
+    ``told_by_event`` is what ``sync_calendar_event_cancelled`` returned for
+    the same request: the volunteers the event's cancellation notice told,
+    who are not told again here. Everyone else on the sheet is.
 
     Without this the shift stays on the schedule at its original time and keeps
     taking signups, so members can turn out for an event that no longer exists.
@@ -1774,6 +1780,7 @@ async def sync_staffing_shift_cancelled(
             event_request.organization_id,
             cancelled_by_user_id=actor_id,
             reason=reason or "The outreach event this covered was cancelled.",
+            told_by_event=told_by_event,
         )
         if error:
             logger.warning(
@@ -2091,7 +2098,7 @@ async def sync_calendar_event_cancelled(
     event_request: EventRequest,
     actor_id: Optional[str],
     reason: Optional[str] = None,
-) -> None:
+) -> list[str]:
     """Cancel the calendar event when its request is called off or loses its date.
 
     Declining, cancelling, or postponing to a date TBD already stands the
@@ -2101,10 +2108,14 @@ async def sync_calendar_event_cancelled(
     to that school visit" is served by the cancelled event and its reason, not by
     a dangling reference to nothing.
 
+    Returns the members the event's cancellation notice told, for the signup
+    sheet's own notice to leave out; empty when the event was not cancelled
+    here. Run before ``sync_staffing_shift_cancelled`` for that reason.
+
     Never raises into the caller, matching ``sync_staffing_shift_cancelled``.
     """
     if not event_request.event_id:
-        return
+        return []
     from uuid import UUID
 
     from app.services.event_service import EventService
@@ -2112,9 +2123,10 @@ async def sync_calendar_event_cancelled(
     try:
         event = await get_linked_calendar_event(db, event_request)
         if event is None or event.is_cancelled:
-            return
+            return []
 
-        await EventService(db).cancel_event(
+        events = EventService(db)
+        await events.cancel_event(
             event_id=UUID(str(event_request.event_id)),
             organization_id=UUID(str(event_request.organization_id)),
             reason=reason or "The outreach event this covered was cancelled.",
@@ -2130,6 +2142,7 @@ async def sync_calendar_event_cancelled(
                 performed_by=actor_id,
             )
         )
+        return list(events.cancellation_told)
     except Exception as e:
         # An event whose attendance is already finalized refuses cancellation —
         # it happened and credited hours. Leaving it standing is correct there.
@@ -2139,6 +2152,7 @@ async def sync_calendar_event_cancelled(
             event_request.id,
             e,
         )
+        return []
 
 
 async def complete_request_for_finalized_event(

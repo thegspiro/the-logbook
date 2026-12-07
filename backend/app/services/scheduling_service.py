@@ -10,7 +10,7 @@ import html as _html
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from enum import Enum
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Collection, Dict, List, Optional, Sequence, Set, Tuple
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -3127,6 +3127,8 @@ class SchedulingService:
         organization_id: UUID | str,
         cancelled_by_user_id: Optional[str] = None,
         reason: Optional[str] = None,
+        *,
+        told_by_event: Collection[str] = (),
     ) -> Tuple[Optional[Shift], Optional[str]]:
         """Cancel a shift without deleting it.
 
@@ -3134,6 +3136,10 @@ class SchedulingService:
         marks all active assignments cancelled, and notifies the assigned
         crew in the app and by email. A finalized shift cannot be cancelled — its data is locked for
         training-requirement tracking.
+
+        ``told_by_event`` is the members an event's own cancellation notice
+        is telling in the same operation; they are not told a second time
+        here. Only the event cancellation that sends that notice passes it.
         """
         try:
             shift = await self.get_shift_by_id(shift_id, organization_id)
@@ -3176,12 +3182,14 @@ class SchedulingService:
             # unless the member turned it off) go out together: a member who
             # reads only email would otherwise turn up for a shift that is off.
             wording = await shift_wording(self.db, shift)
-            # An outreach sheet's event tells the same volunteers it is off
-            # ("Event Cancelled: ..."), by bell and by email. Sending this one
-            # as well told them twice, once as a shift (owner decision,
-            # 2026-12-07). A sheet whose request has no event yet has nothing
-            # else to tell them, so it still sends.
-            if recipient_ids and not wording.has_event:
+            # A volunteer the event's cancellation notice is telling is not
+            # told again as a shift (owner decision, 2026-12-07). Everyone
+            # else on the sheet still is: a sheet cancelled from Scheduling
+            # leaves its event standing, and an event cancelled without
+            # notices tells nobody, so the event existing is no evidence that
+            # anybody was told.
+            recipient_ids -= {str(user_id) for user_id in told_by_event}
+            if recipient_ids:
                 shift_date_str = _notice_date(shift.shift_date, "the scheduled date")
                 message = f"{wording.yours_on(shift_date_str)} has been cancelled."
                 if reason:

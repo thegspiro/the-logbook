@@ -2967,6 +2967,49 @@ async def _shift_apparatus_names(
     return names
 
 
+async def _reminded_by_event(
+    db: AsyncSession, shift: Any, organization_id: str, user_ids: List[str]
+) -> set[str]:
+    """Who on an outreach sheet its event has already reminded.
+
+    Read from the reminders ``run_event_reminders`` actually logged, member
+    by member, and not from the event existing or being set to remind: that
+    job stamps an interval for the whole event, whoever was on it at the time.
+    Empty for a duty shift and for a sheet with no event.
+    """
+    from app.models.notification import NotificationLog
+    from app.services.event_staffing_service import sheet_event
+
+    if getattr(shift, "is_outreach", False) is not True or not user_ids:
+        return set()
+    event = await sheet_event(db, str(shift.id), str(organization_id))
+    if event is None or event.end_datetime is None:
+        return set()
+
+    def aware(value: datetime) -> datetime:
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+    rows = await db.execute(
+        select(NotificationLog.recipient_id, NotificationLog.expires_at).where(
+            NotificationLog.organization_id == str(organization_id),
+            NotificationLog.category == "event_reminder",
+            NotificationLog.action_url == f"/events/{event.id}",
+            NotificationLog.recipient_id.in_(user_ids),
+        )
+    )
+    # An event reminder expires a day after the event's end as it stood when
+    # the reminder went out. One that expires at any other moment was for
+    # times the event has since been moved off, and tells the volunteer
+    # nothing about when to turn up now.
+    current_expiry = aware(event.end_datetime) + timedelta(hours=24)
+    return {
+        str(recipient_id)
+        for recipient_id, expires_at in rows.all()
+        if expires_at is not None
+        and abs(aware(expires_at) - current_expiry) < timedelta(minutes=1)
+    }
+
+
 async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
     """
     Send start-of-shift reminder notifications to assigned members.
@@ -3066,13 +3109,6 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         if activities.get("start_reminder_sent"):
                             continue
                         wording = await shift_wording(db, shift)
-                        # An outreach sheet's volunteers are on the event's
-                        # own reminder ("Reminder: <event>"). Sending this
-                        # one as well reminded them twice, once as a shift
-                        # (owner decision, 2026-12-07). A sheet whose request
-                        # has no event yet still gets it.
-                        if wording.has_event:
-                            continue
 
                         # Fetch assignments for this shift
                         assign_result = await db.execute(
@@ -3148,6 +3184,23 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             # run_end_of_shift_checklist_reminders's member_ids
                             # guard, CRON2-31-3/4 — missed here on the sibling
                             # function that shares the exact pattern).
+                            continue
+
+                        # A volunteer the event has already reminded is not
+                        # reminded again as a shift (owner decision,
+                        # 2026-12-07). The rest of the sheet still is: the
+                        # event's reminders go out per event at fixed
+                        # intervals, so they miss anyone who signed up after
+                        # the last one and everyone on an event set to send
+                        # none.
+                        reminded = await _reminded_by_event(
+                            db, shift, org_id, [r["user_id"] for r in roster]
+                        )
+                        recipients = [r for r in roster if r["user_id"] not in reminded]
+                        if not recipients:
+                            # Not stamped, for the reason given above: a
+                            # volunteer who signs up before the next run has
+                            # had no reminder from either job.
                             continue
 
                         # Fetch equipment check templates for the apparatus
@@ -3252,7 +3305,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         if shift_end_iso:
                             shift_metadata["shift_end_time"] = shift_end_iso
 
-                        for r in roster:
+                        for r in recipients:
                             try:
                                 notif = NotificationLog(
                                     id=generate_uuid(),
@@ -3362,7 +3415,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                     f"checkin?shift={shift.id}"
                                 )
 
-                                for r in roster:
+                                for r in recipients:
                                     email = r["email"]
                                     if not email:
                                         continue
@@ -3941,12 +3994,18 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                         f"Calls responded: {call_count}",
                     ]
                     if wording.is_outreach:
-                        # A sheet's time is outreach hours, credited through
-                        # its event, and nobody ran calls from a station tour.
+                        # Nobody ran calls from a station tour, and the figure
+                        # is what the sheet recorded, not what is credited:
+                        # the event credits from its scheduled start, to the
+                        # category its type maps to, if it maps to one
+                        # (outreach_sheet_credit). Promising the recorded
+                        # figure as credit told an early arrival too much.
                         summary_lines[1:] = [
-                            f"Time recorded: {hours} hours. It counts as "
-                            f"outreach hours through the event, not as shift "
-                            f"hours."
+                            f"Time recorded on the signup sheet: {hours} "
+                            f"hours. These are not shift hours. Any outreach "
+                            f"hours are credited through the event when its "
+                            f"attendance is finalized, and may differ from "
+                            f"this figure."
                         ]
                     if apparatus_name:
                         summary_lines.insert(1, f"Apparatus: {apparatus_name}")

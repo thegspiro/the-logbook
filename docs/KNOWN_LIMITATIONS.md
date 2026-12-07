@@ -2680,12 +2680,28 @@ Left as they are, and worth knowing:
   ("Station Tour for Lincoln Elementary on Dec 5"): the signup confirmation,
   the check-out reminder, the swap and offer notices, the officer notices and
   the end summary (`app/services/shift_wording.py`). Three limits:
-  - **The shift reminder and the shift cancellation notice are not sent for a
-    sheet whose event exists.** The event sends "Reminder: <title>" and
-    "Event Cancelled: <title>" to the same volunteers, and the owner chose one
-    message over two. A volunteer is therefore reminded on the event's
-    reminder schedule, not on Scheduling's. A sheet whose request has no event
-    yet still gets both, worded as an event.
+  - **A volunteer the event has told is not told again by the sheet; everyone
+    else on it still is.** The owner chose one message over two. The first
+    version of this (same day) skipped the sheet's reminder and cancellation
+    notice whenever the sheet's event existed, and review found that left
+    volunteers with neither message, so it is now decided per volunteer:
+    - The sheet's reminder skips a volunteer who has an event reminder for the
+      event's current times, and goes to the rest: one who signed up after
+      the event's last reminder, and everyone on an event set to send none.
+      A volunteer the sheet reminds can still get a later event reminder if
+      the event's schedule has one inside Scheduling's reminder window (two
+      hours by default).
+    - The sheet's cancellation notice skips a volunteer the event's own
+      cancellation notice is sent to in the same action, and goes to the
+      rest. A sheet cancelled from Scheduling leaves its event standing, so
+      all its volunteers are told; so are they when an event is cancelled
+      with notices off, or deleted.
+    - The two notices are separate email preferences ("Event changes and
+      cancellations", "Shift notices"). A volunteer who turned off the
+      event one gets the event's bell entry and no email for it.
+    - The end summary gives the time the sheet recorded and says that
+      outreach hours are credited through the event and may differ: the event
+      credits from its scheduled start, to the category its type maps to.
   - **A department's edited copy of a shift email template still says
     "shift" on a sheet.** The four templates (assignment, coverage needed,
     reminder, attendance validation) take their wording from new variables

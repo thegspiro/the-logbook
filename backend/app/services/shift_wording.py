@@ -36,9 +36,6 @@ class ShiftWording:
     arrival_place: str
     #: The event an outreach sheet staffs. None on a duty shift.
     title: Optional[str] = None
-    #: Whether the sheet's event exists yet. The event sends its own reminder
-    #: and cancellation notice, so those two are not also sent for the sheet.
-    has_event: bool = False
 
     @property
     def is_outreach(self) -> bool:
@@ -121,19 +118,16 @@ async def shift_wording(db: AsyncSession, shift: Any) -> ShiftWording:
         return DUTY
 
     from app.services.event_request_service import outreach_sheet_titles
-    from app.services.event_staffing_service import sheet_event
 
     organization_id = str(shift.organization_id)
     org = await db.scalar(
         select(Organization).where(Organization.id == organization_id)
     )
     titles = await outreach_sheet_titles(db, org, organization_id, [str(shift.id)])
-    event = await sheet_event(db, str(shift.id), organization_id)
     return ShiftWording(
         noun="event",
         noun_title="Event",
         officer="event lead",
         arrival_place="the event",
         title=titles.get(str(shift.id)) or "Community outreach event",
-        has_event=event is not None,
     )
