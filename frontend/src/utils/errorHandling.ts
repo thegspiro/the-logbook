@@ -385,6 +385,25 @@ export function isNonRetryableHttpError(error: unknown): boolean {
   );
 }
 
+export function shouldEndSessionAfterRefreshFailure(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const {
+    response,
+    isAxiosError,
+    code: transportCode,
+  } = error as Partial<HttpErrorResponse> & {
+    isAxiosError?: boolean;
+    code?: string;
+  };
+  // If rotation committed but its response was lost, retrying the old cookie
+  // would be counted as a replay and revoke the member's other sessions.
+  if (!response && isAxiosError && transportCode !== 'ERR_CANCELED' && isNetworkError(error)) return true;
+  if (response?.status === 401) return true;
+  // CSRF is checked before refresh credentials; its 403 does not prove expiry.
+  const code = response?.data?.code;
+  return response?.status === 403 && code !== 'LB-AUTH-008' && code !== 'LB-AUTH-009';
+}
+
 /**
  * Detect the soft training-pipeline phase gate (HTTP 409 with a structured
  * `phase_gate` detail) that RSVP / self check-in return when a session is ahead
