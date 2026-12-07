@@ -15344,17 +15344,20 @@ application.
 
 Details in `docs/app-review/messaging.md` → Pass 8.
 
-### MSG2-37 — A scheduled screening email can still be copied
+### MSG2-37 — A scheduled screening email can still be copied — ✅ Fixed (security review, Feature 25 pass 18, 2026-12-06)
 
 The template editor refuses CC on the medical-screening email and says it is
 "sent to the member alone and cannot be copied". The scheduled sender now
-drops the template's default copies for it (MSG2-34).
-`POST /email-templates/schedule` still accepts `cc_emails` and `bcc_emails`
-typed for one email, and the sender honours them.
-
-**The decision:** whether "cannot be copied" covers scheduling, so that the
-endpoint refuses copies on recipient-only types, and whether the medical type
-should be schedulable at all.
+drops the template's default copies for it (MSG2-34), but
+`POST /email-templates/schedule` still accepted `cc_emails` and `bcc_emails`
+typed directly for one email, and the sender honoured them — the same leak
+the editor refuses, reachable through the other entry point. The flagged
+question ("whether 'cannot be copied' covers scheduling") is answered yes,
+consistent with the editor's own rule and with `is_never_copied` (which also
+covers the credential-carrying `ALWAYS_SENT_TYPES`, not only the medical
+ones): `schedule_email` now rejects `cc_emails`/`bcc_emails` on any
+never-copied template type with a 400, before the row is ever created. See
+`tests/test_scheduled_email_never_copied_guard.py`.
 
 ## Messaging — Decisions From App Review B10 Pass 7 (2026-11-30)
 

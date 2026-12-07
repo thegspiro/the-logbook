@@ -1247,6 +1247,22 @@ async def schedule_email(
             detail=f"Invalid template_type: {body.template_type}",
         )
 
+    # MSG2-37: the editor refuses CC/BCC on these types and says so ("sent to
+    # the recipient alone and cannot be copied to anyone") — a credential
+    # link or a member's medical screening must not reach a third address.
+    # update_template enforces the same rule on a template's stored default
+    # CC/BCC; this is the other way one could reach this template's send,
+    # typed directly on the one-off schedule request rather than stored on
+    # the template.
+    if is_never_copied(ttype) and (body.cc_emails or body.bcc_emails):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "This email is sent to its recipient alone and cannot be "
+                "copied to anyone"
+            ),
+        )
+
     # XC-1: template_id is client-supplied and is later loaded (with its
     # attachments) by the send task, so a foreign id would render another
     # organization's template body and files into this org's outgoing mail.
