@@ -2694,8 +2694,10 @@ Left as they are, and worth knowing:
     - The sheet's cancellation notice skips a volunteer the event's own
       cancellation notice is sent to in the same action, and goes to the
       rest. A sheet cancelled from Scheduling leaves its event standing, so
-      all its volunteers are told; so are they when an event is cancelled
-      with notices off, or deleted.
+      all its volunteers are told, and told that their seat was cancelled
+      and the event is still on ("Volunteer Seat Cancelled"), not that the
+      event was. They are also all told when an event is cancelled with
+      notices off, or deleted.
     - The two notices are separate email preferences ("Event changes and
       cancellations", "Shift notices"). A volunteer who turned off the
       event one gets the event's bell entry and no email for it.

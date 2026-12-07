@@ -9,7 +9,8 @@ Owner decisions, 2026-12-07. Pinned:
   sheet cancellation notice;
 * everyone else on the sheet still gets both, worded as an event. That is a
   volunteer who signed up after the event's last reminder, a sheet cancelled
-  from Scheduling while its event stands, an event cancelled without
+  from Scheduling while its event stands (told their seat is cancelled, not
+  the event), an event cancelled without
   notices, and a sheet whose request has no event yet;
 * a reminder for times the event has since moved off does not count;
 * a duty shift's reminder, cancellation and assignment notices are unchanged;
@@ -392,7 +393,15 @@ class TestTheCancellation:
         assert error is None
         (notice,) = await _notices(db_session, org_id, "shift_cancelled")
         assert str(notice.recipient_id) == user_id
-        assert notice.subject == "Event Cancelled"
+        # Only the sheet went. Telling them the event is off would be false.
+        event = await _sheet_event(db_session, shift_id)
+        assert event.is_cancelled is not True
+        assert notice.subject == "Volunteer Seat Cancelled"
+        assert notice.message.startswith(f"Your seat at {TITLE} on ")
+        assert notice.message.endswith(
+            "has been cancelled. The event itself is still on the calendar. "
+            "Reason: Rained out"
+        )
 
     async def test_a_cancelled_event_tells_each_volunteer_once(
         self, db_session: AsyncSession
@@ -428,6 +437,8 @@ class TestTheCancellation:
         assert await _notices(db_session, org_id, "event_cancellation") == []
         (notice,) = await _notices(db_session, org_id, "shift_cancelled")
         assert str(notice.recipient_id) == going
+        assert notice.subject == "Event Cancelled"
+        assert "still on the calendar" not in notice.message
 
     async def test_a_cancelled_request_tells_each_volunteer_once(
         self, db_session: AsyncSession

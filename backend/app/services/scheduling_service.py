@@ -3121,6 +3121,21 @@ class SchedulingService:
             await self.db.rollback()
             return None, str(e)
 
+    async def _sheet_event_still_on(
+        self, shift: Shift, organization_id: UUID | str
+    ) -> bool:
+        """Whether an outreach sheet's event exists and is not cancelled.
+
+        False for a duty shift, for a sheet whose request has no event yet,
+        and for one whose event was cancelled or deleted before the sheet.
+        """
+        if shift.is_outreach is not True:
+            return False
+        from app.services.event_staffing_service import sheet_event
+
+        event = await sheet_event(self.db, str(shift.id), str(organization_id))
+        return event is not None and not event.is_cancelled
+
     async def cancel_shift(
         self,
         shift_id: UUID | str,
@@ -3191,7 +3206,21 @@ class SchedulingService:
             recipient_ids -= {str(user_id) for user_id in told_by_event}
             if recipient_ids:
                 shift_date_str = _notice_date(shift.shift_date, "the scheduled date")
+                subject = f"{wording.noun_title} Cancelled"
+                email_subject = f"{wording.noun_title} cancelled — {shift_date_str}"
                 message = f"{wording.yours_on(shift_date_str)} has been cancelled."
+                if await self._sheet_event_still_on(shift, organization_id):
+                    # Only the signup sheet went: Scheduling cancels a sheet
+                    # without touching its event. Saying the event was
+                    # cancelled would keep its volunteers, and anyone they
+                    # tell, away from a tour that is going ahead.
+                    subject = "Volunteer Seat Cancelled"
+                    email_subject = f"Volunteer seat cancelled — {shift_date_str}"
+                    seat = wording.yours(shift_date_str)
+                    message = (
+                        f"{seat[:1].upper()}{seat[1:]} has been cancelled. "
+                        f"The event itself is still on the calendar."
+                    )
                 if reason:
                     message += f" Reason: {reason}"
                 org = (
@@ -3203,7 +3232,7 @@ class SchedulingService:
                 ).scalar_one_or_none()
                 await self._send_notification(
                     recipient_ids=recipient_ids,
-                    subject=f"{wording.noun_title} Cancelled",
+                    subject=subject,
                     message=message,
                     category="shift_cancelled",
                     organization_id=organization_id,
@@ -3211,7 +3240,7 @@ class SchedulingService:
                     notification_metadata={"shift_id": str(shift_id)},
                     send_email=True,
                     email_kind=EmailKind.SHIFT_NOTICES,
-                    email_subject=f"{wording.noun_title} cancelled — {shift_date_str}",
+                    email_subject=email_subject,
                     org=org,
                 )
                 await self.db.commit()
