@@ -80,7 +80,11 @@ from app.services.email_template_service import EmailTemplateService
 from app.services.organization_service import OrganizationService
 from app.services.screening_info_page_service import ScreeningInfoPageService
 from app.services.screening_schedule_notice_service import screening_display_name
-from app.utils.org_timezone import org_today, scheduling_timezone
+from app.utils.org_timezone import (
+    local_day_start_utc,
+    org_today,
+    scheduling_timezone,
+)
 
 TEMPLATE = EmailTemplateType.SCREENING_APPOINTMENT_REMINDER
 DAY_OF_TEMPLATE = EmailTemplateType.SCREENING_APPOINTMENT_DAY_OF
@@ -336,12 +340,9 @@ class ScreeningAppointmentReminderService:
                 template=DAY_OF_TEMPLATE,
                 # Confirmed today means booked today: the confirmation is the
                 # reminder. One sent yesterday is the case this pass exists for.
-                # Converted to UTC before it reaches the query: the driver binds
-                # a datetime's clock fields without its offset, so the
-                # department's midnight would be read as midnight UTC.
-                confirmed_since=datetime.combine(today, time.min, tzinfo=tz).astimezone(
-                    timezone.utc
-                ),
+                # The department's midnight, as a UTC instant: a zoned value
+                # would reach the query as midnight UTC.
+                confirmed_since=local_day_start_utc(today, tz),
                 passed_by=now,
             ),
         )
