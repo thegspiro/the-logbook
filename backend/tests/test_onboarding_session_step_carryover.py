@@ -386,7 +386,8 @@ class TestAnEditedDraftAfterRenewal:
             first,
             StationRequest(name=f"North {marker}", station_number=f"N{marker}"),
         )
-        assert saved.record_ids and len(saved.record_ids) == 1
+        assert saved.record_ids
+        assert len(saved.record_ids) == 1
         fresh = await self._renew(db_session, first)
 
         await _post_stations(
@@ -464,7 +465,8 @@ class TestAnEditedDraftAfterRenewal:
         saved = await _post_apparatus(
             db_session, first, ApparatusRequest(unit_number=f"E{marker}")
         )
-        assert saved.record_ids and len(saved.record_ids) == 1
+        assert saved.record_ids
+        assert len(saved.record_ids) == 1
         fresh = await self._renew(db_session, first)
 
         await _post_apparatus(
@@ -618,7 +620,8 @@ class TestOneSubmittedRowMatchesOneSavedRow:
             ApparatusRequest(unit_number=f"E{marker}"),
             ApparatusRequest(unit_number=f"L{marker}"),
         )
-        assert saved.record_ids and len(saved.record_ids) == 2
+        assert saved.record_ids
+        assert len(saved.record_ids) == 2
         first.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
         await db_session.flush()
         renewed = await _mint(db_session)
