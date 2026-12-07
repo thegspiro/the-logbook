@@ -713,7 +713,15 @@ async def public_cancel_request(
         and _as_aware(linked_event.start_datetime) <= datetime.now(timezone.utc)
     )
     told_by_event: list[str] = []
+    sheet_reason = "The requester cancelled this outreach event."
     if event_has_started:
+        # The sheet's notice says the event is still on the calendar when it
+        # is, and here it is only because nobody signed in has reviewed it
+        # yet. The reason has to say so, or the two sentences contradict.
+        sheet_reason = (
+            "The requester withdrew this outreach request after its start "
+            "time. The calendar entry is kept only until an officer reviews it."
+        )
         db.add(
             EventRequestActivity(
                 request_id=event_request.id,
@@ -739,7 +747,7 @@ async def public_cancel_request(
         db,
         event_request,
         actor_id=None,
-        reason="The requester cancelled this outreach event.",
+        reason=sheet_reason,
         told_by_event=told_by_event,
     )
 

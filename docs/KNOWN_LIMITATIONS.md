@@ -2698,6 +2698,11 @@ Left as they are, and worth knowing:
       and the event is still on ("Volunteer Seat Cancelled"), not that the
       event was. They are also all told when an event is cancelled with
       notices off, or deleted.
+    - **Open:** a volunteer who signs up after the sheet's own reminder has
+      gone out is not reminded by it. The reminder job stamps a shift once,
+      for duty shifts and sheets alike, as it did before this change. They
+      still get the signup confirmation. Reminding per member on a sheet is
+      a separate change awaiting the owner's decision.
     - The two notices are separate email preferences ("Event changes and
       cancellations", "Shift notices"). A volunteer who turned off the
       event one gets the event's bell entry and no email for it.
