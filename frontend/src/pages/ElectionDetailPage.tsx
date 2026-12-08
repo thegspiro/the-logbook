@@ -1095,7 +1095,7 @@ export const ElectionDetailPage: React.FC = () => {
     }
   };
 
-  /** Soft-deletes a vote by ID. The vote is preserved but excluded from results. */
+  /** Preserves the vote record but excludes it from results. */
   const handleVoidVote = async () => {
     if (!electionId || !voidVoteId.trim() || !voidVoteReason.trim()) return;
 
@@ -2238,15 +2238,16 @@ export const ElectionDetailPage: React.FC = () => {
               <div className="border-theme-surface-border border-t pt-4">
                 <h3 className="text-md text-theme-text-primary mb-3 font-semibold">Void a Vote</h3>
                 <p className="text-theme-text-muted mb-3 text-sm">
-                  Removes a vote from the results. The vote record is kept, and the void is logged in the audit trail.
+                  Removes a vote from the results. The vote record is kept, and the void is logged in the audit trail. A
+                  voter receipt can only be used while the election is open and results are hidden.
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <input
                     type="text"
                     value={voidVoteId}
                     onChange={(e) => setVoidVoteId(e.target.value)}
-                    placeholder="Vote ID (UUID)"
-                    aria-label="Vote ID (UUID)"
+                    placeholder="Vote ID or voter receipt"
+                    aria-label="Vote ID or voter receipt"
                     className="form-input flex-1 shadow-xs"
                   />
                   <input

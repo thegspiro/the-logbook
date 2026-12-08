@@ -71,7 +71,11 @@ const EventRequestPage: React.FC = () => {
       <div className="mt-5">
         <SectionStrip sections={OUTREACH_PAGES} stripLabel="Community Outreach pages" activePath={REQUEST_BOARD_PATH} />
       </div>
-      <EventRequestsTab requestId={requestId} onRequestTitle={setRequestTitle} />
+      {/* Keyed by the request: moving to another request (the back button,
+          a link) otherwise reused the page, keeping a comment, schedule or
+          postpone details typed for the first one and showing whichever
+          request answered last (EV2-54). */}
+      <EventRequestsTab key={requestId} requestId={requestId} onRequestTitle={setRequestTitle} />
     </div>
   );
 };

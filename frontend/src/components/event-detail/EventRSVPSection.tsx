@@ -92,6 +92,8 @@ export interface EventRSVPSectionProps {
    * someone else vouches for them. Its check-in and row actions are hidden.
    */
   readOnlyUserId?: string | undefined;
+  /** Members whose check-in is on its way: their Check In is disabled. */
+  checkingInUserIds?: ReadonlySet<string> | undefined;
   /**
    * The event's `ask_dietary_restrictions`. When it is off the roster says
    * so, because an empty roster otherwise reads as "nobody has a restriction"
@@ -124,6 +126,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
   attendanceFinalized = false,
   canCorrectTimes = true,
   readOnlyUserId,
+  checkingInUserIds,
   asksDietary,
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -327,9 +330,8 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                 const accessibility = rsvp.accessibility_needs?.trim() || '';
                 const hasRequest = Boolean(dietary || accessibility);
                 const hasMenu = canWriteRow || Boolean(rsvp.user_email) || hasRequest;
-                // Checked In says everything Going does, so it takes its place
-                // rather than sitting beside it. Any other answer keeps its
-                // badge: a "Maybe" who turned up is worth seeing as one.
+                // Attendance badges replace Going. Any other answer keeps
+                // its badge: a "Maybe" who turned up is worth seeing as one.
                 const showStatus = !(rsvp.checked_in && rsvp.status === RSVPStatusEnum.GOING);
                 // Beside a decline only: on any other reply the member is
                 // coming, and saying Going already withdrew a pending request.
@@ -403,7 +405,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                       )}
                       {rsvp.checked_in && (
                         <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-500/20 dark:text-green-400">
-                          Checked In
+                          {effectiveCheckOut ? 'Checked Out' : 'Checked In'}
                         </span>
                       )}
                       {rsvp.status === RSVPStatusEnum.GOING && !rsvp.checked_in && canWriteRow && (
@@ -411,6 +413,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                           onClick={() => {
                             onCheckIn(rsvp.user_id);
                           }}
+                          disabled={checkingInUserIds?.has(rsvp.user_id) === true}
                           className="touch-target-phone text-xs text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
                         >
                           Check In

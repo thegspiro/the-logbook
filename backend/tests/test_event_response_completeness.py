@@ -111,6 +111,9 @@ CALLER_SUPPLIED = {
     # are acknowledgements the screens refetch the detail after.
     "counts_toward_attendance",
     "user_attended",
+    # Whether this member has also checked out: read off their own RSVP row
+    # alongside user_attended, detail endpoint only.
+    "user_checked_out",
     "credited_hours",
     "hour_category_label",
     "can_view_attendees",

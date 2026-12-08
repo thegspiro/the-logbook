@@ -12,7 +12,7 @@ state through ``get_staffing_state``.
 """
 
 from datetime import datetime, timezone
-from typing import Any, Iterable, Optional
+from typing import Any, Collection, Iterable, Optional
 
 from loguru import logger
 from sqlalchemy import select
@@ -328,8 +328,13 @@ async def stand_down_event_staffing(
     organization_id: str,
     actor_id: Optional[str],
     reason: str,
+    *,
+    told_by_event: Collection[str] = (),
 ) -> None:
     """Cancel a sheet whose event was cancelled or deleted, and tell its crew.
+
+    ``told_by_event`` is whoever the event's own cancellation notice is
+    telling; ``cancel_shift`` leaves them out of the sheet's notice.
 
     Takes the shift id rather than the event, because a deleted event is gone
     by the time this runs: ``cancel_shift`` commits, so it is called after the
@@ -345,6 +350,7 @@ async def stand_down_event_staffing(
             organization_id,
             cancelled_by_user_id=actor_id,
             reason=reason,
+            told_by_event=told_by_event,
         )
         if error and error != "Shift is already cancelled.":
             logger.warning("Could not cancel staffing shift {}: {}", shift_id, error)

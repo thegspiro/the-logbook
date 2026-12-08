@@ -95,6 +95,7 @@ from app.services.training_compliance import (
     load_evaluation_credits,
     load_graded_records,
     load_held_sessions,
+    load_knowledge_test_attempts,
     member_join_date,
     tally_session_attendance,
     tally_standing,
@@ -676,6 +677,9 @@ class EvaluationDataService:
             grading.include_current_month,
         )
         held_sessions = await load_held_sessions(self.db, str(org_id), requirements)
+        knowledge_test_attempts = await load_knowledge_test_attempts(
+            self.db, org_id, [loaded.id], requirements
+        )
         waivers = await fetch_user_waivers(self.db, org_id, loaded.id)
         member_grading = grading.for_member(loaded, requirements)
         statuses = [
@@ -689,6 +693,7 @@ class EvaluationDataService:
                 shift_dates=shift_dates.get(str(loaded.id), []),
                 held_sessions=held_sessions,
                 evaluation_credits=evaluation_credits.get(str(loaded.id), {}),
+                knowledge_test_attempts=knowledge_test_attempts.get(str(loaded.id), {}),
             ).status
             for req in member_grading.requirements
         ]

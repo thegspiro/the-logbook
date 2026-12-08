@@ -13,11 +13,13 @@ import secrets
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services import election_service
 from app.services.election_service import ElectionService
 
 pytestmark = [pytest.mark.integration]
@@ -1122,6 +1124,73 @@ class TestAnonymousAuditIpMinimization(TestElectionSetup):
 
         ip = await self._last_audit_ip(db_session, data["election_id"], "vote_cast")
         assert ip == "203.0.113.7", "Non-anonymous elections keep audit IPs"
+
+    async def test_anonymous_casts_in_same_hour_have_same_retained_time(
+        self, db_session: AsyncSession, setup_election, monkeypatch
+    ):
+        data = setup_election
+        svc = ElectionService(db_session)
+        hour = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        await db_session.execute(
+            text("UPDATE organizations SET timezone = 'Asia/Kolkata' WHERE id = :id"),
+            {"id": data["org_id"]},
+        )
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cast_at.astimezone(tz)
+
+        monkeypatch.setattr(election_service, "datetime", Clock)
+        for user, second in [("user1_id", 3), ("user2_id", 42)]:
+            cast_at = hour + timedelta(minutes=1, seconds=second)
+            vote, err = await svc.cast_vote(
+                user_id=uuid.UUID(data[user]),
+                election_id=uuid.UUID(data["election_id"]),
+                candidate_id=uuid.UUID(data["candidate_a_id"]),
+                position="Chief",
+                organization_id=uuid.UUID(data["org_id"]),
+                ip_address=f"203.0.113.{second}",
+            )
+            assert err is None
+            assert vote is not None
+
+        closed, close_error = await svc.close_election(
+            uuid.UUID(data["election_id"]), uuid.UUID(data["org_id"])
+        )
+        assert close_error is None
+        assert closed is not None
+
+        persisted = await db_session.execute(
+            text("SELECT voted_at, ip_address FROM votes WHERE election_id = :id"),
+            {"id": data["election_id"]},
+        )
+        assert [
+            (svc._ensure_utc(voted_at), ip_address)
+            for voted_at, ip_address in persisted
+        ] == [(hour, None), (hour, None)]
+        forensics = await svc.get_election_forensics(
+            uuid.UUID(data["election_id"]), uuid.UUID(data["org_id"])
+        )
+        local_close_hour = cast_at.astimezone(ZoneInfo("Asia/Kolkata")).strftime(
+            "%Y-%m-%d %H:00"
+        )
+        assert forensics["voting_timeline_timezone"] == "Asia/Kolkata"
+        assert forensics["voting_timeline"] == {local_close_hour: 2}
+        links = await db_session.execute(
+            text(
+                "SELECT JSON_EXTRACT(event_data, '$.vote_id') FROM audit_logs "
+                "WHERE event_type = 'vote_cast' "
+                "AND JSON_UNQUOTE(JSON_EXTRACT(event_data, '$.election_id')) = :id"
+            ),
+            {"id": data["election_id"]},
+        )
+        assert links.scalars().all() == [None, None]
+        integrity = await svc.verify_vote_integrity(
+            uuid.UUID(data["election_id"]), uuid.UUID(data["org_id"]), audit=False
+        )
+        assert integrity["integrity_status"] == "PASS"
+        assert integrity["valid_signatures"] == 2
 
     async def test_audit_chain_valid_after_anonymous_vote(
         self, db_session: AsyncSession, setup_election

@@ -831,6 +831,9 @@ class TestRequesterCancellationAfterTheEventStarted:
         ]
         db.scalar.return_value = linked
         cancelled = AsyncMock()
+        sheet_cancelled = AsyncMock()
+        # Read through the mock the existing callers already unpack.
+        cancelled.sheet = sheet_cancelled
 
         with (
             patch(
@@ -839,7 +842,7 @@ class TestRequesterCancellationAfterTheEventStarted:
             ),
             patch(
                 "app.api.v1.endpoints.event_requests.sync_staffing_shift_cancelled",
-                AsyncMock(),
+                sheet_cancelled,
             ),
             patch(
                 "app.api.v1.endpoints.event_requests.sync_calendar_event_cancelled",
@@ -880,6 +883,22 @@ class TestRequesterCancellationAfterTheEventStarted:
         ]
         assert "cancelled_by_requester" in actions
         assert "calendar_event_kept" in actions
+
+    @pytest.mark.asyncio
+    async def test_volunteers_are_told_why_a_started_event_is_still_listed(self):
+        # The sheet's notice says the event is still on the calendar; a reason
+        # reading "the requester cancelled this event" beside it contradicts.
+        _, _, cancelled = await self._cancel(started=True)
+        reason = cancelled.sheet.await_args.kwargs["reason"]
+        assert "withdrew this outreach request after its start time" in reason
+        assert "until an officer reviews it" in reason
+
+    @pytest.mark.asyncio
+    async def test_a_withdrawal_before_the_start_gives_the_plain_reason(self):
+        _, _, cancelled = await self._cancel(started=False)
+        assert cancelled.sheet.await_args.kwargs["reason"] == (
+            "The requester cancelled this outreach event."
+        )
 
 
 class TestDailyLimitIsReadDefensively:

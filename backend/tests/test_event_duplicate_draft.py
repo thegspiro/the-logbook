@@ -15,8 +15,11 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.models.event import Event, EventType
+from app.models.event_request import EventRequest
 from app.models.user import Organization, User, UserStatus
+from app.schemas.event import EventUpdate
 from app.services.event_service import EventService
+from app.services.public_events import upcoming_public_events
 
 pytestmark = [pytest.mark.integration]
 
@@ -89,6 +92,53 @@ class TestDuplicateIsADraft:
 
         assert copy.is_draft is True
         assert copy.organizer_id == officer.id
+
+    @pytest.mark.parametrize("linked", [True, False], ids=["linked", "legacy"])
+    async def test_publishing_an_edited_outreach_copy_does_not_expose_intake(
+        self, db_session, linked
+    ):
+        org, officer, source = await _source(db_session, is_draft=False)
+        source.event_type = EventType.PUBLIC_EDUCATION
+        source.title = "Station Tour — Example Requester"
+        source.description = (
+            "Intake details"
+            if linked
+            else "Public outreach event request from Example Requester.\n\nIntake details"
+        )
+        source.location = "1 Private Lane"
+        source.location_details = "Private directions"
+        if linked:
+            db_session.add(
+                EventRequest(
+                    organization_id=org.id,
+                    event_id=source.id,
+                    contact_name="Example Requester",
+                    description="Intake details",
+                )
+            )
+        await db_session.flush()
+
+        service = EventService(db_session)
+        copy = await service.duplicate_event(source.id, org.id, officer.id)
+        assert copy.description is None
+        await service.update_event(
+            uuid.UUID(copy.id),
+            org.id,
+            EventUpdate(description="Meet the crew."),
+            officer.id,
+        )
+        await service.publish_event(uuid.UUID(copy.id), org.id)
+
+        public = {
+            event.id: event
+            for event in await upcoming_public_events(db_session, org.id)
+        }
+        assert public[copy.id].title == "Community outreach event"
+        assert public[copy.id].description == "Meet the crew."
+        assert public[copy.id].location is None
+        assert public[copy.id].location_details is None
+        assert source.title == "Station Tour — Example Requester"
+        assert source.location == "1 Private Lane"
 
     async def test_an_organizer_who_left_is_replaced_by_the_duplicating_officer(
         self, db_session
