@@ -114,6 +114,10 @@ markdown-it-py==4.3.0  # Markdown for history biographies (app/utils/markdown_re
 # API & Networking
 # ============================================
 httpx==0.29.0
+# HTTP/2 for httpx: create_integration_client forwards http2= to its
+# transport, which raises ImportError without it. Pinned directly since
+# msgraph-core, which used to pull it in transitively, was dropped.
+h2==4.4.1
 requests==2.34.2  # For health checks (CVE-2024-35195 & CVE-2024-47081 fixes)
 websockets==17.4
 
