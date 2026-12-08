@@ -41,6 +41,7 @@ from app.models.history import (
     HistoryEvent,
     HistoryMedia,
     HistoryRevision,
+    HistoryStation,
     RevisionKind,
 )
 from app.models.user import Position, User, user_positions
@@ -52,6 +53,7 @@ RECORD_PATHS = {
     "apparatus": "/history/apparatus/{id}",
     "event": "/history/events/{id}",
     "article": "/history/articles/{id}",
+    "station": "/history/stations/{id}",
 }
 REVIEW_PATH = "/history/clearance/{id}"
 
@@ -276,12 +278,14 @@ class HistoryClearanceService:
             HistoryApparatus,
             HistoryEvent,
             HistoryArticle,
+            HistoryStation,
         ],
         purpose: ClearancePurpose,
         actor_id: str,
     ) -> tuple[HistoryClearanceRequest, list[str]]:
         """Open a request for the record's current revision: a person, a
-        photo or media item, a document, an apparatus, an event or an article.
+        photo or media item, a document, an apparatus, an event, an article
+        or a station.
 
         An article cannot go for public clearance while it shows a photo that
         is not itself public: the clearance list would be clearing a page the
@@ -306,6 +310,8 @@ class HistoryClearanceService:
                             [p["title"] for p in hidden],
                         )
                     )
+        elif isinstance(person, HistoryStation):
+            record_type = "station"
         elif isinstance(person, HistoryEvent):
             record_type = "event"
         elif isinstance(person, HistoryApparatus):

@@ -1349,7 +1349,7 @@ const MinutesDetail: React.FC = () => {
                             {(section.documents ?? []).map((doc, n) => (
                               <React.Fragment key={doc.id}>
                                 {n > 0 && ', '}
-                                <Link to="/documents" className="text-blue-700 underline dark:text-blue-400">
+                                <Link to="/documents" className="break-all text-blue-700 underline dark:text-blue-400">
                                   {doc.name || 'Document'}
                                 </Link>
                               </React.Fragment>

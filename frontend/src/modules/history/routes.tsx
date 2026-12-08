@@ -42,6 +42,9 @@ const HistoryArticleFormPage = lazyWithRetry(() => import('./pages/HistoryArticl
 const HistoryApparatusListPage = lazyWithRetry(() => import('./pages/HistoryApparatusListPage'));
 const HistoryApparatusPage = lazyWithRetry(() => import('./pages/HistoryApparatusPage'));
 const HistoryApparatusFormPage = lazyWithRetry(() => import('./pages/HistoryApparatusFormPage'));
+const HistoryStationListPage = lazyWithRetry(() => import('./pages/HistoryStationListPage'));
+const HistoryStationPage = lazyWithRetry(() => import('./pages/HistoryStationPage'));
+const HistoryStationFormPage = lazyWithRetry(() => import('./pages/HistoryStationFormPage'));
 const HistoryWidgetPage = lazyWithRetry(() => import('./pages/HistoryWidgetPage'));
 
 export function getHistoryRoutes() {
@@ -262,6 +265,38 @@ export function getHistoryRoutes() {
         element={
           <ProtectedRoute requiredPermission="history.manage" requiredModule="history" moduleLabel="History">
             <HistoryApparatusFormPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/history/stations"
+        element={
+          <ProtectedRoute requiredModule="history" moduleLabel="History">
+            <HistoryStationListPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/history/stations/new"
+        element={
+          <ProtectedRoute requiredPermission="history.manage" requiredModule="history" moduleLabel="History">
+            <HistoryStationFormPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/history/stations/:stationId"
+        element={
+          <ProtectedRoute requiredModule="history" moduleLabel="History">
+            <HistoryStationPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/history/stations/:stationId/edit"
+        element={
+          <ProtectedRoute requiredPermission="history.manage" requiredModule="history" moduleLabel="History">
+            <HistoryStationFormPage />
           </ProtectedRoute>
         }
       />

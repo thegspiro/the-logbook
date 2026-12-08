@@ -12,12 +12,13 @@ import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { ApparatusPicker } from '../components/ApparatusPicker';
+import { StationPicker } from '../components/StationPicker';
 import { EditKindChoice } from '../components/EditKindChoice';
 import { MediaCatalogueFields } from '../components/MediaCatalogueFields';
 import { catalogueForUpdate, type CatalogueForm } from '../utils/mediaCatalogue';
 import { PersonTagPicker, type PickedPerson } from '../components/PersonTagPicker';
 import { historyMediaService } from '../services/api';
-import type { ApparatusTag, EditKind, HistorySource, MediaFullView } from '../types';
+import type { ApparatusTag, StationTag, EditKind, HistorySource, MediaFullView } from '../types';
 
 const toForm = (item: MediaFullView): CatalogueForm => ({
   title: item.title,
@@ -41,6 +42,7 @@ export const HistoryMediaEditPage: React.FC = () => {
   const [form, setForm] = useState<CatalogueForm | null>(null);
   const [people, setPeople] = useState<PickedPerson[]>([]);
   const [apparatus, setApparatus] = useState<ApparatusTag[]>([]);
+  const [stations, setStations] = useState<StationTag[]>([]);
   const [sources, setSources] = useState<HistorySource[]>([]);
   const [editKind, setEditKind] = useState<EditKind>('minor');
   const [editNote, setEditNote] = useState('');
@@ -59,6 +61,7 @@ export const HistoryMediaEditPage: React.FC = () => {
         setForm(toForm(loaded));
         setPeople(loaded.tags);
         setApparatus(loaded.apparatus);
+        setStations(loaded.stations);
       })
       .catch((err: unknown) => setError(getErrorMessage(err, 'Unable to load this item.')));
     void historyMediaService
@@ -81,6 +84,8 @@ export const HistoryMediaEditPage: React.FC = () => {
   const tagsChanged = people.map((p) => p.member_id).join(',') !== item.tags.map((t) => t.member_id).join(',');
   const apparatusChanged =
     apparatus.map((a) => a.apparatus_id).join(',') !== item.apparatus.map((a) => a.apparatus_id).join(',');
+  const stationsChanged =
+    stations.map((s) => s.station_id).join(',') !== item.stations.map((s) => s.station_id).join(',');
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,6 +110,12 @@ export const HistoryMediaEditPage: React.FC = () => {
         await historyMediaService.replaceApparatus(
           item.id,
           apparatus.map((a) => a.apparatus_id)
+        );
+      }
+      if (stationsChanged) {
+        await historyMediaService.replaceStations(
+          item.id,
+          stations.map((st) => st.station_id)
         );
       }
       toast.success('Saved');
@@ -151,6 +162,17 @@ export const HistoryMediaEditPage: React.FC = () => {
           {apparatusChanged && (
             <p className="text-theme-text-secondary mt-2 text-xs">
               Changing the apparatus tagged is a substantial change.
+            </p>
+          )}
+        </section>
+        <section className="card p-4 sm:p-5" aria-labelledby="edit-stations-heading">
+          <h2 id="edit-stations-heading" className="text-theme-text-primary mb-2 text-lg font-semibold">
+            Stations
+          </h2>
+          <StationPicker value={stations} onChange={setStations} disabled={saving} />
+          {stationsChanged && (
+            <p className="text-theme-text-secondary mt-2 text-xs">
+              Changing the stations tagged is a substantial change.
             </p>
           )}
         </section>

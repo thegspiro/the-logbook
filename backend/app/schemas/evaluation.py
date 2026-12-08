@@ -1160,6 +1160,9 @@ class EvaluationDetail(EvaluationSummary):
     # and format figures from the server's catalog rather than a copy of it.
     sources: List[DataSourceResponse] = Field(default_factory=list)
     suggested_scores: dict[str, int] = Field(default_factory=dict)
+    # Item key -> the range of the form's scoring rule the figure fell in, in
+    # words ("40 h or more"). Empty for a snapshot taken before it was kept.
+    suggested_ranges: dict[str, str] = Field(default_factory=dict)
     data_taken_at: Optional[datetime] = None
     parts: List[EvaluationPartResponse]
     # The evaluator's weighted overall, as a percentage of each item's scale,
@@ -1275,6 +1278,7 @@ class TemplatePreviewResponse(BaseModel):
     sources: List[DataSourceResponse]
     data: dict
     suggested_scores: dict
+    suggested_ranges: dict[str, str] = Field(default_factory=dict)
     overall_levels: List[ScaleLevel]
     note: Optional[str] = None
     # The goals a goal-review item would rate for this member, or None when

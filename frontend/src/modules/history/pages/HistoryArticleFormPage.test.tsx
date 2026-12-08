@@ -19,6 +19,7 @@ vi.mock('../services/api', () => ({
   historyDocumentService: { listDocuments: vi.fn() },
   historyEventService: { listEvents: vi.fn() },
   historyApparatusService: { listApparatus: vi.fn() },
+  historyListService: { list: () => Promise.resolve([]) },
   historyService: { listPeople: vi.fn() },
   mediaFileUrl: (id: string, which: string) => `/api/v1/history/media/${id}/${which}`,
 }));
@@ -60,6 +61,7 @@ const existing: ArticleFullView = {
   members: [],
   events: [],
   apparatus: [],
+  stations: [],
   documents: [],
   sources: [],
   research_notes: null,
