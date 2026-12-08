@@ -244,24 +244,36 @@ class TrainingService:
         requirements_met = []
         requirements_pending = []
 
+        # Graded only as the profile card grades (get_compliance_summary): a
+        # member who is no longer current, or whom the department exempts
+        # from compliance, is graded on nothing (TR2-31, pitfall #29).
+        graded_member = None
         if user_id:
+            from app.services.training_compliance import is_current_member
+
+            member_result = await self.db.execute(
+                select(User).where(
+                    User.id == str(user_id),
+                    User.organization_id == str(organization_id),
+                )
+            )
+            graded_member = member_result.scalar_one_or_none()
+            if graded_member is not None and (
+                not is_current_member(graded_member) or graded_member.compliance_exempt
+            ):
+                graded_member = None
+
+        if user_id and graded_member is not None:
             # Check tier-based training exemptions
             tier_exempt = False
             tier_exempt_types: list = []
             try:
                 from app.models.user import Organization as _Org
-                from app.models.user import User as _User
                 from app.services.membership_tier_service import (
                     MembershipTierService,
                 )
 
-                user_result = await self.db.execute(
-                    select(_User).where(
-                        _User.id == str(user_id),
-                        _User.organization_id == str(organization_id),
-                    )
-                )
-                _member = user_result.scalar_one_or_none()
+                _member = graded_member
                 if _member:
                     org_result = await self.db.execute(
                         select(_Org).where(_Org.id == str(organization_id))
@@ -349,6 +361,11 @@ class TrainingService:
                 )
                 if progress.is_complete:
                     requirements_met.append(req.id)
+                elif progress.catch_up_deadline or progress.not_applicable:
+                    # In its catch-up period, or a session requirement with no
+                    # session held yet: neither met nor pending, as
+                    # tally_standing counts it for the card.
+                    continue
                 else:
                     requirements_pending.append(req.id)
 

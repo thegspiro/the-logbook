@@ -316,7 +316,7 @@ async def _evaluate_member_requirements(
     req_result = await db.execute(
         select(TrainingRequirement).where(
             TrainingRequirement.organization_id == org_id,
-            TrainingRequirement.active == True,  # noqa: E712
+            TrainingRequirement.active.is_(True),
         )
     )
     all_requirements = req_result.scalars().all()
@@ -1279,7 +1279,7 @@ async def get_skill_evaluation_names(
         )
         .where(
             SkillEvaluation.organization_id == str(current_user.organization_id),
-            SkillEvaluation.active == True,  # noqa: E712
+            SkillEvaluation.active.is_(True),
         )
         .order_by(SkillEvaluation.name)
     )

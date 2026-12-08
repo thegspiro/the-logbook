@@ -827,4 +827,46 @@ describe('TrainingProgramsPage', () => {
       expect(mockGetPrograms).toHaveBeenCalledWith({ is_template: false });
     });
   });
+
+  // App review B18 pass 8: a failed load fell through to "No programs yet"
+  // and the Create Your First Pipeline prompt, for a department that has some.
+  describe('a failed load', () => {
+    beforeEach(() => {
+      mockHasPermission = true;
+      mockGetPrograms.mockReset();
+      mockGetPrograms.mockRejectedValue(new Error('Server error'));
+      mockGetRequirementsEnhanced.mockReset();
+      mockGetRequirementsEnhanced.mockRejectedValue(new Error('Server error'));
+    });
+
+    it('says the programs could not be loaded instead of offering the first pipeline', async () => {
+      renderWithRouter(<TrainingProgramsPage />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+      expect(screen.queryByText('No programs yet')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Create Your First Pipeline/i })).not.toBeInTheDocument();
+    });
+
+    it('says the requirements could not be loaded', async () => {
+      renderWithRouter(<TrainingProgramsPage />);
+      await screen.findByRole('alert');
+
+      await userEvent.click(screen.getByRole('tab', { name: /Requirements/ }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/requirements could not be loaded/i);
+      expect(screen.queryByText('No requirements yet')).not.toBeInTheDocument();
+    });
+
+    it('loads again on Try again', async () => {
+      renderWithRouter(<TrainingProgramsPage />);
+      await screen.findByRole('alert');
+
+      mockGetPrograms.mockReset();
+      mockGetPrograms.mockResolvedValue([]);
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(await screen.findByText('No programs yet')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
 });

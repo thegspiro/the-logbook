@@ -18,6 +18,7 @@ ADMIN_CONTINUITY = "admin_continuity"
 QUICKBOOKS_EXPORT = "quickbooks_export"
 EVALUATION_TEMPLATE_MATCHING = "evaluation_template_matching"
 INVENTORY_CATEGORY_NAMES = "inventory_category_names"
+CERT_ALERT_RUN = "cert_alert_run"
 
 
 async def lock_organization_scope(
