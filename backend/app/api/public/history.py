@@ -60,6 +60,7 @@ from app.services.history_public_service import (
     TYPE_HONOR_ROLL,
     TYPE_PEOPLE,
     TYPE_PHOTOS,
+    TYPE_STATIONS,
     TYPE_TIMELINE,
     TYPE_TODAY,
     HistoryPublicService,
@@ -353,7 +354,43 @@ async def get_apparatus(
     """One public apparatus."""
     async with _logged(request, api_key, db):
         service, records = await _records(db, api_key, TYPE_APPARATUS)
-        view = service.apparatus_view(_found(records.apparatus.get(apparatus_id)))
+        view = service.apparatus_view(
+            _found(records.apparatus.get(apparatus_id)), records
+        )
+    return view
+
+
+@router.get("/stations")
+async def list_stations(
+    request: Request,
+    decade: Optional[int] = Query(None, ge=1700, le=2990, multiple_of=10),
+    limit: int = Query(25, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=100_000),
+    api_key: PublicPortalAPIKey = Depends(authenticate_api_key),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Public stations, by the date each opened. ``decade`` keeps those open
+    during it."""
+    async with _logged(request, api_key, db):
+        service, records = await _records(db, api_key, TYPE_STATIONS)
+        page = await service.list_stations(records, decade, limit, offset)
+    return page
+
+
+@router.get("/stations/{station_id}")
+async def get_station(
+    request: Request,
+    station_id: str = _record_id(),
+    api_key: PublicPortalAPIKey = Depends(authenticate_api_key),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """One public station, with its names over time and the public events,
+    apparatus, photos, documents and articles at it."""
+    async with _logged(request, api_key, db):
+        service, records = await _records(db, api_key, TYPE_STATIONS)
+        view = await service.station_view(
+            _found(records.stations.get(station_id)), records
+        )
     return view
 
 

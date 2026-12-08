@@ -43,6 +43,23 @@ def _migration():
 
 
 MIGRATION = _migration()
+
+
+def _stations_migration():
+    path = next(
+        (Path(__file__).resolve().parents[1] / "alembic" / "versions").glob(
+            "*_face10790cf7_*.py"
+        )
+    )
+    spec = importlib.util.spec_from_file_location("_history_station_records", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_STATIONS = _stations_migration()
 _TABLES = ("ORGANIZATIONS", "USERS", "SETTINGS")
 
 
@@ -52,7 +69,9 @@ class TestTheShapeIsTheModels:
         assert MIGRATION.SETTINGS == HistoryPublicSettings.__tablename__
 
     def test_the_switches_are_the_models(self):
-        assert set(MIGRATION.SWITCHES) == set(SWITCHES.values())
+        # Phase 8's Stations switch is added by its own migration, so this
+        # one's switches plus that one's are the model's.
+        assert set(MIGRATION.SWITCHES) | {_STATIONS.SWITCH} == set(SWITCHES.values())
 
     def test_the_theme_is_a_frozen_copy_of_the_model(self):
         assert MIGRATION._THEME == tuple(e.value for e in PublicWidgetTheme)
@@ -125,7 +144,10 @@ class TestAgainstARealDatabase:
             columns = {
                 c["name"] for c in sa.inspect(conn).get_columns(MIGRATION.SETTINGS)
             }
-        assert columns == {c.name for c in HistoryPublicSettings.__table__.columns}
+        # Phase 8 adds its Stations switch in its own migration.
+        assert columns | {_STATIONS.SWITCH} == {
+            c.name for c in HistoryPublicSettings.__table__.columns
+        }
 
     def test_a_bare_row_has_everything_off(self, scratch):
         m = MIGRATION

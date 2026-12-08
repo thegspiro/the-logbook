@@ -586,6 +586,42 @@ class TestRecordsWithPagesOfTheirOwn:
         timeline = _text(await site.history_timeline(_request(), None, db_session))
         assert f'href="/public-site/history/apparatus/{truck.id}"' in timeline
 
+    async def test_a_public_station_is_linked_from_events_and_apparatus(
+        self, db_session, dept
+    ):
+        from tests.test_history_stations import _go_public as _station_public
+        from tests.test_history_stations import _station
+
+        await _switch(db_session, dept)
+        await _website(db_session, dept)
+        station = await _station(db_session, dept.dept, "Central Station")
+        fire = await _event(db_session, dept.dept, station_id=station.id)
+        await _go_public(db_session, HistoryEventService, fire)
+        truck = await _apparatus(
+            db_session,
+            dept.dept,
+            designations=[{"designation": "Engine 1", "station_id": station.id}],
+        )
+        await _go_public(db_session, HistoryApparatusService, truck)
+        link = f'href="/public-site/history/stations/{station.id}"'
+
+        # A draft station is named but not linked.
+        event_page = _text(
+            await site.history_record(_request(), "events", fire.id, db_session)
+        )
+        assert "Central Station" in event_page
+        assert link not in event_page
+
+        await _station_public(db_session, station)
+        event_page = _text(
+            await site.history_record(_request(), "events", fire.id, db_session)
+        )
+        assert f"{link}>Central Station</a>" in event_page
+        truck_page = _text(
+            await site.history_record(_request(), "apparatus", truck.id, db_session)
+        )
+        assert f"Engine 1 · <a {link}>Central Station</a>" in truck_page
+
     async def test_an_odd_address_gets_the_websites_own_not_found(
         self, db_session, dept
     ):

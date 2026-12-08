@@ -244,6 +244,15 @@ class TestThePdf:
             "notes": [],
         }
 
+    def test_a_preview_prints_the_scoring_range_behind_a_suggestion(self):
+        item = ITEMS["skills"]
+        plain = dict(_preview_answer(item, None, 4, True)["notes"])
+        assert plain["The figure suggests"] == "L4"
+        ranged = dict(
+            _preview_answer(item, None, 4, True, None, "10 h or more")["notes"]
+        )
+        assert ranged["The figure suggests"] == "L4, the form's rating for 10 h or more"
+
     def test_a_preview_for_a_member_lists_their_goals_or_says_there_are_none(self):
         item = ITEMS["last_goals"]
         asked = _preview_answer(item, None, None, True)["notes"]

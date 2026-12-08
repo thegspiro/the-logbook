@@ -83,6 +83,12 @@ import type {
   ArticleView,
   HistoryPublicSettings,
   HistoryPublicSettingsUpdate,
+  StationFacilityOption,
+  StationFullView,
+  StationList,
+  StationQuery,
+  StationUpdate,
+  StationView,
 } from '../types';
 
 const api = createApiClient();
@@ -381,7 +387,11 @@ export const historyMediaService = {
 
   async getMedia(id: string): Promise<MediaView> {
     const { data } = await api.get<MediaView>(`${BASE}/media/${id}`);
-    const links = { apparatus: asArray(data.apparatus), events: asArray(data.events) };
+    const links = {
+      apparatus: asArray(data.apparatus),
+      stations: asArray(data.stations),
+      events: asArray(data.events),
+    };
     // Narrowed first: a spread of the union would lose which view it is.
     if (data.view === 'full') return { ...data, ...links, tags: asArray(data.tags) };
     return { ...data, ...links, tags: asArray(data.tags) };
@@ -391,6 +401,11 @@ export const historyMediaService = {
     const { data } = await api.put<MediaFullView>(`${BASE}/media/${id}/apparatus`, {
       apparatus_ids: apparatusIds,
     });
+    return data;
+  },
+
+  async replaceStations(id: string, stationIds: string[]): Promise<MediaFullView> {
+    const { data } = await api.put<MediaFullView>(`${BASE}/media/${id}/stations`, { station_ids: stationIds });
     return data;
   },
 
@@ -554,7 +569,11 @@ export const historyDocumentService = {
 
   async getDocument(id: string): Promise<DocumentView> {
     const { data } = await api.get<DocumentView>(`${BASE}/documents/${id}`);
-    const links = { apparatus: asArray(data.apparatus), events: asArray(data.events) };
+    const links = {
+      apparatus: asArray(data.apparatus),
+      stations: asArray(data.stations),
+      events: asArray(data.events),
+    };
     if (data.view === 'full') return { ...data, ...links, tags: asArray(data.tags) };
     return { ...data, ...links, tags: asArray(data.tags) };
   },
@@ -562,6 +581,13 @@ export const historyDocumentService = {
   async replaceApparatus(id: string, apparatusIds: string[]): Promise<DocumentFullView> {
     const { data } = await api.put<DocumentFullView>(`${BASE}/documents/${id}/apparatus`, {
       apparatus_ids: apparatusIds,
+    });
+    return data;
+  },
+
+  async replaceStations(id: string, stationIds: string[]): Promise<DocumentFullView> {
+    const { data } = await api.put<DocumentFullView>(`${BASE}/documents/${id}/stations`, {
+      station_ids: stationIds,
     });
     return data;
   },
@@ -756,6 +782,70 @@ export const historyApparatusService = {
   },
 };
 
+// --- Phase 8: stations ---
+
+function normalizeStation<T extends StationView>(data: T): T {
+  return { ...data, names: asArray(data.names) };
+}
+
+/** A station is created by name through the managed list
+ * (`historyListService.create('stations', …)`) and then filled in here. */
+export const historyStationService = {
+  async listStations(query: StationQuery = {}): Promise<StationList> {
+    const { data } = await api.get<StationList>(`${BASE}/stations/browse`, { params: query });
+    return { items: asArray(data.items), total: data.total };
+  },
+
+  async getStation(id: string): Promise<StationView> {
+    const { data } = await api.get<StationView>(`${BASE}/stations/${id}`);
+    return normalizeStation(data);
+  },
+
+  async updateStation(id: string, payload: StationUpdate): Promise<StationFullView> {
+    const { data } = await api.put<StationFullView>(`${BASE}/stations/${id}`, payload);
+    return normalizeStation(data);
+  },
+
+  async deleteStation(id: string): Promise<void> {
+    await api.delete(`${BASE}/stations/${id}`);
+  },
+
+  async publish(id: string, level: 'members' | 'public'): Promise<StationFullView> {
+    const { data } = await api.post<StationFullView>(`${BASE}/stations/${id}/publish`, { level });
+    return normalizeStation(data);
+  },
+
+  async unpublish(id: string, level: 'draft' | 'members'): Promise<StationFullView> {
+    const { data } = await api.post<StationFullView>(`${BASE}/stations/${id}/unpublish`, { level });
+    return normalizeStation(data);
+  },
+
+  async listRevisions(id: string): Promise<Revision[]> {
+    const { data } = await api.get<Revision[]>(`${BASE}/stations/${id}/revisions`);
+    return asArray(data);
+  },
+
+  async timeline(id: string): Promise<TimelineEntry[]> {
+    const { data } = await api.get<TimelineEntry[]>(`${BASE}/stations/${id}/timeline`);
+    return asArray(data);
+  },
+
+  async facilityOptions(): Promise<StationFacilityOption[]> {
+    const { data } = await api.get<StationFacilityOption[]>(`${BASE}/stations/facilities`);
+    return asArray(data);
+  },
+
+  async createFromFacility(facilityId: string): Promise<StationFullView> {
+    const { data } = await api.post<StationFullView>(`${BASE}/stations/from-facility`, { facility_id: facilityId });
+    return normalizeStation(data);
+  },
+
+  async linkFacility(id: string, facilityId: string | null): Promise<StationFullView> {
+    const { data } = await api.put<StationFullView>(`${BASE}/stations/${id}/facility`, { facility_id: facilityId });
+    return normalizeStation(data);
+  },
+};
+
 // --- Phase 5: events ---
 
 function normalizeEvent<T extends EventView>(data: T): T {
@@ -824,6 +914,7 @@ function normalizeArticle<T extends ArticleView>(data: T): T {
     members: asArray(data.members),
     events: asArray(data.events),
     apparatus: asArray(data.apparatus),
+    stations: asArray(data.stations),
     documents: asArray(data.documents),
     sources: asArray(data.sources),
   };
@@ -869,9 +960,9 @@ export const historyArticleService = {
     return asArray(data);
   },
 
-  /** The articles a person, event, apparatus, document or photo is in. */
+  /** The articles a person, event, apparatus, station, document or photo is in. */
   async relatedTo(
-    query: Pick<ArticleQuery, 'member_id' | 'event_id' | 'apparatus_id' | 'document_id' | 'media_id'>
+    query: Pick<ArticleQuery, 'member_id' | 'event_id' | 'apparatus_id' | 'station_id' | 'document_id' | 'media_id'>
   ): Promise<ArticleSummary[]> {
     const { data } = await api.get<ArticleList>(`${BASE}/articles`, { params: { ...query, limit: 200 } });
     return asArray(data.items);

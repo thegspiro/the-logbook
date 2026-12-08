@@ -51,6 +51,7 @@ from app.api.v1.endpoints import (
     history_import,
     history_media,
     history_public,
+    history_stations,
     integrations,
     inventory,
     inventory_kiosk,
@@ -448,6 +449,12 @@ api_router.include_router(
 )
 api_router.include_router(
     history_articles.router,
+    prefix="/history",
+    tags=["history"],
+    dependencies=module_gate("history", "History"),
+)
+api_router.include_router(
+    history_stations.router,
     prefix="/history",
     tags=["history"],
     dependencies=module_gate("history", "History"),

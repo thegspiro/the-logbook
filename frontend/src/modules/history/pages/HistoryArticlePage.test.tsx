@@ -64,6 +64,7 @@ const memberView = (overrides: Partial<ArticleMemberView> = {}): ArticleMemberVi
   members: [{ member_id: 'p1', display_name: 'John Smith' }],
   events: [],
   apparatus: [],
+  stations: [],
   documents: [],
   sources: [{ kind: 'photo', id: 'm1', title: 'The ruins' }],
   ...overrides,
