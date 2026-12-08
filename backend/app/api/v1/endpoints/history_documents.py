@@ -60,6 +60,7 @@ from app.schemas.history import (
     HistoryDocumentTypeUpdate,
     PublishRequest,
     RevisionResponse,
+    StationTagsReplace,
     UnpublishRequest,
 )
 from app.services import file_storage_service as file_storage
@@ -181,6 +182,7 @@ async def list_documents(
     album_id: Optional[str] = Query(None, max_length=36),
     member_id: Optional[str] = Query(None, max_length=36),
     apparatus_id: Optional[str] = Query(None, max_length=36),
+    station_id: Optional[str] = Query(None, max_length=36),
     level: Optional[PublicationLevel] = None,
     limit: int = Query(60, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -188,8 +190,8 @@ async def list_documents(
     current_user: User = Depends(get_current_user),
 ):
     """
-    The archive's documents. ``apparatus_id`` lists what an apparatus is
-    tagged in. Search covers the title, description, place,
+    The archive's documents. ``apparatus_id`` and ``station_id`` list what
+    an apparatus or a station is tagged in. Search covers the title, description, place,
     author, recipient, accession number, transcription and the text a PDF
     carries. Members see what is published to members or the public; the
     archive's keepers also see drafts and may filter by publication level.
@@ -207,6 +209,7 @@ async def list_documents(
         album_id=album_id,
         member_id=member_id,
         apparatus_id=apparatus_id,
+        station_id=station_id,
         level=level,
         limit=limit,
         offset=offset,
@@ -492,6 +495,33 @@ async def replace_document_apparatus(
             "document_id": document_id,
             "apparatus_ids": sorted(set(payload.apparatus_ids)),
         },
+    )
+    return await _reloaded_full(db, current_user, document_id)
+
+
+@router.put("/documents/{document_id}/stations", response_model=DocumentFullView)
+async def replace_document_stations(
+    document_id: str,
+    payload: StationTagsReplace,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("history.manage")),
+):
+    """
+    Set the stations the document concerns.
+
+    **Requires permission: history.manage**
+    """
+    item = await _managed_document(db, current_user, document_id)
+    async with handle_service_errors("Could not save these station tags"):
+        await HistoryDocumentService(db).replace_station_tags(
+            item, payload.station_ids, str(current_user.id)
+        )
+    await db.commit()
+    await _audit(
+        db,
+        current_user,
+        "history_document_stations_tagged",
+        {"document_id": document_id, "station_ids": sorted(set(payload.station_ids))},
     )
     return await _reloaded_full(db, current_user, document_id)
 

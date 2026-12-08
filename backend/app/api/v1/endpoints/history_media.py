@@ -67,6 +67,7 @@ from app.schemas.history import (
     MediaView,
     PublishRequest,
     RevisionResponse,
+    StationTagsReplace,
     UnpublishRequest,
 )
 from app.services import file_storage_service as file_storage
@@ -179,6 +180,7 @@ async def list_media(
     album_id: Optional[str] = Query(None, max_length=36),
     member_id: Optional[str] = Query(None, max_length=36),
     apparatus_id: Optional[str] = Query(None, max_length=36),
+    station_id: Optional[str] = Query(None, max_length=36),
     level: Optional[PublicationLevel] = None,
     limit: int = Query(60, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -186,8 +188,9 @@ async def list_media(
     current_user: User = Depends(get_current_user),
 ):
     """
-    The gallery. ``apparatus_id`` lists what an apparatus is tagged in. Members see what is published to members or the public; the
-    archive's keepers also see drafts and may filter by publication level.
+    The gallery. ``apparatus_id`` and ``station_id`` list what an apparatus
+    or a station is tagged in. Members see what is published to members or
+    the public; the archive's keepers also see drafts and may filter by publication level.
 
     **Authentication required**
     """
@@ -200,6 +203,7 @@ async def list_media(
         album_id=album_id,
         member_id=member_id,
         apparatus_id=apparatus_id,
+        station_id=station_id,
         level=level,
         limit=limit,
         offset=offset,
@@ -468,6 +472,33 @@ async def replace_media_apparatus(
         current_user,
         "history_media_apparatus_tagged",
         {"media_id": media_id, "apparatus_ids": sorted(set(payload.apparatus_ids))},
+    )
+    return await _reloaded_full(db, current_user, media_id)
+
+
+@router.put("/media/{media_id}/stations", response_model=MediaFullView)
+async def replace_media_stations(
+    media_id: str,
+    payload: StationTagsReplace,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("history.manage")),
+):
+    """
+    Set the stations the item shows.
+
+    **Requires permission: history.manage**
+    """
+    item = await _managed_item(db, current_user, media_id)
+    async with handle_service_errors("Could not save these station tags"):
+        await HistoryMediaService(db).replace_station_tags(
+            item, payload.station_ids, str(current_user.id)
+        )
+    await db.commit()
+    await _audit(
+        db,
+        current_user,
+        "history_media_stations_tagged",
+        {"media_id": media_id, "station_ids": sorted(set(payload.station_ids))},
     )
     return await _reloaded_full(db, current_user, media_id)
 

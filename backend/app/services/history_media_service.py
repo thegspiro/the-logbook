@@ -41,6 +41,7 @@ from app.models.history import (
     HistoryMedia,
     HistoryMediaApparatusTag,
     HistoryMediaFile,
+    HistoryMediaStationTag,
     HistoryMediaTag,
     HistoryRevision,
     HistorySource,
@@ -56,7 +57,12 @@ from app.services.file_storage_service import FileStorageService, StorageArea
 from app.services.history_records import (
     apparatus_tag_views,
     public_apparatus_names,
+    public_stations,
+    readable_station_conditions,
+    station_tag_views,
+    tagged_station_ids,
     validated_apparatus_ids,
+    validated_station_ids,
 )
 from app.services.history_service import (
     HistoryService,
@@ -147,6 +153,9 @@ class HistoryMediaService:
             selectinload(HistoryMedia.apparatus_tags).selectinload(
                 HistoryMediaApparatusTag.apparatus
             ),
+            selectinload(HistoryMedia.station_tags).selectinload(
+                HistoryMediaStationTag.station
+            ),
         )
 
     async def get_media(
@@ -186,6 +195,7 @@ class HistoryMediaService:
         album_id: Optional[str] = None,
         member_id: Optional[str] = None,
         apparatus_id: Optional[str] = None,
+        station_id: Optional[str] = None,
         level: Optional[PublicationLevel] = None,
         limit: int = 60,
         offset: int = 0,
@@ -243,6 +253,20 @@ class HistoryMediaService:
                         HistoryMediaApparatusTag.media_id == HistoryMedia.id,
                         HistoryMediaApparatusTag.apparatus_id == str(apparatus_id),
                     )
+                )
+            )
+        if station_id:
+            conditions.append(
+                exists(
+                    select(HistoryMediaStationTag.media_id).where(
+                        HistoryMediaStationTag.media_id == HistoryMedia.id,
+                        HistoryMediaStationTag.station_id == str(station_id),
+                    )
+                )
+            )
+            conditions.extend(
+                readable_station_conditions(
+                    viewer.can_view_archive, viewer.organization_id, str(station_id)
                 )
             )
         total = int(
@@ -327,6 +351,9 @@ class HistoryMediaService:
         view["apparatus"] = apparatus_tag_views(
             viewer.can_view_archive, (tag.apparatus for tag in item.apparatus_tags)
         )
+        view["stations"] = station_tag_views(
+            viewer.can_view_archive, (tag.station for tag in item.station_tags)
+        )
         return view
 
     async def full_view(
@@ -360,6 +387,9 @@ class HistoryMediaService:
                 ],
                 "apparatus": apparatus_tag_views(
                     True, (tag.apparatus for tag in item.apparatus_tags)
+                ),
+                "stations": station_tag_views(
+                    True, (tag.station for tag in item.station_tags)
                 ),
                 "published_at": item.published_at,
                 "revision_number": item.revision_number,
@@ -438,6 +468,7 @@ class HistoryMediaService:
         data["tag_apparatus_ids"] = sorted(
             tag.apparatus_id for tag in item.apparatus_tags
         )
+        data["tag_station_ids"] = sorted(tag.station_id for tag in item.station_tags)
         original = self.file_of(item, MediaFileRole.ORIGINAL)
         data["original_sha256"] = original.sha256 if original else None
         return data
@@ -454,6 +485,7 @@ class HistoryMediaService:
                     "research_notes",
                     "tag_member_ids",
                     "tag_apparatus_ids",
+                    "tag_station_ids",
                     "source_id",
                 )
             }
@@ -466,6 +498,11 @@ class HistoryMediaService:
         )
         snapshot["apparatus"] = public_apparatus_names(
             tag.apparatus for tag in item.apparatus_tags
+        )
+        stations = public_stations(tag.station for tag in item.station_tags)
+        snapshot["stations"] = [s.name for s in stations]
+        snapshot["station_ids"] = tagged_station_ids(
+            tag.station_id for tag in item.station_tags
         )
         return snapshot
 
@@ -821,6 +858,37 @@ class HistoryMediaService:
         return await self._after_edit(
             reloaded, True, "Apparatus tags changed", actor_id
         )
+
+    async def replace_station_tags(
+        self, item: HistoryMedia, station_ids: list[str], actor_id: str
+    ) -> HistoryMedia:
+        """Set the stations a photo, recording or film shows. A change is
+        substantial, as a change of apparatus is."""
+        wanted = await validated_station_ids(self.db, item.organization_id, station_ids)
+        current = {tag.station_id for tag in item.station_tags}
+        if set(wanted) == current:
+            return item
+        stale = [station_id for station_id in current if station_id not in wanted]
+        if stale:
+            await self.db.execute(
+                delete(HistoryMediaStationTag).where(
+                    HistoryMediaStationTag.media_id == item.id,
+                    HistoryMediaStationTag.station_id.in_(stale),
+                )
+            )
+        for station_id in wanted:
+            if station_id not in current:
+                self.db.add(
+                    HistoryMediaStationTag(
+                        media_id=item.id, station_id=station_id, created_by=actor_id
+                    )
+                )
+        item.updated_by = actor_id
+        await self.db.flush()
+        reloaded = await self.get_media(item.organization_id, item.id)
+        if reloaded is None:
+            raise ValueError("This item could not be read back")
+        return await self._after_edit(reloaded, True, "Station tags changed", actor_id)
 
     async def delete(self, item: HistoryMedia) -> list[str]:
         """Remove a draft item and its records. Returns the stored references

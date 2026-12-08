@@ -32,6 +32,7 @@ const filled = (overrides: Partial<ArticleForm> = {}): ArticleForm => ({
   members: [{ member_id: 'p1', display_name: 'Smith' }],
   events: [{ id: 'e1', label: 'Mill fire' }],
   apparatus: [{ id: 'a1', label: 'Engine 1' }],
+  stations: [{ id: 's1', label: 'Central Station' }],
   documents: [{ id: 'd1', label: 'Report' }],
   ...overrides,
 });
@@ -84,6 +85,7 @@ describe('articleForCreate', () => {
       member_ids: ['p1'],
       event_ids: ['e1'],
       apparatus_ids: ['a1'],
+      station_ids: ['s1'],
       document_ids: ['d1'],
     });
   });
@@ -92,7 +94,7 @@ describe('articleForCreate', () => {
 describe('articleForUpdate', () => {
   it('sends a cleared field as null and an emptied set as an empty list', () => {
     const payload = articleForUpdate(
-      filled({ members: [], events: [], apparatus: [], documents: [], citations: [], cover: null })
+      filled({ members: [], events: [], apparatus: [], stations: [], documents: [], citations: [], cover: null })
     );
     expect(payload).toMatchObject({
       subtitle: null,
@@ -104,6 +106,7 @@ describe('articleForUpdate', () => {
       member_ids: [],
       event_ids: [],
       apparatus_ids: [],
+      station_ids: [],
       document_ids: [],
     });
     expect(payload.blocks).toHaveLength(2);
@@ -131,6 +134,7 @@ describe('articleFormFrom', () => {
       members: [{ member_id: 'p1', display_name: 'Smith' }],
       events: [],
       apparatus: [{ apparatus_id: 'a1', name: 'Engine 1' }],
+      stations: [{ station_id: 's1', name: 'Central Station' }],
       documents: [],
       sources: [],
       research_notes: 'Notes',
@@ -141,6 +145,7 @@ describe('articleFormFrom', () => {
     expect(form.blocks.map((b) => b.kind)).toEqual(['text', 'photo']);
     expect(form.blocks[1]).toMatchObject({ media: null, media_id: null, caption: 'Gone', size: 'half' });
     expect(form.apparatus).toEqual([{ id: 'a1', label: 'Engine 1' }]);
+    expect(form.stations).toEqual([{ id: 's1', label: 'Central Station' }]);
     expect(blocksForSave(form.blocks)).toEqual([{ kind: 'text', html: '<p>Hi</p>' }]);
   });
 });

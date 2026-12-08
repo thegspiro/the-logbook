@@ -2078,6 +2078,39 @@ Phase 7, publishing outward (2026-11-24 spec), ships with these:
   pages for every part of History made public; see "Public Website" at the
   top of this file.)
 
+Phase 8, station records (2026-12-07 spec), ships with these:
+
+- **Every station already on the list starts as a draft.** The upgrade keeps
+  each entry's id, so events and unit numbers keep their station, and its
+  name keeps showing on them. A member can open a station's own page only
+  once the Historian publishes it.
+- **A public copy cleared before phase 8 names its station without a link.**
+  The public copy of an event or apparatus did not keep the station's id
+  until now, so the department's website shows the station as text until the
+  record's public copy is next refreshed. Saving it as a minor edit refreshes
+  the copy without new clearance.
+- **A merge keeps the station merged into, not the merged one's details.**
+  Only a draft can be merged away. Its uses, tags, article links and names
+  over time move; its own address, dates, description, notes and change
+  history are dropped (owner decision). The settings screen says so beside
+  the merge.
+- **Pickers list every station, published or not.** Choosing a station on an
+  event or unit number is open to the archive's keepers as before; whether a
+  reader may open the station's page is decided by its publication, and the
+  name shows either way.
+- **One station per Facilities record, copied once.** Starting from a
+  facility copies its name, number and address; nothing syncs afterwards. The
+  link is the archive's keepers' only and clears if the facility is deleted.
+- **People at stations are not recorded.** Which members served at which
+  station is left for later (owner decision 11).
+- **The station form refuses details it cannot store, rather than saving
+  with an error.** A station is added by its name first and its details
+  second, so when the details are refused (a closing date before the opening
+  one) the draft exists with its name only. The form keeps everything typed,
+  says so, and the next save finishes that draft. It does not yet follow the
+  owner's save-with-an-error rule (Forms, 2026-11-05); History's forms come
+  into line with the rest, module by module.
+
 ## Department Store — Decisions for the Owner (2026-11-13)
 
 From the department store follow-up
