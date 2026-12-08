@@ -153,7 +153,7 @@ Recommended crontab (add to host or container cron):
 # Daily at 8:15 AM — email the Treasurer when a fiscal year's start or year-end close is due
 15 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=fiscal_year_due_reminders
 
-# Daily at 8:20 AM — remind about grant compliance tasks and pledges coming due
+# Daily at 8:20 AM — remind about grant compliance tasks and pledges coming due, and tell fundraising managers of donor names waiting for review
 20 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=grant_reminders
 
 # Daily at 8:25 AM — email quarterly statements for cash advances on the periodic method
@@ -487,7 +487,9 @@ SCHEDULE = {
             "and on its due date, and pledge reminders to the fundraising."
             "manage holders 14 days and 1 day before the due date (once per "
             "member, item, due date and reminder — safe to run more than once "
-            "a day)"
+            "a day); and tell the fundraising.manage holders how many donor "
+            "names are waiting for review before a campaign can show them on "
+            "the public website (once per member and name)"
         ),
         "frequency": "daily",
         "recommended_time": "08:20",
@@ -8585,7 +8587,8 @@ async def run_fiscal_year_due_reminders(db: AsyncSession) -> Dict[str, Any]:
 
 
 async def run_grant_reminders(db: AsyncSession) -> Dict[str, Any]:
-    """Remind about grant compliance tasks and pledges coming due.
+    """Remind about grant compliance tasks and pledges coming due, and tell
+    fundraising managers of donor names waiting for review.
 
     Email only (CLAUDE.md pitfall #18). Who is told, which reminder is due,
     and the sent-log that makes a second run the same day send nothing are

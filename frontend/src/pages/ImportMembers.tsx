@@ -1175,7 +1175,7 @@ const ImportMembers: React.FC = () => {
             <Upload className="text-theme-text-muted mx-auto mb-4 h-16 w-16" aria-hidden="true" />
             {file ? (
               <>
-                <p className="text-theme-text-primary mb-1 font-medium">{file.name}</p>
+                <p className="text-theme-text-primary mb-1 font-medium break-all">{file.name}</p>
                 <p className="text-theme-text-muted text-sm">{(file.size / 1024).toFixed(2)} KB</p>
                 <p className="text-theme-text-muted mt-2 text-sm">Choose a different file</p>
               </>

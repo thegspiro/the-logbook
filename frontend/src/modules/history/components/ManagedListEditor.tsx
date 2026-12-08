@@ -4,6 +4,7 @@
  * that carry it, no longer offered) or merged into another, never deleted.
  */
 import React, { useCallback, useEffect, useId, useState } from 'react';
+import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../../utils/errorHandling';
 
@@ -29,9 +30,21 @@ interface ManagedListEditorProps {
   /** What an entry is used by, singular and plural: ["item", "items"]. */
   usage: [string, string];
   api: ManagedListApi;
+  /** Where an entry's own record is, when entries are records (stations). */
+  recordPath?: (id: string) => string;
+  /** What a merge does beyond moving uses, shown beside the merge control. */
+  mergeNote?: string;
 }
 
-export const ManagedListEditor: React.FC<ManagedListEditorProps> = ({ title, description, noun, usage, api }) => {
+export const ManagedListEditor: React.FC<ManagedListEditorProps> = ({
+  title,
+  description,
+  noun,
+  usage,
+  api,
+  recordPath,
+  mergeNote,
+}) => {
   const headingId = useId();
   const [entries, setEntries] = useState<ManagedEntry[] | null>(null);
   const [name, setName] = useState('');
@@ -97,22 +110,34 @@ export const ManagedListEditor: React.FC<ManagedListEditorProps> = ({ title, des
                   {entry.usage_count} {entry.usage_count === 1 ? usage[0] : usage[1]}
                 </span>
               </span>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() =>
-                  void run(() => api.setRetired(entry.id, !entry.is_retired), `Could not save this ${noun}`)
-                }
-                className="btn-secondary btn-sm rounded-md"
-              >
-                {entry.is_retired ? 'Restore' : 'Retire'}
-              </button>
+              <span className="flex flex-wrap gap-2">
+                {recordPath && (
+                  <Link
+                    to={recordPath(entry.id)}
+                    className="btn-secondary btn-sm inline-flex items-center rounded-md"
+                    aria-label={`Open record for ${entry.name}`}
+                  >
+                    Open record
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() =>
+                    void run(() => api.setRetired(entry.id, !entry.is_retired), `Could not save this ${noun}`)
+                  }
+                  className="btn-secondary btn-sm rounded-md"
+                >
+                  {entry.is_retired ? 'Restore' : 'Retire'}
+                </button>
+              </span>
             </li>
           ))}
         </ul>
       )}
       {entries && entries.length > 1 && (
         <div className="card-secondary grid gap-2 rounded-md p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          {mergeNote && <p className="text-theme-text-secondary text-sm sm:col-span-3">{mergeNote}</p>}
           <label>
             <span className="form-label">Merge</span>
             <select value={mergeFrom} onChange={(e) => setMergeFrom(e.target.value)} className="form-input">

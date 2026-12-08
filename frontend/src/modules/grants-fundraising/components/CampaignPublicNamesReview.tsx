@@ -27,6 +27,8 @@ import type { CampaignPublicName } from '../types';
 
 interface CampaignPublicNamesReviewProps {
   campaignId: string;
+  /** Called after a decision is saved, so a count of names waiting elsewhere on the page can be read again. */
+  onDecided?: (() => void) | undefined;
 }
 
 const STATUS_LABEL: Record<PublicNameStatus, string> = {
@@ -44,7 +46,7 @@ const STATUS_CLASS: Record<PublicNameStatus, string> = {
 /** `deciding` holds a gift's id while one name is being saved, or this while a batch is. */
 const BATCH = 'batch';
 
-export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps> = ({ campaignId }) => {
+export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps> = ({ campaignId, onDecided }) => {
   const tz = useTimezone();
   const [names, setNames] = useState<CampaignPublicName[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -86,6 +88,7 @@ export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps>
         decision
       );
       setNames((prev) => (prev ?? []).map((row) => (row.donationId === decided.donationId ? decided : row)));
+      onDecided?.();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not save the decision'));
       // A refusal usually means the name changed since the list was loaded.
@@ -117,6 +120,7 @@ export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps>
       setNames((prev) => (prev ?? []).map((row) => byId.get(row.donationId) ?? row));
       setSelected(new Map());
       if (decided.length > 0) {
+        onDecided?.();
         toast.success(
           `${decided.length} ${decided.length === 1 ? 'name' : 'names'} ${decision === 'approved' ? 'approved' : 'declined'}`
         );

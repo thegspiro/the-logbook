@@ -1144,6 +1144,9 @@ class EvaluationService:
                 "suggested_scores": (
                     (snapshot.get("suggested_scores") or {}) if show_data else {}
                 ),
+                "suggested_ranges": (
+                    (snapshot.get("suggested_ranges") or {}) if show_data else {}
+                ),
                 "data_taken_at": evaluation.snapshot_taken_at if show_data else None,
                 "parts": visible_parts,
                 # Signatures are part of the record: shown to whoever may read
@@ -1837,6 +1840,7 @@ class EvaluationService:
                 "sources": [self._source_view(k) for k in keys],
                 "data": values,
                 "suggested_scores": snapshot["suggested_scores"],
+                "suggested_ranges": snapshot["suggested_ranges"],
                 "note": "Sample figures. Choose a member to see real ones.",
             }
 
@@ -1873,6 +1877,7 @@ class EvaluationService:
                 **base,
                 "data": {},
                 "suggested_scores": {},
+                "suggested_ranges": {},
                 "note": "This review period has not started yet.",
             }
         data_service = EvaluationDataService(self.db)
@@ -1886,6 +1891,7 @@ class EvaluationService:
                 **base,
                 "data": {},
                 "suggested_scores": {},
+                "suggested_ranges": {},
                 "note": f"{member.full_name} has no full month of service in "
                 "this period.",
             }
@@ -1897,6 +1903,7 @@ class EvaluationService:
             "coverage_end": coverage.end,
             "data": values,
             "suggested_scores": snapshot["suggested_scores"],
+            "suggested_ranges": snapshot["suggested_ranges"],
             "note": None,
         }
 

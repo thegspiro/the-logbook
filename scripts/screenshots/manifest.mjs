@@ -9659,7 +9659,7 @@ export const SHOTS = [
     doc: "00-getting-started.md",
     line: 326,
     anchor: 'The RSVP modal for "Q3 Ladder Operations Drill" with',
-    alt: "The RSVP modal with its attendance choice, dietary and accessibility fields",
+    alt: "The RSVP modal for an event that serves no food: the attendance choice, Notes, and Accessibility Needs with the line saying the people running the event will see it and that it is saved to your profile",
     // As a member, not the administrator. The organizer's view of an event
     // offers Check In, Send Reminders and Print Roster — there is no RSVP
     // button on it, because the organizer is not the one answering.
@@ -11546,7 +11546,7 @@ export const SHOTS = [
     line: 1724,
     anchor:
       "As an administrator (members.manage) at /members/:userId for a Dropped (Voluntary) demo member: the Change Member Status dialog with Active selected",
-    alt: "Change Member Status for a member who left voluntarily, with Active selected: Earlier service with its recorded length, Continue prior service (marked as the department default) and Restart at zero, and the Return date",
+    alt: "Change Member Status for a member who left voluntarily, with Active selected: Earlier service with its recorded length, Continue prior service (marked as the department default) and Restart at zero, and the Return date with its hint to choose a date after the last day of previous service and no later than today",
     route: "/members",
     expect: "Restart at zero",
     // Last day of previous service is asked only for a member whose earlier
@@ -14331,7 +14331,7 @@ export const SHOTS = [
     line: 547,
     anchor:
       "Screenshot of the MemberScanPage on a mobile device showing a camera error banner",
-    alt: "Member ID scan on a phone after the camera is refused — the red banner naming the failure, with Start Scanning still offered",
+    alt: "Member ID scan on a phone when the camera cannot be started — the Member ID code box for entering the code by hand, the red banner naming the failure, and Start Scanning still offered",
     route: "/members/scan",
     // A tall phone rather than `viewport: "mobile"` + `fullPage`: the bottom
     // tab bar is `position: fixed`, and a full-page shot paints it once at its
@@ -14956,7 +14956,7 @@ export const SHOTS = [
     line: 38,
     anchor:
       "The Medical Screening landing page showing the three-tab navigation (Requirements, Records, Compliance)",
-    alt: "Medical Screening landing page with its three-tab navigation",
+    alt: "Medical Screening landing page with its four tabs: Requirements, Records, Compliance and Info Page",
     route: "/medical-screening",
   },
 
@@ -16721,7 +16721,7 @@ export const SHOTS = [
     line: 633,
     anchor:
       "Screenshot of the Event Requests tab showing a list of requests with",
-    alt: "The Outreach Requests page: requests grouped under status headings such as Needs a reply, In progress and Scheduled",
+    alt: "The Outreach Requests page: the Requests and Feedback toggle, and requests grouped under status headings such as Needs a reply, In progress and Scheduled",
     // The triage list's first group heading: present only once the list has
     // loaded with a new request in it, which the seeder guarantees.
     expect: "Needs a reply",
@@ -16741,7 +16741,7 @@ export const SHOTS = [
     doc: "04-events-meetings.md",
     line: 2994,
     anchor: "An outreach request on its own page",
-    alt: "An outreach request on its own page: All requests above the title, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist",
+    alt: "An outreach request on its own page: the breadcrumb back to Outreach Requests, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist",
     route: "/events/admin?tab=requests",
     expect: "Next:",
     prepare: clickByName(/^Maple Street HOA/),
@@ -16894,6 +16894,10 @@ export const SHOTS = [
     route: "/events/admin?tab=community",
     // A heading present only once the report has loaded with events in it.
     expect: "Department events",
+    allowEmptyState:
+      '"no change" is what a headline figure reads when it equals last ' +
+      "year's, not an empty report: the shot expects the Department events " +
+      "heading, which only a report with events in it has.",
     fullPage: true,
   },
   {
@@ -16939,7 +16943,7 @@ export const SHOTS = [
     line: 3811,
     anchor:
       "A completed request's page showing the Requester feedback section with a",
-    alt: "A completed request's page with its Requester feedback section: rated 3, when it was sent and on which form, and the answers to What went well? and What could we do better?",
+    alt: "A completed request's page with its Requester feedback section: rated 3, when it was sent and on which form, the Low rating badge reading Not yet followed up with the What was done box and Mark followed up, and the answers to What went well? and What could we do better?",
     route: "/events",
     prepare: openFirstFromApi(
       "/event-requests",
@@ -18220,7 +18224,7 @@ export const SHOTS = [
     line: 829,
     anchor:
       "Screenshot of the ShiftDetailPanel after finalization showing the green",
-    alt: "A finalized shift showing the green finalized badge with its date, the Reopen link and the pass-down note",
+    alt: "A finalized shift showing the green finalized badge with its date, the Reopen link, and a crew board with no Remove buttons or assign form",
     route: "/scheduling",
     prepare: openStaffedShift((shift) => shift.is_finalized),
     fullPage: true,
@@ -21960,7 +21964,7 @@ export const SHOTS = [
     line: 729,
     anchor:
       "Microsoft 365 settings on a connected card, as an organization administrator",
-    alt: "Microsoft 365 settings on a connected card: the saved tenant ID, the Application (client) ID box empty because it is never shown again, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted",
+    alt: "Microsoft 365 settings on a connected card: the saved tenant ID, the Application (client) ID box empty and reading Leave blank to keep the saved ID, because it is never shown again, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted",
     route: "/integrations",
     beforeNavigate: showIntegrationConnected("microsoft-365", {
       tenant_id: "3f2a8c1e-5b7d-4e90-a1c2-6d8e9f0a1b2c",
@@ -22241,7 +22245,7 @@ export const SHOTS = [
     line: 284,
     anchor:
       "Screenshot of the RSVP form showing the dietary restrictions text field",
-    alt: "RSVP modal with its dietary and accessibility fields",
+    alt: "RSVP modal for an event that serves no food: Going or Not Going, Notes, and Accessibility Needs with the line saying who sees it and that it is saved to your profile",
     route: "/events",
     prepare: async (page) => {
       // Open for RSVPs, not merely upcoming — see isRsvpOpen.
@@ -23223,6 +23227,10 @@ export const SHOTS = [
       await control.scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
     },
+    allowEmptyState:
+      '"No course yet" is a training template\'s course line on the list ' +
+      "behind the dialog, not an empty page: the subject is the open " +
+      "template form.",
     fullPage: false,
   },
   {

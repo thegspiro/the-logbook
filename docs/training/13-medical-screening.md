@@ -66,7 +66,7 @@ The page has four tabs:
 When any screening expires in the next 30 days, an amber line above the tabs
 says how many, for example "2 screenings expiring in the next 30 days".
 
-![Medical Screening landing page with its three-tab navigation](./images/13-01-medical-landing.png)
+![Medical Screening landing page with its four tabs: Requirements, Records, Compliance and Info Page](./images/13-01-medical-landing.png)
 
 ### Permissions
 

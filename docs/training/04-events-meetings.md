@@ -301,7 +301,7 @@ On **Event Needs**, a box left empty and saved clears that need.
 
 ![The Event Needs tab with dietary and accessibility requests filled in, the sharing note, and Save](./images/04-144-account-event-needs.png)
 
-![RSVP modal with its dietary and accessibility fields](./images/04-09-rsvp-modal.png)
+![RSVP modal for an event that serves no food: Going or Not Going, Notes, and Accessibility Needs with the line saying who sees it and that it is saved to your profile](./images/04-09-rsvp-modal.png)
 
 > **When can I RSVP?** Only on a **published** event that has not ended and
 > whose **RSVP deadline** has not passed. A **draft** event (one an officer is
@@ -3762,7 +3762,7 @@ On the request's page you can also:
    the requester gave no email, **Contact** reads **No email given**, and
    **Email requester** offers their phone number instead.
 
-![An outreach request on its own page: All requests above the title, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist](./images/04-102-event-request-page.png)
+![An outreach request on its own page: the breadcrumb back to Outreach Requests, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist](./images/04-102-event-request-page.png)
 
 > **Send the requester their status link yourself.** Neither the confirmation
 > screen nor the default acknowledgement email gives the requester the status
@@ -4454,7 +4454,7 @@ reword it, edit **Requester Feedback Received** under **Email Templates**.
 
 ![The Feedback From Requesters block in Request Handling: Outreach feedback chosen as the Feedback form and How did the visit go? as the Rating question, with the link to Forms where the questions and their branches are built](./images/04-114-feedback-form-setting.png)
 
-![A completed request's page with its Requester feedback section: rated 3, when it was sent and on which form, and the answers to What went well? and What could we do better?](./images/04-115-requester-feedback.png)
+![A completed request's page with its Requester feedback section: rated 3, when it was sent and on which form, the Low rating badge reading Not yet followed up with the What was done box and Mark followed up, and the answers to What went well? and What could we do better?](./images/04-115-requester-feedback.png)
 
 ### Public Request Form
 
@@ -4538,7 +4538,7 @@ Programs departments commonly set up:
 For program descriptions, suggested pipeline tasks and sample email
 templates, see [Public Programs How-To](../../wiki/Public-Programs.md).
 
-![The Outreach Requests page: requests grouped under status headings such as Needs a reply, In progress and Scheduled](./images/04-20-event-requests.png)
+![The Outreach Requests page: the Requests and Feedback toggle, and requests grouped under status headings such as Needs a reply, In progress and Scheduled](./images/04-20-event-requests.png)
 
 ---
 

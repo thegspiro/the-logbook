@@ -6659,7 +6659,9 @@ on.
 2. **Self-evaluation, evaluator, calibration.** Each part is filled in on the
    evaluation page. Every item shows the member's figure and a suggested rating;
    a rating that departs from the suggestion needs a reason, and some levels need
-   an example. _Updated 2026-11-10:_ the **Training session attendance** figure
+   an example. _Updated 2026-12-07:_ beside **Suggested:** the evaluator sees
+   the range of the form's scoring rule the figure fell in, for example "the
+   form's rating for 40 h or more". _Updated 2026-11-10:_ the **Training session attendance** figure
    now counts only the sessions linked to the member's session-attendance
    requirement, uses finalized attendance, and leaves out every session a
    waiver or leave excuses (a member who came anyway is credited). It is a

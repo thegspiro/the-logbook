@@ -1579,7 +1579,12 @@ class Seeder:
     def seed_members(self) -> list[dict]:
         existing = items(self.api.get("/users?limit=200"), "users")
         by_username = {u.get("username"): u for u in existing}
-        created = list(existing)
+        # Current members only. A later step archives the former members the
+        # anonymize and rejoin shots need, so from the second run on they are
+        # in this listing, and the steps that sign members in, seat them or
+        # make them operators failed on the first archived name. A first run
+        # never saw them here, so leaving them out is what it always did.
+        created = [u for u in existing if pick(u, "status") != "archived"]
         for index, (first, last, username, rank) in enumerate(MEMBERS):
             if username in by_username:
                 # An earlier run stored display names ("Firefighter/EMT") where
@@ -14872,7 +14877,8 @@ class Seeder:
         missing = {
             pick(t, "value")
             for t in types
-            if pick(t, "value") in self.BACKLOG04_PRESETS and not pick(t, "default_roles")
+            if pick(t, "value") in self.BACKLOG04_PRESETS
+            and not pick(t, "default_roles")
         }
         if not missing:
             return "already"
@@ -14918,7 +14924,11 @@ class Seeder:
         """
         events = items(self.api.get("/events?limit=500"), "events")
         event = next(
-            (e for e in events if pick(e, "title") == self.BACKLOG04_STAFFED_EVENT_TITLE),
+            (
+                e
+                for e in events
+                if pick(e, "title") == self.BACKLOG04_STAFFED_EVENT_TITLE
+            ),
             None,
         )
         if event is None:
@@ -14983,7 +14993,11 @@ class Seeder:
         """
         events = items(self.api.get("/events?limit=500"), "events")
         event = next(
-            (e for e in events if pick(e, "title") == self.BACKLOG04_CLOSEOUT_EVENT_TITLE),
+            (
+                e
+                for e in events
+                if pick(e, "title") == self.BACKLOG04_CLOSEOUT_EVENT_TITLE
+            ),
             None,
         )
         if event is None:
@@ -23034,7 +23048,9 @@ class Seeder:
         self.step(
             "backlog 04 volunteer staffing", self.seed_backlog_04_volunteer_staffing
         )
-        self.step("backlog 04 outreach closeout", self.seed_backlog_04_outreach_closeout)
+        self.step(
+            "backlog 04 outreach closeout", self.seed_backlog_04_outreach_closeout
+        )
         self.step("elections", lambda: self.seed_elections(minutes))
         prospect_data = (
             self.step("prospective members", self.seed_prospective_members) or {}
