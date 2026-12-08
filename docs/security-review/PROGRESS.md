@@ -55,9 +55,9 @@ frontend lint clean (0 errors/warnings).
 **Next feature:** 02 (Permissions & roles) — ⬜, once this PR merges.
 
 **PR (this pass, pass 21)** —
-[#PENDING](https://github.com/thegspiro/the-logbook/pull/PENDING), branch
-`claude/security-review-auth-session-lifecycle-p21`. To be corrected by the
-second commit on this branch once the PR is opened.
+[#5070](https://github.com/thegspiro/the-logbook/pull/5070), branch
+`claude/security-review-auth-session-lifecycle-p21`. Subscribed to PR
+activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 00, Cross-cutting baseline, pass 22, PR #5069, merged), preserved for history</summary>
