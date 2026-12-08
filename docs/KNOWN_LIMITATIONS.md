@@ -4346,10 +4346,10 @@ stop` is forwarded to both. Migrations still run in the app's own startup,
   as in the backend image. It refuses to start, naming the folder, if
   `/app/uploads` or `/app/logs` is not writable by uid 1000.
 - **`.github/workflows/release-image.yml`** publishes it for `linux/amd64` and
-  `linux/arm64` on a pushed `v*.*.*` tag (`:1.2.3`, `:1.2`, `:v1.2.3`,
-  `:latest`) or a manual run (`:sha-…` only, so a trial run never moves
-  `:latest`), logging in with `GITHUB_TOKEN` under `packages: write` on that
-  job alone. Third-party actions are pinned to commit SHAs.
+  `linux/arm64` on a pushed release tag, or by retrying that tag from the
+  Actions tab. Only stable releases move `:latest`. It logs in with
+  `GITHUB_TOKEN` under `packages: write` on that job alone. Third-party
+  actions are pinned to commit SHAs. See [Releasing](RELEASING.md).
 - **The template** drops its draft markers and the API port mapping (the API
   is reached through `/api` on the web port), and gains the settings the
   production startup gate refuses to boot without — `SECURITY_ENFORCE_HTTPS`,
@@ -4361,7 +4361,8 @@ stop` is forwarded to both. Migrations still run in the app's own startup,
 `tests/test_combined_image.py` holds the template, workflow, bake file,
 Dockerfile and entrypoint to one image name and one port, and
 `tests/test_docker_integration.py` builds the image and checks it serves the
-bundle. The separate images and every compose stack are unchanged.
+bundle. The same workflow publishes the separate backend and frontend images
+for use with the pinned Compose release overlay.
 
 **Still true, and not a code question:**
 

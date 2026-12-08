@@ -28,6 +28,10 @@ variable "TAG" {
   default = "local"
 }
 
+variable "LOGBOOK_VERSION" {
+  default = "dev"
+}
+
 # Comma-separated, e.g. "linux/amd64,linux/arm64". Empty builds for the host.
 # Every target takes the same list: a `target:` context must be built for each
 # platform the image that consumes it is built for.
@@ -49,6 +53,9 @@ target "backend-production" {
   dockerfile = "Dockerfile"
   target     = "production"
   platforms  = platform_list(PLATFORMS)
+  args = {
+    LOGBOOK_VERSION = LOGBOOK_VERSION
+  }
 }
 
 target "frontend-production" {
@@ -66,6 +73,14 @@ target "frontend-production" {
 # would discard the release tags.
 target "docker-metadata-action" {
   tags = ["${IMAGE}:${TAG}"]
+}
+
+target "backend-release" {
+  inherits = ["backend-production", "docker-metadata-action"]
+}
+
+target "frontend-release" {
+  inherits = ["frontend-production", "docker-metadata-action"]
 }
 
 target "combined" {
