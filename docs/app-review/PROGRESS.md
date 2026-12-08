@@ -63,7 +63,7 @@ from its open list.
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ✅     |
-| B25 | onboarding                 | ONB2   | ⬜     |
+| B25 | onboarding                 | ONB2   | ✅     |
 | B26 | public-portal              | PP2    | ✅     |
 | B27 | frontend shared            | FE2    | ✅     |
 
@@ -4720,6 +4720,19 @@ secrets redacted for non-admins. See
 
   Flagged: PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4 (all LOW). Gate clean. Next: B27
   frontend shared.
+
+- **B25 onboarding ✅ (pass 8).** The rest of the route file and wizard, which
+  pass 7 left unread, read end to end; Short Links is consistent with onboarding.
+  Fixed:
+  - ONB2-12: re-saving stations or apparatus after a session lapse created them
+    twice.
+  - ONB2-21: Retry after a failed Skip ran Continue.
+  - ONB2-22: the owner's name and membership number stored untrimmed.
+  - ONB2-23: Escape closed the reset dialog mid-reset.
+  - ONB2-24: the error banner's buttons too small to tap.
+
+  Flagged: ONB2-11 (a lapsed session drops most saved steps), ONB2-14, ONB2-15,
+  ONB2-25. Gate clean. Next: B26 public portal.
 
 - **B18 training ✅ (pass 8).** Fixed:
   - TR2-28 and TR2-29: certification and program notices sent twice by

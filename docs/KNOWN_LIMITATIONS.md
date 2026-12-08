@@ -12235,6 +12235,55 @@ rows. Deleting already steps back a page there; completing does not.
 **The decision:** have the shared pager move back to the last page by itself
 (this touches every list that uses it), or fix each page as found.
 
+## Onboarding — Decisions From App Review B25 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/onboarding.md` → Pass 8.
+
+### ONB2-11 (MED) — A setup session that lapses drops most of what was saved
+
+A setup session expires after 30 minutes idle, and the wizard's own step notes
+expect operators to leave to find credentials. The replacement session carries
+over only the organization id (and, since ONB2-12, the stations and apparatus it
+created). Module choices, the email and file-storage configuration, the sign-in
+platform and the IT and backup contacts saved only to the old session are never
+read at `/complete`. The install finishes with default modules, no email, no IT
+accounts and no error, while the expiry message says saved progress is retained.
+
+**The decision:** (a) carry the earlier session's data forward when a session is
+minted, which means copying encrypted credentials between session rows;
+(b) have the wizard re-save every step on resume; or (c) correct the message and
+tell the operator which steps to redo.
+
+### ONB2-14 (LOW) — Four onboarding routes have no caller
+
+`POST /onboarding/organization`, `/onboarding/modules` and
+`/onboarding/notifications` are never called by the wizard, and
+`/onboarding/notifications` marks email configuration complete for any body.
+`/session/roles` is reached only through `/session/positions`. All four require a
+session and CSRF and refuse after completion.
+
+**The decision:** remove them (an API surface change) or keep them as they are.
+
+### ONB2-15 (LOW) — Onboarding failure paths log raw exception text
+
+`create_system_owner` logs the full traceback on failure, and the organization, IT
+team, email and storage persist paths log the exception text. The database engine
+does not set `hide_parameters`, so an `IntegrityError` there would log the
+statement's parameters, including the owner's email and password hash. No fresh
+install path reaches it today, because duplicates are refused first.
+
+**The decision:** whether to set `hide_parameters` on the engine application-wide
+(it also hides parameters from every other database error log), or to narrow these
+log lines to the exception type.
+
+### ONB2-25 (LOW) — Retry after a failed owner creation cannot succeed
+
+After a failed account creation the page clears both password fields, as it should,
+so the error banner's Retry can only report "Password is required".
+
+**The decision:** keep the passwords until the next submit, or hide Retry on that
+page so the owner re-enters them.
+
 ## Onboarding — Decisions From App Review B25 Pass 6 (2026-11-30)
 
 Details in `docs/app-review/onboarding.md` → Pass 6.

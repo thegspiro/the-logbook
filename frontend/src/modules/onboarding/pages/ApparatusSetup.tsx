@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Truck, Plus, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -11,6 +11,7 @@ import {
   ErrorAlert,
 } from '../components';
 import { useOnboardingStore, type OnboardingApparatusDraft } from '../store';
+import { withRecordIds } from '../utils/recordIds';
 import { useApiRequest } from '../hooks';
 import { apiClient } from '../services/api-client';
 import { nextStepPath, previousStepPath } from '../config/steps';
@@ -72,6 +73,9 @@ const ApparatusSetup: React.FC = () => {
 
   const [rows, setRows] = useState<OnboardingApparatusDraft[]>(savedApparatus);
   const [invalidRowIds, setInvalidRowIds] = useState<string[]>([]);
+  // Which action the error banner's Retry repeats. A failed Skip retried as
+  // Continue saved the very apparatus being skipped.
+  const lastAction = useRef<'continue' | 'skip'>('continue');
   const [positionDrafts, setPositionDrafts] = useState<Record<string, string>>({});
   const { execute, error, canRetry, clearError, isLoading } = useApiRequest();
 
@@ -118,11 +122,12 @@ const ApparatusSetup: React.FC = () => {
     Boolean(row.name.trim() || row.positions.length > 0 || row.apparatusType !== 'engine' || row.minStaffing !== 1);
 
   const persist = async (apparatusRows: OnboardingApparatusDraft[]) => {
-    const { error: apiError } = await execute(
+    const { data, error: apiError } = await execute(
       async () => {
         const response = await apiClient.saveApparatus(
           apparatusRows.map((row) => ({
             unit_number: row.unitNumber.trim(),
+            record_id: row.recordId || undefined,
             // `||` not `??`: an untouched name is '' and must be omitted so
             // the backend falls back to the unit number.
             name: row.name.trim() || undefined,
@@ -138,12 +143,18 @@ const ApparatusSetup: React.FC = () => {
       },
       { step: 'Apparatus', action: 'Save apparatus' }
     );
+    if (apiError) return false;
 
-    return !apiError;
+    // See StationSetup: the ids let a resave after a renewal replace these units.
+    const savedRows = withRecordIds(apparatusRows, data?.data?.record_ids);
+    setRows(savedRows);
+    setApparatus(savedRows);
+    return true;
   };
 
   const handleContinue = async () => {
     clearError();
+    lastAction.current = 'continue';
     const incompleteRows = rows.filter((row) => !row.unitNumber.trim() && rowHasUserData(row));
     if (incompleteRows.length > 0) {
       setInvalidRowIds(incompleteRows.map((row) => row.id));
@@ -162,6 +173,7 @@ const ApparatusSetup: React.FC = () => {
 
   const handleSkip = async () => {
     clearError();
+    lastAction.current = 'skip';
     setApparatus([]);
     if (!(await persist([]))) return;
     void navigate(nextStepPath('apparatus'));
@@ -193,7 +205,7 @@ const ApparatusSetup: React.FC = () => {
               <ErrorAlert
                 message={error}
                 canRetry={canRetry}
-                onRetry={() => void handleContinue()}
+                onRetry={() => void (lastAction.current === 'skip' ? handleSkip() : handleContinue())}
                 onDismiss={clearError}
               />
             </div>

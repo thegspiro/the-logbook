@@ -155,10 +155,14 @@ describe('HistoryStationPage', () => {
       'href',
       '/history/apparatus/a1'
     );
-    expect(mockListApparatus).toHaveBeenCalledWith(expect.objectContaining({ station_id: 's1' }));
-    expect(mockListMedia).toHaveBeenCalledWith(expect.objectContaining({ station_id: 's1' }));
-    expect(mockListDocuments).toHaveBeenCalledWith(expect.objectContaining({ station_id: 's1' }));
-    expect(mockRelatedArticles).toHaveBeenCalledWith(expect.objectContaining({ station_id: 's1' }));
+    // The linked-record sections fetch from their own effects, so the apparatus
+    // link can render before the articles request has been made.
+    await waitFor(() => {
+      expect(mockListApparatus).toHaveBeenCalledWith(expect.objectContaining({ station_id: 's1' }));
+      expect(mockListMedia).toHaveBeenCalledWith(expect.objectContaining({ station_id: 's1' }));
+      expect(mockListDocuments).toHaveBeenCalledWith(expect.objectContaining({ station_id: 's1' }));
+      expect(mockRelatedArticles).toHaveBeenCalledWith(expect.objectContaining({ station_id: 's1' }));
+    });
   });
 
   it('reaches the linked records past the first page', async () => {

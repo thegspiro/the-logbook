@@ -240,6 +240,55 @@ describe('onboarding API client session cleanup', () => {
     expect(localStorage.getItem('has_session')).toBe('1');
   });
 
+  // PR #4984 review (Devin 4818954434): the 401 recovery restarted the session
+  // through clearSession, which also deleted the persisted setup draft. Only a
+  // later store write put it back, so a read that renewed the session (or any
+  // path that wrote nothing after) left a reload with no draft at all.
+  it('keeps the setup draft when a timed-out setup session restarts', async () => {
+    sessionStorage.setItem('onboarding_session_id', 'session-old');
+    const draft = '{"state":{"departmentName":"Example","stations":[]},"version":0}';
+    localStorage.setItem('onboarding-storage', draft);
+
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json({ detail: 'Session expired' }, 401))
+        .mockResolvedValueOnce(
+          json({ session_id: 'session-new', expires_at: '2099-01-01T00:00:00Z', csrf_token: 'csrf-new' })
+        )
+        .mockResolvedValueOnce(json({ key_fingerprint: 'abc', confirmed: false }))
+    );
+
+    const { apiClient } = await import('./api-client');
+    const response = await apiClient.getKeyCustody();
+
+    expect(response.statusCode).toBe(200);
+    expect(sessionStorage.getItem('onboarding_session_id')).toBe('session-new');
+    expect(localStorage.getItem('onboarding-storage')).toBe(draft);
+  });
+
+  it('still clears the setup draft when onboarding is reset', async () => {
+    sessionStorage.setItem('onboarding_session_id', 'session-1');
+    localStorage.setItem('onboarding-storage', '{"state":{"departmentName":"Example"}}');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ message: 'reset' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+    );
+
+    const { apiClient } = await import('./api-client');
+    await apiClient.resetOnboarding();
+
+    expect(localStorage.getItem('onboarding-storage')).toBeNull();
+  });
+
   it('drops the sign-in hint when the setup session cannot be restarted', async () => {
     sessionStorage.setItem('onboarding_session_id', 'session-old');
     localStorage.setItem('has_session', '1');
