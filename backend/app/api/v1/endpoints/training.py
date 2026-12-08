@@ -2882,7 +2882,9 @@ async def get_compliance_summary(
     ).get(str(user_id), {})
     held_sessions = await load_held_sessions(db, str(org_id), requirements)
     knowledge_test_attempts = (
-        await load_knowledge_test_attempts(db, str(org_id), [user_id], requirements)
+        await load_knowledge_test_attempts(
+            db, str(org_id), [str(user_id)], requirements
+        )
     ).get(str(user_id), {})
 
     # Fetch waivers

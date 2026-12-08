@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.api.v1.endpoints import training as mod
-from app.models.training import TrainingStatus
+from app.models.training import RequirementType, TrainingStatus
 
 
 def _scalars(items):
@@ -60,6 +60,9 @@ def _req(rid, **overrides):
     defaults = {
         "id": rid,
         "applies_to_all": True,
+        # Every requirement row has a type; the endpoint reads it to decide
+        # whether knowledge-test attempts need loading at all.
+        "requirement_type": RequirementType.HOURS,
         "required_membership_types": None,
         "required_roles": None,
     }

@@ -2357,7 +2357,11 @@ async def load_knowledge_test_attempts(
     and in-progress attempts consistently.
     """
     from app.models.knowledge_test import KnowledgeAttemptStatus, KnowledgeTestAttempt
-    from app.utils.org_timezone import local_date, resolve_scheduling_timezone
+    from app.utils.org_timezone import (
+        local_date,
+        resolve_scheduling_timezone,
+        today_in,
+    )
 
     kt_req_ids = [
         str(r.id)
@@ -2401,7 +2405,7 @@ async def load_knowledge_test_attempts(
             if is_submitted and attempt.submitted_at
             else attempt.started_at
         )
-        attempt_date = local_date(ts, org_tz) if ts is not None else date.today()
+        attempt_date = local_date(ts, org_tz) if ts is not None else today_in(org_tz)
         by_user.setdefault(str(attempt.user_id), {}).setdefault(
             str(attempt.requirement_id), []
         ).append((attempt_date, is_submitted, bool(attempt.passed)))
