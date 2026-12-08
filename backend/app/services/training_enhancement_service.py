@@ -55,12 +55,14 @@ from app.services.training_compliance import (
     ComplianceGrading,
     EvaluationCredits,
     HeldSession,
+    KnowledgeTestCredits,
     MemberCompliance,
     _load_compliance_config,
     grade_members,
     load_credited_shift_dates,
     load_evaluation_credits,
     load_held_sessions,
+    load_knowledge_test_attempts,
     member_join_date,
 )
 from app.services.training_record_source import (
@@ -1568,6 +1570,9 @@ class ReportExportService:
         held_sessions = await load_held_sessions(
             self.db, str(organization_id), all_requirements
         )
+        knowledge_attempts_by_user = await load_knowledge_test_attempts(
+            self.db, organization_id, [u.id for u in users], all_requirements
+        )
         waivers_by_user = await fetch_org_waivers(self.db, str(organization_id))
 
         # Graded a batch of members at a time by the matrix's grader, with one
@@ -1617,6 +1622,7 @@ class ReportExportService:
                         evaluations_by_user.get(str(user.id), {}),
                         waivers_by_user.get(str(user.id), []),
                         held_sessions,
+                        knowledge_attempts_by_user.get(str(user.id), {}),
                     )
                 )
 
@@ -1652,6 +1658,7 @@ class ReportExportService:
         evaluation_credits: EvaluationCredits,
         waivers: Sequence[WaiverPeriod],
         held_sessions: Mapping[str, Sequence[HeldSession]],
+        knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
     ) -> Dict[str, Any]:
         """One member's forecast row.
 
@@ -1680,6 +1687,7 @@ class ReportExportService:
                 shift_dates=shift_dates,
                 held_sessions=held_sessions,
                 evaluation_credits=evaluation_credits,
+                knowledge_test_attempts=knowledge_test_attempts,
             )
             due_in = detail.get("days_until_due")
             if due_in is not None and 0 < due_in <= 90:
