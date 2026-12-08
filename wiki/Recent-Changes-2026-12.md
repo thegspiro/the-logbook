@@ -5,6 +5,71 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 7 – 8, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-7--8-2026).
+
+- **History now keeps the department's stations.** Each firehouse gets its own
+  page: address, opening and closing dates, earlier names, and the apparatus,
+  photos, documents and articles linked to it. **Stations already on the list
+  became drafts after the upgrade**, so the historian must publish each one
+  before members can open it. See [History](Module-History).
+- **Physicals.** Members can book their own appointment and mark it done from
+  **Your physicals** on the Physicals page. If the department picks a
+  category on the Info Page, members can claim the time as admin hours, which
+  still need approval. An appointment booked too late for the day-before
+  reminder now gets one on the morning. See
+  [Medical Screening](Module-Medical-Screening).
+- **Evaluations.** A member can throw away a saved draft response with
+  **Discard draft**. Beside a suggested rating the evaluator sees the range
+  that produced it. Very long answers no longer stop the signed PDF being
+  made. See [Evaluations](Module-Evaluations).
+- **Training.** Every Training page shows the same Training links strip. A
+  skills test template's **View** icon opens a read-only page with **Print**,
+  so reading a published sheet can no longer change it. A passed online
+  knowledge test now counts toward department requirements, and the attempt
+  limit holds there too. Many Training and Skills screens say "could not be
+  loaded" with **Try again** instead of looking empty. See
+  [Training](Module-Training) and [Skills Testing](Module-Skills-Testing).
+- **Events.** The public website no longer shows who asked for an outreach
+  visit: those events read **Community outreach event**. An event says
+  **Check-in open** before it starts and **Happening now** once it is under
+  way, and **You're checked out** after you leave. Organizers can filter the
+  attendance list to members with dietary or accessibility requests. Emails
+  about volunteering at an outreach event now say "event", and arrive once.
+  See [Events](Module-Events).
+- **Elections.** Anonymous votes now keep only the hour they were cast.
+  Officers can void a vote from a member's receipt while voting is open. See
+  [Elections](Module-Elections).
+- **Finance and fundraising.** Changing a purchase request's fiscal year now
+  clears its budget line, so check any request whose year you changed
+  earlier. Fundraising managers are told, on the Campaigns page and by a daily
+  email, when donor names are waiting for review. See
+  [Finance](Module-Finance) and
+  [Grants & Fundraising](Module-Grants-Fundraising).
+- **Reports and security screens.** **Compare** explains when it cannot run.
+  A scheduled report is never emailed twice. Security lists say when they show
+  only the newest or oldest entries. Website API keys say **Copied!** only
+  when the copy worked, and closing the key window asks first.
+- **For the IT manager.** The Logbook **1.0.0-rc.1** is the first release
+  candidate. Ready-built images can now be pulled and pinned with
+  `docker-compose.release.yml` and `LOGBOOK_VERSION`; see
+  [Docker deployment](Deployment-Docker). After a 30-minute pause in the setup
+  wizard only the organization, stations and units are kept, so press
+  **Continue** on the other steps again. If you edited a shift email
+  template, it still says "shift" for outreach events. See
+  [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
+- **Videos.** Three scripts said something no longer true: the installation
+  video (release images), the setup video (what a pause keeps) and the
+  elections video (what anonymity protects). Those beats need re-recording.
+
+**Screenshots to take:** 14 new (among them a station page, **Your physicals**,
+the read-only skills template, the attendance requests filter, the
+names-waiting badge) and about nine to replace (Training Administration
+without the new strip, two History pages, the attendance list). The list is in
+[`SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 6 – 7, 2026
 
 The engineering audit is

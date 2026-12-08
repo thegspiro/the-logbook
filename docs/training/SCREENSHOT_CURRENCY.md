@@ -1,5 +1,46 @@
 # Screenshot currency
 
+## Queued by the December 7 – 8 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-7--8-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; the ids were checked against `images/`,
+every guide and this file. The existing `13-12` and `13-13` placeholders now
+also ask for **Your physicals** and **Credit physicals to**.
+`SCREENSHOT_STATUS.md` was regenerated: 1,098 of 1,164 placeholders filled, 66
+remaining.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 01 | A station's History page: address, dates, earlier names, Timeline, Apparatus, Photos and media (#5038) | Create `01-84-history-station-page` |
+| 01 | **Add a station** with **Start from a Facilities record** and **Names over time** (#5038) | Create `01-94-history-station-form` |
+| 02 | A finalized evaluation's response card with **Discard your draft response?** open (#5060) | Create `02-182-evaluation-discard-draft-response` |
+| 02 | The evaluator's part with **Suggested:** and "the form's rating for 40 h or more" (#5057) | Create `02-202-evaluation-suggested-range` |
+| 02 | Training Administration on **Course Library**, with the Training sections strip above the header (#5062) | Create `02-201-admin-training-strip` |
+| 04 | The Needs You band with an event whose check-in opened early: **Check-in open** (#5010) | Create `04-163-needs-you-check-in-open` |
+| 04 | Attendance tab with the **Requests:** line and **Has a request (3)** selected (#5039) | Create `04-153-attendance-requests-summary` |
+| 08 | An open report with **Compare** disabled and its note (#4972) | Create `08-165-report-compare-unavailable` |
+| 08 | IP Security **Pending Requests** with the **50+** badge and its note (#4982) | Create `08-175-ip-pending-50-plus` |
+| 08 | The public Events page with **Community outreach event** beside a normal event (#5010) | Create `08-153-public-events-outreach-generic` |
+| 09 | The read-only template page from the **View** icon: **Print**, **Edit Template**, **Template Settings**, a **Critical** step (#5016) | Create `09-41-template-read-only-view` |
+| 12 | Campaigns with the names-waiting note and the **N names to review** badge (#5059) | Create `12-24-campaign-names-waiting` |
+| 13 | **Your physicals** on the Physicals page (#5042) | Create `13-22-your-physicals-panel` |
+| 13 | **Mark it done** with **Claim the time as admin hours** ticked (#5042) | Create `13-42-mark-done-dialog-hours` |
+| 02 | `02-17-officer-dashboard`, `02-64-skills-testing-admin`: no Training sections strip above the header (#5062) | Replace |
+| 02 | `02-66-compliance-thresholds`: Compliance Settings with no strip (#5062) | Replace |
+| 02 | `02-45-training-programs`: shows a "Training Administration › Training Programs" breadcrumb the page no longer has (#5062) | Replace |
+| 02 | `02-09-program-detail`: breadcrumb now starts at **Programs** (#5062) | Replace |
+| 01 | `01-78-history-public-website`: no **Stations** switch (#5038) | Replace |
+| 01 | `01-64-history-timeline`: the Milestones filter now has **Station opened** / **Station closed** (#5038) | Replace |
+| 04 | `04-10-event-attendance`: rows with an Out time read **Checked Out**; the **Requests:** line and filter appear when anyone has a request (#5010, #5039) | Replace |
+| 04 | `04-01-events-list`: a card in early check-in reads **Check-in open**, not **Happening now** (#5010) | Replace if the pictured card is in early check-in |
+| 09 | `09-01` and other full-page Training Administration captures: probably lack the strip (#5062) | Check |
+| 01 | `01-66-history-apparatus-page`: station names are now links for readers who may open them (#5038) | Check |
+| 08 | `08-134-public-website-events`: replace only if it shows an event scheduled from a request (#5010) | Check |
+| 02 | `02-144` – `02-147`: a figure item in the background now carries the range text (#5057) | Check |
+
+The **API Key Created** dialog (#4986) must never be captured with a real key.
+
 ## Captured 2026-12-07: every open Replace row
 
 Taken on a demo department on `main` at `2c664d68f`, with malware scanning on,

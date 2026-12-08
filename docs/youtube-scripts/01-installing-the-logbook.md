@@ -537,7 +537,7 @@ chapter. New screen recording of the command.]**
 > its exact version tag."
 
 **[PRODUCTION NOTE — 2026-12-08. The old line said the separate backend and
-frontend images were not published; since 1.0.0-rc.1 (#5030, 2026-12-06) a
+frontend images were not published; since 1.0.0-rc.1 (#5030, 2026-12-08) a
 release tag publishes them, with a `docker-compose.release.yml` overlay to run
 them. Re-record this beat, about 20 seconds. Optional new footage: `.env` with
 `LOGBOOK_VERSION=1.0.0-rc.1` and `curl …/version.json` showing the version.]**
