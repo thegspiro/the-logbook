@@ -1392,6 +1392,29 @@ async def save_evaluation_response(
     return await _evaluation(service, current_user, evaluation_id)
 
 
+@router.delete("/{evaluation_id}/response", response_model=EvaluationDetail)
+async def discard_evaluation_response(
+    evaluation_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Discard the member's draft response, which only they have seen. Only
+    the member, inside the response window, and never once it is submitted.
+    Discarding when there is no draft changes nothing.
+
+    **Authentication required.** The service admits the evaluation's member
+    alone."""
+    service = EvaluationService(db)
+    async with handle_service_errors("Failed to discard your draft response"):
+        ensure_found(
+            await service.discard_response(
+                current_user.organization_id, evaluation_id, current_user
+            ),
+            "Evaluation",
+        )
+    return await _evaluation(service, current_user, evaluation_id)
+
+
 @router.post("/{evaluation_id}/response/submit", response_model=EvaluationDetail)
 async def submit_evaluation_response(
     evaluation_id: str,

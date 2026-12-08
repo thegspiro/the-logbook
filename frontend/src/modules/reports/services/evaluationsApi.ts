@@ -322,6 +322,12 @@ export const evaluationsService = {
     return response.data;
   },
 
+  /** Discard the member's unsubmitted draft response. A no-op when there is none. */
+  async discardResponse(id: string): Promise<EvaluationDetail> {
+    const response = await api.delete<EvaluationDetail>(`/evaluations/${id}/response`);
+    return response.data;
+  },
+
   async submitResponse(id: string): Promise<EvaluationDetail> {
     const response = await api.post<EvaluationDetail>(`/evaluations/${id}/response/submit`);
     return response.data;
