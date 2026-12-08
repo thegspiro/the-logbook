@@ -14,7 +14,7 @@ then narrows the enum back. The previous release sends no day-of reminder and
 reads no such row, so it boots against the downgraded database.
 
 Revision ID: bb4e71b335a0
-Revises: face10790cf7
+Revises: 9d800ce9510b
 Create Date: 2026-12-07 19:15:00.000000
 """
 
@@ -25,7 +25,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "bb4e71b335a0"
-down_revision: Union[str, None] = "face10790cf7"
+down_revision: Union[str, None] = "9d800ce9510b"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
