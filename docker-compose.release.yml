@@ -1,0 +1,7 @@
+services:
+  backend:
+    image: ghcr.io/thegspiro/the-logbook-backend:${LOGBOOK_VERSION:?Set LOGBOOK_VERSION to the release image tag}
+    build: !reset null
+  frontend:
+    image: ghcr.io/thegspiro/the-logbook-frontend:${LOGBOOK_VERSION:?Set LOGBOOK_VERSION to the release image tag}
+    build: !reset null
