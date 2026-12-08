@@ -13534,6 +13534,21 @@ totals read low for those phones.
 crawler that writes its name differently would then be counted, or to leave the
 heuristic erring towards leaving clicks out.
 
+## Security, Audit & IP — Decisions From App Review B23 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/security-audit-ip.md` → Pass 8.
+
+### SEC8-4 (LOW) — Clearing the error log needs no step-up; exporting it does
+
+`DELETE /errors` requires `audit.manage` and nothing more, while
+`GET /errors/export` also requires a fresh step-up verification. Deleting error
+records is the more destructive of the two. Step-up is applied unevenly across
+the application's delete routes, so this is not clearly an omission.
+
+**The decision:** whether clearing the error log should require step-up like
+its export (a change to who can act at a given moment, and the Error Monitor
+would need to handle the step-up prompt), or stay as it is.
+
 ## Security, Audit & IP — Decisions From App Review B23 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/security-audit-ip.md` → Pass 7.

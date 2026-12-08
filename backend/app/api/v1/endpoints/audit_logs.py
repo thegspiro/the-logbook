@@ -9,10 +9,12 @@ entries (no org — pre-auth alerts, scheduled jobs with no acting user)
 are excluded from the org-scoped view to prevent cross-org leakage.
 """
 
-from datetime import datetime
+import re
+from datetime import date, datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +25,7 @@ from app.core.security_middleware import get_client_ip
 from app.core.utils import utc_isoformat
 from app.models.audit import AuditLog
 from app.models.user import User
+from app.utils.org_timezone import local_range_utc, resolve_reporting_timezone
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 router = APIRouter()
@@ -80,6 +83,40 @@ async def _audit_trail_read(
     )
 
 
+_BARE_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_INSTANT = TypeAdapter(datetime)
+
+
+def _parse_bound(name: str, raw: str | None) -> date | datetime | None:
+    """A bare ``YYYY-MM-DD`` as a calendar day, anything else as an instant.
+
+    The two are different questions. A full timestamp, the form the wiki has
+    always documented for scripts, names an exact instant and is honoured as
+    one. A bare day means the department's whole day: read as UTC midnight it
+    filed a department's evening rows under the next day and, as an end
+    bound, left the named day out. An instant without an offset is UTC, as
+    the stored timestamps are.
+    """
+    if raw is None:
+        return None
+    # A blank bound is refused rather than read as omitted: dropping it would
+    # answer a wider question than the caller asked. No screen sends one --
+    # the client omits an unset filter.
+    value = raw.strip()
+    try:
+        if _BARE_DATE.fullmatch(value):
+            return date.fromisoformat(value)
+        instant = _INSTANT.validate_python(value)
+    except (ValueError, ValidationError):
+        raise HTTPException(
+            status_code=422,
+            detail=f"{name} must be a date (YYYY-MM-DD) or an ISO 8601 timestamp",
+        ) from None
+    if instant.tzinfo is None:
+        return instant.replace(tzinfo=timezone.utc)
+    return instant.astimezone(timezone.utc)
+
+
 @router.get("")
 async def list_audit_logs(
     request: Request,
@@ -90,8 +127,22 @@ async def list_audit_logs(
     search: str | None = Query(
         None, max_length=200, description="Username or event-type substring"
     ),
-    start_date: datetime | None = Query(None),
-    end_date: datetime | None = Query(None),
+    start_date: str | None = Query(
+        None,
+        max_length=40,
+        description=(
+            "A full timestamp is the earliest instant to include; a bare "
+            "YYYY-MM-DD is the first department-calendar day to include"
+        ),
+    ),
+    end_date: str | None = Query(
+        None,
+        max_length=40,
+        description=(
+            "A full timestamp is the latest instant to include; a bare "
+            "YYYY-MM-DD is the last department-calendar day to include"
+        ),
+    ),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
@@ -112,10 +163,25 @@ async def list_audit_logs(
         filters.append(AuditLog.severity == severity)
     if user_id:
         filters.append(AuditLog.user_id == user_id)
-    if start_date:
-        filters.append(AuditLog.timestamp >= start_date)
-    if end_date:
-        filters.append(AuditLog.timestamp <= end_date)
+    start = _parse_bound("start_date", start_date)
+    end = _parse_bound("end_date", end_date)
+    # ``datetime`` subclasses ``date``, so a day is tested for exactly.
+    start_day = start if type(start) is date else None
+    end_day = end if type(end) is date else None
+    if start_day is not None or end_day is not None:
+        # Whole days on the department's calendar, end day included: compared
+        # as UTC midnight, an evening row fell on the next day and a bare end
+        # date left the named day out.
+        tz = await resolve_reporting_timezone(db, org_id)
+        day_start, day_end = local_range_utc(start_day, end_day, tz)
+        if day_start is not None:
+            filters.append(AuditLog.timestamp >= day_start)
+        if day_end is not None:
+            filters.append(AuditLog.timestamp < day_end)
+    if isinstance(start, datetime):
+        filters.append(AuditLog.timestamp >= start)
+    if isinstance(end, datetime):
+        filters.append(AuditLog.timestamp <= end)
     if search:
         # Escape LIKE metacharacters so a caller-supplied % / _ is matched
         # literally rather than acting as a wildcard.
