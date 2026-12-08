@@ -16,69 +16,66 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None, pending this pass's own PR.** PR #5066 (Feature 32, Locations &
-kiosk, pass 18) merged into `main` as `fc51d56488b4` — confirmed via `gh api
-repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
-(2026-12-08, re-run both before this iteration started and immediately
-before opening this pass's own PR, per this rotation's race-guard pattern)
-returning zero `claude/security-review-*` results both times. Row 33 (Core
-infrastructure) confirmed as the next `⬜` row in `PROGRESS.md`'s rotation
-table on a freshly fast-forwarded `origin/main` (head `fc51d56488b4`). See
-the superseded block below for pass 18's own Feature 32 write-up.
+**None, pending this pass's own PR.** PR #5067 (Feature 33, Core
+infrastructure, pass 19) merged into `main` as `8ba82ff4d932` — confirmed
+via `gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
+per_page=100` (2026-12-08, re-run both before this iteration started and
+immediately before opening this pass's own PR, per this rotation's
+race-guard pattern) returning zero `claude/security-review-*` results both
+times. Row 34 (Frontend shared) confirmed as the next `⬜` row in
+`PROGRESS.md`'s rotation table on a freshly fast-forwarded `origin/main`
+(head `8ba82ff4d932`). See the superseded block below for pass 19's own
+Feature 33 write-up.
 
-This iteration worked **33 (Core infrastructure), pass 19** — a watchdog
+This iteration worked **34 (Frontend shared), pass 20** — a watchdog
 pickup (the dedicated loop session for this rotation,
 `session_011T1ZyyLrD5HagusgK9uDw2`, was reported unreachable via
 `ListAgents`). Prior art loaded first: `CHECKLIST.md`,
-`SEC-00-cross-cutting-baseline.md`, and `CI18-33-core-infra.md` (pass 18) in
-full.
+`SEC-00-cross-cutting-baseline.md`, and `FE19-34-frontend-shared.md` (pass 19) in full.
 
-**Scope check.** `git diff 0f79a3a63..origin/main` (pass 18's merge),
-restricted to this feature's three declared scope files, found a real diff
-this pass (unlike passes 15–18's zero-diff baseline) — `security_middleware.py`
-grew from 1987 to 2060 lines across 8 commits; `database.py` and `config.py`
-remain byte-identical. All four changes (a constant-time-comparison fix for
-non-ASCII CSRF tokens, Redis-backed lockout enforcement that was previously
-silently skipped whenever Redis was connected, a response-override fix so an
-oversized streamed body can no longer get a 200/400 through
-`RequestSizeLimitMiddleware` instead of a 413, and two new entries in the
-export-monitoring route registry) were read in full against their specific
-security property, independently landed by other work, and found correct.
-**0 new findings.** One minor test-coverage gap flagged (no dedicated test
-for `redis_rate_limit_with_lockout`'s three return branches) — not a
-security finding, no `KNOWN_LIMITATIONS.md` entry.
+**Scope check.** `git diff 1a2d1695..origin/main` (pass 19's merge),
+restricted to this feature's declared scope, found real deltas this pass
+in 11 files plus one brand-new module client (`modules/links/services/api.ts`,
+the module count re-enumerated at 15, up from 14). The two client-wiring
+changes — `apiClient.ts`/`createApiClient.ts` both replacing an
+unconditional `handleExpiredSession()` on any refresh failure with the new
+`shouldEndSessionAfterRefreshFailure()` gate — were read in full against
+CLAUDE.md's own documented three-way auth-failure policy and found to be
+that policy's first real implementation (not a regression); `createApiClient.ts`'s
+version also fixed an independent pre-existing bug (rejecting with the
+stale original error instead of the refresh failure). A new XSS sink
+(`components/ux/RichText.tsx`) and a new raw-`axios` call site
+(`medical-screening`'s `publicScreeningInfoService`) were both traced to
+source and found safe — the former behind a fixed `DOMPurify` allowlist
+matching its backend mirror, the latter the same established
+token-in-URL public-page pattern three other services already use. **0
+fixes, 0 new findings.** FE19-2 (LOW, a thrown session reset during sign-in
+skipping cleanup, no live trigger today) re-confirmed OPEN, unchanged.
 
 **No AST route count for this pass** — this feature owns no HTTP routes
-(middleware/config/DB layer); `check_route_permissions.py --strict`: 355
-routes repo-wide (up from 348 at pass 18, unrelated feature growth).
+(frontend-only); `check_route_permissions.py --strict`: 355 routes
+repo-wide, unchanged from pass 19.
 
-**Still OPEN, re-confirmed unchanged:** the owner-accepted Redis/DB TLS
-`CERT_NONE`-without-CA and cache tenant-namespacing items in
-`KNOWN_LIMITATIONS.md` — unchanged, `cache.py` byte-identical to pass 18.
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(no backend source in scope, re-verification only); `validate_migrations.py
+--strict` (872 revisions, single head `9d800ce9510b`);
+`check_route_permissions.py --strict` (355 routes, 0 errors/warnings);
+`test_api_cache_pii_exclusions.py` (4 passed); frontend typecheck clean (0
+errors); frontend lint clean (0 errors/warnings); scoped frontend suite (13
+files, 396 passed).
 
-Completion gate green: flake8 (7.5.0) / black (26.10.1) / isort (9.0.2)
-clean on `app/ tests/ alembic/`; `validate_migrations.py --strict` (872
-revisions, single head `9d800ce9510b`); `check_route_permissions.py
---strict` (355 routes, 0 errors/warnings); feature-scoped backend unit suite
-(690 passed, 1 pre-existing environment-only skip) plus 62 passed across the
-tests specific to this pass's changed code
-(`test_request_size_limit_middleware.py`, `test_compare_digest_sweep.py`,
-`test_constant_time_text_equals.py`, `test_security_monitoring.py`);
-cross-cutting guard suite (258 passed); frontend typecheck clean (0 errors);
-frontend lint clean (0 errors/warnings, n/a — no frontend file in scope).
-No application source file needed a change this pass — every real delta
-since pass 18 was already a correct fix landed by other work; the files
-this pass touches are its own findings doc and `PROGRESS.md`.
+**Next feature:** 00 (Cross-cutting baseline) — once this PR merges, the
+rotation table is entirely `✅` and the next iteration resets every row to
+`⬜` per Step 1 and wraps to Feature 00, per the standing convention
+`SEC-00-cross-cutting-baseline.md` has followed every lap since pass 8.
 
-**Next feature:** 34 (Frontend shared) — ⬜, once this PR merges.
-
-**PR (this pass, pass 19)** —
-[#5067](https://github.com/thegspiro/the-logbook/pull/5067), branch
-`claude/security-review-core-infrastructure`. Subscribed to PR activity;
+**PR (this pass, pass 20)** —
+[#5068](https://github.com/thegspiro/the-logbook/pull/5068), branch
+`claude/security-review-frontend-shared`. Subscribed to PR activity;
 awaiting CI and merge.
 
 <details>
-<summary>Superseded — prior Open PR note (Feature 32, Locations & kiosk, pass 18, PR #5066, merged), preserved for history</summary>
+<summary>Superseded — prior Open PR note (Feature 33, Core infrastructure, pass 19, PR #5067, merged), preserved for history</summary>
 
 **None, pending this pass's own PR.** PR #5065 (Feature 31, Scheduled tasks,
 pass 18) merged into `main` — confirmed via `gh api
@@ -1452,7 +1449,7 @@ repeated here.
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (98 registered tasks, re-enumerated by AST pass 18 — up from pass 17's 94: 4 new runners added)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅     |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 18 — unchanged from pass 17                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅     |
 | 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅     |
-| 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜     |
+| 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances (15, up from 14 — `modules/links/services/api.ts` added pass 20), `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
 
 **35 iterations per full pass.** After 34 the rotation wraps to 00, which
 re-runs the whole-codebase sweeps against whatever has landed since.
