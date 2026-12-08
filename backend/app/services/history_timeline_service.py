@@ -3,8 +3,8 @@ The History timeline and "Today in history".
 
 The department timeline shows events plus milestones computed from records
 that already exist (owner decision 8): an apparatus entering and leaving
-service, a line-of-duty death from the Honor Roll, and the start of a title
-the Historian has chosen to show (decision 9, opt-in per title so the
+service, a station opening and closing (phase 8), a line-of-duty death from
+the Honor Roll, and the start of a title the Historian has chosen to show (decision 9, opt-in per title so the
 timeline is not cluttered). A milestone is never stored; it is read from its
 record each time, so correcting the record corrects the timeline.
 
@@ -40,8 +40,10 @@ from app.models.history import (
     HistoryEvent,
     HistoryEventApparatus,
     HistoryEventMember,
+    HistoryStation,
     HistoryTitle,
     PublicationLevel,
+    StationFate,
 )
 from app.services.history_records import READABLE_BY_MEMBERS
 from app.services.history_service import Viewer, display_name
@@ -53,6 +55,8 @@ KIND_LINE_OF_DUTY = "line_of_duty"
 KIND_TITLE = "title"
 #: A change of unit number. Shown on an apparatus's own timeline only.
 KIND_DESIGNATION = "designation"
+KIND_STATION_OPENED = "station_opened"
+KIND_STATION_CLOSED = "station_closed"
 
 #: The kinds the department timeline and "Today in history" draw from.
 DEPARTMENT_KINDS = frozenset(
@@ -62,8 +66,29 @@ DEPARTMENT_KINDS = frozenset(
         KIND_APPARATUS_OUT,
         KIND_LINE_OF_DUTY,
         KIND_TITLE,
+        KIND_STATION_OPENED,
+        KIND_STATION_CLOSED,
     }
 )
+
+#: What a closed station's entry says became of it.
+STATION_FATE_TEXT = {
+    StationFate.SOLD: "sold",
+    StationFate.DEMOLISHED: "demolished",
+    StationFate.REPURPOSED: "repurposed",
+    StationFate.MUSEUM: "became a museum",
+}
+
+
+def station_fate_text(value: object) -> Optional[str]:
+    """The timeline's words for what became of a station, read from a stored
+    snapshot, where the fate is a plain string and may be one this release
+    does not know."""
+    try:
+        return STATION_FATE_TEXT.get(StationFate(value))
+    except ValueError:
+        return None
+
 
 _DISPOSITION_TEXT = {
     ApparatusDisposition.SOLD: "sold",
@@ -107,6 +132,11 @@ class _Window:
         return out
 
 
+# The internal key an end milestone carries: the date its record began.
+RECORD_START = "_record_start"
+END_KINDS = frozenset({KIND_APPARATUS_OUT, KIND_STATION_CLOSED})
+
+
 def _entry(
     *,
     kind: str,
@@ -124,8 +154,9 @@ def _entry(
     detail: Optional[str] = None,
     event_type_id: Optional[str] = None,
     event_type_name: Optional[str] = None,
+    record_start: Optional[date] = None,
 ) -> dict[str, Any]:
-    return {
+    entry = {
         "key": f"{kind}:{record_id}{key_suffix}",
         "kind": kind,
         "date": when,
@@ -142,10 +173,33 @@ def _entry(
         "event_type_name": event_type_name,
         "publication_level": publication_level,
     }
+    if record_start is not None:
+        entry[RECORD_START] = record_start
+    return entry
 
 
-def _ordered(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    return sorted(entries, key=lambda e: (e["date"], e["kind"], e["label"], e["key"]))
+def order_timeline(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Oldest first, with each record's end after its start.
+
+    A partial date is stored as the first day of its period, so "closed in
+    1972" is held as 1 January 1972 and would sort before "opened 15 June
+    1972". An end milestone therefore sorts at its record's start date when
+    that is later, and after anything else on the same day; the date shown
+    is unchanged. The member timeline and the website both order with this.
+    The internal key is removed before the entries are returned."""
+
+    def key(entry: dict[str, Any]) -> tuple[Any, ...]:
+        when = entry["date"]
+        is_end = entry["kind"] in END_KINDS
+        start = entry.get(RECORD_START)
+        if is_end and start is not None and start > when:
+            when = start
+        return (when, is_end, entry["kind"], entry["label"], entry["key"])
+
+    ordered = sorted(entries, key=key)
+    for entry in ordered:
+        entry.pop(RECORD_START, None)
+    return ordered
 
 
 def today_days(today: date) -> list[tuple[int, int]]:
@@ -177,6 +231,7 @@ class HistoryTimelineService:
         event_type_id: Optional[str] = None,
         member_id: Optional[str] = None,
         apparatus_id: Optional[str] = None,
+        station_id: Optional[str] = None,
     ) -> list[dict[str, Any]]:
         conditions = [
             HistoryEvent.organization_id == viewer.organization_id,
@@ -185,6 +240,8 @@ class HistoryTimelineService:
         ]
         if event_type_id:
             conditions.append(HistoryEvent.event_type_id == str(event_type_id))
+        if station_id:
+            conditions.append(HistoryEvent.station_id == str(station_id))
         if member_id:
             conditions.append(
                 HistoryEvent.id.in_(
@@ -289,6 +346,7 @@ class HistoryTimelineService:
                         circa=item.out_of_service_circa,
                         label=f"{item.name} left service",
                         detail=_DISPOSITION_TEXT.get(item.disposition),
+                        record_start=item.in_service_date,
                         record_type="apparatus",
                         record_id=item.id,
                         publication_level=item.publication_level,
@@ -321,6 +379,76 @@ class HistoryTimelineService:
                         record_type="apparatus",
                         record_id=item.id,
                         key_suffix=f":{row.id}",
+                        publication_level=item.publication_level,
+                    )
+                )
+        return entries
+
+    async def _stations(
+        self,
+        viewer: Viewer,
+        window: _Window,
+        kinds: frozenset[str],
+        *,
+        station_id: Optional[str] = None,
+    ) -> list[dict[str, Any]]:
+        """A station opening and closing, from its own dates. Shown to a member
+        when the station is published to members."""
+        entries: list[dict[str, Any]] = []
+        base = [
+            HistoryStation.organization_id == viewer.organization_id,
+            *self._published(viewer, HistoryStation.publication_level),
+        ]
+        if station_id:
+            base.append(HistoryStation.id == str(station_id))
+        if KIND_STATION_OPENED in kinds:
+            result = await self.db.execute(
+                select(HistoryStation).where(
+                    *base,
+                    *window.conditions(
+                        HistoryStation.opened_date, HistoryStation.opened_precision
+                    ),
+                )
+            )
+            for item in result.scalars().all():
+                if item.opened_date is None:
+                    continue
+                entries.append(
+                    _entry(
+                        kind=KIND_STATION_OPENED,
+                        when=item.opened_date,
+                        precision=item.opened_precision,
+                        circa=item.opened_circa,
+                        label=f"{item.name} opened",
+                        detail=item.address,
+                        record_type="station",
+                        record_id=item.id,
+                        publication_level=item.publication_level,
+                    )
+                )
+        if KIND_STATION_CLOSED in kinds:
+            result = await self.db.execute(
+                select(HistoryStation).where(
+                    *base,
+                    *window.conditions(
+                        HistoryStation.closed_date, HistoryStation.closed_precision
+                    ),
+                )
+            )
+            for item in result.scalars().all():
+                if item.closed_date is None:
+                    continue
+                entries.append(
+                    _entry(
+                        kind=KIND_STATION_CLOSED,
+                        when=item.closed_date,
+                        precision=item.closed_precision,
+                        circa=item.closed_circa,
+                        label=f"{item.name} closed",
+                        detail=STATION_FATE_TEXT.get(item.fate),
+                        record_start=item.opened_date,
+                        record_type="station",
+                        record_id=item.id,
                         publication_level=item.publication_level,
                     )
                 )
@@ -427,6 +555,8 @@ class HistoryTimelineService:
             entries += await self._line_of_duty(viewer, window)
         if KIND_TITLE in kinds:
             entries += await self._titles(viewer, window)
+        if kinds & {KIND_STATION_OPENED, KIND_STATION_CLOSED}:
+            entries += await self._stations(viewer, window, kinds)
         return entries
 
     @staticmethod
@@ -462,7 +592,7 @@ class HistoryTimelineService:
         event_type_id: Optional[str] = None,
     ) -> list[dict[str, Any]]:
         window = _Window(start=date(decade, 1, 1), end=date(decade + 9, 12, 31))
-        return _ordered(
+        return order_timeline(
             await self._department(viewer, window, self._kinds(kinds), event_type_id)
         )
 
@@ -473,7 +603,9 @@ class HistoryTimelineService:
         oldest first. *today* is the department's date, chosen by the
         caller."""
         window = _Window(end=date(today.year - 1, 12, 31), days=today_days(today))
-        return _ordered(await self._department(viewer, window, DEPARTMENT_KINDS, None))
+        return order_timeline(
+            await self._department(viewer, window, DEPARTMENT_KINDS, None)
+        )
 
     # ------------------------------------------------------------------
     # A person's and an apparatus's own timelines
@@ -492,7 +624,7 @@ class HistoryTimelineService:
         entries += await self._titles(
             viewer, window, member_id=person.id, flagged_only=False
         )
-        return _ordered(entries)
+        return order_timeline(entries)
 
     async def for_apparatus(
         self, viewer: Viewer, apparatus: HistoryApparatus
@@ -507,4 +639,18 @@ class HistoryTimelineService:
             frozenset({KIND_APPARATUS_IN, KIND_APPARATUS_OUT, KIND_DESIGNATION}),
             apparatus_id=apparatus.id,
         )
-        return _ordered(entries)
+        return order_timeline(entries)
+
+    async def for_station(
+        self, viewer: Viewer, station: HistoryStation
+    ) -> list[dict[str, Any]]:
+        """A station's opening and closing and the events held there."""
+        window = _Window()
+        entries = await self._events(viewer, window, station_id=station.id)
+        entries += await self._stations(
+            viewer,
+            window,
+            frozenset({KIND_STATION_OPENED, KIND_STATION_CLOSED}),
+            station_id=station.id,
+        )
+        return order_timeline(entries)

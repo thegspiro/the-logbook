@@ -163,9 +163,18 @@ describe('TemplatePreviewPanel', () => {
 
     expect(await screen.findByText('36 h')).toBeInTheDocument();
     expect(screen.getByText('Suggested: Level 4')).toBeInTheDocument();
+    expect(screen.queryByText(/the form's rating for/)).not.toBeInTheDocument();
     expect(preview).toHaveBeenCalledWith(definition, '', 'p1', 'tpl-1');
     expect(screen.getByLabelText('Figures from')).toBeDisabled();
     expect(screen.getByText(/needs the View all evaluations permission/)).toBeInTheDocument();
+  });
+
+  it('prints the scoring range behind a suggested rating, as the server worded it', async () => {
+    preview.mockResolvedValue(result({ suggested_ranges: { training: '24 h to under 40 h' } }));
+    renderWithRouter(panel);
+
+    expect(await screen.findByText('Suggested: Level 4')).toBeInTheDocument();
+    expect(screen.getByText("the form's rating for 24 h to under 40 h")).toBeInTheDocument();
   });
 
   it('measures a chosen member for a builder who may read their figures', async () => {

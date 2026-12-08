@@ -31,6 +31,52 @@ class PlatoonRosterTest(unittest.TestCase):
                 api.post.assert_not_called()
 
 
+class MembersOnASecondRunTest(unittest.TestCase):
+    """The roster handed to later steps is the current members only.
+
+    A later step archives four former members (the anonymize and rejoin shots
+    need them). On the first run they do not exist yet when the roster is
+    read; on every run after they do, and steps that sign members in, seat
+    them on shifts or make them operators then failed on the first archived
+    name: "Account is inactive", "Only current members can be added".
+    """
+
+    def test_archived_members_are_left_out(self):
+        from screenshots import seed_demo_data
+
+        existing = [
+            {"id": f"id-{username}", "username": username, "rank": rank}
+            for _, _, username, rank in seed_demo_data.MEMBERS
+        ]
+        for member in existing:
+            if member["username"] in seed_demo_data.MEMBER_PROMOTIONS:
+                member["rank"] = seed_demo_data.MEMBER_PROMOTIONS[member["username"]]
+            if member["username"] in seed_demo_data.ADMINISTRATIVE_USERNAMES:
+                member["rank"] = None
+            member["status"] = "active"
+        existing.append(
+            {
+                "id": "id-former",
+                "username": "harold.pruitt.539bb6",
+                "status": "archived",
+            }
+        )
+        api = Mock()
+        api.get.return_value = {"users": existing}
+        seeder = Seeder(api, "http://localhost:3001")
+
+        with (
+            patch.object(seeder, "_fill_in_the_administrator"),
+            patch.object(seeder, "_enable_two_factor_for_one_member"),
+        ):
+            members = seeder.seed_members()
+
+        usernames = [m["username"] for m in members]
+        assert "harold.pruitt.539bb6" not in usernames
+        assert sorted(usernames) == sorted(u for _, _, u, _ in seed_demo_data.MEMBERS)
+        api.post.assert_not_called()
+
+
 class MonthlyMeetingFixtureTest(unittest.TestCase):
     def test_expired_seed_is_restored_to_upcoming_list(self):
         manifest = Path(__file__).resolve().parent / "screenshots" / "manifest.mjs"
