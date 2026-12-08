@@ -16,6 +16,64 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** PR #5065 (Feature 31, Scheduled tasks,
+pass 18) merged into `main` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-08, a watchdog pickup's own Step 0 check, run before this
+iteration started, and re-run immediately before opening this pass's own
+PR) returning zero `claude/security-review-*` results. Row 32 (Locations &
+kiosk) confirmed as the next `⬜` row in `PROGRESS.md`'s rotation table on a
+freshly fast-forwarded `origin/main` (head `2fe9f9f83d8`). See the
+superseded block below for pass 18's own Feature 31 write-up.
+
+This iteration worked **32 (Locations & kiosk), pass 18** — a watchdog
+pickup (the dedicated loop session for this rotation,
+`session_011T1ZyyLrD5HagusgK9uDw2`, was reported unreachable). Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+`LOC17-32-locations-kiosk.md` (pass 17), and `docs/app-review/locations-kiosk.md`
+in full.
+
+**Scope check.** `git diff e89c36e82..origin/main` (pass 17's merge),
+restricted to this feature's declared scope, found a real diff this pass
+(unlike pass 17's zero-diff baseline) in two files — `guest_check_in_service.py`
+(+17 lines: `check_in_guest`/`lookup_guest` now no-op cleanly, rather than
+raising, when recruitment is paused, via the independently-landed
+recruitment-pause feature; org-scoped, no new finding) and
+`LocationsPage.tsx` (+17/−7 lines: the "Other Locations" bucket now groups
+by building name instead of one flat list — pure display grouping over
+already org-scoped data, no new finding). Every other file in scope —
+`locations.py`, `admin_hub.py`, `display.py`, both service files, both
+model files, both schema files, and the remaining 6 frontend files — is
+byte-identical to the pass-17 baseline. **0 new findings.**
+
+**Route inventory re-enumerated by AST from source**: `locations.py` 8,
+`admin_hub.py` 3, `display.py` 6 — **17/17, unchanged** from pass 17.
+`check_route_permissions.py --strict`: 355 routes repo-wide (up from 351,
+consistent with unrelated feature growth since pass 31's own count).
+
+**Still OPEN, re-confirmed unchanged:** **LOC10-2** (a test fixture in
+`test_guest_email_first_sign_in.py` still builds its rows with a raw
+`text()` INSERT rather than through the ORM's encrypted-column bind path —
+a test-fixture-convention decision, not a one-line fix). **LOC10-4**
+re-confirmed still fixed (by a different track's commit, before pass 17).
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`; `validate_migrations.py --strict` (871
+revisions, single head `face10790cf7`); `check_route_permissions.py
+--strict` (355 routes, 0 errors/warnings); scoped backend unit suite (763
+passed, 1 pre-existing environment-only skip `py_vapid`); frontend
+typecheck clean (0 errors); frontend lint clean (0 errors/warnings);
+relevant vitest (`LocationsPage`, `RoomQRCodesPage`, `LocationKioskPage`,
+`RoomCheckInPage`, `AdminHubFrame`, `GuestCheckInPage`) 107 passed, 6
+files. No application source file needed a change this pass — both real
+deltas since pass 17 were already correct, independently-landed changes;
+the files this pass touches are its own findings doc and `PROGRESS.md`.
+
+**Next feature:** 33 (Core infrastructure) — ⬜, once this PR merges.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 31, Scheduled tasks, pass 18, PR #5065, merged), preserved for history</summary>
+
 **None, pending this pass's own PR.** PR #5064 (Feature 30, Onboarding,
 pass 18) merged into `main` as `a1a29abcd` — confirmed via `gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
@@ -1321,7 +1379,7 @@ repeated here.
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19; `evaluations.py` (50 routes, `evaluation_service.py`/`evaluation_document_service.py`/`evaluation_template_service.py`/`evaluation_data_service.py`/`evaluation_notice_service.py`/`evaluation_grading.py`/`evaluation_starters.py`/`evaluation_data_sources.py`, `models/evaluation.py`, `schemas/evaluation.py`; frontend `modules/reports/pages/Evaluation*`, `services/evaluationsApi.ts`) formally folded in pass 20 — its frontend was already `modules/reports/*` and its route growth (34→50 since SEC-00's pass-13/14 introduction) had been flagged unabsorbed since pass 17 | ✅     |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 18); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ✅     |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (98 registered tasks, re-enumerated by AST pass 18 — up from pass 17's 94: 4 new runners added)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅     |
-| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 17 — unchanged from pass 16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜     |
+| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 18 — unchanged from pass 17                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅     |
 | 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜     |
 | 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜     |
 
