@@ -16,51 +16,57 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None, pending this pass's own PR.** PR #5069 (Feature 00, Cross-cutting
-baseline, pass 22) merged into `main` as `ade6d296c763` — confirmed via
+**None, pending this pass's own PR.** PR #5070 (Feature 01, Auth & session
+lifecycle, pass 21) merged into `main` as `d6935b6b4699` — confirmed via
 `gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
 per_page=100` (2026-12-08, re-run both before this iteration started and
 again before opening this pass's own PR, per this rotation's race-guard
 pattern) returning zero `claude/security-review-*` results both times.
-Row 00 was already `✅` for its own pass; row 01 (this feature) was
-confirmed the next `⬜` row and flipped to `🔄`.
+Row 02 (this feature) was confirmed the next `⬜` row and flipped to `🔄`.
 
-This iteration worked **01 (Auth & session lifecycle), pass 21** — a
-watchdog pickup (the dedicated loop session for this rotation,
+This iteration worked **02 (Permissions & roles), pass 21** — a watchdog
+pickup (the dedicated loop session for this rotation,
 `session_011T1ZyyLrD5HagusgK9uDw2`, was reported unreachable via
-`ListAgents`). Prior art loaded first: `CHECKLIST.md` and
-`AUTH-01-auth-session.md`'s own pass 20 section in full. Baseline
-`696e5aecb` (PR #4916's merge, pass 20's own head) → head `ade6d296c`
-(this iteration's start): 1190 commits (783 non-merge) — another full
-rotation lap elsewhere in the tree. 11 of this feature's 18 tracked files
-byte-identical to pass 20; the 7 with a real diff (`endpoints/auth.py`,
-`auth_service.py`, `mfa_service.py`, `passkey_service.py`,
-`core/security.py`, `consent_service.py`, `services/apiClient.ts`) were
-each read in full and verified already correct — a repo-wide
-`secrets.compare_digest` → `text_equals` constant-time fix (PR #5041), a
-session-token-hashing migration with its own backfill, an
-`apiClient.ts` refresh-failure gate already reviewed by two other
-features, and a Pitfall #27-compliant locking fix in `set_consent`. Route
-inventory re-enumerated by AST: 38 routes, unchanged. **0 fixed, 0 new
-findings.** Full write-up: `AUTH-01-auth-session.md`'s **Pass 21** section.
+`ListAgents`). Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`'s own pass 22 section (merged as PR
+#5069), and `PERM-02-permissions-roles.md`'s own pass 20 section, all in
+full. Baseline `d81c43bd6` (PR #4853's merge — the last SHA this file
+actually names; pass 20's own write-up anchored only to "current main")
+→ head `d6935b6b4` (this iteration's start): 1081 commits (712 non-merge).
+Of the six tracked backend files/pairs, three had a real diff:
+`core/permissions.py` (a new `links.view`/`links.manage` pair, seeded to
+senior ranks/positions only, backed by a Pitfall #23-compliant migration —
+verified good), `officer_service.py` (two fixes in one commit; only the
+first, an `is_active` filter in `_load_members`, was described by pass
+20's own write-up — the second, an org-scoped `is_active` check in
+`set_officer` before storing a new office assignment, was verified
+independently this pass and is sound), and `users.py` (confirmed identical
+to the single commit pass 20 already fully reviewed — no new commit since).
+`dependencies.py`, `roles.py`/`role_service.py`,
+`operational_ranks.py`/`operational_rank_service.py`,
+`org_chart.py`/`org_chart_service.py`, `admin_continuity_service.py`, and
+all five tracked frontend files are byte-identical to pass 20. Route
+inventory re-enumerated by AST: 28 routes, unchanged. **0 fixed, 0 new
+findings.** Full write-up: `PERM-02-permissions-roles.md`'s **Pass 21**
+section.
 
 Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
-(via `python3 -m` — a stale `/root/.local/bin/black` shadowed the pinned
-version in `PATH`); `validate_migrations.py --strict` (872 revisions,
-single head `9d800ce9510b`); `check_route_permissions.py --strict` (355
-routes, 0 errors/warnings); scoped backend tests (1608 passed, 1
-pre-existing environment-only skip); frontend typecheck clean (0 errors);
-frontend lint clean (0 errors/warnings).
+(via `python3 -m` to avoid the PATH-shadowing issue noted in prior passes);
+`validate_migrations.py --strict` (873 revisions, single head
+`bb4e71b335a0`); `check_route_permissions.py --strict` (355 routes, 0
+errors/warnings); scoped backend tests (1823 passed, 1 pre-existing
+environment-only skip); frontend typecheck clean (0 errors); frontend
+lint clean (0 errors/warnings).
 
-**Next feature:** 02 (Permissions & roles) — ⬜, once this PR merges.
+**Next feature:** 03 (Public surface & webhooks) — ⬜, once this PR merges.
 
 **PR (this pass, pass 21)** —
-[#5070](https://github.com/thegspiro/the-logbook/pull/5070), branch
-`claude/security-review-auth-session-lifecycle-p21`. Subscribed to PR
+[#5071](https://github.com/thegspiro/the-logbook/pull/5071), branch
+`claude/security-review-permissions-roles-p21`. Subscribed to PR
 activity; awaiting CI and merge.
 
 <details>
-<summary>Superseded — prior Open PR note (Feature 00, Cross-cutting baseline, pass 22, PR #5069, merged), preserved for history</summary>
+<summary>Superseded — prior Open PR note (Feature 01, Auth & session lifecycle, pass 21, PR #5070, merged), preserved for history</summary>
 
 **None, pending this pass's own PR.** PR #5068 (Feature 34, Frontend
 shared, pass 20) merged into `main` as `3eeff95b586d` — confirmed via
@@ -1525,7 +1531,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | --- | ------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
 | 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅     |
-| 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
+| 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅     |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (97 unauth routes — corrected pass 20 from a 3-route undercount carried since pass 17; added pass 20: the website's Minutes/Support/History pages, `site.py`, 11 new routes, plus `services/public_site_history.py`), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                                                                                                                                                                                                                                                                                                                   | ⬜     |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
@@ -1746,6 +1752,21 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-08 — Feature 01 (Auth & session lifecycle, pass 21) merged (PR #5070); Feature 02 (Permissions & roles, pass 21): watchdog pickup, 0 fixed, 0 new findings
+
+Watchdog pickup — the dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was reported unreachable via
+`ListAgents`. Step 0 found zero open `claude/security-review-*` PRs,
+confirming PR #5070 had merged. Reviewed `core/permissions.py` (new
+`links.view`/`links.manage` grants, seeded to senior ranks/positions only
+and backed by a Pitfall #23-compliant migration), `officer_service.py`
+(an `is_active` filter in `_load_members`, already verified by pass 20,
+plus a second, independently-verified `is_active` check in `set_officer`
+that pass 20's own write-up hadn't described), and `users.py` (confirmed
+identical to the commit pass 20 already reviewed). Route inventory
+re-enumerated by AST: 28 routes, unchanged. 0 fixed, 0 new findings.
+Full write-up: `PERM-02-permissions-roles.md`'s **Pass 21** section.
 
 ### 2026-12-08 — Feature 34 (Frontend shared, pass 20) merged (PR #5068), closing rotation lap "pass 20"; Feature 00 (Cross-cutting baseline, pass 22): watchdog pickup, reset folded into this commit, 0 fixed, 0 new findings, 2 new orphaned modules flagged for an owner decision
 
