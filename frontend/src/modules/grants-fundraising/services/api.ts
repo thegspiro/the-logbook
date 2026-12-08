@@ -18,6 +18,7 @@ import type {
   GrantNote,
   CampaignPublicName,
   CampaignPublicNamesDecided,
+  CampaignPublicNamesWaiting,
   FundraisingCampaign,
   Donor,
   Donation,
@@ -325,6 +326,15 @@ export const fundraisingService = {
 
   async deleteCampaign(id: string): Promise<void> {
     await api.delete(`/grants/campaigns/${id}`);
+  },
+
+  /**
+   * Campaigns with donor names waiting for review, and how many each has;
+   * needs `fundraising.manage`. A campaign with none waiting is left out.
+   */
+  async listPublicNamesWaiting(): Promise<CampaignPublicNamesWaiting[]> {
+    const response = await api.get<CampaignPublicNamesWaiting[]>('/grants/public-names/waiting');
+    return response.data;
   },
 
   /** Donor names a campaign offers for the public website; needs `fundraising.manage`. */

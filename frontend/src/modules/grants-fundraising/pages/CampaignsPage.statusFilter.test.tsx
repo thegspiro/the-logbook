@@ -19,6 +19,7 @@ vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('../services/api', () => ({
   fundraisingService: {
     listCampaigns: (...args: unknown[]) => mockListCampaigns(...args) as unknown,
+    listPublicNamesWaiting: () => Promise.resolve([]),
   },
 }));
 
