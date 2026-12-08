@@ -12085,6 +12085,44 @@ cap lockouts per address, or use a plain window (as the address backstop does)
 for the per-account key while Redis is down. Either change alters the
 brute-force posture decided on 2026-11-01.
 
+## Public Portal — Decisions From App Review B26 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/public-portal.md` → Pass 8.
+
+### PP8-4 (LOW) — A hidden fundraising goal can be worked out
+
+A campaign can show the amount raised and the progress bar while hiding the goal,
+but the goal follows from the other two: goal ≈ raised × 100 / percent. The
+three figures are offered as independent choices.
+
+**The decision:** hide the percentage whenever the goal is hidden, or warn about
+it beside the campaign's website controls.
+
+### PP8-5 (LOW) — An ended campaign stays on the public Support page
+
+Nothing moves a campaign to Completed when its end date passes, so an Active
+campaign whose `end_date` is over stays listed until an officer closes it.
+
+**The decision:** filter on `end_date` (in the department's timezone), or leave
+it to officers.
+
+### PP8-6 (LOW) — Over-long History paths still answer the JSON 422
+
+`/history/people/{member_id}` longer than 64 characters and `/history/{section}`
+longer than 32 are rejected by the path's own validation before the website's
+Not Found can answer. The 422 contains nothing sensitive.
+
+### PP8-F3 (LOW) — A paused recruitment's re-open date shows in the visitor's timezone
+
+The public form response does not carry the department's timezone, so the page
+formats `reopens_at` in the visitor's; someone elsewhere can see a date a day
+off. Fixing it means adding the timezone to the public form response.
+
+### PP8-F4 (LOW) — A 409 on submit reloads the form and resets the answers
+
+A 409 reloads the form into the closed notice. If the pause is lifted or changed
+to hold in between, the visitor sees the form blank with no message.
+
 ## Public Portal — Decision From App Review B26 Pass 7 (2026-12-03)
 
 Details in `docs/app-review/public-portal.md` → Pass 7.

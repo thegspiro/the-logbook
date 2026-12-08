@@ -5,13 +5,14 @@
  * CRITICAL: Full API key is shown ONLY ONCE on creation.
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useAPIKeys } from '../hooks/usePublicPortal';
 import type { CreateAPIKeyRequest, PublicPortalAPIKey } from '../types';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime, localToUTC } from '../../../utils/dateFormatting';
 import DateTimeQuarterHour from '../../../components/ux/DateTimeQuarterHour';
 import { Modal } from '../../../components/Modal';
+import { useConfirmRequest } from '../../../contexts/confirmRequest';
 
 interface CreateKeyModalProps {
   isOpen: boolean;
@@ -174,12 +175,43 @@ interface KeyDisplayModalProps {
 }
 
 const KeyDisplayModal: React.FC<KeyDisplayModalProps> = ({ isOpen, apiKey, onClose }) => {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const copied = copyState === 'copied';
+  // Not useConfirm: this dialog is always mounted, and only asks once open.
+  const { confirm } = useConfirmRequest();
+  const asking = useRef(false);
 
-  const copyToClipboard = () => {
-    void navigator.clipboard.writeText(apiKey);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  // "Copied!" only once the clipboard has the key. The write is refused
+  // without permission, and the Clipboard API is missing altogether on a page
+  // served over plain HTTP; saying "Copied!" then sent the administrator away
+  // from the only showing of a key they had not saved.
+  const copyToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(apiKey);
+      setCopyState('copied');
+      setTimeout(() => setCopyState((state) => (state === 'copied' ? 'idle' : state)), 2000);
+    } catch {
+      setCopyState('failed');
+    }
+  };
+
+  // Escape and the header X ask first: closing loses the secret for good.
+  // "I've Saved the Key" is the deliberate way out and closes at once.
+  const requestClose = async () => {
+    if (asking.current) return;
+    asking.current = true;
+    try {
+      const close = await confirm({
+        title: 'Close without saving the key?',
+        message: "This key is shown only this once. Once this closes it can't be viewed again, only revoked.",
+        confirmLabel: 'Close',
+        cancelLabel: 'Keep it open',
+        variant: 'warning',
+      });
+      if (close) onClose();
+    } finally {
+      asking.current = false;
+    }
   };
 
   const footer = (
@@ -192,7 +224,15 @@ const KeyDisplayModal: React.FC<KeyDisplayModalProps> = ({ isOpen, apiKey, onClo
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="API Key Created" size="lg" footer={footer}>
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        void requestClose();
+      }}
+      title="API Key Created"
+      size="lg"
+      footer={footer}
+    >
       <div className="mb-4 border-l-4 border-yellow-400 bg-yellow-500/10 p-4">
         <div className="flex">
           <div className="shrink-0">
@@ -222,7 +262,10 @@ const KeyDisplayModal: React.FC<KeyDisplayModalProps> = ({ isOpen, apiKey, onClo
         <div className="flex items-center justify-between">
           <code className="text-theme-text-primary flex-1 font-mono text-sm break-all">{apiKey}</code>
           <button
-            onClick={copyToClipboard}
+            type="button"
+            onClick={() => {
+              void copyToClipboard();
+            }}
             className="btn-info ml-4 shrink-0 rounded-sm px-3 py-1 text-sm"
             aria-label={copied ? 'Copied to clipboard' : 'Copy API key to clipboard'}
           >
@@ -242,6 +285,11 @@ const KeyDisplayModal: React.FC<KeyDisplayModalProps> = ({ isOpen, apiKey, onClo
             )}
           </button>
         </div>
+        {copyState === 'failed' && (
+          <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
+            Couldn't copy the key. Select it above and copy it yourself before closing this.
+          </p>
+        )}
       </div>
 
       <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-4">
@@ -360,7 +408,13 @@ export const APIKeysTab: React.FC = () => {
         onCreate={handleCreateKey}
       />
 
-      <KeyDisplayModal isOpen={!!newApiKey} apiKey={newApiKey || ''} onClose={() => setNewApiKey(null)} />
+      {/* Keyed by the secret so one key's copy state never carries to the next. */}
+      <KeyDisplayModal
+        key={newApiKey ?? 'none'}
+        isOpen={!!newApiKey}
+        apiKey={newApiKey || ''}
+        onClose={() => setNewApiKey(null)}
+      />
 
       <RevokeConfirmModal
         isOpen={!!revokeTarget}
