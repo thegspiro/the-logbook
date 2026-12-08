@@ -13394,6 +13394,23 @@ agrees with the membership-package status.
 **The decision:** keep "Motion failed", or say "No valid vote" for an item
 decided by no quorum.
 
+## Core Infrastructure — Decisions From App Review B24 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/core-infra.md` → Pass 8.
+
+### CI2-9 (LOW) — Short Links counts some phones as bots
+
+The click report leaves out what it takes for a bot, using a pattern over the
+`User-Agent` (`app/utils/user_agent.py`). Its `bot\b` term also matches phone
+models whose name ends in "bot": a CUBOT phone sends `Android 10; CUBOT X30`, so
+a member tapping a link on one is not counted. Nothing breaks; a link's click
+totals read low for those phones.
+
+**The decision:** whether to narrow the term (for example, to `bot` followed by
+`/`, `;` or a closing parenthesis, as crawlers write it), accepting that some
+crawler that writes its name differently would then be counted, or to leave the
+heuristic erring towards leaving clicks out.
+
 ## Security, Audit & IP — Decisions From App Review B23 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/security-audit-ip.md` → Pass 8.
