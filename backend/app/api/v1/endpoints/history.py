@@ -31,6 +31,7 @@ from app.models.history import (
     HistoryDocument,
     HistoryEvent,
     HistoryMedia,
+    HistoryStation,
     PublicationLevel,
 )
 from app.models.user import Position, User
@@ -67,6 +68,7 @@ from app.schemas.history import (
     RelationCreate,
     RevisionResponse,
     ServicePeriodsReplace,
+    StationMemberView,
     UnpublishRequest,
 )
 from app.services.history_apparatus_service import (
@@ -104,6 +106,10 @@ from app.services.history_service import (
     display_name,
     service_years,
 )
+from app.services.history_station_service import (
+    RECORD_STATION,
+    HistoryStationService,
+)
 from app.utils.markdown_render import render_markdown
 
 router = APIRouter()
@@ -115,6 +121,7 @@ ClearanceRecord = Union[
     HistoryApparatus,
     HistoryEvent,
     HistoryArticle,
+    HistoryStation,
 ]
 ClearanceReviewRecord = Union[
     HistoricalMemberMemberView,
@@ -123,6 +130,7 @@ ClearanceReviewRecord = Union[
     ApparatusMemberView,
     EventMemberView,
     ArticleMemberView,
+    StationMemberView,
 ]
 
 _PERSON = "Person"
@@ -191,9 +199,14 @@ async def _managed_person(
 async def _clearance_record(
     db: AsyncSession, organization_id: str, record_type: str, record_id: str
 ) -> tuple[Optional[ClearanceRecord], str]:
-    """The person, media item, document, apparatus, event or article a
-    clearance request is about, in the department, and the label its notices
-    and review page use."""
+    """The person, media item, document, apparatus, event, article or station
+    a clearance request is about, in the department, and the label its
+    notices and review page use."""
+    if record_type == RECORD_STATION:
+        station = await HistoryStationService(db).get_station(
+            organization_id, record_id
+        )
+        return (station, station.name) if station else (None, "")
     if record_type == RECORD_ARTICLE:
         article = await HistoryArticleService(db).get_article(
             organization_id, record_id
@@ -1151,7 +1164,9 @@ async def review_clearance_request(
     if record is None:
         raise HTTPException(status_code=404, detail="Record not found")
     review_view: ClearanceReviewRecord
-    if isinstance(record, HistoryArticle):
+    if isinstance(record, HistoryStation):
+        review_view = StationMemberView(**HistoryStationService(db).member_view(record))
+    elif isinstance(record, HistoryArticle):
         # As for an event: the reviewer reads the article, its photos and its
         # links as members will, draft or not.
         review_view = ArticleMemberView(

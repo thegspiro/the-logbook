@@ -73,7 +73,9 @@ describe('HistoryTimelinePage', () => {
     renderPage();
     await waitFor(() => expect(mockDecades).toHaveBeenCalled());
     expect(mockDecades.mock.calls[0]?.[0]).toEqual(
-      expect.objectContaining({ kinds: ['event', 'apparatus_in', 'apparatus_out', 'line_of_duty', 'title'] })
+      expect.objectContaining({
+        kinds: ['event', 'apparatus_in', 'apparatus_out', 'line_of_duty', 'title', 'station_opened', 'station_closed'],
+      })
     );
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show milestones as well as events' }));

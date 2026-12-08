@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { Link } from 'react-router';
-import { Calendar, Landmark, Medal, Truck, UserRound } from 'lucide-react';
+import { Building2, Calendar, Landmark, Medal, Truck, UserRound } from 'lucide-react';
 import { TIMELINE_KIND_LABELS, type TimelineEntry, type TimelineKind } from '../types';
 import { timelineEntryPath, timelineEntryWhen } from '../utils/timeline';
 import { PublicationBadge } from './PublicationBadge';
@@ -16,6 +16,8 @@ const KIND_ICON: Record<TimelineKind, React.ComponentType<{ className?: string }
   designation: Truck,
   line_of_duty: Medal,
   title: UserRound,
+  station_opened: Building2,
+  station_closed: Building2,
 };
 
 interface TimelineListProps {

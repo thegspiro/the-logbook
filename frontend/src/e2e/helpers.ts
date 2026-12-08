@@ -4815,6 +4815,7 @@ const routes = ({
       documents: false,
       events: false,
       apparatus: false,
+      stations: false,
       articles: false,
       timeline: false,
       today: false,
@@ -5074,6 +5075,39 @@ const routes = ({
   // After the apparatus glob above, which also matches this URL: a later
   // `page.route` takes precedence.
   ['**/api/v1/history/apparatus-types?**', (request) => (empty ? [] : withRetired(HISTORY_APPARATUS_TYPES, request))],
+  // History phase 8: stations as records. Registered after the stations list
+  // above, so these take precedence for their own URLs.
+  [
+    '**/api/v1/history/stations/browse**',
+    () => ({
+      items: empty
+        ? []
+        : [
+            {
+              id: 'e2e-station-1',
+              name: 'Central Station',
+              number: '1',
+              address: '12 Main Street, Springfield',
+              span: '1911–present',
+              fate: 'in_use',
+              is_retired: false,
+              publication_level: 'members',
+            },
+            {
+              id: 'e2e-station-2',
+              name: 'Hose House No. 2',
+              number: null,
+              address: null,
+              span: 'c. 1890–1931',
+              fate: 'demolished',
+              is_retired: true,
+              publication_level: 'draft',
+            },
+          ],
+      total: empty ? 0 : 2,
+    }),
+  ],
+  ['**/api/v1/history/stations/facilities', () => []],
   [
     '**/api/v1/history/timeline/decades**',
     () =>

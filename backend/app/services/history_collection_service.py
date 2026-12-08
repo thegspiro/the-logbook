@@ -30,6 +30,7 @@ from app.models.history import (
     HistoryEvent,
     HistoryMedia,
     HistorySource,
+    HistoryStation,
 )
 from app.models.user import Organization
 from app.services.history_document_service import (
@@ -43,7 +44,13 @@ EntryKind = Literal["media", "document"]
 
 #: Every record that carries a ``source_id``. A source's usage count and a
 #: source merge cover all of them.
-_SOURCE_USERS = (HistoryMedia, HistoryDocument, HistoryApparatus, HistoryEvent)
+_SOURCE_USERS = (
+    HistoryMedia,
+    HistoryDocument,
+    HistoryApparatus,
+    HistoryEvent,
+    HistoryStation,
+)
 #: One entry of an album, in the album's order.
 AlbumEntry = tuple[EntryKind, Union[HistoryMedia, HistoryDocument]]
 
@@ -55,8 +62,8 @@ class HistorySourceService:
     async def list_sources(
         self, organization_id: str, *, include_retired: bool
     ) -> list[tuple[HistorySource, int]]:
-        # A source is used by photos, documents, apparatus and events; every
-        # use counts.
+        # A source is used by photos, documents, apparatus, events and
+        # stations; every use counts.
         users = union_all(
             *(
                 select(model.source_id.label("source_id")).where(
@@ -149,8 +156,8 @@ class HistorySourceService:
     async def merge_source(
         self, source: HistorySource, target: HistorySource
     ) -> HistorySource:
-        """Move every photo, document, apparatus and event from *source* to
-        *target*, then remove *source*."""
+        """Move every photo, document, apparatus, event and station from
+        *source* to *target*, then remove *source*."""
         if source.id == target.id:
             raise ValueError("Choose a different source to merge into")
         if source.organization_id != target.organization_id:

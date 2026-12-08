@@ -300,13 +300,18 @@ def _pdf_story(view: dict[str, Any], meta: ExportMeta) -> list[Any]:
             )
     people = ", ".join(m["display_name"] for m in view["members"])
     apparatus = ", ".join(a["name"] for a in view["apparatus"])
-    if people or apparatus:
+    stations = ", ".join(s["name"] for s in view.get("stations") or [])
+    if people or apparatus or stations:
         story.append(Paragraph("In this article", styles["section"]))
         if people:
             story.append(Paragraph(f"<b>People:</b> {esc(people)}", styles["source"]))
         if apparatus:
             story.append(
                 Paragraph(f"<b>Apparatus:</b> {esc(apparatus)}", styles["source"])
+            )
+        if stations:
+            story.append(
+                Paragraph(f"<b>Stations:</b> {esc(stations)}", styles["source"])
             )
     if view["sources"] or view["citations"]:
         story.append(Paragraph("Sources", styles["section"]))
@@ -560,12 +565,15 @@ def render_article_docx(view: dict[str, Any], meta: ExportMeta) -> bytes:
 
     people = ", ".join(m["display_name"] for m in view["members"])
     apparatus = ", ".join(a["name"] for a in view["apparatus"])
-    if people or apparatus:
+    stations = ", ".join(s["name"] for s in view.get("stations") or [])
+    if people or apparatus or stations:
         document.add_heading("In this article", level=2)
         if people:
             _word_paragraph(document, f"<b>People:</b> {html.escape(people)}")
         if apparatus:
             _word_paragraph(document, f"<b>Apparatus:</b> {html.escape(apparatus)}")
+        if stations:
+            _word_paragraph(document, f"<b>Stations:</b> {html.escape(stations)}")
     if view["sources"] or view["citations"]:
         document.add_heading("Sources", level=2)
         for source in view["sources"]:

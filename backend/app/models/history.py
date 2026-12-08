@@ -187,6 +187,17 @@ class ApparatusDisposition(str, enum.Enum):
     UNKNOWN = "unknown"
 
 
+class StationFate(str, enum.Enum):
+    """What became of a station building."""
+
+    IN_USE = "in_use"
+    SOLD = "sold"
+    DEMOLISHED = "demolished"
+    REPURPOSED = "repurposed"
+    MUSEUM = "museum"
+    UNKNOWN = "unknown"
+
+
 class HistoryTitleAction(str, enum.Enum):
     """What an import does with a title it does not recognize."""
 
@@ -1049,6 +1060,9 @@ class HistoryMedia(Base):
     apparatus_tags: Mapped[list["HistoryMediaApparatusTag"]] = relationship(
         "HistoryMediaApparatusTag", cascade="all, delete-orphan"
     )
+    station_tags: Mapped[list["HistoryMediaStationTag"]] = relationship(
+        "HistoryMediaStationTag", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
         Index("ix_history_media_org_level", "organization_id", "publication_level"),
@@ -1342,6 +1356,9 @@ class HistoryDocument(Base):
     apparatus_tags: Mapped[list["HistoryDocumentApparatusTag"]] = relationship(
         "HistoryDocumentApparatusTag", cascade="all, delete-orphan"
     )
+    station_tags: Mapped[list["HistoryDocumentStationTag"]] = relationship(
+        "HistoryDocumentStationTag", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
         Index("ix_history_documents_org_level", "organization_id", "publication_level"),
@@ -1444,13 +1461,25 @@ class HistoryAlbumDocument(Base):
 
 
 class HistoryStation(Base):
-    """One entry in a department's managed list of station names.
+    """A station in the department's history: a firehouse, past or present.
 
-    Not yet a station record of its own (owner decision, phase 5: full
-    station records come later). Events and designation periods point at an
-    entry rather than repeating free text, so a misspelling is corrected in
-    one place and two names for one firehouse can be merged. When station
-    records arrive, this list becomes them.
+    Began in phase 5 as an entry in a managed list of station names, which
+    events and designation periods point at so a misspelling is corrected in
+    one place and two names for one firehouse can be merged. Phase 8 made the
+    list the records (owner decision 1): every entry keeps its id, so those
+    links survive, and the settings list still adds, renames, merges and
+    retires them.
+
+    ``name`` is the one name shown on events, designation periods and pickers,
+    whatever the station's own publication level (owner decision 4: names keep
+    showing as they did while this was a list). ``is_retired`` only stops it
+    being offered in pickers and is separate from publication, since most
+    historic stations are retired.
+
+    Published like an apparatus, under ``record_type = "station"``. A record
+    started from a Facilities record copies its name, number and address once
+    and keeps ``facility_id`` only to say so and to stop a second station
+    linking the same facility; nothing syncs afterwards.
     """
 
     __tablename__ = "history_stations"
@@ -1465,7 +1494,77 @@ class HistoryStation(Base):
     is_retired: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
+    # Text: departments number stations "23A" or "3-1".
+    number: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    # One field: the building may be long gone, with no city or ZIP to give.
+    address: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    opened_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    opened_precision: Mapped[DatePrecision] = mapped_column(
+        _enum(DatePrecision),
+        nullable=False,
+        default=DatePrecision.YEAR,
+        server_default=DatePrecision.YEAR.value,
+    )
+    opened_circa: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    closed_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    closed_precision: Mapped[DatePrecision] = mapped_column(
+        _enum(DatePrecision),
+        nullable=False,
+        default=DatePrecision.YEAR,
+        server_default=DatePrecision.YEAR.value,
+    )
+    closed_circa: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    fate: Mapped[StationFate] = mapped_column(
+        _enum(StationFate),
+        nullable=False,
+        default=StationFate.UNKNOWN,
+        server_default=StationFate.UNKNOWN.value,
+    )
+    current_use: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    research_notes: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    source_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("history_sources.id", ondelete="SET NULL"), nullable=True
+    )
+    facility_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("facilities.id", ondelete="SET NULL"), nullable=True
+    )
+
+    # Server defaults so the list entries that existed before phase 8 settle
+    # as drafts at revision 1 (pitfall #35).
+    publication_level: Mapped[PublicationLevel] = mapped_column(
+        _enum(PublicationLevel),
+        nullable=False,
+        default=PublicationLevel.DRAFT,
+        server_default=PublicationLevel.DRAFT.value,
+    )
+    published_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    published_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    public_snapshot: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True
+    )
+    public_revision_number: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
+    substantial_revision_number: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
+    revision_number: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
+
     created_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    updated_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
@@ -1478,9 +1577,67 @@ class HistoryStation(Base):
         onupdate=func.now(),
     )
 
+    source: Mapped[Optional["HistorySource"]] = relationship("HistorySource")
+    names: Mapped[list["HistoryStationName"]] = relationship(
+        "HistoryStationName",
+        back_populates="station",
+        cascade="all, delete-orphan",
+        order_by="HistoryStationName.sort_order",
+    )
+
     __table_args__ = (
         UniqueConstraint("organization_id", "name_key", name="uq_history_station_key"),
+        # One History station per facility. NULLs do not collide.
+        UniqueConstraint(
+            "organization_id", "facility_id", name="uq_history_station_facility"
+        ),
+        Index("ix_history_stations_org_level", "organization_id", "publication_level"),
+        Index("ix_history_stations_source", "source_id"),
     )
+
+
+class HistoryStationName(Base):
+    """One name or number a station went by for a while: "Station 3" until
+    1972, "Station 23" after. Shown on the station page and searched; the
+    station's own ``name`` stays the one shown everywhere else.
+
+    No ``organization_id``: reached only through its station, which is.
+    """
+
+    __tablename__ = "history_station_names"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    station_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("history_stations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    number: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    start_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    start_precision: Mapped[DatePrecision] = mapped_column(
+        _enum(DatePrecision), nullable=False, default=DatePrecision.YEAR
+    )
+    start_circa: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    end_precision: Mapped[DatePrecision] = mapped_column(
+        _enum(DatePrecision), nullable=False, default=DatePrecision.YEAR
+    )
+    end_circa: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    station: Mapped["HistoryStation"] = relationship(
+        "HistoryStation", back_populates="names"
+    )
+
+    __table_args__ = (Index("ix_history_station_names_station", "station_id"),)
 
 
 class HistoryApparatusType(Base):
@@ -2031,6 +2188,58 @@ class HistoryDocumentApparatusTag(Base):
     __table_args__ = (Index("ix_history_document_apparatus_apparatus", "apparatus_id"),)
 
 
+class HistoryMediaStationTag(Base):
+    """A station shown or heard in a media item (phase 8)."""
+
+    __tablename__ = "history_media_station_tags"
+
+    media_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("history_media.id", ondelete="CASCADE"), primary_key=True
+    )
+    station_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("history_stations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    created_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    station: Mapped["HistoryStation"] = relationship("HistoryStation")
+
+    __table_args__ = (Index("ix_history_media_station_station", "station_id"),)
+
+
+class HistoryDocumentStationTag(Base):
+    """A station a document concerns (phase 8)."""
+
+    __tablename__ = "history_document_station_tags"
+
+    document_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("history_documents.document_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    station_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("history_stations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    created_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    station: Mapped["HistoryStation"] = relationship("HistoryStation")
+
+    __table_args__ = (Index("ix_history_document_station_station", "station_id"),)
+
+
 # --- Phase 6: articles ---
 
 
@@ -2148,6 +2357,12 @@ class HistoryArticle(Base):
         back_populates="article",
         cascade="all, delete-orphan",
         order_by="HistoryArticleDocument.position",
+    )
+    station_links: Mapped[list["HistoryArticleStation"]] = relationship(
+        "HistoryArticleStation",
+        back_populates="article",
+        cascade="all, delete-orphan",
+        order_by="HistoryArticleStation.position",
     )
 
     __table_args__ = (
@@ -2284,6 +2499,34 @@ class HistoryArticleApparatus(Base):
     __table_args__ = (Index("ix_history_article_apparatus_apparatus", "apparatus_id"),)
 
 
+class HistoryArticleStation(Base):
+    """A station an article is about or mentions (phase 8)."""
+
+    __tablename__ = "history_article_stations"
+
+    article_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("history_articles.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    station_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("history_stations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    article: Mapped["HistoryArticle"] = relationship(
+        "HistoryArticle", back_populates="station_links"
+    )
+    station: Mapped["HistoryStation"] = relationship("HistoryStation")
+
+    __table_args__ = (Index("ix_history_article_stations_station", "station_id"),)
+
+
 class HistoryArticleDocument(Base):
     """A document an article draws on."""
 
@@ -2372,6 +2615,9 @@ class HistoryPublicSettings(Base):
         Boolean, nullable=False, default=False, server_default="0"
     )
     show_today: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    show_stations: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
     widget_token_hash: Mapped[Optional[str]] = mapped_column(

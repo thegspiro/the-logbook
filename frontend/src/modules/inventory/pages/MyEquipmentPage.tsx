@@ -479,7 +479,7 @@ const MyEquipmentPage: React.FC = () => {
                       {g.assignment.serial_number && (
                         <span className="break-all">SN: {g.assignment.serial_number}</span>
                       )}
-                      {g.assignment.asset_tag && <span>Tag: {g.assignment.asset_tag}</span>}
+                      {g.assignment.asset_tag && <span className="break-all">Tag: {g.assignment.asset_tag}</span>}
                       {/* `capitalize` as on the items list: condition is stored
                           lowercase, and without it a member's own kit reads "good"
                           where the same value on every other screen reads "Good". */}

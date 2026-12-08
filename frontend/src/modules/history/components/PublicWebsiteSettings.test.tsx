@@ -28,6 +28,7 @@ const settings = (overrides: Partial<HistoryPublicSettings> = {}): HistoryPublic
   documents: false,
   events: false,
   apparatus: false,
+  stations: false,
   articles: false,
   timeline: false,
   today: false,

@@ -172,7 +172,11 @@ signed and is read as one goal.
 **Figures.** An item can show one of the member's figures beside it, and you
 can set score bands so the figure suggests a rating (for example, under 10
 training hours suggests level 2). An evaluator who rates differently from the
-suggestion must say why. The figures available are training hours, training
+suggestion must say why. _(2026-12-07)_ Beside **Suggested:**
+the evaluator now sees which band the figure fell in, for example **Suggested:
+Outstanding** the form's rating for 40 h or more. The form builder's preview
+and its PDF print the same. An evaluation whose figures were taken before
+this date shows the band once its figures are updated. The figures available are training hours, training
 requirements met, training session attendance, business meeting attendance,
 events attended, shift hours, shifts worked, shift performance rating, calls
 responded to, call response rate (reads "not available" when call tracking is off),

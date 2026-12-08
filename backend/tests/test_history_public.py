@@ -64,6 +64,7 @@ EVERYTHING = {
     "events": True,
     "apparatus": True,
     "articles": True,
+    "stations": True,
     "timeline": True,
     "today": True,
 }
@@ -209,6 +210,7 @@ class TestSwitches:
             "/events",
             "/apparatus",
             "/articles",
+            "/stations",
             "/timeline/decades",
             "/timeline?decade=1910",
             "/today",
@@ -303,6 +305,43 @@ class TestWhatIsServed:
         photos = (await client.get(url, headers=_api(site))).json()["photos"]
         assert [p["id"] for p in photos] == [photo.id]
         assert photos[0]["image_url"].startswith(links.FILES_PATH)
+
+    async def test_a_public_station_and_what_is_at_it(self, db_session, site, client):
+        from app.services.history_station_service import HistoryStationService
+
+        dept = site.dept
+        service = HistoryStationService(db_session)
+        station = await service.create(
+            dept.org_id,
+            {"name": "Central Station", "research_notes": "private"},
+            [{"name": "Hose 1"}],
+            dept.actor,
+        )
+        loaded = await service.get_station(dept.org_id, station.id)
+        loaded.public_snapshot = service._public_snapshot(loaded)
+        loaded.public_revision_number = loaded.revision_number
+        loaded.publication_level = PUBLIC
+        loaded.published_at = datetime.now(timezone.utc)
+        hidden = await service.create(dept.org_id, {"name": "Draft"}, [], dept.actor)
+        event = await _event(db_session, dept, station_id=station.id)
+        await _go_public(db_session, HistoryEventService, event)
+        await _switch(db_session, site)
+        base = "/api/public/v1/history/stations"
+        listed = (await client.get(base, headers=_api(site))).json()
+        assert [i["id"] for i in listed["items"]] == [station.id]
+        view = (await client.get(f"{base}/{station.id}", headers=_api(site))).json()
+        assert view["name"] == "Central Station"
+        assert "research_notes" not in view
+        assert [n["name"] for n in view["names"]] == ["Hose 1"]
+        assert [e["id"] for e in view["events"]] == [event.id]
+        missing = await client.get(f"{base}/{hidden.id}", headers=_api(site))
+        assert missing.status_code == 404
+        event_view = (
+            await client.get(
+                f"/api/public/v1/history/events/{event.id}", headers=_api(site)
+            )
+        ).json()
+        assert event_view["station_id"] == station.id
 
     async def test_the_honor_roll_and_a_person(self, db_session, site, client):
         dept = site.dept
