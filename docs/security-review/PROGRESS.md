@@ -16,57 +16,70 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None, pending this pass's own PR.** PR #5070 (Feature 01, Auth & session
-lifecycle, pass 21) merged into `main` as `d6935b6b4699` — confirmed via
-`gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
-per_page=100` (2026-12-08, re-run both before this iteration started and
-again before opening this pass's own PR, per this rotation's race-guard
-pattern) returning zero `claude/security-review-*` results both times.
-Row 02 (this feature) was confirmed the next `⬜` row and flipped to `🔄`.
+**None, pending this pass's own PR.** PR #5071 (Feature 02, Permissions &
+roles, pass 21) merged into `main` as `aa9ea3936fa1` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-08, re-run both before this iteration started and again before
+opening this pass's own PR, per this rotation's race-guard pattern)
+returning zero `claude/security-review-*` results both times. Row 03 (this
+feature) was confirmed the next `⬜` row and flipped to `🔄`.
 
-This iteration worked **02 (Permissions & roles), pass 21** — a watchdog
-pickup (the dedicated loop session for this rotation,
-`session_011T1ZyyLrD5HagusgK9uDw2`, was reported unreachable via
-`ListAgents`). Prior art loaded first: `CHECKLIST.md`,
+**A race landed on Feature 02 between the two checks above.** A second,
+concurrent watchdog pickup reviewed the same feature at essentially the same
+moment and opened PR #5072 (same branch-name family, no `-p21` suffix) about
+nine seconds after #5071; #5071 merged first, and #5072 — a true duplicate,
+same disposition (0 fixed, 0 new findings) — was closed with a comment
+pointing to #5071 as the superseding PR, per the security-review skill's own
+Step 0 duplicate-PR rule. This means another watchdog session (possibly the
+dedicated loop session for this rotation, `session_011T1ZyyLrD5HagusgK9uDw2`,
+or a second parallel one) may be active concurrently with this rotation
+right now; this iteration's own Step 0 re-checks were widened to cover that.
+
+This iteration worked **03 (Public surface & webhooks), pass 21** — a
+watchdog pickup. Prior art loaded first: `CHECKLIST.md`,
 `SEC-00-cross-cutting-baseline.md`'s own pass 22 section (merged as PR
-#5069), and `PERM-02-permissions-roles.md`'s own pass 20 section, all in
-full. Baseline `d81c43bd6` (PR #4853's merge — the last SHA this file
-actually names; pass 20's own write-up anchored only to "current main")
-→ head `d6935b6b4` (this iteration's start): 1081 commits (712 non-merge).
-Of the six tracked backend files/pairs, three had a real diff:
-`core/permissions.py` (a new `links.view`/`links.manage` pair, seeded to
-senior ranks/positions only, backed by a Pitfall #23-compliant migration —
-verified good), `officer_service.py` (two fixes in one commit; only the
-first, an `is_active` filter in `_load_members`, was described by pass
-20's own write-up — the second, an org-scoped `is_active` check in
-`set_officer` before storing a new office assignment, was verified
-independently this pass and is sound), and `users.py` (confirmed identical
-to the single commit pass 20 already fully reviewed — no new commit since).
-`dependencies.py`, `roles.py`/`role_service.py`,
-`operational_ranks.py`/`operational_rank_service.py`,
-`org_chart.py`/`org_chart_service.py`, `admin_continuity_service.py`, and
-all five tracked frontend files are byte-identical to pass 20. Route
-inventory re-enumerated by AST: 28 routes, unchanged. **0 fixed, 0 new
-findings.** Full write-up: `PERM-02-permissions-roles.md`'s **Pass 21**
-section.
+#5069), and `PUB-03-public-surface-webhooks.md`'s own pass 20 section, all
+in full. Baseline `106d7f2d9` (PR #4921's merge, pass 20's own head) → head
+`aa9ea3936` (this iteration's start): 1357 commits. Of this feature's
+tracked files, twelve had a real diff since pass 20, the largest being two
+previously-unreviewed public History Stations routes
+(`GET /history/stations`, `GET /history/stations/{station_id}` —
+authenticated-by-API-key, org-scoped and publication-gated exactly like
+every sibling History route, 0 findings), a public-outreach-event privacy
+redaction in `public_events.py` that closes a real address-exposure gap
+(an event generated from a private outreach request now shows a generic
+title with no description/location, rather than the requester's free text,
+whenever it is linked to its originating `EventRequest` or still carries
+the generating description prefix), and a new Fundraising goals feed for the
+Support page (`show_fundraising` switch, additive-only, narrows only;
+donor-name display excludes anonymous gifts and re-validates a name against
+its current text before trusting a stale approval). Two brand-new files
+physically under `api/public/` — `screening_info.py` (Feature 09's own
+scope per SEC-00 pass 22) and `short_links.py` (already reviewed fresh by
+SEC-00 pass 22 itself, confirmed unchanged since) — were counted in this
+pass's route total but not re-reviewed, per Pitfall #29. Route inventory
+re-enumerated by AST: **99 routes**, up from pass 20's certified 97 (the two
+new Stations routes; the new files' own routes were already accounted for
+by SEC-00's separate review). **0 fixed, 0 new findings.** Full write-up:
+`PUB-03-public-surface-webhooks.md`'s **Pass 21** section.
 
 Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
 (via `python3 -m` to avoid the PATH-shadowing issue noted in prior passes);
 `validate_migrations.py --strict` (873 revisions, single head
 `bb4e71b335a0`); `check_route_permissions.py --strict` (355 routes, 0
-errors/warnings); scoped backend tests (1823 passed, 1 pre-existing
+errors/warnings); `check_endpoint_permissions.py --strict` (2439 handlers, 0
+errors/warnings); scoped backend tests (868 passed, 1 pre-existing
 environment-only skip); frontend typecheck clean (0 errors); frontend
 lint clean (0 errors/warnings).
 
-**Next feature:** 03 (Public surface & webhooks) — ⬜, once this PR merges.
+**Next feature:** 04 (Storefront & payments) — ⬜, once this PR merges.
 
-**PR (this pass, pass 21)** —
-[#5071](https://github.com/thegspiro/the-logbook/pull/5071), branch
-`claude/security-review-permissions-roles-p21`. Subscribed to PR
+**PR (this pass, pass 21)** — this PR, branch
+`claude/security-review-public-surface-webhooks-p21`. Subscribed to PR
 activity; awaiting CI and merge.
 
 <details>
-<summary>Superseded — prior Open PR note (Feature 01, Auth & session lifecycle, pass 21, PR #5070, merged), preserved for history</summary>
+<summary>Superseded — prior Open PR note (Feature 02, Permissions & roles, pass 21, PR #5071, merged; duplicate PR #5072 closed), preserved for history</summary>
 
 **None, pending this pass's own PR.** PR #5068 (Feature 34, Frontend
 shared, pass 20) merged into `main` as `3eeff95b586d` — confirmed via
@@ -1532,7 +1545,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
 | 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅     |
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅     |
-| 03  | Public surface & webhooks | PUB    | `api/public/*` (97 unauth routes — corrected pass 20 from a 3-route undercount carried since pass 17; added pass 20: the website's Minutes/Support/History pages, `site.py`, 11 new routes, plus `services/public_site_history.py`), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                                                                                                                                                                                                                                                                                                                   | ⬜     |
+| 03  | Public surface & webhooks | PUB    | `api/public/*` (99 unauth routes — corrected pass 21 from 97, two new public History Stations routes; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                                                                                                                                                                                                                                                                                                 | ✅     |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜     |

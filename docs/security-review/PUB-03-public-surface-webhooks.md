@@ -1,6 +1,180 @@
 # Security Review — Public Surface & Webhooks
 
-**Prefix:** `PUB` · **Iteration:** 03 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19, watchdog pickup), 2026-12-04 (pass 20) · **PR:** #1806 (pass 1), pass 9 (PR #3215), pass 10 (PR #3399), pass 11 (PR #3558), pass 13 (PR #3804), pass 15 (PR #4022), pass 16 (PR #4349), pass 17 (PR #4644), pass 18 (PR #4715, same stale-placeholder correction applied here), pass 19 (PR #4857, corrected here — the "this PR" placeholder was never filled in after merge, same stale-placeholder class pass 18 itself corrected), pass 20 (this PR)
+**Prefix:** `PUB` · **Iteration:** 03 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19, watchdog pickup), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup) · **PR:** #1806 (pass 1), pass 9 (PR #3215), pass 10 (PR #3399), pass 11 (PR #3558), pass 13 (PR #3804), pass 15 (PR #4022), pass 16 (PR #4349), pass 17 (PR #4644), pass 18 (PR #4715, same stale-placeholder correction applied here), pass 19 (PR #4857, corrected here — the "this PR" placeholder was never filled in after merge, same stale-placeholder class pass 18 itself corrected), pass 20 (PR #4921), pass 21 (this PR)
+
+---
+
+## Pass 21 (2026-12-08, watchdog pickup) — two new unauthenticated/token-scoped surfaces (public History Stations, a public-outreach-event redaction fix, a Fundraising goals feed) reviewed fresh; route count corrected to 99 (97 + the public Stations pair); 0 fixed, 0 new findings
+
+Step 0: `gh api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`
+returned zero `claude/security-review-*` heads, checked fresh before this
+pass started. Rows 00–02 of the rotation table read `✅` on `main`; row 03
+(this feature) confirmed the next `⬜` row and flipped to `🔄`.
+
+**Baseline:** `106d7f2d9` (pass 20's own head, PR #4921's merge). **Head:**
+`aa9ea3936` (PR #5071's merge, `origin/main` at the start of this iteration).
+1357 commits since.
+
+### Scope re-derived fresh
+
+`git diff --stat 106d7f2d9..HEAD` against every path this feature's row and
+prior passes name finds real diff in twelve files:
+`backend/app/api/public/forms.py`, `backend/app/api/public/history.py`,
+`backend/app/api/public/salesforce_webhook.py`,
+`backend/app/api/public/site.py`, `backend/app/api/v1/endpoints/public_site.py`,
+`backend/app/models/public_site.py`, `backend/app/schemas/public_site.py`,
+`backend/app/services/public_events.py`,
+`backend/app/services/public_site_history.py`,
+`backend/app/services/public_site_service.py`, plus two brand-new files
+under `backend/app/api/public/`: `screening_info.py` and `short_links.py`.
+Every other file this feature tracks — `paypal_webhook.py`,
+`integrations_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py`,
+`public_portal_security.py`, `webhook_service.py`, `webhook_replay.py`,
+`shift_evaluation_link_service.py`, `zeffy_sync_service.py`,
+`public_site_news_service.py` — is byte-identical to pass 20's
+already-reviewed state.
+
+**Two new `api/public/` files are not this feature's to review.**
+`screening_info.py` is already Feature 09's declared scope
+(`screening_info_page_service.py`, added that feature's own pass 20) per
+SEC-00 pass 22's explicit disposition — reviewing it again here would be the
+re-derivation Pitfall #29 warns against. `short_links.py`'s public redirect
+was reviewed fresh by SEC-00 pass 22 itself (an "unclaimed module" sweep,
+0 findings: server-stored redirect target, generic 404 on any failure mode,
+120/min/IP rate limit, non-fatal click logging, `secrets.choice`-generated
+codes with a DB `UniqueConstraint` deciding collisions). `git diff --stat
+3eeff95b5..HEAD` (SEC-00 pass 22's own head) against every short-link file
+(`api/public/short_links.py`, `endpoints/short_links.py`,
+`short_link_service.py`, `models/short_link.py`, `schemas/short_link.py`) is
+empty — confirmed unchanged since that review, so it is counted in this
+pass's route inventory (it physically lives in this directory) but not
+re-reviewed.
+
+### Route count corrected: 99, not 97
+
+A fresh AST walk of every `@router.<verb>()` / `@open_router.<verb>()` /
+`@_page(...)` decorator (not trusting the directory's regex coverage either
+— `site.py`'s custom `_page()` wrapper is a bare-`Name` decorator, not an
+`Attribute` one, and resolves to exactly one `router.api_route(...)`
+registration per use, confirmed by reading the wrapper's body) across all 22
+route-bearing files in `app/api/public/` finds **99 routes**: pass 20's
+certified 97, **minus 0** (nothing removed), **plus 2** new routes in
+`history.py` (`GET /history/stations`, `GET /history/stations/{station_id}`)
+that are not accounted for by either new file (`screening_info.py`: 2 routes,
+`short_links.py`: 1 route — both counted here for the file-count but were
+already reviewed elsewhere, see above, so they are not "new" in the sense of
+needing this pass's own review). Per-file counts, for the next pass to
+re-derive from scratch rather than add to: `branding.py` 3, `calendar.py` 2,
+`display.py` 6, `event_guest.py` 4, `finance_approvals.py` 3,
+`follow_up_forms.py` 3, `forms.py` 3, `history.py` 22 (was 20), `
+integrations_webhook.py` 2, `legal.py` 1, `mcp_oauth.py` 9, `minutes.py` 2,
+`paypal_webhook.py` 1, `portal.py` 7, `responses.py` 0, `salesforce_webhook.py`
+1, `screening_info.py` 2, `security_txt.py` 1, `shift_evaluations.py` 2,
+`short_links.py` 1, `site.py` 23, `zeffy_webhook.py` 1. **99 is the figure
+this pass certifies.**
+
+### The two new public History Stations routes — reviewed fresh
+
+`GET /history/stations` and `GET /history/stations/{station_id}` expose the
+new Stations sibling (SEC-00 pass 22 reviewed its _authenticated admin_
+counterpart, `endpoints/history_stations.py`, under its own "orphaned module"
+sweep — this is the separate, previously-unreviewed _public portal_ surface,
+gated the same way every other `history.py` route is:
+`Depends(authenticate_api_key)` plus the file's shared `_logged` audit
+wrapper). Both follow the already-established History pattern exactly
+(Pitfall #29): `HistoryPublicService.records()`'s `load()` helper org-scopes
+every kind through `model.organization_id == org`, filters to
+`publication_level == PUBLIC` and `public_snapshot.is_not(None)`, and gates
+the whole kind behind its own settings switch (`TYPE_STATIONS` →
+`show_stations`) — `list_stations`/`station_view` only ever read from the
+already-filtered `records.stations` dict, never a live ORM query of their
+own, matching `apparatus_view`'s/`list_apparatus`'s identical shape read
+alongside it for comparison. `decade`/`limit`/`offset` carry the same bounds
+as every other paginated route in the file (`limit: Query(25, ge=1, le=100)`,
+`offset: Query(0, ge=0, le=100_000)` — the PP7-1 cap applied from the start,
+not retrofitted). `apparatus_view`'s signature gained a `records` parameter
+in the same diff, used only by its new `_station_link()` helper
+(`str(station_id) if str(station_id) in records.stations else None`) to
+link an apparatus's station designation only while that station is itself
+currently public — never widening what either view already exposed. **0
+findings.**
+
+### A public-outreach-event redaction, and a new Fundraising goals feed — reviewed fresh
+
+- **`public_events.py`** — `upcoming_public_events()` now returns a
+  `PublicEvent` dataclass instead of the raw `Event` ORM row, and redacts an
+  event generated from a private outreach request: title becomes the fixed
+  string `"Community outreach event"`, and `description`/`location`/
+  `location_details` are all nulled, whenever `private_outreach_event()`'s
+  `OR` matches — an `EXISTS` correlated to the originating `EventRequest`
+  (itself org-matched: `EventRequest.organization_id == Event.organization_id`),
+  **or** the event's own description still carries the generating prefix
+  even if the request row was later unlinked. The prefix match uses
+  `like_pattern(..., prefix=True)` with `escape=LIKE_ESCAPE_CHAR` (Pitfall
+  #25 — correct). This closes a real gap rather than opening one: before
+  this diff, a department running an outreach visit at a private address
+  (a resident's home, arranged through a member request) would have had
+  that address, and whatever free text the requester wrote, served verbatim
+  on the public calendar. Both call sites (`site.py`'s website feed,
+  `events.py`'s public-portal `GET /events/public`) were checked against
+  the new `PublicEvent` field set and access only fields the dataclass
+  actually carries — no broken attribute access, confirmed by reading both.
+  `events.py`'s own route is Feature 16's file, not re-reviewed here beyond
+  this call-site compatibility check.
+- **`public_site_service.py`/`models/public_site.py`/`schemas/public_site.py`/
+  `api/v1/endpoints/public_site.py`** — a fourth Support-page switch,
+  `show_fundraising`, added in the same additive-only shape as
+  `show_history`/`history_parts_public` (Boolean, `nullable=False`,
+  `server_default="0"`, migration-added — Pitfall #35/#26 both satisfied,
+  confirmed by reading the migration directly) with its own computed
+  `fundraising_goals_public` flag answering "does Fundraising have anything
+  to show today", narrowing rather than widening the website's own switch.
+  The actual feed, `public_site_fundraising.py::website_goals()`
+  (declared under Feature 22/Grants & fundraising's own scope, but read in
+  full here since it is what this feature's `/support` route calls):
+  org-scoped (`organization_id == org`), filtered to
+  `public_page_enabled`/`active`/`status == ACTIVE`, capped at `MAX_GOALS`
+  (24). Donor names only ever come from `campaign_public_names.py`'s
+  `offered_donations()`, which excludes `is_anonymous` gifts at the SQL
+  `WHERE` and re-checks the stored name against the gift's _current_ text
+  before trusting a prior approval (`review_status()` — a name edited after
+  approval goes back to pending, so editing cannot walk a different name
+  through a stale approval). Gift counts and names are never combined with
+  a dollar amount beside a name; the money figures (`goal`/`raised`) come
+  only from the campaign's own `public_show_goal`/`public_show_raised`
+  flags, independent of the donor-display path. **0 findings.**
+
+### Re-verified still current (pass 20's findings, and earlier)
+
+PUB-1 through PUB-15 remain fixed, unaffected by this pass's diff. PUB-3
+(INFO, `ApprovalChain`'s tables remain `create_all`-only, by design) and PP7-6
+(`docs/KNOWN_LIMITATIONS.md`, every public History page loads the whole
+public archive) are both unchanged and still accurate, still OPEN. No item
+was left FLAGGED by pass 20 beyond those two.
+
+### Completion gate (pass 21)
+
+| Check                                                                                                                                                                                     | Result                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `python3 -m flake8 app/ tests/ alembic/` (invoked via `python3 -m` to avoid a stale shadow on PATH)                                                                                       | ✅ 0 violations                                                 |
+| `python3 -m black --check app/ tests/ alembic/`                                                                                                                                           | ✅ 3784 files unchanged                                         |
+| `python3 -m isort --check-only app/ tests/ alembic/`                                                                                                                                      | ✅ clean                                                        |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                         | ✅ single head `bb4e71b335a0`, 873 revisions                    |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                         | ✅ 355 routes, 0 errors, 0 warnings                             |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                      | ✅ 2439 handlers, 0 errors, 0 warnings                          |
+| scoped pytest (`-k "public or webhook or paypal or salesforce or zeffy or site or history_station or recruitment_pause or public_site" -m "not integration and not slow and not docker"`) | ✅ 868 passed, 1 skipped (`py_vapid`/`pywebpush`, pre-existing) |
+| `cd frontend && npm run typecheck`                                                                                                                                                        | ✅ 0 errors                                                     |
+| `cd frontend && npm run lint`                                                                                                                                                             | ✅ 0 errors, 0 warnings                                         |
+
+**0 fixed, 0 new findings.** The real delta this pass — two new public
+History Stations routes, an outreach-event privacy redaction, and a new
+Fundraising goals feed for the Support page — was read in full and found
+sound: the Stations routes reuse the already-reviewed History module's own
+org-scoping and pagination bounds without widening them, the outreach-event
+change closes a real address-exposure gap rather than opening one, and the
+Fundraising feed excludes anonymous gifts and re-validates stale name
+approvals at read time. Rotation row 03 → ✅ (pending this PR's merge); next
+is Feature 04 (Storefront & payments).
 
 ---
 
