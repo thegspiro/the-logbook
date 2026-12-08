@@ -12821,6 +12821,23 @@ archived member, and validating it credits their pipeline.
 **The decision:** whether creating a test refuses a candidate who is not a
 current member (`ACTIVE_ACCOUNT_STATUSES`), and whether an officer may override.
 
+## Finance — Decisions From App Review B20 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/finance.md` → Pass 8.
+
+### FIN2-41 (LOW) — A reconnect during a token refresh is overwritten
+
+`quickbooks_sync_service._access_token` commits, releasing the connection
+lock, before it calls Intuit to refresh. FIN2-40 now stops the run if the
+connection was disconnected in the meantime. A Treasurer who instead
+reconnects to a different QuickBooks company in that window still has the
+new connection's tokens overwritten by the refresh, and the run carries on.
+
+**The decision:** whether a run that finds its connection changed should
+stop, or continue against the new company. Stopping is the cautious choice;
+continuing may post a run's remaining entries to a company it did not start
+in.
+
 ## Finance — Decisions From App Review B20 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/finance.md` → Pass 7.
