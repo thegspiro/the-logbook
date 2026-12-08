@@ -18,6 +18,7 @@ import { useSearchParams } from 'react-router';
 import { Plus } from 'lucide-react';
 import { HelpLink } from '../components/HelpLink';
 import { AdminHubFrame, AdminMetricsSettings } from '../components/admin';
+import { TrainingSectionStrip } from '../components/training/TrainingPageHeader';
 import { AdminHubAreaNav } from '../components/admin/AdminHubAreaNav';
 import {
   areaPanelId,
@@ -240,6 +241,9 @@ export const TrainingAdminPage: React.FC = () => {
   return (
     <AdminHubFrame
       moduleKey="training"
+      // Course Library sends an officer here (CourseLibraryRoute), so the strip
+      // keeps that section marked on the tab it lands on.
+      sectionNav={<TrainingSectionStrip activePath={activeTab === 'courses' ? '/training/courses' : undefined} />}
       title="Training Administration"
       description="Manage training submissions, requirements, sessions, and more"
       // The sessions tab creates through the events endpoints, which need
