@@ -16,6 +16,67 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** PR #5066 (Feature 32, Locations &
+kiosk, pass 18) merged into `main` as `fc51d56488b4` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-08, re-run both before this iteration started and immediately
+before opening this pass's own PR, per this rotation's race-guard pattern)
+returning zero `claude/security-review-*` results both times. Row 33 (Core
+infrastructure) confirmed as the next `⬜` row in `PROGRESS.md`'s rotation
+table on a freshly fast-forwarded `origin/main` (head `fc51d56488b4`). See
+the superseded block below for pass 18's own Feature 32 write-up.
+
+This iteration worked **33 (Core infrastructure), pass 19** — a watchdog
+pickup (the dedicated loop session for this rotation,
+`session_011T1ZyyLrD5HagusgK9uDw2`, was reported unreachable via
+`ListAgents`). Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`, and `CI18-33-core-infra.md` (pass 18) in
+full.
+
+**Scope check.** `git diff 0f79a3a63..origin/main` (pass 18's merge),
+restricted to this feature's three declared scope files, found a real diff
+this pass (unlike passes 15–18's zero-diff baseline) — `security_middleware.py`
+grew from 1987 to 2060 lines across 8 commits; `database.py` and `config.py`
+remain byte-identical. All four changes (a constant-time-comparison fix for
+non-ASCII CSRF tokens, Redis-backed lockout enforcement that was previously
+silently skipped whenever Redis was connected, a response-override fix so an
+oversized streamed body can no longer get a 200/400 through
+`RequestSizeLimitMiddleware` instead of a 413, and two new entries in the
+export-monitoring route registry) were read in full against their specific
+security property, independently landed by other work, and found correct.
+**0 new findings.** One minor test-coverage gap flagged (no dedicated test
+for `redis_rate_limit_with_lockout`'s three return branches) — not a
+security finding, no `KNOWN_LIMITATIONS.md` entry.
+
+**No AST route count for this pass** — this feature owns no HTTP routes
+(middleware/config/DB layer); `check_route_permissions.py --strict`: 355
+routes repo-wide (up from 348 at pass 18, unrelated feature growth).
+
+**Still OPEN, re-confirmed unchanged:** the owner-accepted Redis/DB TLS
+`CERT_NONE`-without-CA and cache tenant-namespacing items in
+`KNOWN_LIMITATIONS.md` — unchanged, `cache.py` byte-identical to pass 18.
+
+Completion gate green: flake8 (7.5.0) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`; `validate_migrations.py --strict` (872
+revisions, single head `9d800ce9510b`); `check_route_permissions.py
+--strict` (355 routes, 0 errors/warnings); feature-scoped backend unit suite
+(690 passed, 1 pre-existing environment-only skip) plus 62 passed across the
+tests specific to this pass's changed code
+(`test_request_size_limit_middleware.py`, `test_compare_digest_sweep.py`,
+`test_constant_time_text_equals.py`, `test_security_monitoring.py`);
+cross-cutting guard suite (258 passed); frontend typecheck clean (0 errors);
+frontend lint clean (0 errors/warnings, n/a — no frontend file in scope).
+No application source file needed a change this pass — every real delta
+since pass 18 was already a correct fix landed by other work; the files
+this pass touches are its own findings doc and `PROGRESS.md`.
+
+**Next feature:** 34 (Frontend shared) — ⬜, once this PR merges.
+
+**PR (this pass, pass 19)** — recorded below once opened.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 32, Locations & kiosk, pass 18, PR #5066, merged), preserved for history</summary>
+
 **None, pending this pass's own PR.** PR #5065 (Feature 31, Scheduled tasks,
 pass 18) merged into `main` — confirmed via `gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
@@ -74,7 +135,9 @@ the files this pass touches are its own findings doc and `PROGRESS.md`.
 **PR (this pass, pass 18)** —
 [#5066](https://github.com/thegspiro/the-logbook/pull/5066), branch
 `claude/security-review-locations-kiosk`. Subscribed to PR activity;
-awaiting CI and merge.
+merged.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 31, Scheduled tasks, pass 18, PR #5065, merged), preserved for history</summary>
@@ -1385,7 +1448,7 @@ repeated here.
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 18); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ✅     |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (98 registered tasks, re-enumerated by AST pass 18 — up from pass 17's 94: 4 new runners added)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅     |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 18 — unchanged from pass 17                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅     |
-| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜     |
+| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅     |
 | 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜     |
 
 **35 iterations per full pass.** After 34 the rotation wraps to 00, which
@@ -1575,6 +1638,58 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-08 — Feature 32 (Locations & kiosk, pass 18) merged (PR #5066); Feature 33 (Core infrastructure, pass 19): watchdog pickup, real diff since pass 18's zero-diff streak, 0 fixed, 0 new findings
+
+Watchdog pickup — the dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was reported unreachable via
+`ListAgents`. Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls -X
+GET -f state=open -f per_page=100` found zero `claude/security-review-*`
+results, confirming PR #5066 (Feature 32, Locations & kiosk, pass 18) had
+merged into `main` as `fc51d56488b4`. Row 33 (Core infrastructure) was the
+next `⬜` row per the rotation table, read fresh on a freshly fetched
+`origin/main`. Corrected this file's own "Open PR" narrative block, which
+still read PR #5066 as awaiting merge.
+
+Worked **33 (Core infrastructure), pass 19**. Prior art loaded first:
+`CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`, and
+`CI18-33-core-infra.md` (pass 18) in full. Unlike passes 15–18's byte-
+identical streak, `security_middleware.py` carried a real diff this pass
+(1987 → 2060 lines, 8 commits) — four independently-landed changes, each
+read in full against its specific security property: `CSRFProtection` and
+`verify_hash_chain`'s hash comparisons now go through
+`app/utils/constant_time.py`'s `text_equals` instead of a bare
+`secrets.compare_digest`, so a non-ASCII CSRF token or hash-chain value
+compares `False` instead of raising `TypeError` into an unhandled 500;
+`public_rate_limit` now actually enforces a requested lockout on the
+Redis-connected path via a new atomic `redis_rate_limit_with_lockout`
+Lua script, closing a real gap where every caller passing a non-zero
+`lockout_seconds` (forms, display, elections, and others) got no lockout
+at all while Redis was up — the lockout only fired once Redis was
+unreachable and the code fell back to the in-memory limiter, backwards
+from the control's intent; `RequestSizeLimitMiddleware` now also wraps
+`send`, substituting a 413 (with the app's own CORS headers carried over)
+for whatever the app answered an oversized streamed body with, and
+swallowing any further response data after the override; and two new,
+verified-real routes were added to the export-monitoring registry.
+`database.py` and `config.py` remain byte-identical to pass 18. **0 new
+findings.** One test-coverage gap flagged (no dedicated test for
+`redis_rate_limit_with_lockout`'s three branches) — not a security
+finding, no `KNOWN_LIMITATIONS.md` entry.
+
+Completion gate green: flake8 (7.5.0, already matched CI's pin, no
+reinstall needed this pass) / black (26.10.1) / isort (9.0.2) clean on
+`app/ tests/ alembic/`; `validate_migrations.py --strict` (872 revisions,
+single head `9d800ce9510b`); `check_route_permissions.py --strict` (355
+routes, 0 errors/warnings); feature-scoped backend suite (690 passed, 1
+pre-existing environment-only skip) plus 62 passed on tests specific to
+this pass's changed code; cross-cutting guard suite (258 passed); frontend
+typecheck and lint both clean (n/a — no frontend file in scope). No
+application source file needed a change; the files this pass touches are
+its own findings doc and `PROGRESS.md`.
+
+Row 33 → ✅ (pending this PR's merge). Next is Feature 34 (Frontend
+shared) — re-check `gh api .../pulls` fresh rather than trusting this note.
 
 ### 2026-12-08 — Feature 30 (Onboarding, pass 18) merged (PR #5064); Feature 31 (Scheduled tasks, pass 18): 0 fixed, 0 new findings, 3 carried-forward items re-verified unchanged
 
