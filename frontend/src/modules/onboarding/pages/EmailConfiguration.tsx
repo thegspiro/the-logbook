@@ -100,6 +100,9 @@ const EmailConfiguration: React.FC = () => {
   // Set while Skip for Now records "set up later": the guard below sends a
   // stored 'other' back to the start, and this page is already leaving.
   const skipping = useRef(false);
+  // Which action the error banner's Retry repeats. A failed Skip retried as
+  // Continue demanded the From address and credentials being skipped.
+  const lastAction = useRef<'continue' | 'skip'>('continue');
   const lastSaved = useOnboardingStore((state) => state.lastSaved);
 
   // Local state for email configuration
@@ -242,6 +245,7 @@ const EmailConfiguration: React.FC = () => {
   };
 
   const handleContinue = async () => {
+    lastAction.current = 'continue';
     // Validate required fields
     if (!config.fromEmail) {
       toast.error('Enter the From email address');
@@ -339,6 +343,7 @@ const EmailConfiguration: React.FC = () => {
   };
 
   const handleSkip = async () => {
+    lastAction.current = 'skip';
     // Record "set up later", as the platform page's own Skip card does. This
     // used to navigate only, leaving the provider just chosen as the wizard's
     // answer, so the send-off reported "SMTP" for email nobody had set up.
@@ -978,7 +983,7 @@ const EmailConfiguration: React.FC = () => {
               <ErrorAlert
                 message={saveError}
                 canRetry={canRetrySave}
-                onRetry={handleContinue}
+                onRetry={() => void (lastAction.current === 'skip' ? handleSkip() : handleContinue())}
                 onDismiss={clearSaveError}
               />
             </div>
