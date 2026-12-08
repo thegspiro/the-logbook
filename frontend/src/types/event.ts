@@ -168,6 +168,7 @@ export interface Event {
    * detail endpoint: has this member checked in (by scan or an officer's
    * override), and what the event would credit. See EventListItem. */
   user_attended?: boolean;
+  user_checked_out?: boolean;
   credited_hours?: number | null;
   hour_category_label?: string | null;
   /** Whether GET /events/{id}/attendees will answer this caller. The page asks

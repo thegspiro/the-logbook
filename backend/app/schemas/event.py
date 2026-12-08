@@ -781,6 +781,7 @@ class EventResponse(EventBase, UTCResponseBase):
     # filled by the detail endpoint only.
     check_in_opens_at: Optional[datetime] = None
     user_attended: bool = False
+    user_checked_out: bool = False
     credited_hours: Optional[float] = None
     hour_category_label: Optional[str] = None
     # Whether GET /{id}/attendees will answer this caller, decided by the same

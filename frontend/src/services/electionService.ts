@@ -412,8 +412,12 @@ export const electionService = {
   /**
    * Soft-delete (void) a vote
    */
-  async softDeleteVote(electionId: string, voteId: string, reason: string): Promise<void> {
-    await api.delete(`/elections/${electionId}/votes/${voteId}`, { params: { reason } });
+  async softDeleteVote(electionId: string, reference: string, reason: string): Promise<void> {
+    if (/^[a-f0-9]{64}$/i.test(reference)) {
+      await api.post(`/elections/${electionId}/votes/void-by-receipt`, { receipt: reference, reason });
+    } else {
+      await api.delete(`/elections/${electionId}/votes/${encodeURIComponent(reference)}`, { params: { reason } });
+    }
   },
 
   /**

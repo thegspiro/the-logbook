@@ -98,18 +98,22 @@ describe('ElectionDetailPage voiding a vote', () => {
     softDeleteVote.mockResolvedValue({ message: 'Vote voided' });
   });
 
-  it('re-reads the election, so a results revision shows without a reload', async () => {
+  it.each([
+    ['closed', 'v-9'],
+    ['open', 'a'.repeat(64)],
+  ])('re-reads the %s election after voiding by %s', async (status, reference) => {
+    getElection.mockResolvedValue({ ...election, status });
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/elections/e-1/integrity');
     renderWithRouter(<ElectionDetailPage />);
     await screen.findByRole('heading', { name: 'Officer Election', level: 1 });
     const readsBefore = getElection.mock.calls.length;
 
-    await user.type(screen.getByRole('textbox', { name: 'Vote ID (UUID)' }), 'v-9');
+    await user.type(screen.getByRole('textbox', { name: 'Vote ID or voter receipt' }), reference);
     await user.type(screen.getByRole('textbox', { name: 'Reason for voiding' }), 'Duplicate entry');
     await user.click(screen.getByRole('button', { name: 'Void Vote' }));
 
-    expect(softDeleteVote).toHaveBeenCalledWith('e-1', 'v-9', 'Duplicate entry');
+    expect(softDeleteVote).toHaveBeenCalledWith('e-1', reference, 'Duplicate entry');
     await waitFor(() => expect(getElection.mock.calls.length).toBeGreaterThan(readsBefore));
   });
 });

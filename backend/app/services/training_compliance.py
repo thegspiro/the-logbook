@@ -731,6 +731,11 @@ def _require_shift_dates(req, shift_dates: Optional[Sequence[date]]):
 # load_evaluation_credits.
 EvaluationCredits = Mapping[str, Sequence[Tuple[date, float]]]
 
+# A member's online knowledge-test attempts, by requirement id: one
+# (attempt date, is_submitted, passed) tuple per attempt. See
+# load_knowledge_test_attempts.
+KnowledgeTestCredits = Mapping[str, Sequence[Tuple[date, bool, bool]]]
+
 
 @dataclass(frozen=True)
 class CreditedHours:
@@ -1197,6 +1202,7 @@ def evaluate_member_requirement_detail(
     held_sessions: Optional[Mapping[str, Sequence[HeldSession]]] = None,
     evaluation_credits: Optional[EvaluationCredits] = None,
     credited_hours: Optional[Sequence[CreditedHours]] = None,
+    knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
 ) -> RequirementEvaluation:
     """Evaluate one member against one requirement, honouring a catch-up period.
 
@@ -1235,6 +1241,7 @@ def evaluate_member_requirement_detail(
         join_date=join_date,
         evaluation_credits=evaluation_credits,
         credited_hours=credited_hours,
+        knowledge_test_attempts=knowledge_test_attempts,
     )
     # Measured against the real day rather than the evaluation cut-off: the
     # deadline is a calendar promise to the member, not a period boundary.
@@ -1260,6 +1267,7 @@ def _grade_member_requirement(
     join_date: Optional[date] = None,
     evaluation_credits: Optional[EvaluationCredits] = None,
     credited_hours: Optional[Sequence[CreditedHours]] = None,
+    knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
 ) -> RequirementEvaluation:
     """
     Evaluate a single member's status for a single requirement.
@@ -1713,6 +1721,26 @@ def _grade_member_requirement(
             return _ev("in_progress", latest_comp, None, **progress)
         return _ev("not_started", None, None, **progress)
 
+    # ---- KNOWLEDGE_TEST requirements (online attempts) ----
+    kt_in_window: list[Tuple[date, bool, bool]] = []
+    if req_type == RequirementType.KNOWLEDGE_TEST.value and knowledge_test_attempts:
+        attempts = knowledge_test_attempts.get(str(getattr(req, "id", "")), ())
+        if attempts:
+            kt_start, kt_end = completion_window(req, today)
+            cutoff = recency_cutoff(req, today)
+            kt_in_window = [
+                a
+                for a in attempts
+                if a[0] <= today
+                and (kt_start is None or a[0] >= kt_start)
+                and (kt_end is None or a[0] <= kt_end)
+                and (cutoff is None or a[0] >= cutoff)
+            ]
+            passed_attempts = [a for a in kt_in_window if a[1] and a[2]]
+            if passed_attempts:
+                latest_passed = max(passed_attempts, key=lambda a: a[0])
+                return _ev("completed", latest_passed[0].isoformat(), None)
+
     # ---- Fallback (skills_evaluation, checklist, knowledge_test, etc.) ----
     matching = fallback_record_matches(req, windowed)
 
@@ -1728,6 +1756,8 @@ def _grade_member_requirement(
             return _ev("expired", latest_comp, latest_exp)
         return _ev("completed", latest_comp, latest_exp)
     else:
+        if kt_in_window:
+            return _ev("in_progress", None, None)
         in_progress = [
             r for r in member_records if r.status == TrainingStatus.IN_PROGRESS
         ]
@@ -1746,6 +1776,7 @@ def evaluate_member_requirement(
     shift_dates: Optional[Sequence[date]] = None,
     held_sessions: Optional[Mapping[str, Sequence[HeldSession]]] = None,
     evaluation_credits: Optional[EvaluationCredits] = None,
+    knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
 ):
     """
     Evaluate a single member's status for a single requirement.
@@ -1768,6 +1799,7 @@ def evaluate_member_requirement(
         shift_dates=shift_dates,
         held_sessions=held_sessions,
         evaluation_credits=evaluation_credits,
+        knowledge_test_attempts=knowledge_test_attempts,
     )
     return ev.status, ev.completion_date, ev.expiry_date
 
@@ -2307,6 +2339,76 @@ async def load_evaluation_credits(
                 by_user.setdefault(str(evaluation.member_id), {}).setdefault(
                     str(req.id), []
                 ).append((evaluation.shift_date, units))
+    return by_user
+
+
+async def load_knowledge_test_attempts(
+    db: AsyncSession,
+    org_id: str,
+    member_ids: Sequence[str],
+    requirements: Iterable[TrainingRequirement],
+) -> Dict[str, Dict[str, List[Tuple[date, bool, bool]]]]:
+    """Each member's online knowledge-test attempts, by requirement id.
+
+    Loaded only when at least one requirement in ``requirements`` is a
+    ``knowledge_test`` requirement; otherwise ``{}``. Each entry is
+    ``(attempt_date, is_submitted, passed)`` in the organization's timezone so
+    linked department requirements and compliance views reflect online passes
+    and in-progress attempts consistently.
+    """
+    from app.models.knowledge_test import KnowledgeAttemptStatus, KnowledgeTestAttempt
+    from app.utils.org_timezone import (
+        local_date,
+        resolve_scheduling_timezone,
+        today_in,
+    )
+
+    kt_req_ids = [
+        str(r.id)
+        for r in requirements
+        if (
+            r.requirement_type.value
+            if hasattr(r.requirement_type, "value")
+            else str(r.requirement_type)
+        )
+        == RequirementType.KNOWLEDGE_TEST.value
+    ]
+    if not kt_req_ids or not member_ids:
+        return {}
+
+    org = str(org_id)
+    ids = [str(m) for m in member_ids]
+    rows = (
+        (
+            await db.execute(
+                select(KnowledgeTestAttempt).where(
+                    KnowledgeTestAttempt.organization_id == org,
+                    KnowledgeTestAttempt.user_id.in_(ids),
+                    KnowledgeTestAttempt.requirement_id.in_(kt_req_ids),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if not rows:
+        return {}
+
+    org_tz = await resolve_scheduling_timezone(db, org)
+    by_user: Dict[str, Dict[str, List[Tuple[date, bool, bool]]]] = {}
+    for attempt in rows:
+        if not attempt.requirement_id:
+            continue
+        is_submitted = attempt.status == KnowledgeAttemptStatus.SUBMITTED.value
+        ts = (
+            attempt.submitted_at
+            if is_submitted and attempt.submitted_at
+            else attempt.started_at
+        )
+        attempt_date = local_date(ts, org_tz) if ts is not None else today_in(org_tz)
+        by_user.setdefault(str(attempt.user_id), {}).setdefault(
+            str(attempt.requirement_id), []
+        ).append((attempt_date, is_submitted, bool(attempt.passed)))
     return by_user
 
 
@@ -2872,6 +2974,7 @@ def _evaluate_member_compliance(
     shift_dates: Optional[Sequence[date]] = None,
     held_sessions: Optional[Mapping[str, Sequence[HeldSession]]] = None,
     evaluation_credits: Optional[EvaluationCredits] = None,
+    knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
 ) -> Tuple[str, Optional[float]]:
     """Evaluate a member's compliance status against a set of requirements.
 
@@ -2890,6 +2993,7 @@ def _evaluate_member_compliance(
             shift_dates=shift_dates,
             held_sessions=held_sessions,
             evaluation_credits=evaluation_credits,
+            knowledge_test_attempts=knowledge_test_attempts,
         )
         statuses.append(req_status)
     completed_count, total_count = tally_standing(statuses)
@@ -3232,6 +3336,12 @@ async def compute_org_compliance_tally(
         today,
         grading.include_current_month,
     )
+    kt_attempts_by_user = await load_knowledge_test_attempts(
+        db,
+        org_id,
+        [m.id for m in members],
+        requirements,
+    )
     held_sessions = await load_held_sessions(db, str(org_id), requirements)
 
     # Fetch waivers
@@ -3258,6 +3368,7 @@ async def compute_org_compliance_tally(
             shift_dates=shifts_by_user.get(str(member.id), []),
             held_sessions=held_sessions,
             evaluation_credits=evaluations_by_user.get(str(member.id), {}),
+            knowledge_test_attempts=kt_attempts_by_user.get(str(member.id), {}),
         )
         if status == STANDING_NOT_APPLICABLE:
             not_applicable_count += 1
@@ -3372,6 +3483,9 @@ async def grade_members(
     evaluations_by_user = await load_evaluation_credits(
         db, org_id, member_ids, requirements, today, grading.include_current_month
     )
+    kt_attempts_by_user = await load_knowledge_test_attempts(
+        db, org_id, member_ids, requirements
+    )
 
     graded: List[MemberCompliance] = []
     for member in members:
@@ -3390,6 +3504,7 @@ async def grade_members(
                     shift_dates=shifts_by_user.get(str(member.id), []),
                     held_sessions=held_sessions,
                     evaluation_credits=evaluations_by_user.get(str(member.id), {}),
+                    knowledge_test_attempts=kt_attempts_by_user.get(str(member.id), {}),
                 ),
             )
             for req in member_grading.requirements

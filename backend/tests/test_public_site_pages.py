@@ -18,7 +18,9 @@ import pytest
 from starlette.requests import Request
 
 from app.api.public import site
+from app.api.v1.endpoints.events import get_public_calendar
 from app.models.event import Event, EventType
+from app.models.event_request import EventRequest
 from app.models.forms import Form, FormStatus
 from app.models.public_site import PublicSiteSettings
 from app.models.user import Organization
@@ -364,6 +366,60 @@ def _members_address(monkeypatch):
 
 
 class TestTheEventsPage:
+    @pytest.mark.parametrize("linked", [True, False], ids=["linked", "copied"])
+    async def test_outreach_request_details_are_private(self, db_session, linked):
+        org = await _org(db_session)
+        await _settings(db_session, org, show_events=True)
+        title = "Station Tour — Example Requester"
+        intake = "Private intake details from requester@example.test"
+        description = (
+            intake
+            if linked
+            else f"Public outreach event request from Example Requester.\n\n{intake}"
+        )
+        location = "1 Private Lane"
+        event = await _event(
+            db_session,
+            org,
+            title,
+            description=description,
+            location=location,
+            location_details="Private directions",
+        )
+        if linked:
+            db_session.add(
+                EventRequest(
+                    organization_id=str(org.id),
+                    event_id=event.id,
+                    contact_name="Example Requester",
+                    outreach_type="station_tour",
+                    description=intake,
+                )
+            )
+            await db_session.flush()
+
+        for handler in (site.events, site.home):
+            body = _text(await handler(_request(), db_session))
+            assert "Community outreach event" in body
+            for private_text in (
+                "Example Requester",
+                intake,
+                location,
+                "Private directions",
+            ):
+                assert private_text not in body
+
+        (item,) = await get_public_calendar(organization_id=str(org.id), db=db_session)
+        assert item.title == "Community outreach event"
+        assert item.description is None
+        assert item.location is None
+        assert item.location_details is None
+        assert (event.title, event.description, event.location) == (
+            title,
+            description,
+            location,
+        )
+
     async def test_switched_off_is_not_found_and_not_linked(self, db_session):
         org = await _org(db_session)
         await _settings(db_session, org)

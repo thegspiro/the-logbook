@@ -1097,7 +1097,7 @@ export const EventDetailPage: React.FC = () => {
     !isAttendanceFinalized &&
     !checkInClosed;
   // The same window the list card reads, so the page offers Check In exactly
-  // when the "happening now" card does. A payload without the field never
+  // when the list card does. A payload without the field never
   // offers it rather than guessing at the window.
   const checkInOpen =
     Boolean(event.check_in_opens_at && new Date(event.check_in_opens_at) <= new Date()) &&
@@ -1363,7 +1363,7 @@ export const EventDetailPage: React.FC = () => {
                 {event.user_attended && (
                   <span className="badge inline-flex items-center gap-1.5 bg-green-500/10 text-sm text-green-800 dark:text-green-300">
                     <CheckCircle className="h-4 w-4" aria-hidden="true" />
-                    You&apos;re checked in
+                    {event.user_checked_out ? "You're checked out" : "You're checked in"}
                   </span>
                 )}
                 {/* On leave that day: shown, not asked whether they are going;

@@ -3164,6 +3164,20 @@ describe('EventDetailPage', () => {
       expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
     });
 
+    it('allows check-in when a checkout was recorded without a check-in', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(
+        withoutKeys({ ...happeningNow, user_attended: false, user_checked_out: true }, 'rsvp_deadline')
+      );
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('link', { name: /check in/i })).toHaveAttribute(
+        'href',
+        `/events/${mockEvent.id}/check-in`
+      );
+      expect(screen.queryByText(/you're checked out/i)).not.toBeInTheDocument();
+    });
+
     it('does not offer it before check-in opens', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue({
         ...mockEvent,
@@ -3174,6 +3188,18 @@ describe('EventDetailPage', () => {
       renderWithRouter(<EventDetailPage />);
 
       await screen.findByRole('heading', { level: 1 });
+      expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
+    });
+
+    it('shows that the member checked out rather than that they are still checked in', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(
+        withoutKeys({ ...happeningNow, user_attended: true, user_checked_out: true }, 'rsvp_deadline')
+      );
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText(/you're checked out/i)).toBeInTheDocument();
+      expect(screen.queryByText(/you're checked in/i)).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
     });
 

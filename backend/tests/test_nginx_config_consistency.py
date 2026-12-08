@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from app.core.config import Settings
-from app.core.logging import is_unlogged_path
+from app.core.logging import is_unlogged_access_path, is_unlogged_path
 
 pytestmark = pytest.mark.unit
 
@@ -55,9 +55,8 @@ SAMPLE_PATHS = [
     "/",
 ]
 
-_MAP_RE = re.compile(
-    r'map \$request_uri \$access_loggable \{\s*"~(?P<pattern>[^"]+)" 0;\s*default 1;'
-)
+_MAP_RE = re.compile(r"map \$request_uri \$access_loggable \{(?P<rules>[^}]+)\}")
+_MAP_EXCLUSION_RE = re.compile(r'^\s*"~(?P<pattern>[^"]+)" 0;$', re.M)
 _NESTED_LOCATION_RE = re.compile(
     r"location ~ (?P<pattern>\^/api/v1/suggestions/\S+) \{"
 )
@@ -69,10 +68,28 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def _map_pattern(path: Path) -> re.Pattern[str]:
+def _map_patterns(path: Path) -> list[re.Pattern[str]]:
     match = _MAP_RE.search(_read(path))
     assert match, f"{path.relative_to(REPO_ROOT)} has no $access_loggable map"
-    return re.compile(match.group("pattern"))
+    rules = match.group("rules")
+    assert "default 1;" in rules
+    return [re.compile(pattern) for pattern in _MAP_EXCLUSION_RE.findall(rules)]
+
+
+BALLOT_PATHS = [
+    "/api/v1/elections/e1/ballot",
+    "/api/v1/elections/e1/vote",
+    "/api/v1/elections/e1/vote/bulk",
+    "/api/v1/elections/e1/proxy-vote",
+    "/api/v1/elections/ballot/vote",
+    "/api/v1/elections/ballot/vote/bulk",
+]
+OTHER_ELECTION_PATHS = [
+    "/api/v1/elections/e1/forensics",
+    "/api/v1/elections/e1/vote/extra",
+    "/api/v1/elections/e1/manual-ballots",
+    "/api/v1/elections/e1/ballot-preview",
+]
 
 
 def _files_with_map() -> list[Path]:
@@ -81,17 +98,26 @@ def _files_with_map() -> list[Path]:
 
 @pytest.mark.parametrize("config", _files_with_map(), ids=lambda p: p.name)
 class TestAccessLogMap:
-    @pytest.mark.parametrize("path", SAMPLE_PATHS)
+    @pytest.mark.parametrize("path", SAMPLE_PATHS + OTHER_ELECTION_PATHS)
     def test_agrees_with_unlogged_path(self, config, path):
-        pattern = _map_pattern(config)
-        assert bool(pattern.search(path)) == is_unlogged_path(path)
+        assert any(p.search(path) for p in _map_patterns(config)) == is_unlogged_path(
+            path
+        )
 
-    @pytest.mark.parametrize("path", SAMPLE_PATHS)
+    @pytest.mark.parametrize("path", SAMPLE_PATHS + OTHER_ELECTION_PATHS)
     def test_a_query_string_does_not_change_the_verdict(self, config, path):
         # $request_uri carries the query string; the backend decides on the
         # path alone.
-        pattern = _map_pattern(config)
-        assert bool(pattern.search(f"{path}?page=2")) == is_unlogged_path(path)
+        assert any(
+            p.search(f"{path}?page=2") for p in _map_patterns(config)
+        ) == is_unlogged_path(path)
+
+    @pytest.mark.parametrize("path", BALLOT_PATHS)
+    @pytest.mark.parametrize("suffix", ["", "?page=2", "/", "/?page=2"])
+    def test_ballot_access_logs_are_disabled(self, config, path, suffix):
+        assert any(p.search(f"{path}{suffix}") for p in _map_patterns(config))
+        assert is_unlogged_access_path(f"{path}{suffix}".split("?", 1)[0])
+        assert not is_unlogged_path(path)
 
 
 @pytest.mark.parametrize("config", NGINX_CONFIGS.values(), ids=NGINX_CONFIGS.keys())
