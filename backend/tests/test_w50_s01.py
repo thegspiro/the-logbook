@@ -67,7 +67,10 @@ class TestAnonymousVoteAuditSecrecy(TestElectionSetup):
         rows = await _vote_cast_rows(db_session, data["election_id"])
         assert len(rows) == 1
         user_id, org_id, event_data = rows[0]
-        assert event_data["vote_id"] == str(vote.id)
+        # Nor does it name the vote: its row's id, ordered beside the audit
+        # event's own timestamp, is the timing link the hour-bucketed cast
+        # time exists to break.
+        assert "vote_id" not in event_data
         # The row is still the org's own audit event — it must stay visible
         # to the org-scoped audit views without the voter resolving it.
         assert org_id == data["org_id"]
@@ -112,7 +115,7 @@ class TestAnonymousVoteAuditSecrecy(TestElectionSetup):
         assert len(rows) == 1
         user_id, org_id, event_data = rows[0]
         assert event_data.get("bulk") is True
-        assert event_data["vote_id"] == str(vote.id)
+        assert "vote_id" not in event_data
         assert org_id == data["org_id"]
         assert (
             user_id is None

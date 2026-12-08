@@ -3170,6 +3170,35 @@ class TestMemberResponse:
             await member.put(f"{url}/response", json={"text": "   "})
         ).status_code == 422
 
+    async def test_the_member_can_discard_a_saved_draft(
+        self, dept: _Dept, make_client: ClientFactory
+    ):
+        """A saved draft could be replaced but never cleared, since saving
+        needs text. Discarding removes it; discarding nothing is a no-op; and
+        a submitted response, which is final, cannot be discarded."""
+        url = await _finalized(dept, make_client)
+        member = await make_client(dept.member)
+        await member.put(f"{url}/response", json={"text": "Second thoughts."})
+
+        discarded = await member.delete(f"{url}/response")
+
+        assert discarded.status_code == 200, discarded.text
+        assert not any(
+            p["kind"] == "member_response" for p in discarded.json()["parts"]
+        )
+        assert discarded.json()["viewer"]["can_respond"] is True
+        assert (await member.delete(f"{url}/response")).status_code == 200
+        assert (await member.post(f"{url}/response/submit")).status_code == 400
+
+        evaluator = await make_client(dept.evaluator)
+        assert (await evaluator.delete(f"{url}/response")).status_code == 403
+
+        await member.put(f"{url}/response", json={"text": "Final words."})
+        await member.post(f"{url}/response/submit")
+        final = await member.delete(f"{url}/response")
+        assert final.status_code == 400
+        assert "already been submitted" in final.json()["detail"]
+
     async def test_an_amendment_takes_the_response_with_the_earlier_text(
         self, dept: _Dept, make_client: ClientFactory
     ):

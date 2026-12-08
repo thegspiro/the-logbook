@@ -10,7 +10,7 @@ import html as _html
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from enum import Enum
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Collection, Dict, List, Optional, Sequence, Set, Tuple
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -83,6 +83,7 @@ from app.services.shift_eligibility_service import (
     DEFAULT_LATE_SIGNUP_GRACE_MINUTES,
     DEFAULT_SIGNUP_CLOSES_MINUTES_BEFORE,
 )
+from app.services.shift_wording import shift_wording
 from app.services.training_compliance import (
     ComplianceGrading,
     CreditedHours,
@@ -3120,12 +3121,29 @@ class SchedulingService:
             await self.db.rollback()
             return None, str(e)
 
+    async def _sheet_event_still_on(
+        self, shift: Shift, organization_id: UUID | str
+    ) -> bool:
+        """Whether an outreach sheet's event exists and is not cancelled.
+
+        False for a duty shift, for a sheet whose request has no event yet,
+        and for one whose event was cancelled or deleted before the sheet.
+        """
+        if shift.is_outreach is not True:
+            return False
+        from app.services.event_staffing_service import sheet_event
+
+        event = await sheet_event(self.db, str(shift.id), str(organization_id))
+        return event is not None and not event.is_cancelled
+
     async def cancel_shift(
         self,
         shift_id: UUID | str,
         organization_id: UUID | str,
         cancelled_by_user_id: Optional[str] = None,
         reason: Optional[str] = None,
+        *,
+        told_by_event: Collection[str] = (),
     ) -> Tuple[Optional[Shift], Optional[str]]:
         """Cancel a shift without deleting it.
 
@@ -3133,6 +3151,10 @@ class SchedulingService:
         marks all active assignments cancelled, and notifies the assigned
         crew in the app and by email. A finalized shift cannot be cancelled — its data is locked for
         training-requirement tracking.
+
+        ``told_by_event`` is the members an event's own cancellation notice
+        is telling in the same operation; they are not told a second time
+        here. Only the event cancellation that sends that notice passes it.
         """
         try:
             shift = await self.get_shift_by_id(shift_id, organization_id)
@@ -3174,9 +3196,31 @@ class SchedulingService:
             # emails the crew. The bell entry and the email (Shift notices, on
             # unless the member turned it off) go out together: a member who
             # reads only email would otherwise turn up for a shift that is off.
+            wording = await shift_wording(self.db, shift)
+            # A volunteer the event's cancellation notice is telling is not
+            # told again as a shift (owner decision, 2026-12-07). Everyone
+            # else on the sheet still is: a sheet cancelled from Scheduling
+            # leaves its event standing, and an event cancelled without
+            # notices tells nobody, so the event existing is no evidence that
+            # anybody was told.
+            recipient_ids -= {str(user_id) for user_id in told_by_event}
             if recipient_ids:
                 shift_date_str = _notice_date(shift.shift_date, "the scheduled date")
-                message = f"Your shift on {shift_date_str} has been cancelled."
+                subject = f"{wording.noun_title} Cancelled"
+                email_subject = f"{wording.noun_title} cancelled — {shift_date_str}"
+                message = f"{wording.yours_on(shift_date_str)} has been cancelled."
+                if await self._sheet_event_still_on(shift, organization_id):
+                    # Only the signup sheet went: Scheduling cancels a sheet
+                    # without touching its event. Saying the event was
+                    # cancelled would keep its volunteers, and anyone they
+                    # tell, away from a tour that is going ahead.
+                    subject = "Volunteer Seat Cancelled"
+                    email_subject = f"Volunteer seat cancelled — {shift_date_str}"
+                    seat = wording.yours(shift_date_str)
+                    message = (
+                        f"{seat[:1].upper()}{seat[1:]} has been cancelled. "
+                        f"The event itself is still on the calendar."
+                    )
                 if reason:
                     message += f" Reason: {reason}"
                 org = (
@@ -3188,7 +3232,7 @@ class SchedulingService:
                 ).scalar_one_or_none()
                 await self._send_notification(
                     recipient_ids=recipient_ids,
-                    subject="Shift Cancelled",
+                    subject=subject,
                     message=message,
                     category="shift_cancelled",
                     organization_id=organization_id,
@@ -3196,7 +3240,7 @@ class SchedulingService:
                     notification_metadata={"shift_id": str(shift_id)},
                     send_email=True,
                     email_kind=EmailKind.SHIFT_NOTICES,
-                    email_subject=f"Shift cancelled — {shift_date_str}",
+                    email_subject=email_subject,
                     org=org,
                 )
                 await self.db.commit()
@@ -6633,9 +6677,10 @@ class SchedulingService:
             position_label = _position_label(
                 position, await department_seat_labels(self.db, organization_id)
             )
+            wording = await shift_wording(self.db, shift)
             message = (
                 f"{user_name} {action} the {position_label} position "
-                f"on the {shift_date_str} shift. "
+                f"on {wording.dated(shift_date_str)}. "
                 f"This position is now open."
             )
 
@@ -6650,7 +6695,7 @@ class SchedulingService:
 
             await self._send_notification(
                 recipient_ids=recipient_ids,
-                subject="Shift Coverage Needed",
+                subject=f"{wording.noun_title} Coverage Needed",
                 message=message,
                 category="shift_decline",
                 organization_id=organization_id,
@@ -6666,6 +6711,7 @@ class SchedulingService:
                     "position": position,
                     "shift_date": shift_date_str,
                     "shift_url": f"{self._frontend_url()}/scheduling?shift={shift_id}",
+                    **wording.template_context(),
                 },
                 email_defaults=(
                     DEFAULT_SHIFT_DECLINE_SUBJECT,
@@ -6730,17 +6776,21 @@ class SchedulingService:
 
             org_tz = ZoneInfo(org.timezone if org.timezone else "America/New_York")
 
-            message = (
-                f"You have been assigned to the {position_label} position "
-                f"on the {shift_date_str} shift."
-            )
+            wording = await shift_wording(self.db, shift)
+            if wording.is_outreach:
+                lead_in = (
+                    f"You are signed up as {position_label} for "
+                    f"{wording.dated(shift_date_str)}"
+                )
+            else:
+                lead_in = (
+                    f"You have been assigned to the {position_label} position "
+                    f"on {wording.dated(shift_date_str)}"
+                )
+            message = f"{lead_in}."
             if shift.start_time:
                 local_start = shift.start_time.astimezone(org_tz)
-                message = (
-                    f"You have been assigned to the {position_label} position "
-                    f"on the {shift_date_str} shift "
-                    f"(starts {local_start.strftime('%H:%M')})."
-                )
+                message = f"{lead_in} (starts {local_start.strftime('%H:%M')})."
 
             checklist_names: list[str] = []
             # A shift whose template names checklists has them whether or not
@@ -6778,7 +6828,7 @@ class SchedulingService:
 
             await self._send_notification(
                 recipient_ids={str(user_id)},
-                subject="New Shift Assignment",
+                subject=f"New {wording.noun_title} Assignment",
                 message=message,
                 category="shift_assignment",
                 organization_id=organization_id,
@@ -6818,6 +6868,7 @@ class SchedulingService:
                         else ""
                     ),
                     "shift_url": f"{self._frontend_url()}/scheduling?shift={shift_id}",
+                    **wording.template_context(),
                 },
                 email_defaults=(
                     DEFAULT_SHIFT_ASSIGNMENT_SUBJECT,
@@ -6867,23 +6918,25 @@ class SchedulingService:
             # An open swap is completed by a member picking it up, not by the
             # shift officer's review, so asking them to "review and respond"
             # would send them to an Approve that is not offered (W33-4).
+            wording = await shift_wording(self.db, offering_shift)
             message = (
                 (
-                    f"{req_name} has asked for cover for the {shift_date_str} "
-                    f"shift. Members cleared for the seat can pick it up from "
+                    f"{req_name} has asked for cover for "
+                    f"{wording.dated(shift_date_str)}. "
+                    f"Members cleared for the seat can pick it up from "
                     f"their Requests tab; it stays theirs until one does."
                 )
                 if self._is_open_swap(swap_request)
                 else (
-                    f"{req_name} has requested a shift swap "
-                    f"for the {shift_date_str} shift. "
+                    f"{req_name} has requested a {wording.swap} "
+                    f"for {wording.dated(shift_date_str)}. "
                     f"Please review and respond."
                 )
             )
 
             await self._send_notification(
                 recipient_ids=recipient_ids,
-                subject="Shift Swap Request",
+                subject=f"{wording.swap_title} Request",
                 message=message,
                 category="shift_swap",
                 organization_id=organization_id,
@@ -6913,9 +6966,10 @@ class SchedulingService:
                 offering_shift.shift_date if offering_shift else None, "unknown date"
             )
 
+            wording = await shift_wording(self.db, offering_shift)
             message = (
-                f"Your shift swap request for the {shift_date_str} "
-                f"shift has been {status_label}."
+                f"Your {wording.swap} request for "
+                f"{wording.dated(shift_date_str)} has been {status_label}."
             )
 
             await self._send_notification(
@@ -6933,11 +6987,11 @@ class SchedulingService:
             if status == SwapRequestStatus.APPROVED and swap_request.target_user_id:
                 await self._send_notification(
                     recipient_ids={str(swap_request.target_user_id)},
-                    subject="Shift Swap Approved",
+                    subject=f"{wording.swap_title} Approved",
                     message=(
-                        f"A duty officer approved a shift swap involving you for "
-                        f"the {shift_date_str} shift. Check My Shifts for your "
-                        f"updated schedule."
+                        f"A duty officer approved a {wording.swap} involving you "
+                        f"for {wording.dated(shift_date_str)}. Check My Shifts for "
+                        f"your updated schedule."
                     ),
                     category="shift_swap",
                     organization_id=organization_id,
@@ -6978,15 +7032,16 @@ class SchedulingService:
                 await department_seat_labels(self.db, assignment.organization_id),
             )
 
+            wording = await shift_wording(self.db, shift)
             message = (
                 f"{user_name} has confirmed the "
                 f"{position_label} position "
-                f"on the {shift_date_str} shift."
+                f"on {wording.dated(shift_date_str)}."
             )
 
             await self._send_notification(
                 recipient_ids={str(shift.shift_officer_id)},
-                subject="Shift Assignment Confirmed",
+                subject=f"{wording.noun_title} Assignment Confirmed",
                 message=message,
                 category="shift_confirmation",
                 organization_id=organization_id,
@@ -8078,18 +8133,19 @@ class SchedulingService:
             names = await self._get_user_name_map([str(swap_request.target_user_id)])
             who = names.get(str(swap_request.target_user_id)) or "The member you asked"
 
+            wording = await shift_wording(self.db, shift)
             subject = (
-                f"{who} took your {when} shift"
+                f"{who} took {wording.yours(when)}"
                 if accepted
-                else f"{who} turned down your {when} shift"
+                else f"{who} turned down {wording.yours(when)}"
             )
             message = (
                 f"{who} accepted your offer, so {when} is off your roster."
                 if accepted
                 else (
-                    f"{who} declined your offer for {when}. The shift is still "
-                    f"yours — you can offer it to someone else or release it to "
-                    f"the open list."
+                    f"{who} declined your offer for {when}. The {wording.held} "
+                    f"is still yours — you can offer it to someone else or "
+                    f"release it to the open list."
                 )
             )
             self.db.add(
@@ -8278,9 +8334,10 @@ class SchedulingService:
         names = await self._get_user_name_map([offerer_id])
         offerer = names.get(offerer_id) or "A member"
         date_str = _notice_date(shift.shift_date, "an upcoming")
+        wording = await shift_wording(self.db, shift)
         message = (
-            f"{offerer} is looking for cover on the {date_str} shift, in a seat "
-            "you are cleared for. Pick it up from your Requests tab."
+            f"{offerer} is looking for cover on {wording.dated(date_str)}, in a "
+            "seat you are cleared for. Pick it up from your Requests tab."
         )
         action_url = "/scheduling?tab=requests"
 
@@ -8303,7 +8360,7 @@ class SchedulingService:
                         recipient_id=rid,
                         channel="in_app",
                         category=self.OPEN_SWAP_NOTICE_CATEGORY,
-                        subject="Open shift you can pick up",
+                        subject=f"Open {wording.held} you can pick up",
                         message=message,
                         action_url=action_url,
                         notification_metadata={
@@ -8697,25 +8754,37 @@ class SchedulingService:
         from app.models.notification import NotificationChannel
 
         shift_ids = sorted({str(sr.offering_shift_id) for sr in cancelled})
+        # Whole rows, not just the dates: an outreach sheet's notice names
+        # its event, which is resolved from the row.
         shift_rows = await self.db.execute(
-            select(Shift.id, Shift.shift_date).where(
+            select(Shift).where(
                 Shift.id.in_(shift_ids),
                 Shift.organization_id == str(organization_id),
             )
         )
-        dates = {str(row.id): row.shift_date for row in shift_rows.all()}
+        shifts_by_id = {str(row.id): row for row in shift_rows.scalars().all()}
+        wordings = {
+            shift_id: await shift_wording(self.db, row)
+            for shift_id, row in shifts_by_id.items()
+        }
 
         for swap_request in cancelled:
-            shift_date = dates.get(str(swap_request.offering_shift_id))
-            shift_label = (
-                f"the {shift_date.strftime('%b %d, %Y')} shift"
-                if shift_date
-                else "a shift"
-            )
-            subject = "Shift swap request cancelled"
+            sheet_id = str(swap_request.offering_shift_id)
+            row = shifts_by_id.get(sheet_id)
+            wording = wordings.get(sheet_id)
+            shift_date = row.shift_date if row is not None else None
+            if wording is not None and shift_date:
+                shift_label = wording.dated(shift_date.strftime("%b %d, %Y"))
+            elif wording is not None and wording.is_outreach:
+                shift_label = str(wording.title)
+            else:
+                shift_label = "a shift"
+            noun = wording.noun if wording is not None else "shift"
+            swap_title = wording.swap_title if wording is not None else "Shift Swap"
+            subject = f"{swap_title[0]}{swap_title[1:].lower()} request cancelled"
             message = (
                 f"The swap request for {shift_label} was cancelled because a "
-                f"member it involved is no longer on the shift. No action is "
+                f"member it involved is no longer on the {noun}. No action is "
                 f"needed."
             )
             recipients = {str(swap_request.requesting_user_id)}
@@ -8846,17 +8915,20 @@ class SchedulingService:
         shift_date_str = (
             shift.shift_date.strftime("%b %d, %Y") if shift.shift_date else "the shift"
         )
+        wording = await shift_wording(self.db, shift)
+        yours = wording.yours(shift_date_str)
+        offer = wording.offer
         recipients: List[Tuple[str, str, str]] = []
 
         if swap_request.requesting_user_id:
             recipients.append(
                 (
                     str(swap_request.requesting_user_id),
-                    f"Your {shift_date_str} shift is still yours",
+                    f"{yours[0].upper()}{yours[1:]} is still yours",
                     (
                         f"Nobody accepted your offer to cover {shift_date_str}, "
-                        f"so the shift stays on your roster. The duty officer "
-                        f"has been notified."
+                        f"so the {wording.held} stays on your roster. The duty "
+                        f"officer has been notified."
                     ),
                 )
             )
@@ -8864,10 +8936,10 @@ class SchedulingService:
             recipients.append(
                 (
                     str(swap_request.target_user_id),
-                    f"Shift offer for {shift_date_str} expired",
+                    f"{offer[0].upper()}{offer[1:]} for {shift_date_str} expired",
                     (
-                        f"The offer to cover the {shift_date_str} shift expired "
-                        f"before you responded. No action is needed."
+                        f"The offer to cover {wording.dated(shift_date_str)} "
+                        f"expired before you responded. No action is needed."
                     ),
                 )
             )
@@ -8875,7 +8947,7 @@ class SchedulingService:
             recipients.append(
                 (
                     str(shift.shift_officer_id),
-                    f"Unaccepted shift offer for {shift_date_str}",
+                    f"Unaccepted {offer} for {shift_date_str}",
                     (
                         f"A member's offer to give up their seat on "
                         f"{shift_date_str} expired unaccepted. They remain on "

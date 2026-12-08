@@ -620,6 +620,18 @@ describe('electionService', () => {
 
       expect(mockDelete).toHaveBeenCalledWith('/elections/el1/votes/v1', { params: { reason: 'Duplicate vote' } });
     });
+
+    it('sends a receipt in the body, not the URL', async () => {
+      mockPost.mockResolvedValueOnce({});
+      const receipt = 'a'.repeat(64);
+
+      await electionService.softDeleteVote('el1', receipt, 'Duplicate vote');
+
+      expect(mockPost).toHaveBeenCalledWith('/elections/el1/votes/void-by-receipt', {
+        receipt,
+        reason: 'Duplicate vote',
+      });
+    });
   });
 
   // --- getVoterOverrides ---

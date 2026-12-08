@@ -18,6 +18,7 @@ pytestmark = pytest.mark.unit
 
 SUBMIT = "/api/v1/suggestions/boxes/6f1c2d3e-0000-4000-8000-000000000001/submissions"
 FOLLOW_UP = "/api/v1/suggestions/follow-up/lookup"
+BALLOT = "/api/v1/elections/ballot/vote/bulk"
 CLIENT_IP = "203.0.113.9"
 
 
@@ -70,6 +71,7 @@ class TestUvicornAccessFilter:
         f = logging_config._DropUnloggedAccessFilter()
         assert f.filter(_uvicorn_record(SUBMIT)) is False
         assert f.filter(_uvicorn_record(FOLLOW_UP + "?x=1")) is False
+        assert f.filter(_uvicorn_record(BALLOT + "?x=1")) is False
 
     def test_keeps_every_other_line(self):
         f = logging_config._DropUnloggedAccessFilter()
@@ -129,10 +131,12 @@ class TestIPLoggingMiddlewareSkipsUnloggedPaths:
         start = next(m for m in sent if m["type"] == "http.response.start")
         return lines, start
 
-    async def test_writes_nothing_for_a_submission(self, monkeypatch):
-        lines, start = await self._run(monkeypatch, SUBMIT)
+    @pytest.mark.parametrize("path", [SUBMIT, BALLOT])
+    async def test_writes_nothing_for_a_submission(self, monkeypatch, path):
+        lines, start = await self._run(monkeypatch, path)
 
         assert not [line for line in lines if "suggestions" in line]
+        assert not [line for line in lines if "elections" in line]
         assert not [line for line in lines if CLIENT_IP in line]
         # The request is still served and still correlatable by its own id.
         assert start["status"] == 201
