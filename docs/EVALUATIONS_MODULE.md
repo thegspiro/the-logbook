@@ -152,6 +152,17 @@ comment, be left out of the self-evaluation, carry a weight, and carry a
 that turn the figure into a suggested rating. An evaluator whose rating
 departs from the suggestion must say why (`justification`).
 
+_(2026-12-07)_ `build_snapshot` stores, beside `suggested_scores`,
+`suggested_ranges`: item key to the matched band in words
+(`describe_band` in `evaluation_data_service.py`: "40 h or more", "24 h to
+under 40 h", "under 24 h"; the upper bound is excluded). The evaluation
+detail and the template preview return it under the same visibility as
+`suggested_scores`, `EvaluationForm` prints it after the **Suggested:** badge,
+and the preview PDF adds it to "The figure suggests". The words are produced
+once, on the server, so the screen and the PDF cannot differ. It is not part
+of `content_hash`, which covers `values` only, so signed records still
+verify. A snapshot taken earlier has no ranges until its figures are updated.
+
 `overall_mode` is `sectioned`, `weighted` (the weighted average of scored
 items, weights summing to 100), `evaluator` (the evaluator picks from the
 fixed five-level scale: Unsatisfactory, Needs improvement, Meets expectations,
@@ -217,9 +228,19 @@ and takes those figures from `preview_template`, so the two cannot disagree.
 A preview's sections break across pages between items _(2026-12-05)_. A
 signed record keeps each section on one page; a preview prints several lines
 under every item, so a section kept whole often left most of the page above
-it empty. A break never falls inside an item, and a section's heading and
-description stay with its first item. A page a section runs onto opens
-with the section's heading again, marked "(continued)" _(2026-12-07)_.
+it empty. A break falls inside an item only when the item is too long for a
+page of its own, and a section's heading and description stay with its first
+item. A page a section runs onto opens with the section's heading again,
+marked "(continued)" _(2026-12-07)_, including a page that an item too long
+for one page spills onto.
+
+**Text longer than a page** _(2026-12-07)_: one paragraph of the longest text
+a field accepts (5,000 characters for an answer, a summary or a written
+response, 2,000 for a sign-off or amendment reason) is taller than a page, and
+a table row could not be broken, so the PDF could not be made: the build at
+finalization was skipped and each download failed. The record's and the
+preview's text tables now break inside such a paragraph (`split_rows` on
+`padded` and `ruled_table`), and still break between rows wherever they can.
 
 Every page carries a "PREVIEW – NOT A RECORD" banner, footer and diagonal
 mark, the document has no record fingerprint, it is not PDF/A and nothing is

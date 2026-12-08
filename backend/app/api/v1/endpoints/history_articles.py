@@ -135,6 +135,7 @@ async def list_articles(
     member_id: Optional[str] = Query(None, max_length=36),
     event_id: Optional[str] = Query(None, max_length=36),
     apparatus_id: Optional[str] = Query(None, max_length=36),
+    station_id: Optional[str] = Query(None, max_length=36),
     document_id: Optional[str] = Query(None, max_length=36),
     media_id: Optional[str] = Query(None, max_length=36),
     level: Optional[PublicationLevel] = None,
@@ -147,7 +148,7 @@ async def list_articles(
     """
     The archive's articles, most recently updated first or A to Z. Search
     covers the title, subtitle, summary and text. Filtered by a linked person,
-    event, apparatus or document, or a photo the article shows. Members see
+    event, apparatus, station or document, or a photo the article shows. Members see
     what is published; the archive's keepers also see drafts and may filter by
     level.
 
@@ -161,6 +162,7 @@ async def list_articles(
         member_id=member_id,
         event_id=event_id,
         apparatus_id=apparatus_id,
+        station_id=station_id,
         document_id=document_id,
         media_id=media_id,
         level=level,

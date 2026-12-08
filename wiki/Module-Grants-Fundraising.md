@@ -312,7 +312,8 @@ only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
 
 The daily `grant_reminders` scheduled task
 (`app/services/grant_reminder_notifications.py`) sends two email-only
-reminders, under the optional `fundraising_duties` email kind:
+reminders and one email-only notice, under the optional `fundraising_duties`
+email kind:
 
 - **Compliance tasks** that are not completed or waived: once from
   `reminder_days_before` days before the due date, and once on the due date
@@ -323,10 +324,18 @@ reminders, under the optional `fundraising_duties` email kind:
   partial or overdue, and a balance still owed: 14 days and 1 day before the
   due date, to the active `fundraising.manage` holders. The donor is never
   emailed.
+- **Donor names waiting for review** on a campaign marked for the public
+  website, set to show names and not completed or cancelled: one email a day
+  to the active `fundraising.manage` holders with the number waiting on each
+  campaign and no name. A member is sent it only when a name is waiting that
+  no earlier notice to them covered. The Campaigns page shows the same count
+  (`GET /grants/public-names/waiting`).
 
 Each send is recorded in `notification_logs`, keyed on the task or pledge,
 its due date and the reminder, so a restart or second run sends nothing and a
 moved due date starts afresh. `last_reminder_sent` is stamped on the row.
+The names notice records each gift it covered with a digest of the name as it
+then read, not the name.
 Departments with the module switched off are skipped.
 
 ---

@@ -188,9 +188,15 @@ An installation can now publish a website for its department's community
   again. A gift or donor marked anonymous is never named, and no amount is
   printed beside a name. Several names can be ticked and decided together
   (2026-12-07); each is still held to the text the reviewer was shown, so one
-  that changed meanwhile is left alone and reported. Not built: a notice
-  when new names are waiting, editing how a name reads for the public without
-  editing the gift, and any guard on small campaigns, where the amount raised
+  that changed meanwhile is left alone and reported. While names are waiting
+  on a campaign marked for the website and set to show names (2026-12-07), the
+  Campaigns page says how many, and the `fundraising.manage` holders are sent
+  one email a day with a count per campaign and no name in it. A member is
+  emailed only when something is waiting that no earlier notice to them
+  covered, so an unworked backlog is not repeated; a completed or cancelled
+  campaign brings no notice. Not built: choosing reviewers per campaign, a
+  notice the moment a gift arrives, editing how a name reads for the public
+  without editing the gift, and any guard on small campaigns, where the amount raised
   beside a count or a short list of names can show what one person gave (the
   dialog warns; the department decides). At most 500 gifts per campaign are
   read for the review list and for the page.
@@ -2071,6 +2077,39 @@ Phase 7, publishing outward (2026-11-24 spec), ships with these:
   installation can publish a website of its own, which since 2026-12-03 has
   pages for every part of History made public; see "Public Website" at the
   top of this file.)
+
+Phase 8, station records (2026-12-07 spec), ships with these:
+
+- **Every station already on the list starts as a draft.** The upgrade keeps
+  each entry's id, so events and unit numbers keep their station, and its
+  name keeps showing on them. A member can open a station's own page only
+  once the Historian publishes it.
+- **A public copy cleared before phase 8 names its station without a link.**
+  The public copy of an event or apparatus did not keep the station's id
+  until now, so the department's website shows the station as text until the
+  record's public copy is next refreshed. Saving it as a minor edit refreshes
+  the copy without new clearance.
+- **A merge keeps the station merged into, not the merged one's details.**
+  Only a draft can be merged away. Its uses, tags, article links and names
+  over time move; its own address, dates, description, notes and change
+  history are dropped (owner decision). The settings screen says so beside
+  the merge.
+- **Pickers list every station, published or not.** Choosing a station on an
+  event or unit number is open to the archive's keepers as before; whether a
+  reader may open the station's page is decided by its publication, and the
+  name shows either way.
+- **One station per Facilities record, copied once.** Starting from a
+  facility copies its name, number and address; nothing syncs afterwards. The
+  link is the archive's keepers' only and clears if the facility is deleted.
+- **People at stations are not recorded.** Which members served at which
+  station is left for later (owner decision 11).
+- **The station form refuses details it cannot store, rather than saving
+  with an error.** A station is added by its name first and its details
+  second, so when the details are refused (a closing date before the opening
+  one) the draft exists with its name only. The form keeps everything typed,
+  says so, and the next save finishes that draft. It does not yet follow the
+  owner's save-with-an-error rule (Forms, 2026-11-05); History's forms come
+  into line with the rest, module by module.
 
 ## Department Store — Decisions for the Owner (2026-11-13)
 
@@ -12728,6 +12767,24 @@ fields was not traced, so leaving them out is a decision.
 
 **The decision:** send `custom_fields` only when the form changes them, or
 keep them as part of the save.
+
+## Compliance & Skills — Decisions From App Review B22 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/compliance-skills.md` → Pass 8.
+
+### CS8-5 (LOW/MED) — "Quarterly" auto reports cover a month, not the quarter
+
+With the automatic report frequency set to quarterly,
+`run_compliance_auto_reports` generates the same monthly report the monthly
+setting does, only on the report day in January, April, July and October, so
+each one covers the last month of the quarter just ended. The settings screen
+says a report is generated "on day N of each quarter", which a department reads
+as a report on the quarter.
+
+**The decision:** whether quarterly should produce a report covering the whole
+quarter (a new report period, so a change to report generation and storage),
+or keep the monthly report and say on the settings screen that it covers the
+last month of the quarter.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 7 (2026-12-01)
 

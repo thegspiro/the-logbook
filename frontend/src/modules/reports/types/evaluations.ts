@@ -501,6 +501,9 @@ export interface EvaluationDetail extends EvaluationSummary {
   data: Record<string, DataEntry> | null;
   sources: EvaluationDataSource[];
   suggested_scores: Record<string, number>;
+  /** Item key to the range of the form's scoring rule the figure fell in, as
+   * the server words it. Absent for a snapshot taken before it was kept. */
+  suggested_ranges?: Record<string, string> | undefined;
   data_taken_at: string | null;
   parts: EvaluationPart[];
   weighted_overall: number | null;
@@ -640,6 +643,9 @@ export interface TemplatePreview {
   sources: EvaluationDataSource[];
   data: Record<string, DataEntry>;
   suggested_scores: Record<string, number>;
+  /** Item key to the range of the form's scoring rule the figure fell in, as
+   * the server words it. Absent for a snapshot taken before it was kept. */
+  suggested_ranges?: Record<string, string> | undefined;
   overall_levels: ScaleLevel[];
   note: string | null;
   /** The goals a goal-review item would rate for the chosen member; null when their record has none, and with sample figures. */

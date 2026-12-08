@@ -419,6 +419,28 @@ describe('ComplianceOfficerDashboard', () => {
     });
   });
 
+  // The annual report could be asked for again; the other four sections said
+  // they had failed and left the officer to leave the tab and come back.
+  describe('another section that fails to load', () => {
+    it.each([
+      ['iso-readiness', 'Failed to load ISO readiness data', mockGetISOReadiness],
+      ['record-completeness', 'Failed to load record completeness data', mockGetRecordCompleteness],
+      ['attestations', 'Failed to load attestation history', mockGetAttestations],
+      ['forecast', 'Failed to load compliance forecast', mockGetComplianceForecast],
+    ])('loads %s again from Try again', async (tab, message, loader) => {
+      loader.mockReset();
+      loader.mockRejectedValue(new Error('offline'));
+      const user = userEvent.setup();
+      renderWithRouter(<ComplianceOfficerDashboard activeTab={tab} />);
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      loader.mockClear();
+
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(loader).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('renders the Forecast section when activeTab is forecast', async () => {
     renderWithRouter(<ComplianceOfficerDashboard activeTab="forecast" />);
 

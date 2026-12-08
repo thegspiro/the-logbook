@@ -15,6 +15,7 @@ import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { ApparatusPicker } from '../components/ApparatusPicker';
+import { StationPicker } from '../components/StationPicker';
 import { ArchivePhotoPicker } from '../components/ArchivePhotoPicker';
 import { ArticleBlocksEditor } from '../components/ArticleBlocksEditor';
 import { EditKindChoice } from '../components/EditKindChoice';
@@ -273,6 +274,19 @@ export const HistoryArticleFormPage: React.FC = () => {
                 set(
                   'apparatus',
                   next.map((a) => ({ id: a.apparatus_id, label: a.name }))
+                )
+              }
+              disabled={saving}
+            />
+          </div>
+          <div className="space-y-2">
+            <h3 className="text-theme-text-primary text-base font-semibold">Stations</h3>
+            <StationPicker
+              value={form.stations.map((s) => ({ station_id: s.id, name: s.label }))}
+              onChange={(next) =>
+                set(
+                  'stations',
+                  next.map((s) => ({ id: s.station_id, label: s.name }))
                 )
               }
               disabled={saving}

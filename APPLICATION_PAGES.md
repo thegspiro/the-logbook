@@ -1319,6 +1319,10 @@ lot's number or expiration date require `inventory.check_manage` or
 | `/history/apparatus/new`               | Add an apparatus                          | `history.manage`                      |
 | `/history/apparatus/:apparatusId`      | Historical apparatus record               | Authenticated                         |
 | `/history/apparatus/:apparatusId/edit` | Edit an apparatus                         | `history.manage`                      |
+| `/history/stations`                    | Stations                                  | Authenticated                         |
+| `/history/stations/new`                | Add a station                             | `history.manage`                      |
+| `/history/stations/:stationId`         | Station                                   | Authenticated                         |
+| `/history/stations/:stationId/edit`    | Edit a station                            | `history.manage`                      |
 | `/history/albums`                      | Albums                                    | Authenticated                         |
 | `/history/albums/:albumId`             | Album                                     | Authenticated                         |
 | `/history/import/:importId`            | Review a roster import                    | `history.manage`                      |

@@ -30,6 +30,7 @@ from app.schemas.grant import (
     CampaignPublicNameResponse,
     CampaignPublicNamesDecided,
     CampaignPublicNamesDecision,
+    CampaignPublicNamesWaiting,
     CampaignResponse,
     CampaignUpdate,
     DonationCreate,
@@ -70,6 +71,7 @@ from app.services.campaign_public_names import (
     decide_name,
     decide_names,
     list_names,
+    waiting_names,
 )
 from app.services.donor_privacy import (
     MANAGE_PERMISSION,
@@ -1221,6 +1223,29 @@ async def delete_campaign(
 # ============================================
 # Donor Endpoints
 # ============================================
+
+
+@router.get(
+    "/public-names/waiting",
+    response_model=list[CampaignPublicNamesWaiting],
+)
+async def list_public_names_waiting(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("fundraising.manage")),
+):
+    """
+    How many donor names are waiting for review, for each campaign that is
+    marked for the public website and set to show names. A campaign with
+    none waiting is left out. Counts only: no name is returned.
+
+    **Authentication required**
+    **Requires permission: fundraising.manage**
+    """
+    waiting = await waiting_names(db, str(current_user.organization_id))
+    return [
+        {"campaign_id": entry["campaign_id"], "waiting": len(entry["gifts"])}
+        for entry in waiting
+    ]
 
 
 @router.get(

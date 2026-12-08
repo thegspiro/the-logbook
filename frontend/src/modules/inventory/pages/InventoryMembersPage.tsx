@@ -509,7 +509,7 @@ const InventoryMembersPage: React.FC = () => {
                                     {it.serial_number && (
                                       <span className="font-mono break-all">SN: {it.serial_number}</span>
                                     )}
-                                    {it.asset_tag && <span className="font-mono">AT: {it.asset_tag}</span>}
+                                    {it.asset_tag && <span className="font-mono break-all">AT: {it.asset_tag}</span>}
                                     <span className="capitalize">{it.condition.replace('_', ' ')}</span>
                                     <span>Assigned {formatDate(it.assigned_date, tz)}</span>
                                   </div>

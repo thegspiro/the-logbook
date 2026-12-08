@@ -631,10 +631,13 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         includes=(
             "A grant compliance task coming due, due today or overdue",
             "A pledge coming due with money still outstanding",
+            "Donor names waiting for review before a campaign can show them "
+            "on the public website",
         ),
         rationale=(
             "Grants & Fundraising lists the same tasks and pledges with "
-            "their due dates."
+            "their due dates, and the Campaigns page shows the same count of "
+            "names waiting."
         ),
     ),
 }
