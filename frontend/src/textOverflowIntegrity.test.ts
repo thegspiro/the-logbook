@@ -14,8 +14,8 @@
  *    item of a row flex needs `min-w-0` (or an overflow, or a width of its
  *    own), all the way up — one missing link and the text is never clipped.
  *
- * 2. An email address, a serial number and a file name have no break
- *    opportunities. Rendered as plain text one overflows whatever holds it
+ * 2. An email address, a serial number, an asset tag, a file name and a
+ *    document's name (usually its file's) have no break opportunities. Rendered as plain text one overflows whatever holds it
  *    once it is longer than that box, so it needs
  *    `break-all` / `break-words` / `truncate` on itself or a near ancestor.
  *    Table cells are left to the table-fit specs, which measure them.
@@ -149,11 +149,16 @@ const sourceOf = (node: AstNode): string => {
 };
 
 const UNBREAKABLE_NAME =
-  /^(email|\w+_email|\w+Email|serial|serial_number|serialNumber|\w+_serial_number|\w+SerialNumber|filename|fileName|file_name|\w+_filename|\w+_file_name|\w+FileName)$/;
+  /^(email|\w+_email|\w+Email|serial|serial_number|serialNumber|\w+_serial_number|\w+SerialNumber|filename|fileName|file_name|\w+_filename|\w+_file_name|\w+FileName|asset_tag|assetTag|\w+_asset_tag|\w+AssetTag|(doc|document|attachment)_(name|title)|(doc|document|attachment)(Name|Title))$/;
+
+/** `doc.name`, `document.title`, `file.name`: a document or upload is named by whoever uploaded it, often after its file. */
+const DOCUMENT_OBJECT = /(^|\.)(doc|document|attachment|file|\w+Doc|\w+Document|\w+Attachment|\w+File)$/;
+const DOCUMENT_PROPERTY = /^(name|title)$/;
 
 /**
  * A value with no break opportunities: an email address (`member.email`,
- * `item.primary_email`, a bare `email`), a serial number or a file name. Not
+ * `item.primary_email`, a bare `email`), a serial number, an asset tag, a file
+ * name or a document's name. Not
  * `errors.email`, which is a message, and the value is found through the
  * fallbacks it is usually written with (`item.serial_number || '—'`).
  */
@@ -173,8 +178,11 @@ const isUnbreakableValue = (expression: AstNode): boolean => {
   }
   if (expression.type === 'Identifier') return UNBREAKABLE_NAME.test(String(expression.name));
   if (expression.type !== 'MemberExpression' || expression.computed) return false;
-  if (/^errors?\b/i.test(sourceOf(expression.object as AstNode))) return false;
-  return UNBREAKABLE_NAME.test(sourceOf(expression.property as AstNode));
+  const object = sourceOf(expression.object as AstNode);
+  const property = sourceOf(expression.property as AstNode);
+  if (/^errors?\b/i.test(object)) return false;
+  if (DOCUMENT_PROPERTY.test(property) && DOCUMENT_OBJECT.test(object)) return true;
+  return UNBREAKABLE_NAME.test(property);
 };
 
 const scan = (file: string): { truncate: string[]; unbreakable: string[] } => {
@@ -241,7 +249,7 @@ describe('text overflow integrity', () => {
     expect(results.flatMap((result) => result.truncate)).toEqual([]);
   });
 
-  it('lets an email, serial number or file name wrap or clip (add `break-all` or `truncate`)', () => {
+  it('lets an email, serial number, asset tag, file name or document name wrap or clip (add `break-all` or `truncate`)', () => {
     expect(results.flatMap((result) => result.unbreakable)).toEqual([]);
   });
 });

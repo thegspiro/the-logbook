@@ -25,6 +25,9 @@ interface CampaignPublicWebsiteControlProps {
   campaign: FundraisingCampaign;
   canManage: boolean;
   onChanged: () => void;
+  /** Donor names of this campaign waiting for review; the server counts them. */
+  namesWaiting?: number | undefined;
+  onNamesDecided?: (() => void) | undefined;
 }
 
 interface Choices {
@@ -77,6 +80,8 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
   campaign,
   canManage,
   onChanged,
+  namesWaiting = 0,
+  onNamesDecided,
 }) => {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -124,13 +129,20 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
         </div>
       )}
       {canManage && (
-        <button
-          type="button"
-          className="touch:min-h-11 text-sm font-medium text-red-800 hover:underline dark:text-red-300"
-          onClick={start}
-        >
-          Public website
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="touch:min-h-11 text-sm font-medium text-red-800 hover:underline dark:text-red-300"
+            onClick={start}
+          >
+            Public website
+          </button>
+          {namesWaiting > 0 && (
+            <span className="badge bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">
+              {namesWaiting} {namesWaiting === 1 ? 'name' : 'names'} to review
+            </span>
+          )}
+        </div>
       )}
       <Modal
         isOpen={open}
@@ -217,7 +229,7 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
             )}
           </fieldset>
           {open && choices.publicDonorDisplay === PublicDonorDisplay.NAMES && (
-            <CampaignPublicNamesReview campaignId={campaign.id} />
+            <CampaignPublicNamesReview campaignId={campaign.id} onDecided={onNamesDecided} />
           )}
         </div>
       </Modal>

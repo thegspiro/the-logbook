@@ -198,8 +198,8 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
                 <span className="text-theme-text-muted">Documents:</span>
                 <div className="mt-1 space-y-0.5">
                   {currentElectionPackage.documents.map((doc, i) => (
-                    <div key={i} className="flex items-center gap-1 text-blue-700 dark:text-blue-400">
-                      <FileText className="h-3 w-3" />
+                    <div key={i} className="flex items-center gap-1 break-all text-blue-700 dark:text-blue-400">
+                      <FileText className="h-3 w-3 shrink-0" />
                       {isSafeUrl(doc.url) ? (
                         <a href={doc.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
                           {doc.name}

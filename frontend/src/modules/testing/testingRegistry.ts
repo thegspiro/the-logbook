@@ -1417,6 +1417,21 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         permission: 'history.manage',
         module: 'history',
       },
+      { path: '/history/stations', label: 'Stations', module: 'history' },
+      {
+        path: '/history/stations/new',
+        label: 'Add a station',
+        permission: 'history.manage',
+        module: 'history',
+        note: 'With the Facilities module on, a station can start from a facility; its name, number and address are copied once.',
+      },
+      { path: '/history/stations/:stationId', label: 'Station', module: 'history' },
+      {
+        path: '/history/stations/:stationId/edit',
+        label: 'Edit a station',
+        permission: 'history.manage',
+        module: 'history',
+      },
       { path: '/history/albums', label: 'Albums', module: 'history' },
       { path: '/history/albums/:albumId', label: 'Album', module: 'history' },
       {

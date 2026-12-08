@@ -1786,7 +1786,7 @@ A green badge shows **Shift finalized on** and the date. Officers who can
 manage the shift also see a **Reopen** link beside it. The **Close out shift**
 button is gone.
 
-![A finalized shift showing the green finalized badge with its date, the Reopen link and the pass-down note](./images/03-46-finalized-badge.png)
+![A finalized shift showing the green finalized badge with its date, the Reopen link, and a crew board with no Remove buttons or assign form](./images/03-46-finalized-badge.png)
 
 **Reopening a shift.** Made a mistake? An officer who can manage schedules, or
 the shift's Shift Officer, can reopen it:

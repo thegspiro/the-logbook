@@ -50,6 +50,7 @@ from app.models.operational_rank import OperationalRank
 from app.models.user import Organization, Position, User
 from app.utils.markdown_render import render_markdown
 from app.utils.model_updates import apply_updates
+from app.utils.partial_dates import ends_before_it_starts
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 RECORD_MEMBER = "member"
@@ -260,7 +261,7 @@ def _held_title_values(values: dict[str, Any]) -> dict[str, Any]:
     to_precision = values.get("held_to_precision") or DatePrecision.YEAR
     held_from = normalize_partial_date(values.get("held_from_date"), from_precision)
     held_to = normalize_partial_date(values.get("held_to_date"), to_precision)
-    if held_from and held_to and held_to < held_from:
+    if ends_before_it_starts(held_from, from_precision, held_to, to_precision):
         raise ValueError("A title cannot end before it was first held")
     return {
         "held_from_date": held_from,

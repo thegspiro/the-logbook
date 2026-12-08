@@ -47,6 +47,8 @@ interface EvaluationFormProps {
   data: Record<string, DataEntry> | null;
   sources: EvaluationDataSource[];
   suggested: Record<string, number>;
+  /** The scoring range behind each suggestion, in the server's words. */
+  suggestedRanges?: Record<string, string> | undefined;
   overallLevels: ScaleLevel[];
   /** Evaluator items the calibrator flagged to revisit. */
   flagged?: string[] | undefined;
@@ -89,6 +91,7 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
   data,
   sources,
   suggested,
+  suggestedRanges = {},
   overallLevels,
   flagged = [],
   grades = null,
@@ -319,6 +322,12 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
               {suggestion !== undefined && (
                 <span className="badge ml-2 bg-blue-500/15 text-blue-900 dark:text-blue-200">
                   Suggested: {levels.find((l) => l.value === suggestion)?.label ?? suggestion}
+                </span>
+              )}
+              {suggestion !== undefined && suggestedRanges[item.key] && (
+                <span className="text-theme-text-secondary">
+                  {' '}
+                  the form&apos;s rating for {suggestedRanges[item.key]}
                 </span>
               )}
             </p>

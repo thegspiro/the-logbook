@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
   BookOpen,
+  Building2,
   Calendar,
   ClipboardCheck,
   FileText,
@@ -127,6 +128,10 @@ export const HistoryHomePage: React.FC = () => {
         <Link to="/history/apparatus" className="card card-hover flex items-center gap-3 p-4">
           <Truck className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span className="text-theme-text-primary font-medium">Apparatus</span>
+        </Link>
+        <Link to="/history/stations" className="card card-hover flex items-center gap-3 p-4">
+          <Building2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="text-theme-text-primary font-medium">Stations</span>
         </Link>
         <Link to="/history/honor-roll" className="card card-hover flex items-center gap-3 p-4">
           <Medal className="h-5 w-5 shrink-0" aria-hidden="true" />

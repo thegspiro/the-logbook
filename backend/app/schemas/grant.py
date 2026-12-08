@@ -871,6 +871,15 @@ class CampaignPublicNamesDecided(BaseModel):
     model_config = _response_config
 
 
+class CampaignPublicNamesWaiting(BaseModel):
+    """How many of one campaign's donor names are waiting for review."""
+
+    campaign_id: UUID
+    waiting: int
+
+    model_config = _response_config
+
+
 # ============================================
 # Donor Schemas
 # ============================================

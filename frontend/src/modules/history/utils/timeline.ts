@@ -10,6 +10,7 @@ const RECORD_PATHS: Record<TimelineEntry['record_type'], string> = {
   event: '/history/events',
   apparatus: '/history/apparatus',
   member: '/history/people',
+  station: '/history/stations',
 };
 
 /** The page of the record an entry was read from. */
