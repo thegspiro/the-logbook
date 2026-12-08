@@ -269,6 +269,11 @@ const TEMPLATE_TYPE_DISPLAY: Record<string, { icon: React.ElementType; label: st
     label: 'Medical Screening Appointment Reminder',
     color: 'text-purple-500',
   },
+  screening_appointment_day_of: {
+    icon: Stethoscope,
+    label: 'Medical Screening Day-Of Reminder',
+    color: 'text-purple-500',
+  },
   screening_expiry_reminder: { icon: Stethoscope, label: 'Medical Screening Due Reminder', color: 'text-purple-500' },
   shift_evaluation_preceptor_link: {
     icon: GraduationCap,
@@ -410,6 +415,7 @@ const TEMPLATE_CATEGORIES: { id: string; label: string; types: string[] }[] = [
       'program_requirement_reopened',
       'screening_scheduled',
       'screening_appointment_reminder',
+      'screening_appointment_day_of',
       'screening_expiry_reminder',
       'shift_evaluation_preceptor_link',
       'session_waiver_requested',

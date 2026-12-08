@@ -2,7 +2,123 @@
 
 **Prefix:** `PP2` · **Iteration:** B26 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-31 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7)
+2026-10-31 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7),
+2026-12-05 (pass 8)
+
+## Pass 8 (2026-12-05) — malformed website links, calendar line folding, the spam trap's reply, and a key reveal that could lose the key (5 fixed, 5 flagged)
+
+Lens for this pass: the delta since pass 7, which is the fundraising goals on the
+website's Support page (`88ba4f44d`), the physicals applicant links (`49ecf8772`),
+Short Links' public redirect (`96395c8df`) and the recruitment pause on the public
+form (`16bf7887f`). It also closes the two items passes 6 and 7 left not done:
+the JSON 422 on a malformed website link, and iCal line folding. Backend and
+frontend were read separately, and every fix was checked against the code before
+it was recorded. Each fix has a test committed before it and seen red on the
+unfixed code.
+
+### Fixed — backend
+
+#### PP8-1 — LOW — A mangled `?page=` or `?decade=` got the app's JSON 422 on the HTML website — ✅ FIXED
+
+`/news`, `/minutes` and the History people, section and timeline pages typed
+`page` and `decade` as bounded integers, so FastAPI answered `?page=abc`,
+`?page=0` or `?decade=1645` with `{"detail": [...]}` before the handler ran, even
+while the website was switched off. The values are now read as text and checked
+after the website-on check (`_page_number`, `_decade_year` in
+`api/public/site.py`): the visitor gets the website's own Not Found while it is
+on and the bare 404 while it is off. The accepted ranges are unchanged. 29 direct
+handler calls in three existing test files now pass `"1"` instead of `1`, because
+the parameter holds the query text; no assertion changed, and the commit says so.
+Test: `test_public_site_review_p8.py`.
+
+#### PP8-2 — LOW — iCal lines were not folded at 75 octets — ✅ FIXED
+
+RFC 5545 §3.1 says a content line SHOULD NOT exceed 75 octets. A long event
+description became a single line of thousands of octets, which strict readers and
+mail gateways can truncate or reject. `generate_ical_feed` now folds every line by
+UTF-8 octet count with CRLF and one space, cutting only between characters; the
+personal shift feed, the department feed and the next-meeting attachment all pass
+through it. Escaping still runs first. Test: `test_ical_line_folding.py`.
+
+#### PP8-3 — LOW/MED — A submission caught by the honeypot got a reply a bot could tell apart — ✅ FIXED
+
+The fake success exists "to not tip off the bot", but it said `form_name="Form"`
+where a person's reply names the form, said "Thank you for your submission!" where
+a person under a hold-mode recruitment pause is told it was kept on file, and got
+a 201 where a person under a closed pause gets a 409. Comparing the replies told a
+bot's author which field was the trap. The fake reply now uses the form's name and
+the same message, and a closed pause refuses both alike. Nothing is stored in any
+of these cases. Test: `test_public_form_honeypot_reply.py` (integration).
+
+### Fixed — frontend
+
+#### PP8-F1 — MED — Copy said "Copied!" when the copy had failed — ✅ FIXED
+
+The new-key reveal set "Copied!" before `navigator.clipboard.writeText` settled
+and ignored its failure; the write is refused without permission, and the
+Clipboard API does not exist on a page served over plain HTTP. An administrator
+who trusted the label and pressed "I've Saved the Key" lost the only showing of a
+live secret (the loss PP2-3 closed by another path). "Copied!" now appears only
+after the write succeeds, and a failure shows an alert telling them to select and
+copy the key themselves.
+
+#### PP8-F2 — LOW/MED — Escape or the header X closed the key reveal without asking — ✅ FIXED
+
+Escape and the X now ask "Close without saving the key?" ("Keep it open" /
+"Close"); "I've Saved the Key" still closes at once. A repeated Escape does not
+stack prompts, and the dialog is keyed by the secret so one key's copy state never
+shows on the next. Tests: four in `APIKeysTab.test.tsx`, "APIKeysTab new key
+reveal".
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **PP8-4 — LOW — a hidden fundraising goal can be worked out.** A campaign that
+  shows the amount raised and the progress bar but hides the goal gives it away:
+  goal ≈ raised × 100 / percent (`services/public_site_fundraising.py`).
+- **PP8-5 — LOW — an ended campaign stays on the Support page.** Nothing moves a
+  campaign to Completed when its end date passes, so an Active one stays listed.
+- **PP8-6 — LOW — over-long History paths still get the JSON 422.**
+  `/history/people/{member_id}` over 64 characters and `/history/{section}` over 32
+  are path-bound, the same class as PP8-1. The 422 holds nothing sensitive.
+- **PP8-F3 — LOW — the re-open date of a paused recruitment shows in the
+  visitor's timezone.** `PublicFormPage` formats `reopens_at` with no timezone,
+  because the public form response does not carry the department's; a visitor
+  elsewhere can see it a day off. Fixing it needs a backend field.
+- **PP8-F4 — LOW — a 409 on submit reloads the form and resets the answers.** If
+  the pause is lifted or changed to hold between the 409 and the reload, the
+  visitor sees a blank form with no message. The window is very small.
+- PP2-8 to PP2-11 and PP7-6 were re-checked against the current code and still
+  hold.
+
+### Verified good ✅
+
+- Fundraising goals: listed only with the module on, the site switch on and the
+  campaign public, active and Active, all org-scoped and capped at 24; every
+  figure defaults off; no donor data is read; templates autoescape.
+- Physicals links: HMAC-SHA256 under a purpose-derived key with a 90-day expiry;
+  malformed and over-long tokens refused before decoding; the applicant resolved
+  through the signed department (Pitfall #14) with status and module re-checked
+  per request and every failure the same 404; rate limited, `no-store`,
+  `noindex`, token redacted from error reports; downloads confined to the
+  department's storage. The page treats only 400/404/422 as a dead link.
+- Short Links' public redirect: codes pattern-checked, destination stored (no open
+  redirect), every miss the same 404, visitor hash an HMAC, referrer cut to host.
+- Recruitment pause: closed refuses before storing, hold keeps the application,
+  the notice holds only the mode, message and date, and the message is sanitized
+  on the page.
+- A new key's secret is never persisted and is cleared when the reveal closes.
+
+### Completion gate
+
+- Backend, from `backend/`: `flake8`, `black`, `isort` clean on the changed files;
+  `mypy_ratchet.py` 0 errors; `check_endpoint_permissions.py --strict` 0 errors.
+  The public site, portal, history, screening, short-link, recruitment-pause,
+  iCal and form suites plus the sweep tests: 1111 passed, serially. The two new
+  unit files run in the no-database job; the honeypot file is integration.
+- Frontend, from `frontend/`: `npm run typecheck`, `npm run typecheck:tests`,
+  `eslint src --max-warnings 0` clean; `src/modules/public-portal`, 9 files / 107
+  tests passed; each new test passes alone with `-t`; the build is clean and adds
+  nothing to the first load.
 
 ## Pass 7 (2026-12-03) — the portal's own edges, and the website's History pages (5 fixed, 1 flagged)
 

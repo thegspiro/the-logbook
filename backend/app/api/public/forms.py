@@ -257,12 +257,13 @@ async def submit_public_form(
 
     # A pipeline that has stopped taking applications refuses the form before
     # anything is stored: an application nobody will process must not be
-    # collected. In "hold" mode it is stored and kept on file instead.
+    # collected. In "hold" mode it is stored and kept on file instead. A
+    # submission the honeypot would catch is refused the same way: answering
+    # it differently from a person's would tell a bot which field is the trap.
     paused = await RecruitmentPauseService(db).pause_for_form(form)
     if (
         paused is not None
         and paused.recruitment_pause_mode == RecruitmentPauseMode.CLOSED.value
-        and not submission.hp_website
     ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=pause_message(paused)
@@ -289,16 +290,17 @@ async def submit_public_form(
         enforce_daily_cap=True,
     )
 
-    # Honeypot triggered - bot detected, return fake success
+    # Honeypot triggered - bot detected, return fake success. Built from the
+    # same values as a person's reply, so nothing in it marks it as fake.
     if result is None and error is None:
         import uuid
         from datetime import datetime, timezone
 
         return PublicFormSubmissionResponse(
             id=uuid.uuid4(),
-            form_name="Form",
+            form_name=form.name,
             submitted_at=datetime.now(timezone.utc),
-            message="Thank you for your submission!",
+            message=success_message,
         )
 
     if error or result is None:

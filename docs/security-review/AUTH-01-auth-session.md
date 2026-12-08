@@ -1,9 +1,232 @@
 # Security Review — Auth & Session Lifecycle
 
-**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19), #4916 (pass 20)
+**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19), #4916 (pass 20), this PR (pass 21)
 
 Passes are recorded in this one file rather than a new `AUTH<n>-01-*.md` per
 lap, matching what passes 2 and 3 already did here. Newest pass first.
+
+---
+
+## Pass 21 (2026-12-08) — 0 fixed, 0 new findings; all 7 real deltas since pass 20 verified already correct, 11 of 18 tracked files byte-identical
+
+Step 0: `gh api repos/thegspiro/the-logbook/pulls?state=open` re-checked both
+before this iteration started and again immediately before opening this
+pass's own PR — zero `claude/security-review-*` heads both times. PR #5069
+(Feature 00, Cross-cutting baseline, pass 22) had merged, opening this lap;
+row 01 (this feature) was confirmed the next `⬜` row and flipped to `🔄`.
+
+**Baseline:** `696e5aecb` (PR #4916's merge, pass 20's own head). **Head:**
+`ade6d296c` (PR #5069's merge, `origin/main` at the start of this iteration).
+1190 commits between baseline and head (783 non-merge) — a full rotation lap
+elsewhere in the tree. Diffed each of this feature's 18 tracked files
+individually: **11 are byte-identical** to pass 20 — `oauth_service.py`,
+`api/dependencies.py`, `models/passkey.py`, `schemas/auth.py`,
+`core/suspicious_ip.py`, `services/authService.ts`, `utils/passkeys.ts`,
+`PasskeySettingsCard.tsx`, `StepUpContext.tsx`, `utils/stepUp.ts`,
+`stores/authStore.ts`. `core/stepup_throttle.py` (tracked via the
+standing-items check, not the original 18, per pass 20's own note) is also
+byte-identical. Seven of the 18 carry a real diff: `endpoints/auth.py`,
+`auth_service.py`, `mfa_service.py`, `passkey_service.py`, `core/security.py`,
+`consent_service.py`, `services/apiClient.ts`.
+
+### Route inventory — re-enumerated by AST, not assumed unchanged
+
+**38 routes**, unchanged from pass 20 — confirmed by an independent AST walk
+(counting `FunctionDef`/`AsyncFunctionDef` nodes decorated with
+`@router.get/post/put/patch/delete`) run fresh this pass:
+
+```
+GET /branding, GET /captcha-config, GET /check, GET /me, GET /mfa/policy,
+GET /mfa/status, GET /oauth-config, GET /oauth/authentik,
+GET /oauth/authentik/callback, GET /oauth/google, GET /oauth/google/callback,
+GET /oauth/microsoft, GET /oauth/microsoft/callback, GET /passkeys,
+GET /session-settings, POST /change-password, POST /forgot-password,
+POST /login, POST /logout, POST /mfa/challenge, POST /mfa/disable,
+POST /mfa/login, POST /mfa/recovery-codes, POST /mfa/setup,
+POST /mfa/verify-setup, POST /passkeys/recovery-codes,
+POST /passkeys/register, POST /passkeys/register-options, POST /refresh,
+POST /register, POST /reset-password, POST /session/kiosk, POST /step-up,
+POST /step-up/passkey-options, POST /validate-reset-token, PUT /mfa/policy,
+DELETE /passkeys/{passkey_id}, DELETE /session/kiosk
+```
+
+### Delta #1 — repo-wide `secrets.compare_digest` → `text_equals` migration, touching four of this feature's files
+
+```diff
+-from sqlalchemy.exc import OperationalError
++from sqlalchemy.exc import OperationalError, SQLAlchemyError
++from app.utils.constant_time import text_equals
+ ...
+-or not secrets.compare_digest(state, oauth_state_cookie)
++or not text_equals(state, oauth_state_cookie)
+```
+
+Landed by PR #5041 ("compare secrets as bytes so non-ASCII input is refused,
+not a 500"), independently of this rotation, across `endpoints/auth.py` (the
+three OAuth callbacks' `state` check and `core/security.py`'s
+`verify_hash_chain`), `mfa_service.py` (`verify_totp_get_timestep`'s TOTP-code
+compare and `find_matching_recovery_code`'s two compares), and
+`passkey_service.py` (`_consume_challenge`'s challenge compare).
+`app/utils/constant_time.py` read in full: `text_equals` encodes both sides as
+UTF-8 (`surrogatepass`) before `hmac.compare_digest`, so a non-ASCII input
+answers `False` in constant time instead of raising `TypeError` the way
+`hmac.compare_digest` does on a `str` holding one — fixing a real
+`None → 500` path on an attacker-controlled field (the OAuth `state` cookie
+value, the TOTP code, a passkey challenge) without weakening the comparison:
+same constant-time guarantee, now total over all string inputs rather than
+ASCII-only. Verified at all 6 replaced call sites; each still compares the
+same two values it did before. No finding — this closes a class of bug
+rather than opening one.
+
+### Delta #2 — session tokens are now stored as SHA-256 digests, not plaintext
+
+```diff
+-select(UserSession).where(UserSession.token == token)
++select(UserSession).where(UserSession.token == hash_data_sha256(token))
+ ...
+-token=access_token,
+-refresh_token=refresh_token,
++token=hash_data_sha256(access_token),
++refresh_token=hash_data_sha256(refresh_token),
+```
+
+Landed by PR (commit `a51da698f`, "Hash stored browser session tokens"),
+independently of this rotation. Read `auth_service.py`'s full session
+lifecycle against this change: `create_session`, `get_session_for_token`,
+`refresh_access_token` (lookup, the `UPDATE ... WHERE refresh_token ==
+refresh_digest` rotation guard, and the new row's stored hash), `logout`, and
+`validate_session` all route through hashed values consistently — no path
+left comparing a raw token against a hashed column or vice versa. The
+accompanying migration (`20261206_1601_d3cdca675759_hash_session_tokens.py`,
+read in full) backfills every existing row in batches of 1000, ordered by
+`id`, suppressing the `last_activity` `ON UPDATE CURRENT_TIMESTAMP` side
+effect — Pitfall #35 compliant (settles existing rows before any code path
+requires the new shape). Its `downgrade()` deletes all sessions rather than
+attempting to un-hash them, with a comment stating why; `docs/UPGRADING.md`
+already documents the one-time "a restore signs everyone out" consequence
+(§"Stored session tokens are hashed; a restore signs everyone out
+(2026-12-06)"). This is a real security improvement (a DB-read exposure — a
+backup, a replica, a SQL-injection read primitive — no longer hands out
+live, directly-usable session tokens) and was verified, not merely noted. No
+finding.
+
+**AUTH-15/17/21/22 carried forward, re-confirmed not regressed by this
+change:** `refresh_access_token`'s concurrent-rotation guard (`except
+InvalidTokenError: return None, None`, replacing a blanket `except Exception`
+— the narrower catch now lets a genuine `OperationalError`/`SQLAlchemyError`
+propagate to the endpoint's own handlers added in the same commit, rather than
+being swallowed into a misleading "invalid credentials" response) still
+raises `RefreshTokenSuperseded` on the same race it always did
+(`auth_service.py:669`, re-confirmed present), and `auth.py:2251` still
+answers that with 409. The two new endpoint-level `except` clauses
+(`OperationalError` → 503, `SQLAlchemyError` → 500, both now logging without
+an f-string per Pitfall #33, `OperationalError`'s message dropped entirely
+per the new comment — "SQLAlchemy exceptions can include the raw tokens as
+bound parameters") are a direct, correct consequence of narrowing
+`auth_service`'s own catch, read together rather than in isolation.
+
+### Delta #3 — `apiClient.ts`'s refresh-failure branch now checks whether ending the session is warranted
+
+```diff
+-await handleExpiredSession();
++if (shouldEndSessionAfterRefreshFailure(refreshError)) await handleExpiredSession();
+```
+
+Already reviewed by Feature 34 (Frontend shared) pass 20 and Feature 33 (Core
+infrastructure) pass 19 from their own angles (per their findings files,
+re-read here rather than taken on trust). Re-verified from this feature's own
+angle against `errorHandling.ts:392-409`'s `shouldEndSessionAfterRefreshFailure`:
+it returns `true` for a 401, for a 403 whose body isn't one of the two CSRF
+error codes (`LB-AUTH-008`/`-009`, since CSRF is checked before refresh
+credentials and a CSRF-rejected refresh proves nothing about session
+validity), and for a network error with no HTTP response — matching
+CLAUDE.md's documented policy verbatim ("A transport failure with no HTTP
+response requires sign-in: the server may have committed rotation, in which
+case retrying the cookie would trigger replay detection"). It does **not**
+fire session-end for a cancelled request (`ERR_CANCELED`) or any other
+response status, which is correct — those carry no information about whether
+rotation committed. No finding.
+
+### Delta #4 — a locking read closes a double-tap race in `set_consent`
+
+```diff
++await self.db.execute(select(User.id).where(User.id == user.id).with_for_update())
+ result = await self.db.execute(
+     select(UserConsent).where(...)
++    .with_for_update()
++    .execution_options(populate_existing=True)
+ )
+```
+
+Read `ConsentService.set_consent` in full. This is Pitfall #27's pattern
+applied correctly: the parent (`User`) row is locked first to serialize two
+concurrent requests from the same member, and the existing-row check is
+itself a locking read with `populate_existing=True` rather than a plain
+`SELECT` answering from the pre-transaction snapshot — both halves of the
+pitfall, not just the row lock. The docstring states the specific failure this
+closes (two unanswered-consent saves both finding no row and racing the
+unique index) and why locking the consent row alone would not be enough (a
+gap lock on an absent row from both transactions deadlocks on insert instead).
+No finding.
+
+### Out of this feature's scope, verified sound by its owning feature
+
+`core/security.py`'s new `redis_rate_limit_with_lockout` (the other delta in
+that file) is Feature 33 (Core infrastructure)'s own addition, already
+reviewed by that feature's pass 19 (0 fixed, 0 new findings, one flagged
+test-coverage gap not a security finding) — it is wired into
+`security_middleware.py`, not into anything this feature owns, and nothing in
+`auth.py`/`auth_service.py`/`mfa_service.py`/`oauth_service.py` calls it. Not
+re-reviewed here; cross-referenced per the "a screen reports what another
+feature already decided" convention (Pitfall #29) this file's own pass 20
+used for Delta #2 there.
+
+### Standing items — reconfirmed, none newly open
+
+- **AUTH-24** (OAuth/OIDC carries `state` but no `nonce`) — remains **OPEN,
+  FLAGGED**. `oauth_service.py` is byte-identical to pass 20 (confirmed by
+  the diff above showing no entry for it), so nothing could have changed the
+  finding's basis. Still mirrored in `docs/KNOWN_LIMITATIONS.md`.
+- **AUTH-23** (step-up has no account-tied lockout) — remains **✅ Resolved**
+  per the 2026-11-01 owner decision. Re-confirmed: `auth.py` still imports and
+  calls `reserve_stepup_attempt`/`clear_stepup_failures` from
+  `core/stepup_throttle.py` (byte-identical to pass 20).
+- **CLAUDE.md "Attack Protection" fail-open/fail-closed directions** —
+  re-traced at their call sites, not merely re-asserted: the suspicious-IP
+  throttle's two load-bearing invariants hold — `clear_auth_failures` is
+  still called only on full authentication (password-only success at
+  `auth.py:1060`, deliberately not on the MFA-required branch; MFA success at
+  `auth.py:1423`) and `suspicious_ip.py` (byte-identical) still never lifts an
+  active block on clear.
+- **MFA recovery codes** — re-verified directly: still SHA-256-hashed,
+  matched via the now-`text_equals` constant-time compare without early-exit,
+  consumed under a row lock with `populate_existing=True` the same way a TOTP
+  time-step is. No open item.
+- **Alembic chain** — single head, `9d800ce9510b` (872 revisions, up from 857
+  at pass 20), confirmed directly via `validate_migrations.py --strict`.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 21)
+
+| Check                                                                                                                                                                                                                                                   | Result                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin; `python3 -m flake8` used — a stale `/root/.local/bin/black` shadowed the pinned `black` in `PATH`, so every linter in this gate was invoked via `python3 -m` to use the version actually on `sys.path`) | ✅ 0 violations                                                            |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                                                                                                                | ✅ clean, 3772 files unchanged                                             |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                                                                                                             | ✅ clean                                                                   |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                       | ✅ single head `9d800ce9510b` (872 revisions)                              |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                                       | ✅ 355 routes, 0 errors, 0 warnings                                        |
+| Scoped backend tests (`-k "auth or mfa or oauth or webauthn or passkey or session or login or consent or suspicious_ip or stepup or lockout or password"`)                                                                                              | ✅ 1608 passed, 1 pre-existing environment-only skip (`py_vapid`), 265.93s |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                                      | ✅ 0 errors                                                                |
+| `cd frontend && npm run lint`                                                                                                                                                                                                                           | ✅ 0 errors, 0 warnings                                                    |
+
+No guard test added this pass: every real delta was already correct,
+independently landed work with its own test coverage (the hash-session-tokens
+migration ships `test_hash_session_tokens_migration.py`; the refresh-error
+narrowing ships expanded cases in `test_auth_refresh_rotation.py`); nothing
+this pass fixed needs a new one.
+
+Rotation row 01 moves to `✅` (pending this PR's merge).
 
 ---
 
