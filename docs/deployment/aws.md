@@ -164,13 +164,11 @@ cd /opt/the-logbook
 
 # On a 4 GB instance, add swap before building: the frontend is built on the
 # instance and the build can run out of memory. Skip this on 8 GB or more.
-# Run it once — a second run fails with "Text file busy" and adds a duplicate
-# line to /etc/fstab
-sudo fallocate -l 4G /swapfile
-sudo chmod 600 /swapfile
-sudo mkswap /swapfile
-sudo swapon /swapfile
-echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+# The steps are chained so that /etc/fstab is written only once the swap is
+# active: a second run stops at "Text file busy" and changes nothing
+sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile \
+  && sudo mkswap /swapfile && sudo swapon /swapfile \
+  && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 # Copy and configure environment. The file holds every secret below, so only
 # your user may read it
@@ -797,12 +795,13 @@ docker run --rm -it -v "$PWD/infrastructure/certs:/certs:ro" redis:7-alpine \
 free -h
 docker stats --no-stream
 
-# Option 1: Add swap space
-sudo fallocate -l 2G /swapfile
-sudo chmod 600 /swapfile
-sudo mkswap /swapfile
-sudo swapon /swapfile
-echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+# Option 1: Add swap space. See what is already active first — Method 1's
+# Step 3 creates /swapfile on a 4 GB instance, so this adds a second file
+# instead of reusing that path, and writes /etc/fstab only once it is active
+swapon --show
+sudo fallocate -l 2G /swapfile2 && sudo chmod 600 /swapfile2 \
+  && sudo mkswap /swapfile2 && sudo swapon /swapfile2 \
+  && echo '/swapfile2 none swap sw 0 0' | sudo tee -a /etc/fstab
 
 # Option 2: Use the minimal profile. Append it to the COMPOSE_FILE line in .env
 # rather than passing -f: an explicit -f list replaces COMPOSE_FILE, which would
@@ -877,9 +876,12 @@ sudo nginx -t
 - Use **AWS Secrets Manager** for sensitive environment variables in production
 - Enable **CloudTrail** for API audit logging
 - Keep the EC2 instance updated: `sudo apt update && sudo apt upgrade -y`
-- Rotate the `.env` secrets on a schedule. `ENCRYPTION_KEY` must be rotated by
-  the procedure in [KEY_ROTATION.md](../KEY_ROTATION.md): replacing it by hand
-  leaves everything encrypted under the old key unreadable
+- Rotate `SECRET_KEY` and `ENCRYPTION_KEY` on a schedule. `ENCRYPTION_KEY` must
+  be rotated by the procedure in [KEY_ROTATION.md](../KEY_ROTATION.md):
+  replacing it by hand leaves everything encrypted under the old key
+  unreadable. Never change `ENCRYPTION_SALT` — it belongs to the installation,
+  not to a key, and changing it makes existing records and uploads unreadable
+  and orphans every registered NFC tag and ID card
 
 ---
 
