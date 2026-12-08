@@ -42,6 +42,7 @@ from app.services.integration_services.salesforce_sync_service import (
     training_record_to_dict,
     user_to_member_dict,
 )
+from app.utils.constant_time import text_equals
 
 router = APIRouter()
 
@@ -615,11 +616,7 @@ async def salesforce_oauth_callback(
 
     # CSRF double-submit: the nonce in the signed state must match the cookie.
     expected_nonce = payload.get("nonce", "")
-    if (
-        not sf_nonce
-        or not expected_nonce
-        or not secrets.compare_digest(expected_nonce, sf_nonce)
-    ):
+    if not sf_nonce or not expected_nonce or not text_equals(expected_nonce, sf_nonce):
         return _connect_result_redirect("invalid_state")
 
     org_id = str(payload.get("org", ""))

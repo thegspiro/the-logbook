@@ -117,6 +117,7 @@ describe('InventoryMaintenancePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetMaintenanceDueItems.mockResolvedValue([]);
+    mockGetItem.mockResolvedValue(makeItem());
     mockGetItems.mockResolvedValue({ items: [], total: 0 });
     mockGetItemMaintenanceHistory.mockResolvedValue([]);
     mockCreateMaintenanceRecord.mockResolvedValue({});
@@ -360,6 +361,32 @@ describe('InventoryMaintenancePage — opened for one named item', () => {
     await waitFor(() => expect(mockToastError).toHaveBeenCalled());
   });
 
+  it.each([
+    { status: 'available', warningCount: 0 },
+    { status: 'in_maintenance', warningCount: 1 },
+  ] as const)(
+    'shows the Complete work out-of-service warning $warningCount times for $status',
+    async ({ status, warningCount }) => {
+      mockGetItem.mockResolvedValue(makeItem({ id: 'far-off', status }));
+      const cleaning = makeRecord({
+        item_id: 'far-off',
+        maintenance_type: 'cleaning',
+        description: 'Clean the nozzle',
+        is_completed: false,
+      });
+      delete cleaning.passed;
+      delete cleaning.completed_date;
+      mockGetOpenMaintenanceRecords.mockResolvedValue([cleaning]);
+      window.history.pushState({}, '', '/inventory/admin/maintenance?item=far-off');
+      const user = userEvent.setup();
+      renderWithRouter(<InventoryMaintenancePage />);
+
+      await user.click(await screen.findByRole('button', { name: 'Complete work' }));
+      expect(await screen.findByText(/completes the open cleaning/)).toBeInTheDocument();
+      expect(screen.queryAllByText(/will remain out of service/)).toHaveLength(warningCount);
+    }
+  );
+
   it('does not offer Retired as the condition after work', async () => {
     // Retiring is the item's own retire action; the API refuses a maintenance
     // record that would write RETIRED onto the item (MSUP-25).
@@ -456,6 +483,21 @@ describe('InventoryMaintenancePage — completing open work', () => {
       notes: 'Strap frayed\nWork performed: New strap fitted',
     });
     expect(payload).not.toHaveProperty('description');
+  });
+
+  it('does not suggest returning available equipment to service after cleaning', async () => {
+    mockGetOpenMaintenanceRecords.mockResolvedValue([openRepair({ maintenance_type: 'cleaning' })]);
+    mockGetItem.mockResolvedValue(makeItem());
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryMaintenancePage />);
+    await screen.findAllByText('Helmet');
+    await user.click(firstButton('Log Maintenance'));
+    await user.click(screen.getByRole('button', { name: 'Complete work' }));
+    await fillCompletion(user);
+    await user.click(screen.getByRole('button', { name: 'Save Record' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save Record' })).not.toBeInTheDocument());
+    expect(mockUpdateMaintenanceRecord).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Return to service' })).not.toBeInTheDocument();
   });
 
   it('lets the officer pick among several open records, defaulting to the earliest', async () => {
@@ -592,6 +634,8 @@ describe('InventoryMaintenancePage — recording a scheduled inspection', () => 
   });
 
   it('lets the officer pick among several scheduled inspections, defaulting to the earliest', async () => {
+    mockGetMaintenanceDueItems.mockResolvedValue([makeItem({ status: 'in_maintenance' })]);
+    mockGetItem.mockResolvedValue(makeItem({ status: 'in_maintenance' }));
     mockGetOpenMaintenanceRecords.mockResolvedValue([
       openInspection(),
       openInspection({ id: 'insp-2', maintenance_type: 'advanced_inspection', scheduled_date: '2026-09-20' }),
@@ -613,6 +657,7 @@ describe('InventoryMaintenancePage — recording a scheduled inspection', () => 
   });
 
   it('records a new inspection when none is scheduled, never closing open repairs', async () => {
+    mockGetItem.mockResolvedValue(makeItem());
     mockGetOpenMaintenanceRecords.mockResolvedValue([
       openInspection({ id: 'rep-1', maintenance_type: 'repair', description: 'Replace strap' }),
     ]);
@@ -629,6 +674,8 @@ describe('InventoryMaintenancePage — recording a scheduled inspection', () => 
     expect(mockCreateMaintenanceRecord).toHaveBeenCalledWith(
       expect.objectContaining({ maintenance_type: 'inspection', is_completed: true, passed: true })
     );
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save Record' })).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Return to service' })).not.toBeInTheDocument();
   });
 
   it('does not save while it cannot tell whether an inspection is scheduled', async () => {

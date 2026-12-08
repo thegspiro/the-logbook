@@ -56,7 +56,16 @@ organization as well as on the permissions below.
   (`publicPageEnabled`, `publicShowGoal`, `publicShowRaised`,
   `publicShowProgress`, all off by default). It is listed only while
   **Active** and the website's **List fundraising goals** switch is on.
-  Nothing about a donor is shown.
+  _(2026-12-06)_ Under **Donors** it also chooses what is said about donors
+  (`publicDonorDisplay`: `off`, the default; `count`, completed gifts,
+  anonymous ones included; or `names`). Names are reviewed in **Names to
+  review** on the same dialog: each completed, non-anonymous gift's name is
+  approved or declined one by one or, _(2026-12-07)_, ticked and decided
+  together with **Approve selected** / **Decline selected**. A decision is
+  kept against the exact text reviewed (`donations.public_name`,
+  `public_name_decision`), so an edited name waits for review again; a batch
+  leaves any gift whose name changed since the list loaded and reports it.
+  No amount is ever printed beside a name.
 - **Donor records** — contact details, donor type, giving totals (total
   donated, donation count, first and last donation date, kept current as
   donations are recorded), tags and communication preferences.
@@ -190,6 +199,9 @@ POST   /grants/campaigns                                # Create
 GET    /grants/campaigns/{campaign_id}                  # Get
 PUT    /grants/campaigns/{campaign_id}                  # Update
 DELETE /grants/campaigns/{campaign_id}                  # Delete
+GET    /grants/campaigns/{campaign_id}/public-names     # Donor names offered for the public website, with status (fundraising.manage)
+PUT    /grants/campaigns/{campaign_id}/public-names/{donation_id}  # Approve or decline one name; 409 if it changed (fundraising.manage)
+POST   /grants/campaigns/{campaign_id}/public-names/decisions      # Decide up to 500 names; returns decided and skipped (fundraising.manage)
 
 # Donors
 GET    /grants/donors                                   # List (search)
@@ -300,7 +312,8 @@ only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
 
 The daily `grant_reminders` scheduled task
 (`app/services/grant_reminder_notifications.py`) sends two email-only
-reminders, under the optional `fundraising_duties` email kind:
+reminders and one email-only notice, under the optional `fundraising_duties`
+email kind:
 
 - **Compliance tasks** that are not completed or waived: once from
   `reminder_days_before` days before the due date, and once on the due date
@@ -311,10 +324,18 @@ reminders, under the optional `fundraising_duties` email kind:
   partial or overdue, and a balance still owed: 14 days and 1 day before the
   due date, to the active `fundraising.manage` holders. The donor is never
   emailed.
+- **Donor names waiting for review** on a campaign marked for the public
+  website, set to show names and not completed or cancelled: one email a day
+  to the active `fundraising.manage` holders with the number waiting on each
+  campaign and no name. A member is sent it only when a name is waiting that
+  no earlier notice to them covered. The Campaigns page shows the same count
+  (`GET /grants/public-names/waiting`).
 
 Each send is recorded in `notification_logs`, keyed on the task or pledge,
 its due date and the reminder, so a restart or second run sends nothing and a
 moved due date starts afresh. `last_reminder_sent` is stamped on the row.
+The names notice records each gift it covered with a digest of the name as it
+then read, not the name.
 Departments with the module switched off are skipped.
 
 ---
@@ -384,10 +405,32 @@ The full column list for each table is in the generated
   newer load has started.
 - **List loads** _(2026-12-01, GF2-24)_ — Donors and Campaigns keep only the
   newest request's answer and show a load failure with **Try again**, not an
-  empty directory. Pledges, Events, Reports and Zeffy have no such guard yet.
+  empty directory. _(2026-12-05, GF2-41 to GF2-43)_ Pledges, Fundraising
+  Events, Reports and the Zeffy payments list now do the same; the Zeffy list
+  has its own failure state, separate from the connection's. The dashboard
+  shows a failed load with **Try again** rather than $0 figures, names
+  directory donors in Recent Donations, and lists every pipeline stage
+  (GF2-39). `PipelineSummaryItem` is typed snake_case, matching the plain
+  dicts the API sends inside an otherwise camelCase response (GF2-40).
+- **Donation edits send only changed money fields** _(2026-12-05, GF2-37)_ —
+  `DonationFormPage` omits `amount` and `paymentStatus` unless the user
+  changed them, so a form opened before a Zeffy refund cannot mark the gift
+  Completed again. The backend already leaves an omitted field alone.
+- **Deadlines are department calendar days** _(2026-12-05, GF2-38)_ — the
+  pipeline card, opportunity deadlines and compliance tasks use
+  `calendarDaysFromToday(date, tz)`, and a deadline today reads **Due
+  today**. _(2026-12-06)_ An opportunity with no date reads **Recurring
+  deadline** or **Rolling deadline** by its `deadlineType`, and **Not known**
+  when the type is unset; before, an unset type read as rolling.
+- **Pickers keep an unlisted link** _(2026-12-05, GF2-44)_ — the pledge and
+  event dialogs show "Linked donor/campaign (not in this list)"; the
+  application form lists a retired opportunity, marked "— retired", so it can
+  be unlinked.
 - **Money edits are not audit-logged** (GF2-29, open): donation, pledge,
   budget-line and expenditure writes call no `log_audit_event`; Zeffy's own
-  writes are audited.
+  writes are audited. _(2026-12-05, GF2-31)_ A campaign's four public-website
+  choices are: `campaign_public_website_changed` names the user and each
+  changed choice's old and new value.
 
 ---
 

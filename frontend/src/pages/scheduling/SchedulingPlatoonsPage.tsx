@@ -24,16 +24,21 @@ const SchedulingPlatoonsPage: React.FC = () => {
   const { formatRank } = useRanks();
   const [overview, setOverview] = useState<PlatoonOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  // A failed first load rendered nothing at all. A failed re-read after a
+  // bulk assign keeps the roster already on screen, beside its own toast.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [target, setTarget] = useState<string>('A');
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const data = await schedulingService.getPlatoonOverview();
       setOverview(data);
     } catch (err) {
+      setLoadFailed(true);
       toast.error(getErrorMessage(err, 'Failed to load platoons'));
     } finally {
       setLoading(false);
@@ -88,7 +93,16 @@ const SchedulingPlatoonsPage: React.FC = () => {
           <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
           </div>
-        ) : !overview ? null : (
+        ) : !overview ? (
+          loadFailed && (
+            <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+              <p>The platoons could not be loaded.</p>
+              <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+                Try again
+              </button>
+            </div>
+          )
+        ) : (
           <>
             {!overview.platoons_enabled && (
               <div className="mb-6 flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">

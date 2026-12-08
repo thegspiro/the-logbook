@@ -212,6 +212,17 @@ frontend/src/modules/medical-screening/
 
 The router's module gate applies to both.
 
+### Member self-service _(2026-12-07)_
+
+| Method | Path                                                                   | Permission    | Description                                                                                                                                                                                                        |
+| ------ | ---------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/api/v1/medical-screening/my/screenings`                              | Authenticated | The caller's own applicable requirements, each with its grade, last done date and open appointment, plus `claims_admin_hours`. No result, provider or notes                                                        |
+| `PUT`  | `/api/v1/medical-screening/my/screenings/{requirement_id}/appointment` | Authenticated | Book or move the caller's own appointment (`scheduled_date`, optional `scheduled_time`, `notify`). 400 for a past date; 404 for a requirement that does not apply to the caller. Audited as a record create/update |
+| `POST` | `/api/v1/medical-screening/my/screenings/{requirement_id}/complete`    | Authenticated | Mark it done (`completed_date`, optional `hours_start` + `hours_end`, both or neither). 400 for a future date, a repeat on the same date, hours with no category set, or hours the admin-hours rules refuse        |
+
+Both writes act only on the caller's own records and set `self_recorded`.
+The router's module gate applies to all three.
+
 ### Physicals page by an applicant's private link _(2026-12-05)_
 
 | Method | Path                                                       | Permission         | Description                                                                                                    |
@@ -247,6 +258,8 @@ Main module page with:
 ### PhysicalsInfoPage _(2026-12-02)_
 
 `/medical-screening/info`, gated on the module only (`ProtectedRoute requiredModule`), with a **Physicals** entry in the side and top navigation for every member. Draws only the sections that hold text, links web addresses in the text sections and FAQ answers, and downloads each form through the Documents API.
+
+Since 2026-12-07 it opens with `MyPhysicalsPanel` ("Your physicals"): each requirement that applies to the member, its standing as the backend graded it, the booked appointment, and **Set date / Change date** (`MyAppointmentDialog`) and **Mark done** (`MyScreeningDoneDialog`). The panel draws nothing for a member with no applicable requirement.
 
 ### ComplianceDashboard
 
@@ -305,11 +318,11 @@ When a prospective member is converted to a full member:
 
 ### Cross-Module Integration
 
-| Module              | Integration                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline |
-| Compliance          | Medical screening compliance feeds into overall compliance calculations             |
-| Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule (see below)      |
+| Module              | Integration                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline                                                              |
+| Compliance          | Medical screening compliance feeds into overall compliance calculations                                                                          |
+| Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule; the scheduled-screening confirmation and the day-before reminder (see below) |
 
 ### Physicals information page _(2026-12-02)_
 
@@ -343,6 +356,38 @@ markup — to 5,000 characters; the stored HTML may reach 20,000. The page shows
 `html` through `RichText`, which cleans it again, and `text` as typed with
 links made clickable. The office fields stay plain: they are written into
 emails.
+
+The page shows **Last updated** with `updated_at` in the reader's timezone
+once the page is configured _(2026-12-05)_; a never-saved page shows none.
+
+### Member self-service _(2026-12-07)_
+
+`screening_self_service.py`. A member books, moves and marks done their own
+screenings from the physicals page (owner decision 2026-12-07).
+
+- **Which requirements.** The ones `MedicalScreeningService.applicable_requirements`
+  returns for the member, the same set the compliance roster grades against
+  (pitfall #29). Any other id is a 404.
+- **Booking.** Moves the member's open `scheduled` record for the requirement,
+  or creates one. A past date is refused: that is "mark done". With `notify`
+  (the default) the confirmation and its calendar invite go out exactly as when
+  an officer books it; the day-before reminder runs either way.
+- **Marking done.** Completes the open appointment booked for that date or
+  earlier, or creates a `completed` record; a booking for a later date stays
+  booked, with its reminder. It counts toward compliance at once and carries `self_recorded`, so
+  officers see the member recorded it. A future date, or a second completion
+  on the same date, is refused. The user row is locked and the records read
+  with `FOR UPDATE` (pitfall #27), so two taps make one record.
+- **Admin hours.** `screening_info_pages.admin_hours_category_id` (migration
+  `3aa46a733fcb`, nullable, `ON DELETE SET NULL`) names the category physicals
+  are credited to, chosen on the officer's info page form ("Credit physicals
+  to"). Only an active category in the organization is offered or accepted.
+  When it is set, the member may enter when the visit started and ended; the
+  service files a **pending** entry through `AdminHoursService.create_manual_entry`,
+  with its overlap, 24-hour and no-future checks, described only as
+  "Department physical". The record and the entry commit together, or neither
+  does. The applicant's page never carries the category.
+- **Scope.** Every applicable requirement type is offered, not only physicals.
 
 ### Scheduled-screening email _(2026-12-02)_
 
@@ -423,6 +468,9 @@ offers it, with **Clear time**, once a scheduled date is set.
 `screening_appointment_reminder_service.py`, run daily by the scheduled task
 `medical_screening_appointment_reminders` (06:20). A member whose screening is
 `scheduled` for tomorrow, in the organization's timezone, is emailed once.
+Since 2026-12-07 an applicant is too, at the address on their application,
+with their private physicals link (below) as `{{info_url}}` in place of the
+members' page.
 
 - **Template:** `screening_appointment_reminder` ("Medical Screening
   Appointment Reminder"), with the same variables as the confirmation, so
@@ -431,7 +479,10 @@ offers it, with **Clear time**, once a scheduled date is set.
   copied (`RECIPIENT_ONLY_TYPES`), sent without `db`. Switched off, nothing is
   claimed: it only looks one day ahead, so there is no backlog.
 - **Gates:** the module is on; a current member with an address; the member's
-  `EmailKind.TRAINING_REMINDERS` choice. Skipped when a confirmation for that
+  `EmailKind.TRAINING_REMINDERS` choice. For an applicant's record: the
+  applicant is in this department and in `OPEN_PROSPECT_STATUSES`, the test
+  that also decides whether their link opens. A record carried across to
+  membership reminds the member. Skipped when a confirmation for that
   date was sent in the last 24 hours (an appointment booked today for
   tomorrow).
 - **Runs twice, sends once:** `(screening_record_id, scheduled_date)` is
@@ -486,6 +537,15 @@ urgent tier reached is sent, and the tiers skipped are marked spent.
 - **Email only.** No text and no bell entry, since a bell entry is stored in
   plaintext. The subject names nothing; the body names the requirement and
   the due date only.
+- **Template** _(2026-12-05, migration `1a54c458c998`)_:
+  `screening_expiry_reminder` ("Medical Screening Due Reminder",
+  `RECIPIENT_ONLY_TYPES`), rendered through `render_stored_or_default`. The
+  default keeps the old subject, links to `/medical-screening/info` (it
+  linked to the dashboard) and carries the office from the information page,
+  read once per run. A member with no name is greeted "Hello there,". Still
+  sent without `db=`, so no plaintext copy is kept. Switched off, the tier is
+  claimed and committed unsent (`skipped_switched_off`), so switching it back
+  on sends no backlog.
 - **Runs twice, sends once.** `(screening_record_id, tier_days, due_date)` is
   unique on `screening_reminder_sends` (migration `cf93f3b65274`). A run
   claims, sends and commits one screening at a time; a crash after the send

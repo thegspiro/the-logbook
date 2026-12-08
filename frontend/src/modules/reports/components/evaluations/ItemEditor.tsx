@@ -17,6 +17,7 @@ import {
   type TemplateItem,
 } from '../../types/evaluations';
 import { describeGap, groupDataSources, replaceAt, scoringGaps, withTool } from '../../utils/evaluationTemplate';
+import { DraftNumberInput } from './DraftNumberInput';
 
 interface ItemEditorProps {
   item: TemplateItem;
@@ -220,14 +221,14 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
             <label htmlFor={`${id}-weight`} className="form-label">
               {weightLabel}
             </label>
-            <input
+            <DraftNumberInput
               id={`${id}-weight`}
-              type="number"
               min={0}
               max={100}
               className="form-input"
               value={item.weight}
-              onChange={(e) => onChange({ ...item, weight: Math.max(0, Math.min(100, numberOr(e.target.value, 0))) })}
+              normalize={(n) => Math.max(0, Math.min(100, n))}
+              onCommit={(weight) => onChange({ ...item, weight })}
             />
           </div>
         )}
@@ -404,15 +405,12 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
                   {bands.map((band, bandIndex) => (
                     <div key={bandIndex} className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="text-theme-text-secondary w-10">From</span>
-                      <input
+                      <DraftNumberInput
                         aria-label={`Band ${bandIndex + 1} from`}
-                        type="number"
                         min={0}
                         className="form-input-sm w-24"
                         value={band.min}
-                        onChange={(e) =>
-                          setBands(replaceAt(bands, bandIndex, { ...band, min: numberOr(e.target.value, 0) }))
-                        }
+                        onCommit={(min) => setBands(replaceAt(bands, bandIndex, { ...band, min }))}
                       />
                       <span className="text-theme-text-secondary">up to</span>
                       <input

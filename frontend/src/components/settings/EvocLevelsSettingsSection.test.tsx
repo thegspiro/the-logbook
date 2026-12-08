@@ -220,4 +220,129 @@ describe('EvocLevelsSettingsSection', () => {
     render(<EvocLevelsSettingsSection />);
     expect(await screen.findByText(/apparatus cannot carry a driving requirement/i)).toBeInTheDocument();
   });
+
+  describe('app review B21 pass 8: a ladder that failed to load', () => {
+    beforeEach(() => {
+      mockGetLevels.mockReset();
+      mockGetLevels.mockResolvedValue([level({ trainingProgramId: 'prog-1' })]);
+      mockGetPrograms.mockReset();
+      mockGetPrograms.mockResolvedValue([{ id: 'prog-1', name: 'Driver Operator Pipeline', is_template: false }]);
+    });
+
+    it('says the levels could not be loaded, rather than that none are configured', async () => {
+      mockGetLevels.mockRejectedValueOnce(new Error('boom'));
+      render(<EvocLevelsSettingsSection />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/could not load the EVOC levels/i);
+      expect(screen.queryByText(/No EVOC levels configured/i)).not.toBeInTheDocument();
+      // Adding blind would suggest level 1 over a ladder that already has one.
+      expect(screen.queryByRole('button', { name: /Add Level/i })).not.toBeInTheDocument();
+    });
+
+    it('keeps the ladder when the programs failed to load, without calling a linked level uncertified', async () => {
+      mockGetPrograms.mockRejectedValueOnce(new Error('boom'));
+      render(<EvocLevelsSettingsSection />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/could not load the training programs/i);
+      expect(screen.getByText('EVOC 3 - Engine / Pumper')).toBeInTheDocument();
+      expect(screen.queryByText(/No certifying program/i)).not.toBeInTheDocument();
+    });
+
+    it('keeps a level linked when it is saved while the programs could not be loaded', async () => {
+      const user = userEvent.setup();
+      mockGetPrograms.mockRejectedValueOnce(new Error('boom'));
+      render(<EvocLevelsSettingsSection />);
+      await screen.findByText('EVOC 3 - Engine / Pumper');
+
+      await user.click(screen.getByRole('button', { name: /edit evoc 3/i }));
+      expect(screen.getByLabelText(/certifying training program/i)).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(mockUpdateLevel).toHaveBeenCalledWith('lvl-3', expect.objectContaining({ trainingProgramId: 'prog-1' }))
+      );
+    });
+
+    it('loads the programs again from their own Try again', async () => {
+      const user = userEvent.setup();
+      mockGetPrograms.mockRejectedValueOnce(new Error('boom'));
+      render(<EvocLevelsSettingsSection />);
+
+      await user.click(await screen.findByRole('button', { name: /Try again/i }));
+
+      expect(await screen.findByText('Driver Operator Pipeline')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('loads the ladder again from Try again', async () => {
+      const user = userEvent.setup();
+      mockGetLevels.mockRejectedValueOnce(new Error('boom'));
+      render(<EvocLevelsSettingsSection />);
+
+      await user.click(await screen.findByRole('button', { name: /Try again/i }));
+
+      expect(await screen.findByText('Driver Operator Pipeline')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('app review B21 pass 8 follow-up: a department that does not run Training', () => {
+    // The programs live behind the Training router, whose module gate answers
+    // 403 with the support code LB-ORG-002 when the department switched it off.
+    const moduleOff = () =>
+      Object.assign(new Error('The Training module is not enabled for this organization.'), {
+        isAxiosError: true,
+        response: {
+          status: 403,
+          data: { detail: 'The Training module is not enabled for this organization.', code: 'LB-ORG-002' },
+        },
+      });
+
+    beforeEach(() => {
+      mockGetLevels.mockReset();
+      mockGetLevels.mockResolvedValue([level({ trainingProgramId: 'prog-1' })]);
+      mockGetPrograms.mockReset();
+      mockGetPrograms.mockRejectedValue(moduleOff());
+      mockUpdateLevel.mockReset();
+      mockUpdateLevel.mockResolvedValue(level({ trainingProgramId: 'prog-1' }));
+    });
+
+    it('shows the ladder and offers Add Level, with no error', async () => {
+      render(<EvocLevelsSettingsSection />);
+
+      expect(await screen.findByText('EVOC 3 - Engine / Pumper')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Add Level/i })).toBeInTheDocument();
+    });
+
+    it('says program linking is unavailable rather than calling a linked level uncertified', async () => {
+      render(<EvocLevelsSettingsSection />);
+      await screen.findByText('EVOC 3 - Engine / Pumper');
+
+      expect(screen.getByText(/Training module is off/i)).toBeInTheDocument();
+      expect(screen.queryByText(/No certifying program/i)).not.toBeInTheDocument();
+    });
+
+    it('keeps the existing program link when a level is saved', async () => {
+      const user = userEvent.setup();
+      render(<EvocLevelsSettingsSection />);
+      await screen.findByText('EVOC 3 - Engine / Pumper');
+
+      await user.click(screen.getByRole('button', { name: /edit evoc 3/i }));
+      expect(screen.getByLabelText(/certifying training program/i)).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(mockUpdateLevel).toHaveBeenCalledWith('lvl-3', {
+          levelNumber: 3,
+          name: 'EVOC 3 - Engine / Pumper',
+          code: 'EVOC3',
+          description: 'Engines and pumpers.',
+          isCumulative: true,
+          trainingProgramId: 'prog-1',
+          isActive: true,
+        })
+      );
+    });
+  });
 });

@@ -633,26 +633,29 @@ const ISOReadinessSection: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const result = await complianceOfficerService.getISOReadiness();
-        if (!isRecord(result) || !Array.isArray(result.categories)) {
-          throw new TypeError('The ISO readiness response was not a readiness summary');
-        }
-        setData(result);
-      } catch {
-        setError('Failed to load ISO readiness data');
-      } finally {
-        setLoading(false);
+  // Also the section's Try again.
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const result = await complianceOfficerService.getISOReadiness();
+      if (!isRecord(result) || !Array.isArray(result.categories)) {
+        throw new TypeError('The ISO readiness response was not a readiness summary');
       }
-    };
-    void load();
+      setData(result);
+    } catch {
+      setError('Failed to load ISO readiness data');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    void load();
+  }, [load]);
+
   if (loading) return <LoadingSpinner />;
-  if (error || !data) return <ErrorMessage message={error || 'No data available'} />;
+  if (error || !data) return <ErrorMessage message={error || 'No data available'} onRetry={() => void load()} />;
 
   return (
     <div className="space-y-6">
@@ -741,26 +744,29 @@ const RecordCompletenessSection: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const result = await complianceOfficerService.getRecordCompleteness();
-        if (!isRecord(result) || !Array.isArray(result.fields)) {
-          throw new TypeError('The record completeness response was not a summary');
-        }
-        setData(result);
-      } catch {
-        setError('Failed to load record completeness data');
-      } finally {
-        setLoading(false);
+  // Also the section's Try again.
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const result = await complianceOfficerService.getRecordCompleteness();
+      if (!isRecord(result) || !Array.isArray(result.fields)) {
+        throw new TypeError('The record completeness response was not a summary');
       }
-    };
-    void load();
+      setData(result);
+    } catch {
+      setError('Failed to load record completeness data');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    void load();
+  }, [load]);
+
   if (loading) return <LoadingSpinner />;
-  if (error || !data) return <ErrorMessage message={error || 'No data available'} />;
+  if (error || !data) return <ErrorMessage message={error || 'No data available'} onRetry={() => void load()} />;
 
   return (
     <div className="space-y-6">
@@ -834,20 +840,23 @@ const AttestationsSection: React.FC = () => {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [periodType, setPeriodType] = useState<'annual' | 'quarterly'>('annual');
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const data = await complianceOfficerService.getAttestations();
-        setAttestations(expectArray(data, 'attestation history'));
-      } catch {
-        setError('Failed to load attestation history');
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
+  // Also the section's Try again.
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await complianceOfficerService.getAttestations();
+      setAttestations(expectArray(data, 'attestation history'));
+    } catch {
+      setError('Failed to load attestation history');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -879,7 +888,7 @@ const AttestationsSection: React.FC = () => {
   };
 
   if (loading) return <LoadingSpinner />;
-  if (error) return <ErrorMessage message={error} />;
+  if (error) return <ErrorMessage message={error} onRetry={() => void load()} />;
 
   const inputClass = 'form-input';
   const labelClass = 'form-label';
@@ -1072,24 +1081,27 @@ const ForecastSection: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const data: unknown = await reportExportService.getComplianceForecast();
-        if (!isForecastReport(data)) throw new Error('Unexpected compliance forecast response');
-        setReport(data);
-      } catch {
-        setError('Failed to load compliance forecast');
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
+  // Also the section's Try again.
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data: unknown = await reportExportService.getComplianceForecast();
+      if (!isForecastReport(data)) throw new Error('Unexpected compliance forecast response');
+      setReport(data);
+    } catch {
+      setError('Failed to load compliance forecast');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    void load();
+  }, [load]);
+
   if (loading) return <LoadingSpinner />;
-  if (error) return <ErrorMessage message={error} />;
+  if (error) return <ErrorMessage message={error} onRetry={() => void load()} />;
 
   const forecasts = report?.members ?? [];
   if (!report || forecasts.length === 0) {

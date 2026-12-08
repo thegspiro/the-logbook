@@ -2,7 +2,7 @@
  * The form an article is written with, and the two payloads built from it: a
  * create omits blanks, an update sends a cleared field as null (CLAUDE.md
  * pitfall #1). Both send the whole body and every link set the form owns, so
- * a removed block, person, event, apparatus or document is removed.
+ * a removed block, person, event, apparatus, station or document is removed.
  */
 import { blankToNull } from '../../../utils/formValues';
 import { richTextToPlain } from '../../../utils/richText';
@@ -50,6 +50,7 @@ export interface ArticleForm {
   members: { member_id: string; display_name: string }[];
   events: LinkedRecord[];
   apparatus: LinkedRecord[];
+  stations: LinkedRecord[];
   documents: LinkedRecord[];
 }
 
@@ -84,6 +85,7 @@ export const emptyArticleForm = (): ArticleForm => ({
   members: [],
   events: [],
   apparatus: [],
+  stations: [],
   documents: [],
 });
 
@@ -122,6 +124,7 @@ const links = (form: ArticleForm): Required<Omit<ArticleLinks, 'blocks'>> => ({
   member_ids: form.members.map((m) => m.member_id),
   event_ids: form.events.map((e) => e.id),
   apparatus_ids: form.apparatus.map((a) => a.id),
+  station_ids: form.stations.map((s) => s.id),
   document_ids: form.documents.map((d) => d.id),
 });
 
@@ -180,6 +183,7 @@ export const articleFormFrom = (item: ArticleFullView): ArticleForm => ({
   members: item.members.map((m) => ({ member_id: m.member_id, display_name: m.display_name })),
   events: item.events.map((e) => ({ id: e.id, label: e.title })),
   apparatus: item.apparatus.map((a) => ({ id: a.apparatus_id, label: a.name })),
+  stations: item.stations.map((s) => ({ id: s.station_id, label: s.name })),
   documents: item.documents.map((d) => ({ id: d.id, label: d.title })),
 });
 

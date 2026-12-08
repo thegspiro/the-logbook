@@ -198,6 +198,12 @@ def rsvp_deadline_at(
 
 BULK_ADD_MAX_SIZE = 200
 
+# How long after an event ends its RSVPs keep the dietary and accessibility
+# answers members gave (owner decision 2026-12-07). The Event Needs page tells
+# members this number from RSVP_NEEDS_RETENTION_DAYS in the frontend's
+# constants/config.ts; tests/test_rsvp_needs_followup.py holds the two equal.
+RSVP_NEEDS_RETENTION_DAYS = 30
+
 # Ceiling on how many waitlisted parties one seat release may promote. Freeing
 # N seats can legitimately admit N members, so this is generous rather than
 # tight — it exists only so a regression in promote_from_waitlist's "no longer
@@ -754,115 +760,7 @@ class EventService:
         going_count, user_rsvp_status and user_attended — avoiding N+1
         queries.
         """
-        # Aggregate RSVP counts as correlated subqueries
-        rsvp_count_sq = (
-            select(func.count(EventRSVP.id))
-            .where(EventRSVP.event_id == Event.id)
-            .correlate(Event)
-            .scalar_subquery()
-            .label("rsvp_count")
-        )
-        going_count_sq = (
-            select(func.count(EventRSVP.id))
-            .where(EventRSVP.event_id == Event.id)
-            .where(EventRSVP.status == RSVPStatus.GOING)
-            .correlate(Event)
-            .scalar_subquery()
-            .label("going_count")
-        )
-
-        # How many members are waiting, for the "N waiting" line on a
-        # waitlisted card. A third correlated subquery on a query that already
-        # runs two — still one round trip, no N+1. The member's *position* is
-        # deliberately not here: ranking per row needs a window function, and
-        # the card already knows the member is waitlisted from
-        # user_rsvp_status. Position belongs on the detail page.
-        #
-        # The seat filter is the same one promote_from_waitlist and the detail
-        # endpoint apply: a party bigger than the whole event is passed over by
-        # promotion, so counting it here would make the card disagree with the
-        # detail page the member opens next ("5 waiting", then "#1 of 4"). An
-        # absent or zero cap means no cap, matching `if event.max_attendees:`
-        # on the other two paths.
-        waitlist_count_sq = (
-            select(func.count(EventRSVP.id))
-            .where(EventRSVP.event_id == Event.id)
-            .where(EventRSVP.status == RSVPStatus.WAITLISTED)
-            .where(
-                or_(
-                    func.coalesce(Event.max_attendees, 0) == 0,
-                    1 + EventRSVP.guest_count <= Event.max_attendees,
-                )
-            )
-            .correlate(Event)
-            .scalar_subquery()
-            .label("waitlist_count")
-        )
-
-        # Seats occupied, as opposed to members going: a member with two guests
-        # fills three places. The cap is enforced in seats, so any UI that talks
-        # about capacity ("N of M slots filled", roster-full) has to use this,
-        # or it will promise room the RSVP path then refuses. going_count stays
-        # the member count, which is what "N going" means.
-        occupied_seats_sq = (
-            select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
-            .where(EventRSVP.event_id == Event.id)
-            .where(EventRSVP.status == RSVPStatus.GOING)
-            .correlate(Event)
-            .scalar_subquery()
-            .label("occupied_seats")
-        )
-
-        columns: list[Any] = [
-            Event,
-            rsvp_count_sq,
-            going_count_sq,
-            waitlist_count_sq,
-            occupied_seats_sq,
-        ]
-
-        # Optionally include current user's RSVP status and attendance
-        if user_id:
-            user_rsvp_sq = (
-                select(EventRSVP.status)
-                .where(EventRSVP.event_id == Event.id)
-                .where(EventRSVP.user_id == str(user_id))
-                .correlate(Event)
-                .scalar_subquery()
-                .label("user_rsvp_status")
-            )
-            columns.append(user_rsvp_sq)
-
-            # An officer recording attendance after the fact writes
-            # override_check_in_at without ever setting `checked_in`, so a
-            # member who was present but never scanned would otherwise read
-            # back as a no-show on the list.
-            user_attended_sq = (
-                select(
-                    case(
-                        (
-                            or_(
-                                EventRSVP.checked_in.is_(True),
-                                EventRSVP.override_check_in_at.isnot(None),
-                            ),
-                            True,
-                        ),
-                        else_=False,
-                    )
-                )
-                .where(EventRSVP.event_id == Event.id)
-                .where(EventRSVP.user_id == str(user_id))
-                .correlate(Event)
-                .scalar_subquery()
-                .label("user_attended")
-            )
-            columns.append(user_attended_sq)
-
-        query = (
-            select(*columns)
-            .where(Event.organization_id == str(organization_id))
-            .options(selectinload(Event.location_obj))
-        )
+        query = select(Event).where(Event.organization_id == str(organization_id))
 
         if not include_drafts:
             published = or_(Event.is_draft.is_(False), Event.is_draft.is_(None))
@@ -915,34 +813,91 @@ class EventService:
 
         # The id breaks ties between simultaneous events, so an offset page
         # never repeats or skips one.
-        query = query.order_by(Event.start_datetime, Event.id).offset(skip).limit(limit)
+        page = (
+            query.with_only_columns(Event.id, Event.max_attendees)
+            .order_by(Event.start_datetime, Event.id)
+            .offset(skip)
+            .limit(limit)
+            .cte("event_page")
+        )
 
-        result = await self.db.execute(query)
-        rows = result.all()
+        going = EventRSVP.status == RSVPStatus.GOING
+        # Promotion skips parties that wouldn't fit even if the whole event
+        # were empty. A missing or zero cap is unlimited.
+        waitlisted = and_(
+            EventRSVP.status == RSVPStatus.WAITLISTED,
+            or_(
+                func.coalesce(page.c.max_attendees, 0) == 0,
+                1 + EventRSVP.guest_count <= page.c.max_attendees,
+            ),
+        )
+        totals = (
+            select(
+                EventRSVP.event_id,
+                func.count().label("rsvp_count"),
+                func.sum(case((going, 1), else_=0)).label("going_count"),
+                func.sum(case((waitlisted, 1), else_=0)).label("waitlist_count"),
+                func.sum(case((going, rsvp_seats_sql()), else_=0)).label(
+                    "occupied_seats"
+                ),
+            )
+            .select_from(page)
+            .join(
+                EventRSVP,
+                and_(
+                    EventRSVP.event_id == page.c.id,
+                    EventRSVP.organization_id == str(organization_id),
+                ),
+            )
+            .group_by(EventRSVP.event_id)
+            .subquery()
+        )
+        query = (
+            select(
+                Event,
+                totals.c.rsvp_count,
+                totals.c.going_count,
+                totals.c.waitlist_count,
+                totals.c.occupied_seats,
+            )
+            .join(page, Event.id == page.c.id)
+            .outerjoin(totals, totals.c.event_id == Event.id)
+            .options(selectinload(Event.location_obj))
+            .order_by(Event.start_datetime, Event.id)
+        )
 
+        if user_id:
+            caller_rsvp = aliased(EventRSVP)
+            query = query.outerjoin(
+                caller_rsvp,
+                and_(
+                    caller_rsvp.event_id == Event.id,
+                    caller_rsvp.organization_id == str(organization_id),
+                    caller_rsvp.user_id == str(user_id),
+                ),
+            ).add_columns(
+                caller_rsvp.status.label("user_rsvp_status"),
+                or_(
+                    caller_rsvp.checked_in.is_(True),
+                    caller_rsvp.override_check_in_at.isnot(None),
+                ).label("user_attended"),
+            )
+
+        rows = (await self.db.execute(query)).all()
         items: List[Dict[str, Any]] = []
         for row in rows:
-            event = row[0]
-            # Positional, matching the `columns` list built above. The
-            # user-scoped columns are appended only when user_id is set, so
-            # their indices follow the three unconditional aggregates.
-            item: Dict[str, Any] = {
-                "event": event,
-                "rsvp_count": row[1] or 0,
-                "going_count": row[2] or 0,
-                "waitlist_count": row[3] or 0,
-                "occupied_seats": row[4] or 0,
-                "user_rsvp_status": None,
-                "user_attended": False,
-            }
-            if user_id:
-                raw_status = row[5]
-                if raw_status is not None:
-                    item["user_rsvp_status"] = (
-                        raw_status.value if hasattr(raw_status, "value") else raw_status
-                    )
-                item["user_attended"] = bool(row[6])
-            items.append(item)
+            status = row.user_rsvp_status if user_id else None
+            items.append(
+                {
+                    "event": row[0],
+                    "rsvp_count": int(row.rsvp_count or 0),
+                    "going_count": int(row.going_count or 0),
+                    "waitlist_count": int(row.waitlist_count or 0),
+                    "occupied_seats": int(row.occupied_seats or 0),
+                    "user_rsvp_status": status.value if status is not None else None,
+                    "user_attended": bool(user_id and row.user_attended),
+                }
+            )
 
         await self._annotate_list_items(items, organization_id)
 
@@ -3342,6 +3297,103 @@ class EventService:
             .execution_options(synchronize_session=False)
         )
 
+    @staticmethod
+    def _event_ended_at() -> Any:
+        """When an event ended, in SQL: the recorded finish where a host
+        recorded one, otherwise the scheduled end. The same rule as
+        ``effective_end``; a query that tested ``end_datetime`` alone would
+        treat an event that ran late as over before it was."""
+        return func.coalesce(Event.actual_end_time, Event.end_datetime)
+
+    async def apply_saved_needs_to_upcoming_rsvps(self, user: User) -> int:
+        """Bring the member's RSVPs to events not yet over into line with the
+        needs now saved on their profile (owner decision 2026-12-05).
+
+        The profile is copied onto an RSVP only when the RSVP is sent, so a
+        member who edited it afterwards left the hosts of events they had
+        already answered planning from the old text. Only the member's own
+        RSVPs in their own department, only where they are not declining (a
+        member who is not going is not asked what they need), and a dietary
+        answer only on an event that asks for one, as on the RSVP itself.
+
+        Only an RSVP the member answered themselves. A host can put a member
+        on a roster without the member doing anything, and copying the profile
+        there would show that host what the member never chose to send them.
+        The member's own answer is the history row with no ``changed_by`` that
+        is not automatic; a host's addition writes none.
+
+        Returns the number of RSVPs matched. Flushes; the caller commits.
+        """
+        upcoming = select(Event.id).where(
+            Event.organization_id == str(user.organization_id),
+            self._event_ended_at() > datetime.now(dt_timezone.utc),
+        )
+        answered_by_member = select(RSVPHistory.rsvp_id).where(
+            RSVPHistory.user_id == str(user.id),
+            RSVPHistory.changed_by.is_(None),
+            RSVPHistory.is_automatic.is_(False),
+        )
+        mine = (
+            EventRSVP.user_id == str(user.id),
+            EventRSVP.organization_id == str(user.organization_id),
+            EventRSVP.status != RSVPStatus.NOT_GOING,
+            EventRSVP.id.in_(answered_by_member),
+        )
+        accessibility = await self.db.execute(
+            update(EventRSVP)
+            .where(*mine, EventRSVP.event_id.in_(upcoming))
+            .values(accessibility_needs=user.event_accessibility_needs)
+            .execution_options(synchronize_session=False)
+        )
+        await self.db.execute(
+            update(EventRSVP)
+            .where(
+                *mine,
+                EventRSVP.event_id.in_(
+                    upcoming.where(Event.ask_dietary_restrictions.is_(True))
+                ),
+            )
+            .values(dietary_restrictions=user.event_dietary_restrictions)
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(accessibility, "rowcount", 0) or 0)
+
+    async def clear_expired_rsvp_needs(
+        self, organization_id: UUID | str, now: Optional[datetime] = None
+    ) -> int:
+        """Clear the dietary and accessibility answers from RSVPs to events
+        that ended more than ``RSVP_NEEDS_RETENTION_DAYS`` ago (owner decision
+        2026-12-07).
+
+        The answers exist so an event's hosts can plan it; once it is well
+        over they are health-adjacent text with no reader. The RSVP itself and
+        the member's saved profile copy are untouched. Not reversible. Safe to
+        run twice: a cleared row no longer matches. Returns the number of
+        RSVPs cleared. Flushes; the caller commits.
+        """
+        cutoff = (now or datetime.now(dt_timezone.utc)) - timedelta(
+            days=RSVP_NEEDS_RETENTION_DAYS
+        )
+        result = await self.db.execute(
+            update(EventRSVP)
+            .where(
+                EventRSVP.organization_id == str(organization_id),
+                or_(
+                    EventRSVP.dietary_restrictions.is_not(None),
+                    EventRSVP.accessibility_needs.is_not(None),
+                ),
+                EventRSVP.event_id.in_(
+                    select(Event.id).where(
+                        Event.organization_id == str(organization_id),
+                        self._event_ended_at() < cutoff,
+                    )
+                ),
+            )
+            .values(dietary_restrictions=None, accessibility_needs=None)
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(result, "rowcount", 0) or 0)
+
     async def create_or_update_rsvp(
         self,
         event_id: UUID | str,
@@ -4185,7 +4237,14 @@ class EventService:
         if status_filter:
             query = query.where(EventRSVP.status == status_filter)
 
-        query = query.order_by(EventRSVP.responded_at.desc()).offset(skip).limit(limit)
+        # The id breaks ties: members added in one batch share a responded_at,
+        # and a client reading the roster page by page would otherwise see a
+        # row twice or not at all.
+        query = (
+            query.order_by(EventRSVP.responded_at.desc(), EventRSVP.id)
+            .offset(skip)
+            .limit(limit)
+        )
 
         result = await self.db.execute(query)
         rsvps = list(result.scalars().all())
@@ -5291,7 +5350,16 @@ class EventService:
         # nothing here either rather than falling through to the measured
         # minutes.
         duration = self.credited_minutes(event, rsvp, effective_end)
-        if not check_in_time or duration is None or duration <= 0:
+        if duration is not None and duration <= 0:
+            # A correction to no credit has to reach the ledger like any other
+            # correction: returning first left the credit an earlier finalize
+            # wrote. Only attendance-derived entries go; one taken over by hand
+            # is the member's or an officer's.
+            await AdminHoursService(self.db).delete_event_attendance_entries(
+                str(rsvp.id), str(event.organization_id)
+            )
+            return 0
+        if not check_in_time or duration is None:
             return 0
         check_out_time = self._credited_check_out_time(
             rsvp, check_in_time, effective_end

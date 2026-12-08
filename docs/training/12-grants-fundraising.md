@@ -78,6 +78,13 @@ officers who can manage fundraising.
 - **Recent Donations**
 - **Grant Pipeline** — applications in each stage
 
+_(2026-12-05)_ **Recent Donations** names a donor from the donor directory
+instead of "Unknown". **Grant Pipeline** lists every stage, including
+Internal Review and Denied. A deadline or task due today reads **Due today**,
+counted in the department's own calendar day, not from midnight UTC. If the
+dashboard cannot be loaded it says so with **Try again**, instead of showing
+every figure as $0.
+
 Dates on the dashboard use the department's own date, from the time zone in the
 organization's profile settings (Eastern time if none is set). So an evening
 look at the dashboard does not count from tomorrow.
@@ -128,9 +135,13 @@ Retiring one keeps it under **Show retired**; it is not added back.
    crash the page when any opportunity had no agency, and hid matches found
    only in the description.
 4. Check the deadline. Within 14 days it shows in red as days left, such as "9d left"; within 30
-   days, in amber. A past deadline reads **Expired**, and a program with no date
+   days, in amber. A deadline today reads **Due today** _(2026-12-05;
+   before, an evening west of UTC showed it **Expired**)_. A past deadline reads **Expired**, and a program with no date
    reads **Recurring deadline** (an application cycle that repeats, such as
-   the four programs above) or **Rolling deadline**.
+   the four programs above), **Rolling deadline**, or _(2026-12-06)_ **Not
+   known** when its **Deadline** was left on **Not known**. Before, a program
+   whose deadline nobody had entered read **Rolling deadline**, as if it took
+   applications at any time.
 5. Select **Details** to see eligible uses, eligibility, match details and the
    application link.
 6. Select **Start Application** to open a new application already linked to the
@@ -147,8 +158,9 @@ Retiring one keeps it under **Show retired**; it is not added back.
 3. Enter the typical award range (smallest and largest). Tick **The department
    must contribute a local match** to give the match percentage and a note about
    it.
-4. Choose the **Deadline**: Fixed date (the date is then required), Recurring
-   (enter the next deadline if known) or Rolling (no date).
+4. Choose the **Deadline**: **Fixed date** (the date is then required),
+   **Recurring (each cycle)** (enter the next deadline if known), **Rolling —
+   no deadline** (no date), or leave it on **Not known**.
 5. Add the application and program-information links (they must start with http
    or https) and any notes.
 6. Select **Add opportunity**. You return to the library, where the new program
@@ -564,7 +576,16 @@ it, campaign by campaign and figure by figure.
      page shows it."
    - **Show a progress bar** — "How far along the campaign is, as a
      percentage of its goal. Shows no dollar amount on its own."
-4. Select **Save**. The message **Campaign is marked for the public website**
+4. _(2026-12-06)_ Under **Donors**, choose what the page says about the
+   people who gave:
+   - **Say nothing about donors** — "No count and no names." This is where
+     every campaign starts.
+   - **Show the number of gifts** — "How many completed gifts the campaign has
+     received. Names nobody." The page reads, for example, "42 gifts so far".
+   - **Show the names you have approved** — "Each name is shown only after it
+     is approved below. Never an amount, and never a gift marked anonymous."
+     The names are listed under **With thanks to**.
+5. Select **Save**. The message **Campaign is marked for the public website**
    confirms it.
 
 A marked campaign carries a **Marked for the public website** badge on its
@@ -578,18 +599,70 @@ card.
   [Administration → Fundraising goals on the Support page](./08-admin-reports.md#fundraising-goals-on-the-support-page-2026-12-05).
 - **The amount raised is the campaign's own total of completed donations**,
   the figure on this screen. A pending donation is not counted.
-- **Nothing about a donor is shown**: no names, no amounts per gift, no
-  dedications.
+- **Nothing about a donor is shown unless you choose it under Donors.** Even
+  then the page never shows an amount per gift, a date or a dedication. A
+  count includes anonymous gifts, because a number names nobody. A refunded or
+  pending gift is neither counted nor named.
+- **A small campaign can give a donor away.** While a campaign has only a few
+  gifts, the amount raised beside a count or a short list of names can tell a
+  reader what one person gave. The dialog says so when you choose both; the
+  decision is yours.
 - **A campaign with no goal** shows no goal line and no progress bar. The
   percentage is rounded down, so the bar reads 100% only once the goal is met.
 - To take a campaign off the website, select **Public website** again and
   untick **Show this campaign on the public website**. The message reads
   **Campaign is not on the public website**.
+- **Each change is in the audit log** _(2026-12-05)_, naming who made it and
+  what each choice was before and after.
+- **An Active campaign is listed even past its end date** (GF2-32, open).
+  Change its status when it ends.
 
 > **Screenshot needed** (`12-22-campaign-public-website.png`): the **Public
 > website** dialog for a campaign, with **Show this campaign on the public
-> website** ticked and **Show the amount raised** and **Show a progress bar**
-> ticked under **Figures the public may see**.
+> website** ticked, **Show the amount raised** and **Show a progress bar**
+> ticked under **Figures the public may see**, and **Say nothing about
+> donors** chosen under **Donors**.
+
+#### Approving donor names _(2026-12-06)_
+
+**Required Permission:** Manage fundraising
+
+A donor's name is free text, typed by whoever recorded the gift or by the
+donor at a payment provider, so no name reaches the website until somebody has
+read it. When **Show the names you have approved** is chosen, the dialog shows
+**Names to review** below the choices.
+
+- Each completed gift that carries a name is listed once: the name typed on
+  the gift, or the linked donor's name where the gift has none, with "Gift of"
+  and its date and a badge: **Waiting for review**, **Approved** or
+  **Declined**. A line above the list says how many are waiting, or "Every
+  name has been reviewed."
+- Select **Approve** or **Decline** on a name. An approved name can be taken
+  down again with **Stop showing**. Each decision is saved the moment you make
+  it, not with the dialog's **Save**.
+- _(2026-12-07)_ **Several at once.** Tick the names, or tick **Select all
+  waiting**, then select **Approve selected** or **Decline selected**. A
+  message says how many were approved or declined.
+- Gifts marked anonymous, or from a donor marked anonymous, are never listed
+  and never named, even one approved before it was marked.
+- **A decision belongs to the exact name you read.** If the gift's name is
+  edited later, it goes back to **Waiting for review** and leaves the website
+  until it is approved again. In a batch, a name that changed after the list
+  was loaded (or whose gift was marked anonymous or refunded meanwhile) is
+  left as it was; the others are saved, a message says how many were left,
+  and the list reloads.
+- The website lists approved names alphabetically, each once, so the order
+  says nothing about who gave what or when. At most 500 gifts per campaign are
+  read.
+- No notice is sent when new names are waiting. Open the dialog to check.
+
+<!-- Screenshot needed:
+The Public website dialog for a campaign with Show the names you have approved
+chosen under Donors, and Names to review below it: three names, one Approved and
+two Waiting for review ticked, with "2 selected", Approve selected and Decline
+selected.
+12-23-campaign-donor-names.png
+-->
 
 ### Edge Cases
 
@@ -634,7 +707,9 @@ controls already on its card.
 pencil in the **Donations** list's last column. It opens **Edit Donation**, the
 same form as **Record Donation**, filled in, with **Save changes** at the foot.
 Use it to fix an amount, a date, a donor or a campaign typed wrongly. A donation
-cannot be deleted from the page.
+cannot be deleted from the page. _(2026-12-05)_ Saving sends the amount and the
+payment status only if you changed them. So a form opened before a Zeffy refund
+arrived no longer marks the gift **Completed** again.
 
 ### What the donor list shows
 
@@ -750,6 +825,15 @@ status.
 3. Leave **Send reminders** ticked to have the pledge's due date reminded (see
    below).
 4. Select **Record pledge**. A new pledge starts as Pending.
+
+_(2026-12-05)_ If a pledge is linked to a donor or campaign the list does not
+offer, the dialog shows **Linked donor (not in this list)** or **Linked
+campaign (not in this list)** rather than the first name in the list, and
+saving keeps the link. The same applies to a fundraising event's campaign,
+and to a grant application linked to a retired opportunity: the form lists
+it, marked **— retired**, so you can remove the link. If the Pledges or
+Fundraising Events list cannot be loaded, the page says so with **Try again**
+and shows no rows from an earlier filter.
 
 ### Recording What Came In
 
@@ -955,7 +1039,8 @@ not something a link change does.
 payer, Zeffy campaign (and ticket count), amount (and anything refunded) and
 status. An amount in Canadian dollars is marked **CAD**; nothing is converted.
 The payer's email address is never shown here. Filter by status with the
-buttons above the list.
+buttons above the list. _(2026-12-05)_ If the list cannot be loaded it says so
+with **Try again**, instead of "No Zeffy payments".
 
 | Status                    | Meaning                                                                                                                                                 | What to do                                                                                                             |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -1096,6 +1181,9 @@ The **Fundraising** tab shows:
 - **Donations by Payment Method**, with each method's share
 - **Monthly Totals**
 
+_(2026-12-05)_ If a tab cannot be loaded it says so with **Try again**,
+instead of showing the previous date range's figures.
+
 ![Fundraising report with donation trends and top campaigns](./images/12-14-fundraising-reports.png)
 
 ---
@@ -1197,7 +1285,7 @@ Lt. Walsh files the final closeout report:
 
 | Problem                                               | What to do                                                                                                                                                                                                                                                                                 |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| An opportunity shows no deadline                      | Check its **Deadline** setting. A Rolling deadline has no date, and a Recurring one shows a date only when the next deadline was entered.                                                                                                                                                  |
+| An opportunity shows no deadline                      | Check its **Deadline** setting. A Rolling deadline has no date, and a Recurring one shows a date only when the next deadline was entered. **Not known** means no deadline type was chosen: edit the program and choose one.                                                                |
 | You cannot create an application                      | You need the **Manage fundraising** permission, and the module must be turned on.                                                                                                                                                                                                          |
 | Budget lines do not match the expenditures            | Link each expenditure to its budget item. Unlinked expenditures count toward the grant's total, but not toward any line.                                                                                                                                                                   |
 | No compliance tasks were created at the award         | They need a **Reporting Frequency** and grant dates, set **before** the move to Awarded. Tasks are created only once; add any missing ones with **Add Task**.                                                                                                                              |

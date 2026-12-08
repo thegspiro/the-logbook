@@ -109,15 +109,19 @@ latest write clears the saving state.
 
 ### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
 
-- **MSG2-37 — LOW —** Scheduling a medical-screening email still accepts
-  CC and BCC addresses typed for that one email, while the editor says the
-  email "cannot be copied".
+- **MSG2-37 — LOW — ✅ Fixed (security review, Feature 25 pass 18, 2026-12-06).**
+  Scheduling a medical-screening email still accepted CC and BCC addresses
+  typed for that one email, while the editor says the email "cannot be
+  copied". `POST /email-templates/schedule` now refuses `cc_emails`/
+  `bcc_emails` on any never-copied template type. See
+  `docs/KNOWN_LIMITATIONS.md`'s updated entry.
 
 ### Open (LOW, not fixed this pass)
 
-- The push dispatcher's worker logs a failed push with `logger.exception`,
-  which includes the exception's text. `PushService` catches its own errors
-  first, so this rarely fires.
+- ~~The push dispatcher's worker logs a failed push with `logger.exception`,
+  which includes the exception's text.~~ ✅ Fixed (security review, Feature
+  25 pass 18, 2026-12-06): it now logs the exception's type only
+  (`push_dispatch.py`'s `run_worker`), per pitfall #33.
 - The footer save writes no audit event, and `to_emails` has no length cap.
 - Pass 7's MSG2-23 to MSG2-26 remain with the owner.
 

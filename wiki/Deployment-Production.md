@@ -320,9 +320,17 @@ docker compose logs backup
 ```
 
 `/health` answers `healthy`, `degraded` (Redis unavailable, HTTP 200) or
-`unhealthy` (database or startup failure, HTTP 503); point an uptime monitor
-at it. While the backend is starting it also reports its startup phase and the
-database and Redis checks; once ready it reports nothing more, by design.
+`unhealthy` (HTTP 503: a startup or schema failure, the database unreachable
+once startup has finished, or Redis unreachable when `REDIS_REQUIRED=true`).
+`ready` is `false` whenever the answer is `unhealthy` _(2026-12-06)_; before,
+a database lost after startup answered `degraded` with HTTP 200, so a monitor
+keyed on the status code missed it. Point an uptime monitor at it and alert on
+anything but 200. While the backend is starting it also reports its startup
+phase and the database and Redis checks; once started it reports nothing more,
+even when a service has failed, by design. The backend container's own Docker
+healthcheck accepts 503 as well as 200: it checks that the process answers,
+not that it is ready, so `docker compose ps` can show the backend `healthy`
+while `/health` reports `unhealthy`.
 
 Security status and audit-log integrity are API endpoints that need a signed-in
 user with `audit.view`: `GET /api/v1/security/status` and
@@ -428,6 +436,13 @@ Read [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGR
 before pulling: it lists every change that can stop an existing deployment
 from starting. Never downgrade to repair a migration problem — several
 migrations do not reverse.
+
+If the backend will not start afterwards with a schema or migration error, do
+**not** run `docker compose down -v`: it deletes the database and uploads.
+Stop writes, keep the volumes, and follow
+[Recover from a failed upgrade](https://github.com/thegspiro/the-logbook/blob/main/docs/BACKUP.md#recover-from-a-failed-upgrade).
+The onboarding check's **Database Recovery Needed** screen and `/health`'s
+`schema_error` give the same advice.
 
 ---
 

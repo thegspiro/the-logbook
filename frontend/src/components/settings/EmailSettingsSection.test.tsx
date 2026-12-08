@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 // The link-address card fetches its own data and has its own tests; this file
@@ -420,5 +420,42 @@ describe('EmailSettingsSection — Gmail service account', () => {
     expect(screen.getByText(/dedicated account/i)).toBeInTheDocument();
     expect(screen.getByText(/turn on DKIM/i)).toBeInTheDocument();
     expect(screen.queryByText(/revokes all of its App Passwords/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('EmailSettingsSection — app review B21 pass 8: every field has a name', () => {
+  it('names the sender fields', () => {
+    renderSection(settings({ platform: 'selfhosted' }));
+    expect(screen.getByLabelText('From Email Address')).toBeInTheDocument();
+    expect(screen.getByLabelText('From Name')).toBeInTheDocument();
+  });
+
+  it('names the platform choice and marks the chosen one', () => {
+    renderSection(settings({ platform: 'cloudflare' }));
+    const group = screen.getByRole('group', { name: 'Email Platform' });
+    expect(within(group).getByRole('button', { name: /Cloudflare/, pressed: true })).toBeInTheDocument();
+    expect(within(group).getByRole('button', { name: /Gmail/, pressed: false })).toBeInTheDocument();
+  });
+
+  it('names every SMTP field and the password toggle', () => {
+    renderSection(settings({ platform: 'selfhosted' }));
+    expect(screen.getByLabelText('SMTP Host')).toBeInTheDocument();
+    expect(screen.getByLabelText('Port')).toBeInTheDocument();
+    expect(screen.getByLabelText('Encryption')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Username/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeInTheDocument();
+  });
+
+  it('names the Cloudflare account and token fields and the token toggle', () => {
+    renderSection(settings({ platform: 'cloudflare' }));
+    expect(screen.getByLabelText('Account ID')).toBeInTheDocument();
+    expect(screen.getByLabelText('API Token')).toHaveAttribute('type', 'password');
+    expect(screen.getByRole('button', { name: 'Show API token' })).toBeInTheDocument();
+  });
+
+  it('announces that email is on with no platform to send through', () => {
+    renderSection(settings({ platform: 'other', enabled: true }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/no platform is selected/);
   });
 });

@@ -253,9 +253,18 @@ and the browser's time zone, and neither left an audit row.
     is not mistaken for a formula.
   - Call volume's columns are one per call type. When there are many, the PDF
     prints them in bands.
-- **Headline figures** above the PDF table are the report's own summary values
-  under the page's tile labels. Tiles the page computes in the browser are
-  left out, rather than recomputed and risking disagreement (Pitfall #29).
+- **Headline figures** above the PDF table carry the page's tile labels and
+  values. _(2026-12-06)_ A tile the page totals from its displayed rows is
+  printed too, totalled from the same rows the PDF prints: **Members Tracked**
+  (Training & Program Progress Summary), **Total Attended** (Event
+  Attendance), and **Total Hours** on the Annual Training Report (training
+  plus shift hours of the listed members, summed to the quarter hour by
+  `sum_hours_to_quarter`, not `total_combined_hours`, which can include
+  trainees the rows do not list) and the Admin Hours Report. Program
+  Requirement Progress adds **Not Applicable** (only when above zero) and
+  **Overall Program Progress**; Pipeline Overview adds **Rejected**,
+  **Withdrawn**, **On Hold** and **Avg Days to Convert**. Before, these were
+  left out of the PDF.
 - **Audited** as `report_exported`, after the file is built, with the report
   type, format, dates, saved report id, filter names and row count. Content is
   never logged, and a refused export writes no row.

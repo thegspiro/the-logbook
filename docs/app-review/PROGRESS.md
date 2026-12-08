@@ -53,19 +53,19 @@ from its open list.
 | B12 | integrations               | INT2   | ✅     |
 | B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ✅     |
-| B15 | admin-hours                | AH2    | ⬜     |
-| B16 | reports & analytics        | RPT2   | ⬜     |
+| B15 | admin-hours                | AH2    | ✅     |
+| B16 | reports & analytics        | RPT2   | ✅     |
 | B17 | events                     | EV2    | ⬜     |
 | B18 | training                   | TR2    | ⬜     |
-| B19 | scheduling                 | SCH2   | ⬜     |
+| B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ⬜     |
-| B21 | orgs, roles & users        | ORU2   | ⬜     |
-| B22 | compliance & skills        | CS2    | ⬜     |
+| B21 | orgs, roles & users        | ORU2   | ✅     |
+| B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
-| B27 | frontend shared            | FE2    | ⬜     |
+| B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
 
@@ -4598,6 +4598,68 @@ secrets redacted for non-admins. See
   page and embed, including a full CSV export and a builder that no longer
   reads a failed load as an empty form. No new flags. Gate clean. Next: B14
   grants & fundraising.
+
+- **B15 admin-hours ✅ (pass 8).** Fixed AH2-30 to AH2-34 (offset date
+  filters, retiring via PATCH, the force clock-out cap, blank rejections, zero
+  credit) and AH2-37 to AH2-46 (failed loads read as empty, stale and
+  page-1 reloads after a review, Pending Review's pickers and counts, the QR
+  pages, re-reads, department dates, times re-sent on edit). No new flags.
+  Gate clean. Next: B16 reports & analytics.
+
+- **B21 orgs, roles & users ✅ (pass 8).** The Short Links grants were
+  verified, and no permission check was changed. Fixed:
+  - ORU2-37: a double-tapped consent.
+  - ORU2-38: a stint save that reopened a drop.
+  - ORU2-39: lost checklist acknowledgements.
+  - ORU2-47 to ORU2-49: failed loads read as empty, including a label-printer
+    default moved by mistake.
+  - ORU2-50: credential fields named.
+  - ORU2-51 and ORU2-52: member screens that showed another member.
+  - ORU2-53: per-consent in-flight guard.
+
+  No new flags. Gate clean. Next: B22 compliance & skills.
+
+- **B19 scheduling ✅ (pass 8).** The on-leave self-signup was verified to
+  apply to self-signup only. Fixed:
+  - SCH2-45: a refused standing-claim seat no longer drops the other claims
+    or answers 500.
+  - SCH2-46: attendance edits no longer keep a stale duration.
+  - SCH2-47: a double approval no longer runs a report's progress twice.
+  - SCH2-55 to SCH2-64: false failures, stale responses, blank failed loads,
+    labels and outreach wording.
+
+  No new flags; TR2-33 confirmed. Gate clean. Next: B20 finance.
+
+- **B27 frontend shared ✅ (pass 8).** The shared layer's delta since pass 7
+  read against the backend, and pass 7's not-done item (already fixed by the
+  security review's pass 19). Fixed:
+  - FE8-C1: a tapped tooltip never dismissed itself.
+  - FE8-C2: DateRangePicker's label, Escape and touch targets.
+  - FE8-C3: long links in minutes ran out of their card.
+
+  FE2-22 and FE2-23 are covered by B17 Events (EV2-51 and EV2-52).
+  Nothing flagged. **The last Tier B item of pass 8.**
+
+- **B16 reports & analytics ✅ (pass 8).** Verified the new amend
+  re-verification is enforced server-side. Fixed RPT2-63 (cancelled events'
+  check-ins), RPT2-64 (a scheduled report sent twice by an overlapping manual
+  run) and RPT2-66 to RPT2-74 (builder number boxes, item removal, starters,
+  stale lists and reports, Compare's period, error and double run). No new
+  flags. Gate clean. Next: B17 events.
+
+- **B22 compliance & skills ✅ (pass 8).** No in-scope backend change since
+  pass 7; the four frontend commits were verified. Fixed:
+  - CS8-1: Release no longer re-notifies a result the candidate could already
+    read (CS6-6's open half), plus a two-connection race test for CS7-3.
+  - CS8-2: "tests this month" uses the department's month.
+  - CS8-3: a double-tapped viewer grant answers with one grant, not a 500.
+  - CS8-4: two `type: ignore` comments removed.
+  - CS8-F1 to CS8-F5: failed loads read as "none published", "not yours",
+    "no reports", or with no Try again.
+
+  Flagged: CS8-5 ("quarterly" auto reports are monthly reports). Gate clean.
+  Next: B23 security, audit & IP.
+
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
   **6 fixed, 0 flagged:**

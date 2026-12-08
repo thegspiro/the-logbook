@@ -10,6 +10,7 @@ import { RichText } from '../../../components/ux/RichText';
 import { mediaFileUrl } from '../services/api';
 import type { ArticleBlockView, ArticleView, MediaSummary } from '../types';
 import { ApparatusLinks } from './ApparatusDetails';
+import { StationLinks } from './StationDetails';
 import { DocumentTile } from './DocumentDetails';
 import { LinkedEventsList } from './LinkedEventsList';
 
@@ -54,7 +55,8 @@ const Block: React.FC<{ block: ArticleBlockView }> = ({ block }) => {
 };
 
 export const ArticleDetails: React.FC<{ item: ArticleView }> = ({ item }) => {
-  const linked = item.members.length + item.events.length + item.apparatus.length + item.documents.length > 0;
+  const linked =
+    item.members.length + item.events.length + item.apparatus.length + item.stations.length + item.documents.length > 0;
   return (
     <article className="space-y-6">
       <header className="space-y-2">
@@ -98,6 +100,7 @@ export const ArticleDetails: React.FC<{ item: ArticleView }> = ({ item }) => {
             </div>
           )}
           <ApparatusLinks apparatus={item.apparatus} headingId="article-apparatus-heading" />
+          <StationLinks stations={item.stations} headingId="article-stations-heading" />
           {item.documents.length > 0 && (
             <div>
               <h3 className="text-theme-text-primary mb-2 text-base font-semibold">Documents</h3>

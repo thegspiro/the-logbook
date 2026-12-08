@@ -160,7 +160,7 @@ const StaffingSection: React.FC<StaffingSectionProps> = ({ detail }) => {
 
                 {file ? (
                   <>
-                    <p className="text-theme-text-secondary text-sm">
+                    <p className="text-theme-text-secondary text-sm wrap-break-word">
                       {file.source_filename} · {formatNumber(file.row_count)} rows
                     </p>
                     <div className="field-grid gap-3">

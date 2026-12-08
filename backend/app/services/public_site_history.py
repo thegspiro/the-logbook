@@ -25,11 +25,13 @@ from app.services.history_public_service import (
     TYPE_HONOR_ROLL,
     TYPE_PEOPLE,
     TYPE_PHOTOS,
+    TYPE_STATIONS,
     TYPE_TIMELINE,
     TYPE_TODAY,
     HistoryPublicService,
     PublicRecords,
 )
+from app.services.history_timeline_service import station_fate_text
 from app.services.public_site_service import paragraphs
 
 HISTORY_MODULE = "history"
@@ -42,6 +44,7 @@ SECTIONS: tuple[tuple[str, str, str], ...] = (
     (TYPE_PHOTOS, "Photos and recordings", "photos"),
     (TYPE_DOCUMENTS, "Documents", "documents"),
     (TYPE_APPARATUS, "Apparatus", "apparatus"),
+    (TYPE_STATIONS, "Stations", "stations"),
 )
 SECTION_BY_SLUG = {slug: (kind, label) for kind, label, slug in SECTIONS}
 _SLUG = {kind: slug for kind, _, slug in SECTIONS}
@@ -128,6 +131,8 @@ def _entry_path(entry: dict[str, Any], records: PublicRecords) -> Optional[str]:
         return f"/history/events/{record_id}"
     if record_type == "apparatus" and record_id in records.apparatus:
         return f"/history/apparatus/{record_id}"
+    if record_type == "station" and record_id in records.stations:
+        return f"/history/stations/{record_id}"
     return None
 
 
@@ -418,6 +423,16 @@ def _apparatus_brief(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _station_brief(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "title": _text(item.get("name")) or "Unnamed",
+        "path": f"/history/stations/{item['id']}",
+        "meta": _joined(_text(item.get("number")), _span(item, "opened", "closed")),
+        "summary": _text(item.get("address")),
+        "thumb": None,
+    }
+
+
 def _local_day(moment: Optional[datetime], zone: tzinfo) -> Optional[str]:
     """The department's calendar date for a stored instant, written out.
     Stored as UTC; MySQL hands it back without a zone."""
@@ -458,6 +473,7 @@ async def section_list(
         TYPE_DOCUMENTS: (service.list_documents, _document_brief),
         TYPE_EVENTS: (service.list_events, _event_brief),
         TYPE_APPARATUS: (service.list_apparatus, _apparatus_brief),
+        TYPE_STATIONS: (service.list_stations, _station_brief),
     }[kind]
     listed = await lister(records, None, RECORDS_PER_PAGE, offset)
     return [brief(item) for item in listed["items"]], listed["total"]
@@ -472,6 +488,8 @@ def _record(title: Any, fallback: str = "Untitled", **parts: Any) -> dict[str, A
         "image": None,
         "file": None,
         "facts": [],
+        # A fact's value links here when its label has an entry.
+        "fact_paths": {},
         "blocks": [],
         **parts,
         "sections": [s for s in parts.get("sections", []) if s],
@@ -523,6 +541,12 @@ def _document_record(view: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _station_path(station_id: Any) -> Optional[str]:
+    """The station's page, when the view gives an id to link to: the portal
+    gives one only while the station is public and its part is on."""
+    return f"/history/stations/{station_id}" if station_id else None
+
+
 def _event_record(view: dict[str, Any]) -> dict[str, Any]:
     people = [
         _joined(_text(p.get("display_name")), _text(p.get("role")))
@@ -537,6 +561,11 @@ def _event_record(view: dict[str, Any]) -> dict[str, Any]:
             ("Station", _text(view.get("station_name"))),
             ("Source", _text(view.get("source_name"))),
         ),
+        fact_paths={
+            label: path
+            for label, path in (("Station", _station_path(view.get("station_id"))),)
+            if path
+        },
         sections=[
             _section("Description", paragraphs=paragraphs(view.get("description"))),
             _section("People", items=[p for p in people if p]),
@@ -549,12 +578,20 @@ def _event_record(view: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _designation(held: dict[str, Any]) -> Optional[str]:
-    return _joined(
-        _text(held.get("designation")),
-        _text(held.get("station_name")),
-        _span(held, "start", "end"),
-    )
+def _designation(held: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """One designation period, as the parts of a list item: the station's
+    name links to its page when the view gives an id."""
+    station = _text(held.get("station_name"))
+    parts = [
+        (text, path)
+        for text, path in (
+            (_text(held.get("designation")), None),
+            (station, _station_path(held.get("station_id")) if station else None),
+            (_span(held, "start", "end"), None),
+        )
+        if text
+    ]
+    return {"parts": parts} if parts else None
 
 
 def _apparatus_record(view: dict[str, Any]) -> dict[str, Any]:
@@ -582,6 +619,47 @@ def _apparatus_record(view: dict[str, Any]) -> dict[str, Any]:
         sections=[
             _section("Description", paragraphs=paragraphs(view.get("description"))),
             _section("Designations", items=[d for d in held if d]),
+        ],
+    )
+
+
+def _station_name(held: dict[str, Any]) -> Optional[str]:
+    return _joined(
+        _text(held.get("name")), _text(held.get("number")), _span(held, "start", "end")
+    )
+
+
+def _station_record(view: dict[str, Any], zone: tzinfo) -> dict[str, Any]:
+    names = [_station_name(n) for n in view.get("names") or []]
+    return _record(
+        view.get("name"),
+        "Unnamed",
+        meta=_joined(_text(view.get("number")), _span(view, "opened", "closed")),
+        facts=_facts(
+            ("Address", _text(view.get("address"))),
+            ("Opened", _span(view, "opened", "opened")),
+            ("Closed", _span(view, "closed", "closed")),
+            (
+                "What became of it",
+                station_fate_text(view.get("fate")),
+            ),
+            ("In use today as", _text(view.get("current_use"))),
+            ("Source", _text(view.get("source_name"))),
+        ),
+        sections=[
+            _section("Description", paragraphs=paragraphs(view.get("description"))),
+            _section("Names and numbers", items=[n for n in names if n]),
+            _section("Events", links=[_event_brief(e) for e in view["events"]]),
+            _section(
+                "Apparatus", links=[_apparatus_brief(a) for a in view["apparatus"]]
+            ),
+            _section("Photos", links=[_media_brief(p) for p in view["photos"]]),
+            _section(
+                "Documents", links=[_document_brief(d) for d in view["documents"]]
+            ),
+            _section(
+                "Articles", links=[_article_brief(a, zone) for a in view["articles"]]
+            ),
         ],
     )
 
@@ -649,7 +727,14 @@ async def section_record(
         return _event_record(service.event_view(event, records)) if event else None
     if kind == TYPE_APPARATUS:
         truck = records.apparatus.get(record_id)
-        return _apparatus_record(service.apparatus_view(truck)) if truck else None
+        return (
+            _apparatus_record(service.apparatus_view(truck, records)) if truck else None
+        )
+    if kind == TYPE_STATIONS:
+        station = records.stations.get(record_id)
+        if station is None:
+            return None
+        return _station_record(await service.station_view(station, records), zone)
     article = records.articles.get(record_id)
     if article is None:
         return None
@@ -665,6 +750,7 @@ def section_paths(records: PublicRecords) -> list[str]:
         TYPE_PHOTOS: records.media,
         TYPE_DOCUMENTS: records.documents,
         TYPE_APPARATUS: records.apparatus,
+        TYPE_STATIONS: records.stations,
     }
     return [
         f"/history/{_SLUG[kind]}/{record_id}"

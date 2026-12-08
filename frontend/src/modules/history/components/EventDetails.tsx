@@ -8,15 +8,21 @@ import { Link } from 'react-router';
 import type { EventMemberView, EventView } from '../types';
 import { formatDateSpan } from '../utils/historyFormat';
 import { ApparatusLinks } from './ApparatusDetails';
+import { StationName } from './StationDetails';
 import { DocumentTile } from './DocumentDetails';
 import { MediaTile } from './MediaDetails';
 
 export const EventDetails: React.FC<{ item: EventView | EventMemberView }> = ({ item }) => {
-  const rows: [string, string | null][] = [
+  const rows: [string, React.ReactNode][] = [
     ['When', formatDateSpan(item)],
     ['Type', item.event_type_name],
     ['Place', item.place],
-    ['Station', item.station_name],
+    [
+      'Station',
+      item.station_name ? (
+        <StationName id={item.station_id} name={item.station_name} readable={item.station_readable} />
+      ) : null,
+    ],
     ['Source or donor', item.source_name],
   ];
   return (

@@ -78,6 +78,9 @@ frontend/src/modules/reports/
 
 `member_id` is `RESTRICT` on `evaluations` and `evaluation_deletion_records`:
 a member with evaluation history cannot be hard-deleted, only archived.
+`evaluator_id` is `SET NULL`, so an evaluator's account can be hard-deleted;
+the work it leaves is handed over from **Deleted account** (see Handing over
+open work).
 
 ## Permissions
 
@@ -149,6 +152,17 @@ comment, be left out of the self-evaluation, carry a weight, and carry a
 that turn the figure into a suggested rating. An evaluator whose rating
 departs from the suggestion must say why (`justification`).
 
+_(2026-12-07)_ `build_snapshot` stores, beside `suggested_scores`,
+`suggested_ranges`: item key to the matched band in words
+(`describe_band` in `evaluation_data_service.py`: "40 h or more", "24 h to
+under 40 h", "under 24 h"; the upper bound is excluded). The evaluation
+detail and the template preview return it under the same visibility as
+`suggested_scores`, `EvaluationForm` prints it after the **Suggested:** badge,
+and the preview PDF adds it to "The figure suggests". The words are produced
+once, on the server, so the screen and the PDF cannot differ. It is not part
+of `content_hash`, which covers `values` only, so signed records still
+verify. A snapshot taken earlier has no ranges until its figures are updated.
+
 `overall_mode` is `sectioned`, `weighted` (the weighted average of scored
 items, weights summing to 100), `evaluator` (the evaluator picks from the
 fixed five-level scale: Unsatisfactory, Needs improvement, Meets expectations,
@@ -214,8 +228,19 @@ and takes those figures from `preview_template`, so the two cannot disagree.
 A preview's sections break across pages between items _(2026-12-05)_. A
 signed record keeps each section on one page; a preview prints several lines
 under every item, so a section kept whole often left most of the page above
-it empty. A break never falls inside an item, and a section's heading and
-description stay with its first item.
+it empty. A break falls inside an item only when the item is too long for a
+page of its own, and a section's heading and description stay with its first
+item. A page a section runs onto opens with the section's heading again,
+marked "(continued)" _(2026-12-07)_, including a page that an item too long
+for one page spills onto.
+
+**Text longer than a page** _(2026-12-07)_: one paragraph of the longest text
+a field accepts (5,000 characters for an answer, a summary or a written
+response, 2,000 for a sign-off or amendment reason) is taller than a page, and
+a table row could not be broken, so the PDF could not be made: the build at
+finalization was skipped and each download failed. The record's and the
+preview's text tables now break inside such a paragraph (`split_rows` on
+`padded` and `ruled_table`), and still break between rows wherever they can.
 
 Every page carries a "PREVIEW – NOT A RECORD" banner, footer and diagonal
 mark, the document has no record fingerprint, it is not PDF/A and nothing is
@@ -317,6 +342,19 @@ in the **Your grade** list as "<label> (calculated)" and selects it until the
 evaluator picks another; picking it sends `null`, as before, so nothing stored
 changed. The "Use the calculated grade" option is rendered only when
 `calculated_level` is null.
+
+_(2026-12-07)_ A level picked by name is now kept. The list's first option,
+value `""`, is "<label> (calculated)" ("Use the calculated grade" when
+`calculated_level` is null) and sends `null`, which follows the calculation.
+Every level is listed below it by name, the calculated one included, and
+picking one stores it (`section_grades[key].level` or `overall_rating`) even
+when it equals the calculated level. No backend rule changed: `_result` in
+`evaluation_grading.py` already reports a stored level equal to the calculated
+one as no override, so it needs no reason and the record and PDF do not show
+it. If later ratings move the calculated grade, the stored level becomes an
+override and `override_reason_errors` requires its reason before submitting.
+Picking the calculated level by name clears any reason typed for another
+grade.
 
 **In the builder** _(2026-11-14)_:
 
@@ -436,6 +474,15 @@ approval). The new evaluator or assignee gets the usual "Evaluation waiting on
 you" email for a step already open; the member is not emailed and sees the new
 name. Each evaluation moved is audited as `evaluation_work_reassigned` at
 `warning` with both people and what moved.
+
+**Deleted account** _(2026-12-07)_. A hard-deleted evaluator's account leaves
+`evaluator_id` NULL, and before this nothing could give such an evaluation a
+new evaluator: it could only be deleted. `reassign-options` now lists the
+holder `no-evaluator`, named "Deleted account", when an evaluation in progress
+in the period has no evaluator and its evaluator step is not done, and
+`from_user_id=no-evaluator` moves the evaluator's part of each, the draft
+included. It moves no step: a step with no one named belongs to its position.
+The audit row records `from_user_id` as `no-evaluator`.
 
 ## Self-evaluation beside the evaluation
 

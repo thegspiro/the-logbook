@@ -132,6 +132,15 @@ describe('ShiftSeatList', () => {
     expect(officerSeat).toBeDisabled();
   });
 
+  it('explains that an assigned member already holds a seat rather than implying they are not cleared', () => {
+    renderList({ shift: shift({ roster: [seat(ME, 'firefighter', 'You')], attendee_count: 1 }) });
+
+    expect(
+      screen.getByRole('button', { name: 'Firefighter seat — you already hold a seat on this shift' })
+    ).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /you are not cleared for it/ })).not.toBeInTheDocument();
+  });
+
   it('explains itself rather than showing a dead button', () => {
     // A greyed-out control with no reason reads as a broken page.
     renderList({ eligiblePositions: [] });
@@ -499,5 +508,41 @@ describe('ShiftSeatList wording on a community outreach sheet', () => {
     renderList({ shift: shift({ roster: [seat(ME, 'driver', 'You')], attendee_count: 1 }) });
 
     expect(screen.getByRole('button', { name: 'Give up this shift' })).toBeInTheDocument();
+  });
+});
+
+// App review B19 pass 8.
+describe('ShiftSeatList, app review B19 pass 8', () => {
+  const twoRoleTour = () =>
+    shift({
+      is_outreach: true,
+      outreach_title: 'Station Tour for Lincoln Elementary',
+      positions: [
+        { position: 'volunteer', required: true },
+        { position: 'volunteer', required: true },
+      ],
+      roster: [],
+      attendee_count: 0,
+      outreach_roles: [
+        { role: 'tour_guide', label: 'Tour Guide', total: 1, filled: 0, remaining: 1 },
+        { role: 'educator', label: 'Educator', total: 1, filled: 0, remaining: 1 },
+      ],
+    });
+
+  // SCH2-62: the owner decision of 2026-12-05 calls an outreach sheet an event
+  // in its messages; this one still said "shift".
+  it('says a member is not cleared for any seat on this event', () => {
+    renderList({ shift: twoRoleTour(), eligiblePositions: [] });
+
+    expect(screen.getByText('You are not cleared for any seat on this event.')).toBeInTheDocument();
+  });
+
+  // SCH2-63: with more than one role open the member picks a seat, and the
+  // note that they may sign up while on leave was dropped with the button.
+  it('keeps the leave note when the member has to choose a role', () => {
+    renderList({ shift: twoRoleTour(), eligiblePositions: ['volunteer'], onLeave: true });
+
+    expect(screen.getByText('Choose a role above to sign up.')).toBeInTheDocument();
+    expect(screen.getByText('You are on a leave of absence on this day. You can still sign up.')).toBeInTheDocument();
   });
 });

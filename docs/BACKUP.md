@@ -8,11 +8,11 @@ from a total loss. Business-continuity alignment context (ISO 22301) lives in
 
 `scripts/backup.sh` produces a single timestamped archive containing:
 
-| Component        | Contents                                                                   | Notes                                                          |
-| ---------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `database.sql`   | Full `mysqldump` of the application database                               | `--single-transaction --quick`, safe against a running server  |
-| `uploads.tar.gz` | Every uploaded file on the uploads volume (documents, photos, attachments) | Not files in a department's own bucket or Shared Drive — below |
-| `config/`        | `.env.example`, `docker-compose.yml`, and a **sanitized** `.env` template  | Values are stripped — see the warning below                    |
+| Component         | Contents                                                                   | Notes                                                          |
+| ----------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `database.sql.gz` | Application database and schema, excluding browser session rows            | `--single-transaction --quick`, safe against a running server  |
+| `uploads.tar.gz`  | Every uploaded file on the uploads volume (documents, photos, attachments) | Not files in a department's own bucket or Shared Drive — below |
+| `config/`         | `.env.example`, `docker-compose.yml`, and a **sanitized** `.env` template  | Values are stripped — see the warning below                    |
 
 Uploads are read from `/app/uploads` inside the running backend container
 (`intranet-backend`, or `logbook-backend` on Unraid; set `BACKEND_CONTAINER`
@@ -278,8 +278,16 @@ directory in your backup destination alongside `uploads/`.
 
 ## What is intentionally not backed up
 
-- **Redis** — sessions, rate-limit counters, and cache are ephemeral; users
-  simply log in again after a restore.
+- **Browser sessions** — both the manual backup and the scheduled sidecar
+  include the `sessions` table schema but no rows. Restore clears all browser
+  sessions, including any in older archives; users must sign in again. Keep
+  application traffic disabled during recovery so nobody can use a session
+  while a legacy dump is being imported. Older archives can contain raw
+  credentials that remain usable while their sessions are live; restrict
+  access and dispose of those archives according to your retention policy.
+  When upgrading to hashed session storage, stop old backend instances before
+  migrating so they cannot write raw credentials after the backfill.
+- **Redis** — rate-limit counters and cache are ephemeral.
 - **TLS certificates** — reissue via Let's Encrypt (`scripts/setup-ssl.sh`).
 - **Container images** — rebuilt from the compose files in the backup.
 
@@ -314,6 +322,10 @@ Set these deliberately and write them down; auditors and insurers ask.
   `MYSQL_BINLOG_EXPIRE_SECONDS=604800`). Committed transactions are flushed to
   disk before acknowledgment, and local binlogs allow point-in-time recovery
   after a logical error when the MySQL data volume is intact.
+  `docker-compose.minimal.yml` carries the same flags. The ARM override
+  (`docker-compose.arm.yml`, MariaDB) replaces the MySQL command with its own,
+  and the Unraid templates (`unraid/*.yml`) keep `--skip-log-bin` and
+  `innodb_flush_log_at_trx_commit=2`, so neither gets these settings.
 - **RPO (max acceptable data loss)** = your offsite backup interval for total
   host or volume loss (unless you also ship binary logs offsite). The default
   nightly cron gives RPO ≈ 24h. If a day of lost check-ins, training records,
