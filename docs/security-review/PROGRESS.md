@@ -72,7 +72,10 @@ this pass touches are its own findings doc and `PROGRESS.md`.
 
 **Next feature:** 34 (Frontend shared) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19)** — recorded below once opened.
+**PR (this pass, pass 19)** —
+[#5067](https://github.com/thegspiro/the-logbook/pull/5067), branch
+`claude/security-review-core-infrastructure`. Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 32, Locations & kiosk, pass 18, PR #5066, merged), preserved for history</summary>
