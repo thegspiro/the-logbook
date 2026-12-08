@@ -1,7 +1,7 @@
 """Give unedited shift email templates the wording variables.
 
 Revision ID: 9d800ce9510b
-Revises: 3aa46a733fcb
+Revises: face10790cf7
 Create Date: 2026-12-07 20:05:47
 
 Owner decisions, 2026-12-07. The four shift emails (assignment, coverage
@@ -48,7 +48,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "9d800ce9510b"
-down_revision: Union[str, None] = "3aa46a733fcb"
+down_revision: Union[str, None] = "face10790cf7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
