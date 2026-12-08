@@ -50,7 +50,8 @@ lint clean (0 errors/warnings).
 
 **Next feature:** 03 (Public surface & webhooks) — ⬜, once this PR merges.
 
-**PR (this pass, pass 21)** — #TBD, branch
+**PR (this pass, pass 21)** —
+[#5072](https://github.com/thegspiro/the-logbook/pull/5072), branch
 `claude/security-review-permissions-roles`. Subscribed to PR activity;
 awaiting CI and merge.
 

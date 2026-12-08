@@ -1,6 +1,6 @@
 # Security Review — Permissions & Roles
 
-**Prefix:** `PERM` · **Iteration:** 02 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup) · **PR:** #1805 (pass 1), #2136 (pass 3), #2391 (pass 4), #2538 (pass 5), #2596 (pass 6), #2933 (pass 7), #3097 (pass 8), #3212 (pass 9), #3398 (pass 10), #3557 (pass 11, the header's own "this PR" placeholder was never filled in after merge; corrected here), #3685 (pass 12), #3803 (pass 13, same stale-placeholder correction applied here), #3871 (pass 14), #4022 (pass 15), #4348 (pass 16, same stale-placeholder correction applied here), #4633 (pass 17, same stale-placeholder correction applied here), #4714 (pass 18, same stale-placeholder correction applied here), #4853 (pass 19), #4919 (pass 20, same stale-placeholder correction applied here), #TBD (pass 21)
+**Prefix:** `PERM` · **Iteration:** 02 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup) · **PR:** #1805 (pass 1), #2136 (pass 3), #2391 (pass 4), #2538 (pass 5), #2596 (pass 6), #2933 (pass 7), #3097 (pass 8), #3212 (pass 9), #3398 (pass 10), #3557 (pass 11, the header's own "this PR" placeholder was never filled in after merge; corrected here), #3685 (pass 12), #3803 (pass 13, same stale-placeholder correction applied here), #3871 (pass 14), #4022 (pass 15), #4348 (pass 16, same stale-placeholder correction applied here), #4633 (pass 17, same stale-placeholder correction applied here), #4714 (pass 18, same stale-placeholder correction applied here), #4853 (pass 19), #4919 (pass 20, same stale-placeholder correction applied here), #5072 (pass 21)
 
 Passes are recorded in this one file rather than a new `PERM<n>-02-*.md` per
 lap, matching what passes 2 and 3 already did here. Newest pass first.
@@ -50,7 +50,7 @@ frontend files) are byte-identical to pass 20.
   each of the six diff locations back to its enclosing dict key — `fire_chief`
   at `:1636`, `deputy_chief` at `:1735`, `assistant_chief` at `:1806`,
   `president` at `:2152`, `public_outreach` at `:2537`,
-  `communications_officer` at `:2567`), and its own docstring correctly
+  `communications_officer` at `:2567`), and the migration's own docstring correctly
   reasons that an unconditional add is safe here specifically because the
   permission did not exist before this revision, so no department's removal
   of it is possible — the exact distinction Pitfall #23's own doc calls out as
@@ -150,7 +150,8 @@ PERM-13) remain fixed/closed.
 Row 02 → ✅ (pending this PR's merge); next is Feature 03 (Public surface &
 webhooks) — re-check `gh api .../pulls` fresh rather than trusting this note.
 
-**PR (this pass, pass 21)** — #TBD, branch
+**PR (this pass, pass 21)** —
+[#5072](https://github.com/thegspiro/the-logbook/pull/5072), branch
 `claude/security-review-permissions-roles`. Subscribed to PR activity;
 awaiting CI and merge.
 
