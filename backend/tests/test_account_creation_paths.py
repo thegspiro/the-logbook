@@ -82,30 +82,42 @@ def _user_construction_sites() -> set[str]:
     for path in sorted(APP_ROOT.rglob("*.py")):
         if "__pycache__" in str(path):
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        source = path.read_text(encoding="utf-8")
+        # Every match below needs the name User somewhere in the file (an
+        # alias is imported from it), so a file without it cannot construct
+        # one. Skipping those, and walking each tree once rather than three
+        # times, keeps the sweep inside the 30s test timeout on a loaded CI
+        # runner, which the three-pass walk of all of app/ exceeded.
+        if "User" not in source:
+            continue
+        tree = ast.parse(source)
 
         aliases = {"User"}
+        functions: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
+        calls: list[ast.Call] = []
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom):
                 for alias in node.names:
                     if alias.name == "User" and alias.asname:
                         aliases.add(alias.asname)
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                functions.append(node)
+            elif isinstance(node, ast.Call):
+                calls.append(node)
 
-        # Map each line to its enclosing function so a failure names something
-        # a reader can open, rather than a line number that moves every commit.
-        # ast.walk is breadth-first, so a nested function is visited after the
-        # one containing it and overwrites it -- which is what we want, the
-        # innermost function being the honest answer.
-        enclosing: dict[int, str] = {}
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                for line in range(node.lineno, (node.end_lineno or node.lineno) + 1):
-                    enclosing[line] = node.name
+        def enclosing(line: int) -> str:
+            """The innermost function holding a line, so a failure names
+            something a reader can open rather than a line number that moves
+            every commit."""
+            containing = [
+                f for f in functions if f.lineno <= line <= (f.end_lineno or f.lineno)
+            ]
+            if not containing:
+                return "<module>"
+            return max(containing, key=lambda f: f.lineno).name
 
         rel = path.relative_to(APP_ROOT).as_posix()
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
+        for node in calls:
             func = node.func
             name = (
                 func.id
@@ -118,7 +130,7 @@ def _user_construction_sites() -> set[str]:
                     isinstance(arg, ast.Name) and arg.id in aliases for arg in node.args
                 )
             if constructs:
-                where = enclosing.get(node.lineno, "<module>")
+                where = enclosing(node.lineno)
                 sites.add(f"{rel}:{where}")
     return sites
 
