@@ -351,6 +351,24 @@ def test_a_preview_of_a_form_nobody_signs_has_no_signature_table():
     assert "Signed by" not in text
 
 
+def test_a_preview_of_a_draft_section_with_no_items_yet_prints_its_heading():
+    # The builder previews unsaved edits, and a section just added has no
+    # items and no description; publishing refuses it, previewing must not.
+    # reportlab refuses a table with no rows, which reached the builder as a
+    # 400 naming a Table object.
+    record = {
+        **PREVIEW,
+        "sections": [
+            *RECORD["sections"],
+            {"title": "Section still being written", "items": [], "grade": None},
+        ],
+    }
+    text = " ".join(_pages(render_evaluation_preview_pdf(record)))
+
+    assert "Section still being written" in text
+    assert "Training" in text
+
+
 def test_a_record_is_never_marked_a_preview():
     text = " ".join(_pages(render_evaluation_pdf(RECORD)))
 
