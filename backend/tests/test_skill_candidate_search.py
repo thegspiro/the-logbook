@@ -65,9 +65,16 @@ class RecordingSession:
         )
 
 
-async def _search(db, q, org=ORG):
+async def _search(db, q, org=ORG, *, permissions=()):
     return await search_candidates(
-        q=q, db=db, current_user=SimpleNamespace(id="caller", organization_id=org)
+        q=q,
+        db=db,
+        current_user=SimpleNamespace(
+            id="caller",
+            organization_id=org,
+            positions=[SimpleNamespace(permissions=permissions)],
+            rank=None,
+        ),
     )
 
 
@@ -96,6 +103,26 @@ class TestItIsALookupNotAListing:
         results = await _search(db, "smith")
 
         assert [r.name for r in results] == ["John Smith"]
+
+    async def test_only_training_officers_get_member_references(self):
+        numbered = _user("John", "Smith")
+        numbered.username = "john.smith"
+        numbered.membership_number = "042"
+        unnumbered = _user("John", "Smith")
+        unnumbered.username = "john.smith.2@example.test"
+        db = RecordingSession([numbered, unnumbered])
+
+        officer = await _search(db, "smith", permissions=("training.manage",))
+        assert [(r.name, r.member_reference) for r in officer] == [
+            ("John Smith", "#042"),
+            ("John Smith", None),
+        ]
+        assert set(officer[1].model_dump(exclude_none=True)) == {"id", "name"}
+
+        member = await _search(db, "smith", permissions=("training.view",))
+        assert all(
+            set(r.model_dump(exclude_none=True)) == {"id", "name"} for r in member
+        )
 
     async def test_whitespace_only_query_is_refused(self):
         """It clears min_length but would otherwise LIKE-match every row."""

@@ -1,7 +1,8 @@
-"""Daily email reminders for grant compliance tasks and pledges.
+"""Daily email reminders for grant compliance tasks and pledges, and the
+daily notice of donor names waiting for review.
 
-Two reminders, both **email only**, both sent by the ``grant_reminders``
-scheduled task:
+Two reminders and one notice, all **email only**, all sent by the
+``grant_reminders`` scheduled task:
 
 ==================  ==============================================  ============
 Reminder            Recipients                                      When
@@ -33,6 +34,16 @@ reminded. Nothing goes to the donor: the reminder tells the people who
 manage fundraising to follow up, and how and whether to contact a donor is
 theirs to decide.
 
+**Donor names waiting.** A campaign set to show donor names on the public
+website shows each only after a ``fundraising.manage`` holder approves it
+(``campaign_public_names``), so a new gift's name waits until somebody opens
+the campaign. Once a day those holders are sent one email giving, per
+campaign, how many names are waiting. It carries counts and never a name:
+the names are read in the application, behind its permission. A member is
+sent it only when something is waiting that no earlier notice to them
+covered, so a backlog nobody has worked through is not repeated daily. A
+name edited after a notice is a different text to review and counts as new.
+
 Never SMS, and no bell entry: these are administrative deadlines days away
 (CLAUDE.md pitfall #18), and the Grants screens already list them. Both use
 the optional :attr:`EmailKind.FUNDRAISING_DUTIES` kind, so a member can turn
@@ -46,7 +57,9 @@ restarts. Each reminder sent is recorded as an email-channel
 date and the reminder; a member already recorded for that combination is
 not sent it again. The due date is part of the key, so moving it starts a
 fresh set. ``last_reminder_sent`` on the task or pledge is stamped as well,
-for the screens; the sent-log, not that column, decides what is sent.
+for the screens; the sent-log, not that column, decides what is sent. The
+names notice records, per member, each gift it covered with a keyed digest of
+the name as it then read; the name itself is not copied into the log.
 
 Every query is constrained to the organization (pitfall #14): a compliance
 task has no ``organization_id`` of its own and is reached through its grant
@@ -55,6 +68,8 @@ application's.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import html
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -98,6 +113,8 @@ PLEDGE_OFFSETS_DAYS = (14, 1)
 
 TASK_LOG_CATEGORY = "grant_task_reminder"
 PLEDGE_LOG_CATEGORY = "pledge_reminder"
+NAMES_LOG_CATEGORY = "campaign_public_names_waiting"
+CAMPAIGNS_PATH = "/grants/campaigns"
 
 STAGE_ADVANCE = "advance"
 STAGE_DUE = "due"
@@ -579,6 +596,128 @@ async def _pledge_reminders(
 
 
 # ============================================
+# Donor names waiting for review
+# ============================================
+
+
+def _name_key(gift_id: str, name: str) -> str:
+    """Stands for a gift's name in the sent-log, so the log holds no name.
+
+    Keyed with the server's secret: the organization's send log is readable
+    with ``notifications.manage`` alone, and a plain digest would let its
+    reader confirm a guess at who gave. A changed ``SECRET_KEY`` makes every
+    waiting name look new once, which costs one repeated notice.
+    """
+    return hmac.new(
+        settings.SECRET_KEY.encode("utf-8"),
+        f"{gift_id}\x00{name}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:32]
+
+
+async def _names_told(db: AsyncSession, org_id: str) -> set[tuple[str, str, str]]:
+    """(gift id, name key, member id) for every name an earlier notice covered."""
+    result = await db.execute(
+        select(
+            NotificationLog.recipient_id, NotificationLog.notification_metadata
+        ).where(
+            NotificationLog.organization_id == org_id,
+            NotificationLog.channel == NotificationChannel.EMAIL,
+            NotificationLog.category == NAMES_LOG_CATEGORY,
+        )
+    )
+    told: set[tuple[str, str, str]] = set()
+    for recipient_id, meta in result.all():
+        gifts = meta.get("gifts") if isinstance(meta, dict) else None
+        if not recipient_id or not isinstance(gifts, dict):
+            continue
+        for gift_id, key in gifts.items():
+            told.add((str(gift_id), str(key), str(recipient_id)))
+    return told
+
+
+async def _public_name_notices(
+    db: AsyncSession, org: Organization, today: date, managers: list[User]
+) -> int:
+    from app.services.campaign_public_names import waiting_names
+
+    org_id = str(org.id)
+    campaigns = await waiting_names(db, org_id)
+    if not campaigns:
+        return 0
+    waiting = {
+        gift_id: _name_key(gift_id, name)
+        for campaign in campaigns
+        for gift_id, name in campaign["gifts"]
+    }
+    told = await _names_told(db, org_id)
+    news = {
+        str(user.id): {
+            gift_id: key
+            for gift_id, key in waiting.items()
+            if (gift_id, key, str(user.id)) not in told
+        }
+        for user in managers
+    }
+    recipients = _who_receive((u for u in managers if news[str(u.id)]), org)
+    if not recipients:
+        return 0
+
+    total = len(waiting)
+    counted = f"{total} donor name{' is' if total == 1 else 's are'}"
+    subject = f"{counted} waiting for review"
+    lead = (
+        f"{counted} waiting for review before "
+        f"{'it' if total == 1 else 'they'} can be shown on the public website."
+    )
+    lines = [(c["campaign_name"], len(c["gifts"])) for c in campaigns]
+    link = _link(CAMPAIGNS_PATH)
+    how = (
+        "On the Campaigns page, open Public website on the campaign to "
+        "approve or decline each name. A name is not shown until it is approved."
+    )
+    body = (
+        f"<p>{html.escape(lead)}</p><ul>"
+        + "".join(
+            f"<li>{html.escape(name)}: {count} waiting</li>" for name, count in lines
+        )
+        + f"</ul><p>{html.escape(how)}</p>"
+        + action(html.escape(link), "Open Campaigns")
+    )
+    text = (
+        f"{lead}\n\n"
+        + "".join(f"{name}: {count} waiting\n" for name, count in lines)
+        + f"\n{how}\n\nOpen Campaigns: {link}\n"
+    )
+    # Sent first and recorded after, both inside the caller's one commit: a
+    # crash between the two repeats the notice on the next run, which is a
+    # nuisance, where recording first could leave names waiting unannounced.
+    sent = await _send(
+        db,
+        org,
+        recipients,
+        subject=subject,
+        title="Donor names waiting for review",
+        body_html=body,
+        text_body=text,
+        chip="Fundraising",
+        accent=ACCENT_BLUE,
+        template_type="campaign_public_names_waiting",
+    )
+    for user in sent:
+        _record(
+            db,
+            org_id,
+            [user],
+            category=NAMES_LOG_CATEGORY,
+            subject=subject,
+            action_url=CAMPAIGNS_PATH,
+            metadata={"gifts": news[str(user.id)], "org_date": today.isoformat()},
+        )
+    return len(sent)
+
+
+# ============================================
 # Entry point (scheduled)
 # ============================================
 
@@ -591,7 +730,8 @@ async def _grants_enabled(db: AsyncSession, org: Organization) -> bool:
 
 
 async def send_grant_reminders(db: AsyncSession, org: Organization) -> int:
-    """One department's compliance-task and pledge reminders for today.
+    """One department's compliance-task and pledge reminders for today, and
+    its notice of donor names waiting for review.
 
     Returns the number of emails sent. Commits once, after the department is
     done, so the sent-log and the sends agree; the scheduler's per-org guard
@@ -606,5 +746,6 @@ async def send_grant_reminders(db: AsyncSession, org: Organization) -> int:
     managers = _managers(members)
     total = await _task_reminders(db, org, today, members_by_id, managers)
     total += await _pledge_reminders(db, org, today, managers)
+    total += await _public_name_notices(db, org, today, managers)
     await db.commit()
     return total

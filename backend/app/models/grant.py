@@ -1009,6 +1009,15 @@ class FundraisingCampaign(Base):
         Boolean, nullable=False, default=False, server_default="0"
     )
 
+    # What the public website may say about who gave: "off", "count" (the
+    # number of completed gifts) or "names" (the names somebody with
+    # fundraising.manage approved one by one; app.services.
+    # campaign_public_names). Never an amount, and never a gift marked
+    # anonymous.
+    public_donor_display: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="off", server_default="off"
+    )
+
     # Donation settings
     allow_anonymous: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="1"
@@ -1229,6 +1238,16 @@ class Donation(Base):
     )
     donor_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     donor_email: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+
+    # The public website's check on this gift's name. ``public_name`` is the
+    # exact text somebody reviewed and ``public_name_decision`` what they
+    # decided ("approved" or "declined"). The decision holds only while the
+    # gift's name still reads as that text, so a name changed after approval
+    # goes back to review instead of reaching the public unchecked.
+    public_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    public_name_decision: Mapped[Optional[str]] = mapped_column(
+        String(10), nullable=True
+    )
 
     # Dedication
     dedication_type: Mapped[Optional[DedicationType]] = mapped_column(

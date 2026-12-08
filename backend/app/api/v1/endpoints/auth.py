@@ -5,7 +5,6 @@ Endpoints for user authentication, registration, and session management.
 """
 
 import copy
-import secrets
 from datetime import datetime, timezone
 from typing import Annotated
 from urllib.parse import urlencode
@@ -24,7 +23,7 @@ from fastapi import (
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from loguru import logger
 from sqlalchemy import select
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -117,6 +116,7 @@ from app.services.auth_service import (
 )
 from app.services.branding_service import get_primary_branding
 from app.services.security_monitoring import security_monitor
+from app.utils.constant_time import text_equals
 from app.utils.password_expiry import is_password_expired
 from app.utils.security_notifications import notify_security_event
 
@@ -570,7 +570,7 @@ async def oauth_google_callback(
         not code
         or not state
         or not oauth_state_cookie
-        or not secrets.compare_digest(state, oauth_state_cookie)
+        or not text_equals(state, oauth_state_cookie)
     ):
         return _oauth_fail_redirect("invalid_state")
 
@@ -631,7 +631,7 @@ async def oauth_microsoft_callback(
         not code
         or not state
         or not oauth_state_cookie
-        or not secrets.compare_digest(state, oauth_state_cookie)
+        or not text_equals(state, oauth_state_cookie)
     ):
         return _oauth_fail_redirect("invalid_state")
 
@@ -698,7 +698,7 @@ async def oauth_authentik_callback(
         not code
         or not state
         or not oauth_state_cookie
-        or not secrets.compare_digest(state, oauth_state_cookie)
+        or not text_equals(state, oauth_state_cookie)
     ):
         return _oauth_fail_redirect("invalid_state")
 
@@ -2257,13 +2257,21 @@ async def refresh_token(
             detail="This session was just refreshed by another request.",
             error_code=ErrorCode.AUTH_REFRESH_SUPERSEDED,
         )
-    except OperationalError as exc:
-        logger.error(f"Database connection error during token refresh: {exc}")
+    except OperationalError:
+        # SQLAlchemy exceptions can include the raw tokens as bound parameters.
+        logger.error("Database connection error during token refresh")
         raise CodedHTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please try again in a few moments.",
             error_code=ErrorCode.SYS_DB_UNAVAILABLE,
-        )
+        ) from None
+    except SQLAlchemyError as exc:
+        logger.error("Database error during token refresh: {}", type(exc).__name__)
+        raise CodedHTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal server error",
+            error_code=ErrorCode.SYS_INTERNAL_ERROR,
+        ) from None
 
     if not new_access_token or not new_refresh_token:
         raise CodedHTTPException(

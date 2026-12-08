@@ -16,6 +16,9 @@ import type {
   GrantExpenditure,
   GrantComplianceTask,
   GrantNote,
+  CampaignPublicName,
+  CampaignPublicNamesDecided,
+  CampaignPublicNamesWaiting,
   FundraisingCampaign,
   Donor,
   Donation,
@@ -323,6 +326,52 @@ export const fundraisingService = {
 
   async deleteCampaign(id: string): Promise<void> {
     await api.delete(`/grants/campaigns/${id}`);
+  },
+
+  /**
+   * Campaigns with donor names waiting for review, and how many each has;
+   * needs `fundraising.manage`. A campaign with none waiting is left out.
+   */
+  async listPublicNamesWaiting(): Promise<CampaignPublicNamesWaiting[]> {
+    const response = await api.get<CampaignPublicNamesWaiting[]>('/grants/public-names/waiting');
+    return response.data;
+  },
+
+  /** Donor names a campaign offers for the public website; needs `fundraising.manage`. */
+  async listCampaignPublicNames(campaignId: string): Promise<CampaignPublicName[]> {
+    const response = await api.get<CampaignPublicName[]>(`/grants/campaigns/${campaignId}/public-names`);
+    return response.data;
+  },
+
+  /** `name` is the text the reviewer was shown; the server refuses a decision on a name that has changed. */
+  async decideCampaignPublicName(
+    campaignId: string,
+    donationId: string,
+    name: string,
+    decision: 'approved' | 'declined'
+  ): Promise<CampaignPublicName> {
+    const response = await api.put<CampaignPublicName>(`/grants/campaigns/${campaignId}/public-names/${donationId}`, {
+      name,
+      decision,
+    });
+    return response.data;
+  },
+
+  /**
+   * Several decisions at once. Each entry carries the text the reviewer was
+   * shown; the server decides the ones that still read that way and returns
+   * the ids of the rest in `skipped`, unchanged.
+   */
+  async decideCampaignPublicNames(
+    campaignId: string,
+    names: { donationId: string; name: string }[],
+    decision: 'approved' | 'declined'
+  ): Promise<CampaignPublicNamesDecided> {
+    const response = await api.post<CampaignPublicNamesDecided>(
+      `/grants/campaigns/${campaignId}/public-names/decisions`,
+      { decision, names }
+    );
+    return response.data;
   },
 
   // --- Donors ---

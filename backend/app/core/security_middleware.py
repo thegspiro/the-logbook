@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Request, status
+from loguru import logger
 
 # BaseHTTPMiddleware intentionally NOT imported — all middleware in this
 # module uses the pure ASGI pattern to avoid stripping Set-Cookie headers.
@@ -23,6 +24,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import settings
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.utils.constant_time import text_equals
 
 # ============================================
 # Rate Limiting
@@ -476,8 +478,9 @@ async def public_rate_limit(
     used only the per-process in-memory ``rate_limiter``, so behind multiple
     uvicorn workers/containers the effective limit was multiplied by process
     count and reset on restart. This helper uses the Redis-backed sliding-window
-    limiter (shared across all processes) and only falls back to the in-memory
-    limiter when Redis is unavailable — degraded but still protective.
+    limiter (shared across all processes), enforcing any requested lockout on
+    that same backend. It only falls back to the in-memory limiter when Redis
+    is unavailable — degraded but still protective.
 
     Returns ``(is_limited, reason)`` to match ``RateLimiter.is_rate_limited``.
     """
@@ -488,9 +491,19 @@ async def public_rate_limit(
 
     from app.core.cache import cache_manager
     from app.core.security import is_rate_limited as redis_rate_limited
+    from app.core.security import redis_rate_limit_with_lockout
 
-    if cache_manager.is_connected and cache_manager.redis_client:
+    redis_client = cache_manager.redis_client
+    if cache_manager.is_connected and redis_client:
         try:
+            if lockout_seconds > 0:
+                return await redis_rate_limit_with_lockout(
+                    redis_client,
+                    f"public:{key}",
+                    max_requests,
+                    window_seconds,
+                    lockout_seconds,
+                )
             limited = await redis_rate_limited(
                 key=f"public:{key}",
                 limit=max_requests,
@@ -499,8 +512,12 @@ async def public_rate_limit(
                 raise_on_error=True,
             )
             return limited, ("rate_limited" if limited else None)
-        except Exception:
-            pass  # Redis error — degrade to the in-memory limiter below.
+        except Exception as exc:
+            if lockout_seconds > 0:
+                logger.warning(
+                    "Redis public lockout unavailable, using in-memory fallback: {}",
+                    exc,
+                )
 
     return rate_limiter.is_rate_limited(
         key=key,
@@ -585,7 +602,7 @@ class CSRFProtection:
         if not request_token or not session_token:
             return False
 
-        return secrets.compare_digest(request_token, session_token)
+        return text_equals(request_token, session_token)
 
 
 # ============================================
@@ -758,6 +775,8 @@ class RequestSizeLimitMiddleware:
     2. Slow path — wrap ``receive`` and count streamed bytes, signalling
        disconnect once the cap is passed, so a client that omits or lies about
        Content-Length (chunked upload) still cannot force unbounded buffering.
+       The app's response to that disconnect is replaced with the same 413,
+       unless the app had already started responding before the cap was hit.
     """
 
     def __init__(self, app: ASGIApp, max_body_size: int) -> None:
@@ -781,9 +800,16 @@ class RequestSizeLimitMiddleware:
                 break
 
         received = 0
+        exceeded = False
+        response_started = False
+        replaced = False
 
         async def limited_receive() -> Message:
-            nonlocal received
+            nonlocal received, exceeded
+            if exceeded:
+                # Never pull more of an oversized body from the client, however
+                # often the app asks.
+                return {"type": "http.disconnect"}
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b"") or b"")
@@ -791,18 +817,59 @@ class RequestSizeLimitMiddleware:
                     # Body exceeded the cap despite the header check (missing or
                     # dishonest Content-Length). Signal disconnect so the app
                     # stops consuming the oversized body.
+                    exceeded = True
                     return {"type": "http.disconnect"}
             return message
 
-        await self.app(scope, limited_receive, send)
+        async def limited_send(message: Message) -> None:
+            nonlocal response_started, replaced
+            if message["type"] == "http.response.start":
+                if exceeded:
+                    # Whatever the app answers to the synthetic disconnect
+                    # (FastAPI's 400 "error parsing the body", or a success
+                    # from an endpoint that ignores it) would hide that the
+                    # body was simply too large.
+                    # CORSMiddleware sits inside this one, so the CORS headers
+                    # it put on the app's response are carried over; without
+                    # them a browser hides the 413 from a cross-origin caller.
+                    replaced = True
+                    await self._send_413(
+                        send,
+                        [
+                            (name, value)
+                            for name, value in message.get("headers") or []
+                            if name.lower().startswith(b"access-control-")
+                            or name.lower() == b"vary"
+                        ],
+                    )
+                    return
+                response_started = True
+            elif replaced:
+                return
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, limited_send)
+        except Exception:
+            # An app that lets the synthetic disconnect escape (e.g. Starlette's
+            # ClientDisconnect) is answered with the 413 it stands for.
+            if not exceeded or response_started or replaced:
+                raise
+            await self._send_413(send)
+            return
+        if exceeded and not response_started and not replaced:
+            await self._send_413(send)
 
     @staticmethod
-    async def _send_413(send: Send) -> None:
+    async def _send_413(
+        send: Send, extra_headers: list[tuple[bytes, bytes]] | None = None
+    ) -> None:
         await send(
             {
                 "type": "http.response.start",
                 "status": 413,
-                "headers": [(b"content-type", b"application/json")],
+                "headers": [(b"content-type", b"application/json")]
+                + (extra_headers or []),
             }
         )
         await send(
@@ -1826,7 +1893,12 @@ class SecurityMonitoringMiddleware:
         "/api/v1/users/leave-requests/export",
         "/api/v1/users/me/data-export",
     }
+    # /events/{event_id}/rsvps/export-record returns no body: the roster file
+    # is built in the browser from data already loaded, and this call is the
+    # only trace the server gets of it. Listing it here puts that download in
+    # the same export log as the ones the server streams, at 0 bytes.
     EXPORT_ENDPOINT_TEMPLATES = (
+        "/api/v1/events/{event_id}/rsvps/export-record",
         "/api/v1/finance/export/logs/{log_id}/imported",
         "/api/v1/history/articles/{article_id}/export",
         "/api/v1/links/{link_id}/clicks/export",

@@ -40,14 +40,21 @@ from app.models.history import (
     HistoryEvent,
     HistoryMedia,
     HistoryPublicSettings,
+    HistoryStation,
     HistoryTitle,
     MediaFileRole,
     MediaKind,
     PublicationLevel,
     PublicWidgetTheme,
+    StationFate,
 )
 from app.services import history_public_links as links
-from app.services.history_timeline_service import today_days
+from app.services.history_timeline_service import (
+    RECORD_START,
+    order_timeline,
+    station_fate_text,
+    today_days,
+)
 from app.utils.markdown_render import render_markdown
 from app.utils.rich_text import sanitize_html
 
@@ -60,6 +67,7 @@ TYPE_DOCUMENTS = "documents"
 TYPE_EVENTS = "events"
 TYPE_APPARATUS = "apparatus"
 TYPE_ARTICLES = "articles"
+TYPE_STATIONS = "stations"
 TYPE_TIMELINE = "timeline"
 TYPE_TODAY = "today"
 
@@ -72,6 +80,7 @@ SWITCHES = {
     TYPE_EVENTS: "show_events",
     TYPE_APPARATUS: "show_apparatus",
     TYPE_ARTICLES: "show_articles",
+    TYPE_STATIONS: "show_stations",
     TYPE_TIMELINE: "show_timeline",
     TYPE_TODAY: "show_today",
 }
@@ -170,15 +179,17 @@ _MEDIA_FIELDS = (
     "rights_note",
     "tags",
     "apparatus",
+    "stations",
 )
 _DOCUMENT_FIELDS = (
-    *_MEDIA_FIELDS[:-2],
+    *_MEDIA_FIELDS[:-3],
     "document_type_name",
     "author",
     "recipient",
     "transcription",
     "tags",
     "apparatus",
+    "stations",
 )
 _EVENT_FIELDS = (
     "title",
@@ -226,6 +237,25 @@ _DESIGNATION_FIELDS = (
     "end_circa",
 )
 _ARTICLE_FIELDS = ("title", "subtitle", "byline", "summary")
+_STATION_SUMMARY_FIELDS = (
+    "name",
+    "number",
+    "address",
+    "opened_date",
+    "opened_precision",
+    "opened_circa",
+    "closed_date",
+    "closed_precision",
+    "closed_circa",
+    "fate",
+)
+_STATION_FIELDS = (
+    *_STATION_SUMMARY_FIELDS,
+    "current_use",
+    "description",
+    "source_name",
+)
+_STATION_NAME_FIELDS = ("name", "number", *_PERIOD_FIELDS[:-1])
 
 
 @dataclass
@@ -240,6 +270,7 @@ class PublicRecords:
     events: dict[str, HistoryEvent]
     apparatus: dict[str, HistoryApparatus]
     articles: dict[str, HistoryArticle]
+    stations: dict[str, HistoryStation]
 
 
 class HistoryPublicService:
@@ -372,6 +403,7 @@ class HistoryPublicService:
             events=await load(TYPE_EVENTS, HistoryEvent, "id"),
             apparatus=await load(TYPE_APPARATUS, HistoryApparatus, "id"),
             articles=await load(TYPE_ARTICLES, HistoryArticle, "id"),
+            stations=await load(TYPE_STATIONS, HistoryStation, "id"),
         )
 
     # ------------------------------------------------------------------
@@ -489,6 +521,7 @@ class HistoryPublicService:
     def event_view(self, item: HistoryEvent, records: PublicRecords) -> dict[str, Any]:
         snap = item.public_snapshot or {}
         view = {"id": item.id, **_pick(snap, _EVENT_FIELDS)}
+        view["station_id"] = self._station_link(snap.get("station_id"), records)
         view["people"] = [
             {"display_name": m.get("display_name"), "role": m.get("role")}
             for m in snap.get("members") or []
@@ -531,13 +564,100 @@ class HistoryPublicService:
         }
 
     @staticmethod
-    def apparatus_view(item: HistoryApparatus) -> dict[str, Any]:
+    def _station_link(station_id: Any, records: PublicRecords) -> Optional[str]:
+        """A station id to link to, only while the station is public and the
+        Stations part is on. A copy cleared before phase 8 holds no id, and
+        shows the station's name without a link until it is republished."""
+        return str(station_id) if str(station_id) in records.stations else None
+
+    def apparatus_view(
+        self, item: HistoryApparatus, records: PublicRecords
+    ) -> dict[str, Any]:
         snap = item.public_snapshot or {}
         view = {"id": item.id, **_pick(snap, _APPARATUS_FIELDS)}
         view["designations"] = [
-            _pick(d, _DESIGNATION_FIELDS)
+            {
+                **_pick(d, _DESIGNATION_FIELDS),
+                "station_id": self._station_link(d.get("station_id"), records),
+            }
             for d in snap.get("designations") or []
             if isinstance(d, dict)
+        ]
+        return view
+
+    @staticmethod
+    def station_summary(item: HistoryStation) -> dict[str, Any]:
+        return {
+            "id": item.id,
+            **_pick(item.public_snapshot or {}, _STATION_SUMMARY_FIELDS),
+        }
+
+    @staticmethod
+    def _tagged(record: Any, station_id: str) -> bool:
+        return station_id in ((record.public_snapshot or {}).get("station_ids") or [])
+
+    async def station_view(
+        self, item: HistoryStation, records: PublicRecords
+    ) -> dict[str, Any]:
+        """A public station with the public records at it: events held there,
+        apparatus with a designation there, and the photos, documents and
+        articles tagged with it, each only while its own part is on."""
+        snap = item.public_snapshot or {}
+        view = {"id": item.id, **_pick(snap, _STATION_FIELDS)}
+        view["names"] = [
+            _pick(n, _STATION_NAME_FIELDS)
+            for n in snap.get("names") or []
+            if isinstance(n, dict)
+        ]
+        events = sorted(
+            (
+                e
+                for e in records.events.values()
+                if (e.public_snapshot or {}).get("station_id") == item.id
+            ),
+            key=lambda e: (
+                _iso_date((e.public_snapshot or {}).get("start_date")) or date.max,
+                e.id,
+            ),
+        )
+        view["events"] = [self.event_summary(e) for e in events]
+        view["apparatus"] = [
+            self.apparatus_summary(a)
+            for a in sorted(
+                records.apparatus.values(),
+                key=lambda a: (
+                    str((a.public_snapshot or {}).get("name") or "").casefold(),
+                    a.id,
+                ),
+            )
+            if any(
+                isinstance(d, dict) and d.get("station_id") == item.id
+                for d in (a.public_snapshot or {}).get("designations") or []
+            )
+        ]
+        view["photos"] = [
+            self.media_summary(m)
+            for m in sorted(
+                records.media.values(),
+                key=lambda m: (*self._dated_title(m.public_snapshot or {}), m.id),
+            )
+            if self._tagged(m, item.id)
+        ]
+        view["documents"] = [
+            self.document_summary(d)
+            for d in sorted(
+                records.documents.values(),
+                key=lambda d: (
+                    *self._dated_title(d.public_snapshot or {}),
+                    d.document_id,
+                ),
+            )
+            if self._tagged(d, item.id)
+        ]
+        view["articles"] = [
+            await self.article_summary(a)
+            for a in sorted(records.articles.values(), key=lambda a: a.id)
+            if self._tagged(a, item.id)
         ]
         return view
 
@@ -623,6 +743,7 @@ class HistoryPublicService:
             "blocks": blocks,
             "people": list(snap.get("members") or []),
             "apparatus": list(snap.get("apparatus") or []),
+            "stations": list(snap.get("stations") or []),
             "events": [
                 self.event_summary(records.events[event_id])
                 for event_id in snap.get("event_ids") or []
@@ -773,6 +894,35 @@ class HistoryPublicService:
         )
         return self._page([self.apparatus_summary(a) for a in items], limit, offset)
 
+    async def list_stations(
+        self, records: PublicRecords, decade: Optional[int], limit: int, offset: int
+    ) -> dict[str, Any]:
+        """Public stations, by the date each opened. ``decade`` keeps those
+        open during it."""
+
+        def span(item: HistoryStation) -> Optional[tuple[int, int]]:
+            snap = item.public_snapshot or {}
+            opened = _iso_date(snap.get("opened_date"))
+            if opened is None:
+                return None
+            closed = _iso_date(snap.get("closed_date"))
+            if closed is not None:
+                return opened.year, closed.year
+            # Still standing as a station: open to this day. Otherwise only
+            # its opening year is known.
+            in_use = snap.get("fate") == StationFate.IN_USE.value
+            return opened.year, (date.max.year if in_use else opened.year)
+
+        items = sorted(
+            (s for s in records.stations.values() if _in_decade(span(s), decade)),
+            key=lambda s: (
+                _iso_date((s.public_snapshot or {}).get("opened_date")) or date.max,
+                str((s.public_snapshot or {}).get("name") or "").casefold(),
+                s.id,
+            ),
+        )
+        return self._page([self.station_summary(s) for s in items], limit, offset)
+
     async def list_articles(
         self, records: PublicRecords, limit: int, offset: int
     ) -> dict[str, Any]:
@@ -839,6 +989,9 @@ class HistoryPublicService:
         for article in records.articles.values():
             summary = await self.article_summary(article)
             add(article, "article", summary.pop("title"), summary)
+        for station in records.stations.values():
+            summary = self.station_summary(station)
+            add(station, "station", summary.pop("name"), summary)
         entries.sort(key=lambda pair: (pair[0], pair[1]["id"]), reverse=True)
         return [entry for _, entry in entries[:limit]]
 
@@ -858,8 +1011,9 @@ class HistoryPublicService:
 
     async def timeline_entries(self, records: PublicRecords) -> list[dict[str, Any]]:
         """Every dated entry the website may show, oldest first: events,
-        apparatus entering and leaving service, line-of-duty deaths and the
-        titles switched onto the timeline, each read from its cleared copy."""
+        apparatus entering and leaving service, stations opening and closing,
+        line-of-duty deaths and the titles switched onto the timeline, each
+        read from its cleared copy."""
         entries: list[dict[str, Any]] = []
 
         def entry(
@@ -875,6 +1029,7 @@ class HistoryPublicService:
             detail: Optional[str] = None,
             end: tuple[Any, Any, Any] = (None, None, False),
             event_type_name: Optional[str] = None,
+            record_start: Any = None,
         ) -> None:
             day = _iso_date(when)
             if day is None:
@@ -895,6 +1050,7 @@ class HistoryPublicService:
                     "record_type": record_type,
                     "record_id": record_id if record_type else None,
                     "event_type_name": event_type_name,
+                    RECORD_START: _iso_date(record_start),
                 }
             )
 
@@ -937,6 +1093,34 @@ class HistoryPublicService:
                 snap.get("out_of_service_circa"),
                 f"{name} left service",
                 detail=_DISPOSITION_TEXT.get(str(snap.get("disposition"))),
+                record_start=snap.get("in_service_date"),
+            )
+        # Loaded only while the Stations part is on, so an entry needs that
+        # switch as well as the timeline's or today's own.
+        for station in records.stations.values():
+            snap = station.public_snapshot or {}
+            name = str(snap.get("name") or "")
+            entry(
+                "station_opened",
+                "station",
+                station.id,
+                snap.get("opened_date"),
+                snap.get("opened_precision"),
+                snap.get("opened_circa"),
+                f"{name} opened",
+                detail=snap.get("address"),
+            )
+            fate = snap.get("fate")
+            entry(
+                "station_closed",
+                "station",
+                station.id,
+                snap.get("closed_date"),
+                snap.get("closed_precision"),
+                snap.get("closed_circa"),
+                f"{name} closed",
+                detail=station_fate_text(fate),
+                record_start=snap.get("opened_date"),
             )
         people_on = self.is_on(records.settings, TYPE_PEOPLE)
         title_names = (
@@ -977,8 +1161,7 @@ class HistoryPublicService:
                         f"{name} became {title}",
                         key_suffix=f":{held.get('title_id')}",
                     )
-        entries.sort(key=lambda e: (e["date"], e["kind"], e["label"], e["key"]))
-        return entries
+        return order_timeline(entries)
 
     async def decades(self, records: PublicRecords) -> list[dict[str, int]]:
         counts: dict[int, int] = {}

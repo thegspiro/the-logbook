@@ -412,18 +412,19 @@ A pull request no longer starts every job. `scripts/ci_changed_areas.py`
 classifies the changed paths and the `changes` job hands the result to the
 rest of `ci.yml`:
 
-| Runs                                                              | When                                                 |
-| ----------------------------------------------------------------- | ---------------------------------------------------- |
-| Migration Chain, Backend Lint, Docs Link Check                    | always                                               |
-| Backend Unit Tests, Frontend Tests (Vitest), Frontend Coverage    | always                                               |
-| Backend Type Check, Security Scan, Integration and Contract Tests | `backend/**` changed                                 |
-| Frontend Lint/Build, both Playwright suites, PWA Smoke Test       | `frontend/**` or the root `package*.json` changed    |
-| Docker Image Build                                                | either of the two above                              |
-| Everything                                                        | any path the script does not recognize               |
-| Everything, and the MariaDB legs                                  | a push to `main`, a merge queue commit, a manual run |
+| Runs                                                                                 | When                                                  |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Migration Chain, Backend Lint, Docs Link Check                                       | always                                                |
+| Backend Unit Tests, Frontend Tests (Vitest), CI Success                              | always                                                |
+| Backend Type Check, Security Scan, Integration and Contract Tests                    | `backend/**` changed                                  |
+| Frontend Lint/Build (including PWA smoke), both Playwright suites                    | `frontend/**` or the root `package*.json` changed     |
+| Docker Image Build                                                                   | either of the two above                               |
+| Everything                                                                           | any path the script does not recognize                |
+| Static checks, unit suites, and PWA smoke (no database, browser E2E, or Docker jobs) | a push to `main`                                      |
+| Everything, and the MariaDB legs                                                     | nightly on `main`, a merge queue commit, a manual run |
 
 Vitest runs as two shards. Neither is held to the coverage floor on its own:
-`Frontend Coverage` merges their reports and applies the thresholds in
+`CI Success` merges their reports and applies the thresholds in
 `vitest.config.ts` to the whole suite, so a coverage failure is reported by
 that job and not by a shard.
 
@@ -436,8 +437,9 @@ directory runs everything until it is classified in `ci_changed_areas.py`.
 
 A pull request therefore does not test MariaDB, and a backend-only one does not
 run the browser suites. To run them on a branch before merging, start the CI
-workflow by hand on that branch (Actions → CI → Run workflow). See "CI — What a
-Pull Request No Longer Runs" in `docs/KNOWN_LIMITATIONS.md`.
+workflow by hand on that branch (Actions → CI → Run workflow). A new main push
+cancels only the previous push run, not nightly or manual validation. See
+"CI — What a Pull Request No Longer Runs" in `docs/KNOWN_LIMITATIONS.md`.
 
 The test setup (`src/test/setup.ts`) automatically mocks `window.matchMedia`, `IntersectionObserver`, `ResizeObserver`, and `window.print`. Test utilities (`src/test/utils.tsx`) provide:
 
@@ -643,7 +645,7 @@ backend/app/
   }
   ```
 - **`errorTracker`** (`services/errorTracking.ts`): Singleton `ErrorTrackingService`. Maps error types to user-friendly messages + troubleshooting steps. Persists errors to backend API. Known types: `EVENT_NOT_FOUND`, `NETWORK_ERROR`, `AUTHENTICATION_REQUIRED`, etc.
-- **Axios interceptors:** Response interceptor catches 401 → attempts cookie-based refresh via `POST /auth/refresh` → retries original request. Uses a shared `refreshPromise` to prevent concurrent refresh races. On refresh failure → clears `has_session` flag → redirects to `/login`
+- **Axios interceptors:** Response interceptor catches 401 → attempts cookie-based refresh via `POST /auth/refresh` → retries original request. Uses a shared `refreshPromise` to prevent concurrent refresh races. An authoritative auth failure clears `has_session` and redirects to `/login`; an explicit database outage response leaves the session intact for a later retry. A transport failure with no HTTP response requires sign-in: the server may have committed rotation, in which case retrying the cookie would trigger replay detection.
 
 ### Backend
 

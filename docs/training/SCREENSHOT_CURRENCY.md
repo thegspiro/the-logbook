@@ -1,5 +1,97 @@
 # Screenshot currency
 
+## Captured 2026-12-07: every open Replace row
+
+Taken on a demo department on `main` at `2c664d68f`, with malware scanning on,
+by `capture.mjs --only` after `seed_demo_data.py`. All 14 images were opened
+and compared with their alt text and with the reason their row gave. Alt text
+was corrected in the guides and in `manifest.mjs` where the picture had moved
+on. `audit_images.py` reports no new findings, and each file is
+pngquant-compressed.
+
+| Image | Now shows | Alt text |
+| --- | --- | --- |
+| `07-04-forms-list` | **Unpublish** on a published card (#5005) | Names Unpublish |
+| `03-46-finalized-badge` | Crew rows with no **Remove**, no assign form (#5019) | No longer claims a pass-down note, which the picture never had |
+| `10-14-scan-camera-denied` | The **Member ID code** box above the banner (#5014) | Names the box; "refused" became "cannot be started", since the banner reads "No camera was found" |
+| `01-51-rejoin-status-dialog` | The hint under **Return date** (#5014) | Names the hint |
+| `04-102-event-request-page` | The trail back to **Outreach Requests**, no **All requests** link (#4950) | Rewritten |
+| `04-09-rsvp-modal`, `00-18-rsvp-modal` | The sentence on who sees the needs boxes, and no dietary box, because Live Fire Evolutions serves no food (#4896, #4869) | Rewritten; neither names a dietary field now |
+| `00-09-account-settings` | **Event Needs** in the tab row (#4869) | Unchanged, already listed it |
+| `13-01-medical-landing` | Four tabs, with **Info Page** (#4863) | Says four and names them |
+| `16-31-microsoft-365-settings` | "Leave blank to keep the saved ID" in the client ID box (#4838) | Names the wording |
+| `04-115-requester-feedback` | **Low rating**, **Not yet followed up**, **What was done**, **Mark followed up** (#4785) | Rewritten |
+| `04-20-event-requests` | The **Requests / Feedback** toggle (#4782) | Names the toggle |
+| `04-47-template-reminder-audience` | The Weekly Company Drill template with **All active members** as its reminder audience | Unchanged |
+| `04-100-community-engagement` | The Outreach Impact tab with the by-type feedback table and materials card | Unchanged |
+
+**The two that were held back.** The capture's empty-state check stopped
+`04-47` on "No course yet" and `04-100` on "no change". Both pages were looked
+at: the first phrase is a training template's course line on the list behind
+the dialog, the second is a headline figure equal to last year's. Neither page
+is empty, so each manifest entry now carries an `allowEmptyState` saying so.
+
+**The seeder.** `seed_demo_data.py` failed in five steps on a second run,
+because it treated the former members it had archived as current ones. It now
+leaves archived members out of the roster it returns. One step still fails on
+this database only, as residue of the earlier failed run: the volunteer
+staffing backlog for `04-105` ("The last Educator seat was just claimed").
+None of the 14 shots depends on it.
+
+**Still open.** Every **Create** row in the queues below, and their **Check**
+rows other than `04-100`.
+
+
+## Queued by the December 6 – 7 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-6--7-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; the ids were checked against `images/`,
+every guide and this file. The `12-22` row further down now also asks for the
+**Donors** choice. `SCREENSHOT_STATUS.md` was regenerated: 1,098 of 1,150
+placeholders filled, 52 remaining.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 12 | A campaign's **Public website** dialog, **Names to review**: names ticked, **Select all waiting**, **Approve selected** / **Decline selected**, badges **Waiting for review** / **Approved** / **Declined** (#4968, #5037) | Create `12-23-campaign-donor-names` |
+| 01 | **Scan Member ID** with the **Member ID code** box and **Look up member** (#5014) | Create `01-82-scan-member-id-manual-entry` |
+| 06 | Locations with a card headed by a building that matches no station, holding its rooms (#5019) | Create `06-44-locations-building-card` |
+| 07 | Documents preview window for published minutes, with **Close** (#5006) | Create `07-55-document-preview` |
+| 07 | The **Unpublish this form?** dialog on a public form, warning that the link stops working (#5005) | Create `07-56-form-unpublish-confirm` |
+| 07 | `07-04-forms-list`: published cards now carry **Unpublish** (#5005) | Re-shot 2026-12-07 |
+| 03 | `03-46-finalized-badge`: a finalized shift's crew rows no longer show **Remove**, and the assign form is gone (#5019) | Re-shot 2026-12-07 |
+| 10 | `10-14-scan-camera-denied`: the page now also shows the **Member ID code** box (#5014) | Re-shot 2026-12-07 |
+| 01 | `01-51-rejoin-status-dialog`: a hint now sits under **Return date** (#5014) | Re-shot 2026-12-07 |
+| 03 | Placeholder `03-165-outreach-sheet-event-wording`: when captured, show **Edit Event** (#4977) | Check |
+| 12 | `12-03-opportunities`: an opportunity with no date and no deadline type now reads **Not known**, not **Rolling deadline** (#5012) | Check |
+| 07 | `07-01-documents`: **Total Size** now counts generated documents (#5006) | Check |
+| 07 | `07-06-form-builder`, `07-07-form-submissions`: unchanged unless the category select is open (**Other**) or the shot is mid-export (**Exporting...**) (#4967) | Check |
+| 02 | `02-42-external-integrations`: an **Inactive** provider card has no **Sync Now** or **Upload Report** (#5004); fine if the pictured provider is active | Check |
+| 00 | `00-07`, `00-24` dashboard: correct for a department with every module on; a switched-off Training or Scheduling now hides its buttons and cards (#5017) | Check |
+| 01 | `01-55-id-cards-tap-log`; 05/08 `19-33-label-printers`; 05 `05-121-log-maintenance-inspection`: happy paths unchanged (#4980, #5022) | Check |
+| wiki | `wiki/images/evaluations-in-progress`: the **Your grade** list, when open, starts with "(calculated)" and lists every level (#5032) | Check |
+
+## Queued by the December 5 – 6 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-5--6-2026).
+Nothing was captured by this pass. The new Create row has a `> **Screenshot
+needed**` placeholder in guide 13; its id was checked against `images/`, every
+guide and this file. #4973 queued `02-198-rsvp-ask-to-be-excused-series` and
+`04-149-attendance-excuse-status` itself, in the December 4 – 5 rows further
+down, and they are not repeated here.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 13 | **Add Screening Record** with Status **Scheduled**, a date, **Appointment time** 9:30 AM with **Clear time**, and the ticked **Email the member a confirmation** box (#4957, #4961) | Create `13-17-record-form-time-and-confirm` |
+| 13 | Placeholder `13-14-screening-scheduled-email`: capture from a real record save, not a template test send, so it shows "at 9:30 AM" and the `appointment.ics` attachment (#4961). A test send was not checked for the attachment | Check |
+| 13 | Placeholder `13-13-info-page-tab-editor`: the instruction fields and FAQ answers now have the formatting toolbar; show a bulleted list (#4960) | Check |
+| 13 | Placeholder `13-12-physicals-page-member`: when captured, show **Last updated** under the title and formatted sections (#4955, #4960) | Check |
+| 08 | `08-22-screening-record-form`: the form now shows **Appointment time** and the confirmation box when the status is Scheduled (#4957, #4961); replace if the shot is of a scheduled record | Check |
+| 12 | `12-02-grants-dashboard`: Recent Donations name directory donors, Grant Pipeline lists every stage (Internal Review and Denied), deadlines read **Due today** (#4969) | Check |
+| 04 | `04-10-event-attendance`: a **Not Going** line can now carry **Excuse pending**, **Excused**, **Excuse denied** or **Excuse expired** (#4973) | Check |
+| 15 | `15-11-table-bulk-actions`: if a row menu is in frame, a convert-stage row now reads **Convert to Member** (#4959) | Check |
+| wiki | Onboarding service check in the degraded state: "The Logbook is ready with a warning", **Service health is degraded** with **Continue**, **Not reported** on Database and Cache (#4993). No training guide shows this screen; wiki `Onboarding` only, if wanted | Optional |
+
 ## Queued by the December 4 – 5 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-4--5-2026).
@@ -20,12 +112,12 @@ in the guide and in the row further down.
 | 08 | The **New short link** dialog (#4924) | Create `08-162-short-link-form` |
 | 08 | A link's click report: **Clicks**, **Visitors**, **Automated visits**, the daily chart and breakdowns (#4924) | Create `08-163-short-link-clicks` |
 | 08 | The public **Support** page with **What we are raising for** and a campaign's progress bar (#4949) | Create `08-164-public-website-fundraising-goals` |
-| 12 | A campaign's **Public website** dialog with **Show the goal**, **Show the amount raised** and **Show a progress bar** (#4949) | Create `12-22-campaign-public-website` |
+| 12 | A campaign's **Public website** dialog with **Show the goal**, **Show the amount raised** and **Show a progress bar** (#4949), and the **Donors** choice with **Say nothing about donors** selected (#4968, added 2026-12-07) | Create `12-22-campaign-public-website` |
 | 13 | The applicant's public Physicals page at `/physicals/<link>` (#4963) | Create `13-15-applicant-physicals-page` |
 | 13 | Dashboard readiness card with **Physicals: where to go and what to bring** (#4963) | Create `13-16-dashboard-physicals-link` |
 | 15 | Pipeline Settings, **Pause Recruitment** card while paused (#4920) | Create `15-48-pause-recruitment-card` |
 | 15 | The public application form reading **Applications are closed for now** (#4920) | Create `15-49-public-form-recruitment-closed` |
-| 04 | `04-102-event-request-page`: the page no longer has its own **All requests** link; the way back is **Outreach Requests** in the trail (#4950). Update its alt text, which still names **All requests** | Replace |
+| 04 | `04-102-event-request-page`: the page no longer has its own **All requests** link; the way back is **Outreach Requests** in the trail (#4950). Update its alt text, which still names **All requests** | Re-shot 2026-12-07 |
 | 04 | `04-09-rsvp-modal`: on a session or meeting that counts, **Not Going** now adds the **Ask to be excused** section and the **Notes** hint says organizers see the note (#4958) | Check |
 | 04 | `04-06-check-in-monitoring` and the Events admin hub shots: one side gutter per page shifts the content by about 32px at desktop width (#4950) | Check |
 | 12 | `12-09-campaign-detail`: a campaign card now has **Public website** and a badge when shown (#4949) | Check |
@@ -50,8 +142,8 @@ every guide and this file before they were used.
 | 05 | One apparatus, **Findings** tab, after the supply list failed to load (#4828) | Create `05-161-apparatus-findings-supply-failed` |
 | 08 | Public portal **API Keys** with one key: **Last Used** reading **Never** and **Expires** showing a date (#4887) | Create `08-160-portal-api-keys-expires-column` |
 | 04 | `04-144-account-event-needs` (still pending from the last pass): capture it with the new **Shared with the people running an event** note (#4896) | Create, description updated |
-| 04 | `04-09-rsvp-modal`: the needs boxes now carry "The people running this event will see what you enter here, to help them plan." (#4896) | Replace |
-| 00 | `00-18-rsvp-modal`: same sentence (#4896) | Replace |
+| 04 | `04-09-rsvp-modal`: the needs boxes now carry "The people running this event will see what you enter here, to help them plan." (#4896) | Re-shot 2026-12-07 |
+| 00 | `00-18-rsvp-modal`: same sentence (#4896) | Re-shot 2026-12-07 |
 | 04 | `04-10-event-attendance`: if any row has a request, it now shows **Has a request** (#4896) | Check |
 | 05 | `05-129-apparatus-detail-phone`: the Findings tab now reads "Loading the supply list…" while loading (#4828) | Check |
 | 03 | `03-97-shift-reminder-expanded`: if taken on a setup-wizard unit, it may name other types' checklists (#4828) | Check |
@@ -85,10 +177,10 @@ every guide; `08-140` was already taken and the IP-exception shot is `08-146`.
 | 13    | Medical Screening's **Info Page** tab as a manager (#4863)                                                                          | Create `13-13-info-page-tab-editor`                     |
 | 13    | The **Medical Screening Scheduled** email as received, office details filled (#4863)                                                | Create `13-14-screening-scheduled-email`                |
 | 16    | Integrations catalog with a connected card showing **Failing** (#4838)                                                              | Create `16-36-integration-card-failing`                 |
-| 00    | `00-09-account-settings`: the tab row lacks **Event Needs** (#4869)                                                                 | Replace                                                 |
-| 04    | `04-09-rsvp-modal`: the dietary box now shows only on events that serve food, with the "Saved to your profile…" hint (#4869)         | Replace                                                 |
-| 13    | `13-01-medical-landing`: three tabs; there are now four, with **Info Page** (#4863)                                                 | Replace                                                 |
-| 16    | `16-31-microsoft-365-settings`: the client ID box now reads "Leave blank to keep the saved ID" (#4838)                              | Replace                                                 |
+| 00    | `00-09-account-settings`: the tab row lacks **Event Needs** (#4869)                                                                 | Re-shot 2026-12-07 |
+| 04    | `04-09-rsvp-modal`: the dietary box now shows only on events that serve food, with the "Saved to your profile…" hint (#4869)         | Re-shot 2026-12-07 |
+| 13    | `13-01-medical-landing`: three tabs; there are now four, with **Info Page** (#4863)                                                 | Re-shot 2026-12-07 |
+| 16    | `16-31-microsoft-365-settings`: the client ID box now reads "Leave blank to keep the saved ID" (#4838)                              | Re-shot 2026-12-07 |
 | 08    | `08-131-public-website-settings`: the screen now has the Minutes, History and Support sections (#4868)                              | Check                                                   |
 | 08    | `08-103-ip-exception-request-form`: an approved row now shows an **Expires …** line (#4854)                                         | Check                                                   |
 | 08    | `08-104-ip-pending-requests` (#4854)                                                                                                | Check                                                   |
@@ -192,9 +284,9 @@ needed**` placeholder in its guide. Ids were checked against `images/` and the g
 | 08    | The published **News** page (#4802)                                                                                                                                                                              | Create `08-138-public-website-news-page`            |
 | 08    | **IP Security → All Exceptions** with page buttons under the list (#4796, SEC2-5)                                                                                                                                | Create `08-139-ip-security-paging`                  |
 | 08    | **Public Portal → Access Logs** filtered to **Suspicious Activity: Not Flagged** (#4800, PP2-4)                                                                                                                  | Create `08-140-portal-access-logs-not-flagged`      |
-| 04    | `04-115-requester-feedback`: rated 3, which is now a low rating, so the follow-up panel sits between the header and the answers. Rewrite the alt text too (#4785)                                                | Replace                                             |
-| 04    | `04-20-event-requests`: the list now has the **Requests / Feedback** toggle above it (#4782)                                                                                                                     | Replace                                             |
-| 04    | `04-100-community-engagement`: the by-type feedback table and the Juvenile firesetter section appear when the demo has feedback or cases (#4786, #4793)                                                          | Check                                               |
+| 04    | `04-115-requester-feedback`: rated 3, which is now a low rating, so the follow-up panel sits between the header and the answers. Rewrite the alt text too (#4785)                                                | Re-shot 2026-12-07 |
+| 04    | `04-20-event-requests`: the list now has the **Requests / Feedback** toggle above it (#4782)                                                                                                                     | Re-shot 2026-12-07 |
+| 04    | `04-100-community-engagement`: the by-type feedback table and the Juvenile firesetter section appear when the demo has feedback or cases (#4786, #4793)                                                          | Re-shot 2026-12-07; the feedback table is in frame, the firesetter section is not (the demo has no cases this year) |
 | 04    | `04-125-youth-firesetter-cases` (placeholder): its description matches the screen as built                                                                                                                       | Check when taken                                    |
 | 04    | `04-01-events-list`: a Chief or IT Manager capture now has **Youth Firesetter Cases** in the strip (#4793)                                                                                                       | Check                                               |
 | 04    | `04-09-rsvp-modal`: fine if it shows an ordinary event; a counting session now requires a reason at **Not Going** (#4771)                                                                                        | Check                                               |
@@ -270,7 +362,7 @@ existing steps:
 
 | Image                                                             | Why                                                                                                                                                                                                                                                                                            |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `04-47-template-reminder-audience`, `04-100-community-engagement` | Made wrong on November 25 – 26 and not replaced. The capture's empty-state check held both back on this database ("No course yet", "no change") and kept the older images. They need the richer data a full run leaves, or an `allowEmptyState` once someone has looked at what the page shows |
+| `04-47-template-reminder-audience`, `04-100-community-engagement` | Made wrong on November 25 – 26 and not replaced. The capture's empty-state check held both back on this database ("No course yet", "no change") and kept the older images. They need the richer data a full run leaves, or an `allowEmptyState` once someone has looked at what the page shows. **Re-shot 2026-12-07**, each with an `allowEmptyState` after looking at the page |
 | `08-07-analytics-dashboard`                                       | Held back the same way ("No scan errors recorded"). Check only: nothing in this range changed the page when it loads                                                                                                                                                                           |
 | `04-33-guest-sign-in-confirmation`                                | Failed its own check on the first run against a new database (the guest was not yet "already checked in"). The existing image is unchanged and still right                                                                                                                                     |
 | Every **Create** row of the November 21 – 26 queues below         | Not attempted. None has a manifest entry yet, and several need seed data the demo department does not have                                                                                                                                                                                     |

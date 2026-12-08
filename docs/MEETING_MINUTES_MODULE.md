@@ -265,6 +265,19 @@ The generated HTML includes:
 - Each section as a titled block with content
 - Footer with confidentiality notice (if configured in template)
 
+_(2026-12-06)_ The library copy is a `Document` with `document_type`
+`generated`, `file_type` `text/html`, `content_html` and no `file_path`.
+`GET /documents/{id}/download` now serves that HTML (UTF-8 with a BOM, as an
+attachment named like any other download with a `.html` extension, and with
+`Content-Security-Policy: sandbox`), under the same `documents.view` and folder
+checks as an uploaded file; before, it answered 404 "Document has no
+downloadable file". `has_file` is true for such a row, and the reported
+`file_size` and the Documents summary's total size count its download bytes
+(`Document.download_size`) instead of 0. In Documents, the name of a
+`text/html` document opens it in a sandboxed preview (`DocumentPreview`) whose
+links open in a new tab. Property return reports are filed the same way and
+gain the same.
+
 ---
 
 ## Documents Module
@@ -302,8 +315,18 @@ Documents endpoints may download it but refuse to rename, move or delete it
 Users with `documents.manage` permission can:
 
 - Create custom folders with name, description, icon, and color
-- Delete custom folders (moves contained documents to parent or root)
+- Delete custom folders, with their sub-folders and every document in them
 - System folders cannot be deleted
+
+**Stored files go after the delete commits** _(2026-12-06)_. Deleting a
+document or a folder queues each stored file on `pending_file_deletions`
+(reason `document_deleted`) in the same transaction, then removes the files
+once the delete has committed. A file the store cannot remove at that moment
+(storage unreachable, a crash) stays queued and the hourly
+`pending_file_deletions` task retries it. Before, a failed removal was only
+logged, and the file stayed on disk with no record pointing at it. A file
+still named by another document row is kept, and a path outside the
+department's documents area is never queued.
 
 ---
 
@@ -1367,6 +1390,14 @@ and `docs/UPGRADING.md`.
   `POST /meetings/waiver-requests/declined-without-asking` so no decline
   reminder follows, and a going or waitlisted RSVP withdraws a pending
   request (`EventService._withdraw_excuse_requests`).
+- **Series and the roster** _(2026-12-05, #4973)_ — declining a series with
+  the request ticked sends one request per future meeting the member may ask
+  about, from `GET /meetings/waiver-requests/series-eligibility` (each
+  occurrence's eligibility, oldest first, with `beyond_cap` as a warning).
+  `GET /events/{id}/rsvps` carries `excuse_request_status` (`pending`,
+  `approved`, `denied`, `expired`; withdrawn and voided requests are left
+  out), shown beside Not going lines as **Excuse pending**, **Excused**,
+  **Excuse denied** or **Excuse expired**. The reason is never included.
 - **Member requests** — `/api/v1/meetings/waiver-requests` (policy, eligibility,
   `mine`, the queue, and per-request withdraw, confirm, approve, deny, override
   and respond). The router is registered ahead of `/meetings` so its paths are

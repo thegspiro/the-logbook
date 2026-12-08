@@ -156,8 +156,12 @@ class ComplianceConfigService:
             config.updated_by = updated_by
             await self.db.flush()
 
-        # Re-fetch with profiles
-        return await self.get_config(organization_id)  # type: ignore[return-value]
+        # Re-fetch with profiles. The row was flushed in this transaction, so
+        # finding nothing is a broken invariant, not a client error.
+        saved = await self.get_config(organization_id)
+        if saved is None:
+            raise RuntimeError("Compliance configuration was not found after saving")
+        return saved
 
     async def _validate_profile_fks(
         self, organization_id: str, data: Dict[str, Any]

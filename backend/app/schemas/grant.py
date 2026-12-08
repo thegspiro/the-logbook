@@ -738,6 +738,7 @@ class CampaignBase(BaseModel):
     public_show_goal: bool = False
     public_show_raised: bool = False
     public_show_progress: bool = False
+    public_donor_display: Literal["off", "count", "names"] = "off"
     hero_image_url: Optional[str] = Field(None, max_length=500)
     _validate_hero_image_url = field_validator("hero_image_url", mode="before")(
         validate_external_http_url
@@ -788,6 +789,7 @@ class CampaignUpdate(BaseModel):
     public_show_goal: Optional[bool] = None
     public_show_raised: Optional[bool] = None
     public_show_progress: Optional[bool] = None
+    public_donor_display: Optional[Literal["off", "count", "names"]] = None
     hero_image_url: Optional[str] = Field(None, max_length=500)
     _validate_hero_image_url = field_validator("hero_image_url", mode="before")(
         validate_external_http_url
@@ -814,6 +816,66 @@ class CampaignResponse(CampaignBase):
     created_by: Optional[UUID] = None
     created_at: datetime
     updated_at: datetime
+
+    model_config = _response_config
+
+
+class CampaignPublicNameResponse(BaseModel):
+    """One gift's name, as offered for the public website, and where its
+    review stands."""
+
+    donation_id: UUID
+    name: str
+    donation_date: datetime
+    status: Literal["pending", "approved", "declined"]
+
+    model_config = _response_config
+
+
+class CampaignPublicNameDecision(BaseModel):
+    """A reviewer's decision on one name. ``name`` is the text they were
+    shown: a decision on a name that has since changed is refused."""
+
+    name: str = Field(..., min_length=1, max_length=255)
+    decision: Literal["approved", "declined"]
+
+    model_config = _request_config
+
+
+class CampaignPublicNameReviewed(BaseModel):
+    """One gift in a batch, with the name the reviewer was shown."""
+
+    donation_id: UUID
+    name: str = Field(..., min_length=1, max_length=255)
+
+    model_config = _request_config
+
+
+class CampaignPublicNamesDecision(BaseModel):
+    """One decision on several names. The cap is the review list's own
+    length (``campaign_public_names.MAX_NAMES``)."""
+
+    decision: Literal["approved", "declined"]
+    names: List[CampaignPublicNameReviewed] = Field(..., min_length=1, max_length=500)
+
+    model_config = _request_config
+
+
+class CampaignPublicNamesDecided(BaseModel):
+    """What a batch did. ``skipped`` holds the gifts whose name no longer
+    read as the reviewer saw it; nothing about them was changed."""
+
+    decided: List[CampaignPublicNameResponse]
+    skipped: List[UUID]
+
+    model_config = _response_config
+
+
+class CampaignPublicNamesWaiting(BaseModel):
+    """How many of one campaign's donor names are waiting for review."""
+
+    campaign_id: UUID
+    waiting: int
 
     model_config = _response_config
 

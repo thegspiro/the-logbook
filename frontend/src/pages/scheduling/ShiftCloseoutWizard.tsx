@@ -116,6 +116,10 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
   const [state, setState] = useState<CloseoutState | null>(null);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(true);
+  // A failed load rendered nothing, so the officer's tap on Close out seemed
+  // to do nothing at all. It is shown, with a retry and a way back.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [members, setMembers] = useState<MemberDraft[]>([]);
   const [counts, setCounts] = useState<Record<string, string>>({});
@@ -215,11 +219,16 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
+      setLoading(true);
+      setLoadFailed(false);
       try {
         const next = await schedulingService.getCloseoutState(shiftId);
         if (!cancelled) hydrate(next, true);
       } catch (err: unknown) {
-        if (!cancelled) toast.error(getErrorMessage(err, 'Could not load the close-out'));
+        if (!cancelled) {
+          setLoadFailed(true);
+          toast.error(getErrorMessage(err, 'Could not load the close-out'));
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -228,7 +237,7 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [shiftId, hydrate]);
+  }, [shiftId, hydrate, loadAttempt]);
 
   const combinedHours = useMemo(
     () => sumHoursToQuarter(members.map((m) => hoursBetween(m.inLocal, m.outLocal))),
@@ -418,7 +427,21 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
       </div>
     );
   }
-  if (!state) return null;
+  if (loadFailed || !state) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p>The close-out could not be loaded.</p>
+        <div className="flex gap-2">
+          <button type="button" className="btn-secondary btn-sm" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => setLoadAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // Only the department's current types are offered. A count left behind
   // against a type an admin has since removed would be invisible, counted in

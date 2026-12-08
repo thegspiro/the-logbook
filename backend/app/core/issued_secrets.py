@@ -27,7 +27,6 @@ the same worker and otherwise degrades to the behaviour without a key.
 from __future__ import annotations
 
 import hashlib
-import hmac
 import json
 import re
 import time
@@ -39,6 +38,7 @@ from loguru import logger
 
 from app.core.cache import cache_manager
 from app.core.security import decrypt_data, encrypt_data
+from app.utils.constant_time import text_equals
 
 # Long enough for a client retry or a member pressing the button again after
 # a timeout; short enough that the plaintext set does not outlive the moment
@@ -137,7 +137,7 @@ async def recall(
         # miss, not an error: the request proceeds as if it carried no key.
         logger.warning(f"Issued-secret replay entry unreadable: {exc}")
         return None
-    if not hmac.compare_digest(record.get("fingerprint", ""), _fingerprint(body)):
+    if not text_equals(record.get("fingerprint", ""), _fingerprint(body)):
         raise HTTPException(
             status_code=422,
             detail=(

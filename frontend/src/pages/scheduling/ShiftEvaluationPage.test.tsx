@@ -507,6 +507,36 @@ describe('ShiftEvaluationPage — keeping the officer’s work', () => {
     expect(screen.queryByText(/Marcus’s form/)).not.toBeInTheDocument();
   });
 
+  // App review B19 pass 8 (SCH2-56): a slower load for the evaluation the
+  // officer had left landed after the one they moved to, and painted the
+  // first member's form under the second member's address — where a save
+  // would have been filed against the second member.
+  it('does not paint the evaluation the officer left when its load lands last', async () => {
+    let releaseMarcus: () => void = () => undefined;
+    mockGetForm.mockReset();
+    mockGetForm.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseMarcus = () => resolve(form());
+        })
+    );
+    const priya = form({
+      requirement: { ...requirement, member_id: 'u3', member_name: 'Priya Natarajan', scope_key: 'en-2' },
+    });
+    mockGetForm.mockResolvedValue(priya);
+    const { rerender } = renderWithRouter(<ShiftEvaluationPage />);
+
+    params = { shiftId: 'sh1', memberId: 'u3', scopeKey: 'en-2' };
+    rerender(<ShiftEvaluationPage />);
+    expect(await screen.findByRole('heading', { name: 'EMT Shift Evaluation — Priya Natarajan' })).toBeInTheDocument();
+
+    releaseMarcus();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByRole('heading', { name: 'EMT Shift Evaluation — Priya Natarajan' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'EMT Shift Evaluation — Marcus Bell' })).not.toBeInTheDocument();
+  });
+
   it('closes an opened comment box when the officer switches to another form', async () => {
     const user = userEvent.setup();
     const options = [

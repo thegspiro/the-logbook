@@ -95,3 +95,21 @@ describe('SchedulingPlatoonsPage', () => {
     expect(screen.getByRole('button', { name: /clear platoon/i })).toBeDisabled();
   });
 });
+
+// App review B19 pass 8 (SCH2-58): a failed load rendered nothing at all.
+describe('SchedulingPlatoonsPage — a load that fails', () => {
+  beforeEach(() => {
+    mockGetOverview.mockReset();
+    mockGetOverview.mockRejectedValueOnce(new Error('Server error')).mockResolvedValue(overview);
+  });
+
+  it('says the platoons could not be loaded, and loads them again on request', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText(/platoons could not be loaded/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('heading', { name: 'Platoon A' })).toBeInTheDocument();
+  });
+});

@@ -5,7 +5,7 @@
  * like events, training records, and audit logs.
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { Calendar, X } from 'lucide-react';
 import { getTodayLocalDate, toLocalDateString } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
@@ -91,6 +91,8 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   const tz = useTimezone();
   const presets = useMemo(() => buildPresets(tz), [tz]);
   const [showPresets, setShowPresets] = useState(false);
+  const presetsButtonRef = useRef<HTMLButtonElement>(null);
+  const labelId = useId();
 
   const handleClear = () => {
     onChange('', '');
@@ -100,8 +102,17 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
 
   return (
     <div className={`relative ${className}`}>
-      {label && <label className="form-label">{label}</label>}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Not a <label>: it names two fields, so it labels their group. */}
+      {label && (
+        <span id={labelId} className="form-label">
+          {label}
+        </span>
+      )}
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        {...(label ? { 'aria-labelledby': labelId } : {})}
+      >
         <div className="card bg-theme-input-bg border-theme-input-border flex w-full min-w-0 items-center gap-1 max-sm:flex-col max-sm:items-stretch sm:w-auto">
           <div className="flex items-center pl-3 max-sm:hidden">
             <Calendar className="text-theme-text-muted h-4 w-4" />
@@ -133,8 +144,24 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
           )}
         </div>
 
-        <div className="relative">
+        {/* Escape closes the menu from its button or any preset: the scrim
+            behind it answers only a click, so a keyboard user who opened it
+            had no way to put it away. Handled here rather than with
+            useEscapeToClose, which would add a module to the first load.
+            It stops there: useDialog listens on the document in the bubble
+            phase, so an Escape let through would also close a dialog the
+            picker sits in (the narrow Equipment Check Reports filter). */}
+        <div
+          className="relative"
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || !showPresets) return;
+            e.stopPropagation();
+            setShowPresets(false);
+            presetsButtonRef.current?.focus();
+          }}
+        >
           <button
+            ref={presetsButtonRef}
             type="button"
             onClick={() => setShowPresets(!showPresets)}
             className="text-theme-text-muted hover:text-theme-text-primary border-theme-surface-border hover:bg-theme-surface-hover touch:min-h-11 rounded-lg border px-2.5 py-1.5 text-sm transition-colors"
@@ -157,7 +184,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                       if (s && e) onChange(s, e);
                       setShowPresets(false);
                     }}
-                    className="text-theme-text-primary hover:bg-theme-surface-hover w-full px-3 py-1.5 text-left text-sm transition-colors"
+                    className="text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-11 w-full px-3 py-1.5 text-left text-sm transition-colors"
                   >
                     {preset.label}
                   </button>

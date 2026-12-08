@@ -113,6 +113,18 @@ const MINE = shift({
  *  it — so every cell query has to say which calendar it means. */
 const grid = () => within(screen.getByRole('grid', { name: 'Month calendar' }));
 
+/**
+ * The desktop panel and the phone sheet are both in the DOM under jsdom, and
+ * each puts the day's shift count in the line under its heading. Requiring one
+ * count per heading fails when either surface names the day but still shows
+ * "No shifts scheduled".
+ */
+const expectDayShowsOneShift = async (dayHeading: string) => {
+  const headings = await screen.findAllByRole('heading', { name: dayHeading });
+  expect(headings).toHaveLength(2);
+  expect(screen.getAllByText(/^1 shift\b/)).toHaveLength(headings.length);
+};
+
 const renderBoard = (props: Partial<React.ComponentProps<typeof ShiftBoard>> = {}) =>
   render(
     <ShiftBoard
@@ -207,13 +219,11 @@ describe('ShiftBoard', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next week' }));
 
-    const nextDay = await screen.findAllByRole('heading', { name: 'Wednesday, December 16' });
-    for (const heading of nextDay) expect(heading.parentElement).toHaveTextContent('1 shift');
+    await expectDayShowsOneShift('Wednesday, December 16');
     expect(mockGetWeek).toHaveBeenCalledWith('2026-12-13', undefined);
 
     await user.click(screen.getByRole('button', { name: 'Previous week' }));
-    const originalDay = await screen.findAllByRole('heading', { name: 'Wednesday, December 9' });
-    for (const heading of originalDay) expect(heading.parentElement).toHaveTextContent('1 shift');
+    await expectDayShowsOneShift('Wednesday, December 9');
   });
 
   it('shows the selected day and its shifts when a week crosses into the next month', async () => {
@@ -231,16 +241,12 @@ describe('ShiftBoard', () => {
     await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
     await user.click(screen.getByRole('button', { name: 'Next week' }));
     const dayHeading = 'Tuesday, September 1';
-    for (const heading of await screen.findAllByRole('heading', { name: dayHeading })) {
-      expect(heading.parentElement).toHaveTextContent('1 shift');
-    }
+    await expectDayShowsOneShift(dayHeading);
 
     await user.click(screen.getByRole('tab', { name: 'Month' }));
 
     await screen.findByText(/open seats this month/i);
-    for (const heading of screen.getAllByRole('heading', { name: dayHeading })) {
-      expect(heading.parentElement).toHaveTextContent('1 shift');
-    }
+    await expectDayShowsOneShift(dayHeading);
     expect(mockGetMonth).toHaveBeenCalledWith(2026, 9, undefined);
   });
 
@@ -255,8 +261,7 @@ describe('ShiftBoard', () => {
     await user.click(grid().getByRole('gridcell', { name: /Monday, August 31/ }));
     await user.click(screen.getByRole('button', { name: 'Next month' }));
 
-    const nextDay = await screen.findAllByRole('heading', { name: 'Wednesday, September 30' });
-    for (const heading of nextDay) expect(heading.parentElement).toHaveTextContent('1 shift');
+    await expectDayShowsOneShift('Wednesday, September 30');
     expect(mockGetMonth).toHaveBeenCalledWith(2026, 9, undefined);
   });
 

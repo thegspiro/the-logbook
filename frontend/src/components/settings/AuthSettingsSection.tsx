@@ -37,8 +37,10 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
 
       {/* Provider selection */}
       <div>
-        <label className="text-theme-text-primary mb-2 block text-sm font-medium">Authentication Provider</label>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <p id="auth-provider-heading" className="text-theme-text-primary mb-2 block text-sm font-medium">
+          Authentication Provider
+        </p>
+        <div role="group" aria-labelledby="auth-provider-heading" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {(
             [
               { id: 'google', label: 'Google OAuth', icon: <Shield className="h-4 w-4" /> },
@@ -50,6 +52,7 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
             <button
               key={p.id}
               type="button"
+              aria-pressed={authSettings.provider === p.id}
               onClick={() => onAuthSettingsChange((s) => ({ ...s, provider: p.id }))}
               className={`flex items-center gap-2 rounded-lg border-2 px-3 py-2.5 text-sm font-medium transition-colors ${
                 authSettings.provider === p.id
@@ -91,8 +94,11 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
           <p className="text-theme-text-primary text-sm font-medium">Google OAuth Configuration</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Client ID</label>
+              <label htmlFor="auth-google-client-id" className="text-theme-text-muted mb-1 block text-xs">
+                Client ID
+              </label>
               <input
+                id="auth-google-client-id"
                 type="text"
                 value={authSettings.google_client_id || ''}
                 onChange={(e) => onAuthSettingsChange((s) => ({ ...s, google_client_id: e.target.value }))}
@@ -101,9 +107,12 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
               />
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Client Secret</label>
+              <label htmlFor="auth-google-client-secret" className="text-theme-text-muted mb-1 block text-xs">
+                Client Secret
+              </label>
               <div className="relative">
                 <input
+                  id="auth-google-client-secret"
                   type={authSecretVisible ? 'text' : 'password'}
                   value={authSettings.google_client_secret || ''}
                   onChange={(e) => onAuthSettingsChange((s) => ({ ...s, google_client_secret: e.target.value }))}
@@ -112,6 +121,7 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
                 <button
                   type="button"
                   onClick={onToggleSecretVisible}
+                  aria-label={authSecretVisible ? 'Hide client secret' : 'Show client secret'}
                   className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
                 >
                   {authSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -128,8 +138,11 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
           <p className="text-theme-text-primary text-sm font-medium">Microsoft Azure AD Configuration</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Tenant ID</label>
+              <label htmlFor="auth-microsoft-tenant-id" className="text-theme-text-muted mb-1 block text-xs">
+                Tenant ID
+              </label>
               <input
+                id="auth-microsoft-tenant-id"
                 type="text"
                 value={authSettings.microsoft_tenant_id || ''}
                 onChange={(e) => onAuthSettingsChange((s) => ({ ...s, microsoft_tenant_id: e.target.value }))}
@@ -138,8 +151,11 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
               />
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Client ID (Application ID)</label>
+              <label htmlFor="auth-microsoft-client-id" className="text-theme-text-muted mb-1 block text-xs">
+                Client ID (Application ID)
+              </label>
               <input
+                id="auth-microsoft-client-id"
                 type="text"
                 value={authSettings.microsoft_client_id || ''}
                 onChange={(e) => onAuthSettingsChange((s) => ({ ...s, microsoft_client_id: e.target.value }))}
@@ -149,9 +165,12 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
             </div>
           </div>
           <div>
-            <label className="text-theme-text-muted mb-1 block text-xs">Client Secret</label>
+            <label htmlFor="auth-microsoft-client-secret" className="text-theme-text-muted mb-1 block text-xs">
+              Client Secret
+            </label>
             <div className="relative sm:w-1/2">
               <input
+                id="auth-microsoft-client-secret"
                 type={authSecretVisible ? 'text' : 'password'}
                 value={authSettings.microsoft_client_secret || ''}
                 onChange={(e) => onAuthSettingsChange((s) => ({ ...s, microsoft_client_secret: e.target.value }))}
@@ -160,6 +179,7 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
               <button
                 type="button"
                 onClick={onToggleSecretVisible}
+                aria-label={authSecretVisible ? 'Hide client secret' : 'Show client secret'}
                 className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
               >
                 {authSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -174,8 +194,11 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
         <div className="border-theme-surface-border space-y-4 border-t pt-4">
           <p className="text-theme-text-primary text-sm font-medium">Authentik SSO Configuration</p>
           <div>
-            <label className="text-theme-text-muted mb-1 block text-xs">Authentik Server URL</label>
+            <label htmlFor="auth-authentik-url" className="text-theme-text-muted mb-1 block text-xs">
+              Authentik Server URL
+            </label>
             <input
+              id="auth-authentik-url"
               type="text"
               value={authSettings.authentik_url || ''}
               onChange={(e) => onAuthSettingsChange((s) => ({ ...s, authentik_url: e.target.value }))}
@@ -185,8 +208,11 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Client ID</label>
+              <label htmlFor="auth-authentik-client-id" className="text-theme-text-muted mb-1 block text-xs">
+                Client ID
+              </label>
               <input
+                id="auth-authentik-client-id"
                 type="text"
                 value={authSettings.authentik_client_id || ''}
                 onChange={(e) => onAuthSettingsChange((s) => ({ ...s, authentik_client_id: e.target.value }))}
@@ -194,9 +220,12 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
               />
             </div>
             <div>
-              <label className="text-theme-text-muted mb-1 block text-xs">Client Secret</label>
+              <label htmlFor="auth-authentik-client-secret" className="text-theme-text-muted mb-1 block text-xs">
+                Client Secret
+              </label>
               <div className="relative">
                 <input
+                  id="auth-authentik-client-secret"
                   type={authSecretVisible ? 'text' : 'password'}
                   value={authSettings.authentik_client_secret || ''}
                   onChange={(e) => onAuthSettingsChange((s) => ({ ...s, authentik_client_secret: e.target.value }))}
@@ -205,6 +234,7 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
                 <button
                   type="button"
                   onClick={onToggleSecretVisible}
+                  aria-label={authSecretVisible ? 'Hide client secret' : 'Show client secret'}
                   className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
                 >
                   {authSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

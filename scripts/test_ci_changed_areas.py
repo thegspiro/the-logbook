@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ci_changed_areas import MARIADB, MYSQL, changed_paths, classify, decide
+from ci_changed_areas import FLAGS, MARIADB, MYSQL, changed_paths, classify, decide
 
 EVERYTHING = {"backend": True, "frontend": True, "docker": True}
 NOTHING = {"backend": False, "frontend": False, "docker": False}
@@ -110,16 +110,39 @@ class Decision(unittest.TestCase):
         assert outputs["backend"] == "true"
         assert outputs["frontend"] == "false"
 
+    def test_pr_suites_match_existing_path_policy(self):
+        for paths, expected in (
+            (["backend/foo.py"], {"backend", "backend_db", "docker"}),
+            (["frontend/foo.ts"], {"frontend", "browser", "docker"}),
+            (["docs/foo.md"], set()),
+            ([".github/workflows/ci.yml"], set(FLAGS)),
+        ):
+            with self.subTest(paths=paths):
+                outputs, _ = decide("pull_request", paths)
+                assert {flag for flag in FLAGS if outputs[flag] == "true"} == expected
+
+    def test_main_push_keeps_static_checks_and_defers_heavy_suites(self):
+        outputs, _ = decide("push", None, "refs/heads/main")
+        assert {flag for flag in FLAGS if outputs[flag] == "true"} == {
+            "backend",
+            "frontend",
+        }
+
     def test_every_other_event_runs_everything_on_both_engines(self):
-        for event in ("push", "merge_group", "workflow_dispatch"):
-            with self.subTest(event=event):
-                outputs, _ = decide(event, None)
+        for event, ref in (
+            ("push", "refs/heads/master"),
+            ("merge_group", "refs/heads/gh-readonly-queue/main/merge"),
+            ("workflow_dispatch", "refs/heads/main"),
+            ("schedule", "refs/heads/main"),
+        ):
+            with self.subTest(event=event, ref=ref):
+                outputs, _ = decide(event, None, ref)
                 assert self.engines(outputs) == [MYSQL, MARIADB]
-                assert {outputs[k] for k in EVERYTHING} == {"true"}
+                assert {outputs[k] for k in FLAGS} == {"true"}
 
     def test_a_pull_request_with_no_usable_diff_runs_everything(self):
         outputs, reason = decide("pull_request", None)
-        assert {outputs[k] for k in EVERYTHING} == {"true"}
+        assert {outputs[k] for k in FLAGS} == {"true"}
         assert "could not establish" in reason
 
     def test_the_reason_names_the_unclassified_path(self):

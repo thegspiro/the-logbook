@@ -39,14 +39,17 @@ from app.utils.org_timezone import resolve_scheduling_timezone, today_in
 router = APIRouter()
 
 
-async def _load_member(db: AsyncSession, user_id: str, organization_id: str) -> User:
-    result = await db.execute(
-        select(User).where(
-            User.id == str(user_id),
-            User.organization_id == str(organization_id),
-            User.deleted_at.is_(None),
-        )
+async def _load_member(
+    db: AsyncSession, user_id: str, organization_id: str, *, for_update: bool = False
+) -> User:
+    query = select(User).where(
+        User.id == str(user_id),
+        User.organization_id == str(organization_id),
+        User.deleted_at.is_(None),
     )
+    if for_update:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    result = await db.execute(query)
     member: User | None = result.scalar_one_or_none()
     return ensure_found(member, "Member")
 
@@ -143,7 +146,14 @@ async def replace_service_periods(
 
     **Requires permission: members.manage**
     """
-    member = await _load_member(db, user_id, current_user.organization_id)
+    # Locked, populate_existing (Pitfall #27): the stints are validated
+    # against the member's status, and a drop or rejoin committed after this
+    # request authenticated would otherwise go unseen -- a stint the drop
+    # closed was written back open on a dropped member. The member row first,
+    # then the stints, the order the status change takes them in.
+    member = await _load_member(
+        db, user_id, current_user.organization_id, for_update=True
+    )
     svc = MemberServiceHistoryService(db)
 
     items: List[Dict[str, Any]] = [

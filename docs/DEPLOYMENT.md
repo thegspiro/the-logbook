@@ -521,7 +521,12 @@ See [BACKUP.md](./BACKUP.md) for detailed backup configuration.
 
 **Health Checks:**
 
-- Backend: `https://yourdomain.com/health`
+- Backend: `https://yourdomain.com/health`. Alert on anything but HTTP 200:
+  it answers 503 with `"status": "unhealthy"` when startup failed, when the
+  database is unreachable, or when Redis is unreachable and
+  `REDIS_REQUIRED=true`. A lost Redis is otherwise `degraded` with HTTP 200.
+  The backend container's Docker healthcheck accepts 503 too, so
+  `docker compose ps` is not a readiness check
 - Database: `docker compose exec backend alembic current`
 
 **Monitoring Tools:**
@@ -613,6 +618,17 @@ sudo systemctl stop logbook-backend
 alembic upgrade head
 sudo systemctl start logbook-backend
 ```
+
+Stop the backend first, rather than retrying, for an upgrade that crosses
+`d3cdca675759` (2026-12-06). It replaces every stored session token with its
+SHA-256 digest. An old backend still serving after it runs cannot find any
+session (so members are signed out), and the raw tokens it writes for each new
+sign-in or refresh are never matched by the new backend, so those members are
+signed out again once it takes over.
+
+If the backend will not start after an upgrade because of a schema or
+migration error, do not delete the database to "fix" it: follow
+[Recover from a failed upgrade](./BACKUP.md#recover-from-a-failed-upgrade).
 
 ```bash
 # Pull latest code

@@ -102,6 +102,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
   const isSheet = variant === 'sheet';
   const isOutreach = outreachTitle(shift) !== null;
   const noun = shiftNoun(shift);
+  const seatUnavailableReason = info.isMine ? `you already hold a seat on this ${noun}` : unavailableReason;
   // With more than one job still open the member has to say which they want,
   // so the single button below gives way to the seats themselves.
   const openRoleCount = (shift.outreach_roles ?? []).filter((slot) => slot.remaining > 0).length;
@@ -167,7 +168,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
           }
 
           const takeable =
-            !pending && info.isOpen && !unavailableReason && canTakeSeat(seat.position, eligiblePositions);
+            !pending && info.isOpen && !seatUnavailableReason && canTakeSeat(seat.position, eligiblePositions);
           return (
             <li key={key}>
               <button
@@ -182,12 +183,16 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
                     ? `Take the ${named ?? 'open'} seat on this ${noun}`
                     : !info.isOpen
                       ? `${named ?? 'Open'} seat — this ${noun} is closed to signups`
-                      : unavailableReason
-                        ? `${named ?? 'Open'} seat — ${unavailableReason}`
+                      : seatUnavailableReason
+                        ? `${named ?? 'Open'} seat — ${seatUnavailableReason}`
                         : `${named ?? 'Open'} seat — you are not cleared for it`
                 }
                 title={
-                  takeable ? undefined : !info.isOpen ? (signupClosed ?? undefined) : (unavailableReason ?? undefined)
+                  takeable
+                    ? undefined
+                    : !info.isOpen
+                      ? (signupClosed ?? undefined)
+                      : (seatUnavailableReason ?? undefined)
                 }
               >
                 <span
@@ -308,9 +313,16 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
           {unavailableReason}
         </p>
       ) : claimable && openRoleCount > 1 ? (
-        <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-3 text-center text-[13px]">
-          Choose a role above to sign up.
-        </p>
+        <div className="space-y-2">
+          {onLeave && (
+            <p role="note" className="text-theme-text-secondary text-center text-[13px]">
+              {LEAVE_SIGNUP_NOTE}
+            </p>
+          )}
+          <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-3 text-center text-[13px]">
+            Choose a role above to sign up.
+          </p>
+        </div>
       ) : claimable ? (
         <div className="space-y-2">
           {onLeave && (
@@ -341,7 +353,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
         // has not earned yet.
         <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-3 text-center text-[13px]">
           {eligiblePositions.length === 0
-            ? 'You are not cleared for any seat on this shift.'
+            ? `You are not cleared for any seat on this ${noun}.`
             : 'The open seats need a qualification you do not hold yet.'}
         </p>
       )}

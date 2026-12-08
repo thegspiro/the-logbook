@@ -172,7 +172,11 @@ signed and is read as one goal.
 **Figures.** An item can show one of the member's figures beside it, and you
 can set score bands so the figure suggests a rating (for example, under 10
 training hours suggests level 2). An evaluator who rates differently from the
-suggestion must say why. The figures available are training hours, training
+suggestion must say why. _(2026-12-07)_ Beside **Suggested:**
+the evaluator now sees which band the figure fell in, for example **Suggested:
+Outstanding** the form's rating for 40 h or more. The form builder's preview
+and its PDF print the same. An evaluation whose figures were taken before
+this date shows the band once its figures are updated. The figures available are training hours, training
 requirements met, training session attendance, business meeting attendance,
 events attended, shift hours, shifts worked, shift performance rating, calls
 responded to, call response rate (reads "not available" when call tracking is off),
@@ -249,11 +253,19 @@ keep the old figure until **Update figures**. See `docs/UPGRADING.md`.
   calculated grade and the evaluator's, with the reason. A section the
   evaluator regraded counts in the overall at the grade they gave it.
   _(2026-11-27)_ The **Your grade** list shows the calculated grade by name,
-  marked "(calculated)" (for example **Meets expectations (calculated)**),
-  and that is the choice already made. Picking any other level asks for the
-  reason; picking the calculated one again clears the change. The separate
-  **Use the calculated grade** entry now appears only when no grade could be
-  calculated.
+  marked "(calculated)" (for example **Meets expectations (calculated)**).
+  Picking any other level asks for the reason. **Use the calculated grade**
+  appears, as the first entry, only when no grade could be calculated.
+  _(2026-12-07)_ A grade you pick by name is now kept: before, picking the
+  calculated level by name was treated as no choice at all. The list opens on the
+  calculated grade, marked "(calculated)", which follows your ratings as they
+  change. Every grade is listed below it by name, including the calculated
+  one. Pick that one by name and the box shows it as your choice, with a note
+  under it: it needs no reason while it matches the calculated grade, and it
+  stays if later ratings change the calculated grade, when you are asked why.
+  Choose the "(calculated)" entry to go back to following the calculation.
+  The record and PDF show an evaluator's grade only when it differs from the
+  calculated one.
 - **Calculated from item weights** — the older single percentage, where the
   lowest level of each item is 0% and the highest 100%, so "Meets
   expectations" on a five-level scale counts as 50%. Forms built with it keep
@@ -311,6 +323,9 @@ member's figures on screen under the second one's name. _(2026-12-05)_ In
 the preview PDF a section may run on to the next page between two items,
 rather than moving whole and leaving most of a page blank; an item is never
 split, and a signed evaluation's PDF still keeps each section on one page.
+_(2026-12-07)_ A page a section runs onto opens with the section's heading
+again, marked "(continued)", so you can tell which section the page carries
+on.
 
 _(2026-12-05)_ A **goal review** item in the preview follows the member too.
 With a member chosen it shows the goals that member's last finalized review on
@@ -480,6 +495,12 @@ calibration (when the evaluator's part moves), or is its evaluator or signed
 another approval (when an approval moves). The new person gets **Evaluation
 Waiting on You** for a step already open; the member is not emailed and sees
 the new name. Each evaluation moved is audited as `evaluation_work_reassigned`.
+
+If an evaluator's account was deleted outright rather than archived, their
+evaluations in progress are left with no evaluator. **Hand over the work of**
+then also lists **Deleted account** _(2026-12-07)_: choosing it hands the
+evaluator's part of each of them, with any draft, to the person you choose.
+Before then such an evaluation could only be deleted.
 
 ## The last review
 

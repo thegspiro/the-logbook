@@ -48,7 +48,7 @@ interface DashboardReadinessProps {
    * the dashboard is often a tablet left at a station.
    */
   screeningInfoPath?: string | undefined;
-  onOpen: () => void;
+  onOpen?: (() => void) | undefined;
 }
 
 /**
@@ -81,12 +81,9 @@ const DashboardReadiness: React.FC<DashboardReadinessProps> = ({
   if (seats.length > 0) inputs.push('seats');
   const scope = joinClauses(inputs);
 
-  const card = (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={`focus:ring-theme-focus-ring flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left transition-colors focus:ring-2 focus:outline-hidden sm:gap-4 sm:px-5 ${box}`}
-    >
+  const className = `flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left sm:gap-4 sm:px-5 ${box}`;
+  const content = (
+    <>
       <Icon className={`h-5 w-5 shrink-0 sm:h-6 sm:w-6 ${icon}`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className={`block text-[15px] leading-snug font-bold sm:text-base ${headline}`}>
@@ -116,12 +113,22 @@ const DashboardReadiness: React.FC<DashboardReadinessProps> = ({
           </span>
         )}
       </span>
+    </>
+  );
+  const card = onOpen ? (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`focus:ring-theme-focus-ring transition-colors focus:ring-2 focus:outline-hidden ${className}`}
+    >
+      {content}
       <ChevronRight className="text-theme-text-muted h-5 w-5 shrink-0" aria-hidden="true" />
     </button>
+  ) : (
+    <div className={className}>{content}</div>
   );
 
-  // A link of its own rather than inside the card: the card is a button, and
-  // one interactive element cannot hold another.
+  // Keep the link separate when the card is a button.
   if (!screeningInfoPath || !screeningsNeedAction(screenings)) return card;
   return (
     <div className="space-y-1.5">

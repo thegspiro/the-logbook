@@ -540,11 +540,23 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     // here, so a plain member saw "Insufficient permissions (LB-PERM-001)"
     // from the read that followed their write — and, on confirm, watched the
     // optimistic status revert to Assigned on a row the server had confirmed.
-    const [assignData, shiftData, unavailable] = await Promise.all([
-      schedulingService.getShiftAssignments(shift.id),
-      schedulingService.getShift(shift.id),
-      canAssign ? schedulingService.getUnavailableMembers(shift.id) : Promise.resolve(null),
-    ]);
+    //
+    // Every caller runs this after its write has succeeded, inside the same
+    // try as the write. A failure here must not reach that catch: it would
+    // report the write as failed, revert an optimistic status the server has
+    // already applied, and skip `onRefresh`. Say what actually happened.
+    let results;
+    try {
+      results = await Promise.all([
+        schedulingService.getShiftAssignments(shift.id),
+        schedulingService.getShift(shift.id),
+        canAssign ? schedulingService.getUnavailableMembers(shift.id) : Promise.resolve(null),
+      ]);
+    } catch {
+      toast.error('Saved, but the crew list could not be refreshed. Close and reopen the shift to see the latest.');
+      return;
+    }
+    const [assignData, shiftData, unavailable] = results;
     setAssignments(assignData);
     // Keep the shift we already have if the refetch comes back empty — a
     // deleted shift, or an error shape the client cannot read. Assigning it
@@ -1123,7 +1135,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // the grace period exists precisely so an officer can seat somebody after
   // the crew has gone out. Past it, `create_assignment` refuses them too, so
   // leaving the form enabled only makes them fill it in to earn an error.
-  const canAssignNow = canAssign && viewerSignupClosed === null;
+  const canAssignNow = canAssign && !shift.is_finalized && viewerSignupClosed === null;
   // The capped value, not the stored one: a reopening written before the
   // roster deadline existed can outlive it, and the server honours it only up
   // to that point. Showing the raw timestamp promised officers that members
@@ -1151,9 +1163,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // it is the opposite, so a department running a four-hour grace would watch
   // its controls vanish on a shift the server still accepts, and a failed
   // settings fetch would leave them gone for the life of the panel. Unknown
-  // means unlocked, which is the stance the rest of the signup rules take, and
-  // the server refuses either way.
-  const isRosterLocked = settingsLoaded && rosterLocked(shift, signupWindow, { canAssign, canManage });
+  // means unlocked unless the shift is already finalized.
+  const isRosterLocked =
+    shift.is_finalized || (settingsLoaded && rosterLocked(shift, signupWindow, { canAssign, canManage }));
 
   /**
    * Has the shift begun? Nobody can be present for a shift eight days out, so
@@ -1268,6 +1280,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
 
   const renderAssignmentRow = (assignment: Assignment) => {
     const isCurrentUser = assignment.user_id === user?.id;
+    const isEditingNotes = !shift.is_finalized && editingNotesId === assignment.id;
     return (
       <div
         key={assignment.id}
@@ -1334,7 +1347,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
             pendingDeclining={pending.declining}
             pendingRemoving={pending.removing}
           />
-          {canAssign && !isPast && editingNotesId !== assignment.id && (
+          {canAssign && !isPast && !shift.is_finalized && !isEditingNotes && (
             <button
               onClick={() => {
                 setEditingNotesId(assignment.id);
@@ -1349,11 +1362,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
           )}
         </div>
         {/* Assignment notes display */}
-        {assignment.notes && editingNotesId !== assignment.id && (
+        {assignment.notes && !isEditingNotes && (
           <p className="text-theme-text-muted mt-1.5 pl-11 text-xs">{assignment.notes}</p>
         )}
         {/* Inline notes editor */}
-        {editingNotesId === assignment.id && (
+        {isEditingNotes && (
           <div className="mt-2 flex items-center gap-2 pl-11">
             <input
               type="text"
@@ -2150,11 +2163,17 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               {isEditing && (
                 <div className="space-y-3 rounded-lg border border-violet-500/20 bg-violet-500/5 p-4">
                   <h4 className="text-theme-text-primary flex items-center gap-2 text-sm font-medium">
-                    <Pencil className="h-3.5 w-3.5" /> Edit Shift
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit {Noun}
                   </h4>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">{Noun} Date</label>
+                    <label
+                      htmlFor="edit-shift-date"
+                      className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                    >
+                      {Noun} Date
+                    </label>
                     <input
+                      id="edit-shift-date"
                       type="date"
                       value={editForm.shift_date}
                       onChange={(e) => setEditForm((p) => ({ ...p, shift_date: e.target.value }))}
@@ -2163,16 +2182,30 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Start Time</label>
+                      <label
+                        htmlFor="edit-start-time"
+                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                      >
+                        Start Time
+                      </label>
                       <TimeQuarterHour
+                        id="edit-start-time"
+                        aria-label="Start Time"
                         value={editForm.start_time}
                         onChange={(e) => setEditForm((p) => ({ ...p, start_time: e.target.value }))}
                         className={inputCls}
                       />
                     </div>
                     <div>
-                      <label className="text-theme-text-secondary mb-1 block text-xs font-medium">End Time</label>
+                      <label
+                        htmlFor="edit-end-time"
+                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                      >
+                        End Time
+                      </label>
                       <TimeQuarterHour
+                        id="edit-end-time"
+                        aria-label="End Time"
                         value={editForm.end_time}
                         onChange={(e) => setEditForm((p) => ({ ...p, end_time: e.target.value }))}
                         className={inputCls}
@@ -2181,12 +2214,16 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   </div>
                   {apparatusList.length > 0 && (
                     <div>
-                      <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                      <label
+                        htmlFor="edit-apparatus"
+                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                      >
                         <span className="flex items-center gap-1">
-                          <Truck className="h-3 w-3" /> Apparatus
+                          <Truck className="h-3 w-3" aria-hidden="true" /> Apparatus
                         </span>
                       </label>
                       <select
+                        id="edit-apparatus"
                         value={editForm.apparatus_id}
                         onChange={(e) => setEditForm((p) => ({ ...p, apparatus_id: e.target.value }))}
                         className={inputCls}
@@ -2224,13 +2261,14 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     </p>
                   </div>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                    <label htmlFor="edit-color" className="text-theme-text-secondary mb-1 block text-xs font-medium">
                       <span className="flex items-center gap-1">
-                        <Palette className="h-3 w-3" /> Color
+                        <Palette className="h-3 w-3" aria-hidden="true" /> Color
                       </span>
                     </label>
                     <div className="flex items-center gap-2">
                       <input
+                        id="edit-color"
                         type="color"
                         value={editForm.color || '#8b5cf6'}
                         onChange={(e) => setEditForm((p) => ({ ...p, color: e.target.value }))}
@@ -2249,8 +2287,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     </div>
                   </div>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Notes</label>
+                    <label htmlFor="edit-notes" className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                      Notes
+                    </label>
                     <textarea
+                      id="edit-notes"
                       value={editForm.notes}
                       onChange={(e) => setEditForm((p) => ({ ...p, notes: e.target.value }))}
                       rows={2}
@@ -2259,8 +2300,14 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     />
                   </div>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">{officerLabel}</label>
+                    <label
+                      htmlFor="edit-shift-officer"
+                      className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                    >
+                      {officerLabel}
+                    </label>
                     <select
+                      id="edit-shift-officer"
                       value={editForm.shift_officer_id}
                       onChange={(e) => setEditForm((p) => ({ ...p, shift_officer_id: e.target.value }))}
                       className={inputCls}

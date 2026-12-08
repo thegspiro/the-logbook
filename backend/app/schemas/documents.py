@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from app.models.document import DocumentStatus
 from app.schemas.base import UTCResponseBase
@@ -115,7 +115,9 @@ class DocumentResponse(UTCResponseBase):
     name: str
     description: Optional[str] = None
     file_name: Optional[str] = None
-    file_size: int = 0
+    file_size: int = Field(
+        0, validation_alias=AliasChoices("download_size", "file_size")
+    )
     file_type: Optional[str] = None
     has_file: bool = True
     status: str = "active"

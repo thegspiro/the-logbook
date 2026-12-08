@@ -536,6 +536,12 @@ loaded in it.
 Printers are shared by the whole department. The _label size_ and _barcode
 style_ each person prefers are saved per position.
 
+If the list cannot be loaded, the section says so, with **Try again**, rather
+than reading **No label printers yet**. **Use as the default printer** is
+pre-ticked on a new printer only when the list loaded and is empty, so adding
+one never moves the default off an existing printer by accident
+_(2026-12-07)_.
+
 Full walkthrough: [Direct printing to a network label
 printer](./05-inventory.md#direct-printing-to-a-network-label-printer).
 
@@ -548,6 +554,8 @@ printer](./05-inventory.md#direct-printing-to-a-network-label-printer).
 Open **Administration > Organization Settings > Organization** and choose
 **Modules**. Modules are in two groups, each with its own page. Every row has
 an **Enable** or **Disable** button and an **Enabled** / **Disabled** label.
+_(2026-12-07)_ Switching a module on or off changes your own sidebar and top
+bar as soon as it saves; other members see the change on their next page load.
 
 **Core modules are always on and are not listed:** Members, Events and
 Documents. The Standard Modules page says so: "Members, Events and Documents
@@ -923,10 +931,7 @@ hours history; without it the card is not shown. The four cards above the
 table are **Total Hours**, **Shifts**, **Calls** and **Members**, and a period
 with nothing credited reads "No credited shifts in this period."
 
-> **Screenshot needed** (`08-128-report-hours-by-position.png`): the **Hours
-> by Position** report for a month, its four cards, the **Position** list set
-> to Driver/Operator with that seat's total beside it, and the table below
-> showing only Driver/Operator rows.
+![Hours by Position filters to Driver/Operator, with that position's total and member rows](./images/08-128-report-hours-by-position.png)
 
 > **Important: two reports measure training-program progress, not
 > compliance.** **Program Requirement Progress** and the **Program Progress by
@@ -1039,6 +1044,14 @@ so a spreadsheet built on it keeps working. The **PDF**:
 - repeats a short header on every page after the first, with the
   department's logo and name, the report and its period _(2026-11-16)_;
 - shows times in the department's time zone, and who made it;
+- _(2026-12-06)_ opens with the same summary figures as the tiles on screen,
+  under the same labels. Before, the PDF left out the figures the page adds up
+  from its rows, such as **Total Hours** on the Annual Training and Admin
+  Hours reports, **Total Attended** on Event Attendance and **Members
+  Tracked** on the training summary, and some of the tiles on Program
+  Requirement Progress (**Overall Program Progress**, **Not Applicable**) and
+  Pipeline Overview (**Rejected**, **Withdrawn**, **On Hold**, **Avg Days to
+  Convert**);
 - on a report that lists members, prints _"Confidential: contains member
   records. Do not post or forward."_ — since 2026-11-23 at the top of every
   page as well as in the footer;
@@ -1066,12 +1079,9 @@ every time, because most downloads are working copies nobody signs, and the
 member's training history, the training **Member Records** export and the
 equipment-check compliance and failure reports.
 
-> **Screenshot needed** (`08-130-report-signature-lines.png`): a report open
-> on the Reports page with **Add signature lines to PDF** ticked beside the
-> **CSV** and **PDF** buttons; and, as `08-126-report-pdf-signature-block.png`,
-> the last page of that PDF showing the **Prepared by** / **Reviewed by** /
-> **Approved by** lines with their date lines and the preparer's name under
-> the first.
+![The report's Add signature lines to PDF checkbox is checked alongside the CSV and PDF export buttons](./images/08-130-report-signature-lines.png)
+
+![The report PDF shows Prepared by, Reviewed by and Approved by signature and date lines](./images/08-126-report-pdf-signature-block.png)
 
 The download needs the same permissions as **Generate Report**. If the
 server refuses it, a message says why. A saved report downloads exactly what
@@ -1112,9 +1122,7 @@ between ascending and descending; it is greyed out while **Default order** is
 chosen. Picking another column keeps the direction you had. Before, a report
 could not be sorted on a phone at all.
 
-> **Screenshot needed** (`08-129-report-card-sort.png`): a report on a phone,
-> its results as cards, with the **Sort by** list above them set to a column
-> and the direction button beside it showing the descending arrow.
+![On a phone, the Hours by Position report cards are sorted by hours in descending order](./images/08-129-report-card-sort.png)
 
 **A Source column where rows can come from an import** _(2026-11-19)_. Two
 reports say where each row came from in their **CSV** and **PDF** downloads
@@ -1481,18 +1489,11 @@ IT administrator; see
 
 Every create, edit and delete is written to the audit log.
 
-> **Screenshot needed** (`08-161-short-links-list.png`): **Short Links** as an
-> officer with `links.manage`, with three links (one **On**, one **Off**, one
-> **Expired**), each with its click count and the **Copy short link**, **QR
-> code**, **Clicks**, **Edit** and **Delete** buttons.
+![Short Links lists an active, disabled and expired demo link with click counts and management actions](./images/08-161-short-links-list.png)
 
-> **Screenshot needed** (`08-162-short-link-form.png`): the **New short link**
-> dialog with **Goes to**, **Label** and **Short name** filled in, showing the
-> finished address under **Short name**, and **Expires** blank.
+![New short link with a destination, a label, the custom name open-house and its resulting address, and no expiry](./images/08-162-short-link-form.png)
 
-> **Screenshot needed** (`08-163-short-link-clicks.png`): a link's click
-> report on **Last 30 days**, with **Clicks**, **Visitors** and **Automated
-> visits**, the **Clicks per day** chart and **Where clicks came from**.
+![A short link's 30-day click report shows visitors, automated visits, daily clicks, and referrers](./images/08-163-short-link-clicks.png)
 
 ---
 
@@ -1525,9 +1526,7 @@ tabs:
   nothing has called yet has no last use. Check **Expires** before a key the
   website depends on runs out.
 
-  > **Screenshot needed** (`08-160-portal-api-keys-expires-column.png`): the
-  > **API Keys** tab with one key listed, showing the **Last Used** column
-  > reading **Never** and the **Expires** column with a date.
+  ![API Keys lists one demo key that has never been used and has an expiration date](./images/08-160-portal-api-keys-expires-column.png)
 
 - **Access Logs** — every request to the portal, refused ones included, newest
   first. Filter by **IP Address**, **Endpoint**, **Status Code** and
@@ -1539,8 +1538,7 @@ tabs:
   it. It still counts towards the suspicious-activity check, so a run of failed
   keys from one address is flagged.
 
-  > **Screenshot needed** (`08-140-portal-access-logs-not-flagged.png`):
-  > **Access Logs** with **Suspicious Activity** set to **Not Flagged**.
+  ![Public Portal Access Logs with the Suspicious Activity filter set to Not Flagged](./images/08-140-portal-access-logs-not-flagged.png)
 
 - **Statistics** — traffic over the last 24 hours and 7 days, error rate,
   rate-limit hits and suspicious requests. An **Attention Required** banner
@@ -1662,15 +1660,9 @@ this switch says." Withdrawing a public copy, or turning public posting off,
 takes it off the website at once. Executive-session minutes follow their own
 rules there as well.
 
-> **Screenshot needed** (`08-142-public-website-minutes-history-support.png`):
-> **Public Website** settings, as an officer with **settings.manage**,
-> scrolled to the **Minutes page**, **History pages** and **Support page**
-> sections, with the Minutes warning showing (public posting off) and a
-> PayPal link filled in.
+![Minutes, History and Support settings show the public-posting warning and a filled PayPal link](./images/08-142-public-website-minutes-history-support.png)
 
-> **Screenshot needed** (`08-143-public-website-minutes-list.png`): the
-> public **Meeting minutes** page on the website, with three meetings listed
-> and one reading "These minutes are being corrected."
+![The public Meeting minutes page lists three posted meetings and marks one as being corrected](./images/08-143-public-website-minutes-list.png)
 
 #### The History pages _(2026-12-02)_
 
@@ -1686,9 +1678,7 @@ Only each record's cleared public copy is shown. A draft, a withdrawn
 record, a member-only field or an edit still on the clearance list never
 reaches the website. Recordings and films are listed but not played.
 
-> **Screenshot needed** (`08-145-public-website-history.png`): the public
-> **Our history** page with "Today in history" filled and links to the
-> timeline, honor roll and photos.
+![The public Our history page shows a station anniversary and links to the timeline, honor roll and photos](./images/08-145-public-website-history.png)
 
 #### The Support page _(2026-12-02)_
 
@@ -1708,9 +1698,7 @@ for PayPal cannot lead anywhere else. A wrong address is refused on its box
 with "Enter the address of your PayPal page, starting with
 https://paypal.com" (Venmo and Zeffy likewise), and nothing is saved.
 
-> **Screenshot needed** (`08-144-public-website-support.png`): the public
-> **Support** page with the department's text and **Give with PayPal** and
-> **Give with Zeffy** buttons.
+![The public Support page explains what gifts fund and shows the PayPal and Zeffy buttons](./images/08-144-public-website-support.png)
 
 ##### Fundraising goals on the Support page _(2026-12-05)_
 
@@ -1730,7 +1718,10 @@ while all four of these are true:
 Each listed campaign shows its name and description, and only the figures
 chosen on that campaign: the goal ("Goal: $25,000"), the amount raised
 ("$18,400 raised so far", or "$18,400 raised of $25,000" with the goal), and a
-progress bar ("73% of the goal"). Nothing about a donor is ever shown.
+progress bar ("73% of the goal"). _(2026-12-06)_ Each campaign also chooses
+what is said about donors: nothing (the default), a count of gifts, or names a
+fundraising manager has approved, never with an amount. See
+[Approving donor names](./12-grants-fundraising.md#approving-donor-names-2026-12-06).
 Campaigns are listed soonest to end first, up to 24.
 
 - The switch can hide every goal at once, but it cannot list a campaign that
@@ -1743,10 +1734,7 @@ Campaigns are listed soonest to end first, up to 24.
 - Turning on the switch after an upgrade lists nothing by itself: every
   campaign starts unmarked, with no figures chosen.
 
-> **Screenshot needed** (`08-164-public-website-fundraising-goals.png`): the
-> public **Support** page with **What we are raising for** listing two
-> campaigns, one showing "raised of" its goal with a progress bar and one
-> showing only its name and description, above the **Give with** buttons.
+![The public Support page shows two funds, one with progress figures and one without](./images/08-164-public-website-fundraising-goals.png)
 
 #### The Join page _(2026-11-30)_
 
@@ -1812,42 +1800,21 @@ tells search engines its own address, and the website publishes a sitemap for
 them. Leaving it empty does not stop the website working; it only leaves those
 out. Typing the address here does not change where the website is served.
 
-> **Screenshot needed** (`08-131-public-website-settings.png`):
-> **Administration > Organization Settings > Public Website** with **Publish
-> the website** off, the **Classic** look chosen, and the Contact page's three
-> switches showing the department's phone, email and address on record.
+![Public Website settings show publishing off, the Classic look selected and the phone, email and address on record](./images/08-131-public-website-settings.png)
 
-> **Screenshot needed** (`08-132-public-website-home.png`): the published
-> Home page in the Classic look, opened at the public website's own address,
-> with an emergency notice band, a tagline and two paragraphs of welcome text.
+![The Classic public home page shows the emergency notice, tagline and welcome text](./images/08-132-public-website-home.png)
 
-> **Screenshot needed** (`08-133-public-website-events-join-settings.png`):
-> **Public Website** settings scrolled to the **Events page**, **News page**
-> and **Join page** sections, with **Show the Events page** and **Show the Join
-> page** on, a **Membership interest form** chosen, and the hint naming the
-> address members sign in at.
+![Events, News and Join settings show the enabled pages and the selected Membership interest form](./images/08-133-public-website-events-join-settings.png)
 
-> **Screenshot needed** (`08-134-public-website-events.png`): the published
-> Events page in the Classic look, at the public website's own address, listing
-> two upcoming events (a public education class and a fundraiser) with When,
-> Where and Type, and the **Request a visit or program** button below.
+![The public Events page lists a fire safety class and a fundraiser and offers a link to request a program](./images/08-134-public-website-events.png)
 
-> **Screenshot needed** (`08-135-public-website-join.png`): the published
-> Join us page with two paragraphs of join text and the **Tell us you are
-> interested** button.
+![The public Join page shows the department's invitation and membership interest button](./images/08-135-public-website-join.png)
 
-> **Screenshot needed** (`08-136-public-website-news-list.png`): **Website
-> News** with one published post and one draft, each showing its status line,
-> its `/news/...` address and the **Edit**, **Publish** / **Take back to
-> draft** and **Delete** buttons.
+![Website News shows one published post and a draft, with their addresses and actions](./images/08-136-public-website-news-list.png)
 
-> **Screenshot needed** (`08-137-public-website-news-editor.png`): the **New
-> post** dialog with a title and two paragraphs typed, the hint saying the
-> address is made from the title, and **Status** on **Draft**.
+![The New post dialog with a demo title and two paragraphs, the address hint and Draft status](./images/08-137-public-website-news-editor.png)
 
-> **Screenshot needed** (`08-138-public-website-news-page.png`): the
-> published News page in the Classic look, listing two posts newest first with
-> their dates and opening lines.
+![The public News page shows two dated posts, newest first, with their opening lines](./images/08-138-public-website-news-page.png)
 
 ---
 
@@ -1900,11 +1867,23 @@ for officers who can manage everyone's hours. It has:
 The next member to sign in no longer sees the last member's totals or entries,
 including any rejection reasons, while their own load.
 
-> **Check it yourself (open).** If your own hours fail to load, the totals
-> read "No hours logged" for the period (for example "No hours logged this
-> month") rather than an error, and an officer's
-> **Pending Review** tab reads "No entries pending review". Reload the page
-> before you trust an empty view.
+**When something can't load** _(2026-12-06)_, the page says so, with a
+**Try again** button, instead of reading as empty. My Admin Hours shows
+_"Your totals could not be loaded."_ or _"Your entries could not be
+loaded."_. An officer's tabs show _"The entries awaiting review could not be
+loaded."_ (**Pending Review**), _"The entries could not be loaded."_ (**All
+Entries**), _"The active sessions could not be loaded."_ (**Active
+Sessions**) and _"The summary could not be loaded."_ (**Summary**, which used
+to say "Loading…" for ever). Before, a failed load read "No hours logged this
+month" or "No entries pending review".
+
+**After you clock out or add an entry by hand**, **My requirements** updates
+straight away _(2026-12-06)_. Changing the reporting period no longer makes
+the clocked-in card disappear for a moment.
+
+> **What if My requirements is missing?** If it can't load, the section is
+> left out, so it can look as if your department set no requirements. Reload
+> the page before you rely on that.
 
 ![My Admin Hours for this month: the category breakdown with share bars, the requirement-progress section, and the muted line naming the categories with nothing logged](./images/19-41-my-admin-hours.png)
 
@@ -1928,7 +1907,9 @@ category.
 The **Reporting period** is All time (the default), Last 30 days, **This
 calendar year** or a custom range. The dates it covers are shown beside the
 heading. **This calendar year** runs from January 1 to today, not the last 365
-days.
+days. _(2026-12-06)_ "Today" is the department's date, not the date on the
+computer you are using, so a summary opened from another timezone covers the
+same days.
 
 ![The Admin Hours Summary on This calendar year: counted, approved and needs-review totals over a year of logged time, ranked by the category it was logged against](./images/19-22-admin-hours-summary-year.png)
 
@@ -1973,7 +1954,10 @@ admin hours can read them; changing them needs **settings.manage**.
 Two department-wide rules decide how approvals work:
 
 - **Let an approver approve their own entries.** Off by default: an officer's
-  own entry must be approved by someone else, and bulk approval skips it. A
+  own entry must be approved by someone else, and bulk approval skips it.
+  _(2026-12-06)_ The message after a bulk approval now says so: _"Approved 1
+  entry (1 of your own left for another approver)"_. Before, it said only
+  "Approved 1 entry", so your own entries looked lost. A
   department with only one officer who reviews admin hours can turn it on. A
   self-approved entry still records who approved it.
 - **Send a corrected event entry back for review when it grows by more than
@@ -1986,7 +1970,32 @@ Two department-wide rules decide how approvals work:
 Only a settings administrator can change these, because the first rule relaxes
 a check on the very people who review admin hours.
 
+_(2026-12-06)_ Switching the first rule on or off no longer resets a
+percentage you have typed but not yet saved. If the rules cannot be loaded,
+the tab shows the error with **Try again**.
+
 ![Admin Hours Review Rules: Let an approver approve their own entries, off, and the percentage a corrected event entry may grow before it goes back for review, 25](./images/08-109-admin-hours-review-rules.png)
+
+**Reviewing entries on Pending Review** _(2026-12-06)_:
+
+- After you approve, reject, edit or bulk-approve, the list stays on the page
+  you were on, with your filters. Before, it jumped back to page 1. If the
+  page is now empty, it steps back one page.
+- When you edit an entry, **Category** lists only categories still in use,
+  plus the entry's own category marked **(retired)** if it has been retired.
+- Bulk approve counts and sends only the selected entries still on screen.
+- Only one review runs at a time, so a double tap does not approve an entry
+  twice.
+- Saving an edit to the description alone leaves the start and end times
+  exactly as they were. Before, every save re-sent both times rounded to the
+  minute, so a QR clock-in lost its seconds. The same applies when members
+  edit their own entries.
+
+**Ending someone's session from Active Sessions** _(2026-12-06)_. When you
+select **End Session** on a session that has run past its category's **Max
+hours per session**, the member is credited the limit, with the same note and
+**Pending Review** as the 30-minute check, and the audit log says an officer
+closed it. Before, they were credited every hour since they clocked in.
 
 > **What if a clock-in or entry is refused?**
 >
@@ -1996,7 +2005,8 @@ a check on the very people who review admin hours.
 > | Clock-in refused for an "active session"                                    | You have an open session in another category. Only one clock-in at a time is allowed. _(2026-11-06)_ The clock-in page names the running session (category, start time, elapsed) and offers **Clock out of _category_**; use it, then **Clock In**. A scan never switches sessions for you |
 > | Category "no longer active"                                                 | An administrator turned the category off. You cannot clock in to it. Ask your administrator                                                                                                                                                                                                |
 > | Manual entry refused                                                        | The clock-out must be after the clock-in, the clock-in cannot be in the future, and the session must be at least one minute                                                                                                                                                                |
-> | Rejecting an entry                                                          | A reason is required                                                                                                                                                                                                                                                                       |
+> | Rejecting an entry                                                          | A reason is required. _(2026-12-06)_ A reason made only of spaces is refused too                                                                                                                                                                                                           |
+> | The QR clock-in page shows **Started At**                                   | _(2026-12-06)_ The time the server recorded the clock-in, in your department's timezone. Before, it was your phone's clock. If a second clock-in is refused and the page cannot check what is running, it now says why instead of nothing                                                  |
 > | "This time range overlaps with an existing entry. Please adjust the times." | The hours overlap another of your entries. _(2026-11-28)_ A session you are still clocked in to counts from its start, so clock out first, or log time outside it                                                                                                                          |
 > | **Clock Out** fails and the clocked-in card goes away                       | _(2026-11-28)_ The session had already been ended by an officer, the 30-minute check or another device. The card clears itself and your entry is in the list                                                                                                                               |
 > | "That session had already ended, so there was nothing to clock out."        | _(2026-12-01)_ The same case on a category's QR or NFC clock-in page. The page checks what is still running and offers **Clock In** again. Before, every later **Clock Out** was refused until you reloaded                                                                                |
@@ -2415,6 +2425,13 @@ switch between them.
   _(2026-10-26)_ When
   each is sent, and its variables, is in
   [Prospective Members → Emails to Applicants](./15-prospective-members.md#emails-to-applicants).
+- **Training & Certifications** holds three medical screening emails:
+  **Medical Screening Scheduled** _(2026-12-02)_, **Medical Screening
+  Appointment Reminder** (the day before the appointment) and **Medical
+  Screening Due Reminder** (90, 60, 30 and 7 days before a screening falls
+  due) _(2026-12-05)_. All three name a member's screening, so they are never
+  copied to anyone. When each is sent is in
+  [Medical Screening → The Email a Member Gets](./13-medical-screening.md#the-email-a-member-gets-when-you-schedule-a-screening).
 - Each entry says whether your department has changed it and how much it is
   used — for example "Edited · sent 1,204 times" or "Default · never sent",
   counted from your department's Message History.
@@ -3099,9 +3116,7 @@ approval stops counting as current once its end date passes, so a member can
 file a new request for the same address straight away rather than the next
 day.
 
-> **Screenshot needed** (`08-139-ip-security-paging.png`): **IP Security** on
-> **All Exceptions** with more than 50 exceptions, the page buttons under the
-> list.
+![All Exceptions shows the pagination controls below the first 50 rows](./images/08-139-ip-security-paging.png)
 
 **What the status says** _(2026-12-01)_. An approval shows its end date under
 its duration: **Expires** and a date while it counts, **Expired** and a date
@@ -3120,15 +3135,9 @@ filed again and was refused. Signing out also clears the page, so the next
 member on a shared station computer does not see the last one's addresses,
 reasons or rejection notes.
 
-> **Screenshot needed** (`08-146-my-ip-exceptions-load-failed.png`): **My IP
-> Exceptions** as an ordinary member while the list request fails, showing
-> _"Your IP exceptions could not be loaded."_ with the reason line and **Try
-> again** in place of the table.
+![My IP Exceptions shows a load failure and Try again instead of a table](./images/08-146-my-ip-exceptions-load-failed.png)
 
-> **Screenshot needed** (`08-141-ip-exception-expiry-line.png`): **IP
-> Security → All Exceptions** as an officer with **security.manage**, showing
-> one approved row with **Expires** and a date under its duration, and one
-> lapsed approval reading **Expired** with its date and no **Revoke**.
+![All Exceptions shows a future expiry date for an approved row and an expired row without a Revoke action](./images/08-141-ip-exception-expiry-line.png)
 
 **A block or unblock applies at once** _(2026-12-01)_. Where your server lets
 officers block countries, a change now applies to addresses that have already
@@ -3198,8 +3207,9 @@ department (a database rollback, a bad integration) is recorded for that
 department and the task carries on with the rest, including Salesforce
 auto-sync, which now continues past the integration that failed.
 
-> **What if a task seems not to have run?** After the server restarts, a task
-> may take one cycle to run again. A failed run for your department appears on
+> **What if a task seems not to have run?** _(2026-12-06)_ After the server
+> restarts, every task runs once on the scheduler's first pass, rather than
+> waiting out its interval. A failed run for your department appears on
 > the [Error Monitor](#error-monitoring) as **Scheduled task**. Running a task
 > twice does not send the same notice twice.
 
@@ -3592,6 +3602,9 @@ Full instructions:
 
 - [Creating Requirements](./13-medical-screening.md#creating-requirements)
 - [Recording a Screening](./13-medical-screening.md#recording-a-screening)
+  — including the appointment time, the calendar invite and the day-before
+  reminder _(2026-12-05)_
+- [The Physicals Page](./13-medical-screening.md#the-physicals-page)
 - [Compliance Dashboard](./13-medical-screening.md#compliance-dashboard)
 
 ### Equipment check templates
@@ -3888,7 +3901,7 @@ spreadsheet import did most of the data entry.
 | Emails stopped going out                               | **First check Settings → Email** for a section that is turned on but incomplete: when turned on, it is the only route email takes. Complete it or turn it off. For Gmail or Microsoft 365, choose that platform, enter an app password, and select **Test Connection** |
 | Emailed links open "localhost" or will not load        | Check the [email link address](#the-email-link-address)                                                                                                                                                                                                                |
 | The Error Monitor shows many errors                    | Some are routine. Look for repeats (the occurrence count) and for **Server** and **Scheduled task** rows first                                                                                                                                                         |
-| A scheduled task did not run                           | Tasks may take one cycle to run again after a restart. Look for a **Scheduled task** row on the Error Monitor                                                                                                                                                          |
+| A scheduled task did not run                           | Every task runs once on the first pass after a restart. Look for a **Scheduled task** row on the Error Monitor                                                                                                                                                         |
 | The public portal returns nothing                      | Check all three: the portal is enabled, a key has been created and is not revoked, and the fields are turned on under **Data Control**                                                                                                                                 |
 | A compliance report fails                              | Read the error in the report list. Save the thresholds once first; for an emailed report, check the email settings                                                                                                                                                     |
 | Compliance profiles cannot be created                  | Save the compliance thresholds once first                                                                                                                                                                                                                              |

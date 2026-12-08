@@ -1,6 +1,271 @@
 # Security Review — Forms
 
-**Prefix:** `FORM` · **Iteration:** 26 · **Reviewed:** 2026-08-27 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-30 (pass 16), 2026-12-04 (pass 17) · **PR:** [#1908](https://github.com/thegspiro/the-logbook/pull/1908) (pass 1), [#2085](https://github.com/thegspiro/the-logbook/pull/2085) (pass 2), [#4806](https://github.com/thegspiro/the-logbook/pull/4806) (pass 16)
+**Prefix:** `FORM` · **Iteration:** 26 · **Reviewed:** 2026-08-27 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-30 (pass 16), 2026-12-04 (pass 17), 2026-12-07 (pass 18) · **PR:** [#1908](https://github.com/thegspiro/the-logbook/pull/1908) (pass 1), [#2085](https://github.com/thegspiro/the-logbook/pull/2085) (pass 2), [#4806](https://github.com/thegspiro/the-logbook/pull/4806) (pass 16), [#4904](https://github.com/thegspiro/the-logbook/pull/4904) (pass 17)
+
+---
+
+## Pass 18 (2026-12-07) — an app-review pass (B13 pass 8, 14 fixed) plus one unreviewed frontend commit, since pass 17; 0 new security findings, FORM-12 now closed by FORM2-40, FORM2-3/36/37/38/39 re-verified still open (watchdog pickup)
+
+**Watchdog pickup:** this iteration's own Step 0 found zero open PRs with a
+`claude/security-review-` head branch against `thegspiro/the-logbook` (`gh
+api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`). PR
+#5031 (Feature 25, Messaging & notifications, pass 18) had already merged
+into `main` as `2c47c5abd`. Row 26 (Forms) was confirmed the next pending
+`⬜` row in `PROGRESS.md`'s rotation table on a freshly fetched `origin/main`
+(head `2c47c5abd`). A branch `claude/security-review-forms` already exists on
+the remote from an earlier, merged pass, so this pass uses
+`claude/security-review-forms-p18` (Pitfall #24).
+
+**Scope:** loaded prior art before touching code — `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`, `docs/module-audit/forms.md` (no open
+items), `docs/app-review/forms.md` (read in full, including the newly-added
+**Pass 8** section — see below), and this file's passes 1-17.
+
+**Baseline:** pass 17's merge, `9adaec9f5` (PR #4904). `git merge-base
+--is-ancestor 9adaec9f5 HEAD` confirms it is an ancestor of this pass's head.
+`git diff --stat 9adaec9f5..HEAD` restricted to this feature's six declared
+backend scope files (`endpoints/forms.py`, `api/public/forms.py`,
+`forms_service.py`, `models/forms.py`, `schemas/forms.py`,
+`utils/embed_origins.py`) plus the frontend forms/embed/public-form surface
+(`modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`)
+shows a real, substantial delta: `api/public/forms.py` (+35), `
+endpoints/forms.py` (+3), `schemas/forms.py` (+11), `forms_service.py`
+(+182/-9), and eight frontend files (`FieldEditor.tsx`, `FieldRenderer.tsx`,
+`FormBuilder.tsx`, `SubmissionViewer.tsx`, `FormsPage.tsx`,
+`PublicFormPage.tsx`, plus four new test files). `models/forms.py` and
+`utils/embed_origins.py` are byte-identical to pass 17 (confirmed empty
+`git diff --stat` for both).
+
+**Source of the delta:** two sources, both landed 2026-12-05/07 —
+
+1. **`docs/app-review/forms.md` → Pass 8** (2026-12-05, 14 fixed, 0 new
+   flags), merged via PR #4967 (`ccr-ab43fd77-app-review-p8-b13`). Read in
+   full against `CHECKLIST.md`'s seven dimensions, since an app-review pass
+   that changes by-id scoping and locking is exactly the kind of change this
+   rotation exists to re-verify, not cite:
+   - **FORM2-40 (LOW → closes the long-standing FORM-12) —
+     `get_submission`/`reprocess_submission_integrations`/`delete_submission`
+     now also filter on the URL's `form_id`
+     (`forms_service.py:2008-2100`, `endpoints/forms.py:792,832,884`).**
+     Read `get_submission_by_id`'s new optional `form_id` parameter end to
+     end: it adds one more `.where(FormSubmission.form_id == str(form_id))`
+     clause alongside the pre-existing `organization_id` filter, so the
+     org-scoping this checklist's dimension 3 already required is untouched
+     and a fourth clause is added, not substituted. Before this fix,
+     `/forms/A/submissions/<one of B's>` (both forms in the same org, under
+     `forms.manage`) returned/reprocessed/deleted form B's submission while
+     the URL and the resulting audit row both named form A — a correctness
+     and audit-integrity defect, not a cross-tenant one (both forms were
+     already in the caller's own org), which is why **this file's own
+     standing FORM-12** ("three submission endpoints ignore the `form_id`
+     path segment") is now marked **CLOSED** below rather than carried
+     forward. **No new finding** (closes a real gap this file was already
+     tracking).
+   - **FORM2-41 (LOW) — two concurrent `add_field` calls could take the same
+     `sort_order` (`forms_service.py:1434-1467`).** The fix is exactly
+     CLAUDE.md Pitfall #27's two-part rule applied correctly: the form row is
+     locked (`select(Form.id)...with_for_update()`) and the highest existing
+     position is read with its own locking read
+     (`select(func.max(FormField.sort_order))...with_for_update()`), not from
+     the `form.fields` collection already loaded earlier in the same call
+     (which would answer from a stale snapshot under InnoDB's REPEATABLE
+     READ, the exact trap Pitfall #27 names). Verified the guard test
+     (`TestAnAddedFieldTakesTheNextFreePosition` in `test_forms_p8.py`)
+     asserts the literal SQL text ends in `FOR UPDATE` on both statements,
+     not merely that the right number came back — a real regression guard,
+     not a shape-only assertion (Pitfall #37). **No new finding.**
+   - **FORM2-42 (LOW) — date/time answers were stored as sent, with no
+     format check (`forms_service.py:80-115, 564-570`).** A new
+     `is_well_formed_answer` helper anchors each of `DATE`/`TIME`/`DATETIME`
+     to the exact shape the browser's own pickers send (no zone, matching the
+     file's own comment on why: "a zone would be a meaning the field does not
+     keep") and then confirms the value actually parses (rejecting `2026-02-30`,
+     which the shape regex alone would accept). Called only when
+     `str_value.strip()` is non-empty, so an optional, unanswered field is
+     unaffected. This is an abuse-resistance/data-integrity fix in this
+     checklist's dimension 6 class, not a new write path. **No new finding.**
+   - **FORM2-43 (LOW-MED) — an option value containing a comma, or shared by
+     two options, broke checkbox/multi-select answers
+     (`forms_service.py:293-336, 887-893, 1434-1463, 1529-1543`).** The new
+     `_option_values_error` static helper is called from `create_form`,
+     `add_field` and `update_field` and refuses a new comma or a new
+     duplicate with a 400 naming the value; a field already saved that way
+     (checked via the `stored_type`/`stored_options` parameters, which are
+     only passed on `update_field`) can still be saved unchanged, so existing
+     forms are not broken by the new check. Read the duplicate/comma logic
+     directly rather than trusting the description: `stored_counts` is built
+     from the field's own currently-stored options, so the check is "does
+     this save introduce a _new_ collision," not "does any collision exist" —
+     correct, since forms saved before this fix shipped must remain editable.
+     **No new finding** (closes a real validation-bypass gap; no tenancy or
+     injection surface touched — this is server-side input validation on an
+     already-org-scoped field).
+   - **Frontend (`FieldEditor.tsx`, `FieldRenderer.tsx`, `FormBuilder.tsx`,
+     `SubmissionViewer.tsx`, `FormsPage.tsx`):** read every diff in full.
+     `grep`-checked for `dangerouslySetInnerHTML`/`fetch(`/`axios.`/
+     `window.`/`eval(`/`innerHTML` across all five changed files: zero
+     matches. All are correctness/UX/a11y fixes — a derived-option-value fix
+     that stops overwriting an admin's hand-typed value once it diverges from
+     the label (`FieldEditor.tsx`), ARIA labels on the time and date-time
+     pickers (`FieldRenderer.tsx`), a failed-load state for the builder that
+     no longer looks like an empty form (`FormBuilder.tsx`), a paged full-export
+     CSV fetch (`loadAllSubmissions`, `EXPORT_PAGE_SIZE = 500`, bounded by the
+     backend's own per-page cap and gated behind the same `forms.manage`
+     screen the unpaged export already required — not a new unbounded query,
+     and not reachable by anyone without `forms.manage`) and a zoneless
+     date-and-time display fix (`SubmissionViewer.tsx`), and an "Other"
+     category option plus a frontend-only Unpublish action that calls the
+     existing, already-`forms.manage`-gated, already-org-scoped `PATCH
+/forms/{form_id}` with `{status: "draft"}` (`FormsPage.tsx` — traced the
+     backend's `update_form` service method directly: `apply_updates` with
+     `skip={"id", "organization_id", "created_by"}`, no new write path).
+     **No new finding.**
+   - **New test file** (`test_forms_p8.py`, 26 unit + 4 integration tests
+     correctly split per Pitfall #30b — the 4 `db_session`-using tests are
+     under `@pytest.mark.integration`, confirmed by reading the file's own
+     `pytestmark`/class-level markers, not assumed): covers exactly the four
+     fixes above. Not weakened or special-cased.
+
+2. **One unreviewed frontend commit, `cd6715b3a` ("Allow managers to
+   unpublish forms"), landed 2026-12-06, not part of the app-review pass
+   above.** Already covered in the `FormsPage.tsx` bullet immediately above —
+   traced to the pre-existing, unchanged, permission- and org-scoped
+   `update_form` backend path. **No new finding.**
+
+**New, unreviewed-by-Forms logic that reached a Forms-owned file this
+pass, read for Forms' own call site only — not a full review of its owning
+feature, per this file's own pass-11 precedent for `follow_up_forms.py`:**
+the "pause and re-open recruitment per pipeline" feature (commit
+`16bf7887f`, owned by Feature 08/Membership pipeline) adds a
+`recruitment_pause` block to `api/public/forms.py`'s two public handlers and
+a `PublicRecruitmentPause` schema to `schemas/forms.py`. Read both call sites
+in full:
+
+- `RecruitmentPauseService(db).pause_for_form(form)` resolves the pipeline
+  through Forms' own, already-reviewed, org-scoped `_resolve_pipeline_for_form`
+  (unchanged, line 2960) and then `MembershipPipelineService.paused_pipeline`
+  — both calls are scoped to `form.organization_id`, so this adds no
+  cross-tenant surface to Forms' public endpoints.
+- `submit_public_form`'s new 409-on-closed-pause check is gated
+  `not submission.hp_website`: a bot that fills the honeypot field falls
+  through to the existing fake-success path instead of a 409, so a probe
+  cannot use the pause-aware response to distinguish a real submission
+  attempt from a honeypot trip — read as deliberate (and correct) rather
+  than an oversight, since the alternative (always checking the pause before
+  the honeypot) would let an automated client learn a department's
+  recruitment-pause state for free on a request designed to be silently
+  discarded.
+- `PublicRecruitmentPause.message`/`mode` reach `PublicFormPage.tsx` and are
+  rendered through the file's existing `clean()` (DOMPurify-backed) helper,
+  the same path every other form-text field already uses — no new
+  unescaped-render surface.
+- `RecruitmentPauseService` itself (`recruitment_pause_service.py`) is not a
+  declared Forms scope file and was not given a full seven-dimension review
+  here; it is Feature 08's own code and will get its own pass when that
+  feature's rotation turn comes, the same treatment this file gave
+  `follow_up_forms.py` at pass 11. Spot-checked only for what touches
+  Forms' boundary (above) and for tenancy at the one call site Forms uses
+  (`MembershipPipelineService.get_pipeline`, which takes `organization_id`
+  and is called with the form's own org). **No finding within Forms' own
+  scope.**
+
+### Route inventory (re-enumerated by AST, not diffed)
+
+Wrote a fresh AST script (not reused) walking both endpoint files'
+`@router.get/post/put/patch/delete` decorators: **22** routes in
+`endpoints/forms.py` + **3** in `api/public/forms.py` = **25 total**,
+unchanged from pass 17. Every dependency re-checked by grep, not assumed, and
+the counts match pass 17's exactly: `forms.view` ×3 (`list_forms`,
+`get_forms_summary`, `get_form`), `forms.manage` ×17, bare `get_current_user`
+×2 (`member_lookup`, `submit_form` — both confirmed still present in
+`tests/permissionless_route_baseline.txt`). The three public routes
+(`GET /{slug}`, `GET /{slug}/embed-policy`, `POST /{slug}/submit`) are
+unchanged in dependency shape: `_rate_limit_view`/`_rate_limit_submit` as
+route-level `dependencies=[...]`, the public submit route additionally
+gating on `require_captcha`, and `get_optional_current_user` resolving the
+cross-org 404 check.
+
+### Re-verified this pass, directly against the current code (not by citation)
+
+- **FORM2-3 (HIGH, open, app-review-tracked)** — re-read
+  `_process_event_registration` (`forms_service.py:3389-3499`) end to end:
+  confirmed **not** touched by this pass's delta (no diff hunk falls inside
+  this method's line range) and still writes an `EventRSVP` with
+  `status=GOING` directly, checking only org-scope on `event_id` and
+  attendance-finalization — no `max_attendees`/waitlist/RSVP-deadline/
+  cancelled-or-draft/phase-gate check. Still **OPEN**, tracked in
+  `docs/app-review/forms.md` → Pass 6 and `docs/KNOWN_LIMITATIONS.md`.
+- **FORM2-37 (MED, open)** — re-read `_sanitize_submission_data`'s
+  `validation_pattern` check (`forms_service.py:601-619`): still a plain
+  `re.fullmatch` inside a synchronous `def`, called directly from the async
+  `_create_public_submission`/`_create_member_submission` handlers, with no
+  `run_in_executor`/`asyncio.wait_for` wrapper. Confirmed FORM2-29's
+  `_check_pattern` schema validator (unchanged this pass) still only rejects
+  a pattern that fails to _compile_, not one that is syntactically valid and
+  catastrophically backtracking. Still **OPEN**, MED, as raised at pass 17.
+- **FORM2-36 (MED, open)** — re-checked `frontend/nginx.conf`: no new
+  `script-src`/`frame-src`/`connect-src` entries for a CAPTCHA provider
+  origin on any route (`git log 9adaec9f5..HEAD -- frontend/nginx.conf`
+  shows one unrelated commit, the Short Links module, touching a different
+  part of the file). Still **OPEN**, unconfirmed in a browser either way.
+- **FORM2-38 / FORM2-39 (LOW, open)** — `archive_form` and `PATCH
+/{form_id}` with `status` still check neither `form_id` nor
+  `follow_up_form_id` against a pipeline step (unlike `delete_form`, which
+  FORM2-28 already fixed); `reprocess_submission_integrations`'s equipment-
+  assignment path still re-assigns an item once it has been returned. Both
+  **OPEN**, unchanged.
+- **FORM-4** (form-definition text stored unescaped, flagged defense-in-depth
+  by design) — re-grepped `dangerouslySetInnerHTML` under
+  `frontend/src/components/forms/`, `pages/PublicFormPage.tsx`,
+  `modules/forms/`: zero matches, unchanged.
+- **FORM-12 (three submission endpoints ignored the `form_id` path
+  segment) — now CLOSED by FORM2-40, above.** Carried in this file since
+  pass 1 as a correctness-only API-shape note (not itself a tenancy
+  finding, since both forms were always in the caller's own org); the fix
+  also closes the audit-integrity gap (an audit row naming the wrong form).
+- BXC-1, sensitive-field sealing/row-locking, LIKE escaping
+  (`FormsService.search_members`), and the admin CSV export (still a
+  frontend paginated fetch with its own `escapeCsvCell`-equivalent via
+  `buildCsv`, not a backend `csv.writer` — n/a for Pitfall #15) — none of
+  this pass's commits touch any file these findings concern; nothing
+  regressed.
+
+No new route, no permission string changed, no by-id query added without an
+org filter (the one new by-id-adjacent query, `pause_for_form`'s pipeline
+resolution, is already org-scoped as detailed above), no `LIKE` call added
+without `escape=LIKE_ESCAPE_CHAR`, no new migration on this feature's own
+declared scope files (the Alembic head moved to `c9f4b7e2a6d3`, a Public
+Site/campaign-donors migration, unrelated to Forms; `models/forms.py` is
+byte-identical to pass 17).
+
+### Update the docs
+
+`docs/KNOWN_LIMITATIONS.md` → "Forms — Decisions From App Review B13 Pass 7"
+→ FORM2-37: no change (already MED from pass 17's own raise; re-verified
+still accurate, see above). No new owner-decision items from this pass —
+app-review's own Pass 8 section recorded zero new flags, and this pass found
+nothing beyond what it already listed.
+
+### Completion gate (pass 18)
+
+| Check                                                                                                                               | Result                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `flake8==7.4.1` on `app/ tests/ alembic/`                                                                                           | ✅ 0 violations                                                                                          |
+| `black==26.10.1 --check app/ tests/ alembic/`                                                                                       | ✅ clean, 3739 files unchanged                                                                           |
+| `isort==9.0.2 --check-only app/ tests/ alembic/`                                                                                    | ✅ clean                                                                                                 |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                | ✅ 868 revisions, single head `c9f4b7e2a6d3`                                                             |
+| `pytest tests/ -q -k "form or applicant_field or sensitive_field or embed or event_request or recruitment_pause"`                   | ✅ 1938 passed, 1 pre-existing environment-only skip (`py_vapid`)                                        |
+| `cd frontend && npm run typecheck`                                                                                                  | ✅ 0 errors                                                                                              |
+| `cd frontend && npm run lint`                                                                                                       | ✅ exit 0, 5 pre-existing warnings in an unrelated scheduling test file, within the max-warnings-10 gate |
+| `npx vitest run src/components/forms src/pages/FormsPage.*.test.tsx src/pages/PublicFormPage.*.test.tsx src/hooks/useRanks.test.ts` | ✅ 30 files, 115 tests passed                                                                            |
+
+No backend or frontend source file needed a fix this pass (the app-review
+pass's own fixes were already correct, and the one new owner-facing surface,
+recruitment-pause display, was verified sound at Forms' boundary): this
+pass's own diff is documentation-only (this findings file, `PROGRESS.md`).
+The scoped backend/frontend checks were still run in full, not skipped,
+because CI runs them regardless and prior passes' own notes recorded
+stale-test-database issues worth catching early.
 
 ---
 

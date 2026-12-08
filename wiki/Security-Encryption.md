@@ -23,6 +23,16 @@ Passwords are hashed using Argon2id, the OWASP-recommended algorithm. Argon2id i
 - Hash comparison is constant-time (prevents timing attacks)
 - Implementation: `backend/app/core/security.py`
 
+## Session Token Digests
+
+_(2026-12-06)_ The `sessions` table stores the SHA-256 digest of each session's
+access and refresh token, never the token itself. The server hashes the token
+the browser presents and looks the digest up, so a copy of the table — a
+database read, a dump — holds nothing that can be presented as a sign-in.
+Migration `d3cdca675759` hashed the rows already there in place, so members
+stayed signed in across the upgrade. Backups dump the table's schema without
+its rows; see [Backup & Recovery](Backup-Recovery#what-has-to-be-protected).
+
 ---
 
 ## Authenticated Encryption at Rest (AES-256-GCM)
