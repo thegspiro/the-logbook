@@ -1307,7 +1307,7 @@ Nothing blocks a restart, and there is no migration.
 
 Nothing blocks a restart. Revision `9d800ce9510b` rewrites a department's
 stored **Shift Assignment**, **Shift Coverage Needed**, **Shift Reminder** and
-**Shift Attendance Validation** templates only where they still hold the
+**Post-Shift Attendance Validation** templates only where they still hold the
 previous default exactly, so they say "event" when sent about a community
 outreach signup sheet. A template the department edited is left alone and
 keeps saying "shift" on a sheet until someone adds the new variables
