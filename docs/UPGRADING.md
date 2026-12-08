@@ -138,6 +138,25 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Medical screening: a day-of reminder for appointments booked late (2026-12-07)
+
+Nothing blocks a restart. Migration `bb4e71b335a0` lets
+`email_templates.template_type` and `scheduled_emails.template_type` hold
+`screening_appointment_day_of`. No existing row changes. Its downgrade deletes
+rows of that type, a department's edits included.
+
+- **Members and applicants may receive a new email.** The existing 06:20
+  task, `medical_screening_appointment_reminders`, now also emails on the
+  morning of an appointment that never got its day-before reminder: one booked
+  after the previous day's run, or one the day-before run skipped because its
+  confirmation had just gone out. The subject is "Reminder: your appointment
+  is today". An appointment is still reminded once; one booked that same
+  morning, or whose time has already passed, gets none. No new task or
+  crontab line.
+- **On by default** wherever the day-before reminder runs. To turn it off,
+  switch off **Medical Screening Day-Of Reminder** under Communications →
+  Email Templates; the day-before reminder is unaffected.
+
 ### History: station records (2026-12-07)
 
 Nothing blocks a restart. Migration `face10790cf7` turns the History station

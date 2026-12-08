@@ -64,7 +64,7 @@ from its open list.
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ✅     |
-| B26 | public-portal              | PP2    | ⬜     |
+| B26 | public-portal              | PP2    | ✅     |
 | B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
@@ -4708,6 +4708,18 @@ secrets redacted for non-admins. See
 
   Flagged: SEC8-4 (`DELETE /errors` has no step-up). Gate clean. Next: B24 core
   infra.
+
+- **B26 public-portal ✅ (pass 8).** The delta since pass 7 (fundraising goals,
+  physicals links, Short Links' redirect, the recruitment pause) read and sound.
+  Fixed:
+  - PP8-1: a malformed `?page=`/`?decade=` got the JSON 422 on the website.
+  - PP8-2: iCal lines are folded at 75 octets.
+  - PP8-3: the honeypot's fake reply differed from a person's.
+  - PP8-F1: Copy said "Copied!" when the copy had failed.
+  - PP8-F2: Escape closed the one-time key reveal without asking.
+
+  Flagged: PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4 (all LOW). Gate clean. Next: B27
+  frontend shared.
 
 - **B25 onboarding ✅ (pass 8).** The rest of the route file and wizard, which
   pass 7 left unread, read end to end; Short Links is consistent with onboarding.

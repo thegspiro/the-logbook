@@ -425,6 +425,39 @@ async def _not_found(request: Request, db: AsyncSession, site: _Site) -> Respons
     return _html("not_found.html", context, status_code=404)
 
 
+#: The furthest page a list page answers; past it is the website's Not Found.
+_MAX_PAGE = 10_000
+_MAX_DECADE = 9990
+
+# ``?page=`` and ``?decade=`` are taken as text and read here rather than
+# typed as bounded integers: FastAPI answers a value that fails its own
+# validation with a JSON 422, before the handler can decide whether the
+# website is on at all, and a mangled link on an HTML website must get the
+# website's own Not Found (or the bare one while the website is off).
+
+
+def _page_number(text: str) -> Optional[int]:
+    """A list page's number, or ``None`` when ``text`` is not one."""
+    # isascii() as well as isdigit(): str.isdigit() accepts other scripts'
+    # digits, which int() then reads.
+    if not text.isascii() or not text.isdigit() or len(text) > 5:
+        return None
+    number = int(text)
+    return number if 1 <= number <= _MAX_PAGE else None
+
+
+def _decade_year(text: str) -> Optional[int]:
+    """A timeline decade's first year, or ``None`` when ``text`` is not one.
+
+    History's own dates have no 1700 floor, so neither may the timeline's
+    links; a decade with no entries is answered as Not Found by its page.
+    """
+    if not text.isascii() or not text.isdigit() or len(text) > 4:
+        return None
+    year = int(text)
+    return year if year <= _MAX_DECADE and year % 10 == 0 else None
+
+
 def _page(path: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Register an HTML page: GET and HEAD, rate limited, out of the schema."""
     return router.api_route(
@@ -521,13 +554,16 @@ async def events(request: Request, db: AsyncSession = Depends(get_db)) -> Respon
 @_page("/news")
 async def news(
     request: Request,
-    page: int = Query(1, ge=1, le=10_000),
+    page_text: str = Query("1", alias="page"),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """The department's news, newest first, while the page is switched on."""
     site = await _site(db)
     if site is None:
         return _bare_not_found()
+    page = _page_number(page_text)
+    if page is None:
+        return await _not_found(request, db, site)
     if not site.row.show_news:
         return await _not_found(request, db, site)
     posts, total = await _posts(db, site, skip=(page - 1) * _POSTS_PER_PAGE)
@@ -820,7 +856,7 @@ def _minutes_detail(copy: MinutesPublicCopy, org: Organization) -> dict[str, Any
 @_page("/minutes")
 async def minutes(
     request: Request,
-    page: int = Query(1, ge=1, le=10_000),
+    page_text: str = Query("1", alias="page"),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """The minutes the department has posted publicly, newest meeting first,
@@ -828,6 +864,9 @@ async def minutes(
     site = await _site(db)
     if site is None:
         return _bare_not_found()
+    page = _page_number(page_text)
+    if page is None:
+        return await _not_found(request, db, site)
     if not _minutes_on(site):
         return await _not_found(request, db, site)
     copies, total = await MinutesPublishingService(db).list_public(
@@ -985,15 +1024,16 @@ async def history(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
 @_page("/history/timeline")
 async def history_timeline(
     request: Request,
-    # History's own dates have no 1700 floor, so neither may the timeline's
-    # links; a decade with no entries is answered as Not Found below.
-    decade: Optional[int] = Query(None, ge=0, le=9990, multiple_of=10),
+    decade_text: Optional[str] = Query(None, alias="decade"),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """The public timeline, a decade at a time, oldest entry first."""
     site = await _site(db)
     if site is None:
         return _bare_not_found()
+    decade = None if decade_text is None else _decade_year(decade_text)
+    if decade_text is not None and decade is None:
+        return await _not_found(request, db, site)
     if TYPE_TIMELINE not in site.history:
         return await _not_found(request, db, site)
     service, records = await _history_records(db, site)
@@ -1032,13 +1072,16 @@ async def history_honor_roll(
 @_page("/history/people")
 async def history_people(
     request: Request,
-    page: int = Query(1, ge=1, le=10_000),
+    page_text: str = Query("1", alias="page"),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """The people whose records History has made public, by surname."""
     site = await _site(db)
     if site is None:
         return _bare_not_found()
+    page = _page_number(page_text)
+    if page is None:
+        return await _not_found(request, db, site)
     if TYPE_PEOPLE not in site.history:
         return await _not_found(request, db, site)
     service, records = await _history_records(db, site)
@@ -1141,13 +1184,16 @@ async def history_file(
 async def history_section(
     request: Request,
     section: str = PathParam(..., max_length=32),
-    page: int = Query(1, ge=1, le=10_000),
+    page_text: str = Query("1", alias="page"),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """One part of History's public records, a page at a time."""
     site = await _site(db)
     if site is None:
         return _bare_not_found()
+    page = _page_number(page_text)
+    if page is None:
+        return await _not_found(request, db, site)
     kind, label = history_pages.SECTION_BY_SLUG.get(section, (None, ""))
     if kind is None or kind not in site.history:
         return await _not_found(request, db, site)

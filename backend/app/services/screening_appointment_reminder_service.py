@@ -1,10 +1,19 @@
-"""The day-before reminder for a scheduled medical screening (owner, 2026-12-05).
+"""The reminders for a scheduled medical screening (owner, 2026-12-05).
 
 Each day, a member whose screening is scheduled for tomorrow — tomorrow in
 the department's own timezone — is emailed the date, the office from the
 physicals information page and a link to that page. An applicant is too
 (owner, 2026-12-07), with their private physicals link in place of the
 members' page, which needs a sign-in they do not have.
+
+The same run sends a **day-of** reminder (owner, 2026-12-07) for an
+appointment today that never had its day-before one: it was booked after
+yesterday's run, or yesterday's run skipped it as just confirmed. Both are
+claimed under the same ``(record, date)`` key, so an appointment is reminded
+once, the day before when it can be and on the day when it cannot. The day-of
+one is skipped when the confirmation went out that same day (it was booked
+this morning) or when the appointment's time has already passed. It has its
+own template, so a department can switch either off alone.
 
 Who is reminded:
 
@@ -19,16 +28,18 @@ Who is reminded:
   the pipeline (``OPEN_PROSPECT_STATUSES``), the same test that decides
   whether their private link still opens. They are emailed at the address on
   their application; an applicant has no notification preferences to honour;
-* the confirmation for that date did not go out in the last 24 hours. An
-  appointment booked this afternoon for tomorrow has just been confirmed, and
-  a second email about it the same evening says nothing new.
+* for the day-before reminder, the confirmation for that date did not go out
+  in the last 24 hours. An appointment booked this afternoon for tomorrow has
+  just been confirmed, and a second email about it the same evening says
+  nothing new. It is reminded on the day instead.
 
 What it may say: the requirement's name and the date, nothing about a result,
 and a subject that names neither. It is never copied
 (``RECIPIENT_ONLY_TYPES``) and is sent without a ``db``, so no plaintext copy
 lands in message history. The department switches it on or off with its email
-template; switched off, nothing is claimed, since the reminder only ever looks
-one day ahead and so has no backlog to send when switched back on.
+template; switched off, nothing is claimed, since neither reminder looks
+further ahead than tomorrow and so has no backlog to send when switched back
+on.
 
 Run twice, it sends once (pitfall #36): ``(screening_record_id,
 scheduled_date)`` is unique on ``screening_appointment_reminder_sends``. A run
@@ -69,13 +80,35 @@ from app.services.email_template_service import EmailTemplateService
 from app.services.organization_service import OrganizationService
 from app.services.screening_info_page_service import ScreeningInfoPageService
 from app.services.screening_schedule_notice_service import screening_display_name
-from app.utils.org_timezone import org_today
+from app.utils.org_timezone import (
+    local_day_start_utc,
+    org_today,
+    scheduling_timezone,
+)
 
 TEMPLATE = EmailTemplateType.SCREENING_APPOINTMENT_REMINDER
+DAY_OF_TEMPLATE = EmailTemplateType.SCREENING_APPOINTMENT_DAY_OF
 INFO_PAGE_PATH = "/medical-screening/info"
 
 #: A confirmation this recent makes the reminder redundant.
 RECENT_CONFIRMATION = timedelta(hours=24)
+
+
+def _org_now(org: Organization) -> datetime:
+    """The department's wall clock, for "has the appointment already passed"."""
+    return datetime.now(scheduling_timezone(org))
+
+
+@dataclass(frozen=True)
+class _Pass:
+    """One of the run's two passes: which day, which template, what to skip."""
+
+    on: date
+    template: EmailTemplateType
+    #: A confirmation sent at or after this makes the reminder redundant.
+    confirmed_since: datetime
+    #: The day-of pass skips an appointment whose time is at or before this.
+    passed_by: Optional[datetime] = None
 
 
 @dataclass(frozen=True)
@@ -97,7 +130,7 @@ class _Due:
 
 
 class ScreeningAppointmentReminderService:
-    """Sends one organization's day-before screening reminders."""
+    """Sends one organization's day-before and day-of screening reminders."""
 
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -137,9 +170,8 @@ class ScreeningAppointmentReminderService:
         return {str(record_id) for (record_id,) in rows.all()}
 
     async def _recently_confirmed(
-        self, organization_id: str, record_ids: List[str], on: date
+        self, organization_id: str, record_ids: List[str], on: date, since: datetime
     ) -> Set[str]:
-        since = datetime.now(timezone.utc) - RECENT_CONFIRMATION
         rows = await self.db.execute(
             select(ScreeningScheduleNotice.screening_record_id).where(
                 ScreeningScheduleNotice.organization_id == organization_id,
@@ -275,52 +307,113 @@ class ScreeningAppointmentReminderService:
         return items
 
     async def process_reminders(self, organization_id: UUID | str) -> Dict[str, int]:
-        """Send this organization's reminders for tomorrow's appointments.
+        """Send this organization's day-before and day-of reminders.
 
-        Returns ``{"reminders_sent", "skipped_opted_out",
-        "skipped_recently_confirmed", "errors"}``.
+        Returns ``{"reminders_sent", "day_of_sent", "skipped_opted_out",
+        "skipped_recently_confirmed", "skipped_already_passed", "errors"}``;
+        ``reminders_sent`` counts both kinds.
         """
         org_id = str(organization_id)
         counts = {
             "reminders_sent": 0,
+            "day_of_sent": 0,
             "skipped_opted_out": 0,
             "skipped_recently_confirmed": 0,
+            "skipped_already_passed": 0,
             "errors": 0,
         }
         org: Optional[Organization] = await self.db.get(Organization, org_id)
         if org is None or not await self._module_on(org_id):
             return counts
-        template_service = EmailTemplateService(self.db)
-        if await template_service.is_switched_off(org_id, TEMPLATE):
-            return counts
 
-        tomorrow = org_today(org) + timedelta(days=1)
-        records = await self._scheduled_for(org_id, tomorrow)
+        today = org_today(org)
+        now = _org_now(org)
+        tz = scheduling_timezone(org)
+        passes = (
+            _Pass(
+                on=today + timedelta(days=1),
+                template=TEMPLATE,
+                confirmed_since=datetime.now(timezone.utc) - RECENT_CONFIRMATION,
+            ),
+            _Pass(
+                on=today,
+                template=DAY_OF_TEMPLATE,
+                # Confirmed today means booked today: the confirmation is the
+                # reminder. One sent yesterday is the case this pass exists for.
+                # The department's midnight, as a UTC instant: a zoned value
+                # would reach the query as midnight UTC.
+                confirmed_since=local_day_start_utc(today, tz),
+                passed_by=now,
+            ),
+        )
+        for run in passes:
+            sent = await self._send_pass(org, org_id, run, counts)
+            counts["reminders_sent"] += sent
+            if run.template == DAY_OF_TEMPLATE:
+                counts["day_of_sent"] += sent
+
+        logger.info(
+            "Screening appointment reminders | org={} sent={} day_of={} "
+            "opted_out={} recently_confirmed={} already_passed={} errors={}",
+            org_id,
+            counts["reminders_sent"],
+            counts["day_of_sent"],
+            counts["skipped_opted_out"],
+            counts["skipped_recently_confirmed"],
+            counts["skipped_already_passed"],
+            counts["errors"],
+        )
+        return counts
+
+    async def _send_pass(
+        self, org: Organization, org_id: str, run: _Pass, counts: Dict[str, int]
+    ) -> int:
+        """Send one pass's reminders; returns how many went out."""
+        template_service = EmailTemplateService(self.db)
+        if await template_service.is_switched_off(org_id, run.template):
+            return 0
+        records = await self._scheduled_for(org_id, run.on)
         if not records:
-            return counts
+            return 0
         record_ids = [str(record.id) for record in records]
-        reminded = await self._already_reminded(org_id, record_ids, tomorrow)
-        confirmed = await self._recently_confirmed(org_id, record_ids, tomorrow)
+        reminded = await self._already_reminded(org_id, record_ids, run.on)
+        confirmed = await self._recently_confirmed(
+            org_id, record_ids, run.on, run.confirmed_since
+        )
         pending = [r for r in records if str(r.id) not in reminded]
-        counts["skipped_recently_confirmed"] = sum(
+        counts["skipped_recently_confirmed"] += sum(
             1 for r in pending if str(r.id) in confirmed
         )
         pending = [r for r in pending if str(r.id) not in confirmed]
+        if run.passed_by is not None:
+            cutoff = run.passed_by
+            gone = {
+                str(r.id)
+                for r in pending
+                if r.scheduled_time is not None
+                and datetime.combine(run.on, r.scheduled_time, tzinfo=cutoff.tzinfo)
+                <= cutoff
+            }
+            counts["skipped_already_passed"] += len(gone)
+            pending = [r for r in pending if str(r.id) not in gone]
+        if not pending:
+            return 0
         items = await self._items(org, pending)
         # Read once: the page is the department's, the same for every member.
         office = await ScreeningInfoPageService(self.db).office_fields(org_id)
         email_service = EmailService(org)
 
+        sent = 0
         for item in items:
             if not item.member_email or not item.receives_email:
                 counts["skipped_opted_out"] += 1
                 continue
-            if not await self._claim(org_id, item.record_id, tomorrow):
+            if not await self._claim(org_id, item.record_id, run.on):
                 continue
             try:
                 subject, html_body, text_body = (
                     await template_service.render_stored_or_default(
-                        org, TEMPLATE, self._context(item, tomorrow, office)
+                        org, run.template, self._context(item, run.on, office)
                     )
                 )
                 # No db=: the message-history copy would keep the body, and
@@ -333,7 +426,7 @@ class ScreeningAppointmentReminderService:
                 )
                 if accepted > 0:
                     await self.db.commit()
-                    counts["reminders_sent"] += 1
+                    sent += 1
                 else:
                     # Not sent: release the claim so a later run today retries.
                     await self._release(org)
@@ -346,14 +439,4 @@ class ScreeningAppointmentReminderService:
                 )
                 await self._release(org)
                 counts["errors"] += 1
-
-        logger.info(
-            "Screening appointment reminders | org={} sent={} opted_out={} "
-            "recently_confirmed={} errors={}",
-            org_id,
-            counts["reminders_sent"],
-            counts["skipped_opted_out"],
-            counts["skipped_recently_confirmed"],
-            counts["errors"],
-        )
-        return counts
+        return sent
