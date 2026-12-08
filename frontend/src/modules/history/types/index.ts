@@ -77,7 +77,7 @@ export const CLEARANCE_STATUS_LABELS: Record<ClearanceStatus, string> = {
 };
 
 export type ClearancePurpose = 'public' | 'review';
-export type ClearanceRecordType = 'member' | 'media' | 'document' | 'apparatus' | 'event' | 'article';
+export type ClearanceRecordType = 'member' | 'media' | 'document' | 'apparatus' | 'event' | 'article' | 'station';
 export type ClearanceDecisionKind = 'cleared' | 'returned';
 export type EditKind = 'minor' | 'substantial';
 
@@ -365,7 +365,8 @@ export type ClearanceReviewRecord =
   | DocumentMemberView
   | ApparatusMemberView
   | EventMemberView
-  | ArticleMemberView;
+  | ArticleMemberView
+  | StationMemberView;
 
 export interface ClearanceReview {
   request: ClearanceRequest;
@@ -604,6 +605,8 @@ interface MediaCatalogue {
   publication_level: PublicationLevel;
   /** Apparatus the item shows, as far as the caller may read them. */
   apparatus: ApparatusTag[];
+  /** Stations the item shows, as far as the caller may read them. */
+  stations: StationTag[];
   /** The events the item belongs to that the caller may read. */
   events: EventSummary[];
 }
@@ -712,6 +715,7 @@ export interface MediaQuery {
   album_id?: string | undefined;
   member_id?: string | undefined;
   apparatus_id?: string | undefined;
+  station_id?: string | undefined;
   level?: PublicationLevel | undefined;
   limit?: number | undefined;
   offset?: number | undefined;
@@ -771,6 +775,7 @@ interface DocumentCatalogue {
   mime_type: string | null;
   publication_level: PublicationLevel;
   apparatus: ApparatusTag[];
+  stations: StationTag[];
   events: EventSummary[];
 }
 
@@ -835,6 +840,7 @@ export interface DocumentQuery {
   album_id?: string | undefined;
   member_id?: string | undefined;
   apparatus_id?: string | undefined;
+  station_id?: string | undefined;
   level?: PublicationLevel | undefined;
   limit?: number | undefined;
   offset?: number | undefined;
@@ -858,6 +864,10 @@ export const isEventRecord = (record: ClearanceReviewRecord): record is EventMem
 /** Whether a clearance review's record is an article: only an article has
  * blocks. */
 export const isArticleRecord = (record: ClearanceReviewRecord): record is ArticleMemberView => 'blocks' in record;
+
+/** Whether a clearance review's record is a station: only a station has a
+ * fate. */
+export const isStationRecord = (record: ClearanceReviewRecord): record is StationMemberView => 'fate' in record;
 
 // --- Phase 5: managed lists (stations, apparatus types, event types) ---
 
@@ -903,6 +913,8 @@ export interface Designation {
   designation: string;
   station_id: string | null;
   station_name: string | null;
+  /** Whether the caller may open the station's page; the name shows either way. */
+  station_readable: boolean;
   start_date: string | null;
   start_precision: DatePrecision;
   start_circa: boolean;
@@ -1084,6 +1096,8 @@ export interface EventMemberWrite {
 interface EventCatalogue extends EventSummary {
   description: string | null;
   station_id: string | null;
+  /** Whether the caller may open the station's page; the name shows either way. */
+  station_readable: boolean;
   event_type_id: string | null;
   source_id: string | null;
   source_name: string | null;
@@ -1172,11 +1186,20 @@ export const TimelineKind = {
   LINE_OF_DUTY: 'line_of_duty',
   TITLE: 'title',
   DESIGNATION: 'designation',
+  STATION_OPENED: 'station_opened',
+  STATION_CLOSED: 'station_closed',
 } as const;
 export type TimelineKind = (typeof TimelineKind)[keyof typeof TimelineKind];
 
 /** The milestone kinds the department timeline can show beside events. */
-export const MILESTONE_KINDS: TimelineKind[] = ['apparatus_in', 'apparatus_out', 'line_of_duty', 'title'];
+export const MILESTONE_KINDS: TimelineKind[] = [
+  'apparatus_in',
+  'apparatus_out',
+  'line_of_duty',
+  'title',
+  'station_opened',
+  'station_closed',
+];
 
 export const TIMELINE_KIND_LABELS: Record<TimelineKind, string> = {
   event: 'Event',
@@ -1185,6 +1208,8 @@ export const TIMELINE_KIND_LABELS: Record<TimelineKind, string> = {
   line_of_duty: 'Line-of-duty death',
   title: 'Title',
   designation: 'Unit number',
+  station_opened: 'Station opened',
+  station_closed: 'Station closed',
 };
 
 export interface TimelineEntry {
@@ -1198,7 +1223,7 @@ export interface TimelineEntry {
   end_circa: boolean;
   label: string;
   detail: string | null;
-  record_type: 'event' | 'apparatus' | 'member';
+  record_type: 'event' | 'apparatus' | 'member' | 'station';
   record_id: string;
   event_type_id: string | null;
   event_type_name: string | null;
@@ -1281,6 +1306,7 @@ interface ArticleCatalogue {
   members: ArticleMemberLink[];
   events: EventSummary[];
   apparatus: ApparatusTag[];
+  stations: StationTag[];
   documents: DocumentSummary[];
   sources: ArticleSource[];
 }
@@ -1335,6 +1361,7 @@ export interface ArticleLinks {
   member_ids?: string[] | undefined;
   event_ids?: string[] | undefined;
   apparatus_ids?: string[] | undefined;
+  station_ids?: string[] | undefined;
   document_ids?: string[] | undefined;
 }
 
@@ -1354,6 +1381,7 @@ export interface ArticleQuery {
   member_id?: string | undefined;
   event_id?: string | undefined;
   apparatus_id?: string | undefined;
+  station_id?: string | undefined;
   document_id?: string | undefined;
   media_id?: string | undefined;
   level?: PublicationLevel | undefined;
@@ -1376,6 +1404,7 @@ export interface HistoryPublicSwitches {
   documents: boolean;
   events: boolean;
   apparatus: boolean;
+  stations: boolean;
   articles: boolean;
   timeline: boolean;
   today: boolean;
@@ -1419,4 +1448,161 @@ export interface HistoryWidgetToday {
   theme: PublicWidgetTheme;
   organization_name: string | null;
   has_logo: boolean;
+}
+
+// --- Phase 8: stations ---
+
+export const StationFate = {
+  IN_USE: 'in_use',
+  SOLD: 'sold',
+  DEMOLISHED: 'demolished',
+  REPURPOSED: 'repurposed',
+  MUSEUM: 'museum',
+  UNKNOWN: 'unknown',
+} as const;
+export type StationFate = (typeof StationFate)[keyof typeof StationFate];
+
+export const STATION_FATE_LABELS: Record<StationFate, string> = {
+  in_use: 'Still a fire station',
+  sold: 'Sold',
+  demolished: 'Demolished',
+  repurposed: 'Put to another use',
+  museum: 'A museum',
+  unknown: 'Not known',
+};
+
+/** A station a photo, document or article is linked to. Only stations the
+ * caller may read are sent. */
+export interface StationTag {
+  station_id: string;
+  name: string;
+}
+
+/** A name and number the station went by for a time. */
+export interface StationName {
+  id: string;
+  name: string;
+  number: string | null;
+  start_date: string | null;
+  start_precision: DatePrecision;
+  start_circa: boolean;
+  end_date: string | null;
+  end_precision: DatePrecision;
+  end_circa: boolean;
+}
+
+export type StationNameWrite = Omit<StationName, 'id'>;
+
+export interface StationSummary {
+  id: string;
+  name: string;
+  number: string | null;
+  address: string | null;
+  span: string | null;
+  fate: StationFate;
+  is_retired: boolean;
+  publication_level: PublicationLevel;
+}
+
+export interface StationList {
+  items: StationSummary[];
+  total: number;
+}
+
+interface StationCatalogue {
+  id: string;
+  name: string;
+  number: string | null;
+  address: string | null;
+  opened_date: string | null;
+  opened_precision: DatePrecision;
+  opened_circa: boolean;
+  closed_date: string | null;
+  closed_precision: DatePrecision;
+  closed_circa: boolean;
+  fate: StationFate;
+  current_use: string | null;
+  description: string | null;
+  source_id: string | null;
+  source_name: string | null;
+  /** Earlier and later names and numbers, oldest first. */
+  names: StationName[];
+  /** "1911–1972", "1950–present", or none when no dates are known. */
+  span: string | null;
+  /** Retired from the pickers; says nothing about the building. */
+  is_retired: boolean;
+  publication_level: PublicationLevel;
+  /** Set when the address asked for was a station merged into this one. */
+  redirected_from?: string | null | undefined;
+}
+
+export interface StationMemberView extends StationCatalogue {
+  view: 'member';
+}
+
+export interface StationFullView extends StationCatalogue {
+  view: 'full';
+  research_notes: string | null;
+  facility_id: string | null;
+  /** The facility's name, when linked to one that still exists. */
+  facility_label: string | null;
+  published_at: string | null;
+  revision_number: number;
+  public_revision_number: number | null;
+  public_changes_pending: boolean;
+  clearance_required: boolean;
+  cleared_for_public: boolean;
+  clearance: ClearanceRequest | null;
+  can_edit: boolean;
+  can_publish: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type StationView = StationFullView | StationMemberView;
+
+/** A station's fields. Update payloads send `null` to clear. */
+export interface StationFields {
+  name?: string | undefined;
+  number?: string | null | undefined;
+  address?: string | null | undefined;
+  opened_date?: string | null | undefined;
+  opened_precision?: DatePrecision | undefined;
+  opened_circa?: boolean | undefined;
+  closed_date?: string | null | undefined;
+  closed_precision?: DatePrecision | undefined;
+  closed_circa?: boolean | undefined;
+  fate?: StationFate | undefined;
+  current_use?: string | null | undefined;
+  description?: string | null | undefined;
+  research_notes?: string | null | undefined;
+  source_id?: string | null | undefined;
+}
+
+export interface StationUpdate extends StationFields {
+  /** Replaces every name over time when sent. */
+  names?: StationNameWrite[] | undefined;
+  edit_kind?: EditKind | undefined;
+  edit_note?: string | undefined;
+}
+
+/** A Facilities record a station can be started from or linked to. */
+export interface StationFacilityOption {
+  id: string;
+  name: string;
+  facility_number: string | null;
+  address: string | null;
+  is_station: boolean;
+  is_archived: boolean;
+  /** The History station already linked to it, if any. */
+  history_station_id: string | null;
+}
+
+export interface StationQuery {
+  search?: string | undefined;
+  decade?: number | undefined;
+  level?: PublicationLevel | undefined;
+  retired?: boolean | undefined;
+  limit?: number | undefined;
+  offset?: number | undefined;
 }

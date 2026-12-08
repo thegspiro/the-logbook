@@ -153,3 +153,30 @@ describe('FormsPage — one submission per person (FORM-10)', () => {
     expect(await within(editor).findByRole('checkbox', { name: /One submission per person/ })).toBeChecked();
   });
 });
+
+describe('FormsPage — publication', () => {
+  it('returns a published form to draft only after confirmation', async () => {
+    const published = { ...draft, status: 'published', is_public: true, submission_count: 2 };
+    mockGetForms.mockReset();
+    mockGetForms
+      .mockResolvedValueOnce({ forms: [published], total: 1 })
+      .mockResolvedValue({ forms: [{ ...published, status: 'draft' }], total: 1 });
+    mockUpdateForm.mockReset();
+    mockUpdateForm.mockResolvedValue({ ...published, status: 'draft' });
+    const user = userEvent.setup();
+    renderWithRouter(<FormsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Unpublish' }));
+    const dialog = screen.getByRole('dialog', { name: 'Unpublish this form?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(mockUpdateForm).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Unpublish' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unpublish' }));
+
+    expect(await screen.findByRole('button', { name: 'Publish Form' })).toBeInTheDocument();
+    expect(mockUpdateForm).toHaveBeenCalledExactlyOnceWith(published.id, { status: 'draft' });
+    expect(screen.getByText('2 submissions')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unpublish' })).not.toBeInTheDocument();
+  });
+});

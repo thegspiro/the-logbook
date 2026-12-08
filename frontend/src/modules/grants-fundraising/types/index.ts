@@ -503,6 +503,40 @@ export interface GrantNote {
 // Fundraising Campaigns
 // =============================================================================
 
+export const PublicDonorDisplay = {
+  OFF: 'off',
+  COUNT: 'count',
+  NAMES: 'names',
+} as const;
+export type PublicDonorDisplay = (typeof PublicDonorDisplay)[keyof typeof PublicDonorDisplay];
+
+export const PublicNameStatus = {
+  PENDING: 'pending',
+  APPROVED: 'approved',
+  DECLINED: 'declined',
+} as const;
+export type PublicNameStatus = (typeof PublicNameStatus)[keyof typeof PublicNameStatus];
+
+/** One gift's name, as offered for the public website, and where its review stands. */
+export interface CampaignPublicName {
+  donationId: string;
+  name: string;
+  donationDate: string;
+  status: PublicNameStatus;
+}
+
+/** How many of one campaign's donor names are waiting for review. */
+export interface CampaignPublicNamesWaiting {
+  campaignId: string;
+  waiting: number;
+}
+
+/** The answer to a batch of decisions: the names decided, and the gifts left as they were. */
+export interface CampaignPublicNamesDecided {
+  decided: CampaignPublicName[];
+  skipped: string[];
+}
+
 export interface FundraisingCampaign {
   id: string;
   organizationId: string;
@@ -519,6 +553,8 @@ export interface FundraisingCampaign {
   publicShowGoal?: boolean;
   publicShowRaised?: boolean;
   publicShowProgress?: boolean;
+  /** What the public website may say about who gave: nothing, the number of gifts, or approved names. */
+  publicDonorDisplay?: PublicDonorDisplay;
   publicPageUrl: string | null;
   heroImageUrl: string | null;
   thankYouMessage: string | null;

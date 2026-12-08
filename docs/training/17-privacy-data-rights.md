@@ -495,6 +495,10 @@ accessibility notes on event RSVPs and the saved copies on the profile
 _(2026-12-02)_, and the original application with its interview notes and
 uploaded documents.
 
+**The member's push-notification devices are removed too** _(2026-12-05)_.
+Each phone or browser a member turned on notifications for was kept, with its
+device address. Those are now deleted, so nothing can be sent to them.
+
 **The application's activity log and step notes are cleared too**
 _(2026-11-20)_. The log on the applicant's record kept the values of every
 edit (old and new name, email, phone), the names of uploaded files and the

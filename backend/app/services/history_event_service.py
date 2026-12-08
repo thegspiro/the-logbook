@@ -308,8 +308,12 @@ class HistoryEventService(PublishedRecordService[HistoryEvent]):
 
     def _links(self, can_view_archive: bool, item: HistoryEvent) -> dict[str, Any]:
         """The event's links, each only where the caller may read the record
-        it points at."""
+        it points at. The station's name shows whatever its level (owner
+        decision 4, phase 8); ``station_readable`` says whether it may also
+        be a link to the station's page."""
         return {
+            "station_readable": item.station is not None
+            and can_read_record(can_view_archive, item.station),
             "members": [
                 {
                     "member_id": link.member_id,
@@ -400,7 +404,6 @@ class HistoryEventService(PublishedRecordService[HistoryEvent]):
                 not in (
                     "research_notes",
                     "source_id",
-                    "station_id",
                     "event_type_id",
                     "members",
                     "apparatus_ids",

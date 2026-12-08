@@ -153,7 +153,7 @@ Recommended crontab (add to host or container cron):
 # Daily at 8:15 AM — email the Treasurer when a fiscal year's start or year-end close is due
 15 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=fiscal_year_due_reminders
 
-# Daily at 8:20 AM — remind about grant compliance tasks and pledges coming due
+# Daily at 8:20 AM — remind about grant compliance tasks and pledges coming due, and tell fundraising managers of donor names waiting for review
 20 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=grant_reminders
 
 # Daily at 8:25 AM — email quarterly statements for cash advances on the periodic method
@@ -303,8 +303,8 @@ SCHEDULE = {
     },
     "medical_screening_appointment_reminders": {
         "description": (
-            "Email members the day before a medical screening they are "
-            "scheduled for (once per appointment date)"
+            "Email members and applicants the day before a medical "
+            "screening they are scheduled for (once per appointment date)"
         ),
         "frequency": "daily",
         "recommended_time": "06:20",
@@ -487,7 +487,9 @@ SCHEDULE = {
             "and on its due date, and pledge reminders to the fundraising."
             "manage holders 14 days and 1 day before the due date (once per "
             "member, item, due date and reminder — safe to run more than once "
-            "a day)"
+            "a day); and tell the fundraising.manage holders how many donor "
+            "names are waiting for review before a campaign can show them on "
+            "the public website (once per member and name)"
         ),
         "frequency": "daily",
         "recommended_time": "08:20",
@@ -707,6 +709,12 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "03:30",
         "cron": "30 3 * * *",
+    },
+    "event_rsvp_needs_retention": {
+        "description": "Clear the dietary restrictions and accessibility needs members gave on RSVPs to events that ended more than 30 days ago. The RSVPs, and the needs saved on each member's profile, are kept.",
+        "frequency": "daily",
+        "recommended_time": "04:10",
+        "cron": "10 4 * * *",
     },
     "history_import_expiry": {
         "description": "Delete the rows of History roster-import drafts nobody has worked on for 30 days (the import record stays, marked expired)",
@@ -1331,7 +1339,9 @@ async def run_medical_screening_expiry_reminders(db: AsyncSession) -> Dict[str, 
 async def run_medical_screening_appointment_reminders(
     db: AsyncSession,
 ) -> Dict[str, Any]:
-    """Email members the day before a scheduled screening (owner, 2026-12-05).
+    """Email the day before a scheduled screening (owner, 2026-12-05).
+
+    Members and, since 2026-12-07, applicants still in the pipeline.
 
     The module switch and the template's on/off switch are checked in
     ``ScreeningAppointmentReminderService.process_reminders``; a second run
@@ -6302,6 +6312,31 @@ async def run_nfc_card_tap_purge(db: AsyncSession) -> Dict[str, Any]:
     return await _for_each_org(db, "nfc_card_tap_purge", process)
 
 
+async def run_event_rsvp_needs_retention(db: AsyncSession) -> Dict[str, Any]:
+    """
+    Clear the dietary and accessibility answers from RSVPs to events that
+    ended more than 30 days ago.
+
+    The clearing is the whole effect and nothing is sent, so a crash before
+    the commit only leaves the rows for the next run, and a second run finds
+    nothing left to clear.
+    """
+    from app.services.event_service import EventService
+
+    async def process(db_session: AsyncSession, org: Organization) -> int:
+        cleared = await EventService(db_session).clear_expired_rsvp_needs(org.id)
+        await db_session.commit()
+        if cleared:
+            logger.info(
+                "event_rsvp_needs_retention: cleared {} RSVP(s) for org {}",
+                cleared,
+                org.id,
+            )
+        return cleared
+
+    return await _for_each_org(db, "event_rsvp_needs_retention", process)
+
+
 async def run_history_import_expiry(db: AsyncSession) -> Dict[str, Any]:
     """
     Delete the rows of History import drafts untouched for 30 days.
@@ -8552,7 +8587,8 @@ async def run_fiscal_year_due_reminders(db: AsyncSession) -> Dict[str, Any]:
 
 
 async def run_grant_reminders(db: AsyncSession) -> Dict[str, Any]:
-    """Remind about grant compliance tasks and pledges coming due.
+    """Remind about grant compliance tasks and pledges coming due, and tell
+    fundraising managers of donor names waiting for review.
 
     Email only (CLAUDE.md pitfall #18). Who is told, which reminder is due,
     and the sent-log that makes a second run the same day send nothing are
@@ -9257,6 +9293,7 @@ TASK_RUNNERS = {
     "inventory_overdue_alerts": run_inventory_overdue_alerts,
     "inventory_audit_digest": run_inventory_audit_digest,
     "nfc_card_tap_purge": run_nfc_card_tap_purge,
+    "event_rsvp_needs_retention": run_event_rsvp_needs_retention,
     "history_import_expiry": run_history_import_expiry,
     "nfpa_retirement_alerts": run_nfpa_retirement_alerts,
     "supply_expiration_alerts": run_supply_expiration_alerts,
@@ -9376,6 +9413,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Checked daily; sends at most weekly per org (see run_inventory_audit_digest).
     "inventory_audit_digest": 86400,
     "nfc_card_tap_purge": 86400,
+    "event_rsvp_needs_retention": 86400,
     "history_import_expiry": 86400,
     "property_return_reminders": 86400,
     "storefront_payment_reminders": 86400,

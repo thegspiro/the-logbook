@@ -1045,13 +1045,18 @@ settings to look for a switch that is not there.
 
 The message stays on screen until you try again, so you have time to read it.
 
-![Member ID scan on a phone after the camera is refused — the red banner naming the failure, with Start Scanning still offered](./images/10-14-scan-camera-denied.png)
+![Member ID scan on a phone when the camera cannot be started — the Member ID code box for entering the code by hand, the red banner naming the failure, and Start Scanning still offered](./images/10-14-scan-camera-denied.png)
 
 On the **Scan Member ID** page, the message replaces nothing. **Start
 Scanning** stays where it was, so retrying is the same tap, and the "How to
-use" steps stay underneath. There is no separate "Try Again" button and no
-manual member lookup on that page. To find a member without a camera, use the
-search on **Members**.
+use" steps stay underneath. There is no separate "Try Again" button.
+
+To find a member without a camera, type or paste the code from their card into
+**Member ID code**, below the scanning buttons, and select **Look up member**
+_(2026-12-06)_. It uses the same look-up as the camera: their profile opens, or
+the page says _No member found for "…"_. Before 2026-12-06 the page had no
+box to type in, although the no-camera message told you to enter the code by
+hand.
 
 If you switch to another app in the middle of a scan, the scanner lets go of
 the camera, and picks it up again when you come back.
@@ -1146,7 +1151,7 @@ had open.
 | Scanner tries the rear camera, shows an error, then works        | Expected on a computer: the scanner tries a rear camera first, then switches to the front webcam.                                                                                                                                |
 | Signed out too often on a phone                                  | How long you stay signed in is set by whoever runs your department's server, not on a settings screen. Ask your IT manager.                                                                                                     |
 | Notifications not appearing                                      | Check **My Account → Notifications**. For **lock-screen** alerts, see [Push Notifications on Mobile](#push-notifications-on-mobile): your department must have push on, you switch it on per device, and on iPhone/iPad the app must be installed first. |
-| No "Push Notifications on This Device" switch                    | On iPhone/iPad: you are in Safari, not the installed app. Install it first. On any device: your department may not have push turned on.                                                                                         |
+| No "Push Notifications on This Device" switch                    | On iPhone/iPad: you are in Safari, not the installed app. Install it first. On any device: your department may not have push turned on, or has switched off **In-App Notifications** _(2026-12-07)_.                                                                                      |
 | Push stopped after reinstalling the app                          | Push belongs to that installation on that device. Switch it on again.                                                                                                                                                             |
 | Push is on but nothing ever arrives                              | Ask your IT manager to check the department's push keys. Keys made the wrong way are accepted by the phone but rejected by the push service, so nothing arrives and nothing looks wrong.                                         |
 | "Network error" on a page                                        | Everything that shows or changes information needs a connection. Check your Wi-Fi or mobile signal and try again.                                                                                                                |

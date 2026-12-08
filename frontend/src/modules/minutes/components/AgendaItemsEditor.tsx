@@ -204,7 +204,7 @@ export const AgendaItemsEditor: React.FC<AgendaItemsEditorProps> = ({
                     {item.documents.map((doc) => (
                       <li
                         key={doc.id}
-                        className="bg-theme-surface-secondary text-theme-text-primary inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs"
+                        className="bg-theme-surface-secondary text-theme-text-primary inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs break-all"
                       >
                         {doc.name}
                         <button

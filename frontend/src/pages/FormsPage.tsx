@@ -18,6 +18,7 @@ import {
   AlertCircle,
   RefreshCw,
   Send,
+  Undo2,
   Archive,
   Trash2,
   Globe,
@@ -56,7 +57,7 @@ import { useTablist } from '../hooks/useTablist';
 import { StatGrid } from '../components/ux/StatGrid';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 
-type FormCategory = 'all' | 'Safety' | 'Operations' | 'Administration' | 'Training';
+type FormCategory = 'all' | 'Safety' | 'Operations' | 'Administration' | 'Training' | 'Other';
 
 // The API stores status and category in lowercase; show them as labels.
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
@@ -255,6 +256,29 @@ const FormsPage: React.FC = () => {
     } catch (err: unknown) {
       const message = getErrorMessage(err, 'Failed to publish form');
       setError(message);
+    }
+  };
+
+  const handleUnpublish = async (form: FormDef) => {
+    const proceed = await confirm({
+      title: 'Unpublish this form?',
+      message: (
+        <>
+          <strong>{form.name}</strong> will return to draft and stop accepting submissions. Existing submissions are
+          kept.{form.is_public && ' The public link will stop working until you publish it again.'}
+        </>
+      ),
+      confirmLabel: 'Unpublish',
+      cancelLabel: 'Cancel',
+      variant: 'warning',
+    });
+    if (!proceed) return;
+
+    try {
+      await formsService.updateForm(form.id, { status: FormStatus.DRAFT });
+      await loadData();
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to unpublish form'));
     }
   };
 
@@ -707,6 +731,7 @@ const FormsPage: React.FC = () => {
                 <option value="Operations">Operations</option>
                 <option value="Administration">Administration</option>
                 <option value="Training">Training</option>
+                <option value="Other">Other</option>
               </select>
             </div>
           </div>
@@ -909,6 +934,17 @@ const FormsPage: React.FC = () => {
                         >
                           <Plug className="h-3.5 w-3.5" aria-hidden="true" />
                           Integrations
+                        </button>
+                      )}
+                      {canManage && form.status === FormStatus.PUBLISHED && (
+                        <button
+                          onClick={() => {
+                            void handleUnpublish(form);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-1.5 text-xs font-medium text-yellow-800 transition-colors hover:bg-yellow-500/20 dark:text-yellow-400"
+                        >
+                          <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Unpublish
                         </button>
                       )}
                       {canManage && form.status === FormStatus.PUBLISHED && (
@@ -1197,7 +1233,13 @@ const FormsPage: React.FC = () => {
               {/* Preview & Submit Tab */}
               {detailTab === 'preview' && (
                 <div className="card-secondary p-6">
-                  <FormRenderer formId={editingForm.id} submitLabel="Submit Form" allowResubmit />
+                  <FormRenderer
+                    formId={editingForm.id}
+                    submitLabel="Submit Form"
+                    // A one-per-person form refuses a second response, so
+                    // offering one only led to the server's refusal.
+                    allowResubmit={editingForm.allow_multiple_submissions}
+                  />
                 </div>
               )}
 
@@ -1291,6 +1333,7 @@ const FormsPage: React.FC = () => {
                         <option value="Operations">Operations</option>
                         <option value="Administration">Administration</option>
                         <option value="Training">Training</option>
+                        <option value="Other">Other</option>
                       </select>
                     </div>
                     <FormField

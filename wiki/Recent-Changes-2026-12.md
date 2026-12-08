@@ -5,6 +5,64 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 6 – 7, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-6--7-2026).
+
+- **Donors on the public website.** A fundraising campaign can now say
+  nothing about donors (the default), show how many gifts it has had, or
+  thank donors by name. A name appears only after a fundraising manager
+  approves it, never with an amount, and several can be approved or declined
+  at once. See [Grants & Fundraising](Module-Grants-Fundraising) and
+  [Public Website](Public-Website).
+- **Forms.** A published form has an **Unpublish** button. **Export CSV** now
+  exports every submission, not just the page you are looking at. Dates and
+  times are checked, and there is an **Other** category. See the
+  [Documents & Forms guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/07-documents-forms.md).
+- **Published minutes in Documents** open in place and can be downloaded,
+  and count toward the folder's total size. See
+  [Meeting Minutes](Module-Meeting-Minutes).
+- **Shifts.** Once a shift is closed out, nobody can change its crew, not
+  even a scheduling administrator. Reopen it to fix a mistake. Rooms whose
+  building matches no station now show on Locations. See
+  [Scheduling](Module-Scheduling).
+- **Admin hours.** A list that fails to load now says so, with **Try again**,
+  instead of looking empty. See [Admin Hours](Module-Admin-Hours).
+- **Evaluations.** A grade the evaluator picks by name is kept, and the work
+  of a deleted evaluator can be handed over. See
+  [Evaluations](Module-Evaluations).
+- **Training.** The cohort **Add member** button opens a name search. An
+  inactive provider no longer offers **Sync Now**. See
+  [Training](Module-Training).
+- **Members and inventory.** The **Scan Member ID** page has a box to type a
+  member's ID code when the camera will not work. **Assign Item →
+  Temporary** creates a proper temporary loan. The dashboard hides buttons for
+  modules that are switched off. See [Member ID Cards](Member-ID-Cards) and
+  [Inventory](Module-Inventory).
+- **Physicals.** Applicants, not just members, now get the day-before
+  screening reminder. See [Medical Screening](Module-Medical-Screening).
+- **Guest sign-in at a kiosk** locks an internet address out for 10 minutes
+  after too many tries in a minute. On a busy venue's shared wi-fi, add guests
+  by hand with **Add guest**. See [Events](Module-Events).
+- **For the IT manager.** Stored sign-in tokens are now hashed. Upgrading
+  keeps everyone signed in, but **restoring a backup now signs everyone
+  out**, and older backup files can hold live tokens, so keep them locked
+  down. If an upgrade fails, do **not** run `docker compose down -v`, which
+  deletes your data; follow
+  [Backup & Recovery](Backup-Recovery). Scheduled tasks now run once
+  straight after each restart. See
+  [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
+- **Videos.** Two training-officer videos showed a **Reverse Approval**
+  button the app does not have. Their scripts now void the record instead,
+  and those beats need re-recording.
+
+**Screenshots to take:** five new (donor name review, manual ID entry, a
+Locations building card, the Documents preview, the Unpublish dialog) and
+four to replace (the forms list, a finalized shift, the camera-refused scan
+page, the rejoin dialog). The list is in
+[`SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Training guide review: December 6, 2026
 
 The [Training & Certification guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md#find-the-right-training-workflow)
@@ -12,6 +70,50 @@ now points you straight to the steps for logging your own training, recording
 a crew drill, managing a cohort, or importing outside completions. The
 instructions also explain who approves crew credit and which providers award
 credit automatically. No app behavior changed.
+
+## Recent changes: December 5 – 6, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-5--6-2026).
+
+- **Physicals.** A screening appointment can have a time, and the
+  confirmation email carries a calendar invite titled only "Medical
+  appointment", so a shared calendar never names the screening. An **Email
+  the member a confirmation** box lets you skip that email for an
+  appointment the member booked themselves. Members get a reminder the day
+  before. The "due soon" reminder is now the **Medical Screening Due
+  Reminder** template, which links to the physicals page. The physicals page
+  can use bold, headings, lists and links, and shows when it was last
+  updated. See [Medical Screening](Module-Medical-Screening).
+- **Asking to be excused from a whole series.** Declining every future
+  session with **Ask to be excused** ticked sends one request per session,
+  and the form says how many and which it leaves out. Officers see where
+  each decliner's request stands on the attendance roster. See
+  [Events](Module-Events) and [Training](Module-Training).
+- **Admin hours.** Bulk approval now says when some of the selection was
+  your own and was left for another approver. See
+  [Admin Hours](Module-Admin-Hours).
+- **Prospective members.** An applicant on the last stage offers **Convert
+  to Member** instead of **Advance**, and saving a Pipeline Settings switch
+  no longer wipes other unsaved edits. See
+  [Prospective Members](Module-Prospective-Members).
+- **Grants and fundraising.** Deadlines count your department's days, so
+  "Due today" means today. Editing a donation no longer undoes a refund.
+  Lists that fail to load say so and offer **Try again**. See
+  [Grants & Fundraising](Module-Grants-Fundraising).
+- **Integrations.** Webhooks carry a delivery id that stays the same on a
+  retry. Salesforce errors bring you back to the Integrations page. See
+  [Salesforce](Integration-Salesforce).
+- **Smaller fixes.** The shift board's **Next** and **Previous** move the
+  selected day with them. Training Admin's pending count updates after you
+  approve. Anonymizing a member removes their push-notification devices.
+- **For whoever runs the server.** `/health` now answers 503 when the
+  database is lost, so point monitors at any code other than 200. Production
+  MySQL now writes every commit to disk and keeps a week of binary logs;
+  check free disk. Document uploads failing with a 500 on an older install
+  mean the uploads volume is owned by root; see
+  [Deployment (Docker)](Deployment-Docker). Read `docs/UPGRADING.md` before
+  upgrading.
 
 ## Recent changes: December 4 – 5, 2026
 

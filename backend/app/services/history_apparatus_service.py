@@ -47,6 +47,7 @@ from app.services.history_records import (
 )
 from app.services.history_service import Viewer, normalize_partial_date
 from app.utils.model_updates import apply_updates
+from app.utils.partial_dates import ends_before_it_starts
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 RECORD_APPARATUS = "apparatus"
@@ -346,9 +347,18 @@ class HistoryApparatusService(PublishedRecordService[HistoryApparatus]):
             "end_circa": designation.end_circa,
         }
 
-    def _designations(self, item: HistoryApparatus) -> list[dict[str, Any]]:
+    def _designations(
+        self, item: HistoryApparatus, can_view_archive: bool
+    ) -> list[dict[str, Any]]:
+        """Each period, with ``station_readable`` saying whether its station
+        may be a link: the name shows whatever the station's level (owner
+        decision 4, phase 8)."""
         return [
-            self.designation_view(d)
+            {
+                **self.designation_view(d),
+                "station_readable": d.station is not None
+                and can_read_record(can_view_archive, d.station),
+            }
             for d in sorted(item.designations, key=_designation_order)
         ]
 
@@ -369,7 +379,9 @@ class HistoryApparatusService(PublishedRecordService[HistoryApparatus]):
             "publication_level": item.publication_level,
         }
 
-    def _catalogue(self, item: HistoryApparatus) -> dict[str, Any]:
+    def _catalogue(
+        self, item: HistoryApparatus, can_view_archive: bool
+    ) -> dict[str, Any]:
         view: dict[str, Any] = {
             field: getattr(item, field)
             for field in CATALOGUE_FIELDS
@@ -384,7 +396,7 @@ class HistoryApparatusService(PublishedRecordService[HistoryApparatus]):
                     else None
                 ),
                 "source_name": item.source.name if item.source is not None else None,
-                "designations": self._designations(item),
+                "designations": self._designations(item, can_view_archive),
                 "service_span": service_span(item),
                 "publication_level": item.publication_level,
             }
@@ -392,7 +404,9 @@ class HistoryApparatusService(PublishedRecordService[HistoryApparatus]):
         return view
 
     def member_view(self, item: HistoryApparatus) -> dict[str, Any]:
-        view = self._catalogue(item)
+        # Read by members and by clearance reviewers, so a station links only
+        # when it is published.
+        view = self._catalogue(item, False)
         view["view"] = "member"
         return view
 
@@ -405,7 +419,7 @@ class HistoryApparatusService(PublishedRecordService[HistoryApparatus]):
         clearance_required: bool,
         cleared_for_public: bool,
     ) -> dict[str, Any]:
-        view = self._catalogue(item)
+        view = self._catalogue(item, True)
         fleet = item.fleet_apparatus
         view.update(
             {
@@ -475,7 +489,9 @@ class HistoryApparatusService(PublishedRecordService[HistoryApparatus]):
             {
                 key: _iso(value)
                 for key, value in self.designation_view(d).items()
-                if key not in ("id", "station_id")
+                # The station id stays so the public website can link the
+                # station, which it does only while the station is public.
+                if key != "id"
             }
             for d in sorted(item.designations, key=_designation_order)
         ]
@@ -522,10 +538,11 @@ class HistoryApparatusService(PublishedRecordService[HistoryApparatus]):
             item.out_of_service_date,
             item.out_of_service_precision or DatePrecision.YEAR,
         )
-        if (
-            item.in_service_date
-            and item.out_of_service_date
-            and item.out_of_service_date < item.in_service_date
+        if ends_before_it_starts(
+            item.in_service_date,
+            item.in_service_precision,
+            item.out_of_service_date,
+            item.out_of_service_precision,
         ):
             raise ValueError("An apparatus cannot leave service before it enters it")
 

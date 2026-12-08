@@ -79,6 +79,7 @@ from app.services.history_lists_service import (
     ListKind,
 )
 from app.services.history_service import HistoryService, Viewer
+from app.services.history_station_service import HistoryStationService
 from app.services.history_timeline_service import HistoryTimelineService
 from app.utils.org_timezone import resolve_org_today
 
@@ -267,9 +268,18 @@ async def create_station(
 
     **Requires permission: history.manage**
     """
-    return await _create_entry(
-        db, current_user, STATIONS, payload.name, "history_station_created"
-    )
+    # Through the station service, so the new station's change history
+    # starts with its creation.
+    async with handle_service_errors("Could not add this station"):
+        entry = await HistoryStationService(db).create(
+            str(current_user.organization_id),
+            {"name": payload.name},
+            [],
+            str(current_user.id),
+        )
+    await db.commit()
+    await _audit(db, current_user, "history_station_created", {"entry_id": entry.id})
+    return _entry_response(entry)
 
 
 @router.patch("/stations/{entry_id}", response_model=HistoryListEntryResponse)
@@ -281,13 +291,24 @@ async def update_station(
 ):
     """
     Rename a station, which corrects it on every event and designation, or
-    retire it so it is no longer offered.
+    retire it so it is no longer offered. A rename is recorded in the
+    station's change history, and a public station's new name waits for
+    clearance like any other change a reader sees.
 
     **Requires permission: history.manage**
     """
-    return await _update_entry(
-        db, current_user, STATIONS, entry_id, payload, "history_station_updated"
+    service = HistoryStationService(db)
+    entry = ensure_found(
+        await service.get_station(str(current_user.organization_id), entry_id),
+        "Station",
     )
+    async with handle_service_errors("Could not save this station"):
+        entry = await service.rename_or_retire(
+            entry, payload.model_dump(exclude_unset=True), str(current_user.id)
+        )
+    await db.commit()
+    await _audit(db, current_user, "history_station_updated", {"entry_id": entry_id})
+    return _entry_response(entry)
 
 
 @router.post("/stations/{entry_id}/merge", response_model=HistoryListEntryResponse)
@@ -298,14 +319,27 @@ async def merge_station(
     current_user: User = Depends(require_permission("history.manage")),
 ):
     """
-    Move every event and designation from one station name to another, then
-    remove the first.
+    Move every event, designation, photo and document tag, article link and
+    name over time from one station to another, then remove the first. Only
+    a draft may be merged away: its own details are not carried over. Its
+    address leads to the kept station afterwards.
 
     **Requires permission: history.manage**
     """
-    return await _merge_entry(
-        db, current_user, STATIONS, entry_id, payload, "history_station_merged"
+    org_id = str(current_user.organization_id)
+    service = HistoryStationService(db)
+    entry = ensure_found(await service.get_station(org_id, entry_id), "Station")
+    target = ensure_found(await service.get_station(org_id, payload.into_id), "Station")
+    async with handle_service_errors("Could not merge these stations"):
+        target = await service.merge(entry, target, str(current_user.id))
+    await db.commit()
+    await _audit(
+        db,
+        current_user,
+        "history_station_merged",
+        {"entry_id": entry_id, "into_id": target.id},
     )
+    return _entry_response(target)
 
 
 @router.get("/apparatus-types", response_model=list[HistoryListEntryResponse])
@@ -1076,7 +1110,7 @@ async def list_event_revisions(
 
 @router.get("/timeline/decades", response_model=list[TimelineDecade])
 async def timeline_decades(
-    kinds: Optional[list[TimelineKind]] = Query(None, max_length=6),
+    kinds: Optional[list[TimelineKind]] = Query(None, max_length=8),
     event_type_id: Optional[str] = Query(None, max_length=36),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -1098,15 +1132,15 @@ async def timeline_decades(
 @router.get("/timeline", response_model=list[TimelineEntry])
 async def timeline(
     decade: int = Query(..., ge=1600, le=2200),
-    kinds: Optional[list[TimelineKind]] = Query(None, max_length=6),
+    kinds: Optional[list[TimelineKind]] = Query(None, max_length=8),
     event_type_id: Optional[str] = Query(None, max_length=36),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
     One decade of the department timeline: events, plus apparatus entering
-    and leaving service, line-of-duty deaths, and the starts of titles the
-    Historian has chosen to show. ``kinds`` narrows it (events only, for
+    and leaving service, stations opening and closing, line-of-duty deaths,
+    and the starts of titles the Historian has chosen to show. ``kinds`` narrows it (events only, for
     instance); ``event_type_id`` narrows the events. Each entry appears only
     when its record is readable to the caller.
 

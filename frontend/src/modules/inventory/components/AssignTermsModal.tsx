@@ -1,9 +1,7 @@
 /**
  * Assignment terms: the step between choosing a member and assigning an item.
  *
- * An assignment is either permanent or temporary, and a temporary one is
- * defined by the date it is due back — the API refuses a temporary assignment
- * without a future date, and a permanent one with any date at all.
+ * Permanent gear goes through assignment; gear with a return date is a loan.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -13,10 +11,8 @@ import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
 
-export interface AssignTerms {
-  assignment_type: 'permanent' | 'temporary';
-  expected_return_date?: string | undefined;
-}
+export type AssignTerms =
+  { assignment_type: 'permanent' } | { assignment_type: 'temporary'; expected_return_date: string };
 
 interface AssignTermsModalProps {
   isOpen: boolean;
@@ -66,11 +62,16 @@ export const AssignTermsModal: React.FC<AssignTermsModalProps> = ({
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (needsDate) return;
-    onConfirm(
-      assignmentType === 'temporary'
-        ? { assignment_type: 'temporary', expected_return_date: localToUTC(returnAt, tz) }
-        : { assignment_type: 'permanent' }
-    );
+    if (assignmentType === 'temporary') {
+      const expectedReturnDate = localToUTC(returnAt, tz);
+      if (!expectedReturnDate || Date.parse(expectedReturnDate) <= Date.now()) {
+        setDateError('Return date must be in the future.');
+        return;
+      }
+      onConfirm({ assignment_type: 'temporary', expected_return_date: expectedReturnDate });
+    } else {
+      onConfirm({ assignment_type: 'permanent' });
+    }
   };
 
   return (
@@ -127,7 +128,7 @@ export const AssignTermsModal: React.FC<AssignTermsModalProps> = ({
           id="assign-return-date"
           className="mt-3"
           error={dateError}
-          hint="Needed for a temporary assignment."
+          hint="Needed for a temporary loan."
         >
           {(field) => (
             <input
@@ -135,7 +136,7 @@ export const AssignTermsModal: React.FC<AssignTermsModalProps> = ({
               aria-required
               type="datetime-local"
               value={returnAt}
-              min={formatForDateTimeInput(new Date(), tz)}
+              min={formatForDateTimeInput(new Date((Math.floor(Date.now() / 60_000) + 1) * 60_000), tz)}
               onChange={(event) => {
                 setReturnAt(event.target.value);
                 setDateError(undefined);

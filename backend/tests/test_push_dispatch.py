@@ -94,6 +94,21 @@ async def test_one_failed_push_does_not_stop_the_rest(delivery):
     assert [push["user_id"] for push in delivery.sent] == ["user-0", "user-2"]
 
 
+async def test_a_failed_push_logs_the_exception_type_not_its_text(delivery, caplog):
+    # _FakeDelivery raises RuntimeError("push service down") for user-1; that
+    # text must not reach the log (pitfall #33) — only the id and the
+    # exception's type name.
+    delivery.fail_for = {"user-1"}
+
+    with caplog.at_level("ERROR", logger="app.services.push_dispatch"):
+        _queue(1, start=1)
+        await wait_for_queued_pushes(timeout=5)
+
+    [record] = [r for r in caplog.records if "user-1" in r.getMessage()]
+    assert "push service down" not in record.getMessage()
+    assert "RuntimeError" in record.getMessage()
+
+
 async def test_a_push_queued_as_the_workers_finish_is_still_sent(delivery):
     # A finished worker stays in the set until its done-callback runs on a
     # later tick; counting membership instead of done() stranded this push.

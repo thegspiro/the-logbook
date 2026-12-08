@@ -171,8 +171,9 @@ def test_a_preview_section_starts_where_the_last_ended_and_breaks_between_items(
     pages = _pages(render_evaluation_preview_pdf(record))
 
     # Not pushed whole to page two, leaving most of page one empty.
-    assert _page_of(pages, "Core duties") == 1
+    assert "Core duties" in pages[0]
     assert _page_of(pages, "What every member is rated on.") == 1
+    assert _page_of(pages, "Core duties (continued)") == 2
     assert _page_of(pages, "Duty 1 ") == 1
     assert _page_of(pages, "Duty 5 ") == 2
     # A break falls between items, never inside one.
@@ -182,6 +183,70 @@ def test_a_preview_section_starts_where_the_last_ended_and_breaks_between_items(
         assert _page_of(pages, f"Optional for duty {n}") == on
 
 
+def test_a_preview_section_that_runs_on_is_headed_continued_on_each_later_page():
+    record = {**PREVIEW, "sections": [_long_section(14), _long_section(1)]}
+    pages = _pages(render_evaluation_preview_pdf(record))
+
+    # Fourteen items run over four pages; the one-item section then starts
+    # on the fourth under its own heading.
+    assert [page.count("Core duties (continued)") for page in pages[:4]] == [0, 1, 1, 1]
+    for page in pages[1:4]:
+        # At the top of the page, before its first item.
+        assert page.index("Core duties (continued)") < page.index("Duty ")
+    last = pages[3]
+    assert last.index("Duty 14 ") < last.index("What every member is rated on.")
+    assert " ".join(pages).count("(continued)") == 3
+
+
+def _section_with_a_long_item(options: int, first: bool = False) -> dict:
+    """A section holding one item with *options* long checklist options."""
+    block = _long_section(1 if first else 2)
+    block["items"][-1]["evaluator"]["notes"] = [
+        ("Guidance", "Look for this. " * 60),
+        *[("Option", f"choice{n} " + "and more " * 14) for n in range(options)],
+    ]
+    return block
+
+
+def _choices_by_page(pages: list[str]) -> list[int]:
+    return [page.count("choice") for page in pages]
+
+
+@pytest.mark.parametrize("first", [False, True])
+def test_a_preview_item_longer_than_a_page_spills_under_a_continued_heading(first):
+    record = {**PREVIEW, "sections": [_section_with_a_long_item(40, first)]}
+    pages = _pages(render_evaluation_preview_pdf(record))
+
+    spread = [n for n, count in enumerate(_choices_by_page(pages)) if count]
+    assert len(spread) >= 2, spread
+    assert sum(_choices_by_page(pages)) == 40
+    for n in spread[1:]:
+        # The page the item runs onto says which section it belongs to,
+        # before the first of the options on it.
+        page = pages[n]
+        assert page.count("Core duties (continued)") == 1, page
+        assert page.index("Core duties (continued)") < page.index("choice")
+
+
+@pytest.mark.parametrize("options", range(8, 16))
+def test_no_preview_page_carries_part_of_a_section_without_its_heading(options):
+    # Across the lengths where the item goes from fitting a page to not.
+    record = {**PREVIEW, "sections": [_section_with_a_long_item(options)]}
+    pages = _pages(render_evaluation_preview_pdf(record))
+
+    assert sum(_choices_by_page(pages)) == options
+    for page in pages:
+        if "choice" in page or "Duty " in page:
+            assert "Core duties" in page, page
+
+
+def test_a_preview_section_that_fits_its_page_has_no_continued_heading():
+    record = {**PREVIEW, "sections": [_long_section(2)]}
+    text = " ".join(_pages(render_evaluation_preview_pdf(record)))
+
+    assert "(continued)" not in text
+
+
 def test_a_record_keeps_a_section_on_one_page():
     record = {**RECORD, "sections": [_long_section(5)]}
     pages = _pages(render_evaluation_pdf(record))
@@ -189,6 +254,88 @@ def test_a_record_keeps_a_section_on_one_page():
     assert _page_of(pages, "Core duties") == 2
     assert _page_of(pages, "Duty 1 ") == 2
     assert _page_of(pages, "Optional for duty 5") == 2
+
+
+def _numbered_words(prefix: str, length: int) -> str:
+    """*length* characters of distinct words, so the last can be looked for."""
+    words: list[str] = []
+    while len(" ".join(words)) < length:
+        words.append(f"{prefix}{len(words) + 1}")
+    return " ".join(words[:-1])
+
+
+# The longest text each field accepts: MAX_ANSWER_TEXT for an answer, a
+# summary and a written response, 2000 for a sign-off and an amendment.
+_LONG_ANSWER = _numbered_words("w", 5000)
+_LONG_REASON = _numbered_words("r", 2000)
+
+
+@pytest.mark.parametrize(
+    ("field", "text"),
+    [
+        (
+            {
+                "sections": [
+                    {
+                        "title": "Core duties",
+                        "items": [
+                            {
+                                "label": "Training",
+                                "evaluator": {
+                                    "answer": "Meets",
+                                    "notes": [("Comment", _LONG_ANSWER)],
+                                },
+                                "self": None,
+                            }
+                        ],
+                    }
+                ]
+            },
+            _LONG_ANSWER,
+        ),
+        ({"overall_comment": _LONG_ANSWER}, _LONG_ANSWER),
+        ({"self_comment": _LONG_ANSWER}, _LONG_ANSWER),
+        (
+            {"response": {"text": _LONG_ANSWER, "submitted_at": "Jan 22, 2026"}},
+            _LONG_ANSWER,
+        ),
+        (
+            {"signatures": [{**RECORD["signatures"][0], "comment": _LONG_REASON}]},
+            _LONG_REASON,
+        ),
+        (
+            {
+                "amendments": [
+                    {
+                        "revision": "2",
+                        "by": "Jordan Captain",
+                        "at": "Jan 21, 2026",
+                        "reason": _LONG_REASON,
+                    }
+                ]
+            },
+            _LONG_REASON,
+        ),
+    ],
+    ids=[
+        "item comment",
+        "overall comment",
+        "member's comments",
+        "written response",
+        "sign-off reason",
+        "amendment reason",
+    ],
+)
+def test_a_record_prints_text_longer_than_a_page_in_full(field, text):
+    # One paragraph of the longest text a field accepts is taller than a
+    # page. It used to stop the PDF being made at all.
+    pages = _pages(render_evaluation_pdf({**RECORD, **field}))
+    words = " ".join(pages).split()
+
+    first, last = text.split()[0], text.split()[-1]
+    assert words.count(first) == 1
+    assert words.count(last) == 1
+    assert _page_of(pages, f" {first} ") < _page_of(pages, f" {last}")
 
 
 def test_a_preview_of_a_form_nobody_signs_has_no_signature_table():

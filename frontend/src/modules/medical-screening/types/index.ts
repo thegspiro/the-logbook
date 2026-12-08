@@ -318,6 +318,11 @@ export interface ScreeningInfoPage {
   updated_at: string | null;
   documents: ScreeningInfoDocument[];
   documents_folder_id: string | null;
+  /**
+   * The admin-hours category a member's own physical is credited to when
+   * they mark it done; null offers no hours. Never set on an applicant's page.
+   */
+  admin_hours_category_id: string | null;
 }
 
 /**
@@ -339,6 +344,55 @@ export interface ScreeningInfoPageUpdate {
   general_information: string | null;
   faq_entries: ScreeningFaqEntry[];
   content_format: 'text' | 'html';
+  admin_hours_category_id: string | null;
+}
+
+/** The member's booked appointment for one requirement. */
+export interface MyScreeningAppointment {
+  record_id: string;
+  scheduled_date: string;
+  /** `HH:MM:SS`, the department's wall-clock time, when one was given. */
+  scheduled_time: string | null;
+}
+
+/**
+ * One requirement on the member's own physicals page: their standing, as the
+ * module's one grade decided it, and their next appointment. No result.
+ */
+export interface MyScreeningItem {
+  requirement_id: string;
+  requirement_name: string;
+  is_compliant: boolean;
+  expiring_soon: boolean;
+  due_date: string | null;
+  in_grace_period: boolean;
+  last_done: string | null;
+  self_recorded: boolean;
+  appointment: MyScreeningAppointment | null;
+}
+
+export interface MyScreenings {
+  items: MyScreeningItem[];
+  /** The department credits physicals to an admin-hours category. */
+  claims_admin_hours: boolean;
+}
+
+export interface MyScreeningCompleted extends MyScreenings {
+  hours_claimed: boolean;
+}
+
+export interface MyAppointmentSet {
+  scheduled_date: string;
+  scheduled_time?: string | undefined;
+  /** Email the member the confirmation and its calendar invite. */
+  notify: boolean;
+}
+
+/** `hours_start` and `hours_end` are UTC instants, sent together or not at all. */
+export interface MyScreeningComplete {
+  completed_date: string;
+  hours_start?: string | undefined;
+  hours_end?: string | undefined;
 }
 
 /** The text fields of the page, in the order the form lays them out. */

@@ -10,6 +10,7 @@ import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { userService } from '../../services/api';
 import { getErrorMessage } from '../../utils/errorHandling';
+import { RSVP_NEEDS_RETENTION_DAYS } from '../../constants/config';
 import { FormField } from '../ux';
 
 /** The server's limit, the same as the RSVP fields they are copied into. */
@@ -76,6 +77,10 @@ export const EventNeedsSettings: React.FC = () => {
             and the department&apos;s event managers, so they can plan with it in mind. Dietary restrictions are shown
             only for events that serve food. Both boxes are optional: leave one empty, or clear it on an RSVP, if you
             would rather not share it.
+          </p>
+          <p className="text-theme-alert-info-text mt-2">
+            Saving here also updates your RSVPs to events that have not ended yet. An event stops showing what you
+            entered {RSVP_NEEDS_RETENTION_DAYS} days after it ends.
           </p>
         </div>
       </div>

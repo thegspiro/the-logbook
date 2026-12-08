@@ -448,7 +448,11 @@ _(2026-11-21, #4531)_.
   is notified, and the shift drops out of open-shift signup. Finalized shifts
   cannot be cancelled.
 - **Reopen a finalized shift** — a permissioned, audit-logged correction path;
-  re-finalize when done.
+  re-finalize when done. Until it is reopened, a finalized shift's crew is
+  locked for everyone, scheduling administrators included: assigning,
+  removing, editing, confirming, declining and withdrawing are refused with
+  "Shift was finalized", and Shift Details hides those controls
+  _(2026-12-07)_.
 - **Pass-down / handoff** — a note captured at finalize, shown to the next crew
   on the same apparatus.
 - **Training-position crew slots** — an officer can mark a seat as a supervised
@@ -921,6 +925,13 @@ and bulk assignment is org-scoped and audited as `platoon_bulk_assigned`.
 
 Scheduled tasks run in the backend's built-in asyncio task runner; no external
 cron is required.
+
+Every task runs on the loop's first pass after the backend starts, then on its
+interval _(2026-12-06, #5007)_. Before, the loop seeded each task's last run
+at `0.0` against `time.monotonic()`, so on a host booted less than a task's
+interval ago (a fresh VM or container host) every task waited out its whole
+interval first: an overdue election close, the calendar scan and the daily
+jobs were skipped for up to a day after a cold boot.
 
 | Task                        | Schedule     | What it does                                                                                           |
 | --------------------------- | ------------ | ------------------------------------------------------------------------------------------------------ |

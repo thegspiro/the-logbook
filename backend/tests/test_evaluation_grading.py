@@ -186,6 +186,27 @@ class TestEvaluatorGrades:
             == []
         )
 
+    def test_a_grade_kept_at_the_calculated_level_stands_when_the_ratings_move(self):
+        # The form stores the level an evaluator picked by name even while it
+        # equals the calculated one, so the same stored grade must become a
+        # change, and need its reason, once the ratings move away from it.
+        definition = TemplateDefinition.model_validate(_definition())
+        content = PartContent.model_validate(
+            {
+                "answers": {"scene": {"rating": 5}, "safety": {"rating": 5}},
+                "section_grades": {"ops": {"level": 3}},
+            }
+        )
+        section = _grade(
+            {"scene": 5, "safety": 5},
+            section_grades={"ops": {"level": 3}},
+        )["sections"][0]
+        assert (section["calculated_level"], section["level"]) == (5, 3)
+        assert override_reason_errors(definition, content) == [
+            "Explain why 'Operations' is graded Meets expectations rather than "
+            "Outstanding."
+        ]
+
     def test_a_changed_grade_needs_a_reason_before_submitting(self):
         definition = TemplateDefinition.model_validate(_definition())
         content = PartContent.model_validate(

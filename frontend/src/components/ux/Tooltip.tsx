@@ -26,12 +26,17 @@ export const Tooltip: React.FC<TooltipProps> = ({ content, children, position = 
   };
 
   const show = () => {
-    if (autoHideRef.current) clearTimeout(autoHideRef.current);
+    // A tap is followed by the browser's compatibility mouseover and, on a
+    // focusable child, a focus event. While a tap's auto-hide is pending those
+    // belong to the tap: cancelling the timer here left the tooltip up until
+    // the next tap somewhere else.
+    if (autoHideRef.current) return;
     timeoutRef.current = setTimeout(() => setVisible(true), delay);
   };
 
   const hide = () => {
     clearTimers();
+    autoHideRef.current = undefined;
     setVisible(false);
   };
 
@@ -41,7 +46,10 @@ export const Tooltip: React.FC<TooltipProps> = ({ content, children, position = 
   const handleTouch = () => {
     clearTimers();
     setVisible(true);
-    autoHideRef.current = setTimeout(() => setVisible(false), 2000);
+    autoHideRef.current = setTimeout(() => {
+      autoHideRef.current = undefined;
+      setVisible(false);
+    }, 2000);
   };
 
   useEffect(() => {
@@ -58,6 +66,7 @@ export const Tooltip: React.FC<TooltipProps> = ({ content, children, position = 
       if (event.key !== 'Escape') return;
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
       if (autoHideRef.current) clearTimeout(autoHideRef.current);
+      autoHideRef.current = undefined;
       setVisible(false);
     };
     document.addEventListener('keydown', handleKeyDown);

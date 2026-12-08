@@ -802,8 +802,7 @@ text, or link to them from another folder members can open.
 ✅ **Update to latest version** - This bug is fixed.
 
 ```bash
-# Update and restart with fresh database
-docker compose down -v
+# Update and restart, keeping the database
 git pull origin main
 docker compose up --build
 ```
@@ -824,10 +823,15 @@ EXIT;
 # Refresh browser and try Step 10 again
 ```
 
-**Option 2: Fresh start (recommended)**
+**Option 2: Fresh start — only on a disposable installation**
+
+`down -v` deletes every volume: the database and every uploaded file. Use it
+only when you have confirmed this installation holds nothing you need (an
+interrupted onboarding screen does not prove the database is empty); otherwise
+use Option 1.
 
 ```bash
-# Complete reset
+# Complete reset — destroys all data
 docker compose down -v
 docker compose up --build
 
@@ -6621,8 +6625,12 @@ docker logs intranet-backend | grep "validate_schema"
 
 **Resolution:** This is now self-healing. The fast-path init dynamically discovers and drops ALL tables (except `alembic_version`) before running `create_all()`. If you still see this issue:
 
+On an installation that has data, do not delete the volumes: preserve them and
+follow [Recover from a failed upgrade](./BACKUP.md#recover-from-a-failed-upgrade).
+Only on a fresh install that holds nothing yet:
+
 ```bash
-# Force clean restart
+# Force clean restart — destroys all data
 docker-compose down -v
 docker-compose up --build
 ```
@@ -8376,8 +8384,8 @@ INFO:     Uvicorn running on http://0.0.0.0:3001
 
 ### API
 
-- `http://YOUR-IP:7881/docs` → FastAPI documentation
-- `http://YOUR-IP:7881/health` → Health status JSON
+- `http://YOUR-IP:7881/docs` → FastAPI documentation, only when `ENABLE_DOCS=true` (off by default; see `unraid/QUICK-START.md`)
+- `http://YOUR-IP:7881/health` → Health status JSON: `healthy`, `degraded` (HTTP 200) or `unhealthy` (HTTP 503)
 
 ---
 
@@ -9285,7 +9293,7 @@ docker-compose logs redis
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Backend crashes on startup                                           | Missing or invalid `.env`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Check required env vars (SECRET_KEY, ENCRYPTION_KEY, etc.)                                                                                                           |
 | Backend exits with "SECURITY FAILURE"                                | Default secrets in production                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Generate real secrets: `openssl rand -hex 32`                                                                                                                        |
-| MySQL fails to start                                                 | Port conflict or data corruption                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Check port 3306, try `docker-compose down -v` (loses data)                                                                                                           |
+| MySQL fails to start                                                 | Port conflict or data corruption                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Check port 3306, see [Recover from a failed upgrade](./BACKUP.md#recover-from-a-failed-upgrade); `docker-compose down -v` destroys all data                          |
 | Redis marked unhealthy                                               | Health check warning suppression                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Add `--no-auth-warning` to Redis health check                                                                                                                        |
 | Frontend exits immediately                                           | Build failure                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Rebuild: `docker-compose build --no-cache frontend`                                                                                                                  |
 | Frontend container **reports unhealthy** while nginx is running fine | _(Fixed 2026-08-07)_ nginx binds IPv4 only (`listen 80;`), but the container resolves `localhost` to both `127.0.0.1` and `::1`, and musl returns the IPv6 address first — so the healthcheck was refused. Both the image's `HEALTHCHECK` and the container test now name `127.0.0.1` literally. **This affected production, not just CI.** Pull latest and rebuild the frontend image                                                                                                                       |
@@ -10137,6 +10145,13 @@ multipart envelope) or a suggestion with five 10 MB screenshots failed there.
 (`docker compose up -d --build`) to pick it up. A reverse proxy you maintain
 yourself — Nginx Proxy Manager, SWAG, a host nginx — has its own limit: set it
 to `60M` too, or it will still refuse first.
+
+**Which layer refused it:** the backend's own 413 is JSON —
+`{"detail":"Request body too large"}` — and a proxy's is an HTML error page.
+Since 2026-12-06 the backend gives that 413 for a body streamed without a
+`Content-Length` as well; before, such an upload over the cap came back as a
+400 ("There was an error parsing the body") or, from an endpoint that did not
+read the body, as a success.
 
 ### Problem: The `production` profile's nginx container will not start
 

@@ -623,6 +623,20 @@ that is both weak and breached reports the weakness first. Full contract: [`docs
 3. Check .env database settings
 4. Restart services: `docker-compose restart`
 
+### "Service health is degraded" on the first screen
+
+**Cause** _(2026-12-06)_: the backend is up and the database is connected, but
+an optional service, usually Redis, is unavailable. The heading reads **The
+Logbook is ready with a warning**.
+
+**What to do**: **Continue** works, because Redis is optional unless
+`REDIS_REQUIRED=true` (rate limiting falls back to memory meanwhile). Check `docker compose logs
+redis` and `docker compose logs backend` to bring it back. If **Database** or
+**Cache (Redis)** reads **Not reported**, the backend has finished starting and
+no longer says which service failed; the backend log does. A "Backend is not
+ready" message means a required service is down, and setup cannot continue
+until it is back.
+
 ## Best Practices
 
 1. **Complete All Steps**: Don't skip critical steps

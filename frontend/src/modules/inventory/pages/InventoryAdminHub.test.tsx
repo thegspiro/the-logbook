@@ -599,6 +599,16 @@ describe('InventoryAdminHub — supply lines and per-area gates', () => {
     await waitFor(() => expect(mockGetMedicalSummary).toHaveBeenCalledTimes(2));
   });
 
+  it('hides EMS Supplies when the API reports disabled despite stale module flags', async () => {
+    mockGetMedicalSummary.mockRejectedValue({
+      response: { status: 403, data: { detail: 'Module not enabled', code: 'LB-ORG-002' } },
+    });
+    renderWithRouter(<InventoryAdminHub />);
+    await screen.findByText('PPE & Turnout Gear');
+    await waitFor(() => expect(screen.queryByRole('link', { name: /EMS Supplies/ })).not.toBeInTheDocument());
+    expect(screen.queryByText(/some figures are unavailable/i)).not.toBeInTheDocument();
+  });
+
   it('leaves the EMS card without a stat when its request fails', async () => {
     mockGetMedicalSummary.mockRejectedValue(new Error('offline'));
     renderWithRouter(<InventoryAdminHub />);
