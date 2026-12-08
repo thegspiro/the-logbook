@@ -9,7 +9,7 @@
 # .github/workflows/ci.yml), owner decision 2026-11-01: an image must not run
 # an interpreter no test ever ran on. Move both together;
 # tests/test_image_runtime_versions.py fails when they differ.
-FROM python:3.13-slim as base
+FROM python:3.13-slim AS base
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
@@ -49,7 +49,7 @@ RUN install -d -o appuser -g appuser /app/uploads
 # ============================================
 # Stage 2: Dependencies
 # ============================================
-FROM base as dependencies
+FROM base AS dependencies
 
 # Copy requirements
 COPY requirements.txt .
@@ -61,7 +61,7 @@ RUN pip install --upgrade pip && \
 # ============================================
 # Stage 3: Development
 # ============================================
-FROM dependencies as development
+FROM dependencies AS development
 
 # Install development dependencies
 RUN pip install \
@@ -91,7 +91,10 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "3001", "--reload"]
 # ============================================
 # Stage 4: Production
 # ============================================
-FROM dependencies as production
+FROM dependencies AS production
+
+ARG LOGBOOK_VERSION=dev
+ENV VERSION=${LOGBOOK_VERSION}
 
 # Copy only necessary files
 COPY main.py .

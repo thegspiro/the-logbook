@@ -53,6 +53,9 @@ OVERRIDE_COMPOSE_FILES = [
     "docker-compose.arm.yml",
     "docker-compose.proxy.yml",
     "docker-compose.external-services.yml",
+    # Swaps the backend and frontend builds for published release images;
+    # the environment still comes from docker-compose.yml.
+    "docker-compose.release.yml",
 ]
 
 # Settings fields deliberately not passed through. Keep this short: a

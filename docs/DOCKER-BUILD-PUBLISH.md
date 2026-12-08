@@ -1,13 +1,8 @@
 # Building and Publishing Docker Images to GitHub Container Registry
 
-The project publishes one image: `ghcr.io/thegspiro/the-logbook`, the combined
-web-and-API container the Unraid Community Applications template runs, which
-`.github/workflows/release-image.yml` builds and pushes when a `v*.*.*`
-release tag is pushed (see `unraid/COMMUNITY-APP-SUBMISSION.md`, "Publishing
-the image"). The separate backend and frontend images are not published: every
-shipped compose file — including the Unraid ones, which tag their builds
-`the-logbook-backend:local` / `the-logbook-frontend:local` — builds them on
-the host that runs them.
+Approved version tags publish the combined Unraid image and the separate
+backend and frontend images. Use the [release guide](RELEASING.md) to pick
+and deploy a published version.
 
 This guide is for an operator who wants to publish their own images to GitHub
 Container Registry (ghcr.io) by hand — for example, to build once on a fast
@@ -194,8 +189,9 @@ If both commands succeed, your images are ready!
 
 ## Step 8: Run the Published Images
 
-No shipped compose file references these images, so point yours at them. On
-the host that runs the stack, add a `docker-compose.override.yml` (git-ignored,
+For a release tag, use the shipped [pinned release overlay](RELEASING.md#host-one-install-per-department).
+For images built by hand, point Compose at them. On the host that runs the
+stack, add a `docker-compose.override.yml` (git-ignored,
 and merged automatically when neither `-f` nor `COMPOSE_FILE` names the files)
 next to `docker-compose.yml`:
 
@@ -361,6 +357,6 @@ backend:
 
 ## Automation
 
-No workflow in `.github/workflows/` builds or publishes images, so publishing
-stays a manual step: run `scripts/build-and-push-images.sh [tag]` (or the
-commands above) whenever you want new images in the registry.
+Approved Git release tags trigger the [Release Image workflow](RELEASING.md#cut-a-candidate-owner-approval-required).
+The manual commands above are for custom builds; do not use them to replace
+an existing release tag.

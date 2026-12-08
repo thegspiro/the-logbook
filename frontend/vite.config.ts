@@ -16,6 +16,9 @@ const BUILD_ID = crypto.randomBytes(8).toString('hex');
 // once here so the running bundle carries its own release date, and written
 // to /version.json as well so a deploy can be confirmed with one curl.
 const BUILD_TIME = new Date().toISOString();
+const RELEASE_VERSION: string = JSON.parse(
+  fs.readFileSync(path.resolve(import.meta.dirname, '../package.json'), 'utf8')
+).version;
 
 function versionJsonPlugin(): Plugin {
   return {
@@ -25,7 +28,7 @@ function versionJsonPlugin(): Plugin {
       const outDir = path.resolve(import.meta.dirname, 'dist');
       fs.writeFileSync(
         path.join(outDir, 'version.json'),
-        JSON.stringify({ buildId: BUILD_ID, builtAt: BUILD_TIME }) + '\n'
+        JSON.stringify({ buildId: BUILD_ID, builtAt: BUILD_TIME, version: RELEASE_VERSION }) + '\n'
       );
     },
   };

@@ -275,6 +275,56 @@ pass, which records them so they are decided rather than rediscovered.
   verified whether proration can return exactly zero hours; if it can, the
   two kinds disagree for the same member.
 
+## History Family — No Rotation Row Owns It, Flagged Six Times Now (Security Review SEC-00, first flagged pass 15, this entry pass 22, 2026-12-08)
+
+`docs/security-review/PROGRESS.md`'s rotation table has no row for the
+History module. Each sibling has been read whole at the SEC-00 pass that
+found it and found sound — this is not a vulnerability report — but the
+_structural_ question ("a new Documents/Archive row, or folded into an
+existing one?") has been raised and explicitly left open by passes 15
+through 19, and this pass adds a sixth file to the pile rather than
+resolving it, because picking the row is a rotation-structure decision for
+whoever curates `PROGRESS.md`, not a security finding to fix.
+
+**The family, as of this pass:** `history.py`, `history_documents.py`,
+`history_media.py`, `history_import.py`, `history_events.py`,
+`api/public/history.py`, `history_articles.py`, `history_public.py`, and
+now `history_stations.py` (436 L; station-as-record pages, publication,
+change history, timeline, and Facilities linking — reviewed this pass:
+every route is authenticated or module-gated, `_managed_station` resolves
+org-scoped, the client-supplied `facility_id` on both
+`create_from_facility` and `link_facility` is validated in-org by
+`_facility()` before use per Pitfall #14c, audit entries carry only ids per
+the module's own docstring, and both unique-constraint races
+(`create_from_facility`, `link_facility`) are caught as `IntegrityError`
+and mapped to 409 rather than raced on a read-then-write check). All nine
+files share `history_service.py`'s `Viewer`/org-scoping mechanism.
+
+**Decide:** give the family its own rotation row (it is large enough — nine
+files, multiple permission prefixes `history.*`/`history.publish`/
+`history.manage`, a public portal-key-scoped API — to warrant one), or name
+which existing row absorbs it. Until that happens, SEC-00 will keep
+re-discovering and re-reviewing new siblings one lap at a time rather than
+the family getting a cumulative-scope seven-dimension pass the way CRR and
+Historical Data Import did once each found its home.
+
+## Short Links — No Rotation Row Owns It Either (Security Review SEC-00 pass 22, 2026-12-08)
+
+Flagged unclaimed by Feature 25 (Messaging & notifications)'s pass 18; still
+unclaimed. `app/api/v1/endpoints/short_links.py` (7 routes, `links.view`/
+`links.manage`), `app/api/public/short_links.py` (the anonymous `/go/<code>`
+redirect), `services/short_link_service.py` and `models/short_link.py` — read
+whole this pass and found sound: every authenticated route is org-scoped
+through the service layer, the public redirect's destination is never
+client-supplied (not an open redirect) and answers the same 404 for an
+unknown, disabled, expired or module-off code, generated codes use
+`secrets.choice` over a 32-character alphabet with the DB unique constraint
+(not a check-then-insert race) deciding collisions, and the click-history CSV
+export uses `SafeCsvWriter` (Pitfall #15). Unlike CRR or Historical Data
+Import, its `links.*` permission prefix does not point at an existing
+feature row — pick one (an Administration-hub utility, or its own row) rather
+than leaving SEC-00 to re-review it unclaimed every lap.
+
 ## CI — What a Pull Request No Longer Runs (Owner Decisions, 2026-11-19)
 
 Until this date every pull request and every merge to `main` started all 22 CI
@@ -4346,10 +4396,10 @@ stop` is forwarded to both. Migrations still run in the app's own startup,
   as in the backend image. It refuses to start, naming the folder, if
   `/app/uploads` or `/app/logs` is not writable by uid 1000.
 - **`.github/workflows/release-image.yml`** publishes it for `linux/amd64` and
-  `linux/arm64` on a pushed `v*.*.*` tag (`:1.2.3`, `:1.2`, `:v1.2.3`,
-  `:latest`) or a manual run (`:sha-…` only, so a trial run never moves
-  `:latest`), logging in with `GITHUB_TOKEN` under `packages: write` on that
-  job alone. Third-party actions are pinned to commit SHAs.
+  `linux/arm64` on a pushed release tag, or by retrying that tag from the
+  Actions tab. Only stable releases move `:latest`. It logs in with
+  `GITHUB_TOKEN` under `packages: write` on that job alone. Third-party
+  actions are pinned to commit SHAs. See [Releasing](RELEASING.md).
 - **The template** drops its draft markers and the API port mapping (the API
   is reached through `/api` on the web port), and gains the settings the
   production startup gate refuses to boot without — `SECURITY_ENFORCE_HTTPS`,
@@ -4361,7 +4411,8 @@ stop` is forwarded to both. Migrations still run in the app's own startup,
 `tests/test_combined_image.py` holds the template, workflow, bake file,
 Dockerfile and entrypoint to one image name and one port, and
 `tests/test_docker_integration.py` builds the image and checks it serves the
-bundle. The separate images and every compose stack are unchanged.
+bundle. The same workflow publishes the separate backend and frontend images
+for use with the pinned Compose release overlay.
 
 **Still true, and not a code question:**
 
@@ -13520,6 +13571,21 @@ totals read low for those phones.
 `/`, `;` or a closing parenthesis, as crawlers write it), accepting that some
 crawler that writes its name differently would then be counted, or to leave the
 heuristic erring towards leaving clicks out.
+
+## Security, Audit & IP — Decisions From App Review B23 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/security-audit-ip.md` → Pass 8.
+
+### SEC8-4 (LOW) — Clearing the error log needs no step-up; exporting it does
+
+`DELETE /errors` requires `audit.manage` and nothing more, while
+`GET /errors/export` also requires a fresh step-up verification. Deleting error
+records is the more destructive of the two. Step-up is applied unevenly across
+the application's delete routes, so this is not clearly an omission.
+
+**The decision:** whether clearing the error log should require step-up like
+its export (a change to who can act at a given moment, and the Error Monitor
+would need to handle the step-up prompt), or stay as it is.
 
 ## Security, Audit & IP — Decisions From App Review B23 Pass 7 (2026-12-01)
 
