@@ -3218,6 +3218,38 @@ describe('EventDetailPage', () => {
     });
   });
 
+  // App review B17 pass 8 (EV2-58): an officer's Check In had no in-flight
+  // guard, so a second tap while the first was on its way sent the check-in
+  // again, which the server refuses as already checked in.
+  describe('an officer checking a member in', () => {
+    beforeEach(() => {
+      mockCheckPermission.mockReset();
+      mockCheckPermission.mockReturnValue(true);
+      mockAuthState.checkPermission = mockCheckPermission;
+      mockAuthState.user = { id: 'admin-1', permissions: ['events.manage'] } as CurrentUser;
+      vi.mocked(eventService.getEvent).mockReset();
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockReset();
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue(mockRSVPs);
+      vi.mocked(eventService.getEventStats).mockReset();
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      vi.mocked(eventService.checkInAttendee).mockReset();
+    });
+
+    it('sends one check-in for a double tap', async () => {
+      vi.mocked(eventService.checkInAttendee).mockImplementation(() => new Promise(() => {}));
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+
+      const button = await screen.findByRole('button', { name: 'Check In' });
+      await user.click(button);
+      await user.click(button);
+
+      expect(eventService.checkInAttendee).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // App review B17 pass 7: the upload and the list reload shared one try, so
   // a file that was attached read "could not be attached" when only the
   // reload failed, and the officer attached it again.

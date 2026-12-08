@@ -92,6 +92,8 @@ export interface EventRSVPSectionProps {
    * someone else vouches for them. Its check-in and row actions are hidden.
    */
   readOnlyUserId?: string | undefined;
+  /** Members whose check-in is on its way: their Check In is disabled. */
+  checkingInUserIds?: ReadonlySet<string> | undefined;
   /**
    * The event's `ask_dietary_restrictions`. When it is off the roster says
    * so, because an empty roster otherwise reads as "nobody has a restriction"
@@ -124,6 +126,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
   attendanceFinalized = false,
   canCorrectTimes = true,
   readOnlyUserId,
+  checkingInUserIds,
   asksDietary,
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -410,6 +413,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                           onClick={() => {
                             onCheckIn(rsvp.user_id);
                           }}
+                          disabled={checkingInUserIds?.has(rsvp.user_id) === true}
                           className="touch-target-phone text-xs text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
                         >
                           Check In

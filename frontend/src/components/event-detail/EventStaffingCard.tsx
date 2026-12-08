@@ -238,8 +238,11 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
                 </select>
               </div>
             )}
+            {/* Keyed by position, not by role: the role is what the row's
+                select edits, and a key that changes with it rebuilt the row
+                and dropped the select's focus. */}
             {needs.map((need, index) => (
-              <div key={need.role} className="flex flex-wrap items-center gap-2">
+              <div key={index} className="flex flex-wrap items-center gap-2">
                 <select
                   value={need.role}
                   onChange={(e) => update(index, { role: e.target.value })}
