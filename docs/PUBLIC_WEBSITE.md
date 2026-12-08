@@ -105,7 +105,11 @@ whose description still begins "Public outreach event request from " (a
 duplicate of one), is returned by `upcoming_public_events` as **Community
 outreach event** with no description, location or location details, on the
 page, the home preview and the anonymous calendar endpoint alike. The stored
-event and every signed-in view are unchanged, so nothing was migrated. With none coming up the page says "No public events
+event and every signed-in view are unchanged, so nothing was migrated.
+`EventService.duplicate_event` applies the same rule to a copy: a duplicate of
+such an event is a draft titled "Community outreach event" with no
+description or location, because it is not linked to the request and could
+otherwise be published with the intake text. With none coming up the page says "No public events
 are scheduled right now." A linked program request form adds an **Ask us to
 visit** box with a **Request a visit or program** button under the list.
 

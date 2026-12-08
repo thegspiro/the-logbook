@@ -12926,6 +12926,18 @@ covers only the session the form was opened on.
 **The decision:** refuse that combination, warn about it, or send a request
 for each session.
 
+**Correction (2026-12-08, documentation pass):** this entry is out of date on
+`main`. The owner chose "a request for each session" on 2026-12-05 and
+`9fdbbe8d` ("Ask to be excused from a whole series…") built it:
+`useRSVPForm` sends one request per allowed occurrence when **Apply to all
+future events in this series** is ticked with **Not going** and the excuse box
+(`RsvpExcuseSeries`, with refused occurrences and the waiver cap listed
+before sending), and a retry after a partial failure sends only the rest.
+That commit landed 20 minutes before this entry was written, so the finding
+was probably made against a tree without it. Unless the next Events pass
+finds a case that path does not cover (it applies only when the event offers
+the excuse box and has a series workflow), the entry can be closed.
+
 ## Events — Decisions From App Review B17 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/events.md` → Pass 7.

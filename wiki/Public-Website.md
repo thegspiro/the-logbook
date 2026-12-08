@@ -30,7 +30,10 @@ hero photographs: the owner chose fixed sections with switches.
   the anonymous calendar API (`public_events.private_outreach_event`).
   Scheduling copies the requester's name and intake text into that event, and
   the public site was showing them. Nothing is stored differently, so no
-  migration; admin and member views are unchanged.
+  migration; admin and member views are unchanged. **Duplicate Event** on
+  such an event now gives a draft titled `Community outreach event` with no
+  description or location (`EventService.duplicate_event`), since a copy is
+  not linked to the request.
 - **News** lists published posts newest first, ten to a page, each with a page
   of its own at `/news/<address>`. The home page shows the latest three.
 - **Join us** shows the department's join text and, optionally, a button to a

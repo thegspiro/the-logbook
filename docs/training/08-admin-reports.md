@@ -1046,6 +1046,11 @@ department's setting.
    - If you ask for one report and then another before the first has loaded,
      the screen shows the one you asked for last _(2026-12-05)_.
 
+     > **Screenshot needed** (`08-165-report-compare-unavailable.png`): an open
+     > report run with the end date left blank, the **Compare** button greyed
+     > out and the line "Compare needs a report run with both a start and an end
+     > date." beneath it.
+
 **The downloads** _(2026-11-15)_. The **CSV** has the same columns as before,
 so a spreadsheet built on it keeps working. The **PDF**:
 
@@ -1664,9 +1669,11 @@ details** _(2026-12-07)_. Scheduling a request creates a **Public Education**
 event whose title and description name the requester and repeat what they
 wrote on the request form. On the Events page, the home page preview and the
 public calendar feed, such an event reads only **Community outreach event**,
-with its date and time and no description or location. A copy of one (made
-with **Duplicate Event**, so it still begins "Public outreach event request
-from …") is held back the same way. Inside The Logbook the event is
+with its date and time and no description or location. A copy made with
+**Duplicate Event** before this date, whose description still begins "Public
+outreach event request from …", is held back the same way; a copy made now
+starts as a draft titled **Community outreach event** with no description or
+location, for you to fill in. Inside The Logbook the event is
 unchanged. Before this date a signed-out visitor could read the requester's
 full name and their intake text there. To list a visit publicly under its
 own name, create a separate event for it.
@@ -3220,7 +3227,15 @@ server and apply to the whole installation.
 **Pending Requests** shows the 50 oldest requests _(2026-12-05)_. When more are
 waiting, its badge reads **50+** and a note says "Showing the 50 oldest
 requests. More are waiting; refresh after deciding these to see the rest."
-Before, the badge read 50 and the list looked complete. Switching tabs or
+Before, the badge read 50 and the list looked complete.
+
+> **Screenshot needed** (`08-175-ip-pending-50-plus.png`): **IP Security** on
+> the **Pending Requests** tab with more than 50 demo requests waiting, the tab
+> badge reading **50+** and the note "Showing the 50 oldest requests. More are
+> waiting; refresh after deciding these to see the rest." Use documentation
+> addresses (203.0.113.x) only.
+
+Switching tabs or
 filters quickly no longer lets a slower, older answer replace the list you are
 looking at, and the unblock button on **Blocked Countries** cannot be pressed
 twice while it works.
