@@ -201,12 +201,12 @@ simply be generated again.
 Set on the **Auto Reports** tab and run by the daily `compliance_auto_reports`
 task, using the department's date rather than UTC.
 
-| Frequency | What is generated                                                                       |
-| --------- | --------------------------------------------------------------------------------------- |
-| Disabled  | Nothing (the default)                                                                   |
-| Monthly   | The **previous month's** report, every month on the chosen day                          |
-| Quarterly | The previous month's report, on the chosen day of January, April, July and October only |
-| Yearly    | The **previous year's** annual report, on the chosen day of January                     |
+| Frequency | What is generated                                                                                                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Disabled  | Nothing (the default)                                                                                                                                                                   |
+| Monthly   | The **previous month's** report, every month on the chosen day                                                                                                                          |
+| Quarterly | The previous month's report, on the chosen day of January, April, July and October only. It covers that one month, not the quarter, though the screen says "each quarter" (CS8-5, open) |
+| Yearly    | The **previous year's** annual report, on the chosen day of January                                                                                                                     |
 
 **Day of Month to Generate** is 1–28. **Email Recipients** is a
 comma-separated list.
@@ -246,6 +246,7 @@ disabled while the email goes, so a double tap sends once.
 | Department deactivated                                | Its scheduled reports stop                                                                                                                                          |
 | Save refused                                          | The server's reason is shown, not "Failed to save configuration"                                                                                                    |
 | Configuration fails to load                           | Thresholds, Profiles and Auto Reports show "Failed to load compliance configuration" and **Try again** instead of the form; Report History still works (2026-12-01) |
+| Report History fails to load                          | "Failed to load reports" and **Try again**, instead of "No reports generated yet" (2026-12-08)                                                                      |
 
 ---
 

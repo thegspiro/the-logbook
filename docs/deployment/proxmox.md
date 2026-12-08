@@ -300,9 +300,11 @@ pct create 201 local:vztmpl/ubuntu-22.04-standard_22.04-1_amd64.tar.zst \
 
 3. Enable SSL with Let's Encrypt
 
-4. Keep anonymous suggestion-box submissions out of its access log. Nginx Proxy
+4. Keep anonymous suggestion-box submissions, and ballot submissions
+   _(2026-12-05)_, out of its access log. Nginx Proxy
    Manager logs every request per proxy host, and a line holding the client IP
-   and the exact second of an anonymous submission identifies the member. Add the
+   and the exact second of an anonymous submission or vote identifies the
+   member. Add the
    `$access_loggable` map and `access_log … if=$access_loggable` shown in the next
    section through NPM's custom nginx configuration, or turn access logging off
    for the Logbook host. The Logbook's own containers already leave these
@@ -314,10 +316,13 @@ pct create 201 local:vztmpl/ubuntu-22.04-standard_22.04-1_amd64.tar.zst \
 apt install -y nginx certbot python3-certbot-nginx
 
 cat > /etc/nginx/sites-available/logbook << 'EOF'
-# Anonymous suggestion-box submissions and follow-ups are never access-logged:
+# Anonymous suggestion-box submissions and follow-ups, and ballot submissions,
+# are never access-logged:
 # a line holding the client IP and the exact second would identify the member.
 map $request_uri $access_loggable {
     "~^/api/v1/suggestions/(boxes/[^/?]+/submissions(\?|$)|follow-up/)" 0;
+    # Includes /ballot/vote and /ballot/vote/bulk for emailed links.
+    "~^/api/v1/elections/[^/?]+/(ballot|vote(/bulk)?|proxy-vote)/?([?]|$)" 0;
     default 1;
 }
 

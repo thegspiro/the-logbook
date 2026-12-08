@@ -13043,10 +13043,21 @@ connection was disconnected in the meantime. A Treasurer who instead
 reconnects to a different QuickBooks company in that window still has the
 new connection's tokens overwritten by the refresh, and the run carries on.
 
-**The decision:** whether a run that finds its connection changed should
-stop, or continue against the new company. Stopping is the cautious choice;
-continuing may post a run's remaining entries to a company it did not start
-in.
+**Correction (2026-12-08, documentation pass):** the same pull request (#4978,
+commit `04b07a19`) closed this before it merged. `_access_token` now compares
+the company it read before the refresh with the row it locks afterwards, and
+when another company was connected it stops the run (`_GrantChanged`) without
+writing the refreshed tokens or marking the new connection for reconnecting.
+`test_a_company_switched_by_another_session_is_not_sent_its_token` covers the
+switch before the lock. So the cautious answer below is what ships. What is
+left: a reconnect to the **same** company in that window is not detected,
+and the refresh's tokens replace the ones the reconnect stored, which are for
+the same company.
+
+**The decision (answered in code, open to revisit):** whether a run that
+finds its connection changed should stop, or continue against the new
+company. The code stops; continuing may post a run's remaining entries to a
+company it did not start in.
 
 ## Finance — Decisions From App Review B20 Pass 7 (2026-12-01)
 

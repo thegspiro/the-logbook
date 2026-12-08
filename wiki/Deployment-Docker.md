@@ -441,7 +441,34 @@ Full walkthroughs:
 
 ## Docker Image Publishing
 
-To build and push images to GitHub Container Registry, log in with a token
+**Published release images** _(2026-12-06)_. Pushing an approved release tag
+(`v1.0.0-rc.1`, …) runs the `Release Image` workflow, which publishes three
+images for amd64 and arm64: `ghcr.io/thegspiro/the-logbook-backend`,
+`ghcr.io/thegspiro/the-logbook-frontend` and the combined
+`ghcr.io/thegspiro/the-logbook` below. Each gets its exact version, its Git tag
+and a `sha-<short>` tag; only a stable release also moves `latest` and the
+major.minor tag, so a release candidate never replaces `latest`. A tag whose
+version does not match `package.json` is refused, and a branch cannot publish.
+
+To run a published version instead of building on the host, check out the
+release and add the shipped overlay in `.env`:
+
+```dotenv
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.release.yml
+LOGBOOK_VERSION=1.0.0-rc.1
+```
+
+```bash
+docker compose pull backend frontend
+docker compose run --rm --pull never backend python -m app.preflight
+docker compose up -d --no-build
+curl -fsS https://your-department.example/version.json   # names the version
+```
+
+Procedure, upgrade and rollback:
+[RELEASING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/RELEASING.md).
+
+To build and push your own images to GitHub Container Registry, log in with a token
 that has `write:packages`, then use the script (optional tag argument, default
 `latest`):
 
@@ -474,8 +501,8 @@ the backend image does. MySQL and Redis stay outside it; give it `DB_*`,
 `REDIS_*`, `SECRET_KEY`, `ENCRYPTION_KEY`, `ENCRYPTION_SALT` and, in
 production, the startup-gate settings listed in `unraid/the-logbook.xml`.
 
-The `Release Image` workflow publishes it for amd64 and arm64 when a `v*.*.*`
-tag is pushed. To build it yourself (BuildKit's bake is required; a plain
+The `Release Image` workflow publishes it for amd64 and arm64 when a release
+tag is pushed, alongside the two separate images. To build it yourself (BuildKit's bake is required; a plain
 `docker build` of that Dockerfile cannot supply the two images it starts
 from):
 

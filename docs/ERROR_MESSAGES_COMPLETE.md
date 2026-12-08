@@ -1516,7 +1516,12 @@ Every error should have:
 
 **Message**: `"Your onboarding session has expired due to inactivity (30-minute limit). Please refresh the page to start a new session. Your previously saved progress will be retained."`
 
-**Quality**: ✅ **GOOD** - Shows time limit, reassures about data
+**Quality**: ⚠️ **MISLEADING** _(2026-12-05)_ - Shows the time limit, but the
+reassurance is only partly true. The new session carries over the organization
+and (since ONB2-12) the stations and apparatus. Module choices, email and file
+storage settings, the sign-in method and the IT and backup contacts saved only to
+the old session are not read at completion (ONB2-11, owner decision pending in
+`KNOWN_LIMITATIONS.md`).
 
 **Current Behavior**:
 

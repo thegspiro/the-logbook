@@ -96,7 +96,16 @@ The page lists at most the next 50.
 
 Each event shows its title, its time in the department's timezone, its
 location and location details, its type and its description. The home page
-previews the next three. With none coming up the page says "No public events
+previews the next three.
+
+**Except an event made from an outreach request** _(2026-12-07, #5010)_.
+Scheduling a request writes the requester's name into the event's title and
+their intake text into its description. An event linked to a request, or
+whose description still begins "Public outreach event request from " (a
+duplicate of one), is returned by `upcoming_public_events` as **Community
+outreach event** with no description, location or location details, on the
+page, the home preview and the anonymous calendar endpoint alike. The stored
+event and every signed-in view are unchanged, so nothing was migrated. With none coming up the page says "No public events
 are scheduled right now." A linked program request form adds an **Ask us to
 visit** box with a **Request a visit or program** button under the list.
 
@@ -212,6 +221,7 @@ no part on.
 | `/history/photos`      | Photos               | Photos, recordings and films, oldest first, and each one's page         |
 | `/history/documents`   | Documents            | Documents, oldest first, and each one's page with its readable copy     |
 | `/history/apparatus`   | Apparatus            | Apparatus, by the date it entered service, and each one's page          |
+| `/history/stations`    | Stations             | Stations, by the date each opened, and each one's page _(2026-12-07)_   |
 
 The `/history` page is headed **Our history**. It shows "Today in history"
 (or this week's anniversaries) when anything falls on the date, then a link
@@ -223,7 +233,7 @@ has no part switched on for the public, so there is no History page on the
 website whatever this switch says. That is decided in History, under its
 public website settings."
 
-The last five each list twenty-four records to a page and give every record
+The last six each list twenty-four records to a page and give every record
 a page of its own at `/history/<part>/<id>`.
 
 An article's date is the department's calendar date, in its own time zone
@@ -231,6 +241,11 @@ _(2026-12-03)_: an article published at 20:30 on 2 December in New York reads
 2 December, not the UTC date. The timeline takes any decade (`?decade=1640`), so
 an archive reaching back before 1700 links pages that open; a decade with no
 entries is the website's Not Found page.
+
+A mangled `?page=` or `?decade=` (`?page=abc`, `?page=0`, `?decade=1645`) on
+`/news`, `/minutes` or the History list and timeline pages is the website's own
+Not Found page too _(2026-12-05, PP8-1)_, not the app's JSON error; while the
+website is switched off it is the bare 404, as for every other path.
 
 Everything is read from each record's **cleared public copy**, through the
 same service the portal API uses, so a draft, a withdrawn record, a

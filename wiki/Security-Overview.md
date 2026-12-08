@@ -690,6 +690,10 @@ The Logbook supports public-facing forms that can be accessed without authentica
 - Real users never see or fill this field (positioned off-screen, `aria-hidden`, `tabIndex=-1`)
 - Bots that auto-fill all fields will populate it, triggering silent rejection
 - Rejected submissions receive a fake success response to avoid tipping off the bot
+- The fake reply matches a real one _(2026-12-05, PP8-3)_: it names the form and uses
+  the same message a person would get, including a recruitment pause's "kept on file"
+  wording, and a closed recruitment pause refuses the bot with the same `409` as a person.
+  Before, the generic `form_name="Form"` reply let a bot's author tell which field was the trap
 
 #### Slug Validation
 

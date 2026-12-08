@@ -538,6 +538,18 @@ one-way voter hash → stored on the vote. The user ID itself: never stored.]**
 
 **[CALLOUT: "Salt destroyed at close = de-anonymization permanently impossible"]**
 
+**[PRODUCTION NOTE — 2026-12-08 (#5015). The narration overclaims and the
+callout is false. Close destroys the salt in the live database only: a
+backup, replica or snapshot taken while voting was open still holds it, and
+`wiki/Module-Elections.md` now says so ("What anonymity protects"). Since
+#5015 new anonymous votes keep only the hour they were cast, and ballot
+submissions are left out of access logs. Re-record this beat. Suggested
+narration: "…when the election closes, the salt is destroyed, and the cast
+time is only ever kept to the hour. After that, nobody using The Logbook can
+connect a member to a vote. The one caveat: a backup taken while voting was
+open still has the salt, so lock those down." Suggested callout: "Salt
+destroyed at close — protect backups taken before it".]**
+
 ---
 
 ## CHAPTER 9: Proxy Voting (23:00 – 25:00)

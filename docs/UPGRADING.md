@@ -133,6 +133,16 @@ _is_ the upgrade. Before it:
   below name them. Downgrading past `20260201_0016` is no longer possible at
   all: `d75ecbc15bae` dropped the tables that revision's downgrade removes.
 
+**On published release images** _(2026-12-06, 1.0.0-rc.1)_: an installation
+that runs the pinned images through `docker-compose.release.yml` upgrades by
+changing `LOGBOOK_VERSION` (and checking out the matching release), then
+pulling, running the preflight with `--pull never` instead of `--build`, and
+starting with `--no-build`. `LOGBOOK_VERSION` is required with that overlay:
+Compose refuses to start without it ("Set LOGBOOK_VERSION to the release image
+tag"). A source-built installation is unchanged. A version tag is never
+reused, so a fixed release is a new version, not a re-pull of the old one.
+See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
+
 ## Changes that can stop an existing deployment from starting
 
 Newest first. Every entry here is a change that was safe on a fresh install

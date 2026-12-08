@@ -152,6 +152,7 @@ first occurrence.
 ```
 POST   /events/{id}/rsvp                         # Create/update own RSVP
 GET    /events/{id}/rsvps                        # Full roster with details (attendance access)
+POST   /events/{id}/rsvps/export-record          # Audit-only (event_attendance_exported); the page calls it before building the CSV and makes no file on failure (attendance access; 2026-12-07)
 GET    /events/{id}/attendees                    # Going-only names (events.view or manage; per visibility)
 GET    /events/{id}/rsvp-history                 # RSVP activity (attendance access)
 GET    /events/{id}/eligible-members             # Active members for manual check-in (attendance access)
@@ -461,7 +462,7 @@ the staff-entered details and the kiosk only fills blanks.
 ```
 POST   /event-requests/public                         # Submit (public; CAPTCHA + rate limit)
 GET    /event-requests/types/labels                   # Outreach type labels (public)
-GET    /event-requests/status/{token}                 # Public status
+GET    /event-requests/status/{token}                 # Public status (429 past 300/min per address, 30/min per found link, 30 unknown tokens/min per address; EV2-43, 2026-12-05)
 POST   /event-requests/status/{token}/cancel          # Public self-cancel
 GET    /event-requests/status/{token}/feedback        # The department's feedback form for a Completed request (public; 404 when not open, 409 once sent)
 POST   /event-requests/status/{token}/feedback        # One response per request, Forms branching enforced (public; 409 once sent)

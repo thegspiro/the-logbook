@@ -273,13 +273,33 @@ requirements and phases fit into a program.
 
 When a template is ready:
 
-1. Open the template. Its page is the builder, whether it is a draft or
-   already published.
+1. Open the template in the builder: the **Edit** (pencil) icon on its row.
 2. Select **Publish**, then **Publish** again in the confirmation. You can also
    publish a draft from the **Publish** icon on its row in the templates list.
 3. The Logbook checks that the template has at least one section with at least
    one step.
 4. Once published, examiners can start tests from it.
+
+**Viewing a template without editing it** _(2026-12-08)_. The **View** (eye)
+icon on a template's row opens a read-only page. Before, it opened the builder,
+so reading a published sheet put it one stray keystroke from a new version.
+The page shows:
+
+- the template's name and description, with its status badge;
+- **Template Settings**: **Category**, **Visibility**, **Passing Percentage**,
+  **Time Limit**, **Critical Failure Policy**, **Valid For**, the **Linked
+  Requirement** when there is one, and its tags;
+- every section in order, with each step's type, a **Critical** badge where it
+  applies, and a score step's pass mark.
+
+There is nothing to type into and no **Save** or **Publish**. Use **Print** for
+the blank sheet, or **Edit Template** to open the builder.
+
+> **Screenshot needed** (`09-41-template-read-only-view.png`): a published
+> template opened from the **View** icon: its name with **Print** and **Edit
+> Template** at the top right, the **Template Settings** card with the
+> **Published** badge, and the first section with its numbered steps and a
+> **Critical** badge.
 
 **Editing a published template.** You can still edit it. Every save of a
 published template raises the version number by one, whether or not the
@@ -916,6 +936,19 @@ read it, the templates tab read **No templates found** and offered the sheet
 library, and My Results could briefly show the department's tests. Changing a
 filter quickly can no longer leave the last filter's rows under the new one.
 
+_(2026-12-08)_ Three more screens do the same:
+
+- **Start Skill Test**, when the published templates cannot be loaded and this
+  device has no saved sheets to fall back on. It used to say **No published
+  templates found**, and a link that names a template (from a requirement or a
+  member's page) said the template was unavailable. Now the link waits for
+  **Try again** and then picks the template.
+- **A member's own result**, opened from **My Training**. A failed load used
+  to read as if the result was not theirs. It now shows the reason, **Try
+  again** and **Back to My Training**.
+- **A test opened from Skills Test Records** that fails to load shows the
+  reason and **Try again** in place of a plain message.
+
 > **Screenshot needed** (`09-36-review-queue-load-failed.png`): Skills Test
 > Records with the **Needs Validation** filter after a failed load: the red
 > notice with its reason and **Try again** where the list would be, and no
@@ -976,7 +1009,7 @@ records reach this page.
 | Card                 | What it shows                                                                                                   |
 | -------------------- | --------------------------------------------------------------------------------------------------------------- |
 | **Templates**        | How many templates you have, not counting archived ones                                                         |
-| **Tests This Month** | Official tests created this calendar month. Practice runs and **voided** results are left out                   |
+| **Tests This Month** | Official tests created this calendar month, counted from midnight on the 1st in your department's time zone _(2026-12-08; it was the UTC month)_. Practice runs and **voided** results are left out |
 | **Needs Validation** | Official results waiting for an officer's sign-off. Always shown, even at 0. Select it to open the review queue |
 | **Pass Rate**        | The share of **validated**, completed official tests that passed                                                |
 | **Avg Score**        | The average percentage across **validated**, completed official tests                                           |
@@ -1393,6 +1426,7 @@ button an officer pressed:
 | An officer accepts a member-run result                      | Yes, under "As soon as the examiner submits"                 |
 | A result is accepted under "Only after an officer releases" | No — it counts, but they cannot read it yet                  |
 | That result is later released                               | Yes                                                          |
+| A result they could already read is released _(2026-12-08)_ | No. They were told when it was accepted; before, Release sent the notice a second time |
 | A result is accepted where the member sees **Nothing**      | No. Announcing a result they may not read would give it away |
 | A member ran the test and nobody has validated it yet       | No. There is no decided outcome to tell them about           |
 | An official result they could see is **voided**             | Yes, with the reason                                         |

@@ -26,7 +26,7 @@ training module. What the module does and how departments use it is on
 | `/attendance-waivers/:id`                       | Session Waiver Request                       | Authenticated; API checks requester or decider access                                          |
 | `/training/skills-testing`                      | Skills Testing Hub                           | Authenticated                                                                                  |
 | `/training/skills-testing/templates/new`        | Template Builder (new)                       | `training.manage`                                                                              |
-| `/training/skills-testing/templates/:id`        | Template Builder (view)                      | `training.manage`                                                                              |
+| `/training/skills-testing/templates/:id`        | Template view, read-only (`readOnly` prop)   | `training.manage`                                                                              |
 | `/training/skills-testing/templates/:id/edit`   | Template Builder (edit)                      | `training.manage`                                                                              |
 | `/training/skills-testing/test/new`             | Start Skill Test                             | Authenticated                                                                                  |
 | `/training/skills-testing/test/:testId`         | Active Skill Test                            | Authenticated                                                                                  |

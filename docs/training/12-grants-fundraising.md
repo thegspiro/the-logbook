@@ -654,7 +654,41 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
 - The website lists approved names alphabetically, each once, so the order
   says nothing about who gave what or when. At most 500 gifts per campaign are
   read.
-- No notice is sent when new names are waiting. Open the dialog to check.
+- _(2026-12-07)_ **You are told when names are waiting.** See
+  [When names are waiting](#when-names-are-waiting-2026-12-07) below.
+
+#### When names are waiting _(2026-12-07)_
+
+**Required Permission:** Manage fundraising
+
+A new gift's name does not reach the website until someone approves it, so
+The Logbook now tells your fundraising managers when names are waiting. It
+counts names only on a campaign that is marked for the public website, set to
+**Show the names you have approved**, and not Completed or Cancelled.
+Anonymous gifts are never counted.
+
+- **On the Campaigns page.** A note at the top says how many donor names are
+  waiting and in how many campaigns, for example _"3 donor names are waiting
+  for review in 2 campaigns. A name is not shown on the public website until
+  it is approved: open **Public website** on a campaign marked below."_ Each
+  of those campaigns has a badge beside its **Public website** button, such
+  as **2 names to review**. The count updates as you approve or decline
+  names, and when you complete or cancel a campaign.
+- **By email.** Once a day, members with **Manage fundraising** get one email,
+  _"3 donor names are waiting for review"_, listing each campaign and how many
+  names wait on it, with an **Open Campaigns** button. The email never
+  contains a donor's name.
+- **Not repeated.** You are emailed only when something new is waiting since
+  your last notice: a new gift, or a name that was edited. A backlog you have
+  not worked through yet does not send the same email every day.
+- The email is part of _Grants and fundraising reminders_ in each member's
+  email preferences. A member can turn it off, unless your department has
+  made those reminders required.
+
+> **Screenshot needed** (`12-24-campaign-names-waiting.png`): the
+> **Campaigns** page as a fundraising manager, with the note "… donor names
+> are waiting for review in … campaigns" at the top and a **2 names to
+> review** badge beside one campaign's **Public website** button.
 
 <!-- Screenshot needed:
 The Public website dialog for a campaign with Show the names you have approved

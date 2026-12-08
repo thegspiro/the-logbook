@@ -296,6 +296,17 @@ evaluator may go on when the member misses the self-evaluation deadline (yes
 by default), and how many days the member has to attach a written response
 after the evaluation is final (30 by default).
 
+_(2026-12-05)_ Building a form is steadier:
+
+- Number boxes (weights, **From**, and the days a step is due) keep what you
+  type. Before, emptying one put a 0 or the old value back, so typing "14"
+  over "7" gave 714. Due days are held to 0–365.
+- Removing an item asks **Remove this item?** (**Keep it** / **Remove item**),
+  as removing a section already did.
+- In **New template**, choosing a starter no longer overwrites a name you have
+  typed. A blank name, or one still holding a starter's name, follows the
+  starter.
+
 **Preview** shows the form as it stands, unsaved changes included, as the
 evaluator fills it in or as the member's self-evaluation, with figures in it
 and the rating each figure suggests. Choose the review period to measure over
@@ -321,11 +332,14 @@ the download could go ahead unasked. The preview also always shows the member
 last chosen: switching quickly between two members could leave the first
 member's figures on screen under the second one's name. _(2026-12-05)_ In
 the preview PDF a section may run on to the next page between two items,
-rather than moving whole and leaving most of a page blank; an item is never
-split, and a signed evaluation's PDF still keeps each section on one page.
+rather than moving whole and leaving most of a page blank; a signed
+evaluation's PDF still keeps each section on one page.
+_(2026-12-05)_ A section you have just added, with no items or description
+yet, no longer makes the preview PDF fail; it prints its heading alone.
 _(2026-12-07)_ A page a section runs onto opens with the section's heading
 again, marked "(continued)", so you can tell which section the page carries
-on.
+on. An item is split only when it is too long for a page of its own, and the
+page it spills onto carries the "(continued)" heading as well.
 
 _(2026-12-05)_ A **goal review** item in the preview follows the member too.
 With a member chosen it shows the goals that member's last finalized review on
@@ -592,14 +606,19 @@ and name, the figures, every answer, the signatures, any amendments and a
 fingerprint of the record, and it is kept exactly as signed. Anyone who may
 read the evaluation can **Download PDF**; every download is recorded. Pages
 are footed "Page X of Y" _(2026-11-20)_; a PDF frozen before then keeps its
-"Page N" footer.
+"Page N" footer. _(2026-12-07)_ Text near the longest a field accepts (5,000
+characters for an answer, summary or response, 2,000 for a sign-off or
+amendment reason) runs on to the next page. Before, one such paragraph was
+taller than a page and the PDF could not be made: **Download PDF** failed
+every time. An evaluation hit by this gets its PDF on the next download.
 
 ## After it is final
 
 - **The member's written response.** For the number of days the form allows
   (30 by default), the member can write a response on the evaluation page.
   A saved draft is theirs alone, and **Discard draft** throws it away
-  _(2026-12-07)_. **Submit response** makes it final: it is
+  _(2026-12-07)_, after asking (**Discard your draft response?**; it also
+  clears edits typed since the last save). **Submit response** makes it final: it is
   added to the record, a second PDF with the response is made, and the signed
   PDF is kept as it was (**Signed PDF, without response**).
 - **Amending** (managers). **Amend** reopens a finalized evaluation with a
