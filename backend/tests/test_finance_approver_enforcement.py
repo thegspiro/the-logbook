@@ -703,7 +703,14 @@ class TestStepValidation:
         [
             ("position", "no-such-position", "no position"),
             ("position", "   ", "required"),
-            ("specific_user", str(uuid.uuid4()), "not an active member"),
+            # A fixed id rather than uuid4(): parameters are collected once per
+            # xdist worker, and a fresh id in each made the workers collect
+            # different tests. No member is ever created with this id.
+            (
+                "specific_user",
+                "00000000-0000-4000-8000-000000000000",
+                "not an active member",
+            ),
             ("permission", "finance.bogus", "not a known permission"),
             ("permission", "finance.*", "not a known permission"),
             ("email", "a@x.org, b@x.org", "single valid email"),

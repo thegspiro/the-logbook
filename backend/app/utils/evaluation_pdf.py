@@ -295,11 +295,15 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
         # a heading and its description alone.
         if len(groups) > 1:
             groups[:2] = [groups[0] + groups[1]]
+        # A builder's preview carries unsaved edits, so a section can arrive
+        # with nothing under its heading yet; reportlab refuses a table with
+        # no rows, so such a section prints its heading alone.
         if not preview:
+            paragraphs = [p for group in groups for p in group]
             story.append(
                 section(
                     heading,
-                    [padded([p for group in groups for p in group], split_rows=True)],
+                    [padded(paragraphs, split_rows=True)] if paragraphs else [],
                     styles,
                 )
             )
@@ -312,13 +316,16 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
         def continued(heading: str = heading) -> Any:
             return heading_band(f"{heading} (continued)", [], styles)
 
-        story.append(
-            _SectionPart(
-                padded(groups[0], lead=False, split_rows=True),
-                continued,
-                heading_band(heading, [], styles),
+        if groups[0]:
+            story.append(
+                _SectionPart(
+                    padded(groups[0], lead=False, split_rows=True),
+                    continued,
+                    heading_band(heading, [], styles),
+                )
             )
-        )
+        else:
+            story.append(heading_band(heading, [], styles))
         story.extend(
             _SectionPart(padded(group, lead=False, split_rows=True), continued)
             for group in groups[1:]
