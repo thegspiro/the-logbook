@@ -73,7 +73,7 @@ export const ApparatusOverviewTab: React.FC<ApparatusOverviewTabProps> = ({
             </div>
             <div>
               <p className="text-theme-text-muted text-xs uppercase">Asset Tag</p>
-              <p className="text-theme-text-primary">{currentApparatus.assetTag || '-'}</p>
+              <p className="text-theme-text-primary break-all">{currentApparatus.assetTag || '-'}</p>
             </div>
           </div>
         </div>
