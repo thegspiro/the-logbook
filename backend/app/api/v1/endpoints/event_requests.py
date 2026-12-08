@@ -693,13 +693,6 @@ async def public_cancel_request(
     )
     db.add(activity)
 
-    # The requester withdrawing is exactly when the crew most needs telling.
-    await sync_staffing_shift_cancelled(
-        db,
-        event_request,
-        actor_id=None,
-        reason="The requester cancelled this outreach event.",
-    )
     # The calendar entry is stood down only if the event has not started.
     #
     # This path is reached with a status token and no session, and
@@ -719,7 +712,16 @@ async def public_cancel_request(
         and linked_event.start_datetime is not None
         and _as_aware(linked_event.start_datetime) <= datetime.now(timezone.utc)
     )
+    told_by_event: list[str] = []
+    sheet_reason = "The requester cancelled this outreach event."
     if event_has_started:
+        # The sheet's notice says the event is still on the calendar when it
+        # is, and here it is only because nobody signed in has reviewed it
+        # yet. The reason has to say so, or the two sentences contradict.
+        sheet_reason = (
+            "The requester withdrew this outreach request after its start "
+            "time. The calendar entry is kept only until an officer reviews it."
+        )
         db.add(
             EventRequestActivity(
                 request_id=event_request.id,
@@ -732,12 +734,22 @@ async def public_cancel_request(
             )
         )
     else:
-        await sync_calendar_event_cancelled(
+        told_by_event = await sync_calendar_event_cancelled(
             db,
             event_request,
             actor_id=None,
             reason="The requester cancelled this outreach event.",
         )
+    # The requester withdrawing is exactly when the crew most needs telling.
+    # After the calendar entry, so the sheet's notice goes to whoever the
+    # event's did not reach: everyone, when the entry was left in place.
+    await sync_staffing_shift_cancelled(
+        db,
+        event_request,
+        actor_id=None,
+        reason=sheet_reason,
+        told_by_event=told_by_event,
+    )
 
     await db.commit()
 
@@ -1294,17 +1306,20 @@ async def update_event_request_status(
     # would keep its original time and keep taking volunteers for an event
     # nobody is running.
     if new_status in (EventRequestStatus.CANCELLED, EventRequestStatus.DECLINED):
-        await sync_staffing_shift_cancelled(
+        # The calendar entry first: it reports who its cancellation notice
+        # told, and the sheet's notice goes to the volunteers it did not.
+        told_by_event = await sync_calendar_event_cancelled(
             db,
             event_request,
             actor_id=current_user.id,
             reason=update.decline_reason or update.notes,
         )
-        await sync_calendar_event_cancelled(
+        await sync_staffing_shift_cancelled(
             db,
             event_request,
             actor_id=current_user.id,
             reason=update.decline_reason or update.notes,
+            told_by_event=told_by_event,
         )
 
     await db.commit()
@@ -1896,17 +1911,19 @@ async def postpone_request(
             )
         await sync_staffing_shift_date(db, event_request, org, current_user.id)
     else:
-        await sync_staffing_shift_cancelled(
+        # The calendar entry first, as on a cancelled or declined request.
+        told_by_event = await sync_calendar_event_cancelled(
             db,
             event_request,
             actor_id=current_user.id,
             reason=data.reason or "This outreach event was postponed to a date TBD.",
         )
-        await sync_calendar_event_cancelled(
+        await sync_staffing_shift_cancelled(
             db,
             event_request,
             actor_id=current_user.id,
             reason=data.reason or "This outreach event was postponed to a date TBD.",
+            told_by_event=told_by_event,
         )
 
     await db.commit()

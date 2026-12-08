@@ -2715,10 +2715,49 @@ Left as they are, and worth knowing:
   sheet would still count as shift hours. None is expected on a sheet.
 - **A shift completion report's crew list still shows "Volunteer"** for a
   sheet seat. That endpoint does not carry the role.
-- **Emails and notifications about a sheet still say "shift".** The
-  2026-12-05 wording change covers the screens and the server-written
-  messages shown on them (the check-in and signup-closed lines). Reminders,
-  check-out nudges and cancellation emails were left for a later pass.
+- **What is sent about a sheet says "event" since 2026-12-07**, and names it
+  ("Station Tour for Lincoln Elementary on Dec 5"): the signup confirmation,
+  the check-out reminder, the swap and offer notices, the officer notices and
+  the end summary (`app/services/shift_wording.py`). Three limits:
+  - **A volunteer the event has told is not told again by the sheet; everyone
+    else on it still is.** The owner chose one message over two. The first
+    version of this (same day) skipped the sheet's reminder and cancellation
+    notice whenever the sheet's event existed, and review found that left
+    volunteers with neither message, so it is now decided per volunteer:
+    - The sheet's reminder skips a volunteer who has an event reminder for the
+      event's current times, and goes to the rest: one who signed up after
+      the event's last reminder, and everyone on an event set to send none.
+      A volunteer the sheet reminds can still get a later event reminder if
+      the event's schedule has one inside Scheduling's reminder window (two
+      hours by default).
+    - The sheet's cancellation notice skips a volunteer the event's own
+      cancellation notice is sent to in the same action, and goes to the
+      rest. A sheet cancelled from Scheduling leaves its event standing, so
+      all its volunteers are told, and told that their seat was cancelled
+      and the event is still on ("Volunteer Seat Cancelled"), not that the
+      event was. They are also all told when an event is cancelled with
+      notices off, or deleted.
+    - **Open:** a volunteer who signs up after the sheet's own reminder has
+      gone out is not reminded by it. The reminder job stamps a shift once,
+      for duty shifts and sheets alike, as it did before this change. They
+      still get the signup confirmation. Reminding per member on a sheet is
+      a separate change awaiting the owner's decision.
+    - The two notices are separate email preferences ("Event changes and
+      cancellations", "Shift notices"). A volunteer who turned off the
+      event one gets the event's bell entry and no email for it.
+    - The end summary gives the time the sheet recorded and says that
+      outreach hours are credited through the event and may differ: the event
+      credits from its scheduled start, to the category its type maps to.
+  - **A department's edited copy of a shift email template still says
+    "shift" on a sheet.** The four templates (assignment, coverage needed,
+    reminder, attendance validation) take their wording from new variables
+    (`{{shift_noun}}`, `{{shift_noun_title}}`, `{{shift_officer_label}}`,
+    `{{arrival_place}}`, `{{event_html}}`, `{{event_text}}`). Revision
+    `9d800ce9510b` rewrote only the stored copies nobody had edited. An edited
+    one changes when the department adds the variables or resets it.
+  - **Not reworded:** the reminder email's "Shift briefing" chip, the
+    "Shift notices" email preference label, and the preliminary-summary line
+    about the shift officer finalizing.
 - **A day's count still reads "2 shifts"** in the calendar's day header when
   one of the two is an outreach sheet, and the tab is still "Open Shifts".
 
