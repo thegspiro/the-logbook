@@ -4490,6 +4490,42 @@ async def soft_delete_vote(
     **Authentication required**
     **Requires permission: elections.manage**
     """
+    return await _void_vote(db, current_user, election_id, reason, vote_id=vote_id)
+
+
+class VoidVoteByReceiptRequest(BaseModel):
+    receipt: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
+    reason: str = Field(min_length=3, max_length=500)
+
+
+@router.post(
+    "/{election_id}/votes/void-by-receipt", response_model=SoftDeleteVoteResponse
+)
+async def void_vote_by_receipt(
+    election_id: UUID,
+    payload: VoidVoteByReceiptRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("elections.manage")),
+):
+    """Void a vote using a receipt voluntarily provided by its voter.
+
+    **Authentication required**
+    **Requires permission: elections.manage**
+    """
+    return await _void_vote(
+        db, current_user, election_id, payload.reason, receipt=payload.receipt.lower()
+    )
+
+
+async def _void_vote(
+    db: AsyncSession,
+    current_user: User,
+    election_id: UUID,
+    reason: str,
+    *,
+    vote_id: UUID | None = None,
+    receipt: str | None = None,
+):
     # The reason is the only explanation the forensics report will ever
     # carry for this deletion; whitespace satisfies min_length but says
     # nothing.
@@ -4507,6 +4543,7 @@ async def soft_delete_vote(
             reason,
             current_user.organization_id,
             election_id=election_id,
+            receipt=receipt,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
