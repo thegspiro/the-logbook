@@ -42,6 +42,7 @@ const base = {
   event_type_name: 'Fire or incident',
   description: 'Three days of fire at the mill.',
   station_id: 's1',
+  station_readable: false,
   event_type_id: 't1',
   source_id: null,
   source_name: null,
@@ -103,6 +104,21 @@ describe('HistoryEventPage', () => {
     expect(screen.getByRole('link', { name: '1924 Ahrens-Fox' })).toHaveAttribute('href', '/history/apparatus/a1');
     expect(screen.queryByText(/civilian was rescued/)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Edit/ })).not.toBeInTheDocument();
+  });
+
+  it('links the station only where the server says the reader may open it', async () => {
+    mockGetEvent.mockResolvedValue({ ...memberView(), station_readable: true });
+    const { unmount } = renderPage();
+    expect(await screen.findByRole('link', { name: 'Central Station' })).toHaveAttribute(
+      'href',
+      '/history/stations/s1'
+    );
+    unmount();
+
+    mockGetEvent.mockResolvedValue({ ...memberView(), station_readable: false });
+    renderPage();
+    expect(await screen.findByText('Central Station')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Central Station' })).not.toBeInTheDocument();
   });
 
   it('gives the Historian the research notes and holds public until cleared', async () => {

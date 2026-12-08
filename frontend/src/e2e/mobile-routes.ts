@@ -1717,6 +1717,14 @@ export const ALL_ROUTES: RouteCheck[] = [
     permissions: ['history.manage'],
     expectText: 'Unit numbers',
   },
+  { path: '/history/stations', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Hose House No. 2' },
+  {
+    path: '/history/stations/new',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['history.manage'],
+    expectText: 'Names over time',
+  },
   {
     path: '/history/honor-roll',
     maxSmallTargets: 0,

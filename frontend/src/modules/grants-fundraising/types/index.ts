@@ -525,6 +525,12 @@ export interface CampaignPublicName {
   status: PublicNameStatus;
 }
 
+/** How many of one campaign's donor names are waiting for review. */
+export interface CampaignPublicNamesWaiting {
+  campaignId: string;
+  waiting: number;
+}
+
 /** The answer to a batch of decisions: the names decided, and the gifts left as they were. */
 export interface CampaignPublicNamesDecided {
   decided: CampaignPublicName[];

@@ -31,6 +31,7 @@ from app.models.grant import (
 )
 from app.services.campaign_public_names import (
     APPROVED,
+    DISPLAY_NAMES,
     offered_donations,
     review_status,
 )
@@ -39,7 +40,6 @@ from app.services.public_site_service import paragraphs
 FUNDRAISING_MODULE = "grants"
 
 DISPLAY_COUNT = "count"
-DISPLAY_NAMES = "names"
 
 #: The most campaigns the Support page lists.
 MAX_GOALS = 24

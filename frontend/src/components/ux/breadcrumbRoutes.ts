@@ -106,6 +106,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/history/events': {},
   '/history/articles': {},
   '/history/apparatus': {},
+  '/history/stations': {},
   '/integrations': { permissions: ['settings.manage'] },
   // Registered for its label: the segment is "historical-import".
   '/integrations/historical-import': {

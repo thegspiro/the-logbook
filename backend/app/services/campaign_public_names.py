@@ -25,11 +25,27 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.grant import Donation, PaymentStatus
+from app.models.grant import (
+    CampaignStatus,
+    Donation,
+    FundraisingCampaign,
+    PaymentStatus,
+)
 
 PENDING = "pending"
 APPROVED = "approved"
 DECLINED = "declined"
+
+#: ``FundraisingCampaign.public_donor_display`` for a campaign that lists names.
+DISPLAY_NAMES = "names"
+
+# A campaign in one of these states is listed on the website or can still be.
+# A completed or cancelled one never is again, so its names wait on nobody.
+_CAN_BE_LISTED = (
+    CampaignStatus.DRAFT.value,
+    CampaignStatus.ACTIVE.value,
+    CampaignStatus.PAUSED.value,
+)
 
 #: The most gifts one campaign's review list returns, the most names the
 #: public website reads for one campaign, and the most one batch decides.
@@ -104,6 +120,49 @@ async def list_names(
     ]
     rows.sort(key=lambda row: row["status"] != PENDING)
     return rows
+
+
+async def waiting_names(db: AsyncSession, organization_id: str) -> list[dict[str, Any]]:
+    """The names waiting for review, by campaign, for this department.
+
+    Only a campaign that is marked for the public website, set to show names
+    and not yet completed or cancelled: on any other, a waiting name changes
+    nothing the public sees. A campaign with none waiting is left out.
+
+    Both the count on the Campaigns page and the daily email read this, so
+    they cannot disagree about what is waiting.
+    """
+    result = await db.execute(
+        select(FundraisingCampaign.id, FundraisingCampaign.name)
+        .where(
+            FundraisingCampaign.organization_id == organization_id,
+            FundraisingCampaign.public_page_enabled.is_(True),
+            FundraisingCampaign.active.is_(True),
+            FundraisingCampaign.public_donor_display == DISPLAY_NAMES,
+            FundraisingCampaign.status.in_(_CAN_BE_LISTED),
+        )
+        .order_by(FundraisingCampaign.name, FundraisingCampaign.id)
+    )
+    waiting = []
+    for campaign_id, campaign_name in result.all():
+        # One campaign at a time, through the review list itself: asking for
+        # several at once shares one row limit between them, so a campaign
+        # with many gifts could crowd another's out, and the count would not
+        # match what the list shows.
+        gifts = [
+            (str(row["donation_id"]), row["name"])
+            for row in await list_names(db, organization_id, str(campaign_id))
+            if row["status"] == PENDING
+        ]
+        if gifts:
+            waiting.append(
+                {
+                    "campaign_id": str(campaign_id),
+                    "campaign_name": campaign_name,
+                    "gifts": gifts,
+                }
+            )
+    return waiting
 
 
 async def decide_name(

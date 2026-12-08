@@ -16,7 +16,7 @@
  * finished beside the settings that shaped it.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle, Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/utils/errorHandling';
@@ -103,19 +103,27 @@ const QuickBooksExportSettingsPage: React.FC = () => {
   // Remounts the history after an export, so the run just made is listed.
   const [historyVersion, setHistoryVersion] = useState(0);
 
+  // Every change reloads, and two can overlap (a chart upload, then a mapping
+  // deleted before its reload answers). Only the newest reload writes, so an
+  // older one answering last cannot put back what a later change removed
+  // (FIN2-51).
+  const latestLoad = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++latestLoad.current;
     try {
       const [nextReadiness, nextMappings] = await Promise.all([
         exportMappingService.readiness(),
         exportMappingService.list(),
       ]);
+      if (seq !== latestLoad.current) return;
       setReadiness(nextReadiness);
       setMappings(nextMappings);
       setError(null);
     } catch (err: unknown) {
+      if (seq !== latestLoad.current) return;
       setError(getErrorMessage(err, 'Could not load the QuickBooks export settings.'));
     } finally {
-      setIsLoading(false);
+      if (seq === latestLoad.current) setIsLoading(false);
     }
   }, []);
 

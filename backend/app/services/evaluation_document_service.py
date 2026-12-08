@@ -314,6 +314,7 @@ def _preview_answer(
     suggested: Optional[int],
     evaluator: bool,
     goals: Optional[List[Dict[str, Any]]] = None,
+    suggested_range: Optional[str] = None,
 ) -> Dict[str, Any]:
     """An item nobody has answered, as a preview prints it: the answer left
     blank, and under it what the form will ask for — the guidance, the
@@ -356,7 +357,18 @@ def _preview_answer(
     if figure is not None:
         notes.append(("Figure shown", figure))
     if evaluator and suggested is not None and suggested in levels:
-        notes.append(("The figure suggests", levels[suggested]))
+        # The same words the form prints beside "Suggested:" (EvaluationForm).
+        notes.append(
+            (
+                "The figure suggests",
+                levels[suggested]
+                + (
+                    f", the form's rating for {suggested_range}"
+                    if suggested_range
+                    else ""
+                ),
+            )
+        )
     if levels and item.require_example_for:
         required = [levels[v] for v in item.require_example_for if v in levels]
         if required:
@@ -586,6 +598,7 @@ class EvaluationDocumentService:
         units = {source["key"]: source for source in preview["sources"]}
         values = preview["data"]
         suggested = preview["suggested_scores"] if evaluator else {}
+        ranges = preview.get("suggested_ranges") or {}
 
         def figure(key: str) -> str:
             return figure_text(key, values.get(key), units[key]["unit"])
@@ -610,6 +623,7 @@ class EvaluationDocumentService:
                     suggested.get(item.key),
                     evaluator,
                     member_goals,
+                    ranges.get(item.key),
                 )
                 items.append(
                     {

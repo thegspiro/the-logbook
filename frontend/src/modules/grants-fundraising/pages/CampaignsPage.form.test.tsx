@@ -23,6 +23,7 @@ vi.mock('react-hot-toast', () => ({
 vi.mock('../services/api', () => ({
   fundraisingService: {
     listCampaigns: (...args: unknown[]) => mockListCampaigns(...args) as unknown,
+    listPublicNamesWaiting: () => Promise.resolve([]),
     createCampaign: (...args: unknown[]) => mockCreateCampaign(...args) as unknown,
     updateCampaign: (...args: unknown[]) => mockUpdateCampaign(...args) as unknown,
   },

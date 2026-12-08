@@ -5,7 +5,7 @@
  * Uses react-hook-form + zod for validation.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, Save } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -138,6 +138,7 @@ const PurchaseRequestFormPage: React.FC = () => {
     setValue,
     setError,
     setFocus,
+    getValues,
   } = useForm<PurchaseRequestFormData>({
     resolver: zodResolver(purchaseRequestSchema),
     defaultValues: {
@@ -178,6 +179,23 @@ const PurchaseRequestFormPage: React.FC = () => {
   });
   const { funds, mode: fundMode } = useFundOptions();
 
+  // Editing loads a saved request's year and line together; the year arriving
+  // must not then clear the line that belongs to it.
+  const loadedYear = useRef<string | null>(null);
+
+  // A line belongs to one year's budget, so choosing another year clears the
+  // line picked from the last one. Left alone, the box showed "No budget
+  // linked" while the form still sent the old year's line (FIN2-48, as
+  // FIN2-28 in the check request form). The guard is spent by the first year
+  // change after a load, whichever year it is, so it cannot later excuse a
+  // line carried across from another year.
+  useEffect(() => {
+    const isLoadedYear = loadedYear.current !== null && loadedYear.current === fiscalYearId;
+    loadedYear.current = null;
+    if (isLoadedYear) return;
+    if (getValues('budgetId')) setValue('budgetId', '', { shouldDirty: true });
+  }, [fiscalYearId, getValues, setValue]);
+
   // Load purchase request for edit mode
   useEffect(() => {
     if (isEdit && id) {
@@ -213,10 +231,13 @@ const PurchaseRequestFormPage: React.FC = () => {
         fundCampaignId: pr.fundCampaignId ?? '',
         fiscalYearId: pr.fiscalYearId,
       };
+      // Only a load that moves the year needs the guard: one that leaves it
+      // where it is fires no year change to spend it on.
+      if (getValues('fiscalYearId') !== loaded.fiscalYearId) loadedYear.current = loaded.fiscalYearId;
       reset(loaded);
       setBaseline(loaded);
     }
-  }, [isEdit, selectedPurchaseRequest, reset]);
+  }, [isEdit, selectedPurchaseRequest, reset, getValues]);
 
   const onSubmit = async (data: PurchaseRequestFormData) => {
     try {
