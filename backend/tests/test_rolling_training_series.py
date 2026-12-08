@@ -21,6 +21,7 @@ import pytest
 from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.event_request import EventRequest
 from app.models.training import (
     RequirementFrequency,
     RequirementSource,
@@ -259,6 +260,48 @@ class TestTheJobCopiesTheLatestOccurrence:
 
 
 class TestADuplicate:
+    async def test_a_title_based_outreach_session_follows_the_copy_title(
+        self, db_session, dept
+    ):
+        org, officer = dept
+        start, end = _started_weeks_ago(-1)
+        service = EventService(db_session)
+        source = await service.create_event(
+            EventCreate(
+                title="Training visit — Example Requester",
+                event_type="training",
+                start_datetime=start,
+                end_datetime=end,
+                requires_rsvp=False,
+                training_details=TrainingSessionAttach(),
+            ),
+            org,
+            officer,
+        )
+        db_session.add(
+            EventRequest(
+                organization_id=org,
+                event_id=source.id,
+                contact_name="Example Requester",
+                description="Private intake details",
+            )
+        )
+        await db_session.flush()
+
+        copy = await service.duplicate_event(source.id, org, officer)
+        assert copy.title == "Community outreach event"
+        sessions = await _sessions(db_session, [source.id, copy.id])
+        assert (
+            sessions[source.id]["course_name"] == "Training visit — Example Requester"
+        )
+        assert sessions[copy.id]["course_name"] == "Community outreach event"
+
+        await service.update_event(
+            copy.id, org, EventUpdate(title="Community CPR Training"), officer
+        )
+        sessions = await _sessions(db_session, [copy.id])
+        assert sessions[copy.id]["course_name"] == "Community CPR Training"
+
     async def test_copies_the_session_and_its_links_but_not_its_finalized_state(
         self, db_session, dept
     ):

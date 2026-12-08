@@ -94,6 +94,7 @@ from app.services.email_policy import (
 from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
 from app.services.notifications_service import NotificationsService
+from app.services.public_events import PUBLIC_OUTREACH_TITLE, private_outreach_event
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
@@ -2683,15 +2684,15 @@ class EventService:
         """
         # Get the source event
         result = await self.db.execute(
-            select(Event)
+            select(Event, private_outreach_event().label("private_outreach"))
             .where(Event.id == str(event_id))
             .where(Event.organization_id == str(organization_id))
             .options(selectinload(Event.location_obj))
         )
-        source_event = result.scalar_one_or_none()
-
-        if not source_event:
+        source = result.one_or_none()
+        if source is None:
             return None
+        source_event, private_outreach = source
 
         # custom_fields mixes organizer configuration with lifecycle markers
         # written by scheduled jobs. A copy keeps the configuration, but must
@@ -2732,12 +2733,16 @@ class EventService:
             # date and room, before the officer had changed anything.
             is_draft=True,
             **organizers,
-            title=source_event.title,
-            description=source_event.description,
+            # A duplicate is not linked to the original intake. Do not
+            # copy its private fields into a draft that can be published.
+            title=PUBLIC_OUTREACH_TITLE if private_outreach else source_event.title,
+            description=None if private_outreach else source_event.description,
             event_type=source_event.event_type,
-            location_id=source_event.location_id,
-            location=source_event.location,
-            location_details=source_event.location_details,
+            location_id=None if private_outreach else source_event.location_id,
+            location=None if private_outreach else source_event.location,
+            location_details=(
+                None if private_outreach else source_event.location_details
+            ),
             start_datetime=source_event.start_datetime,
             end_datetime=source_event.end_datetime,
             requires_rsvp=source_event.requires_rsvp,
