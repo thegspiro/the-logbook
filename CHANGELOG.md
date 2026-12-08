@@ -20,7 +20,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 > concurrent branches conflicted on the pair every time. See
 > [Changelog entries are no longer part of a pull request](CLAUDE.md#changelog-entries-are-no-longer-part-of-a-pull-request).
 
-## [Unreleased]
+## [1.0.0-rc.1] — 2026-12-06
 
 ### Two concurrent visits to a member's own Documents folder could both create it (2026-09-08)
 
