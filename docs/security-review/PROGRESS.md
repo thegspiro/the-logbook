@@ -58,8 +58,10 @@ errors/warnings); 6 frontend-wide integrity specs (29 passed).
 
 **Next feature:** 01 (Auth & session lifecycle) — ⬜, once this PR merges.
 
-**PR (this pass, pass 22)** — opening now; this row is updated with the
-number in a second commit on the same branch, per Step 8.
+**PR (this pass, pass 22)** —
+[#5069](https://github.com/thegspiro/the-logbook/pull/5069), branch
+`claude/security-review-cross-cutting-baseline`. Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 34, Frontend shared, pass 20, PR #5068, merged), preserved for history</summary>
