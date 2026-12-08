@@ -15,6 +15,36 @@ Fargate and EKS are **not** supported targets: they would need the persistent
 `uploads` and `audit_archives` volumes, the ClamAV sidecar and the startup
 migration lock re-created by hand.
 
+### New AWS Accounts: One Region per Project
+
+An account created through AWS's newer sign-up ("Sign up for AWS (new)") is
+organized into **projects**, and each project works in a single Region that AWS
+chooses from the country of the contact address — **US East (Ohio),
+`us-east-2`, for a United States address**. The console has no Region selector,
+and changing the address later does not move the project. You can see the
+Region in AWS Settings (`https://settings.aws.com`) under the project's
+**Additional info**. See
+[AWS Regions for your projects](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html).
+
+What that means for this guide:
+
+- **Use the Region you were given.** The examples below say `us-east-1`;
+  substitute your project's Region wherever one appears (the S3 `AWS_REGION`,
+  an RDS or ElastiCache endpoint). Nothing in The Logbook depends on which
+  Region it is.
+- **You can set a hard monthly spend limit** for the project in AWS Settings →
+  **Billing** (a paid plan is required). Reaching it pauses the project and
+  stops its resources — the site goes offline until the limit is raised; data
+  is kept. Leave headroom above the costs in the table above.
+- **"Activate advanced features" cannot be undone.** It brings back the Region
+  selector, and it removes spend limits for good. Do not activate it only to
+  change Region.
+
+A classic account (root user, Region selector at the top right) is unaffected:
+choose the Region nearest your members before launching anything, because
+instances, key pairs, security groups and Elastic IPs all belong to the Region
+they were created in.
+
 ---
 
 ## Method 1: EC2 with Docker Compose (Simple)
@@ -30,10 +60,23 @@ Everything runs on a single EC2 instance — the application, database, and Redi
 | Setting           | Value                     | Notes                   |
 | ----------------- | ------------------------- | ----------------------- |
 | **Name**          | `the-logbook`             |                         |
-| **AMI**           | Ubuntu Server 22.04 LTS   | Or Amazon Linux 2023    |
+| **AMI**           | Ubuntu Server 24.04 LTS   | Or Amazon Linux 2023    |
 | **Instance type** | `t3.medium` (4 GB)        | See sizing table below  |
 | **Key pair**      | Create or select existing | Required for SSH access |
 | **Storage**       | 30 GB gp3 minimum         | 50 GB recommended       |
+
+> **Pick the plain Ubuntu image.** The one you want is named exactly
+> **"Ubuntu Server 24.04 LTS (HVM), SSD Volume Type"**, published by Canonical.
+> Searching the AMI catalog for an Ubuntu release can return only
+> **"… with SQL Server 2022 Standard"**, which bills a Microsoft SQL Server
+> license by the hour and opens port 1433 (MSSQL) to the internet in the
+> suggested security group. The Logbook runs MySQL in a container and needs
+> neither.
+
+> **Encrypt the volume.** Under **Configure storage → Advanced**, set
+> **Encrypted** to yes with the default `aws/ebs` key. The disk will hold the
+> database, the uploads and the local backup archives, and encryption cannot
+> be switched on for a volume after it is created.
 
 4. **Network settings** — Create or select a security group with these rules:
 
@@ -44,6 +87,15 @@ Everything runs on a single EC2 instance — the application, database, and Redi
 | HTTPS | 443  | 0.0.0.0/0 | Secure web access               |
 
 > **Note**: Do NOT open ports 3000, 3001, 3306, or 6379 to the public. Use a reverse proxy (Nginx) on ports 80/443 instead.
+
+> **SSH from "My IP"** pins the rule to the address you have at that moment.
+> If SSH later times out from another network, or after your provider changes
+> your address, update the rule's source in the security group.
+
+5. **After the instance is running, give it an Elastic IP** — see
+   [Elastic IP](#elastic-ip-recommended) below. Do this now, not later: the
+   DNS record in Step 5 and the certificate both point at this address, and the
+   address an instance is launched with changes when it is stopped and started.
 
 ### Recommended Instance Types
 
@@ -76,17 +128,54 @@ ssh -i your-key.pem ubuntu@YOUR-EC2-PUBLIC-IP
 # Verify Docker
 docker --version
 docker compose version
+
+# Verify the group change took effect. `docker --version` passes without it;
+# this prints a header row, or "permission denied" if you have not logged out
+# and back in
+docker ps
 ```
+
+If the login banner says `*** System restart required ***`, run `sudo reboot`
+now, wait a minute and connect again. Nothing is running yet, so this is the
+cheapest moment to finish the updates.
+
+> **Connecting from Windows.** `ssh` is built into PowerShell. Give the key's
+> full path in quotes, since a downloaded key usually sits in a folder with a
+> space in its name:
+>
+> ```powershell
+> ssh -i "$env:USERPROFILE\Downloads\your-key.pem" ubuntu@YOUR-EC2-PUBLIC-IP
+> ```
+>
+> `Permission denied (publickey)` after a warning that the identity file is
+> "not accessible" means the path is wrong, not that the key was rejected.
 
 ### Step 3: Deploy The Logbook
 
 ```bash
+# /opt belongs to root, so create the directory and hand it to your user first;
+# cloning straight into /opt fails with "Permission denied"
+sudo mkdir -p /opt/the-logbook
+sudo chown "$(id -un):$(id -gn)" /opt/the-logbook
+
 # Clone the repository
 git clone https://github.com/thegspiro/the-logbook.git /opt/the-logbook
 cd /opt/the-logbook
 
-# Copy and configure environment
+# On a 4 GB instance, add swap before building: the frontend is built on the
+# instance and the build can run out of memory. Skip this on 8 GB or more.
+# Run it once — a second run fails with "Text file busy" and adds a duplicate
+# line to /etc/fstab
+sudo fallocate -l 4G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+# Copy and configure environment. The file holds every secret below, so only
+# your user may read it
 cp .env.example .env
+chmod 600 .env
 
 # Generate secure keys
 SECRET_KEY=$(openssl rand -hex 32)
@@ -123,12 +212,28 @@ sed -i "s|^DEBUG=.*|DEBUG=false|" .env
 # is recorded (see the note below; Method 2 uses TLS instead)
 echo "SECURITY_REQUIRE_TLS=false" >> .env
 
-# Start the application (production override layered on the base file)
+# Pin the production override, so every later `docker compose ...` command
+# (ps, logs, up after an update) applies it without the -f flags
+echo "COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml" >> .env
+
+# Start the application (production override layered on the base file).
+# The first run builds the images, which takes 10-25 minutes on a t3.medium
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
-# Verify all containers are running and healthy
+# Verify all containers are running and healthy (allow a few minutes on the
+# first start for ClamAV's signatures and the database migrations)
 docker compose ps
 ```
+
+> **Run the key-generation lines once, and save the keys before going on.**
+> Running them again after the first start replaces the database passwords and
+> the encryption keys in `.env` while the database still holds the old ones.
+> Copy `SECRET_KEY`, `ENCRYPTION_KEY`, `ENCRYPTION_SALT`, `DB_PASSWORD`,
+> `REDIS_PASSWORD` and `MYSQL_ROOT_PASSWORD` out of `.env` into a password
+> manager now. Backups deliberately leave `.env` out, and without
+> `ENCRYPTION_KEY` and `ENCRYPTION_SALT` a restored database and its uploads
+> cannot be read — see "Secrets are NOT in the backup" in
+> [BACKUP.md](../BACKUP.md).
 
 > **Production hardening.** Step 3 set `ENVIRONMENT=production`, so you must layer
 > the production override — the base `docker-compose.yml` alone is a development
@@ -136,9 +241,9 @@ docker compose ps
 > HTTPS enforcement) and skips the startup security gate. The override forces
 > `ENVIRONMENT=production`, disables `--reload` and API docs, enforces HTTPS,
 > requires DB/Redis TLS unless `SECURITY_REQUIRE_TLS=false` records that the
-> bundled services run without it, and does not publish the backend port. Pin
-> `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` in `.env` so every
-> later `docker compose ...` command stays hardened. In production the app
+> bundled services run without it, and does not publish the backend port. Step 3
+> pins `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` in `.env` so
+> every later `docker compose ...` command stays hardened. In production the app
 > **refuses to start** if required secrets are missing or weak, if `DEBUG` or API
 > docs are enabled, or if HTTPS isn't enforced — TLS is terminated at the Nginx
 > reverse proxy set up in the next step.
@@ -192,11 +297,24 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ### Step 5: Enable HTTPS with Let's Encrypt
 
+First point the name at the instance. Where your domain's DNS is managed, add
+an **A record** for the hostname (`logbook` for `logbook.yourdomain.com`) with
+the instance's Elastic IP as its value. On Cloudflare, set the record to
+**DNS only** (grey cloud) so the certificate request below reaches this server.
+Then confirm it from the instance before asking for a certificate — Let's
+Encrypt limits failed attempts:
+
+```bash
+# Prints the Elastic IP followed by the name. No output means the record is
+# not published yet; a different address usually means it is still proxied
+getent hosts logbook.yourdomain.com
+```
+
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
 
-# Make sure your domain's A record points to the EC2 public IP first
-sudo certbot --nginx -d logbook.yourdomain.com
+# --redirect sends plain-HTTP visitors to HTTPS
+sudo certbot --nginx -d logbook.yourdomain.com --redirect
 
 # Verify auto-renewal
 sudo certbot renew --dry-run
@@ -211,6 +329,15 @@ OpenSSL version — or on an AWS load balancer in front of it, see
 Open your browser: `https://logbook.yourdomain.com`
 
 Complete the onboarding wizard to set up your organization.
+
+> **Run the wizard straight away, and finish it in one sitting.** Its
+> endpoints need no sign-in, because no account exists yet, so until setup is
+> completed anyone who opens the address can start it — and a new
+> certificate's hostname is published in public certificate-transparency
+> logs. Only **Organization Setup** and **System Owner Creation** are
+> required; every other step has a Skip and can be filled in later from
+> Settings. Once onboarding is completed it cannot be run again. See
+> [ONBOARDING.md](../../ONBOARDING.md).
 
 ---
 
@@ -589,10 +716,17 @@ instance from time to time and point a test stack at it.
 
 ## Updating
 
+Read [UPGRADING.md](../UPGRADING.md) first, starting with "Before every
+upgrade": back up the database, and keep `ENCRYPTION_KEY` and `ENCRYPTION_SALT`
+somewhere other than the backup. On EC2, an
+[EBS snapshot](#method-1-ec2--docker-compose) of the instance's volume taken
+just before the update captures the code, `.env`, the database and the uploads
+together.
+
 ```bash
 cd /opt/the-logbook
 
-# Stop services
+# Stop services. Never add -v: it deletes the database and the uploads
 docker compose down
 
 # Pull latest code
@@ -601,12 +735,18 @@ git pull
 # Rebuild containers
 docker compose build
 
-# Start services
+# Start services. The backend applies database migrations itself as it
+# starts, so there is no separate migration command to run
 docker compose up -d
 
-# Run database migrations
-docker compose exec backend alembic upgrade head
+# Watch the migrations finish and the containers turn healthy
+docker compose ps
+docker compose logs --tail=50 backend
 ```
+
+If the backend does not come up, do not delete volumes and do not downgrade to
+repair it — several migrations do not reverse. Follow
+[Recover from a failed upgrade](../BACKUP.md#recover-from-a-failed-upgrade).
 
 These commands are the same for Method 2. Its `COMPOSE_FILE` line in `.env`
 applies `docker-compose.external-services.yml` to each of them, so `up -d`
@@ -737,7 +877,9 @@ sudo nginx -t
 - Use **AWS Secrets Manager** for sensitive environment variables in production
 - Enable **CloudTrail** for API audit logging
 - Keep the EC2 instance updated: `sudo apt update && sudo apt upgrade -y`
-- Regularly rotate the `.env` secrets (SECRET_KEY, ENCRYPTION_KEY)
+- Rotate the `.env` secrets on a schedule. `ENCRYPTION_KEY` must be rotated by
+  the procedure in [KEY_ROTATION.md](../KEY_ROTATION.md): replacing it by hand
+  leaves everything encrypted under the old key unreadable
 
 ---
 
