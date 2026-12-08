@@ -217,9 +217,19 @@ and takes those figures from `preview_template`, so the two cannot disagree.
 A preview's sections break across pages between items _(2026-12-05)_. A
 signed record keeps each section on one page; a preview prints several lines
 under every item, so a section kept whole often left most of the page above
-it empty. A break never falls inside an item, and a section's heading and
-description stay with its first item. A page a section runs onto opens
-with the section's heading again, marked "(continued)" _(2026-12-07)_.
+it empty. A break falls inside an item only when the item is too long for a
+page of its own, and a section's heading and description stay with its first
+item. A page a section runs onto opens with the section's heading again,
+marked "(continued)" _(2026-12-07)_, including a page that an item too long
+for one page spills onto.
+
+**Text longer than a page** _(2026-12-07)_: one paragraph of the longest text
+a field accepts (5,000 characters for an answer, a summary or a written
+response, 2,000 for a sign-off or amendment reason) is taller than a page, and
+a table row could not be broken, so the PDF could not be made: the build at
+finalization was skipped and each download failed. The record's and the
+preview's text tables now break inside such a paragraph (`split_rows` on
+`padded` and `ruled_table`), and still break between rows wherever they can.
 
 Every page carries a "PREVIEW – NOT A RECORD" banner, footer and diagonal
 mark, the document has no record fingerprint, it is not PDF/A and nothing is
