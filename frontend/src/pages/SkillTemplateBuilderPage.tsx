@@ -7,7 +7,18 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Plus, Trash2, GripVertical, ClipboardCheck, Save, Send, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  GripVertical,
+  ClipboardCheck,
+  Save,
+  Send,
+  ChevronDown,
+  ChevronUp,
+  Pencil,
+  Printer,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSkillsTestingStore } from '../stores/skillsTestingStore';
 import { trainingProgramService, trainingModuleConfigService, roleService } from '../services/api';
@@ -30,6 +41,7 @@ import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
 import { blankToNull } from '../utils/formValues';
 import { CriterionScoreMode, SCORE_MODE_TYPES } from '../types/skillsTesting';
 import type {
+  SkillTemplate,
   SkillTemplateSectionCreate,
   SkillCriterionCreate,
   CriterionType,
@@ -687,9 +699,211 @@ const SectionEditor: React.FC<{
   );
 };
 
+// ==================== Read-Only Template View ====================
+
+const TEMPLATE_STATUS_STYLES: Record<string, string> = {
+  draft: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
+  published: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+  archived: 'bg-theme-surface-secondary text-theme-text-primary',
+};
+
+const VISIBILITY_LABELS: Record<string, string> = {
+  all_members: 'All Members',
+  officers_only: 'Officers Only',
+  assigned_only: 'Assigned Only',
+};
+
+const CRITERION_TYPE_LABELS: Record<string, string> = {
+  pass_fail: 'Pass / Fail',
+  score: 'Score',
+  time_limit: 'Time Limit',
+  checklist: 'Checklist',
+  statement: 'Statement',
+};
+
+const SkillTemplateReadOnlyView: React.FC<{
+  template: SkillTemplate;
+  requirements: TrainingRequirementEnhanced[];
+  onEdit: () => void;
+  onPrint: () => void;
+}> = ({ template, requirements, onEdit, onPrint }) => {
+  const linkedRequirement = template.requirement_id
+    ? requirements.find((r) => r.id === template.requirement_id)
+    : undefined;
+  const sortedSections = [...(template.sections ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+
+  return (
+    <div className="min-h-screen">
+      <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <TrainingPageHeader
+          icon={ClipboardCheck}
+          title={template.name}
+          subtitle={template.description ?? undefined}
+          underHub="/training/admin"
+          parentCrumbs={[{ label: 'Templates', path: '/training/admin?page=skills-testing&tab=templates' }]}
+          actions={
+            <>
+              <button type="button" onClick={onPrint} className="btn-secondary flex items-center gap-2 font-medium">
+                <Printer className="h-4 w-4" />
+                Print
+              </button>
+              <button type="button" onClick={onEdit} className="btn-primary flex items-center gap-2 font-medium">
+                <Pencil className="h-4 w-4" />
+                Edit Template
+              </button>
+            </>
+          }
+        />
+
+        <div className="card mb-6 p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-theme-text-primary text-lg font-semibold">Template Settings</h2>
+            <span
+              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+                TEMPLATE_STATUS_STYLES[template.status] ?? TEMPLATE_STATUS_STYLES['draft']
+              }`}
+            >
+              {template.status}
+            </span>
+          </div>
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <dt className="text-theme-text-muted text-xs font-medium uppercase">Category</dt>
+              <dd className="text-theme-text-primary mt-1 text-sm">{template.category || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-theme-text-muted text-xs font-medium uppercase">Visibility</dt>
+              <dd className="text-theme-text-primary mt-1 text-sm">
+                {VISIBILITY_LABELS[template.visibility] ?? template.visibility}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-theme-text-muted text-xs font-medium uppercase">Passing Percentage</dt>
+              <dd className="text-theme-text-primary mt-1 text-sm">
+                {template.passing_percentage !== undefined && template.passing_percentage !== null
+                  ? `${template.passing_percentage}%`
+                  : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-theme-text-muted text-xs font-medium uppercase">Time Limit</dt>
+              <dd className="text-theme-text-primary mt-1 text-sm">
+                {template.time_limit_seconds ? `${Math.round(template.time_limit_seconds / 60)} min` : 'No limit'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-theme-text-muted text-xs font-medium uppercase">Critical Failure Policy</dt>
+              <dd className="text-theme-text-primary mt-1 text-sm">
+                {template.require_all_critical ? 'All critical criteria must pass' : 'Critical failure not enforced'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-theme-text-muted text-xs font-medium uppercase">Valid For</dt>
+              <dd className="text-theme-text-primary mt-1 text-sm">
+                {template.valid_for_months ? `${template.valid_for_months} months` : 'Does not expire'}
+              </dd>
+            </div>
+            {linkedRequirement && (
+              <div>
+                <dt className="text-theme-text-muted text-xs font-medium uppercase">Linked Requirement</dt>
+                <dd className="text-theme-text-primary mt-1 text-sm">{linkedRequirement.name}</dd>
+              </div>
+            )}
+            {template.tags && template.tags.length > 0 && (
+              <div className="sm:col-span-2 lg:col-span-3">
+                <dt className="text-theme-text-muted text-xs font-medium uppercase">Tags</dt>
+                <dd className="mt-1 flex flex-wrap gap-1.5">
+                  {template.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="bg-theme-surface-secondary text-theme-text-secondary inline-flex items-center rounded-full px-2.5 py-0.5 text-xs"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+
+        <div className="space-y-4">
+          {sortedSections.map((section, sectionIndex) => {
+            const sortedCriteria = [...(section.criteria ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+            return (
+              <section key={section.id || sectionIndex} className="card p-6">
+                <div className="mb-4">
+                  <h2 className="text-theme-text-primary text-base font-semibold">
+                    {sectionIndex + 1}. {section.name}
+                  </h2>
+                  {section.description && <p className="text-theme-text-muted mt-1 text-sm">{section.description}</p>}
+                </div>
+                {sortedCriteria.length === 0 ? (
+                  <p className="text-theme-text-muted text-sm">No criteria in this section.</p>
+                ) : (
+                  <ol className="divide-theme-surface-border divide-y">
+                    {sortedCriteria.map((criterion, criterionIndex) => (
+                      <li key={criterion.id || criterionIndex} className="py-3 first:pt-0 last:pb-0">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-theme-text-primary text-sm font-medium">
+                              {sectionIndex + 1}.{criterionIndex + 1} {criterion.label}
+                            </p>
+                            {criterion.description && (
+                              <p className="text-theme-text-muted mt-0.5 text-sm">{criterion.description}</p>
+                            )}
+                            {criterion.type === 'statement' && criterion.statement_text && (
+                              <p className="text-theme-text-secondary mt-1 rounded-sm border-l-2 border-blue-500 pl-3 text-sm italic">
+                                {criterion.statement_text}
+                              </p>
+                            )}
+                            {criterion.type === 'checklist' &&
+                              criterion.checklist_items &&
+                              criterion.checklist_items.length > 0 && (
+                                <ul className="text-theme-text-secondary mt-1.5 list-disc pl-5 text-sm">
+                                  {criterion.checklist_items.map((item, idx) => (
+                                    <li key={idx}>{item}</li>
+                                  ))}
+                                </ul>
+                              )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="bg-theme-surface-secondary text-theme-text-secondary inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium">
+                              {CRITERION_TYPE_LABELS[criterion.type] ?? criterion.type}
+                            </span>
+                            {criterion.required && (
+                              <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900/30 dark:text-red-300">
+                                Critical
+                              </span>
+                            )}
+                            {criterion.type === 'score' && criterion.max_score !== undefined && (
+                              <span className="text-theme-text-muted text-xs">
+                                {criterion.passing_score !== undefined
+                                  ? `Pass: ${criterion.passing_score}/${criterion.max_score}`
+                                  : `Max: ${criterion.max_score}`}
+                              </span>
+                            )}
+                            {criterion.type === 'time_limit' && criterion.time_limit_seconds !== undefined && (
+                              <span className="text-theme-text-muted text-xs">{criterion.time_limit_seconds}s</span>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ==================== Main Builder Page ====================
 
-export const SkillTemplateBuilderPage: React.FC = () => {
+export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ readOnly = false }) => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const isEditing = Boolean(id) && id !== 'new';
@@ -1083,7 +1297,7 @@ export const SkillTemplateBuilderPage: React.FC = () => {
   }, [seedVersion]);
   // A refused field left out of a partial save still counts as unsaved.
   const isDirty = (baseline !== null && snapshot !== baseline) || fieldErrors.hasErrors || sheetErrors.length > 0;
-  useUnsavedChanges({ hasChanges: isDirty && !isSaving });
+  useUnsavedChanges({ hasChanges: isDirty && !isSaving && !readOnly });
 
   /**
    * Show every open error: settings on their fields, the sheet on its
@@ -1262,7 +1476,7 @@ export const SkillTemplateBuilderPage: React.FC = () => {
         <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <TrainingPageHeader
             icon={ClipboardCheck}
-            title="Edit Template"
+            title={readOnly ? 'View Template' : 'Edit Template'}
             underHub="/training/admin"
             parentCrumbs={[{ label: 'Templates', path: '/training/admin?page=skills-testing&tab=templates' }]}
           />
@@ -1275,6 +1489,19 @@ export const SkillTemplateBuilderPage: React.FC = () => {
           </div>
         </div>
       </div>
+    );
+  }
+
+  if (readOnly && currentTemplate && id) {
+    return (
+      <SkillTemplateReadOnlyView
+        template={currentTemplate}
+        requirements={requirements}
+        onEdit={() => void navigate(`/training/skills-testing/templates/${id}/edit`)}
+        onPrint={() =>
+          window.open(`/training/skills-testing/print/template?id=${encodeURIComponent(id)}`, '_blank', 'noopener')
+        }
+      />
     );
   }
 

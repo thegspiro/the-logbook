@@ -55,7 +55,7 @@ from its open list.
 | B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ✅     |
-| B17 | events                     | EV2    | ⬜     |
+| B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ✅     |
 | B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ✅     |
@@ -4682,6 +4682,18 @@ secrets redacted for non-admins. See
   repeated. Fixed: CI2-8, a preview PDF of a form with a new, empty section
   failed with a reportlab error. Flagged: CI2-9 (the Short Links bot heuristic
   counts CUBOT phones as bots). Gate clean. Next: B25 onboarding.
+
+- **B17 events ✅ (pass 8).** The decline-and-excuse form, saved needs and
+  members on leave were verified. Fixed:
+  - EV2-42: a saved RSVP answered 500 after a failed excuse withdrawal.
+  - EV2-43: the public request status page is now rate limited.
+  - EV2-51 and EV2-52: the partial save.
+  - EV2-53 and EV2-54: the detail and request pages kept the previous record.
+  - EV2-55 and EV2-56: pickers named and on the department's timezone.
+  - EV2-57: role rows keep focus.
+  - EV2-58: Check In double tap.
+
+  Flagged EV2-44, EV2-45 and EV2-59. Gate clean. Next: B18 training.
 
 - **B18 training ✅ (pass 8).** Fixed:
   - TR2-28 and TR2-29: certification and program notices sent twice by

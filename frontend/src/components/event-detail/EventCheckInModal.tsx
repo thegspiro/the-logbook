@@ -36,6 +36,8 @@ interface EventCheckInModalProps {
   /** Shown once check-in has closed: the form that records one member with
    * the times they were there (workflow review W80-8). */
   lateEntry?: React.ReactNode;
+  /** Members whose check-in is on its way: their Check In is disabled. */
+  checkingInUserIds?: ReadonlySet<string> | undefined;
 }
 
 const EventCheckInModal: React.FC<EventCheckInModalProps> = ({
@@ -50,6 +52,7 @@ const EventCheckInModal: React.FC<EventCheckInModalProps> = ({
   onClose,
   timezone,
   lateEntry,
+  checkingInUserIds,
 }) => {
   // Who said they are coming leads the list — including the volunteers who
   // claimed a role on an outreach event's signup sheet, who are given a going
@@ -191,6 +194,7 @@ const EventCheckInModal: React.FC<EventCheckInModalProps> = ({
                     onClick={() => {
                       onCheckIn(member.id);
                     }}
+                    disabled={checkingInUserIds?.has(member.id) === true}
                     // Every row's button reads "Check In"; the name says whose.
                     aria-label={`Check in ${formatMemberName(member)}`}
                     className="btn-primary inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium"

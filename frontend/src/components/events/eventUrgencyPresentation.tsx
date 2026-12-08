@@ -11,7 +11,7 @@
  */
 
 import type { LucideIcon } from 'lucide-react';
-import { AlertCircle, CalendarX, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { AlertCircle, CalendarX, CheckCircle2, Clock, QrCode, XCircle } from 'lucide-react';
 import type { EventUrgency } from '../../utils/eventHelpers';
 
 export interface UrgencyPresentation {
@@ -39,6 +39,14 @@ const PRESENTATION: Record<EventUrgency, UrgencyPresentation | null> = {
     // The pulsing dot replaces an icon here; see EventListCard.
     icon: null,
     label: 'Happening now',
+  },
+  check_in_open: {
+    accentClass: 'border-l-4 border-l-theme-alert-success-icon',
+    stripClass: 'bg-theme-alert-success-bg text-theme-alert-success-title',
+    labelClass: URGENT_LABEL,
+    iconClass: 'text-theme-alert-success-icon',
+    icon: QrCode,
+    label: 'Check-in open',
   },
   action: {
     accentClass: 'border-l-4 border-l-theme-alert-danger-icon',
@@ -90,6 +98,7 @@ export const getUrgencyPresentation = (urgency: EventUrgency): UrgencyPresentati
 /** Row treatment in the "Needs You" band: same colours, laid out as an alert. */
 export const BAND_ROW_CLASS: Partial<Record<EventUrgency, string>> = {
   live: 'border-l-theme-alert-success-icon bg-theme-alert-success-bg',
+  check_in_open: 'border-l-theme-alert-success-icon bg-theme-alert-success-bg',
   action: 'border-l-theme-alert-danger-icon bg-theme-alert-danger-bg',
   missed: 'border-l-theme-alert-warning-icon bg-theme-alert-warning-bg',
 };

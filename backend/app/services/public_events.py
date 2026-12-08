@@ -7,12 +7,16 @@ per-event switch, so a draft or cancelled event of a public type is held back
 here and nowhere else.
 """
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.models.event import Event, EventType
+from app.models.event_request import EventRequest
+from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 #: The event types a member of the public may see.
 PUBLIC_EVENT_TYPES: tuple[EventType, ...] = (
@@ -23,15 +27,49 @@ PUBLIC_EVENT_TYPES: tuple[EventType, ...] = (
 )
 
 PUBLIC_EVENTS_LIMIT = 50
+PUBLIC_OUTREACH_TITLE = "Community outreach event"
+_REQUEST_DESCRIPTION_PREFIX = "Public outreach event request from "
+
+
+@dataclass(frozen=True)
+class PublicEvent:
+    id: str
+    title: str
+    description: str | None
+    event_type: EventType
+    start_datetime: datetime
+    end_datetime: datetime
+    location: str | None
+    location_details: str | None
+
+
+def private_outreach_event() -> ColumnElement[bool]:
+    # Scheduling copies intake into the members' calendar. Protect that copy
+    # even if the request was later re-linked or the generated event duplicated.
+    linked_request = (
+        select(EventRequest.id)
+        .where(
+            EventRequest.event_id == Event.id,
+            EventRequest.organization_id == Event.organization_id,
+        )
+        .exists()
+    )
+    return or_(
+        linked_request,
+        Event.description.like(
+            like_pattern(_REQUEST_DESCRIPTION_PREFIX, prefix=True),
+            escape=LIKE_ESCAPE_CHAR,
+        ),
+    )
 
 
 async def upcoming_public_events(
     db: AsyncSession, organization_id: str, limit: int = PUBLIC_EVENTS_LIMIT
-) -> list[Event]:
+) -> list[PublicEvent]:
     """The department's public events that have not started yet, soonest
     first. Drafts and cancelled events are never included."""
     result = await db.execute(
-        select(Event)
+        select(Event, private_outreach_event().label("private_outreach"))
         .where(
             Event.organization_id == str(organization_id),
             Event.event_type.in_([kind.value for kind in PUBLIC_EVENT_TYPES]),
@@ -42,4 +80,16 @@ async def upcoming_public_events(
         .order_by(Event.start_datetime.asc())
         .limit(limit)
     )
-    return list(result.scalars().all())
+    return [
+        PublicEvent(
+            id=event.id,
+            title=PUBLIC_OUTREACH_TITLE if private else event.title,
+            description=None if private else event.description,
+            event_type=event.event_type,
+            start_datetime=event.start_datetime,
+            end_datetime=event.end_datetime,
+            location=None if private else event.location,
+            location_details=None if private else event.location_details,
+        )
+        for event, private in result
+    ]

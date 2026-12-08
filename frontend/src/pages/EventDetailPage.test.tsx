@@ -3164,6 +3164,20 @@ describe('EventDetailPage', () => {
       expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
     });
 
+    it('allows check-in when a checkout was recorded without a check-in', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(
+        withoutKeys({ ...happeningNow, user_attended: false, user_checked_out: true }, 'rsvp_deadline')
+      );
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('link', { name: /check in/i })).toHaveAttribute(
+        'href',
+        `/events/${mockEvent.id}/check-in`
+      );
+      expect(screen.queryByText(/you're checked out/i)).not.toBeInTheDocument();
+    });
+
     it('does not offer it before check-in opens', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue({
         ...mockEvent,
@@ -3174,6 +3188,18 @@ describe('EventDetailPage', () => {
       renderWithRouter(<EventDetailPage />);
 
       await screen.findByRole('heading', { level: 1 });
+      expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
+    });
+
+    it('shows that the member checked out rather than that they are still checked in', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(
+        withoutKeys({ ...happeningNow, user_attended: true, user_checked_out: true }, 'rsvp_deadline')
+      );
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText(/you're checked out/i)).toBeInTheDocument();
+      expect(screen.queryByText(/you're checked in/i)).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
     });
 
@@ -3189,6 +3215,38 @@ describe('EventDetailPage', () => {
       expect(await screen.findByText(/Meetings & Governance hours/)).toHaveTextContent(
         /Up to 2(\.0)?\s*Meetings & Governance hours/
       );
+    });
+  });
+
+  // App review B17 pass 8 (EV2-58): an officer's Check In had no in-flight
+  // guard, so a second tap while the first was on its way sent the check-in
+  // again, which the server refuses as already checked in.
+  describe('an officer checking a member in', () => {
+    beforeEach(() => {
+      mockCheckPermission.mockReset();
+      mockCheckPermission.mockReturnValue(true);
+      mockAuthState.checkPermission = mockCheckPermission;
+      mockAuthState.user = { id: 'admin-1', permissions: ['events.manage'] } as CurrentUser;
+      vi.mocked(eventService.getEvent).mockReset();
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockReset();
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue(mockRSVPs);
+      vi.mocked(eventService.getEventStats).mockReset();
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      vi.mocked(eventService.checkInAttendee).mockReset();
+    });
+
+    it('sends one check-in for a double tap', async () => {
+      vi.mocked(eventService.checkInAttendee).mockImplementation(() => new Promise(() => {}));
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+
+      const button = await screen.findByRole('button', { name: 'Check In' });
+      await user.click(button);
+      await user.click(button);
+
+      expect(eventService.checkInAttendee).toHaveBeenCalledTimes(1);
     });
   });
 
