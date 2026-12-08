@@ -1045,7 +1045,7 @@ settings to look for a switch that is not there.
 
 The message stays on screen until you try again, so you have time to read it.
 
-![Member ID scan on a phone after the camera is refused — the red banner naming the failure, with Start Scanning still offered](./images/10-14-scan-camera-denied.png)
+![Member ID scan on a phone when the camera cannot be started — the Member ID code box for entering the code by hand, the red banner naming the failure, and Start Scanning still offered](./images/10-14-scan-camera-denied.png)
 
 On the **Scan Member ID** page, the message replaces nothing. **Start
 Scanning** stays where it was, so retrying is the same tap, and the "How to
