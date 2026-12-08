@@ -74,7 +74,8 @@ lint clean (0 errors/warnings).
 
 **Next feature:** 04 (Storefront & payments) — ⬜, once this PR merges.
 
-**PR (this pass, pass 21)** — this PR, branch
+**PR (this pass, pass 21)** —
+[#5074](https://github.com/thegspiro/the-logbook/pull/5074), branch
 `claude/security-review-public-surface-webhooks-p21`. Subscribed to PR
 activity; awaiting CI and merge.
 
