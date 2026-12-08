@@ -60,8 +60,10 @@ lint clean (0 errors/warnings).
 
 **Next feature:** 03 (Public surface & webhooks) — ⬜, once this PR merges.
 
-**PR (this pass, pass 21)** — opening now; branch
-`claude/security-review-permissions-roles-p21`.
+**PR (this pass, pass 21)** —
+[#5071](https://github.com/thegspiro/the-logbook/pull/5071), branch
+`claude/security-review-permissions-roles-p21`. Subscribed to PR
+activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 01, Auth & session lifecycle, pass 21, PR #5070, merged), preserved for history</summary>
