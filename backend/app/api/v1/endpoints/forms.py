@@ -790,6 +790,7 @@ async def get_submission(
     submission = await service.get_submission_by_id(
         submission_id=submission_id,
         organization_id=current_user.organization_id,
+        form_id=form_id,
     )
 
     if not submission:
@@ -829,6 +830,7 @@ async def reprocess_submission_integrations(
     submission, error = await service.reprocess_submission_integrations(
         submission_id=submission_id,
         organization_id=current_user.organization_id,
+        form_id=form_id,
     )
 
     if error or submission is None:
@@ -880,6 +882,7 @@ async def delete_submission(
     success, error = await service.delete_submission(
         submission_id=submission_id,
         organization_id=current_user.organization_id,
+        form_id=form_id,
     )
 
     if error:

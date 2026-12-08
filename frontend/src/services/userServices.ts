@@ -533,6 +533,16 @@ export interface EnabledModulesResponse {
   configured?: boolean;
 }
 
+const enabledModulesListeners = new Set<(modules: EnabledModulesResponse) => void>();
+let enabledModulesRevision = 0;
+
+export function subscribeToEnabledModules(listener: (modules: EnabledModulesResponse) => void): () => void {
+  enabledModulesListeners.add(listener);
+  return () => {
+    enabledModulesListeners.delete(listener);
+  };
+}
+
 export const organizationService = {
   /**
    * Get organization settings
@@ -707,7 +717,7 @@ export const organizationService = {
    * does. Without this they each made their own round trip.
    */
   async getEnabledModules(): Promise<EnabledModulesResponse> {
-    return dedupeInFlight('organization/modules', async () => {
+    return dedupeInFlight(`organization/modules:${enabledModulesRevision}`, async () => {
       const response = await api.get<EnabledModulesResponse>('/organization/modules');
       return response.data;
     });
@@ -718,6 +728,8 @@ export const organizationService = {
    */
   async updateModuleSettings(updates: Partial<ModuleSettingsData>): Promise<EnabledModulesResponse> {
     const response = await api.patch<EnabledModulesResponse>('/organization/modules', updates);
+    enabledModulesRevision++;
+    enabledModulesListeners.forEach((listener) => listener(response.data));
     return response.data;
   },
 

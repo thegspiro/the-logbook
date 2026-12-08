@@ -33,10 +33,38 @@ import { formsService } from '../../services/api';
 import { FieldType } from '../../constants/enums';
 import type { FormSubmission, FormField } from '../../services/api';
 import { useTimezone } from '../../hooks/useTimezone';
-import { formatDate, formatShortDateTime } from '../../utils/dateFormatting';
+import {
+  formatCalendarDate,
+  formatDate,
+  formatShortDateTime,
+  formatTime,
+  formatTimeOfDay,
+} from '../../utils/dateFormatting';
 import { buildCsv, downloadCsv } from '../../utils/csv';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import toast from 'react-hot-toast';
+
+/** The list endpoint's largest page (PaginationParams caps `limit` at 1000). */
+const EXPORT_PAGE_SIZE = 500;
+
+/** "2026-12-05T14:30", as a datetime-local control submits it: no zone. */
+const WALL_CLOCK_DATETIME = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/;
+
+/**
+ * A Date & Time answer is the time the submitter picked, stored exactly as the
+ * control sent it, with no zone. Formatting it as an instant read it as the
+ * viewer's browser time and then converted it to the department's, so anyone
+ * whose computer is set to another zone saw a different time from the one
+ * submitted. It is shown as written. A value that does carry a zone (an API
+ * client) is a real instant and is still converted.
+ */
+const formatDateTimeAnswer = (value: string, tz: string): string => {
+  const match = WALL_CLOCK_DATETIME.exec(value.trim());
+  if (match) return `${formatCalendarDate(match[1] ?? '')}, ${formatTimeOfDay(match[2] ?? '')}`;
+  const formatted = formatShortDateTime(value, tz);
+  return formatted === 'N/A' ? value : formatted;
+};
 
 export interface SubmissionViewerProps {
   /** Fetch submissions for this form */
@@ -75,6 +103,7 @@ const SubmissionViewer = ({
   const [page, setPage] = useState(0);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [reprocessing, setReprocessing] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   // Responses for an earlier form or page are dropped: switching forms while
   // one is loading must not paint the old form's submissions under the new one.
   const latestRequest = useRef(0);
@@ -214,11 +243,7 @@ const SubmissionViewer = ({
       case FieldType.TIME:
         return strVal;
       case FieldType.DATETIME:
-        try {
-          return formatShortDateTime(strVal, tz);
-        } catch {
-          return strVal;
-        }
+        return formatDateTimeAnswer(strVal, tz);
       case FieldType.CHECKBOX:
       case FieldType.MULTISELECT:
         return strVal.split(',').join(', ');
@@ -227,26 +252,49 @@ const SubmissionViewer = ({
     }
   };
 
-  const exportCsv = () => {
-    if (submissions.length === 0) return;
+  // Every submission, not the page on screen: the list shows 20 at a time,
+  // and an export of page 1 read as the form's complete record.
+  const loadAllSubmissions = async (): Promise<FormSubmission[]> => {
+    if (!formId || directSubmission) return submissions;
+    const all: FormSubmission[] = [];
+    let total = Infinity;
+    while (all.length < total) {
+      const batch = await formsService.getSubmissions(formId, { skip: all.length, limit: EXPORT_PAGE_SIZE });
+      all.push(...batch.submissions);
+      total = batch.total;
+      if (batch.submissions.length === 0) break;
+    }
+    return all;
+  };
 
-    // `data` only: answers to Sensitive fields arrive in `sensitive_answers`
-    // and stay out of a file that is saved, forwarded and opened elsewhere.
-    // Collect all unique field IDs
-    const allFieldIds = new Set<string>();
-    submissions.forEach((s) => {
-      Object.keys(s.data).forEach((k) => allFieldIds.add(k));
-    });
-    const fieldIds = Array.from(allFieldIds);
+  const exportCsv = async () => {
+    if (submissions.length === 0 || exporting) return;
+    setExporting(true);
+    try {
+      const rowsToExport = await loadAllSubmissions();
 
-    const headers = ['Submitted At', 'Submitter', ...fieldIds.map(getFieldLabel)];
-    const rows = submissions.map((s) => [
-      formatShortDateTime(s.submitted_at, tz),
-      s.submitter_name || s.submitted_by || 'Anonymous',
-      ...fieldIds.map((fId) => formatValue(fId, s.data[fId])),
-    ]);
+      // `data` only: answers to Sensitive fields arrive in `sensitive_answers`
+      // and stay out of a file that is saved, forwarded and opened elsewhere.
+      const allFieldIds = new Set<string>();
+      rowsToExport.forEach((s) => {
+        Object.keys(s.data).forEach((k) => allFieldIds.add(k));
+      });
+      const fieldIds = Array.from(allFieldIds);
 
-    downloadCsv(buildCsv([headers, ...rows]), `submissions-${formId || 'export'}.csv`);
+      const headers = ['Submitted At', 'Submitter', ...fieldIds.map(getFieldLabel)];
+      const rows = rowsToExport.map((s) => [
+        // With the year: an export spans more than one.
+        `${formatDate(s.submitted_at, tz)} ${formatTime(s.submitted_at, tz)}`,
+        s.submitter_name || s.submitted_by || 'Anonymous',
+        ...fieldIds.map((fId) => formatValue(fId, s.data[fId])),
+      ]);
+
+      downloadCsv(buildCsv([headers, ...rows]), `submissions-${formId || 'export'}.csv`);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'The export failed. Try again.'));
+    } finally {
+      setExporting(false);
+    }
   };
 
   if (loading) {
@@ -296,11 +344,14 @@ const SubmissionViewer = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={exportCsv}
-              className="text-theme-text-muted hover:text-theme-text-primary bg-theme-surface-secondary hover:bg-theme-surface-hover flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors"
+              onClick={() => {
+                void exportCsv();
+              }}
+              disabled={exporting}
+              className="text-theme-text-muted hover:text-theme-text-primary bg-theme-surface-secondary hover:bg-theme-surface-hover flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors disabled:opacity-50"
             >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
+              {exporting ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+              {exporting ? 'Exporting...' : 'Export CSV'}
             </button>
             {formId && (
               <button

@@ -309,7 +309,7 @@ Configure page it opens (ComplianceRequirementsConfigPage)]**
 > the month began. It's a department-wide default, and any single requirement
 > can override it from its own Evaluation Period dropdown."
 
-**[SCREENSHOT NEEDED]:** _The Compliance Requirements Thresholds tab with the "Evaluation Period" checkbox and its helper text._
+![Compliance thresholds with the Evaluation Period checkbox and its explanation](../training/images/02-66-compliance-thresholds.png)
 
 > "You'll find all of this in two places: **Compliance Reporting, Configure**, or
 > **Settings and Data, Compliance**. The second is the same page —
@@ -422,7 +422,7 @@ and a quarter picker was added. Needs fresh footage of the form.]**
 **[SCREEN: Show the Member Records period selector with CSV and PDF buttons,
 then the Hours Summary and Certification report cards]**
 
-**[SCREENSHOT NEEDED]:** _The Training Reports tab showing the Compliance, Hours Summary, and Certification cards above the "Member Records (All Members)" period selector with CSV / PDF buttons._
+![Training Reports with Compliance, Hours Summary and Certification cards and the Member Records period selector and export buttons](../training/images/02-41-training-admin-reports.png)
 
 > "And if you need just one person's training — say a member is moving to
 > another department and wants their history — open their training history page,
@@ -710,9 +710,7 @@ green and amber linkage tags on skills._
 > 'Approve Selected' — up to 100 at a time. You can also batch-flag reports
 > that need follow-up, with a comment saying why."
 
-**[SCREENSHOT NEEDED]:** _Review Queue view with checkboxes on 5 report
-cards, 3 checked, the "3 selected" label, the "Flag Selected" / "Approve
-Selected" buttons, and the comment field below them._
+![Review Queue with three reports selected, Flag Selected and Approve Selected buttons, and a shared comment field](../training/images/03-61-review-queue-batch.png)
 
 > "Flagged reports appear in their own tab, and you can re-review them later."
 

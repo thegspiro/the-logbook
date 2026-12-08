@@ -2,9 +2,172 @@
 
 **Prefix:** `CS2` · **Iteration:** B22 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-26 (pass 5), 2026-11-30 (pass 6)
+2026-10-26 (pass 5), 2026-11-30 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 ---
+
+## Pass 8 (2026-12-05) — a second release notice, failed loads read as missing, and a double-tapped viewer grant (9 fixed, 1 flagged)
+
+### Scope
+
+No skills-testing or compliance file changed on the backend since pass 7. Of
+the 40 backend commits since 2026-12-01, eight touched `scheduled_tasks.py`,
+all for other tasks. On the frontend, four in-scope commits landed: the
+skills-testing store's session reset and load sequencing, "Exc" on the
+compliance print page, and the officer dashboard's narrow-screen layout. None
+has a defect.
+
+The pass then took pass 6 and 7's open items: CS6-6's second half (release
+notifying again), a real race test for one of the release/save/cancel locks,
+and the routes and screens pass 7 did not reach. Both reads were delegated,
+and every fix was checked against the code before it was recorded. Each fix
+has a test committed before it and seen red on the unfixed code. No grading
+rule and no permission check changed.
+
+### Fixed — backend
+
+#### CS8-1 — MED — Release told the candidate a second time — ✅ FIXED
+
+**Cause.** Release is accepted under every release mode. Under the default
+`on_completion` mode the officer's Complete or Validate already made the result
+readable and told the candidate; pressing Release then sent the same notice
+again (CS6-6's open half).
+
+**Fix.** `release_test_results` reads the candidate's view before setting
+`released_at`, and notifies only when the result goes from hidden to readable
+(Pitfall #36). Release → return → validate → release, and release before
+validation, each notify once; an offline replay of Complete is refused by the
+CS6-6 lock and sends nothing. A control test confirms `on_release` still
+notifies once.
+
+#### CS7-3 — race test added
+
+`test_skill_test_release_race.py` (integration) releases one test from two
+real connections, holding the first between its locking read and its commit.
+Exactly one notice is sent. With the locking read swapped for a plain `SELECT`
+the test sent two, so it does detect the race. CS7-2 and CS7-5 are still proven
+by the statement each route issues.
+
+#### CS8-2 — LOW — The summary's "tests this month" counted the UTC month — ✅ FIXED
+
+`get_testing_summary` counted from the first of the UTC month, so a 22:00 test
+on a New York department's last day of a month counted toward the next month.
+It now counts from the department's midnight on the 1st.
+
+#### CS8-3 — LOW — Two grants of the same viewer at once answered 500 — ✅ FIXED
+
+Both requests missed the existing-grant lookup and the second insert hit
+`uq_skill_test_viewer`. The insert now runs in a savepoint; on the collision
+the second request re-reads the first one's grant under a lock and answers with
+it, with no second audit entry (the CS7-8 shape). `test_skill_test_viewers.py`'s
+session stub gained no-op `begin_nested` and `flush`; no assertion changed.
+
+#### CS8-4 — LOW — Two `# type: ignore` comments removed — ✅ FIXED
+
+`create_or_update_config` now raises if the row it just saved cannot be read
+back, rather than silencing the `Optional`; `_csv_points` narrows its value
+before `float()`. Output is unchanged.
+
+### Fixed — frontend
+
+#### CS8-F1 — MED — Start Skill Test read a failed template load as "none published" — ✅ FIXED
+
+Online, with no sheets saved on the device, a failed load said "No published
+templates found", and a `?template=` hand-off was toasted as "That test is no
+longer available". The picker now shows the error with Try again, and the
+hand-off waits for a list that loaded.
+
+Follow-up (Devin review on #4981): Try again itself undid two parts of that.
+The store clears the error the moment a reload starts but leaves the list
+empty until the server answers, so the hand-off was settled, and refused,
+while the retry was still in flight; it now also waits while a load is
+running. And the one flag that guarded the offline preparation was spent by
+the cache lookup after the failed load, so sheets recovered by Try again were
+never kept on the device; the cache lookup and the download of the published
+sheets are now tracked separately, and the download runs the first time a
+published list arrives. `StartSkillTestPage.retry.test.tsx` covers both
+against the real store.
+
+#### CS8-F2 — MED — A failed load of the member's own result said it wasn't theirs — ✅ FIXED
+
+Any failure, a dropped connection included, read "This skills test either
+doesn't exist or isn't one of yours", with no retry. The page now shows the
+error with Try again and a way back to My Training.
+
+#### CS8-F3 — MED — Report History read a failed load as "No reports generated yet" — ✅ FIXED
+
+The list now shows the error with Try again, and overlapping reloads (Refresh,
+generate, delete) show only the latest.
+
+#### CS8-F4 — LOW — A failed open of a test was plain text — ✅ FIXED
+
+It is now an alert with Try again, beside "Back to skills testing".
+
+#### CS8-F5 — LOW — Four dashboard sections had no Try again — ✅ FIXED
+
+ISO readiness, record quality, attestations and the forecast showed their error
+with no way to reload, and never cleared it before a new load. Each now clears
+it and offers Try again, as the annual report already did.
+
+### Flagged (owner decision, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **CS8-5 — LOW/MED — "Quarterly" auto reports are monthly reports.** With the
+  frequency set to quarterly, `run_compliance_auto_reports` generates a monthly
+  report on the report day in Jan, Apr, Jul and Oct, covering the month just
+  ended, not the quarter. The settings screen says "on day N of each quarter".
+
+### Still hold
+
+CS6-8 (a missed monthly run is never regenerated), CS7-10 (a manual re-send also
+goes to the standing list) and CS7-11 (a test can be opened for a member who has
+left) were re-read and still hold. CS6-3, CS6-4, CS6-9, CS6-F3, CS6-F4, CS6-F9
+and CS6-F14 were not re-run.
+
+### Open (LOW, recorded here only)
+
+- CS8-F6: Start Skill Test's "Change template" and candidate "Change" buttons
+  are text links with no 44px touch target on a phone.
+- CS8-F7: the builder's "Require all critical criteria to pass" checkbox uses a
+  hand-written class string rather than `form-checkbox` (Pitfall #17).
+- CS8-F8: `ComplianceOfficerDashboard.test.tsx`'s main `beforeEach` installs
+  defaults without `mockReset` (Pitfall #28). No failure seen.
+- `get_attestation_history` writes two keys into the loaded `event_data` dict
+  in memory. Nothing is written back, but it should build a new dict.
+
+### Verified good ✅
+
+- Every compliance-officer route scopes to the caller's organization; the
+  attestation history checks the org on the audit row and in its event data.
+- Gates: officer routes need `training.manage` (contributed hours also
+  `reports.view` / `compliance.view`); config writes need `settings.manage` or
+  `compliance.manage`; profile foreign keys are checked in-org (#14c).
+- Skills-test viewers, delete, discard and update are org-scoped; viewers refuse
+  the candidate and the examiner; update locks the row and validates
+  `requirement_id` in-org.
+- Both CSV exports use `SafeCsvWriter`; every LIKE goes through `like_pattern`
+  with `ESCAPE`; no double-formatted log calls; member queries use
+  `ACTIVE_ACCOUNT_STATUSES`.
+- The template builder round-trips `require_all_critical` as an explicit
+  boolean on create and update, and the scorecard reads the grader's value
+  (CS7-9).
+- Builder, Start Skill Test, the attestation form and the config page's email
+  dialog guard against a double submit; profile and config updates send `null`
+  to clear.
+
+### Completion gate
+
+- Backend, from `backend/`: `flake8`, `black`, `isort` clean on the changed
+  files; `mypy_ratchet.py` 0 errors; `check_endpoint_permissions.py --strict` 0
+  errors, 0 warnings. `pytest -k "skill or compliance"`: 1421 passed, 1 skipped
+  (pywebpush not installed). The sweep tests (org scoping, log shape, import-time
+  clock, CSV writer, LIKE escaping, capacity locking) plus the new files: 118
+  passed. The unit job's marker expression collects the 3 unit tests and none of
+  the integration ones.
+- Frontend, from `frontend/`: `npm run typecheck`, `npm run typecheck:tests`,
+  `eslint src --max-warnings 0` clean; prettier clean on changed files; 31
+  files, 376 tests passed; each new test passes alone with `-t`; the build is
+  clean and the initial bundle is 407.0 KB, the same as main.
 
 ## Pass 7 (2026-12-01) — the routes and screens pass 6 left unread (20 fixed, 2 flagged)
 

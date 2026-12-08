@@ -2519,7 +2519,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
               <div className="text-theme-text-muted bg-theme-surface-secondary flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-xs">
                 {item.serialNumber && (
                   <span>
-                    S/N: <span className="font-mono">{item.serialNumber}</span>
+                    S/N: <span className="font-mono break-all">{item.serialNumber}</span>
                   </span>
                 )}
                 {item.lotNumber && (

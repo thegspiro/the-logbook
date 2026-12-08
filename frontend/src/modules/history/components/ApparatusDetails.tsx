@@ -12,6 +12,7 @@ import {
 } from '../types';
 import { formatNumber } from '../../../utils/dateFormatting';
 import { formatPartialDate } from '../utils/historyFormat';
+import { StationName } from './StationDetails';
 
 /** Apparatus linked to a photo, document or event: only those the server
  * says the caller may read are ever sent. */
@@ -89,7 +90,11 @@ export const ApparatusDetails: React.FC<{ item: ApparatusView | ApparatusMemberV
               return (
                 <li key={d.id} className="flex flex-wrap gap-x-3 py-1.5">
                   <span className="text-theme-text-primary font-medium">{d.designation}</span>
-                  {d.station_name && <span className="text-theme-text-secondary">{d.station_name}</span>}
+                  {d.station_name && (
+                    <span className="text-theme-text-secondary">
+                      <StationName id={d.station_id} name={d.station_name} readable={d.station_readable} />
+                    </span>
+                  )}
                   {span && <span className="text-theme-text-secondary">{span}</span>}
                 </li>
               );

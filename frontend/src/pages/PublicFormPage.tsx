@@ -21,6 +21,9 @@ const clean = (text: string | null | undefined): string => {
 
 const fieldInputId = (fieldId: string): string => `public-field-${fieldId}`;
 
+/** Rendered as a fieldset of several controls, named by its legend. */
+const GROUPED_FIELD_TYPES: readonly string[] = [FieldType.RADIO, FieldType.CHECKBOX, FieldType.MULTISELECT];
+
 interface PublicFormPageProps {
   /**
    * Rendered at /embed/f/:slug, inside an iframe on a department's own
@@ -247,6 +250,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
       case FieldType.TIME:
         return (
           <TimeQuarterHour
+            id={inputId}
             aria-label={field.label}
             className={baseInputClass}
             value={value}
@@ -561,11 +565,10 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
                     }
                   >
                     <label
-                      // A radio or checkbox group is named by its own legend;
-                      // there is no single control for this label to point at.
-                      {...(field.field_type === FieldType.RADIO || field.field_type === FieldType.CHECKBOX
-                        ? {}
-                        : { htmlFor: fieldInputId(field.id) })}
+                      // A radio, checkbox or multi-select group is named by its
+                      // own legend; there is no single control for this label
+                      // to point at.
+                      {...(GROUPED_FIELD_TYPES.includes(field.field_type) ? {} : { htmlFor: fieldInputId(field.id) })}
                       className="text-theme-text-secondary mb-1 block text-sm font-medium"
                     >
                       {clean(field.label)}

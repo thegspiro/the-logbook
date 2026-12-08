@@ -3467,7 +3467,7 @@ class DocumentsService:
 
         document_aggregates = select(
             func.count(Document.id),
-            func.coalesce(func.sum(Document.file_size), 0),
+            func.coalesce(func.sum(Document.download_size), 0),
             func.coalesce(
                 func.sum(case((Document.created_at >= month_start, 1), else_=0)), 0
             ),

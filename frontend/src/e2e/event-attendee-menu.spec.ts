@@ -105,4 +105,40 @@ test.describe('Event attendance — attendee actions menu', () => {
       }
     });
   }
+
+  // A row at the foot of a phone screen opened its menu behind the fixed
+  // bottom bar, where its last actions could be seen but not tapped.
+  test('a menu with no room below opens upward, clear of the bottom bar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, { permissions: TEST_USER.permissions });
+    const roster = Array.from({ length: 12 }, (_, i) => ({
+      ...rsvp,
+      id: `rsvp-${i}`,
+      user_id: `member-${i}`,
+      user_name: `Member ${i}`,
+      user_email: `member${i}@example.org`,
+    }));
+    await page.route('**/api/v1/events/attendee-menu', (route) => route.fulfill({ json: event }));
+    await page.route('**/api/v1/events/attendee-menu/rsvps**', (route) => route.fulfill({ json: roster }));
+    await page.route('**/api/v1/events/attendee-menu/rsvp-history**', (route) => route.fulfill({ json: history }));
+    await page.route('**/api/v1/events/attendee-menu/stats', (route) => route.fulfill({ json: stats }));
+    await page.goto('/events/attendee-menu?tab=attendance');
+
+    const trigger = page.getByRole('button', { name: 'Actions for Member 6' });
+    // The row sits just above the bottom bar, as the last visible row does.
+    await trigger.evaluate((el) => {
+      el.scrollIntoView({ block: 'end', behavior: 'instant' });
+      window.scrollBy({ top: 80, behavior: 'instant' });
+    });
+    await trigger.click();
+
+    const reachable = await page.getByRole('button', { name: 'Remove' }).evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom-nav-height'));
+      const barPx = (Number.isFinite(bar) ? bar : 0) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return box.top >= 0 && box.bottom <= window.innerHeight - barPx && hit !== null && el.contains(hit);
+    });
+    expect(reachable).toBe(true);
+  });
 });

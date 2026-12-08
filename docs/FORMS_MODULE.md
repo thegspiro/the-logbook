@@ -64,6 +64,19 @@ Draft  ──(publish)──>  Published  ──(archive)──>  Archived
 - **Published**: Form is live and accepting submissions. If `is_public` is enabled, accessible via public URL.
 - **Archived**: Form is no longer accepting submissions. Historical submissions are preserved.
 
+The return arrow from Archived is an API transition only: `PATCH` with
+`status: draft` is accepted from either state, but the Forms page offers
+**Unpublish** only on a published card and has no control that restores an
+archived form.
+
+_(2026-12-06)_ The form card's **Unpublish** action (published forms,
+`forms.manage`) is a PATCH of `status: draft` after an **Unpublish this
+form?** confirmation; submissions are kept, and a public form's link stops
+working until it is published again. Publishing it again is a fresh
+transition onto its link, so `LINK_HIDES_REQUIRED_QUESTION_ERROR` (below)
+applies to it even for a form that was on its link with a required Member
+Lookup before 2026-12-07.
+
 **Deleting a form a pipeline step uses is refused** with a 400 naming the
 steps. `delete_form` checks a step's `config.form_id` (Form Submission stage)
 and, since 2026-12-01, `config.follow_up_form_id` (Follow-up Form stage);
@@ -292,7 +305,16 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
    - Number: Parsed as float, must be finite (`nan` and `inf` are refused),
      min/max range enforced
    - Select/Radio: Value must be in the field's allowed options
-   - Checkbox: Each comma-separated value must be in allowed options
+   - Checkbox: Each comma-separated value must be in allowed options.
+     _(2026-12-05, FORM2-43)_ So a field write (add or update) refuses, with a
+     400 naming the value, a new option value containing a comma on a
+     `checkbox` or `multiselect` field, and two options sharing a value on
+     any field with options. A field already stored that way can be saved
+     unchanged
+   - Date / time / datetime _(2026-12-05, FORM2-42)_: must be a real
+     `YYYY-MM-DD`, `HH:MM[:SS]`, or the two joined by `T` or a space, with no
+     zone (the shapes the pickers send); otherwise "Invalid date for '…'"
+     (`time`, `date and time`). Stored answers are not re-checked.
 6. **Validation patterns**: Custom regex patterns per field, matched against
    the **whole** answer as sent (`re.fullmatch`, untrimmed) since 2026-12-01;
    `re.match` had accepted `12345abc` for `\d{5}`. `FormFieldCreate` and
@@ -309,6 +331,12 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
    being present). Number and checkbox fields answered with `0` or "unchecked"
    still count as answered. A public submission is not asked for a field type
    the public view hides (`PUBLIC_HIDDEN_FIELD_TYPES`, today `member_lookup`).
+   _(2026-12-07)_ New forms cannot reach that state: a form with a required
+   hidden-type field is refused the change that would put it on its link
+   (publish with `is_public`, `is_public` on while published, or adding or
+   requiring such a field on a form already there), with
+   `LINK_HIDES_REQUIRED_QUESTION_ERROR`. The excusal stays for forms that were
+   already in it.
 
 ### Sensitive Fields _(2026-10-25)_
 
@@ -432,14 +460,19 @@ Public form submission requires no permissions or authentication.
 
 - **Stats Dashboard**: Total forms, published, draft, submissions, public forms
 - **Form Cards**: Status badges, public URL with copy button, action buttons
-- **Create Modal**: Form name, description, category, public toggle, starter templates
+- **Create Modal**: Form name, description, category (including **Other**
+  since 2026-12-05, also in the list filter), public toggle, starter templates
+- **Unpublish** _(2026-12-06)_ on a published form's card; see the lifecycle above
 - **Share Modal** (**Share Form**): Public access toggle, **Allow submissions
   without signing in**, URL display, QR code with download (PNG/SVG). Responses
   through the public link carry a globe icon in the submissions list
 - **Tabs**: **Forms** (every department form — renamed from "My Forms"
   2026-09-29), **Starter Templates**, **Submissions**
 - **Integration Modal**: View/add/delete cross-module integrations with field mapping UI
-- **Submissions View**: Paginated list with public/integrated badges, submitter info
+- **Submissions View**: Paginated list with public/integrated badges, submitter info.
+  _(2026-12-05)_ **Export CSV** fetches every submission in pages of 500
+  (FORM2-44), with the year in **Submitted At**; a zoneless Date & Time answer
+  is shown as written rather than converted (FORM2-45)
 - **Integration Health Dashboard**: Shows integration processing status per submission with reprocess support for failed integrations
 - **Survey Results Panel**: Per-field aggregation with distribution charts for select/radio/checkbox fields and response counts for text fields
 - **Form Dropdown Selector**: Dropdown-based form selection for integration configuration

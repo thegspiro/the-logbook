@@ -66,7 +66,7 @@ function browserSupportsPush(): boolean {
  * failing on tap. On iOS the whole API exists only once the PWA has been added
  * to the home screen, so an iPhone user in Safari correctly sees nothing here.
  */
-export function usePushNotifications(): UsePushNotifications {
+export function usePushNotifications(enabled = true): UsePushNotifications {
   const [config, setConfig] = useState<PushConfig | null>(null);
   const [subscribed, setSubscribed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -76,7 +76,7 @@ export function usePushNotifications(): UsePushNotifications {
   );
 
   useEffect(() => {
-    if (!browserSupportsPush()) return;
+    if (!enabled || !browserSupportsPush()) return;
     let cancelled = false;
 
     void (async () => {
@@ -106,10 +106,10 @@ export function usePushNotifications(): UsePushNotifications {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [enabled]);
 
   const subscribe = useCallback(async (): Promise<boolean> => {
-    if (!config?.enabled || !config.publicKey) return false;
+    if (!enabled || !config?.enabled || !config.publicKey) return false;
     setBusy(true);
     setError(null);
     try {
@@ -146,9 +146,10 @@ export function usePushNotifications(): UsePushNotifications {
     } finally {
       setBusy(false);
     }
-  }, [config]);
+  }, [config, enabled]);
 
   const unsubscribe = useCallback(async (): Promise<void> => {
+    if (!enabled) return;
     setBusy(true);
     setError(null);
     try {
@@ -167,10 +168,10 @@ export function usePushNotifications(): UsePushNotifications {
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [enabled]);
 
   return {
-    supported: browserSupportsPush() && config?.enabled === true,
+    supported: enabled && browserSupportsPush() && config?.enabled === true,
     subscribed,
     permission,
     busy,

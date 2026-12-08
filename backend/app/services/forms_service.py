@@ -8,7 +8,8 @@ fields, submissions, public forms, integrations, and reporting.
 import html as html_lib
 import math
 import re
-from datetime import date, datetime, timezone
+from collections import Counter
+from datetime import date, datetime, time, timezone
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -76,6 +77,44 @@ NUMERIC_CONDITION_OPERATORS = frozenset({"at_least", "at_most"})
 _PLAIN_NUMBER = re.compile(r"-?[0-9]+(\.[0-9]+)?")
 
 
+# What the browser's own pickers send: a date input gives YYYY-MM-DD, the
+# time picker HH:MM (a stored answer may carry seconds), and the date-and-time
+# picker joins the two with a "T". No zone: the answer is the wall-clock time
+# the submitter chose, and a zone would be a meaning the field does not keep.
+_ANSWER_FORMATS: Dict[str, Tuple[re.Pattern[str], Callable[[str], Any]]] = {
+    FieldType.DATE.value: (
+        re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}"),
+        date.fromisoformat,
+    ),
+    FieldType.TIME.value: (
+        re.compile(r"[0-9]{2}:[0-9]{2}(:[0-9]{2})?"),
+        time.fromisoformat,
+    ),
+    FieldType.DATETIME.value: (
+        re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2})?"),
+        datetime.fromisoformat,
+    ),
+}
+
+
+def is_well_formed_answer(field_type: str, text: str) -> bool:
+    """Whether a date, time or date-and-time answer is a real one in the form
+    the pickers send. The shape is checked first because ``fromisoformat``
+    also takes forms the pickers never send (``20261205``, a zone); the parse
+    then refuses a 30 February or a 25 o'clock. Other types are not judged."""
+    rule = _ANSWER_FORMATS.get(field_type)
+    if rule is None:
+        return True
+    shape, parse = rule
+    if not shape.fullmatch(text):
+        return False
+    try:
+        parse(text)
+    except ValueError:
+        return False
+    return True
+
+
 # Field types the public form view leaves out (a member search needs a
 # signed-in session; see the field filter in api/public/forms.py, which must
 # move with this set). A public submission cannot answer what it was never
@@ -85,6 +124,32 @@ PUBLIC_HIDDEN_FIELD_TYPES = frozenset({FieldType.MEMBER_LOOKUP.value})
 
 def is_public_hidden(field_type: Any) -> bool:
     return getattr(field_type, "value", field_type) in PUBLIC_HIDDEN_FIELD_TYPES
+
+
+# Owner decision, 2026-12-07. The link leaves a Member Lookup out on purpose:
+# shown there it would list the department's members to whoever holds the
+# link. A *required* one therefore made a form a dead end on its link, since
+# the question was never shown and the integration reading its answer got
+# none. The question stays off the link, and the changes that would put a form
+# with a required one there are refused. A form already in that state is left
+# working (the public submit still excuses the question) and stays editable.
+LINK_HIDES_REQUIRED_QUESTION_ERROR = (
+    'The question "{label}" is a required Member Lookup, which the form\'s '
+    "link does not show. Make it optional, or turn off Public Access and "
+    "fill this form in from Preview & Submit."
+)
+
+
+def is_on_its_link(status: Any, is_public: Any) -> bool:
+    """Whether a form in this state is served at its public link."""
+    return bool(is_public) and (
+        getattr(status, "value", status) == FormStatus.PUBLISHED.value
+    )
+
+
+def link_hidden_required(required: Any, field_type: Any) -> bool:
+    """Whether a question is required and one the link never shows."""
+    return bool(required) and is_public_hidden(field_type)
 
 
 def as_plain_number(text: str) -> Optional[float]:
@@ -250,6 +315,52 @@ class FormsService:
     @staticmethod
     def _prefill_conflict(is_sensitive: Any, applicant_field: Any) -> bool:
         return bool(is_sensitive) and bool(applicant_field)
+
+    @staticmethod
+    def _option_values_error(
+        field_type: Any,
+        options: Any,
+        stored_type: Any = None,
+        stored_options: Any = None,
+    ) -> Optional[str]:
+        """Why a field's option values cannot be saved, or None.
+
+        A checkbox or multi-select answer is stored comma-joined, so an option
+        value holding a comma is read back as two answers, neither of them an
+        option, and the next submission naming it is refused. Two options
+        sharing a value cannot be told apart in an answer or a count.
+
+        Checked on write only. A field already saved this way may be saved
+        again as it is (*stored_type* / *stored_options*), so an admin can
+        still edit its label; only a new comma or duplicate is refused.
+        """
+
+        def values(opts: Any) -> List[str]:
+            return [
+                str(o.get("value", "") if isinstance(o, dict) else o.value)
+                for o in (opts or [])
+            ]
+
+        new = values(options)
+        stored_counts = Counter(values(stored_options))
+        for value, count in Counter(new).items():
+            if count > 1 and stored_counts[value] < count:
+                return (
+                    f"Two options share the value '{value}'. Give each option "
+                    "its own value."
+                )
+        if getattr(field_type, "value", field_type) in _MULTI_VALUE_FIELD_TYPES:
+            stored_was_multi = (
+                getattr(stored_type, "value", stored_type) in _MULTI_VALUE_FIELD_TYPES
+            )
+            for value in new:
+                if "," in value and not (stored_was_multi and stored_counts[value]):
+                    return (
+                        f"The option value '{value}' contains a comma, which "
+                        "this question uses to separate the options chosen. "
+                        "Remove the comma from the value; the label may keep it."
+                    )
+        return None
 
     SENSITIVE_INTEGRATION_WARNING = (
         "Answers to the fields marked Sensitive ({labels}) are kept only on "
@@ -475,6 +586,14 @@ class FormsService:
                         )
                 except ValueError:
                     return {}, f"Invalid number for '{field.label}'"
+
+            # Stored as sent until now, so "next Tuesday" or 2026-02-30 was
+            # kept and then shown as Invalid Date, or not at all.
+            if str_value.strip() and not is_well_formed_answer(
+                field_type, html_lib.unescape(str_value)
+            ):
+                kind = "date and time" if field_type == "datetime" else field_type
+                return {}, f"Invalid {kind} for '{field.label}'"
 
             if (
                 field_type in (FieldType.SELECT.value, FieldType.RADIO.value)
@@ -794,6 +913,11 @@ class FormsService:
                         field_data.get("applicant_field"),
                     ):
                         return None, self.SENSITIVE_PREFILL_REFUSED_ERROR
+                    options_error = self._option_values_error(
+                        field_data.get("field_type"), field_data.get("options")
+                    )
+                    if options_error:
+                        return None, options_error
 
             form = Form(
                 organization_id=organization_id, created_by=created_by, **form_data
@@ -1038,6 +1162,25 @@ class FormsService:
             form = await self.get_form_by_id(form_id, organization_id)
             if not form:
                 return None, "Form not found"
+
+            # Refused only on the change that puts the form on its link, so a
+            # form already there with such a question can still be edited.
+            if is_on_its_link(
+                update_data.get("status", form.status),
+                update_data.get("is_public", form.is_public),
+            ) and not is_on_its_link(form.status, form.is_public):
+                hidden = next(
+                    (
+                        f
+                        for f in form.fields
+                        if link_hidden_required(f.required, f.field_type)
+                    ),
+                    None,
+                )
+                if hidden is not None:
+                    return None, LINK_HIDES_REQUIRED_QUESTION_ERROR.format(
+                        label=hidden.label
+                    )
 
             # Handle status changes
             if "status" in update_data:
@@ -1336,11 +1479,40 @@ class FormsService:
                 field_data.get("is_sensitive"), field_data.get("applicant_field")
             ):
                 return None, self.SENSITIVE_PREFILL_REFUSED_ERROR
+            options_error = self._option_values_error(
+                field_data.get("field_type"), field_data.get("options")
+            )
+            if options_error:
+                return None, options_error
+            if is_on_its_link(form.status, form.is_public) and link_hidden_required(
+                field_data.get("required"), field_data.get("field_type")
+            ):
+                return None, LINK_HIDES_REQUIRED_QUESTION_ERROR.format(
+                    label=field_data.get("label")
+                )
 
-            # Auto-set sort_order if not provided
+            # Auto-set sort_order if not provided. Two adds at once both read
+            # the same highest position and took the same place (CLAUDE.md
+            # pitfall #27): lock the form row to serialize them, and read the
+            # highest position with a locking read, because form.fields was
+            # loaded above and a plain read answers from that snapshot.
             if "sort_order" not in field_data or field_data["sort_order"] is None:
-                max_order = max((f.sort_order for f in form.fields), default=-1)
-                field_data["sort_order"] = max_order + 1
+                await self.db.execute(
+                    select(Form.id)
+                    .where(
+                        Form.id == str(form_id),
+                        Form.organization_id == str(organization_id),
+                    )
+                    .with_for_update()
+                )
+                max_order = await self.db.scalar(
+                    select(func.max(FormField.sort_order))
+                    .where(FormField.form_id == str(form_id))
+                    .with_for_update()
+                )
+                field_data["sort_order"] = (
+                    -1 if max_order is None else int(max_order)
+                ) + 1
 
             field = FormField(form_id=form_id, **field_data)
             self.db.add(field)
@@ -1408,6 +1580,29 @@ class FormsService:
                 update_data.get("applicant_field", field.applicant_field),
             ):
                 return None, self.SENSITIVE_PREFILL_REFUSED_ERROR
+            if "options" in update_data or "field_type" in update_data:
+                options_error = self._option_values_error(
+                    update_data.get("field_type", field.field_type),
+                    update_data.get("options", field.options),
+                    stored_type=field.field_type,
+                    stored_options=field.options,
+                )
+                if options_error:
+                    return None, options_error
+
+            # Judged on what the question will be once this update is applied,
+            # and refused only when the update is what makes it so.
+            if (
+                is_on_its_link(form.status, form.is_public)
+                and link_hidden_required(
+                    update_data.get("required", field.required),
+                    update_data.get("field_type", field.field_type),
+                )
+                and not link_hidden_required(field.required, field.field_type)
+            ):
+                return None, LINK_HIDES_REQUIRED_QUESTION_ERROR.format(
+                    label=update_data.get("label", field.label)
+                )
 
             if "is_sensitive" in update_data and bool(
                 update_data["is_sensitive"]
@@ -1878,10 +2073,18 @@ class FormsService:
         return submissions, total
 
     async def get_submission_by_id(
-        self, submission_id: UUID, organization_id: UUID | str
+        self,
+        submission_id: UUID,
+        organization_id: UUID | str,
+        form_id: UUID | str | None = None,
     ) -> Optional[FormSubmission]:
-        """Get a specific submission"""
-        result = await self.db.execute(
+        """Get a specific submission.
+
+        *form_id*, when given, is the form the URL names. The submission must
+        belong to it: otherwise ``/forms/A/submissions/<one of B's>`` answered
+        with B's submission, and the audit record named form A.
+        """
+        query = (
             select(FormSubmission)
             .where(FormSubmission.id == str(submission_id))
             .where(FormSubmission.organization_id == str(organization_id))
@@ -1890,16 +2093,26 @@ class FormsService:
                 selectinload(FormSubmission.form),
             )
         )
+        if form_id is not None:
+            query = query.where(FormSubmission.form_id == str(form_id))
+        result = await self.db.execute(query)
         form_submission: Optional[FormSubmission] = result.scalar_one_or_none()
         return form_submission
 
     async def reprocess_submission_integrations(
-        self, submission_id: UUID, organization_id: UUID | str
+        self,
+        submission_id: UUID,
+        organization_id: UUID | str,
+        form_id: UUID | str | None = None,
     ) -> Tuple[Optional[FormSubmission], Optional[str]]:
-        """Re-run integrations for an existing submission."""
+        """Re-run integrations for an existing submission.
+
+        *form_id*, when given, must be the submission's own form; see
+        ``get_submission_by_id``.
+        """
         try:
             # Load the submission with its form and integrations
-            result = await self.db.execute(
+            query = (
                 select(FormSubmission)
                 .where(FormSubmission.id == str(submission_id))
                 .where(FormSubmission.organization_id == str(organization_id))
@@ -1908,6 +2121,9 @@ class FormsService:
                     selectinload(FormSubmission.form).selectinload(Form.fields),
                 )
             )
+            if form_id is not None:
+                query = query.where(FormSubmission.form_id == str(form_id))
+            result = await self.db.execute(query)
             submission = result.scalar_one_or_none()
             if not submission:
                 return None, "Submission not found"
@@ -1930,11 +2146,16 @@ class FormsService:
             return None, safe_error_detail(e)
 
     async def delete_submission(
-        self, submission_id: UUID, organization_id: UUID | str
+        self,
+        submission_id: UUID,
+        organization_id: UUID | str,
+        form_id: UUID | str | None = None,
     ) -> Tuple[bool, Optional[str]]:
-        """Delete a form submission"""
+        """Delete a form submission (of *form_id*, when given)"""
         try:
-            submission = await self.get_submission_by_id(submission_id, organization_id)
+            submission = await self.get_submission_by_id(
+                submission_id, organization_id, form_id=form_id
+            )
             if not submission:
                 return False, "Submission not found"
 

@@ -138,6 +138,14 @@ in each person's history.
    frequency"). Change it if the provider gave a different date.
 3. Set the status, dates, provider, result summary and notes. Save.
 
+Once a **Scheduled Date** is set, the form offers an optional **Appointment
+time** _(2026-12-05)_, with **Clear time**. It goes into the confirmation
+email and its calendar invite, and the Records list shows it after the date
+("at 9:30 AM"). A time without a date is refused. When the save would send the
+scheduled-screening email, the form also shows **Email the member a
+confirmation** (**the applicant** for a prospect), ticked. Clear it for an
+appointment the person booked and already knows about.
+
 Statuses: Scheduled, Completed, Passed, Failed, Pending Review, Waived, Expired.
 
 - **Passed, Completed and Waived satisfy a requirement.** A waiver counts as
@@ -190,7 +198,9 @@ hours), **How to schedule**, **What to bring and how to prepare**, **More
 information** (web addresses become links), **Forms** (each with
 **Download**) and **Frequently asked questions** (each opens to its answer).
 Empty, it reads "Your department has not posted physicals information yet.
-Ask your medical officer." A `.manage` holder sees **Edit this page**.
+Ask your medical officer." A `.manage` holder sees **Edit this page**. Once
+the page has been saved, a **Last updated** date sits under the title, in the
+reader's timezone _(2026-12-05)_.
 
 **Info Page** tab: **Where physicals take place** (Office name, Address,
 Address line 2, City, State, ZIP code, Phone, Email, Hours), **Instructions**
@@ -200,6 +210,15 @@ questions** (**Add question**, up to 50, each needing both a question and an
 every field as it stands, so a cleared box clears the page; **View as a
 member** opens the page. Each save is audited
 (`medical_screening.info_page_updated`, by page id and FAQ count).
+
+**Formatting** _(2026-12-05)_. The three instruction sections and each FAQ
+**Answer** use the same toolbar editor as the minutes: bold, italic,
+underline, two heading levels, bulleted and numbered lists, quotes and links.
+The 5,000-character limit counts the words, not the formatting. A section left
+with no words is saved empty, and an FAQ answer with no words is refused. The
+office fields stay plain text, because they are written into emails. A page
+saved before formatting existed shows as it always did until someone saves it
+again.
 
 **Forms** are the files in the **Medical Screening** system folder in
 Documents (`slug` `medical-screening`, readable by every `documents.view`
@@ -226,18 +245,54 @@ prospect's record emails the applicant too; see below.
   scheduled for {date}". The body names the requirement (or the screening
   type when none is linked) and the date, the office block from the
   Physicals page, and an **Open the Information Page** button. Never a result,
-  status or note.
+  status or note. With an **Appointment time** the date reads, for example,
+  "January 12, 2027 at 9:30 AM" _(2026-12-05)_.
+- **Calendar invite** _(2026-12-05)_: the email attaches `appointment.ics`. It
+  is a one-hour event at the appointment time, or an all-day event when no
+  time is set. Its title is always "Medical appointment", never the
+  screening's name, because calendars are often shared. The office is the
+  location, and the description links to the Physicals page. A rescheduled
+  appointment sends the same event again, so most calendars move it rather
+  than adding a second one.
+- **Skipping it:** clear **Email the member a confirmation** on the record
+  form. Nothing is sent for that save.
 - Never copied: the editor offers no CC, BCC or CC positions on it, and the
   server refuses them. Sent without a message-history copy.
 - Current members with an address, muted by the member's **Training and
   certification reminders** choice; and applicants still in the pipeline
   (active, on hold or approved), at the address on their application. Email
   only.
-- Runs twice, sends once: `(screening_record_id, scheduled_date)` is unique on
-  `screening_schedule_notices`. A record keeps only the row for the date last
-  confirmed, so moving a date back, or rescheduling a waived record on its old
-  date, sends again. A failed send deletes its claim, but the record is not
+- Runs twice, sends once: `(screening_record_id, scheduled_date,
+scheduled_time_key)` is unique on `screening_schedule_notices`. A new time on
+  the same day confirms again. A record keeps only the row for the
+  appointment last confirmed, so moving a date back, or rescheduling a waived
+  record on its old date, sends again. A failed send deletes its claim, but the record is not
   re-checked until a later save changes its status or date.
+
+### 5a. The day-before reminder _(2026-12-05)_
+
+A daily task (`medical_screening_appointment_reminders`, 06:20) emails a
+member or applicant whose screening is **Scheduled** for tomorrow, in the
+department's timezone. Applicants are reminded since 2026-12-07: at the
+address on their application, only while still in the pipeline (active, on
+hold or approved), with their private physicals link (section 6) in place of
+the members' page. A record carried across to membership reminds the member.
+
+- Template **Medical Screening Appointment Reminder**
+  (`screening_appointment_reminder`), under **Training & Certifications**. The
+  subject is "Reminder: your appointment is tomorrow"; the body names the
+  screening, the date (with the time when one is set) and the office, and
+  links to the Physicals page. No calendar invite.
+- Not sent when the template is switched off, when the member has no address
+  or has turned off **Training and certification reminders**, when the
+  applicant has left the pipeline, or when a confirmation for that date went
+  out in the last 24 hours. An applicant has no email choices; the template
+  switch is the only off switch for them.
+- A department that had the template before 2026-12-07 keeps its old
+  description ("Sent to a member the day before…") on the templates screen.
+  It is a label only and changes nothing about who is emailed.
+- Never copied and no message-history copy. Sent once per record and date
+  (`screening_appointment_reminder_sends`).
 
 ### 6. The applicant's private link _(2026-12-05)_
 
@@ -269,7 +324,12 @@ this page**, and its forms downloadable by the same token.
   bell entry. Current members only, and only for requirements they are graded
   on. Switched off for the department by disabling the **Medical Screening
   Expiry** notification rule, and by a member through **Training and
-  certification reminders** in their email choices.
+  certification reminders** in their email choices. _(2026-12-05)_ The wording
+  is the **Medical Screening Due Reminder** template
+  (`screening_expiry_reminder`), which a department can reword or switch off.
+  Its default links to the Physicals page and carries the office posted there
+  (it used to link to the dashboard). Switched off, a reminder counts as sent
+  and nothing goes out, so switching it back on sends no backlog.
 - **A new requirement starts recurring every 12 months** _(2026-11-10)_, with
   **One-time requirement (not recurring)** unticked.
 - **Medical screening does not feed the Training/[Compliance](Module-Compliance)
@@ -307,7 +367,11 @@ this page**, and its forms downloadable by the same token.
   `requirement_id` is an encrypted reference with no foreign key, cleared in
   code when its requirement is deleted; `self_recorded` flag).
   `screening_reminder_sends` keys the expiry reminders
-  (`app/services/screening_reminder_service.py`). `screening_info_pages`
+  (`app/services/screening_reminder_service.py`), and
+  `screening_appointment_reminder_sends` the day-before reminders
+  (`screening_appointment_reminder_service.py`). `screening_records.scheduled_time`
+  is a wall-clock time in the department's scheduling timezone; the invite is
+  written by `screening_calendar_invite.py`. `screening_info_pages`
   (one per organization) and `screening_schedule_notices` back the Physicals
   page (`screening_info_page_service.py`) and the scheduled email
   (`screening_schedule_notice_service.py`,
@@ -325,7 +389,12 @@ this page**, and its forms downloadable by the same token.
   `ac1687769b62` encrypts the type and requirement link; `dc1577ba3a1d`
   _(2026-12-02)_ adds `screening_scheduled` to the template-type enums and
   creates `screening_info_pages` and `screening_schedule_notices` (additive;
-  no existing row touched).
+  no existing row touched). _(2026-12-05)_ `1a54c458c998` and `b911b3aee4e7`
+  add the two reminder template types (`b911b3aee4e7` also creates
+  `screening_appointment_reminder_sends`); `c9558088051d` adds
+  `screening_info_pages.content_format` (existing rows `text`);
+  `dc867b3cb490` adds `scheduled_time` and `scheduled_time_key` and widens the
+  notice key.
 
 ## Related
 

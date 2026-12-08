@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = 4173;
+const serveDist = `node scripts/serve-pwa-test.mjs --port ${port}`;
 
 /**
  * Production-only PWA smoke tests. The normal Playwright suite uses Vite's
@@ -32,7 +33,7 @@ export default defineConfig({
       : {}),
   },
   webServer: {
-    command: `npm run build && node scripts/serve-pwa-test.mjs --port ${port}`,
+    command: process.env.PWA_TEST_PREBUILT === '1' ? serveDist : `npm run build && ${serveDist}`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
     timeout: 180_000,

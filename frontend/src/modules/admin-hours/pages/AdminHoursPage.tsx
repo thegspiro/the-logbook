@@ -6,7 +6,7 @@
  * hours manually.
  */
 
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   AlertTriangle,
   CalendarDays,
@@ -41,6 +41,7 @@ import { endOfReportingDayUTC, startOfReportingDayUTC } from '../utils/reporting
 import { addHoursExact, syncEndToStartExact, resolveEndUtc, type DerivedEndTime } from '../utils/entryTimes';
 import QuickDurationButtons from '../components/QuickDurationButtons';
 import MyEntryEditForm from '../components/MyEntryEditForm';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 type ManualField = 'category_id' | 'clock_in_at' | 'clock_out_at' | 'description';
 
@@ -141,6 +142,8 @@ const AdminHoursPage: React.FC = () => {
     activeSessionLoading,
     mySummary,
     mySummaryLoading,
+    mySummaryLoadFailed,
+    myEntriesLoadFailed,
     error,
     fetchCategories,
     fetchMyEntries,
@@ -188,6 +191,10 @@ const AdminHoursPage: React.FC = () => {
   const entriesHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const [compliance, setCompliance] = useState<AdminHoursComplianceItem[]>([]);
+  // Bumped to read requirement progress again once new hours are recorded: a
+  // clock-out on a category that approves automatically credits them at once.
+  const [complianceReads, setComplianceReads] = useState(0);
+  const rereadCompliance = () => setComplianceReads((n) => n + 1);
 
   // The period drives both the totals and the entry list, so they are always
   // describing the same window — a summary that disagreed with the list under
@@ -217,10 +224,19 @@ const AdminHoursPage: React.FC = () => {
     [statusFilter, categoryFilter, dateBounds, page]
   );
 
-  const loadData = useCallback(() => {
+  // Three loads, each on what it depends on. Re-fetching the running session
+  // with every filter or page change hid the clocked-in card while it loaded,
+  // and the page jumped by its height and back.
+  useEffect(() => {
     void fetchCategories();
-    void fetchMyEntries(entryQuery);
     void fetchActiveSession();
+  }, [fetchCategories, fetchActiveSession]);
+
+  useEffect(() => {
+    void fetchMyEntries(entryQuery);
+  }, [fetchMyEntries, entryQuery]);
+
+  useEffect(() => {
     // The summary endpoint returns organization-wide totals when no user is
     // named, so a member holding admin_hours.manage saw the whole department's
     // hours under "My Admin Hours". Always scope this page to the signed-in
@@ -228,11 +244,7 @@ const AdminHoursPage: React.FC = () => {
     if (currentUserId) {
       void fetchMySummary({ userId: currentUserId, ...dateBounds });
     }
-  }, [fetchCategories, fetchMyEntries, fetchActiveSession, fetchMySummary, entryQuery, dateBounds, currentUserId]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  }, [fetchMySummary, currentUserId, dateBounds]);
 
   // The clocked-in card is drawn only while a session is open, ~150-230px
   // above everything else, so the rest waits for this visit's first answer
@@ -265,7 +277,7 @@ const AdminHoursPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [currentUserId]);
+  }, [currentUserId, complianceReads]);
 
   // Refresh active session timer using local state
   const [localElapsed, setLocalElapsed] = useState<number | null>(null);
@@ -305,6 +317,7 @@ const AdminHoursPage: React.FC = () => {
     try {
       await clockOut(activeSession.id);
       toast.success('Clocked out');
+      rereadCompliance();
       // The store's clockOut refetches without params. Re-request the list the
       // member is actually looking at, or a filtered view silently reverts to
       // every entry they have ever logged.
@@ -353,6 +366,7 @@ const AdminHoursPage: React.FC = () => {
         description: manualData.description?.trim() || undefined,
       });
       toast.success('Hours submitted for review');
+      rereadCompliance();
       setShowManualForm(false);
       setManualData({ category_id: '', clock_in_at: '', clock_out_at: '', description: '' });
       setManualEndPin(null);
@@ -682,63 +696,75 @@ const AdminHoursPage: React.FC = () => {
         </label>
       </div>
 
+      {/* A failed load is not "no hours": the cards would read 0 and the
+          empty state would tell the member they had logged nothing. */}
+      {mySummaryLoadFailed && (
+        <LoadFailedNotice
+          className="mb-6"
+          message="Your totals could not be loaded."
+          onRetry={refreshEntriesAndSummary}
+        />
+      )}
+
       {/* Summary */}
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <article className="card p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-theme-text-secondary text-sm font-medium">Approved</p>
-            <CheckCircle2 className="h-5 w-5 text-green-700 dark:text-green-600" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-green-900 dark:text-green-300">
-            {formatHours(mySummary?.approvedHours)}
-            <span className="ml-1 text-base font-medium">hrs</span>
-          </p>
-          <p className="text-theme-text-muted mt-1 text-xs">
-            {pluralEntries(mySummary?.approvedEntries ?? 0)} credited
-          </p>
-        </article>
-        <button
-          type="button"
-          onClick={showAwaitingReview}
-          aria-controls="my-hours"
-          className="card block w-full p-4 text-left transition hover:ring-2 hover:ring-amber-500/40 focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:outline-none"
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-theme-text-secondary text-sm font-medium">Awaiting review</p>
-            <ListChecks className="h-5 w-5 text-amber-700 dark:text-amber-600" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-amber-900 dark:text-amber-300">
-            {formatHours(mySummary?.pendingHours)}
-            <span className="ml-1 text-base font-medium">hrs</span>
-          </p>
-          <p className="text-theme-text-muted mt-1 text-xs">
-            {(mySummary?.pendingEntries ?? 0) === 0
-              ? 'Nothing waiting on an approver'
-              : `${pluralEntries(mySummary?.pendingEntries ?? 0)} with an approver`}
-          </p>
-          <p className="mt-2 text-xs font-medium text-amber-800 underline dark:text-amber-300">
-            Show these entries below
-          </p>
-        </button>
-        <article className="card p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-theme-text-secondary text-sm font-medium">
-              Logged &mdash; {periodOption.label.toLowerCase()}
+      {!mySummaryLoadFailed && (
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <article className="card p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-theme-text-secondary text-sm font-medium">Approved</p>
+              <CheckCircle2 className="h-5 w-5 text-green-700 dark:text-green-600" aria-hidden="true" />
+            </div>
+            <p className="mt-2 text-3xl font-bold text-green-900 dark:text-green-300">
+              {formatHours(mySummary?.approvedHours)}
+              <span className="ml-1 text-base font-medium">hrs</span>
             </p>
-            <Clock className="h-5 w-5 text-blue-500" aria-hidden="true" />
-          </div>
-          <p className="text-theme-text-primary mt-2 text-3xl font-bold">
-            {formatHours(mySummary?.totalHours)}
-            <span className="ml-1 text-base font-medium">hrs</span>
-          </p>
-          <p className="text-theme-text-muted mt-1 text-xs">
-            {pluralEntries(mySummary?.totalEntries ?? 0)}, approved and pending
-          </p>
-        </article>
-      </div>
+            <p className="text-theme-text-muted mt-1 text-xs">
+              {pluralEntries(mySummary?.approvedEntries ?? 0)} credited
+            </p>
+          </article>
+          <button
+            type="button"
+            onClick={showAwaitingReview}
+            aria-controls="my-hours"
+            className="card block w-full p-4 text-left transition hover:ring-2 hover:ring-amber-500/40 focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:outline-none"
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-theme-text-secondary text-sm font-medium">Awaiting review</p>
+              <ListChecks className="h-5 w-5 text-amber-700 dark:text-amber-600" aria-hidden="true" />
+            </div>
+            <p className="mt-2 text-3xl font-bold text-amber-900 dark:text-amber-300">
+              {formatHours(mySummary?.pendingHours)}
+              <span className="ml-1 text-base font-medium">hrs</span>
+            </p>
+            <p className="text-theme-text-muted mt-1 text-xs">
+              {(mySummary?.pendingEntries ?? 0) === 0
+                ? 'Nothing waiting on an approver'
+                : `${pluralEntries(mySummary?.pendingEntries ?? 0)} with an approver`}
+            </p>
+            <p className="mt-2 text-xs font-medium text-amber-800 underline dark:text-amber-300">
+              Show these entries below
+            </p>
+          </button>
+          <article className="card p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-theme-text-secondary text-sm font-medium">
+                Logged &mdash; {periodOption.label.toLowerCase()}
+              </p>
+              <Clock className="h-5 w-5 text-blue-500" aria-hidden="true" />
+            </div>
+            <p className="text-theme-text-primary mt-2 text-3xl font-bold">
+              {formatHours(mySummary?.totalHours)}
+              <span className="ml-1 text-base font-medium">hrs</span>
+            </p>
+            <p className="text-theme-text-muted mt-1 text-xs">
+              {pluralEntries(mySummary?.totalEntries ?? 0)}, approved and pending
+            </p>
+          </article>
+        </div>
+      )}
 
       {/* Category breakdown */}
-      {hasAnyHours && (
+      {hasAnyHours && !mySummaryLoadFailed && (
         <section className="card mb-6 p-5">
           <h2 className="text-theme-text-primary font-semibold">Where my hours went</h2>
           <p className="text-theme-text-secondary mt-0.5 text-sm">
@@ -793,7 +819,7 @@ const AdminHoursPage: React.FC = () => {
         </section>
       )}
 
-      {!hasAnyHours && !mySummaryLoading && (
+      {!hasAnyHours && !mySummaryLoading && !mySummaryLoadFailed && (
         <div className="card mb-6 px-4 py-10 text-center">
           <Clock className="text-theme-text-muted mx-auto mb-3 h-10 w-10" aria-hidden="true" />
           <p className="text-theme-text-secondary">No hours logged {periodOption.phrase}</p>
@@ -1003,6 +1029,10 @@ const AdminHoursPage: React.FC = () => {
         </div>
         {entriesLoading ? (
           <div className="text-theme-text-secondary py-8 text-center">Loading...</div>
+        ) : myEntriesLoadFailed ? (
+          <div className="p-4">
+            <LoadFailedNotice message="Your entries could not be loaded." onRetry={refreshEntriesAndSummary} />
+          </div>
         ) : myEntries.length === 0 ? (
           <div className="py-12 text-center">
             <Clock className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />

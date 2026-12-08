@@ -30,6 +30,7 @@ import HistoryMediaItemPage from './HistoryMediaItemPage';
 const catalogue = {
   // Phase 5: every view carries the apparatus and events it is linked to.
   apparatus: [],
+  stations: [],
   events: [],
   id: 'm1',
   kind: 'photo' as const,

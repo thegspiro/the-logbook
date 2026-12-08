@@ -4997,7 +4997,1838 @@ async function openInternshipShiftReport(page) {
   await page.waitForTimeout(1200);
 }
 
+function failedLoadShot({
+  id,
+  doc,
+  line,
+  route,
+  apiPath,
+  alt,
+  expect,
+  allowPageError,
+  detail,
+  prepare,
+  ...options
+}) {
+  return {
+    id,
+    doc,
+    line,
+    route,
+    anchor: id + ".png",
+    alt,
+    expect,
+    allowPageError,
+    allowEmptyState: true,
+    prepare: async (page, context) => {
+      await prepare?.(page, context);
+      if (typeof expect === "string") {
+        await page.getByRole("alert").filter({ hasText: expect }).waitFor({ timeout: 12000 });
+      }
+    },
+    beforeNavigate: (page) =>
+      page.route(
+        (url) => url.pathname === "/api/v1" + apiPath,
+        (request) =>
+          request.request().method() === "GET"
+            ? request.fulfill({ status: 503, json: { detail } })
+            : request.fallback(),
+      ),
+    ...options,
+  };
+}
+
+const suppressPrintDialog = (page) =>
+  page.addInitScript(() => {
+    if (location.pathname.startsWith("/training/print/")) {
+      window.print = () => {};
+    }
+  });
+
+async function historyFixtureRequest(page, path, method, body) {
+  return page.evaluate(async ({ path, method, body }) => {
+    const csrf = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)?.[1] ?? "";
+    const response = await fetch("/api/v1/history" + path, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": decodeURIComponent(csrf),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`History fixture ${method} ${path}: ${response.status} ${await response.text()}`);
+    return response.status === 204 ? null : response.json();
+  }, { path, method, body });
+}
+
+const historyFixtures = new WeakMap();
+
+function keepHistoryFixture(page, path) {
+  historyFixtures.set(page, [path, ...(historyFixtures.get(page) ?? [])]);
+}
+
+async function removeHistoryFixtures(page) {
+  const paths = historyFixtures.get(page) ?? [];
+  historyFixtures.delete(page);
+  for (const path of paths) {
+    await historyFixtureRequest(page, path, "DELETE");
+  }
+}
+
+async function seedHistoryArticle(page) {
+  const photo = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 360;
+    canvas.height = 240;
+    const art = canvas.getContext("2d");
+    art.fillStyle = "#e4d4ae";
+    art.fillRect(0, 0, 360, 240);
+    art.fillStyle = "#955f45";
+    art.fillRect(59, 97, 241, 100);
+    art.beginPath();
+    art.moveTo(45, 97);
+    art.lineTo(179, 44);
+    art.lineTo(314, 97);
+    art.fill();
+    art.fillStyle = "#644b3a";
+    for (const x of [76, 153, 230]) art.fillRect(x, 119, 55, 78);
+    art.fillStyle = "#332b22";
+    art.font = "14px serif";
+    art.textAlign = "center";
+    art.fillText("Oakville Firehouse • archive illustration", 180, 222);
+    const file = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const form = new FormData();
+    form.append("file", file, "oakville-firehouse.png");
+    form.append("catalogue", JSON.stringify({ title: "Oakville firehouse (archive illustration)" }));
+    const csrf = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)?.[1] ?? "";
+    const response = await fetch("/api/v1/history/media", {
+      method: "POST",
+      headers: { "X-CSRF-Token": decodeURIComponent(csrf) },
+      body: form,
+    });
+    if (!response.ok) throw new Error(`History media upload: ${response.status} ${await response.text()}`);
+    return response.json();
+  });
+  keepHistoryFixture(page, `/media/${photo.id}`);
+  const article = await historyFixtureRequest(page, "/articles", "POST", {
+    title: "A home for Oakville's firefighters",
+    subtitle: "Remembering the opening of the Station Road firehouse",
+    byline: "Oakville Department Archive",
+    blocks: [
+      { kind: "text", html: "<p>In June 1964, the doors of the Station Road firehouse opened to the community. Neighbours watched a demonstration while volunteers showed them the new apparatus bays.</p>" },
+      { kind: "photo", media_id: photo.id, size: "half", caption: "The three bays of the Station Road firehouse." },
+    ],
+    citations: ["Oakville Fire Department, dedication programme, June 1964."],
+  });
+  keepHistoryFixture(page, `/articles/${article.id}`);
+  return article;
+}
+
+const historyTimelineEntry = {
+  key: "demo-station-dedication",
+  kind: "event",
+  date: "1964-06-15",
+  precision: "day",
+  circa: false,
+  label: "Dedication of the Oakville firehouse",
+  record_id: "demo-station-dedication",
+  record_type: "event",
+  publication_level: "members",
+};
+
+const openMonthlyMeeting = (query = "") =>
+  openFirstFromApi("/events?event_type=business_meeting&limit=100", (id) => `/events/${id}${query}`, "events",
+    (event) => event.title === "Monthly Business Meeting");
+
+function eventScreenshot(id, line, options) {
+  return { id, doc: "04-events-meetings.md", line, anchor: id + ".png", ...options };
+}
+
+function mockMonthlyMeeting(page, transform) {
+  const start = new Date(Date.now() + 3 * 86_400_000);
+  start.setUTCHours(19, 0, 0, 0);
+  const shiftDates = (value, offset) => {
+    if (Array.isArray(value)) return value.map((entry) => shiftDates(entry, offset));
+    if (value && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, shiftDates(entry, offset)]));
+    }
+    if (typeof value === "string"
+        && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
+      return new Date(Date.parse(value) + offset).toISOString();
+    }
+    return value;
+  };
+  const update = (event) => event.title === "Monthly Business Meeting"
+    ? transform(shiftDates(event, start.getTime() - Date.parse(event.start_datetime)))
+    : event;
+  return page.route(/\/api\/v1\/events(?:\/[^/?]+)?(?:\?.*)?$/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const body = await response.json();
+    const url = new URL(route.request().url());
+    if (Array.isArray(body) && url.pathname.endsWith("/events")
+        && url.searchParams.has("end_after") && !body.some((event) => event.title === "Monthly Business Meeting")) {
+      url.search = "event_type=business_meeting&limit=500";
+      const meetings = await route.fetch({ url: url.href });
+      if (!meetings.ok()) return route.fulfill({ response: meetings });
+      const meeting = (await meetings.json()).find((event) => event.title === "Monthly Business Meeting");
+      if (meeting) body.push(meeting);
+    }
+    return route.fulfill({ response, json: Array.isArray(body) ? body.map(update) : update(body) });
+  });
+}
+
+const meetingOnLeave = (page) => mockMonthlyMeeting(page,
+  (event) => ({ ...event, user_on_leave: true, user_rsvp_status: null }));
+
+const postponedMonthlyMeeting = (page) => mockMonthlyMeeting(page, (event) => ({
+  ...event,
+  postponed_from_start: new Date(Date.parse(event.start_datetime) - 2 * 86400000).toISOString(),
+}));
+
+const openDemoFeedback = openFirstFromApi("/event-requests", (id) => `/events/admin/requests/${id}`, "requests",
+  (request) => request.contact_name === "Lena Brooks");
+const feedbackNote = "Called the preschool director to discuss the late start and confirmed the arrival time for future visits.";
+const feedbackSection = 'section:has(> h3:text-is("Requester feedback"))';
+
+function captureDemoFeedback(followedUp) {
+  return (page) => page.route("**/api/v1/event-requests/*/feedback", async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const feedback = await response.json();
+    if (!feedback) return route.fulfill({ response });
+    return route.fulfill({ response, json: {
+      ...feedback,
+      rating: 2,
+      low_rating: true,
+      answers: feedback.answers.map((answer) => ({
+        ...answer,
+        answer: answer.question === "How did the visit go?" ? "2" : answer.answer,
+      })),
+      follow_up: followedUp ? {
+        followed_up_at: new Date().toISOString(), followed_up_by_name: "Dana Ruiz", note: feedbackNote,
+      } : null,
+    } });
+  });
+}
+
+const openTrainingAttendance = openFirstFromApi("/events?event_type=training&limit=100",
+  (id) => `/events/${id}?tab=attendance`, "events", (event) => event.title === "Q3 Ladder Operations Drill");
+const attendanceRoster = 'div.card:has(> div > h2:has-text("Attendance ("))';
+
+function attendanceFixture(excuses) {
+  return (page) => page.route(/\/api\/v1\/events\/([^/?]+)\/rsvps$/, (route) => {
+    const eventId = new URL(route.request().url()).pathname.split("/").at(-2);
+    const names = excuses ? ["Jordan Avery", "Riley Chen", "Morgan Patel"] : ["Jordan Avery"];
+    const timestamp = new Date().toISOString();
+    return route.fulfill({ json: names.map((name, index) => ({
+      id: `demo-rsvp-${index}`, event_id: eventId, user_id: `demo-attendee-${index}`,
+      user_name: name, user_email: index === 0 ? "jordan.avery@example.com" : null,
+      guest_count: 0, checked_in: false, responded_at: timestamp, updated_at: timestamp,
+      status: excuses ? "not_going" : "going",
+      ...(excuses ? { excuse_request_status: ["pending", "approved", null][index] } : {
+        dietary_restrictions: "Gluten-free meal, please.",
+        accessibility_needs: "Step-free access to the meeting room.",
+      }),
+    })) });
+  });
+}
+
+function demoYouthCase(page) {
+  const now = new Date().toISOString();
+  return page.route(/\/api\/v1\/youth-firesetter\/cases(?:\?.*)?$/, (route) =>
+    route.fulfill({ json: { total: 1, items: [{
+      id: "demo-case", referred_on: now.slice(0, 10), referral_source: "school",
+      child_first_name: "Sam", child_age: 9, guardian_name: null, guardian_phone: null,
+      guardian_email: null, notes: null, referred_on_to: "none", status: "open",
+      closed_on: null, outcome: null, details_cleared: false, created_at: now,
+      sessions: [{ id: "demo-session", held_on: now.slice(0, 10), minutes: 30,
+        delivered_by: null, delivered_by_name: "Dana Ruiz" }],
+    }] } }));
+}
+
+const demoCrrZip = (page) => page.route("**/api/v1/crr/zip-lookup/22046", (route) =>
+  route.fulfill({ json: { zip_code: "22046", city: "Falls Church", state: "VA", county: "Falls Church" } }));
+
+async function openCrrSmokeAlarm(page) {
+  await page.getByRole("button", { name: "Log a CRR activity" }).click();
+  const dialog = page.getByRole("dialog", { name: "Log a CRR activity" });
+  await dialog.getByLabel(/Activity type/).selectOption({ label: "Smoke alarm install" });
+  return dialog;
+}
+
+function demoCrrActivities(withDetails) {
+  return (page) => page.route(/\/api\/v1\/crr\/activities(?:\?.*)?$/, async (route) => {
+    const optionsUrl = new URL("/api/v1/crr/form-options", route.request().url());
+    const response = await route.fetch({ url: optionsUrl.href });
+    if (!response.ok()) return route.fulfill({ response });
+    const data = await response.json();
+    const smokeAlarm = data.activity_types.find((type) => type.name === "Smoke alarm install");
+    const alarmCount = smokeAlarm?.measures.find((measure) => measure.label === "Alarms installed");
+    const fire = data.tags.find((tag) => tag.label === "Fire");
+    if (!alarmCount || !fire) return route.fulfill({ status: 500, json: { detail: "Missing demo CRR catalogue" } });
+    const latest = {
+      id: "demo-crr-activity", activity_type_id: smokeAlarm.id, activity_type_name: smokeAlarm.name,
+      occurred_at: new Date().toISOString(), zip_code: "22046", city: "Falls Church", state: "VA",
+      counts: [{ measure_id: alarmCount.id, label: alarmCount.label, quantity: 3 }],
+      tags: [fire], members: [{ user_id: "demo-crr-member", name: "Jordan Avery", minutes: 60 }],
+      can_edit: true, has_resident_details: true, resident_details_cleared: false,
+      street_address: withDetails ? "12 Demo Lane" : null,
+      resident_name: null, resident_phone: null, resident_email: null, notes: null,
+      earlier_visits: withDetails ? 1 : null,
+    };
+    const items = withDetails ? [latest, {
+      ...latest, id: "demo-earlier-crr-activity", earlier_visits: 0,
+      occurred_at: new Date(Date.parse(latest.occurred_at) - 7 * 86400000).toISOString(),
+    }] : [latest];
+    return route.fulfill({ json: { items, total: items.length } });
+  });
+}
+
+function demoOutreachGoals() {
+  const year = new Date().getFullYear();
+  return {
+    year, year_fraction: 0.75, year_complete: false,
+    goals: [
+      { id: "demo-events-goal", year, kind: "outreach", outreach_metric: "events_held",
+        measure_id: null, label: "Events held", actual: 16, target: 20, pace_target: 15, on_pace: true, met: false },
+      { id: "demo-alarms-goal", year, kind: "crr_measure", outreach_metric: null,
+        measure_id: "demo-alarms", label: "Smoke alarm install · Alarms installed",
+        actual: 12, target: 40, pace_target: 30, on_pace: false, met: false },
+      { id: "demo-reach-goal", year, kind: "outreach", outreach_metric: "people_reached",
+        measure_id: null, label: "People reached", actual: 525, target: 500, pace_target: 375, on_pace: true, met: true },
+    ],
+  };
+}
+
+function demoApparatusCrew(withRequests) {
+  return (page) => page.route(/\/api\/v1\/apparatus-events\/events\/([^/?]+)$/, (route) => {
+    const eventId = new URL(route.request().url()).pathname.split("/").at(-1);
+    const date = (n) => new Date(Date.now() + n * 86400000).toISOString();
+    const seats = [
+      ["Driver", "Jordan Avery", true], ["Spotter", "Dana Ruiz", true],
+      ["Spotter", null, true], ["Elf", "Riley Chen", false], ["Elf", null, false], ["Elf", null, false],
+    ].map(([name, user, essential], index) => ({
+      id: `demo-seat-${index}`, name, seat_type: index === 0 ? "driver" : "general",
+      is_essential: essential, user_id: user ? `demo-member-${index}` : null,
+      user_name: user, is_me: index === 1, checked_in: false,
+      assignment_method: user ? "self_signup" : null,
+      requests: withRequests && index === 2 ? ["Morgan Lee", "Taylor Reed"].map((name, i) =>
+        ({ id: `demo-request-${i}`, user_id: `demo-requester-${i}`, user_name: name, requested_at: date(i - 3) })) : [],
+    }));
+    return route.fulfill({ json: {
+      event_id: eventId, title: "Santamobile", start_datetime: date(3), end_datetime: date(3.15),
+      template_id: "demo-santamobile", template_name: "Santamobile — Full", evoc_mode: "enforce",
+      allow_self_signup: true, require_signup_approval: withRequests, show_on_schedule: true,
+      night_number: 2, night_count: 4, my_seat_id: "demo-seat-1", my_request: null,
+      can_manage: true, can_sign_up: true, warnings: [], last_seat_call: null,
+      series: [[5, 3], [3, 2], [0, 0], [4, 3]].map(([filled, essential], i) => ({
+        event_id: i === 1 ? eventId : `demo-night-${i}`, start_datetime: date(i + 2),
+        filled, total: 6, essential_filled: essential, essential_total: 3,
+      })),
+      units: [{ id: "demo-unit", apparatus_id: "demo-engine", unit_number: "Engine 1",
+        apparatus_name: "Engine 1", required_evoc_level_name: "EVOC", seats }],
+    } });
+  });
+}
+
+const adminScreenshot = (id, line, options) =>
+  ({ id, doc: "08-admin-reports.md", line, anchor: id + ".png", ...options });
+
+function demoShortLinks() {
+  const date = (days) => new Date(Date.now() + days * 86400000).toISOString();
+  return [
+    ["open-house", "Station open house", true, null, 138],
+    ["newsletter", "Monthly newsletter", false, null, 43],
+    ["fundraiser", "Spring fundraiser", true, date(-14), 96],
+  ].map(([code, title, is_active, expires_at, click_count]) => ({
+    id: `demo-${code}`, code, title, is_active, expires_at, click_count,
+    is_live: is_active && !expires_at, short_path: `/go/${code}`,
+    destination_url: `https://oakvillefd.example.org/${code}`,
+    last_clicked_at: date(-2), created_at: date(-90), updated_at: date(-14),
+  }));
+}
+
+const generateHoursReport = async (page) => {
+  await page.getByRole("heading", { name: "Hours by Position", exact: true }).locator("..")
+    .getByRole("button", { name: "Generate Report" }).click();
+  await page.getByRole("dialog").getByLabel("Position", { exact: true }).waitFor();
+};
+
+function demoPositionHours(page) {
+  const entries = [
+    { member_name: "Jordan Avery", position: "Driver/Operator", hours: 48, shifts: 4, calls: 11 },
+    { member_name: "Riley Chen", position: "Driver/Operator", hours: 36, shifts: 3, calls: 9 },
+    { member_name: "Dana Ruiz", position: "Officer", hours: 36, shifts: 3, calls: 9 },
+  ];
+  const now = new Date();
+  const period = (offset, day) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, day)).toISOString().slice(0, 10);
+  return page.route("**/api/v1/reports/generate", (route) =>
+    route.fulfill({ json: {
+      report_type: "position_hours", generated_at: now.toISOString(), period_start: period(-1, 1), period_end: period(0, 0),
+      summary: { total_hours: 120, total_shifts: 10, total_calls: 29, members: 3, by_position: [
+        { position: "Driver/Operator", hours: 84, shifts: 7, calls: 20, members: 2 },
+        { position: "Officer", hours: 36, shifts: 3, calls: 9, members: 1 },
+      ] }, entries,
+    } }));
+}
+
+function demoWebsiteSettings(changes) {
+  return (page) => page.route("**/api/v1/public-site/settings", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const settings = await response.json();
+    return route.fulfill({ response, json: { ...settings, ...changes } });
+  });
+}
+
+async function showPublicCards(page, selector, titles) {
+  for (const title of titles) {
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+  }
+  await page.locator(selector).evaluateAll((cards, selected) => {
+    for (const card of cards) {
+      if (!selected.includes(card.querySelector("h2")?.textContent.trim())) card.hidden = true;
+    }
+  }, titles);
+}
+
 export const SHOTS = [
+  ...[
+    ["08-132-public-website-home", 1817, "/", "Cooling center open at Station 1",
+      "The Classic public home page shows the emergency notice, tagline and welcome text"],
+    ["08-134-public-website-events", 1827, "/events", "Request a visit or program",
+      "The public Events page lists a fire safety class and a fundraiser and offers a link to request a program",
+      (page) => showPublicCards(page, ".events .event", ["Home fire safety class", "Station fundraiser"])],
+    ["08-135-public-website-join", 1832, "/join", "Tell us you are interested",
+      "The public Join page shows the department's invitation and membership interest button"],
+    ["08-138-public-website-news-page", 1843, "/news", "Station open house",
+      "The public News page shows two dated posts, newest first, with their opening lines"],
+    ["08-143-public-website-minutes-list", 1668, "/minutes", "These minutes are being corrected.",
+      "The public Meeting minutes page lists three posted meetings and marks one as being corrected",
+      (page) => showPublicCards(page, ".posts .post-brief", ["November business meeting", "October business meeting", "Minutes: July Business Meeting"])],
+    ["08-145-public-website-history", 1686, "/history", "Today in history",
+      "The public Our history page shows a station anniversary and links to the timeline, honor roll and photos"],
+    ["08-144-public-website-support", 1708, "/support", "Give with Zeffy",
+      "The public Support page explains what gifts fund and shows the PayPal and Zeffy buttons",
+      (page) => page.addStyleTag({ content: "h2:has(+ .goals), .goals { display: none }" })],
+    ["08-164-public-website-fundraising-goals", 1743, "/support", "What we are raising for",
+      "The public Support page shows two funds, one with progress figures and one without"],
+  ].map(([id, line, route, expect, alt, prepare]) => adminScreenshot(id, line, {
+    auth: "anonymous", route: "/public-site" + route, expect, alt, prepare, fullPage: true,
+  })),
+  adminScreenshot("08-131-public-website-settings", 1812, {
+    route: "/admin/public-website", fullPage: true,
+    expect: { selector: '#public-site-look' },
+    allowEmptyState: "No form is the default for optional public form links.",
+    alt: "Public Website settings show publishing off, the Classic look selected and the phone, email and address on record",
+    beforeNavigate: demoWebsiteSettings({
+      enabled: false, theme: "classic", show_contact: true, show_phone: true, show_email: true, show_address: true,
+      contact_on_record: { phone: "703-555-0148", email: "info@oakvillefd.example.org",
+        address_lines: ["12 Demo Lane", "Oakville, VA 22046"] },
+    }),
+    prepare: (page) => page.getByRole("radio", { name: /^Classic/ }).waitFor(),
+  }),
+  adminScreenshot("08-133-public-website-events-join-settings", 1821, {
+    route: "/admin/public-website", viewport: { width: 1440, height: 1400 },
+    expect: { selector: '#public-site-join_form_id' },
+    allowEmptyState: "No form is the default for the optional program request form.",
+    alt: "Events, News and Join settings show the enabled pages and the selected Membership interest form",
+    beforeNavigate: demoWebsiteSettings({
+      show_events: true, show_join: true, form_links_available: true, join_form_id: "demo-membership-interest",
+      form_options: [{ id: "demo-membership-interest", name: "Membership interest" }],
+    }),
+    prepare: (page) => page.locator("#public-site-events").evaluate((section) => section.scrollIntoView()),
+  }),
+  adminScreenshot("08-142-public-website-minutes-history-support", 1662, {
+    route: "/admin/public-website", viewport: { width: 1440, height: 1400 },
+    expect: { selector: '#public-site-paypal-url' },
+    allowEmptyState: "No form is the default for the optional membership interest form.",
+    alt: "Minutes, History and Support settings show the public-posting warning and a filled PayPal link",
+    beforeNavigate: demoWebsiteSettings({
+      show_minutes: true, minutes_posted_publicly: false, show_support: true, paypal_url: "https://paypal.me/OakvilleDemo",
+    }),
+    prepare: (page) => page.locator("#public-site-minutes").evaluate((section) => section.scrollIntoView()),
+  }),
+  adminScreenshot("08-161-short-links-list", 1484, {
+    route: "/links", expect: "Spring fundraiser",
+    alt: "Short Links lists an active, disabled and expired demo link with click counts and management actions",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/links(?:\?.*)?$/, (route) =>
+      route.fulfill({ json: { items: demoShortLinks(), total: 3 } })),
+    prepare: (page) => page.getByText("Spring fundraiser", { exact: true }).waitFor(),
+  }),
+  adminScreenshot("08-163-short-link-clicks", 1491, {
+    route: "/links/demo-open-house", fullPage: true, expect: "Where clicks came from",
+    alt: "A short link's 30-day click report shows visitors, automated visits, daily clicks, and referrers",
+    beforeNavigate: async (page) => {
+      const [link] = demoShortLinks();
+      await page.route("**/api/v1/links/demo-open-house", (route) => route.fulfill({ json: link }));
+      await page.route(/\/api\/v1\/links\/demo-open-house\/stats\?/, (route) => {
+        const clicks = [3, 4, 6, 3, 2, 0, 0, 1, 2, 0, 1, 7, 9, 2, 3, 2, 1, 0, 2, 1, 4, 2, 1, 1, 0, 0, 3, 5, 9, 10];
+        return route.fulfill({ json: {
+          link, days: 30, retention_days: 90,
+          total_clicks: clicks.reduce((sum, value) => sum + value, 0), unique_visitors: 62, bot_hits: 18,
+          series: clicks.map((value, i) => ({
+            date: new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10), clicks: value,
+          })),
+          referrers: [{ label: "Direct", clicks: 48 }, { label: "oakvillefd.example.org", clicks: 36 }],
+          devices: [{ label: "Mobile", clicks: 54 }, { label: "Desktop", clicks: 30 }],
+          browsers: [{ label: "Chrome", clicks: 56 }, { label: "Safari", clicks: 28 }],
+          operating_systems: [{ label: "iOS", clicks: 32 }, { label: "Windows", clicks: 25 }, { label: "Android", clicks: 27 }],
+        } });
+      });
+    },
+    prepare: (page) => page.getByRole("heading", { name: "Where clicks came from" }).waitFor(),
+  }),
+  adminScreenshot("08-136-public-website-news-list", 1836, {
+    route: "/admin/public-website/news", expect: "Station open house",
+    alt: "Website News shows one published post and a draft, with their addresses and actions",
+    beforeNavigate: async (page) => {
+      await demoWebsiteSettings({ enabled: true, show_news: true })(page);
+      await page.route(/\/api\/v1\/public-site\/posts\?/, (route) => {
+        const now = new Date().toISOString();
+        const posts = [
+          { id: "demo-open-house", title: "Station open house", slug: "station-open-house", status: "published",
+            body: "Visit Station 1 and meet the crew.", published_at: now, created_at: now, updated_at: now },
+          { id: "demo-smoke-alarm", title: "Smoke alarm checks", slug: "smoke-alarm-checks", status: "draft",
+            body: "Check the date on your smoke alarms.", published_at: null, created_at: now, updated_at: now },
+        ];
+        return route.fulfill({ json: { posts, total: posts.length, skip: 0, limit: 50 } });
+      });
+    },
+    prepare: (page) => page.getByText("Station open house", { exact: true }).waitFor(),
+  }),
+  ...[false, true].map((paging) => adminScreenshot(
+    paging ? "08-139-ip-security-paging" : "08-141-ip-exception-expiry-line", paging ? 3097 : 3123, {
+      route: "/ip-security", expect: {
+        selector: paging ? 'nav[aria-label="Pagination"]' : 'td[data-label="Duration"] p:text-matches("^Expired ")',
+      },
+      alt: paging ? "All Exceptions shows the pagination controls below the first 50 rows"
+        : "All Exceptions shows a future expiry date for an approved row and an expired row without a Revoke action",
+      beforeNavigate: (page) => page.route(/\/api\/v1\/ip-security\/exceptions\?/, (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const offset = Number(params.get("offset") ?? 0);
+        const total = paging ? 54 : 2;
+        const date = (days) => new Date(Date.now() + days * 86400000).toISOString();
+        const items = Array.from({ length: Math.min(total - offset, 50) }, (_, i) => {
+          const index = i + offset;
+          const expired = index % 2 === 1;
+          return { id: `demo-exception-${index}`, ipAddress: `192.0.2.${1 + index}`, exceptionType: "temporary",
+            reason: "Station laptop access", userName: ["Jordan Avery", "Riley Chen"][index % 2],
+            requestedDurationDays: 30, approvedDurationDays: 30, approvedAt: date(expired ? -40 : -4),
+            validUntil: date(expired ? -10 : 26), requestedAt: date(expired ? -42 : -5),
+            approvalStatus: "approved", effectiveStatus: expired ? "expired" : "approved" };
+        });
+        return route.fulfill({ json: { items, total } });
+      }),
+      prepare: async (page) => {
+        await clickByName(/^All Exceptions$/)(page);
+        await page.getByText("192.0.2.1", { exact: true }).waitFor();
+        if (paging) await page.locator('nav[aria-label="Pagination"]').scrollIntoViewIfNeeded();
+      },
+    },
+  )),
+  adminScreenshot("08-130-report-signature-lines", 1069, {
+    route: "/reports", beforeNavigate: demoPositionHours, selector: '[role="dialog"]',
+    expect: 'Add signature lines to PDF',
+    alt: "The report's Add signature lines to PDF checkbox is checked alongside the CSV and PDF export buttons",
+    prepare: async (page) => {
+      await generateHoursReport(page);
+      await page.getByRole("checkbox", { name: "Add signature lines to PDF" }).check();
+    },
+  }),
+  adminScreenshot("08-128-report-hours-by-position", 926, {
+    route: "/reports", beforeNavigate: demoPositionHours,
+    selector: '[role="dialog"]', expect: "Driver/Operator: 84 hrs",
+    alt: "Hours by Position filters to Driver/Operator, with that position's total and member rows",
+    prepare: async (page) => {
+      const now = new Date();
+      const date = (month, day) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + month, day)).toISOString().slice(0, 10);
+      await page.getByLabel("Reporting period start date").fill(date(-1, 1));
+      await page.getByLabel("Reporting period end date").fill(date(0, 0));
+      await generateHoursReport(page);
+      await page.getByLabel("Position", { exact: true }).selectOption("Driver/Operator");
+    },
+  }),
+  adminScreenshot("08-129-report-card-sort", 1115, {
+    route: "/reports", viewport: { width: 390, height: 844 }, beforeNavigate: demoPositionHours,
+    expect: { selector: 'button[title="Descending"]' },
+    alt: "On a phone, the Hours by Position report cards are sorted by hours in descending order",
+    prepare: async (page) => {
+      await generateHoursReport(page);
+      await page.getByLabel("Sort by", { exact: true }).selectOption({ label: "Hours" });
+      const ascending = page.getByRole("button", { name: "Sort descending", exact: true });
+      if (await ascending.isVisible()) await ascending.click();
+    },
+  }),
+  {
+    id: "08-146-my-ip-exceptions-load-failed", doc: "08-admin-reports.md", line: 3118,
+    anchor: "08-146-my-ip-exceptions-load-failed.png", auth: "member",
+    route: "/ip-security/my-requests",
+    expect: "Your IP exceptions could not be loaded.",
+    allowPageError: "could not be loaded",
+    alt: "My IP Exceptions shows a load failure and Try again instead of a table",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/ip-security\/exceptions\/me\?/, (route) =>
+      route.fulfill({ status: 503, json: { detail: "The service is temporarily unavailable." } })),
+    prepare: (page) => page.getByRole("button", { name: "Try again", exact: true }).waitFor(),
+  },
+  {
+    id: "08-160-portal-api-keys-expires-column", doc: "08-admin-reports.md", line: 1526,
+    anchor: "08-160-portal-api-keys-expires-column.png", route: "/admin/public-portal",
+    viewport: { width: 1700, height: 900 },
+    expect: { selector: 'table[aria-label="API keys list"] td[data-label="Last Used"]:text-is("Never")' },
+    alt: "API Keys lists one demo key that has never been used and has an expiration date",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/public-portal\/api-keys(?:\?.*)?$/, (route) =>
+      route.fulfill({ json: [{
+        id: "demo-portal-key", key_prefix: "demo••••", name: "Demo website integration",
+        effective_rate_limit: 100, rate_limit_override: null, last_used_at: null,
+        expires_at: new Date(Date.now() + 90 * 86400000).toISOString(),
+        created_at: new Date().toISOString(), is_active: true, is_expired: false,
+      }] })),
+    prepare: async (page) => {
+      await clickByName(/^API Keys$/)(page);
+      await page.locator('table[aria-label="API keys list"] td[data-label="Name"]')
+        .filter({ hasText: "Demo website integration", visible: true }).waitFor();
+    },
+  },
+  eventScreenshot("04-108-outreach-overview", 4264, {
+    route: "/events/admin?tab=overview", fullPage: true,
+    allowEmptyState: "There is nothing waiting to be closed out.",
+    expect: "This year at a glance",
+    alt: "Outreach Overview shows a request waiting for a reply, an event short of volunteers, the month calendar and annual figures",
+    beforeNavigate: async (page) => {
+      const calendarEvent = (days, title, filled) => {
+        const start = Date.now() + days * 86400000 + 3 * 3600000;
+        return {
+          event_id: `demo-outreach-${days}`, title, event_type: "public_education",
+          start_datetime: new Date(start).toISOString(), end_datetime: new Date(start + 3600000).toISOString(),
+          location: "Oakville Fire Station", is_draft: false, request_id: null, request_organization: null,
+          volunteers_filled: filled, volunteers_total: 3, crew_filled: null, crew_total: null,
+          unit_numbers: [], attendance_finalized: days === 0,
+        };
+      };
+      await page.route(/\/api\/v1\/events\/outreach-calendar\?/, (route) =>
+        route.fulfill({ json: [
+          calendarEvent(0, "Station open house", 3),
+          calendarEvent(3, "Library fire safety story hour", 1),
+        ] }));
+      await page.route(/\/api\/v1\/event-requests(?:\?.*)?$/, (route) =>
+        route.fulfill({ json: [{
+          id: "demo-outreach-request", contact_name: "Jordan Avery", organization_name: "Maple Street HOA",
+          outreach_type: "station_tour", status: "submitted", date_flexibility: "flexible",
+          created_at: new Date().toISOString(),
+        }] }));
+    },
+    prepare: (page) => page.getByRole("link", { name: /Maple Street HOA/ }).waitFor(),
+  }),
+  eventScreenshot("04-113-crr-impact-map", 4367, {
+    route: "/events/admin?tab=community&period=year",
+    selector: '[aria-labelledby="ce-crr-heading"]',
+    expect: "Hide map",
+    alt: "Outreach Impact shows smoke alarm visits and their year-over-year change, the Fire risk, and a street map with two ZIP circles",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/dashboard\/community-engagement\?/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const count = { measure_id: "demo-alarms", activity_type_name: "Smoke alarm install", label: "Alarms installed" };
+      const byZip = [
+        ["22046", "Falls Church", 38.8856, -77.1802, 2, 5],
+        ["22043", "Falls Church", 38.8995, -77.1983, 1, 3],
+      ].map(([zip_code, city, latitude, longitude, activities, quantity]) => ({
+        zip_code, city, state: "VA", latitude, longitude, activities, counts: [{ ...count, quantity }],
+      }));
+      return route.fulfill({ response, json: { ...await response.json(), crr: {
+        activities: 3, previous_activities: 2, unplaced_activities: 0,
+        by_type: [{ activity_type_id: "demo-smoke", name: "Smoke alarm install", activities: 3,
+          previous_activities: 2, counts: [{ ...count, quantity: 8, previous_quantity: 4 }] }],
+        by_tag: [{ tag_id: "demo-fire", kind: "risk", label: "Fire", activities: 3, counts: [{ ...count, quantity: 8 }] }],
+        by_zip: byZip,
+      } } });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Show map", exact: true }).click();
+      await page.locator(".leaflet-tile-loaded").first().waitFor();
+    },
+  }),
+  ...[false, true].map((requests) => eventScreenshot(
+    requests ? "04-116-apparatus-seat-requests" : "04-119-apparatus-crew-card-essential", requests ? 2125 : 2074, {
+      route: "/events", selector: '[aria-labelledby="crew-heading"]',
+      expect: requests ? "Waiting for your answer, first asked first" : "Essential 2/3",
+      alt: requests ? "Two seat requests on an apparatus night waiting for the coordinator to approve or decline"
+        : "The second Santamobile night's apparatus crew shows two of three essential seats filled and the optional Elf seats",
+      beforeNavigate: demoApparatusCrew(requests),
+      prepare: openMonthlyMeeting("?tab=staffing"),
+    },
+  )),
+  eventScreenshot("04-127-crr-repeat-visit-card", 4053, {
+    route: "/events/crr-activities", fullPage: true,
+    expect: "1 earlier visit to this address",
+    beforeNavigate: demoCrrActivities(true),
+    alt: "The CRR activity list shows a repeat visit to a fictional address and an earlier visit without that badge",
+  }),
+  eventScreenshot("04-124-crr-activity-edit", 4080, {
+    route: "/events/crr-activities", selector: '[role="dialog"]',
+    expect: "Save changes",
+    beforeNavigate: async (page) => {
+      await demoCrrActivities(false)(page);
+      await page.route("**/api/v1/crr/form-options", async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        return route.fulfill({ response, json: { ...await response.json(), can_view_contact: false } });
+      });
+    },
+    alt: "Edit Smoke alarm install shows four alarms, the Fire risk selected and no resident contact details",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Edit this Smoke alarm install activity" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Alarms installed").fill("4");
+      await dialog.getByRole("checkbox", { name: "Fire", exact: true }).check();
+    },
+  }),
+  eventScreenshot("04-118-outreach-impact-goals", 4362, {
+    route: "/events/admin?tab=community&period=year",
+    selector: '[aria-labelledby="ce-goals-heading"]', expect: "Behind pace",
+    alt: "Outreach Impact shows three annual goals: on pace, behind pace and met",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/dashboard\/community-engagement\?/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      return route.fulfill({ response, json: { ...await response.json(), goals: demoOutreachGoals() } });
+    }),
+  }),
+  eventScreenshot("04-117-outreach-goals-settings", 3940, {
+    route: "/events/admin?tab=settings&section=goals", fullPage: true,
+    expect: "Add a goal for",
+    alt: "Outreach Goals settings show target and pace for two figures, and the form for adding a goal",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/outreach-goals(?:\?.*)?$/, (route) => {
+      const data = demoOutreachGoals();
+      return route.fulfill({ json: {
+        ...data, current_year: data.year, goals: data.goals.slice(0, 2),
+        metrics: [{ value: "events_held", label: "Events held" },
+          { value: "people_reached", label: "People reached" }],
+      } });
+    }),
+  }),
+  eventScreenshot("04-120-schedule-nights-every-day", 2008, {
+    route: "/events/admin?tab=apparatus_events", fullPage: true,
+    expect: "More nights after the last one",
+    alt: "Schedule nights for Santamobile with four consecutive dates, 3.5 hours each, and the Every day and Every week buttons",
+    beforeNavigate: (page) => page.route("**/api/v1/apparatus-events/templates", (route) =>
+      route.fulfill({ json: [{
+        id: "demo-santamobile", name: "Santamobile — Full", event_type: "public_education",
+        default_start_time: "18:00", duration_minutes: 210, location: "Oakville neighborhood route",
+        evoc_mode: "enforce", allow_self_signup: true, require_signup_approval: false,
+        show_on_schedule: true, total_seats: 6, nights_scheduled: 0, units: [{
+          id: "demo-unit", apparatus_id: "demo-engine", unit_number: "Engine 1", apparatus_name: "Engine 1",
+          required_evoc_level_name: "EVOC", seats: [
+            { id: "driver", name: "Driver", count: 1, seat_type: "driver", is_essential: true },
+            { id: "spotter", name: "Spotter", count: 2, seat_type: "general", is_essential: true },
+            { id: "elf", name: "Elf", count: 3, seat_type: "general", is_essential: false },
+          ],
+        }],
+      }] })),
+    prepare: async (page) => {
+      await page.route("**/api/v1/apparatus-events/templates/demo-santamobile/conflicts", (route) =>
+        route.fulfill({ json: { conflicts: [] } }));
+      await page.getByRole("button", { name: "Schedule nights", exact: true }).click();
+      await page.getByLabel("More nights after the last one").fill("3");
+      await page.getByRole("button", { name: "Every day", exact: true }).click();
+      await page.getByLabel("Night 4", { exact: true }).waitFor();
+    },
+  }),
+  eventScreenshot("04-109-event-volunteer-signup", 4214, {
+    route: "/events", auth: "member",
+    selector: 'section[aria-labelledby="event-volunteer-heading"]',
+    expect: "Optional position",
+    alt: "A member sees two filled seats, two open Tour Guide seats and an optional seat on an outreach volunteer sheet",
+    beforeNavigate: async (page) => {
+      await page.route(/\/api\/v1\/events\/[^/?]+(?:\?.*)?$/, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const event = await response.json();
+        if (event.title !== "Library fire safety story hour") return route.fulfill({ response, json: event });
+        return route.fulfill({ response, json: { ...event, can_staff_event: false,
+          start_datetime: new Date(Date.now() + 3 * 86400000).toISOString(),
+          end_datetime: new Date(Date.now() + 3 * 86400000 + 3600000).toISOString(),
+          volunteer_signup: { shift_id: "demo-outreach-shift", roles: [], signed_up: false },
+        } });
+      });
+      await page.route("**/api/v1/events/*/staffing/seats", (route) =>
+      route.fulfill({ json: { shift_id: "demo-outreach-shift", signed_up: false, seats: [
+        { role: "tour_guide", label: "Tour Guide", member_name: "Jordan Avery", is_me: false },
+        { role: "greeter", label: "Greeter", member_name: "Riley Chen", is_me: false },
+        { role: "tour_guide", label: "Tour Guide", is_me: false },
+        { role: "tour_guide", label: "Tour Guide", is_me: false },
+        { role: "greeter", label: "Greeter", essential: false, is_me: false },
+      ] } }));
+    },
+    prepare: openFirstFromApi("/events?limit=500", (id) => `/events/${id}?tab=staffing`, "events",
+      (event) => event.title === "Library fire safety story hour"),
+  }),
+  eventScreenshot("04-131-feedback-by-type", 4524, {
+    route: "/events/admin?tab=community&period=year", fullPage: true,
+    allowEmptyState: "No change is a valid year-over-year comparison.",
+    expect: "Requester feedback by type",
+    alt: "Outreach Impact summarizes requester feedback for this year and breaks it down by outreach type",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/dashboard\/community-engagement\?/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const data = await response.json();
+      return route.fulfill({ response, json: {
+        ...data, rating_scale_max: 5,
+        current: { ...data.current, feedback_responses: 5, average_rating: 4.4 },
+        feedback_by_type: [
+          { label: "Station Tour", responses: 2, average_rating: 4.5 },
+          { label: "Fire Safety Demo", responses: 2, average_rating: 4.5 },
+          { label: "School Visit", responses: 1, average_rating: 4 },
+        ],
+      } });
+    }),
+  }),
+  eventScreenshot("04-149-attendance-excuse-status", 459, {
+    route: "/events", beforeNavigate: attendanceFixture(true),
+    selector: attendanceRoster, expect: "Excuse pending",
+    alt: "Three Not Going attendance rows show Excuse pending, Excused, and no excuse badge",
+    prepare: openTrainingAttendance,
+  }),
+  eventScreenshot("04-145-attendance-member-request", 463, {
+    route: "/events", beforeNavigate: attendanceFixture(false),
+    allowEmptyState: "No ID card has been tapped for this event yet",
+    expect: "Dietary restrictions",
+    alt: "The officer opens an attendee's Has a request row and sees their email, dietary and accessibility requests and the privacy reminder",
+    prepare: async (page) => {
+      await openTrainingAttendance(page);
+      await page.getByRole("button", { name: "Actions for Jordan Avery" }).click();
+    },
+  }),
+  eventScreenshot("04-146-export-requests-confirm", 468, {
+    route: "/events", beforeNavigate: attendanceFixture(false), selector: '[role="dialog"]',
+    expect: "This file includes members’ requests",
+    alt: "The attendance export confirmation warns that the CSV includes members' dietary and accessibility requests",
+    prepare: async (page) => {
+      await openTrainingAttendance(page);
+      await page.getByRole("button", { name: "Export CSV" }).click();
+    },
+  }),
+  eventScreenshot("04-125-youth-firesetter-cases", 4147, {
+    route: "/events/youth-firesetter", beforeNavigate: demoYouthCase,
+    expect: "Sam, 9",
+    alt: "The Open filter shows a fictional case for Sam, age nine, under the page's privacy notice",
+  }),
+  eventScreenshot("04-133-youth-firesetter-case-sessions", 4158, {
+    route: "/events/youth-firesetter", beforeNavigate: demoYouthCase,
+    selector: '[role="dialog"]', expect: "Record session",
+    alt: "The fictional case dialog shows a recorded session and the controls for recording, closing or deleting the case",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Open the case for Sam, 9" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByText("Close the case", { exact: true }).scrollIntoViewIfNeeded();
+    },
+  }),
+  eventScreenshot("04-112-crr-activity-dialog", 4041, {
+    route: "/events/crr-activities", viewport: { width: 1440, height: 1180 }, selector: '[role="dialog"]',
+    expect: "Who took part",
+    alt: "The CRR activity form records three smoke alarms installed, a fire risk, a ZIP lookup and one member credited for 60 minutes",
+    beforeNavigate: demoCrrZip,
+    prepare: async (page) => {
+      const dialog = await openCrrSmokeAlarm(page);
+      await dialog.getByLabel("Alarms installed", { exact: true }).fill("3");
+      await dialog.getByLabel("ZIP code", { exact: true }).fill("22046");
+      await dialog.getByLabel("ZIP code", { exact: true }).blur();
+      await dialog.locator('input#crr-city[value="Falls Church"]').waitFor();
+      await dialog.getByLabel("Minutes", { exact: true }).scrollIntoViewIfNeeded();
+    },
+  }),
+  eventScreenshot("04-126-crr-repeat-visit", 4047, {
+    route: "/events/crr-activities", viewport: { width: 1440, height: 1180 }, selector: '[role="dialog"]',
+    expect: "This address was visited 2 times before",
+    alt: "The resident details for a fictional address show two earlier CRR visits and the latest activity type",
+    beforeNavigate: async (page) => {
+      await demoCrrZip(page);
+      await page.route("**/api/v1/crr/repeat-visits", (route) =>
+        route.fulfill({ json: { earlier_visits: 2, last_occurred_at: new Date(Date.now() - 7 * 86400000).toISOString(),
+          last_activity_type_name: "Smoke alarm install" } }));
+    },
+    prepare: async (page) => {
+      const dialog = await openCrrSmokeAlarm(page);
+      await dialog.getByRole("checkbox", { name: "Add resident details" }).check();
+      await dialog.getByLabel("ZIP code", { exact: true }).fill("22046");
+      await dialog.getByLabel("Street address", { exact: true }).fill("12 Demo Lane");
+      await dialog.getByLabel("Street address", { exact: true }).blur();
+      await dialog.getByText("This address was visited 2 times before", { exact: false }).scrollIntoViewIfNeeded();
+    },
+  }),
+  ...[false, true].map((pending) => eventScreenshot(
+    pending ? "04-148-meeting-rsvp-going-withdraws" : "04-147-meeting-rsvp-ask-to-be-excused",
+    pending ? 3456 : 3452,
+    {
+      route: "/events", auth: "member", selector: '[role="dialog"]',
+      allowEmptyState: "No category is a valid choice in the optional category field.",
+      expect: pending ? "will be withdrawn when you save" : "Ask to be excused from this meeting",
+      alt: pending ? "Choosing Going will withdraw the member's pending meeting excuse request"
+        : "The member chooses Not Going and asks to be excused from the business meeting without uploading documents",
+      beforeNavigate: async (page) => {
+        await mockMonthlyMeeting(page, (event) => ({
+          ...event, user_rsvp_status: pending ? "not_going" : null, user_on_leave: false,
+        }));
+        await page.route(/\/api\/v1\/meetings\/waiver-requests\/eligibility\?/, (route) =>
+          route.fulfill({ json: {
+            event_id: new URL(route.request().url()).searchParams.get("event_id"),
+            allowed: !pending, refusal: null, refusal_code: null, deadline: null,
+            deadline_preset: "none", session_date: null, cap: null, cap_period: "year",
+            cap_used: null, cap_remaining: null, on_leave: false, leave_notice: null,
+            categories: ["Family commitment", "Work obligation"], category_required: false,
+            reason_text: "optional", attachment: "off", existing_request_id: pending ? "demo-meeting-excuse" : null,
+            existing_request_status: pending ? "pending" : null,
+          } }));
+        if (pending) {
+          await page.route("**/api/v1/meetings/waiver-requests/demo-meeting-excuse", (route) =>
+            route.fulfill({ json: {
+              id: "demo-meeting-excuse", event_title: "Monthly Business Meeting",
+              status: "pending", category: "Family commitment", reason: null,
+              submitted_at: new Date().toISOString(), actions: [], attachments: [],
+            } }));
+        }
+      },
+      prepare: async (page) => {
+        await openMonthlyMeeting()(page);
+        await page.getByRole("button", { name: pending ? "Update RSVP" : "RSVP Now", exact: true }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("radio", { name: pending ? "Going" : "Not Going", exact: true }).check();
+        if (!pending) await dialog.getByRole("checkbox", { name: "Ask to be excused from this meeting" }).check();
+        if (pending) await dialog.getByText("will be withdrawn when you save", { exact: false }).waitFor();
+      },
+    },
+  )),
+  eventScreenshot("04-128-outreach-feedback-list", 4509, {
+    route: "/events/admin?tab=requests&view=feedback&period=year",
+    selector: 'section[aria-labelledby="request-feedback-heading"]',
+    expect: "4 responses",
+    alt: "Outreach feedback for This year lists two low ratings, including one followed up, and two ordinary ratings",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/event-requests\/feedback\?/, (route) => {
+      const responses = [
+        ["Lena Brooks", "Station Tour", 2], ["Tom Becker", "Fire Safety Demo", 3],
+        ["Dana Whitmore", "School Visit", 5], ["Maya Carter", "Station Tour", 4],
+      ].map(([contact_name, outreach_type, rating], index) => ({
+        request_id: `demo-feedback-${index}`, contact_name, organization_name: null, outreach_type, rating,
+        event_date: null, submitted_at: new Date(Date.now() - (index + 1) * 86400000).toISOString(),
+        low_rating: index < 2, follow_up: index === 1 ? {
+          followed_up_at: new Date().toISOString(), followed_up_by_name: "Dana Ruiz", note: feedbackNote,
+        } : null,
+      }));
+      return route.fulfill({ json: { rating_scale_max: 5, responses } });
+    }),
+  }),
+  eventScreenshot("04-134-youth-firesetter-impact", 4163, {
+    route: "/events/admin?tab=community", selector: 'section[aria-labelledby="ce-yfs-heading"]',
+    expect: "Sessions held",
+    alt: "Outreach Impact shows counts of children referred, sessions held, and cases closed, with a Cases link",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/dashboard\/community-engagement\?/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const data = await response.json();
+      return route.fulfill({ response, json: { ...data, youth_firesetter: {
+        current: { referrals: 2, sessions: 3, closed: 1 },
+        previous: { referrals: 0, sessions: 0, closed: 0 },
+      } } });
+    }),
+  }),
+  eventScreenshot("04-140-event-card-on-leave", 156, {
+    route: "/events", auth: "member", beforeNavigate: meetingOnLeave,
+    selector: 'div.card:has(button:text-is("Respond anyway"))',
+    expect: "Respond anyway",
+    alt: "The business meeting card shows On leave and Respond anyway instead of asking for an RSVP",
+    prepare: (page) => page.getByRole("button", { name: "Respond anyway", exact: true }).waitFor(),
+  }),
+  eventScreenshot("04-141-event-detail-on-leave", 161, {
+    route: "/events", auth: "member", beforeNavigate: meetingOnLeave,
+    expect: { selector: 'button:text-is("Respond")' },
+    alt: "A business meeting page shows an On leave badge and a plain Respond button",
+    prepare: async (page) => {
+      await openMonthlyMeeting()(page);
+      await page.getByText("On leave", { exact: true }).first().waitFor();
+      await page.getByRole("button", { name: "Respond", exact: true }).waitFor();
+    },
+  }),
+  eventScreenshot("04-150-postpone-event-dialog", 2409, {
+    route: "/events", selector: '[role="dialog"]', expect: "RSVPs are kept",
+    anchor: "the Postpone Event dialog; an event card",
+    alt: "Postpone Event asks for the new date and reason and explains that RSVPs are kept",
+    prepare: async (page) => {
+      await openMonthlyMeeting()(page);
+      await page.getByRole("button", { name: "More", exact: true }).first().click();
+      await page.getByRole("button", { name: "Postpone Event", exact: true }).click();
+    },
+  }),
+  eventScreenshot("04-151-postponed-event-card", 2409, {
+    route: "/events",
+    anchor: "__placed-by-hand-04-151__",
+    selector: 'div.card:has(span:text-is("Postponed"))',
+    expect: "Postponed",
+    alt: "The rescheduled meeting card has a Postponed badge",
+    beforeNavigate: postponedMonthlyMeeting,
+  }),
+  eventScreenshot("04-152-postponed-event-detail", 2409, {
+    route: "/events",
+    anchor: "__placed-by-hand-04-152__",
+    expect: "Postponed from",
+    alt: "The meeting page shows the new date and the original date on its Postponed from line",
+    beforeNavigate: postponedMonthlyMeeting,
+    prepare: openMonthlyMeeting(),
+  }),
+  eventScreenshot("04-143-request-cancel-failed", 4608, {
+    route: "/event-request/status/demo-cancel", auth: "anonymous",
+    selector: 'div:has(> p:text-is("Are you sure you want to cancel this request?"))',
+    expect: "We could not cancel your request. Try again.",
+    allowPageError: "could not cancel",
+    alt: "The public request cancellation stays open after a failure, with the reason and both actions intact",
+    beforeNavigate: async (page) => {
+      const timestamp = new Date().toISOString();
+      await page.route("**/api/v1/event-requests/status/demo-cancel", (route) =>
+        route.fulfill({ json: {
+          contact_name: "Tom Becker", outreach_type: "fire_safety_demo",
+          status: "in_progress", date_flexibility: "flexible",
+          created_at: timestamp, updated_at: timestamp, can_cancel: true,
+        } }));
+      await page.route("**/api/v1/event-requests/status/demo-cancel/cancel", (route) =>
+        route.fulfill({ status: 500, json: { detail: "Cancellation unavailable" } }));
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Need to cancel this request?" }).click();
+      await page.getByRole("textbox", { name: "Reason for cancelling (optional)" }).fill("Our group is no longer available.");
+      await page.getByRole("button", { name: "Yes, Cancel Request" }).click();
+    },
+  }),
+  eventScreenshot("04-121-outreach-request-header", 2593, {
+    route: "/events/admin?tab=requests", viewport: { width: 390, height: 844 },
+    expect: "Maple Street HOA",
+    alt: "A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status",
+    prepare: clickByName(/^Maple Street HOA/),
+  }),
+  eventScreenshot("04-111-crr-catalogue", 3993, {
+    route: "/events/admin?tab=settings&section=crr", fullPage: true,
+    expect: "Smoke alarm install",
+    alt: "CRR Catalogue lists Smoke alarm install, the counts and tags it uses, its Admin Hours category, and the link to Youth Firesetter Cases",
+  }),
+  eventScreenshot("04-132-youth-firesetter-open-case", 4152, {
+    route: "/events/youth-firesetter", selector: '[role="dialog"]',
+    expect: "First name and age only",
+    alt: "Open a case with a fictitious child named Sam, aged nine, referred by the school",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Open a case" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Referred by").selectOption({ label: "School" });
+      await dialog.getByLabel("First name", { exact: true }).fill("Sam");
+      await dialog.getByLabel("Age", { exact: true }).fill("9");
+    },
+  }),
+  ...[false, true].map((followedUp) => eventScreenshot(
+    followedUp ? "04-130-feedback-followed-up" : "04-129-feedback-follow-up-open",
+    followedUp ? 4520 : 4515,
+    {
+      route: "/events",
+      selector: feedbackSection,
+      expect: followedUp ? "Not followed up after all" : "Not yet followed up",
+      alt: followedUp
+        ? "Low-rated requester feedback marked followed up, with the member's name, timestamp and note"
+        : "Low-rated requester feedback with a follow-up note ready to record",
+      beforeNavigate: captureDemoFeedback(followedUp),
+      prepare: async (page) => {
+        await openDemoFeedback(page);
+        if (!followedUp) await page.getByLabel("What was done").fill(feedbackNote);
+      },
+    },
+  )),
+  {
+    id: "03-155-outreach-credit-card",
+    doc: "03-scheduling.md",
+    line: 4219,
+    anchor: "03-155-outreach-credit-card.png",
+    route: "/scheduling/admin/settings/general",
+    selector: '[data-testid="outreach-credit-card"]',
+    alt: "Community outreach hours shows six volunteers on three sheets, one event still open, and Check again and Credit the hours",
+    expect: "To credit: 6 volunteers on 3 sheets",
+    beforeNavigate: (page) => page.route("**/api/v1/scheduling/outreach-credit", (route) =>
+      route.fulfill({ json: {
+        applied: false, sheets: 3, sheets_waiting_for_event: 0,
+        sheets_awaiting_finalize: 1, volunteers: 6, attendance_updated: 0,
+        entries_credited: 0, hours: 14.5,
+      } })),
+    prepare: async (page) => {
+      const card = page.getByTestId("outreach-credit-card");
+      await card.getByRole("button", { name: "Check past outreach sheets" }).click();
+      await card.getByRole("button", { name: "Credit the hours" }).waitFor();
+    },
+  },
+  {
+    id: "03-161-platoon-roster-time-off",
+    doc: "03-scheduling.md",
+    line: 4491,
+    anchor: "03-161-platoon-roster-time-off.png",
+    route: "/scheduling",
+    selector: 'div:has(> h3:text-is("Platoon A Roster"))',
+    alt: "Platoon A's roster distinguishes a member On leave from a member on Time off",
+    expect: { selector: 'div:has(> h3:text-is("Platoon A Roster")):has(span:text-is("Time off")):has(span:text-is("On leave"))' },
+    beforeNavigate: (page) => page.route(/\/api\/v1\/scheduling\/shifts\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const shift = await response.json();
+      if (shift.platoon !== "A" || !shift.platoon_roster?.some((entry) => entry.status === "time_off")) {
+        return route.fulfill({ response });
+      }
+      let updated = false;
+      const roster = shift.platoon_roster.map((entry) => {
+        if (updated || entry.status !== "available") return entry;
+        updated = true;
+        return { ...entry, status: "on_leave" };
+      });
+      await route.fulfill({ response, json: { ...shift, platoon_roster: roster } });
+    }),
+    prepare: async (page) => {
+      await openPlatoonShift(page);
+      const roster = page.locator('div:has(> h3:text-is("Platoon A Roster"))');
+      await roster.getByText("On leave", { exact: true }).first().waitFor();
+      await roster.getByText("Time off", { exact: true }).first().waitFor();
+    },
+    allowEmptyState: true,
+  },
+  {
+    id: "03-162-shift-details-crew-load-failed",
+    doc: "03-scheduling.md",
+    line: 197,
+    anchor: "03-162-shift-details-crew-load-failed.png",
+    route: "/scheduling",
+    selector: '[role="dialog"]',
+    alt: "A past shift's details show a crew loading error and Try again instead of seats or the Close out shift action",
+    expect: "The crew could not be loaded",
+    allowPageError: "could not be loaded",
+    allowEmptyState: true,
+    prepare: async (page) => {
+      const result = await apiFromPage(page, "GET", "/scheduling/shifts/needing-closeout?limit=100");
+      if (result.status !== 200) throw new Error(`Close-out queue: HTTP ${result.status}`);
+      const shift = result.body.shifts.find((item) => item.apparatus_positions?.length);
+      if (!shift) throw new Error("The demo needs an unfinalized past shift with apparatus seats");
+      await page.route(`**/api/v1/scheduling/shifts/${shift.id}/assignments`, (route) =>
+        route.fulfill({ status: 500, json: { detail: "Failed to load shift details" } }));
+      await page.goto(new URL(`/scheduling?shift=${shift.id}`, page.url()).href);
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("alert").filter({ hasText: "The crew could not be loaded" })
+        .getByRole("button", { name: "Try again" }).waitFor();
+      if (await dialog.getByRole("button", { name: /Close out shift/i }).count()) {
+        throw new Error("The Close out action appeared after the crew failed to load");
+      }
+    },
+  },
+  {
+    id: "03-163-shift-reports-load-failed",
+    doc: "03-scheduling.md",
+    line: 2287,
+    route: "/scheduling?tab=shift-reports",
+    auth: "trainingofficer",
+    anchor: "03-163-shift-reports-load-failed.png",
+    alt: "Shift Reports with Review Queue selected and a red failed-load alert offering Try again",
+    expect: "The shift reports could not be loaded",
+    allowPageError: "could not be loaded",
+    beforeNavigate: (page) => page.route("**/api/v1/training/shift-reports/pending-review", (route) =>
+      route.fulfill({ status: 500, json: { detail: "The shift reports could not be loaded." } })),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /Review Queue/ }).click();
+      await page.getByRole("alert").filter({ hasText: "The shift reports could not be loaded" })
+        .getByRole("button", { name: "Try again" }).waitFor();
+    },
+  },
+  {
+    id: "02-195-monthly-status-load-failed",
+    doc: "02-training.md",
+    line: 2832,
+    route: "/training/admin?page=records&tab=member-status",
+    anchor: "02-195-monthly-status-load-failed.png",
+    selector: '[role="tabpanel"]',
+    alt: "Monthly Status keeps the month picker and disabled Export CSV button above the failed-load notice and Try again",
+    expect: "Failed to load member training status",
+    allowPageError: "Failed to load",
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/training/records/member-status?*", (route) =>
+        route.fulfill({ json: { members: null } }),
+      ),
+    prepare: async (page) => {
+      const panel = page.getByRole("tabpanel");
+      await panel.getByRole("button", { name: "Export CSV" }).waitFor();
+      await panel.getByRole("button", { name: "Try again" }).waitFor();
+      if (
+        !(await panel.getByRole("button", { name: "Export CSV" }).isDisabled())
+      ) {
+        throw new Error(
+          "Monthly Status permitted export after its load failed",
+        );
+      }
+    },
+  },
+  {
+    id: "02-177-possible-double-credit",
+    doc: "02-training.md",
+    line: 2547,
+    anchor: "02-177-possible-double-credit.png",
+    route: "/training/admin?page=records&tab=double-credit",
+    selector: '[role="tabpanel"]',
+    alt: "Possible Double Credit compares the event and self-report records side by side, with Keep both and both void buttons",
+    expect: "Same name · found",
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/training/double-credit", (route) =>
+        route.fulfill({
+          json: {
+            total: 1,
+            items: [
+              {
+                id: "demo-pair",
+                user_id: "demo-member",
+                member_name: "Esme Caldwell",
+                match_reason: "same_name",
+                detected_at: "2026-11-23T15:00:00Z",
+                other_from_self_report: true,
+                event_record: {
+                  id: "demo-event-record",
+                  course_name: "Ventilation Drill",
+                  completion_date: "2026-11-22",
+                  hours_completed: 2,
+                },
+                other_record: {
+                  id: "demo-self-report",
+                  course_name: "Ventilation Drill",
+                  completion_date: "2026-11-22",
+                  hours_completed: 2,
+                },
+              },
+            ],
+          },
+        }),
+      ),
+    prepare: (page) =>
+      page
+        .getByRole("button", { name: "Keep both records for Esme Caldwell" })
+        .waitFor(),
+  },
+  {
+    id: "02-196-waivers-off-notice",
+    doc: "02-training.md",
+    line: 3364,
+    anchor: "02-196-waivers-off-notice.png",
+    route: "/events",
+    auth: "member",
+    alt: "A training session tells a member that the department does not take requests to be excused",
+    expect:
+      "This department does not take requests to be excused from training sessions.",
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/training/waivers/requests/eligibility?*", (route) =>
+        route.fulfill({
+          json: {
+            allowed: false,
+            refusal_code: "disabled",
+            refusal:
+              "This department does not take requests to be excused from training sessions.",
+          },
+        }),
+      ),
+    prepare: async (page) => {
+      const events = await apiFromPage(
+        page,
+        "GET",
+        "/events?event_type=training&limit=100",
+      );
+      const list = Array.isArray(events.body)
+        ? events.body
+        : (events.body?.events ?? []);
+      const event =
+        list.find((item) => item.title === "Company Drill — In Progress") ??
+        list[0];
+      if (!event)
+        throw new Error("No training event is visible to the demo member");
+      await page.goto(new URL(`/events/${event.id}`, page.url()).href);
+      await page
+        .getByText(
+          "This department does not take requests to be excused from training sessions.",
+          { exact: true },
+        )
+        .evaluate((element) => element.scrollIntoView({ block: "center" }));
+    },
+  },
+  {
+    id: "02-191-requirement-card-excused",
+    doc: "02-training.md",
+    line: 3899,
+    anchor: "02-191-requirement-card-excused.png",
+    route: "/training/my-training",
+    auth: "member",
+    alt: "A My Training hours requirement with a grey clock and Excused for the whole period instead of the progress bar",
+    expect: "Excused for the whole period",
+    selector: '.card:has-text("Excused for the whole period")',
+    beforeNavigate: (page) =>
+      page.route(
+        "**/api/v1/training/module-config/my-training",
+        async (route) => {
+          const response = await route.fetch();
+          if (!response.ok())
+            throw new Error(
+              `My Training fixture source: HTTP ${response.status()}`,
+            );
+          const summary = await response.json();
+          const hours = summary.requirements_detail.find(
+            (requirement) =>
+              requirement.required_hours > 0 &&
+              !requirement.certification_status,
+          );
+          if (!hours)
+            throw new Error("The demo member needs an hours requirement");
+          await route.fulfill({
+            response,
+            json: {
+              ...summary,
+              requirements_detail: [
+                {
+                  ...hours,
+                  completed_hours: 0,
+                  required_hours: (hours.original_required_hours ?? 24) / 12,
+                  excused: true,
+                  is_met: true,
+                  progress_percentage: 100,
+                  waived_months: 12,
+                  leave_months: 12,
+                  waiver_months: 0,
+                  active_months: 1,
+                  monthly_average: null,
+                  monthly_needed: null,
+                  monthly_hours:
+                    hours.monthly_hours?.map((month) => ({
+                      ...month,
+                      hours: 0,
+                      waived: true,
+                      on_leave: true,
+                    })) ?? [],
+                },
+              ],
+            },
+          });
+        },
+      ),
+    prepare: (page) =>
+      page.getByText("Excused for the whole period", { exact: true }).waitFor(),
+  },
+  {
+    id: "02-178-certificate-removed-notice",
+    doc: "02-training.md",
+    line: 5670,
+    anchor: "02-178-certificate-removed-notice.png",
+    route: "/members",
+    alt: "Training History with Files open, showing that the certificate was removed under the department's retention policy",
+    expect: "Certificate file removed under the department's retention policy",
+    allowEmptyState:
+      "A retained removal notice, not a downloadable attachment, is the subject.",
+    prepare: async (page) => {
+      const removedAt = new Date().toISOString();
+      const result = await apiFromPage(page, "GET", "/training/records?limit=50");
+      if (result.status !== 200)
+        throw new Error(`Training records: HTTP ${result.status}`);
+      const record = result.body.find(
+        (item) =>
+          item.id &&
+          item.user_id &&
+          item.status === "completed" &&
+          item.completion_date?.slice(0, 10) < removedAt.slice(0, 10),
+      );
+      if (!record)
+        throw new Error("The demo needs a completed training record");
+      await page.route(
+        `**/api/v1/training/records/${record.id}/attachments`,
+        (route) => route.fulfill({
+          json: {
+            record_id: record.id,
+            attachments: [
+              {
+                id: "demo-removed-certificate",
+                removed_at: removedAt,
+                removed_reason: "retention",
+              },
+            ],
+          },
+        }),
+      );
+      await page.goto(
+        new URL(`/members/${record.user_id}/training`, page.url()).href,
+      );
+      await page.getByLabel("Training period").selectOption("lifetime");
+      const files = page
+        .getByRole("button", {
+          name: `Files for ${record.course_name}`,
+          exact: true,
+        })
+        .first();
+      await files.click();
+      await page
+        .getByText(
+          /Certificate file removed under the department's retention policy/,
+        )
+        .waitFor();
+    },
+  },
+  {
+    id: "02-179-waiver-documents-removed",
+    doc: "02-training.md",
+    line: 3542,
+    anchor: "02-179-waiver-documents-removed.png",
+    route: "/attendance-waivers/demo-retained-waiver",
+    selector: "main",
+    alt: "A decided waiver request with Supporting documents showing that two documents were removed under retention",
+    expect: "2 documents removed under retention on",
+    beforeNavigate: (page) =>
+      page.route(
+        "**/api/v1/training/waivers/requests/demo-retained-waiver",
+        (route) =>
+          route.fulfill({
+            json: {
+              id: "demo-retained-waiver",
+              workflow: "training_session",
+              user_id: "demo-member",
+              member_name: "Esme Caldwell",
+              event_id: "demo-event",
+              event_title: "Ladder Drill",
+              event_start: "2026-06-20T18:00:00Z",
+              session_date: "2026-06-20",
+              status: "approved",
+              category: "Schedule conflict",
+              submitted_at: "2026-06-11T15:00:00Z",
+              decided_at: "2026-06-12T15:00:00Z",
+              decided_by_name: "Dana Ruiz",
+              can_decide: false,
+              can_override: false,
+              attachments: [],
+              attachments_removed_count: 2,
+              attachments_removed_at: "2026-11-23T15:00:00Z",
+              actions: [
+                {
+                  id: "demo-approved",
+                  action: "approved",
+                  created_at: "2026-06-12T15:00:00Z",
+                  actor_name: "Dana Ruiz",
+                },
+              ],
+            },
+          }),
+      ),
+    prepare: (page) =>
+      page.getByText(/2 documents removed under retention on/).waitFor(),
+  },
+  {
+    id: "01-75-member-roster-tablet",
+    doc: "01-membership.md",
+    line: 120,
+    anchor: "01-75-member-roster-tablet.png",
+    alt: "Members on a tablet, with the side navigation open and the Sort by control above the member cards",
+    route: "/members",
+    viewport: { width: 1024, height: 1024 },
+    expect: { selector: '#side-navigation[data-collapsed="false"]' },
+    prepare: async (page) => {
+      const expand = page.getByRole("button", { name: "Expand navigation" });
+      if (await expand.isVisible()) await expand.click();
+      await page.getByText("Sort by", { exact: true }).filter({ visible: true }).first().waitFor();
+      await page.locator(".rwd-table-xwide tbody tr").first().waitFor();
+    },
+  },
+  {
+    id: "01-73-print-id-cards-certifications",
+    doc: "01-membership.md",
+    line: 304,
+    anchor: "01-73-print-id-cards-certifications.png",
+    alt: "Print ID Cards with Front and back selected and Certifications and valid-through date checked",
+    route: "/members/print-id-cards",
+    expect: "each certification with its date on the back",
+    prepare: async (page) => {
+      await withIdsFromApi("/users?limit=2", "users", 2)(page);
+      await page.getByRole("radio", { name: /Front and back/ }).check();
+      await page.getByRole("checkbox", { name: /Certifications and valid-through date/ }).check();
+    },
+  },
+  {
+    id: "01-80-roster-former-members",
+    alt: "The Roster strip with Member Management and Former Members",
+    route: "/members/admin",
+    expect: "Former Members",
+    allowEmptyState: "The former-member property panel is independent of the Roster strip.",
+  },
+  {
+    id: "01-81-roster-more-actions",
+    alt: "More actions open beside a member's row in Member Management",
+    route: "/members/admin",
+    expect: { selector: '[role="menuitem"][aria-label="Reset password for Esme Caldwell"]' },
+    allowEmptyState: "The former-member property panel is independent of the row menu.",
+    prepare: async (page) => {
+      const trigger = page.getByRole("button", { name: "More actions for Esme Caldwell" }).first();
+      await trigger.waitFor();
+      await trigger.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(300);
+      await trigger.click();
+      await page.getByRole("menuitem", { name: "Reset password for Esme Caldwell" }).waitFor();
+    },
+  },
+  {
+    id: "01-64-history-timeline",
+    alt: "History Timeline with the 1960s open and the Milestones filters above it",
+    route: "/history/timeline",
+    expect: "Dedication of the Oakville firehouse",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/history/timeline/decades?*", (route) =>
+        route.fulfill({ json: [{ decade: 1960, count: 1 }] }));
+      await page.route("**/api/v1/history/timeline?*", (route) =>
+        route.fulfill({ json: [historyTimelineEntry] }));
+    },
+    prepare: (page) => page.getByRole("link", { name: historyTimelineEntry.label }).waitFor(),
+  },
+  {
+    id: "01-65-history-event-form",
+    alt: "A History event form with a person's role and the Apparatus and Photos and documents pickers",
+    route: "/history/events/new",
+    expect: "Photos and documents",
+    viewport: { width: 1440, height: 1250 },
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "People", exact: true }).waitFor();
+      const person = await historyFixtureRequest(page, "/people", "POST", { first_name: "Beatrice", last_name: "Rowan" });
+      keepHistoryFixture(page, `/people/${person.id}`);
+      const event = await historyFixtureRequest(page, "/events", "POST", {
+        title: "Dedication of the Oakville firehouse",
+        start_date: "1964-06-15",
+        members: [{ member_id: person.id, role: "Presided over the dedication" }],
+      });
+      keepHistoryFixture(page, `/events/${event.id}`);
+      await page.goto(new URL(`/history/events/${event.id}/edit`, page.url()).href);
+      await page.getByRole("textbox", { name: "Role", exact: true }).waitFor();
+      await page.getByRole("heading", { name: "People", exact: true })
+        .evaluate((element) => element.scrollIntoView({ block: "start" }));
+    },
+    cleanup: removeHistoryFixtures,
+  },
+  {
+    id: "01-66-history-apparatus-page",
+    alt: "An archive apparatus record with its unit number and Timeline",
+    route: "/history/apparatus",
+    expect: "Unit numbers",
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Historical apparatus" }).waitFor();
+      const item = await historyFixtureRequest(page, "/apparatus", "POST", {
+        name: "Oakville's first pumper",
+        year: 1948,
+        in_service_date: "1948-09-04",
+        out_of_service_date: "1975-03-12",
+        designations: [{
+          designation: "Engine 1", start_date: "1948-09-04", end_date: "1975-03-12",
+          start_precision: "day", end_precision: "day", start_circa: false, end_circa: false,
+        }],
+      });
+      keepHistoryFixture(page, `/apparatus/${item.id}`);
+      await page.goto(new URL(`/history/apparatus/${item.id}`, page.url()).href);
+      await page.getByRole("heading", { name: "Timeline" }).waitFor();
+    },
+    cleanup: removeHistoryFixtures,
+  },
+  {
+    id: "01-67-today-in-history-dashboard",
+    alt: "The Today in history card on a member's dashboard, showing the dedication of the Oakville firehouse",
+    route: "/dashboard",
+    auth: "member",
+    expect: "Today in history",
+    selector: 'section[aria-labelledby="today-in-history-heading"]',
+    beforeNavigate: (page) => page.route("**/api/v1/history/today", (route) =>
+      route.fulfill({ json: [historyTimelineEntry] })),
+    prepare: (page) => page.getByRole("link", { name: historyTimelineEntry.label }).waitFor(),
+  },
+  {
+    id: "01-76-history-article-form",
+    doc: "01-membership.md",
+    line: 3672,
+    anchor: "01-76-history-article-form.png",
+    alt: "A History article text block and a half-width photo block with Add text below and Add photo below",
+    route: "/history/articles",
+    expect: { selector: 'ol[aria-label="Article body"] select:has(option[value="half"]:checked)' },
+    selector: 'ol[aria-label="Article body"]',
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Articles", exact: true }).waitFor();
+      const article = await seedHistoryArticle(page);
+      await page.goto(new URL(`/history/articles/${article.id}/edit`, page.url()).href);
+      await page.getByRole("button", { name: "Add photo below" }).first().waitFor();
+      await page.getByRole("img", { name: "Oakville firehouse (archive illustration)" }).evaluate((image) => image.decode());
+    },
+    cleanup: removeHistoryFixtures,
+  },
+  {
+    id: "01-77-history-article-page",
+    doc: "01-membership.md",
+    line: 3675,
+    anchor: "01-77-history-article-page.png",
+    alt: "A History article with PDF and Word downloads, its source, and the Photos not cleared for the public notice",
+    route: "/history/articles",
+    expect: "Photos not cleared for the public",
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Articles", exact: true }).waitFor();
+      const article = await seedHistoryArticle(page);
+      await page.goto(new URL(`/history/articles/${article.id}`, page.url()).href);
+      await page.getByRole("heading", { name: "Sources", exact: true }).waitFor();
+    },
+    cleanup: removeHistoryFixtures,
+  },
+  {
+    id: "01-78-history-public-website",
+    doc: "01-membership.md",
+    line: 3679,
+    anchor: "01-78-history-public-website.png",
+    alt: "History's public website switches above the Today in history widget and its one-time Copy code button",
+    route: "/history/settings",
+    expect: "Copy code",
+    selector: 'section[aria-labelledby="public-website-heading"]',
+    beforeNavigate: async (page) => {
+      let madeLink = false;
+      await page.route("**/api/v1/history/public-settings/widget-link", (route) => {
+        madeLink = true;
+        return route.fulfill({ json: { token: "example-widget-token" } });
+      });
+      await page.route("**/api/v1/history/public-settings", async (route) => {
+        const response = await route.fetch();
+        const settings = await response.json();
+        await route.fulfill({ response, json: {
+          ...settings,
+          today: true,
+          portal_enabled: true,
+          portal_has_key: true,
+          widget_websites: ["https://oakvillefd.example.org"],
+          widget_link_exists: madeLink,
+        } });
+      });
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Make a widget link" }).click();
+      await page.getByRole("button", { name: "Copy code" }).waitFor();
+    },
+  },
+  {
+    id: "training-member-print",
+    wiki: true,
+    route: "/members",
+    alt: "The printable member training record with summary counts, program enrollments, certifications and training history",
+    selector: ".member-training-print",
+    expect: "Training History",
+    beforeNavigate: suppressPrintDialog,
+    prepare: async (page) => {
+      const { body } = await apiFromPage(page, "GET", "/users?limit=100");
+      const members = Array.isArray(body) ? body : body.items;
+      for (const member of members) {
+        const { body: records } = await apiFromPage(page, "GET", `/training/records?user_id=${member.id}`);
+        if (!Array.isArray(records)) continue;
+        if (!records.some((row) => row.certification_number || row.training_type === "certification")) continue;
+        if (!records.some((row) => row.training_type !== "certification")) continue;
+        const { body: enrollments } = await apiFromPage(page, "GET", `/training/programs/enrollments/user/${member.id}`);
+        if (!Array.isArray(enrollments) || !enrollments.length) continue;
+        const search = new URLSearchParams({
+          id: member.id,
+          name: `${member.first_name} ${member.last_name}`,
+        });
+        await page.goto(new URL(`/training/print/member?${search}`, page.url()).href);
+        await page.locator("#training-history-heading").waitFor();
+        return;
+      }
+      throw new Error("No demo member has a certification, a training record and a program enrollment");
+    },
+  },
+  {
+    id: "training-program-print",
+    wiki: true,
+    route: "/training/programs",
+    alt: "A printable phase-based Training Program with its program phases, requirements and enrolled members",
+    selector: 'div[class~="max-w-[8.5in]"]',
+    expect: "Enrolled Members",
+    beforeNavigate: suppressPrintDialog,
+    prepare: async (page) => {
+      const id = await backlog02ProgramId(page, BACKLOG02_INTERNSHIP);
+      await page.goto(new URL(`/training/print/program?id=${id}`, page.url()).href);
+    },
+  },
+  {
+    id: "training-compliance-print",
+    wiki: true,
+    route: "/training/print/compliance",
+    alt: "The landscape Training Compliance Report with summary counts, the member-by-requirement grid, its legend and signature lines",
+    selector: 'div[class~="max-w-[11in]"]',
+    expect: "Training Compliance Report",
+    beforeNavigate: suppressPrintDialog,
+  },
+  {
+    id: "inventory-nfc-shelf-audit-schedule",
+    wiki: true,
+    route: "/inventory/storage-areas",
+    alt: "An active shelf with the NFC Tags card and its monthly shelf audit schedule",
+    expect: "Shelf audit schedule",
+    selector: '[data-testid="modal-panel"]',
+    allowEmptyState: true,
+    viewport: { width: 1440, height: 1440 },
+    prepare: withInventoryNfc(async (page) => {
+      const { body: areas } = await apiFromPage(page, "GET", "/inventory/storage-areas?flat=true");
+      const shelf = areas.find((area) => area.name === "Top Shelf");
+      if (!shelf) throw new Error("Top Shelf is missing from the demo");
+      await page.goto(new URL(`/inventory/storage-areas?area=${shelf.id}`, page.url()).href);
+      await page.getByRole("button", { name: "Edit Top Shelf", exact: true }).click();
+      await page.getByText(/Last audited|Overdue since/).first().waitFor();
+    }),
+    cleanup: disableInventoryNfc,
+  },
+  failedLoadShot({
+    id: "02-193-compliance-config-load-failed",
+    doc: "02-training.md",
+    line: 3139,
+    route: "/training/compliance-config",
+    apiPath: "/compliance/config",
+    alt: "The Thresholds tab shows Failed to load compliance configuration and a Try again button in place of the form",
+    expect: "Failed to load compliance configuration",
+    allowPageError: "Failed to load",
+    prepare: (page) => page.getByRole("button", { name: "Try again" }).waitFor(),
+  }),
+  failedLoadShot({
+    id: "02-194-annual-report-load-failed",
+    doc: "02-training.md",
+    line: 5566,
+    route: "/training/admin?page=compliance&tab=annual-report",
+    apiPath: "/compliance/annual-report",
+    selector: '[role="tabpanel"]',
+    alt: "Annual Compliance Report with the Report year picker and Export CSV above the failed-load notice and Try again",
+    expect: "Failed to load annual compliance report",
+    allowPageError: "Failed to load",
+    prepare: (page) => page.getByRole("button", { name: "Try again" }).waitFor(),
+  }),
+  {
+    id: "03-164-settings-reset-confirm",
+    doc: "03-scheduling.md",
+    line: 4163,
+    anchor: "03-164-settings-reset-confirm.png",
+    alt: "Scheduling General settings with the Reset shift settings confirmation and the Keep settings and Reset settings buttons",
+    route: "/scheduling/admin/settings/general",
+    expect: "Reset shift settings?",
+    prepare: (page) => page.getByRole("button", { name: "Reset to defaults" }).click(),
+  },
+  {
+    id: "04-144-account-event-needs",
+    doc: "04-events-meetings.md",
+    line: 307,
+    anchor: "04-144-account-event-needs.png",
+    alt: "The Event Needs tab with dietary and accessibility requests filled in, the sharing note, and Save",
+    route: "/account?tab=events",
+    auth: "member",
+    expect: "Shared with the people running an event",
+    prepare: async (page) => {
+      await page.getByRole("textbox", { name: "Dietary restrictions" }).fill("Gluten-free meals, please.");
+      await page.getByRole("textbox", { name: "Accessibility needs" }).fill("Step-free access to the meeting room.");
+    },
+  },
+  {
+    id: "04-142-csv-import-dialog",
+    doc: "04-events-meetings.md",
+    line: 2548,
+    anchor: "04-142-csv-import-dialog.png",
+    alt: "Import Events from CSV shows the department time zone, Download Template, Cancel and Import",
+    route: "/events",
+    expect: "America/New_York",
+    selector: '[role="dialog"]',
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "More event actions" }).click();
+      await page.getByRole("button", { name: "Import from CSV" }).click();
+    },
+  },
+  failedLoadShot({
+    id: "05-160-fleet-board-load-failed",
+    doc: "05-inventory.md",
+    line: 3417,
+    route: "/inventory/checklists",
+    apiPath: "/equipment-checks/fleet",
+    alt: "Fleet Readiness reports that no apparatus can be shown after its load failed, with a Try again button",
+    expect: "Fleet readiness could not be loaded, so no apparatus is shown.",
+    allowPageError: "could not be loaded",
+  }),
+  failedLoadShot({
+    id: "06-42-facilities-dashboard-load-failed",
+    doc: "06-apparatus-facilities.md",
+    line: 560,
+    route: "/facilities",
+    apiPath: "/facilities/dashboard",
+    alt: "The Facilities dashboard omits its counts and shows a failed-load notice with Try again",
+    expect: "The facilities dashboard could not be loaded, so its counts are not shown.",
+    allowPageError: "could not be loaded",
+  }),
+  {
+    id: "08-137-public-website-news-editor",
+    doc: "08-admin-reports.md",
+    line: 1844,
+    anchor: "08-137-public-website-news-editor.png",
+    alt: "The New post dialog with a demo title and two paragraphs, the address hint and Draft status",
+    route: "/admin/public-website/news",
+    expect: "The post’s address is made from this title",
+    selector: '[role="dialog"]',
+    allowEmptyState: true,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "New post" }).first().click();
+      await page.getByRole("textbox", { name: "Title" }).fill("Open house at Station 1");
+      await page.getByRole("textbox", { name: "Text" }).fill(
+        "Join us at Station 1 next Saturday to meet the crew and tour the trucks.\n\nBring the family for hands-on activities and learn how to make a home escape plan.",
+      );
+    },
+  },
+  {
+    id: "08-140-portal-access-logs-not-flagged",
+    doc: "08-admin-reports.md",
+    line: 1542,
+    anchor: "08-140-portal-access-logs-not-flagged.png",
+    alt: "Public Portal Access Logs with the Suspicious Activity filter set to Not Flagged",
+    route: "/admin/public-portal",
+    expect: { selector: 'select:has(option[value="false"]:checked)' },
+    allowEmptyState: true,
+    prepare: async (page) => {
+      await clickByName(/^Access Logs$/)(page);
+      await page.getByRole("combobox", { name: "Suspicious Activity" }).selectOption("false");
+    },
+  },
+  {
+    id: "08-162-short-link-form",
+    doc: "08-admin-reports.md",
+    line: 1489,
+    anchor: "08-162-short-link-form.png",
+    alt: "New short link with a destination, a label, the custom name open-house and its resulting address, and no expiry",
+    route: "/links",
+    expect: "Your link will be",
+    selector: '[role="dialog"]',
+    allowEmptyState: true,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "New link" }).first().click();
+      await page.getByRole("textbox", { name: "Goes to" }).fill("https://oakvillefd.example.org/open-house");
+      await page.getByRole("textbox", { name: /^Label/ }).fill("Station open house");
+      await page.getByRole("textbox", { name: /^Short name/ }).fill("open-house");
+    },
+  },
+  {
+    id: "18-10-window-auto-open-close",
+    doc: "18-storefront.md",
+    line: 578,
+    anchor: "18-10-window-auto-open-close.png",
+    alt: "The order window form with opening and closing times and both automatic schedule switches on",
+    route: "/inventory/admin/store?tab=windows",
+    expect: "Close automatically at the scheduled time",
+    selector: '[data-testid="modal-panel"]',
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "New order window" }).click();
+      const opens = page.getByLabel(/^Opens/);
+      const closes = page.getByLabel(/^Closes/);
+      await opens.fill("2027-01-10T09:00");
+      await closes.fill("2027-01-31T17:00");
+      for (const name of [
+        "Open automatically at the scheduled time",
+        "Close automatically at the scheduled time",
+      ]) {
+        await page.getByRole("checkbox", { name }).check();
+      }
+    },
+  },
   {
     id: "03-63-batch-report-form",
     doc: "03-scheduling.md",
@@ -7828,7 +9659,7 @@ export const SHOTS = [
     doc: "00-getting-started.md",
     line: 326,
     anchor: 'The RSVP modal for "Q3 Ladder Operations Drill" with',
-    alt: "The RSVP modal with its attendance choice, dietary and accessibility fields",
+    alt: "The RSVP modal for an event that serves no food: the attendance choice, Notes, and Accessibility Needs with the line saying the people running the event will see it and that it is saved to your profile",
     // As a member, not the administrator. The organizer's view of an event
     // offers Check In, Send Reminders and Print Roster — there is no RSVP
     // button on it, because the organizer is not the one answering.
@@ -8672,12 +10503,12 @@ export const SHOTS = [
   },
   {
     id: "00-09-account-settings",
-    expect: "Account Information",
+    expect: "Event Needs",
     doc: "00-getting-started.md",
     line: 206,
     anchor:
       "Screenshot of the Account Settings page showing the profile section, notification preferences",
-    alt: "My Account on its Account tab — the tab row leads to Password, Security, Privacy, Emergency Contacts, Appearance, Notifications and App",
+    alt: "My Account on its Account tab — the tab row leads to Password, Security, Privacy, Emergency Contacts, Event Needs, Appearance, Notifications and App",
     route: "/account",
     fullPage: true,
   },
@@ -9715,7 +11546,7 @@ export const SHOTS = [
     line: 1724,
     anchor:
       "As an administrator (members.manage) at /members/:userId for a Dropped (Voluntary) demo member: the Change Member Status dialog with Active selected",
-    alt: "Change Member Status for a member who left voluntarily, with Active selected: Earlier service with its recorded length, Continue prior service (marked as the department default) and Restart at zero, and the Return date",
+    alt: "Change Member Status for a member who left voluntarily, with Active selected: Earlier service with its recorded length, Continue prior service (marked as the department default) and Restart at zero, and the Return date with its hint to choose a date after the last day of previous service and no later than today",
     route: "/members",
     expect: "Restart at zero",
     // Last day of previous service is asked only for a member whose earlier
@@ -12500,7 +14331,7 @@ export const SHOTS = [
     line: 547,
     anchor:
       "Screenshot of the MemberScanPage on a mobile device showing a camera error banner",
-    alt: "Member ID scan on a phone after the camera is refused — the red banner naming the failure, with Start Scanning still offered",
+    alt: "Member ID scan on a phone when the camera cannot be started — the Member ID code box for entering the code by hand, the red banner naming the failure, and Start Scanning still offered",
     route: "/members/scan",
     // A tall phone rather than `viewport: "mobile"` + `fullPage`: the bottom
     // tab bar is `position: fixed`, and a full-page shot paints it once at its
@@ -13125,7 +14956,7 @@ export const SHOTS = [
     line: 38,
     anchor:
       "The Medical Screening landing page showing the three-tab navigation (Requirements, Records, Compliance)",
-    alt: "Medical Screening landing page with its three-tab navigation",
+    alt: "Medical Screening landing page with its four tabs: Requirements, Records, Compliance and Info Page",
     route: "/medical-screening",
   },
 
@@ -14890,7 +16721,7 @@ export const SHOTS = [
     line: 633,
     anchor:
       "Screenshot of the Event Requests tab showing a list of requests with",
-    alt: "The Outreach Requests page: requests grouped under status headings such as Needs a reply, In progress and Scheduled",
+    alt: "The Outreach Requests page: the Requests and Feedback toggle, and requests grouped under status headings such as Needs a reply, In progress and Scheduled",
     // The triage list's first group heading: present only once the list has
     // loaded with a new request in it, which the seeder guarantees.
     expect: "Needs a reply",
@@ -14910,7 +16741,7 @@ export const SHOTS = [
     doc: "04-events-meetings.md",
     line: 2994,
     anchor: "An outreach request on its own page",
-    alt: "An outreach request on its own page: All requests above the title, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist",
+    alt: "An outreach request on its own page: the breadcrumb back to Outreach Requests, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist",
     route: "/events/admin?tab=requests",
     expect: "Next:",
     prepare: clickByName(/^Maple Street HOA/),
@@ -15063,6 +16894,10 @@ export const SHOTS = [
     route: "/events/admin?tab=community",
     // A heading present only once the report has loaded with events in it.
     expect: "Department events",
+    allowEmptyState:
+      '"no change" is what a headline figure reads when it equals last ' +
+      "year's, not an empty report: the shot expects the Department events " +
+      "heading, which only a report with events in it has.",
     fullPage: true,
   },
   {
@@ -15108,7 +16943,7 @@ export const SHOTS = [
     line: 3811,
     anchor:
       "A completed request's page showing the Requester feedback section with a",
-    alt: "A completed request's page with its Requester feedback section: rated 3, when it was sent and on which form, and the answers to What went well? and What could we do better?",
+    alt: "A completed request's page with its Requester feedback section: rated 3, when it was sent and on which form, the Low rating badge reading Not yet followed up with the What was done box and Mark followed up, and the answers to What went well? and What could we do better?",
     route: "/events",
     prepare: openFirstFromApi(
       "/event-requests",
@@ -16389,7 +18224,7 @@ export const SHOTS = [
     line: 829,
     anchor:
       "Screenshot of the ShiftDetailPanel after finalization showing the green",
-    alt: "A finalized shift showing the green finalized badge with its date, the Reopen link and the pass-down note",
+    alt: "A finalized shift showing the green finalized badge with its date, the Reopen link, and a crew board with no Remove buttons or assign form",
     route: "/scheduling",
     prepare: openStaffedShift((shift) => shift.is_finalized),
     fullPage: true,
@@ -20129,7 +21964,7 @@ export const SHOTS = [
     line: 729,
     anchor:
       "Microsoft 365 settings on a connected card, as an organization administrator",
-    alt: "Microsoft 365 settings on a connected card: the saved tenant ID, the Application (client) ID box empty because it is never shown again, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted",
+    alt: "Microsoft 365 settings on a connected card: the saved tenant ID, the Application (client) ID box empty and reading Leave blank to keep the saved ID, because it is never shown again, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted",
     route: "/integrations",
     beforeNavigate: showIntegrationConnected("microsoft-365", {
       tenant_id: "3f2a8c1e-5b7d-4e90-a1c2-6d8e9f0a1b2c",
@@ -20410,7 +22245,7 @@ export const SHOTS = [
     line: 284,
     anchor:
       "Screenshot of the RSVP form showing the dietary restrictions text field",
-    alt: "RSVP modal with its dietary and accessibility fields",
+    alt: "RSVP modal for an event that serves no food: Going or Not Going, Notes, and Accessibility Needs with the line saying who sees it and that it is saved to your profile",
     route: "/events",
     prepare: async (page) => {
       // Open for RSVPs, not merely upcoming — see isRsvpOpen.
@@ -21392,6 +23227,10 @@ export const SHOTS = [
       await control.scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
     },
+    allowEmptyState:
+      '"No course yet" is a training template\'s course line on the list ' +
+      "behind the dialog, not an empty page: the subject is the open " +
+      "template form.",
     fullPage: false,
   },
   {

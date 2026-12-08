@@ -36,6 +36,7 @@ vi.mock('../services/api', () => ({
   eventService: {
     getEvent: vi.fn(),
     getEventRSVPs: vi.fn(),
+    recordAttendanceExport: vi.fn(),
     getEventAttendees: vi.fn(),
     getEventStats: vi.fn(),
     getEligibleMembers: vi.fn(),
@@ -483,6 +484,10 @@ describe('EventDetailPage', () => {
       mockCheckPermission.mockReturnValue(true);
       mockAuthState.checkPermission = mockCheckPermission;
       mockAuthState.user = { id: 'admin-1', permissions: ['events.manage'] } as CurrentUser;
+      // Reset, not only cleared: one test below queues a rejection, and an
+      // unconsumed one would otherwise be handed to the next export (#28).
+      vi.mocked(eventService.recordAttendanceExport).mockReset();
+      vi.mocked(eventService.recordAttendanceExport).mockResolvedValue(undefined);
     });
 
     it('should show management buttons for managers', async () => {
@@ -525,7 +530,7 @@ describe('EventDetailPage', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Export CSV' }));
 
-      expect(downloadCsv).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
       const [csv] = downloadCsv.mock.calls[0] as [string];
       const [header, row] = csv.trim().split(/\r?\n/);
       expect(header).toBe(
@@ -563,6 +568,26 @@ describe('EventDetailPage', () => {
       await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
       const [csv] = downloadCsv.mock.calls[0] as [string];
       expect(csv.trim().split(/\r?\n/)[1]).toContain(',Nut allergy,Ramp access,');
+      expect(eventService.recordAttendanceExport).toHaveBeenCalledTimes(1);
+      expect(eventService.recordAttendanceExport).toHaveBeenCalledWith(mockEvent.id);
+    });
+
+    // Owner decision 2026-12-05: the file is made in the browser, so the
+    // server's record of it comes first and nothing is made without it.
+    it('makes no file when the export cannot be recorded', async () => {
+      downloadCsv.mockReset();
+      vi.mocked(eventService.recordAttendanceExport).mockRejectedValueOnce(new Error('offline'));
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue(mockRSVPs);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+
+      await user.click(await screen.findByRole('button', { name: 'Export CSV' }));
+
+      await waitFor(() => expect(eventService.recordAttendanceExport).toHaveBeenCalledWith(mockEvent.id));
+      expect(downloadCsv).not.toHaveBeenCalled();
     });
 
     it('defaults official event times to the scheduled times', async () => {

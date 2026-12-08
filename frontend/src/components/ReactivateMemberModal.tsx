@@ -48,7 +48,7 @@ export const ReactivateMemberModal: React.FC<ReactivateMemberModalProps> = ({
   }, [isOpen, member?.id]);
 
   const handleReactivate = async () => {
-    if (!member || submitting) return;
+    if (!member || submitting || rejoin.loading || rejoin.hasInvalidDates) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -80,7 +80,7 @@ export const ReactivateMemberModal: React.FC<ReactivateMemberModalProps> = ({
           <button
             type="button"
             onClick={() => void handleReactivate()}
-            disabled={submitting || !member || rejoin.loading}
+            disabled={submitting || !member || rejoin.loading || rejoin.hasInvalidDates}
             className="btn-primary inline-flex items-center justify-center gap-2 font-medium"
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}

@@ -1048,6 +1048,7 @@ class HistoricalImportService:
                     plan.problems.append(
                         f"Line {item.line_number}: the row has no date."
                     )
+                    continue
                 subject = engine.cell(raw, training.subject_column)
                 entry = _TrainingItem(item, resolution.key, subject, raw)
                 plan.items.append(entry)

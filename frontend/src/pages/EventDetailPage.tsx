@@ -1217,6 +1217,15 @@ export const EventDetailPage: React.FC = () => {
       });
       if (!confirmed) return;
     }
+    // The file is made here, in the browser, so the server's record of the
+    // export is asked for first and no file is made without it (owner
+    // decision 2026-12-05).
+    try {
+      await eventService.recordAttendanceExport(event.id);
+    } catch {
+      toast.error('The export could not be recorded, so no file was made. Try again.');
+      return;
+    }
     const headers = [
       'Name',
       'Email',
@@ -2131,6 +2140,7 @@ export const EventDetailPage: React.FC = () => {
                       attendanceFinalized={isAttendanceFinalized}
                       canCorrectTimes={canCorrectAttendanceTimes}
                       readOnlyUserId={readOnlyAttendeeId}
+                      asksDietary={event.ask_dietary_restrictions}
                     />
                   )}
                   {canManage && eventId && (

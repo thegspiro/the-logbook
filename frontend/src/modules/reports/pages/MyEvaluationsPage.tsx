@@ -21,7 +21,8 @@ const MyEvaluationsPage: React.FC = () => {
   const [removed, setRemoved] = useState<EvaluationDeletionRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const [secondaryError, setSecondaryError] = useState<string | null>(null);
+  const [figuresError, setFiguresError] = useState<string | null>(null);
+  const [removedError, setRemovedError] = useState<string | null>(null);
 
   // Three independent requests, so a failure loading the current figures or
   // the deletion records never hides the member's own evaluations.
@@ -41,7 +42,7 @@ const MyEvaluationsPage: React.FC = () => {
         if (!cancelled) setLive(figures);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setSecondaryError(getErrorMessage(err, 'Could not load your current figures.'));
+        if (!cancelled) setFiguresError(getErrorMessage(err, 'Could not load your current figures.'));
       });
     evaluationsService
       .myRemoved()
@@ -49,7 +50,7 @@ const MyEvaluationsPage: React.FC = () => {
         if (!cancelled) setRemoved(deleted);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setSecondaryError(getErrorMessage(err, 'Could not load your deleted evaluations.'));
+        if (!cancelled) setRemovedError(getErrorMessage(err, 'Could not load your deleted evaluations.'));
       });
     return () => {
       cancelled = true;
@@ -66,13 +67,14 @@ const MyEvaluationsPage: React.FC = () => {
         />
 
         {error && (
-          <div className="alert-danger mb-6">
+          <div className="alert-danger mb-6" role="alert">
             <p className="text-theme-alert-danger-text text-sm">{error}</p>
           </div>
         )}
-        {secondaryError && (
-          <div className="alert-warning mb-6">
-            <p className="text-theme-alert-warning-text text-sm">{secondaryError}</p>
+        {(figuresError || removedError) && (
+          <div className="alert-warning mb-6 space-y-1" role="status">
+            {figuresError && <p className="text-theme-alert-warning-text text-sm">{figuresError}</p>}
+            {removedError && <p className="text-theme-alert-warning-text text-sm">{removedError}</p>}
           </div>
         )}
 

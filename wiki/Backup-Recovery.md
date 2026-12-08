@@ -14,17 +14,19 @@ restore before the day you need them.
 
 ## What has to be protected
 
-| Item                                                         | Where it lives                                                                                      | Covered by the backup?                             |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Database                                                     | The MySQL container                                                                                 | Yes — a `mysqldump`, safe against a running server |
-| Uploaded files                                               | `/app/uploads` in the backend (`uploads` volume; on Unraid `/mnt/user/appdata/the-logbook/uploads`) | Yes                                                |
-| Audit-log archives                                           | `AUDIT_ARCHIVE_DIR` (the `audit_archives` volume under the production compose)                      | Only by the production sidecar — see below         |
-| Files in a department's own S3 bucket or Google Shared Drive | The department's store                                                                              | **No** — back these up with the provider's tooling |
-| `.env` secrets                                               | `.env` on the host                                                                                  | **No** — only a values-stripped template           |
-| Backup encryption keys                                       | `backup-keys/` and your offline copy                                                                | **No**                                             |
+| Item                                                         | Where it lives                                                                                      | Covered by the backup?                                              |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Database                                                     | The MySQL container                                                                                 | Yes — a `mysqldump`, safe against a running server; no session rows |
+| Uploaded files                                               | `/app/uploads` in the backend (`uploads` volume; on Unraid `/mnt/user/appdata/the-logbook/uploads`) | Yes                                                                 |
+| Audit-log archives                                           | `AUDIT_ARCHIVE_DIR` (the `audit_archives` volume under the production compose)                      | Only by the production sidecar — see below                          |
+| Files in a department's own S3 bucket or Google Shared Drive | The department's store                                                                              | **No** — back these up with the provider's tooling                  |
+| `.env` secrets                                               | `.env` on the host                                                                                  | **No** — only a values-stripped template                            |
+| Backup encryption keys                                       | `backup-keys/` and your offline copy                                                                | **No**                                                              |
 
-Not backed up, on purpose: **Redis** (sessions and cache — members sign in
-again), **TLS certificates** (reissue them; `scripts/setup-ssl.sh` sets up
+Not backed up, on purpose: **browser sessions** (the `sessions` table's rows —
+both `backup.sh` and the sidecar dump its schema but no rows, and a restore
+empties the table, so every member signs in again afterwards), **Redis**
+(rate-limit counters and cache), **TLS certificates** (reissue them; `scripts/setup-ssl.sh` sets up
 Let's Encrypt), **container images** (rebuilt from the compose files).
 
 ### The secrets, and why two of them are fatal
@@ -210,6 +212,23 @@ writes the uploads back to where it would have read them. **It overwrites the
 current data.** Restore into a running stack whose `.env` holds the secrets
 that were current when the backup was taken.
 
+A restore also deletes every row in `sessions`, including any carried by an
+archive written before session rows were left out (2026-12-06), so **everyone is
+signed out**. Keep members off the application while it runs. Those older
+archives can hold sign-in credentials that still work while their sessions are
+live: restrict who can read them and dispose of them under your retention
+policy.
+
+### After a failed upgrade
+
+If an upgrade stops the backend booting with a schema or migration error, do
+**not** delete the Compose volumes — `docker compose down -v` destroys the data
+it would be "fixing". Stop writes, keep the database and uploads where they
+are, preserve a copy of the failed state, then diagnose from the backend logs
+and the Alembic revision, and restore the verified pre-upgrade backup only if
+the schema cannot be repaired safely. The steps are in
+[docs/BACKUP.md → Recover from a failed upgrade](https://github.com/thegspiro/the-logbook/blob/main/docs/BACKUP.md#recover-from-a-failed-upgrade).
+
 An archive written by the production sidecar also contains
 `audit_archives.tar.gz`; `backup.sh --restore` does not put it back, so extract
 it into the audit archive volume yourself if you need that history.
@@ -258,6 +277,17 @@ Write both down; auditors and insurers ask.
 - **RPO** (data you can afford to lose) is your backup interval. Nightly gives
   about 24 hours; run more often if a day of check-ins and training records is
   too much.
+- **Commit durability and binary logs** _(2026-12-06)_: with
+  `docker-compose.prod.yml` (and `docker-compose.minimal.yml` on top of it),
+  MySQL flushes every commit to disk before acknowledging it
+  (`innodb_flush_log_at_trx_commit=1`, `sync_binlog=1`) and keeps binary logs
+  for 7 days (`MYSQL_BINLOG_EXPIRE_SECONDS`, default `604800`). The binary logs
+  allow point-in-time recovery after a mistake while the `mysql_data` volume
+  survives; they live on that volume, so they do not help after losing the
+  host, and they use disk in proportion to how much is written. The
+  development base file keeps the faster, less durable settings. The ARM
+  override replaces MySQL's flags with its own MariaDB ones, and the Unraid
+  templates set their own, so neither gets these settings.
 - **RTO** (downtime you can afford) is your measured drill time plus the time
   to get a host. A practised single-node restore is typically under an hour
   once hardware is available.

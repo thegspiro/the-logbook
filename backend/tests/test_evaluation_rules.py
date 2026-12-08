@@ -10,10 +10,14 @@ from app.models.call_tracking import CallTrackingMode
 from app.schemas.evaluation import PartContent, TemplateDefinition
 from app.services.call_tracking_service import CallTrackingService
 from app.services.evaluation_data_service import (
+    Coverage,
     EvaluationDataService,
+    build_snapshot,
     compute_coverage,
+    describe_band,
     first_full_month,
     sources_used,
+    suggested_range,
     suggested_score,
 )
 from app.services.evaluation_data_sources import DATA_SOURCES
@@ -291,6 +295,50 @@ class TestSuggestedScore:
     def test_a_list_or_boolean_is_never_scored(self):
         assert suggested_score(self.RULE, [1]) is None
         assert suggested_score(self.RULE, True) is None
+
+
+class TestSuggestedRange:
+    @pytest.mark.parametrize(
+        ("band", "unit", "words"),
+        [
+            ({"min": 40, "max": None}, "hours", "40 h or more"),
+            ({"min": 24, "max": 40}, "hours", "24 h to under 40 h"),
+            ({"min": 0, "max": 24}, "hours", "under 24 h"),
+            ({"min": 0, "max": None}, "count", "0 or more"),
+            ({"min": 75, "max": 90}, "percent", "75% to under 90%"),
+            ({"min": 3.5, "max": 4.25}, "rating", "3.5 to under 4.25"),
+            ({"min": 1500, "max": None}, "count", "1,500 or more"),
+        ],
+    )
+    def test_a_band_is_worded_in_its_source_s_unit(self, band, unit, words):
+        assert describe_band(band, unit) == words
+
+    def test_the_range_is_the_band_the_score_came_from(self):
+        rule = {
+            "bands": [
+                {"min": 0, "max": 10, "score": 4},
+                {"min": 10, "max": 20, "score": 2},
+                {"min": 20, "score": 4},
+            ]
+        }
+        # Two bands give the same score, so the score alone cannot say which
+        # range applied; the figure does.
+        assert suggested_range(rule, 5, "count") == "under 10"
+        assert suggested_range(rule, 25, "count") == "20 or more"
+        assert suggested_range(rule, None, "count") is None
+
+    def test_the_snapshot_keeps_the_range_beside_each_suggested_score(self):
+        coverage = Coverage(date(2026, 1, 1), date(2026, 12, 31), ())
+        values = {"training.hours": {"available": True, "value": 12}}
+        snapshot = build_snapshot(coverage, values, DEFINITION, False)
+        assert snapshot["suggested_scores"] == {"attendance": 4}
+        assert snapshot["suggested_ranges"] == {"attendance": "10 h or more"}
+
+        unavailable = {"training.hours": {"available": False, "value": None}}
+        assert (
+            build_snapshot(coverage, unavailable, DEFINITION, False)["suggested_ranges"]
+            == {}
+        )
 
 
 class TestForm:

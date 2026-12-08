@@ -8,11 +8,12 @@ User.mfa_backup_codes properties).
 """
 
 import hashlib
-import hmac
 import secrets
 import time
 
 import pyotp
+
+from app.utils.constant_time import text_equals
 
 # Recovery codes: human-friendly, single-use. New codes carry 80 bits of entropy.
 RECOVERY_CODE_COUNT = 10
@@ -82,7 +83,7 @@ def verify_totp_get_timestep(
 
     for step in (current_step - 1, current_step, current_step + 1):
         candidate = totp.at(step * period)
-        if hmac.compare_digest(candidate, code):
+        if text_equals(candidate, code):
             if last_timestep is not None and step <= last_timestep:
                 return None  # already-consumed step — treat as replay
             return step
@@ -128,7 +129,7 @@ def find_matching_recovery_code(candidate: str, stored_codes: list[str]) -> str 
         stored_norm = normalize_recovery_code(stored)
         # New scheme: stored_norm is the code's hash. Legacy: stored_norm is the
         # normalized plaintext code. Each entry can only match one branch.
-        if hmac.compare_digest(stored_norm, target_hash) or hmac.compare_digest(
+        if text_equals(stored_norm, target_hash) or text_equals(
             stored_norm, target_norm
         ):
             match = stored

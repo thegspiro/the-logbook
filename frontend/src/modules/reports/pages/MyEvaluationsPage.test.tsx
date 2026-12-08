@@ -165,4 +165,25 @@ describe('MyEvaluationsPage', () => {
     expect(screen.queryByText('Could not load your evaluations.')).not.toBeInTheDocument();
     expect(await screen.findByText('Network Error')).toBeInTheDocument();
   });
+
+  // App review B16 pass 8: the load error was not announced, and when the
+  // figures and the deletion records both failed, one message replaced the
+  // other.
+  it('announces a failed load of the member’s evaluations', async () => {
+    mine.mockRejectedValue(new Error('Evaluations unavailable'));
+    renderWithRouter(<MyEvaluationsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Evaluations unavailable');
+    expect(screen.queryByText('No evaluations yet')).not.toBeInTheDocument();
+  });
+
+  it('says both when the figures and the deleted evaluations fail to load', async () => {
+    mine.mockResolvedValue([]);
+    liveData.mockRejectedValue(new Error('Figures unavailable'));
+    myRemoved.mockRejectedValue(new Error('Deletion records unavailable'));
+    renderWithRouter(<MyEvaluationsPage />);
+
+    expect(await screen.findByText('Figures unavailable')).toBeInTheDocument();
+    expect(await screen.findByText('Deletion records unavailable')).toBeInTheDocument();
+  });
 });

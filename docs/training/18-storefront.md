@@ -575,9 +575,7 @@ With **Close automatically at the scheduled time** unticked, the closing time
 is only what members are told. Orders keep coming in until you select **Close
 ordering**.
 
-> **Screenshot needed** (`18-10-window-auto-open-close.png`): the order window
-> form with **Opens** and **Closes** filled in and **Open automatically at the
-> scheduled time** and **Close automatically at the scheduled time** ticked.
+![The order window form with opening and closing times and both automatic schedule switches on](./images/18-10-window-auto-open-close.png)
 
 Each window row has **Open ordering** and **Close ordering**, and the
 confirmation button repeats the same words.

@@ -399,7 +399,7 @@ class MemberLeaveService:
             select(MemberLeaveOfAbsence).where(
                 MemberLeaveOfAbsence.organization_id == organization_id,
                 MemberLeaveOfAbsence.user_id == user_id,
-                MemberLeaveOfAbsence.active == True,  # noqa: E712
+                MemberLeaveOfAbsence.active.is_(True),
                 MemberLeaveOfAbsence.start_date <= period_end,
                 or_(
                     MemberLeaveOfAbsence.end_date >= period_start,
@@ -430,7 +430,7 @@ class MemberLeaveService:
             select(MemberLeaveOfAbsence).where(
                 MemberLeaveOfAbsence.organization_id == organization_id,
                 MemberLeaveOfAbsence.user_id.in_(user_ids),
-                MemberLeaveOfAbsence.active == True,  # noqa: E712
+                MemberLeaveOfAbsence.active.is_(True),
                 MemberLeaveOfAbsence.start_date <= period_end,
                 or_(
                     MemberLeaveOfAbsence.end_date >= period_start,
