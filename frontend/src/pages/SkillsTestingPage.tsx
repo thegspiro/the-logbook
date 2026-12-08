@@ -218,7 +218,6 @@ export const SkillsTestingPage: React.FC = () => {
         icon={ClipboardCheck}
         title="Skills Testing"
         subtitle="Start a skills test or review your results"
-        underHub="/training/admin"
       />
       {/* The lists keep their reading width under the full-width strip. */}
       <div className="mx-auto max-w-4xl">

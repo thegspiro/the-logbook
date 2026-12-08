@@ -1770,14 +1770,12 @@ const PipelineDetailPage: React.FC = () => {
   return (
     <div className="min-h-screen">
       <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* The hub is a sibling of this page, so `underHub` supplies it with the
-            registry's label and gate: members without training.manage cannot
-            open /training/admin, so the crumb only renders for users who can
-            follow it. */}
+        {/* The trail starts at Programs, the section the strip marks, for
+            every viewer: one through Training Administration showed for
+            officers only. */}
         <TrainingPageHeader
           icon={Layers}
           title={program.name}
-          underHub="/training/admin"
           subtitle={
             <>
               {program.description && (

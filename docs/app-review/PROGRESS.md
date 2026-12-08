@@ -58,11 +58,11 @@ from its open list.
 | B17 | events                     | EV2    | ⬜     |
 | B18 | training                   | TR2    | ⬜     |
 | B19 | scheduling                 | SCH2   | ✅     |
-| B20 | finance                    | FIN2   | ⬜     |
+| B20 | finance                    | FIN2   | ✅     |
 | B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
-| B24 | core infra                 | CI2    | ⬜     |
+| B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
 | B27 | frontend shared            | FE2    | ✅     |
@@ -4659,6 +4659,29 @@ secrets redacted for non-admins. See
 
   Flagged: CS8-5 ("quarterly" auto reports are monthly reports). Gate clean.
   Next: B23 security, audit & IP.
+
+- **B20 finance ✅ (pass 8).** The QuickBooks client, the journal export and
+  the dues, advance and chart sections were read in full and found sound.
+
+  Fixed:
+  - FIN2-38 and FIN2-39: locked reads now refresh.
+  - FIN2-40: a disconnect during a token refresh no longer stores the tokens
+    again.
+  - FIN2-48: the purchase request form no longer keeps a line from another
+    year.
+  - FIN2-49: a step deletion no longer reports a failure when only the
+    renumbering failed.
+  - FIN2-50 and FIN2-51: stale loads.
+  - An xdist collection fix.
+
+  Flagged FIN2-41. Gate clean. Next: B21 orgs, roles & users.
+
+- **B24 core infra ✅ (pass 8).** The five core and utils commits since pass 7
+  were read hunk by hunk, Short Links' shared parts included (grants, no open
+  redirect, rate limit, bounded click columns), and pass 7's header sweep was
+  repeated. Fixed: CI2-8, a preview PDF of a form with a new, empty section
+  failed with a reportlab error. Flagged: CI2-9 (the Short Links bot heuristic
+  counts CUBOT phones as bots). Gate clean. Next: B25 onboarding.
 
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.

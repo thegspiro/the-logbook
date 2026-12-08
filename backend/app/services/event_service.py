@@ -560,6 +560,10 @@ class EventService:
         # stood down by ``complete_deferred_writes`` once the batch commits
         # (``cancel_shift`` commits on its own, so it cannot run inside it).
         self._deferred_sheet_stand_downs: List[Tuple[str, str]] = []
+        # Who the last ``cancel_event`` on this instance sent its notice to.
+        # A request's signup sheet is cancelled by the request, not by the
+        # event, and reads this to leave those members out of its own notice.
+        self.cancellation_told: List[str] = []
 
     async def _organizer_columns(
         self,
@@ -1979,6 +1983,7 @@ class EventService:
         """
         if defer_commit and send_notifications:
             raise ValueError("A deferred cancellation cannot send notifications")
+        self.cancellation_told = []
         result = await self.db.execute(
             select(Event)
             .where(Event.id == str(event_id))
@@ -2032,19 +2037,28 @@ class EventService:
         await self.db.refresh(event)
         await self._reverse_pipeline_after_commit(pending_reversals, organization_id)
         await self._send_waiver_notices(waiver_notices, organization_id)
-        await self._stand_down_own_staffing(
-            getattr(event, "staffing_shift_id", None),
-            organization_id,
-            CANCELLED_SHEET_REASON,
-        )
-
-        # Send cancellation notifications if requested
-        if send_notifications and rsvps_to_notify:
-            notify_ids = [
+        # Who the notices below tell. Worked out before the sheet is stood
+        # down, so the sheet's own notice can leave exactly these members out
+        # and tell the rest: with notices off, that is everyone on it.
+        notify_ids = (
+            [
                 str(rsvp.user_id)
                 for rsvp in rsvps_to_notify
                 if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
             ]
+            if send_notifications
+            else []
+        )
+        self.cancellation_told = list(notify_ids)
+        await self._stand_down_own_staffing(
+            getattr(event, "staffing_shift_id", None),
+            organization_id,
+            CANCELLED_SHEET_REASON,
+            told_by_event=notify_ids,
+        )
+
+        # Send cancellation notifications if requested
+        if send_notifications and rsvps_to_notify:
             # Bell first, then email, each non-fatal: the event is already
             # cancelled and committed, and a failed notice must not turn that
             # into an error response.
@@ -3019,7 +3033,12 @@ class EventService:
         await move_event_staffing(self.db, event, org)
 
     async def _stand_down_own_staffing(
-        self, sheet_id: Optional[str], organization_id: UUID | str, reason: str
+        self,
+        sheet_id: Optional[str],
+        organization_id: UUID | str,
+        reason: str,
+        *,
+        told_by_event: Collection[str] = (),
     ) -> None:
         """Cancel an event's own signup sheet and tell its crew, after the
         event's own commit (``cancel_shift`` commits)."""
@@ -3028,7 +3047,12 @@ class EventService:
         from app.services.event_staffing_service import stand_down_event_staffing
 
         await stand_down_event_staffing(
-            self.db, sheet_id, str(organization_id), None, reason
+            self.db,
+            sheet_id,
+            str(organization_id),
+            None,
+            reason,
+            told_by_event=told_by_event,
         )
 
     @staticmethod
