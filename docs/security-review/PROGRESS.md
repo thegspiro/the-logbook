@@ -71,6 +71,11 @@ the files this pass touches are its own findings doc and `PROGRESS.md`.
 
 **Next feature:** 33 (Core infrastructure) — ⬜, once this PR merges.
 
+**PR (this pass, pass 18)** —
+[#5066](https://github.com/thegspiro/the-logbook/pull/5066), branch
+`claude/security-review-locations-kiosk`. Subscribed to PR activity;
+awaiting CI and merge.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 31, Scheduled tasks, pass 18, PR #5065, merged), preserved for history</summary>
 
