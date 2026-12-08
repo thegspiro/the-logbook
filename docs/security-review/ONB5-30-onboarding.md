@@ -1,7 +1,7 @@
-# Security Review — Feature 30: Onboarding (passes 7–17)
+# Security Review — Feature 30: Onboarding (passes 7–18)
 
-**Prefix:** `ONB5` · **Rotation pass:** 17 (prior: module-audit iteration 25,
-app-review B25 (now 6 passes — pass 6 landed real fixes in this feature's own
+**Prefix:** `ONB5` · **Rotation pass:** 18 (prior: module-audit iteration 25,
+app-review B25 (now 7 passes — pass 6 landed real fixes in this feature's own
 files between passes 15 and 16, see below), security-review pass 1 — PR #1913
 
 - follow-up (`docs/security-review/ONB2-30-onboarding.md`), pass 2 — PR #2093
@@ -11,12 +11,13 @@ files between passes 15 and 16, see below), security-review pass 1 — PR #1913
   and this file), pass 9 — PR #3658 + recovery PR #3686 (ONB6-30-1/2/3, both this
   file), pass 10 — PR #3785, pass 11 — PR #3856, pass 12 — PR #4003, pass 13 —
   PR #4240, pass 14 — PR #4558, pass 15 — PR #4707, pass 16 — PR #4825,
-  pass 17 — PR #4908) ·
+  pass 17 — PR #4908, pass 18 — PR #5064) ·
   **Reviewed:** 2026-10-17 (pass 7), 2026-10-21 (pass 8), 2026-10-24 (pass 9,
   watchdog pickup), 2026-10-25 (pass 9 recovery), 2026-10-27 (pass 10, watchdog
   pickup), 2026-10-30 (pass 11, watchdog pickup), 2026-11-04 (pass 12, watchdog
   pickup), 2026-11-11 (pass 13), 2026-11-22 (pass 14, watchdog pickup), 2026-11-25
-  (pass 15, watchdog pickup), 2026-11-30 (pass 16), 2026-12-04 (pass 17)
+  (pass 15, watchdog pickup), 2026-11-30 (pass 16), 2026-12-04 (pass 17),
+  2026-12-07 (pass 18, watchdog pickup)
 
 **Backend (pass 13):** `backend/app/api/v1/onboarding.py` (3,295 L, **26**
 unauthenticated bootstrap routes — unchanged count and auth posture from
@@ -71,6 +72,206 @@ hunks — a shared `_slug_from_name` helper plus a status-row lock ahead of
 landed by **app-review B25 pass 6** (`67fc3af5c0`, merged to `main` between
 this feature's pass 15 and pass 16 pickup, not by this rotation) — reviewed in
 full below because they sit inside this feature's declared scope.
+
+**Backend (pass 18):** same declared file list as pass 17, re-diffed in full
+against pass 17's merge (`6e83bf816`, PR #4908) rather than carried forward.
+Real deltas: `onboarding.py` (+1/−1, a single comparison swapped to a
+repo-wide shared helper), `schemas/organization.py` (+7, a new module flag
+unrelated to onboarding's own logic), `services/onboarding.py` (+1, that
+flag added to the settings-only module list). **Frontend (pass 18):**
+`routes.tsx` (+1/−1, lazy-loads `OnboardingGate`), `services/api-client.ts`
+(+16/−6, a public `/health` response handled more precisely) and
+`pages/OnboardingCheck.tsx` (+54/−33, the pre-session startup-health splash
+screen reflecting that richer response) plus three new test files, all
+read in full below.
+
+---
+
+## Pass 18 (2026-12-07) — watchdog pickup, 0 fixed, 0 new findings; six independently-landed changes reviewed in full and verified good
+
+**Step 0.** `gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=100`
+returned zero PRs with a `claude/security-review-` head branch, re-checked
+immediately before this pass started (and again just before opening this
+pass's own PR, to guard against a race with the dedicated loop session,
+`session_011T1ZyyLrD5HagusgK9uDw2`, which `ListAgents` again reported
+unreachable). PR #4908 (this feature's own pass 17) merged clean as
+`6e83bf816`. The rotation table on a freshly fast-forwarded `origin/main`
+(`507f7730d`) showed rows 00–29 ✅ and row 30 (Onboarding) as the first `⬜`
+row — confirmed directly against the table, not taken from `PROGRESS.md`'s
+narrative "Open PR" section, which still named Feature 29's own pass-20 PR
+(stale for the reason the skill documents: that note is committed to a
+feature branch, not to `main`, until the PR merges).
+
+**Scope check.** `git diff --stat 6e83bf816..HEAD`, restricted to this
+feature's full declared file list (backend + frontend, as passes 7–17
+defined it), found a real diff in six files — three backend, three
+frontend-plus-three-new-test-files. `git log 6e83bf816..HEAD -- <that file
+list>` attributes every line to six independent commits, none from this
+rotation: `288a7476a` ("fix(security): compare secrets as bytes so
+non-ASCII input is refused, not a 500"), `a6692e5b4` ("Show schema recovery
+guidance for health checks returning 503"), `37786287d` ("Guide failed
+upgrades toward backup-first recovery"), `2b6a3cda3` ("Keep the onboarding
+gate out of the first-load bundle"), `8ce9921fa` ("Report degraded service
+health during onboarding"), `96395c8df` ("Add a link shortener with click
+tracking (Short Links module)"). Reviewed end to end below rather than
+taken on the commit message, per this rotation's own standing rule that a
+file in scope is read regardless of which rotation touched it.
+
+- **`onboarding.py:969` — the CSRF double-submit comparison in
+  `validate_session` now goes through the repo-wide `text_equals` helper
+  instead of a bare `secrets.compare_digest`.** Read
+  `app/utils/constant_time.py` in full: `text_equals` encodes both operands
+  to UTF-8 bytes (`surrogatepass`, so a lone surrogate a `str` can carry
+  does not raise) before calling `hmac.compare_digest` on the bytes — the
+  same constant-time comparison as before, now defined to return `False` on
+  a non-ASCII operand instead of raising `TypeError` and turning a would-be
+  403 into a 500. This is an existing, already-adopted-everywhere helper
+  (confirmed 20+ call sites across `core/security.py`, `core/audit.py`,
+  `core/file_encryption.py`, `mfa_service.py`, `passkey_service.py`,
+  `election_service.py`, every webhook-signature check, and `auth.py`'s
+  OAuth state check) landing at the one remaining bare
+  `secrets.compare_digest` site in this feature's own file, not a new or
+  bespoke mechanism. No timing-safety regression (still `hmac.compare_digest`
+  under the hood) and no new failure mode this feature didn't already
+  guard against better. **Verified good, no finding.**
+- **`schemas/organization.py` / `services/onboarding.py` — a new `links`
+  (Link Shortener) module flag, added to `ModuleSettings`/
+  `ModuleSettingsUpdate` and to `ONBOARDING_SETTINGS_ONLY_MODULES`.**
+  Checked the onboarding-specific property this list exists to enforce:
+  `ONBOARDING_SETTINGS_ONLY_MODULES` is read by
+  `ONBOARDING_POSITION_EDITOR_MODULE_IDS`'s exclusion set and by the wizard's
+  Modules step (confirmed both read sites unchanged, `services/onboarding.py:141-143`
+  and the modules-step handler) to keep a settings-only module **off** the
+  wizard's ask-list and the position editor's checkbox set — the same shape
+  `hr_payroll`/`incidents`/`history`/`medical_screening`/`testing` already
+  use. `links` was added to that same list in the same commit that added
+  the flag, so the new module is correctly never offered during setup and
+  defaults to `False` for every organization (new or existing) until an
+  administrator turns it on under Settings, matching the field's own
+  comment. No onboarding route, service method, or template reads or writes
+  this flag. **Verified good, no finding** — unrelated feature work that
+  merely shares a file this feature declares in scope.
+- **`routes.tsx` — `OnboardingGate` is now lazy-loaded like every other
+  module page, rather than imported eagerly into the entry chunk.** Pure
+  bundle-size change (the file's own comment explains the pattern,
+  unchanged); `lazyWithRetry` is the same retry-on-chunk-failure wrapper
+  every other module route already uses. No change to what the gate does
+  or when it runs. **Verified good, no finding.**
+- **`api-client.ts`'s `checkHealth()` and `OnboardingCheck.tsx` — the
+  pre-session startup splash screen now distinguishes a `503` "unhealthy"
+  backend-authored response from a `503` an intermediate proxy could emit,
+  and renders a `degraded` state distinctly from `waiting`/`unhealthy`.**
+  This is the one substantive diff this pass read in full rather than
+  summarized. Traced the new branch in `checkHealth()`: a non-2xx response
+  is now accepted only when `status === 503` **and** the parsed body is a
+  well-formed `HealthStatus` object (`ready` is literally `boolean`,
+  `status` is one of the three known enum values) **and** that body's own
+  `status` is `'unhealthy'` — any proxy-emitted 503 with a body that fails
+  this shape check still falls through to the pre-existing `failedCheck`
+  path, so this does not loosen what counts as a successful response, only
+  what counts as a _recognized_ unhealthy one. `OnboardingCheck.tsx`'s
+  `checkServices()` was re-read end to end against this: every branch that
+  used to `return false` on a redacted (`!health.checks`) response now
+  returns one of `'waiting'`/`'unhealthy'`/`'degraded'`/`'ready'` consistent
+  with `health.ready`/`health.status`, and the UI's Skip option
+  (`showSkipOption && requiredConnected >= 1`) is now additionally gated on
+  `checkResult === 'waiting'` — strictly narrower than before, since
+  `'unhealthy'` can no longer show the button that used to appear whenever
+  `requiredConnected === requiredServices.length` regardless of overall
+  status. This whole page runs **before** any onboarding session exists —
+  it only ever calls the public `GET /health` endpoint (not declared in
+  this feature's own backend scope; it belongs to core infra, unchanged by
+  this diff) and never sends or reads a credential — so there is no
+  authentication, tenant-isolation, or session-handling surface here to
+  weaken; the change is readiness-signal fidelity, not access control.
+  **Verified good, no finding.**
+- **`OnboardingCheck.tsx`'s schema-error guidance text — replaced
+  `docker compose down -v` instructions (justified by "onboarding hasn't
+  completed, no data will be lost") with backup-first recovery guidance.**
+  Worth flagging as a positive correctness fix even though it is not this
+  rotation's own catch: the old copy's premise — that a schema-inconsistent
+  database is necessarily a fresh, dataless install — does not hold for an
+  in-place upgrade whose migration failed partway with existing data
+  already in the tables, which is exactly when this screen can appear.
+  Telling an operator to run `docker compose down -v` (which deletes
+  volumes) on that database would be a real, if accidental, path to data
+  loss; the new copy says to preserve the database/uploads, verify a
+  backup, and treat volume deletion as a last resort for a verified
+  disposable install. Purely client-side copy — no new network call, no
+  new data read or written. **Verified good, no finding** (and a correction
+  of a prior pass's own un-flagged assumption, not a new vulnerability).
+- **Three new test files** (`OnboardingCheck.test.tsx`,
+  `onboardingWording.test.tsx`, `api-client.transport.test.ts`) — test-only,
+  no application code; cover the branches above.
+
+**Route inventory re-enumerated by AST from source** (not carried forward):
+walked every `@router.{get,post,put,patch,delete}` decorator in
+`onboarding.py` directly via a standalone AST script — **26 routes**,
+identical method/path/function set to passes 7–17 (expected: the file's
+only change this pass is the `text_equals` import/swap inside an existing
+handler body, not a decorator). `check_route_permissions.py --strict`: 351
+routes repo-wide (unchanged from pass 20's count in the Reports & analytics
+write-up — no other feature added a route in this narrow window either), 0
+errors/warnings.
+
+**Still OPEN (by design), unchanged — re-confirmed by direct read, not
+cited:** the "`/session/roles` rate-cap note" (no numeric request-rate
+limiter on `/session/roles` beyond its 200-item/50-key size caps, accepted
+because the route is reachable only via a rate-limited `/start`-minted
+session); `ITTeamMemberRequest.email` (`onboarding.py:512`) still `str`,
+not `EmailStr` (intentionally loose, matching `create_it_team_users`'s
+skip-if-invalid behavior); `/test/email`'s self-hosted-SMTP path still
+makes no private-address distinction (`ONB-30-3`, a uniform-error-message
+mitigation only, by design so on-premises relays keep working).
+
+**Still OPEN, cross-rotation (app-review's owner-decision items, re-verified
+unchanged by direct read — neither touched by this pass's own diff):**
+**ONB2-9** (`docs/KNOWN_LIMITATIONS.md` → "Onboarding — Decisions From App
+Review B25 Pass 6") — five read routes (`/system-info`, `/security-check`,
+`/database-check`, `GET /session/key-custody`, `GET /session/data`) still
+answer a valid setup session for up to 24h after completion, and
+`/security-check` discloses whether `SECRET_KEY`/`ENCRYPTION_KEY`/the
+database password are still at their default values; re-confirmed present
+by reading all five handlers directly — none gained a `needs_onboarding()`
+check this pass or any pass since 2026-11-30. This is a real, if narrow,
+post-completion information-disclosure window (a captured or guessed stale
+session id can learn the installation's secret-rotation state), explicitly
+left as an owner decision ("refuse these after completion as the writes
+do, or end the setup session on completion") rather than unilaterally
+fixed, because ending the session outright could affect a legitimate
+post-completion consumer this pass did not re-derive from scratch (the
+app-review write-up frames it as a product choice between two valid
+designs, not an obviously-safe one-line fix) — flagging again rather than
+guessing, per this rotation's own rule. **ONB2-10** (going Back to File
+Storage after credentials are saved reopens an empty form, and "I'll add
+these later" there overwrites the stored config with `{}`) — re-confirmed
+present by reading `FileStorageConfiguration.tsx`'s Back/Continue handlers
+directly; unchanged since 2026-11-30, still an owner decision in the same
+`KNOWN_LIMITATIONS.md` section.
+
+**0 new findings.**
+
+### Completion gate (pass 18)
+
+| Check                                                                                                                                                                                                                            | Result                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `python3 -m flake8 app/ tests/ alembic/` (7.4.1, CI-pinned)                                                                                                                                                                      | ✅ 0 violations                                |
+| `python3 -m black --check app/ tests/ alembic/` (26.10.1, CI-pinned)                                                                                                                                                             | ✅ clean, 3,755 files unchanged                |
+| `python3 -m isort --check-only app/ tests/ alembic/` (9.0.2, CI-pinned)                                                                                                                                                          | ✅ clean                                       |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                | ✅ 870 revisions, single head `3aa46a733fcb`   |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                                            | ✅ 351 routes, 0 errors/warnings               |
+| `pytest tests/ -q -k "onboard or org_template or template_service or key_custody or system_notices or gmail_service_account or email_provider or encrypt_email or position_kind or position_seeding or drive_restore or relink"` | ✅ 644 passed, 1 skipped (pywebpush, env-only) |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                               | ✅ 0 errors                                    |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                                                                                              | ✅ 0 errors/warnings                           |
+| `npx vitest run src/modules/onboarding`                                                                                                                                                                                          | ✅ 527 passed (47 files)                       |
+
+No code fix needed this pass — every real change in this pass's window was
+landed, and verified correct, by five independent non-rotation commits
+(plus one test-only commit). No `KNOWN_LIMITATIONS.md` change needed: ONB2-9
+and ONB2-10 are already recorded there accurately and remain open by owner
+decision, unchanged. Rotation row 30 → ✅ (pending this PR's merge). Next:
+Feature 31 (Scheduled tasks) — check fresh via `gh api` rather than trusting
+this note, since a later watchdog pass may advance further first.
 
 ---
 

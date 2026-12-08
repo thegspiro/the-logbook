@@ -16,6 +16,159 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** PR #5064 (Feature 30, Onboarding,
+pass 18) merged into `main` as `a1a29abcd` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-08, a watchdog pickup's own Step 0 check, run before this
+iteration started) returning zero `claude/security-review-*` results. Row
+31 (Scheduled tasks) confirmed as the next `⬜` row in `PROGRESS.md`'s
+rotation table on a freshly fetched `origin/main` (head `82b6a5ed9`,
+carrying PR #5064's merge plus several unrelated feature merges — none in
+this rotation). See the superseded block below for pass 18's own Feature
+30 write-up (0 fixes; no application source file needed a change).
+
+This iteration worked **31 (Scheduled tasks), pass 18** — a watchdog
+pickup (the dedicated loop session for this rotation,
+`session_011T1ZyyLrD5HagusgK9uDw2`, was reported unreachable). Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`, and
+`CRON17-31-scheduled-tasks.md` (pass 17) in full.
+
+**Scope check.** `git diff da7e190cc..origin/main` (pass 17's merge),
+restricted to this feature's declared scope, found a real diff this pass
+(unlike pass 17's zero-diff baseline) — four new task runners
+(`run_medical_screening_appointment_reminders`,
+`run_membership_recruitment_reopen`, `run_event_rsvp_needs_retention`,
+`run_prune_short_link_clicks`), a shared `_shift_apparatus_names` helper
+fixing a real cross-tenant apparatus-naming bug, a pitfall-#36 per-item-
+commit hardening pass across four reminder runners, and a scheduler-loop
+cold-start sentinel fix in `main.py` — all independently landed by other
+work, none by this rotation. Each read in full against its security
+properties: org-scoping confirmed on every new runner (via `_for_each_org`
+or, for the deliberately platform-wide `prune_short_link_clicks`, its own
+stated reason), idempotency confirmed against a real DB unique constraint
+for the new screening-appointment reminder, and row-locking confirmed for
+the recruitment-pause reopen. **0 new findings.**
+
+**Route inventory re-enumerated by AST from source**: **2 routes**,
+byte-identical to pass 4–17's file. **Registry re-count, not trusted from
+pass 17's number**: `SCHEDULE`/`TASK_RUNNERS` now 98/98 (up from 94/94),
+symmetric difference empty; `TASK_INTERVALS_SECONDS`'s one documented
+exception (`scheduled_emails`, driven by its own loop) unchanged.
+`check_route_permissions.py --strict`: 351 routes repo-wide (unchanged).
+
+**Still OPEN, re-confirmed unchanged:** the three carried-forward items —
+**CRON16-1** (`attendance_waiver_decline_reminders.sweep` still doesn't
+filter `Organization.active`), **App-review CRON-4** (raw exception
+strings returned to the `/run-task` caller, now 15 sites, up from 12 —
+all inherited from `_for_each_org`'s existing pattern, no new bespoke
+site), and **App-review CRON-42** (three officer email digests with no
+sent-log, unchanged — none of the three runners appears in this pass's
+diff) — all re-verified present by direct read, none touched by this
+pass's diff.
+
+Completion gate green: flake8 (7.4.1, reinstalled over this sandbox's
+7.5.0) / black (26.10.1) / isort (9.0.2) clean on `app/ tests/ alembic/`;
+`validate_migrations.py --strict` (870 revisions, single head
+`3aa46a733fcb`); `check_route_permissions.py --strict` (351 routes, 0
+errors/warnings); `test_scheduled_task_coverage.py` (5 passed); scoped
+backend unit suite (551 passed, 1 environment-only skip `py_vapid`);
+frontend typecheck clean (0 errors); frontend lint clean (0
+errors/warnings). No application source file needed a change this pass —
+every real delta since pass 17 was already a correct fix landed by other
+work; the files this pass touched are its own findings doc and
+`PROGRESS.md`.
+
+**Next feature:** 32 (Locations & kiosk) — ⬜, once this PR merges.
+
+**PR (this pass, pass 18)** —
+[#5065](https://github.com/thegspiro/the-logbook/pull/5065),
+branch `claude/security-review-scheduled-tasks`. Subscribed to PR activity;
+awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 30, Onboarding, pass 18, PR #5064, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5052 (Feature 29, Reports &
+analytics, pass 20) merged into `main` as `54059598a` — confirmed via `gh
+api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-07, a watchdog pickup's own Step 0 check, run before this
+iteration started, and re-run immediately before opening this pass's own
+PR to guard against a race) returning zero `claude/security-review-*`
+results. Row 30 (Onboarding) confirmed as the next `⬜` row in
+`PROGRESS.md`'s rotation table on a freshly fast-forwarded `origin/main`
+(head `507f7730d`, carrying PR #5052's merge plus several unrelated
+dependabot/feature merges — none in this rotation). See the superseded
+block below for pass 20's own Feature 29 write-up (0 fixes by this
+rotation's own files; `evaluations.py` folded into scope).
+
+This iteration worked **30 (Onboarding), pass 18** — a watchdog pickup
+(the dedicated loop session for this rotation,
+`session_011T1ZyyLrD5HagusgK9uDw2`, was unreachable via `ListAgents`, and
+no PR had appeared in the ~2h since PR #5052 merged). Prior art loaded
+first: `CHECKLIST.md`, the two most recent passes (17, 16) of
+`ONB5-30-onboarding.md` (2,050 L — read in full; the four earlier files
+`ONB`/`ONB2`/`ONB3`/`ONB4` were not re-read, since passes 13–17 already
+carry forward and re-confirm everything in them), and
+`docs/app-review/onboarding.md` + `docs/KNOWN_LIMITATIONS.md` for the two
+standing cross-rotation owner-decision flags.
+
+**Scope check.** `git diff --stat 6e83bf816..HEAD` (pass 17's merge),
+restricted to this feature's full declared file list, found a real diff in
+six files, all independently landed (none by this rotation): a repo-wide
+constant-time-comparison helper (`text_equals`) adopted at this feature's
+one remaining bare `secrets.compare_digest` site; a new, unrelated `links`
+(Link Shortener) module flag correctly added to the settings-only module
+list that keeps it off the wizard's ask-screen; `OnboardingGate` moved to
+lazy-loading; and the pre-session startup-health splash screen
+(`OnboardingCheck.tsx` + `api-client.ts`) now distinguishing a
+backend-authored "unhealthy" 503 from one a proxy could emit, plus
+replacing `docker compose down -v` guidance with backup-first recovery
+guidance for a schema-inconsistent database (a correctness fix: the old
+copy's "no data will be lost" premise doesn't hold for a failed in-place
+upgrade). Each read in full against its security properties — none
+touches authentication, tenant isolation, or a credential; the splash
+screen runs before any onboarding session exists and only calls the
+public `/health` endpoint. **0 new findings.**
+
+**Route inventory re-enumerated by AST from source**: **26 routes**,
+unchanged method/path/function set from passes 7–17.
+`check_route_permissions.py --strict`: 351 routes repo-wide (unchanged
+from pass 20's count — no other feature added a route in this window
+either), 0 errors/warnings.
+
+**Still OPEN, re-confirmed unchanged:** the three by-design items this
+feature has carried since pass 13+ (the `/session/roles` rate-cap note,
+`ITTeamMemberRequest.email` as `str`, `/test/email`'s uniform-error
+mitigation), plus two cross-rotation owner-decision items from
+`docs/KNOWN_LIMITATIONS.md` → "Onboarding — Decisions From App Review B25
+Pass 6": **ONB2-9** (five read routes still answer a valid setup session
+for up to 24h post-completion, and `/security-check` discloses whether
+`SECRET_KEY`/`ENCRYPTION_KEY`/the DB password are still at defaults) and
+**ONB2-10** (Back-then-Continue on File Storage can overwrite saved
+credentials with `{}`) — both re-verified present by direct read, neither
+touched by this pass's diff, both still correctly left as owner decisions
+rather than guessed at.
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`; `validate_migrations.py --strict` (870
+revisions, single head `3aa46a733fcb`); `check_route_permissions.py
+--strict` (351 routes, 0 errors/warnings); scoped backend unit suite (644
+passed, 1 environment-only skip `py_vapid`); frontend typecheck clean (0
+errors); frontend lint clean (0 errors/warnings); `npx vitest run
+src/modules/onboarding` (527 passed, 47 files). No application source file
+needed a change this pass — the files this pass touched are its own
+findings doc and `PROGRESS.md`.
+
+**Next feature:** 31 (Scheduled tasks) — ⬜, once this PR merges.
+
+**PR (this pass, pass 18)** —
+[#5064](https://github.com/thegspiro/the-logbook/pull/5064),
+branch `claude/security-review-onboarding-p18`. Subscribed to PR activity;
+awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 29, Reports & analytics, pass 20, PR #5052, merged), preserved for history</summary>
+
 **None, pending this pass's own PR.** PR #5046 (Feature 28, Security, audit
 & IP, pass 18) merged into `main` as `435f8e63b` — confirmed via `gh api
 repos/thegspiro/the-logbook/pulls?state=open&per_page=100` (2026-12-07, a
@@ -98,6 +251,8 @@ touched are its own findings doc and `PROGRESS.md`.
 [#5052](https://github.com/thegspiro/the-logbook/pull/5052), branch
 `claude/security-review-reports-analytics-p20`. Subscribed to PR activity;
 awaiting CI and merge.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 28, Security, audit & IP, pass 18, PR #5046, merged), preserved for history</summary>
@@ -1164,8 +1319,8 @@ repeated here.
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 18 (unchanged since pass 16); `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14)                                                                                                                                                                                                                                                                                                                                                                                             | ✅     |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 18 (unchanged from pass 17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ✅     |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19; `evaluations.py` (50 routes, `evaluation_service.py`/`evaluation_document_service.py`/`evaluation_template_service.py`/`evaluation_data_service.py`/`evaluation_notice_service.py`/`evaluation_grading.py`/`evaluation_starters.py`/`evaluation_data_sources.py`, `models/evaluation.py`, `schemas/evaluation.py`; frontend `modules/reports/pages/Evaluation*`, `services/evaluationsApi.ts`) formally folded in pass 20 — its frontend was already `modules/reports/*` and its route growth (34→50 since SEC-00's pass-13/14 introduction) had been flagged unabsorbed since pass 17 | ✅     |
-| 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 17); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜     |
-| 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 17 — unchanged from pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜     |
+| 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 18); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ✅     |
+| 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (98 registered tasks, re-enumerated by AST pass 18 — up from pass 17's 94: 4 new runners added)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅     |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 17 — unchanged from pass 16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜     |
 | 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜     |
 | 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜     |
@@ -1357,6 +1512,80 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-08 — Feature 30 (Onboarding, pass 18) merged (PR #5064); Feature 31 (Scheduled tasks, pass 18): 0 fixed, 0 new findings, 3 carried-forward items re-verified unchanged
+
+Watchdog pickup — the dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was reported unreachable/stalled.
+Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` found zero `claude/security-review-*` results,
+confirming PR #5064 (Feature 30, Onboarding, pass 18) had merged into
+`main` as `a1a29abcd`. Row 31 (Scheduled tasks) was the next `⬜` row per
+the rotation table, read fresh on a freshly fetched `origin/main` (head
+`82b6a5ed9`). Corrected this file's own "Open PR" narrative block, which
+still read PR #5064 as awaiting merge.
+
+Prior art loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+and `CRON17-31-scheduled-tasks.md` (pass 17) in full. Confirmed no newer
+`docs/module-audit/` or `docs/app-review/` file exists for this feature
+than what CRON17 already cited.
+
+**Baseline and delta, confirmed by diff, not narrative.** Pass 17's merge
+commit is `da7e190cc` (PR #4909). `git diff da7e190cc..origin/main`,
+restricted to this feature's declared scope, found a real diff this pass
+— unlike pass 17's zero-diff baseline — spanning 1,028 commits of
+unrelated work: four new task runners
+(`run_medical_screening_appointment_reminders`,
+`run_membership_recruitment_reopen`, `run_event_rsvp_needs_retention`,
+`run_prune_short_link_clicks`), a new shared helper
+(`_shift_apparatus_names`) that fixed a genuine cross-tenant bug (a shift's
+apparatus id could resolve to another department's unit name when it
+existed in the "other" apparatus table), a pitfall-#36 hardening pass
+committing each event's/shift's "sent" stamp immediately after delivery
+across four reminder runners instead of once per org-batch, and a
+scheduler cold-start sentinel fix (`0.0` → `None`) in `main.py` that made
+the first-pass-due behavior independent of host uptime. All independently
+landed by other work; none by this rotation. Each read in full: org-
+scoping confirmed on every new runner (via `_for_each_org`, or for the
+deliberately platform-wide `prune_short_link_clicks`, its own stated
+precedent), idempotency confirmed against a real DB unique constraint
+(`uq_screening_appointment_reminder`) for the new screening reminder, and
+row-locking (`lock_for_update=True`) confirmed for the recruitment-pause
+reopen. **0 new findings.**
+
+**Route inventory re-enumerated by AST from source**: 2 routes, byte-
+identical to the pass-4–17 file. **Registry re-count** (fresh `ast.walk`,
+handling both `Assign` and `AnnAssign`): `SCHEDULE`/`TASK_RUNNERS` now
+98/98 (up from 94/94 at pass 17), symmetric difference empty;
+`TASK_INTERVALS_SECONDS`'s one documented exception (`scheduled_emails`,
+driven by its own `main.py` loop, guarded by
+`tests/test_scheduled_task_coverage.py`) unchanged.
+`check_route_permissions.py --strict`: 351 routes repo-wide (unchanged).
+
+**Three carried-forward items re-verified unchanged:** CRON16-1
+(`attendance_waiver_decline_reminders.sweep` still doesn't filter
+`Organization.active`), App-review CRON-4 (raw exception strings reach the
+`/run-task` caller — now 15 sites, up from 12, all inherited from
+`_for_each_org`'s existing pattern, no new bespoke site), App-review
+CRON-42 (three officer email digests with no sent-log, unchanged — none of
+the three runners appears in this pass's diff).
+
+Full write-up:
+[`CRON18-31-scheduled-tasks.md`](./CRON18-31-scheduled-tasks.md).
+
+Completion gate: flake8 (7.4.1, reinstalled over this sandbox's 7.5.0) /
+black (26.10.1) / isort (9.0.2) clean on `app/ tests/ alembic/`;
+`validate_migrations.py --strict` (870 revisions, single head
+`3aa46a733fcb`); `check_route_permissions.py --strict` (351 routes, 0
+errors/warnings); `test_scheduled_task_coverage.py` (5 passed); scoped
+backend unit suite (551 passed, 1 environment-only skip `py_vapid`);
+frontend typecheck clean (0 errors); frontend lint clean (0
+errors/warnings, `eslint-heap.mjs --max-warnings 10`). No application
+source file needed a change — the files this pass touched are its own
+findings doc and `PROGRESS.md`.
+
+Next feature: **32 (Locations & kiosk)** — `⬜` in the table above, once
+this pass's own PR merges.
 
 ### 2026-12-07 — Feature 28 (Security, audit & IP, pass 18) merged (PR #5046); Feature 29 (Reports & analytics, pass 20): 0 new findings; `evaluations.py` (50 routes) formally folded into this feature's scope, closing a gap flagged open since pass 17
 
@@ -7382,4 +7611,60 @@ pre-existing environment-only skip (`py_vapid`). `npm run typecheck` — 0
 errors. `npm run lint` (`--max-warnings 10`) — 0 errors/warnings.
 
 Row 20 → ✅ (pending this PR's merge). Next is Feature 21 (Admin hours) —
+re-check `gh api .../pulls` fresh rather than trusting this note.
+
+### 2026-12-07 — Features 21–29 (Admin hours through Reports & analytics) merged across passes 18–20, no Log entries recorded in between; Feature 30 (Onboarding, pass 18): watchdog pickup, six independently-landed changes reviewed in full, 0 fixed, 0 new findings
+
+Features 21 (Admin hours), 22 (Grants & fundraising), 23 (Medical supplies),
+24 (Meetings & minutes), 25 (Messaging & notifications), 26 (Forms), 27
+(Integrations), 28 (Security, audit & IP) and 29 (Reports & analytics, folding
+`evaluations.py` into scope) all merged earlier on 2026-12-07 — see each PR
+(#5024 is unrelated; the rotation's own are #5031, #5043, #5044, #5046, #5052,
+plus earlier passes for 21–24) and the rotation table above, now all ✅. No
+Log entry was recorded for any of them individually; this entry exists only so
+the Log's own gap is visible rather than silent, per this file's error-handling
+rule applying to documentation drift once found.
+
+**Watchdog pickup.** The dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents). `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` returned zero PRs with a `claude/security-review-`
+head, re-checked both before starting and immediately before opening this
+pass's own PR. PR #5052 (Feature 29, pass 20) had merged as `54059598a`
+roughly two hours earlier — within this rotation's normal multi-hour cadence
+between passes, not itself a sign of a stall, but with no later PR having
+appeared. Row 30 (Onboarding) confirmed as the next `⬜` row on a freshly
+fast-forwarded `origin/main` (`507f7730d`).
+
+This iteration worked **30 (Onboarding), pass 18**. `git diff --stat
+6e83bf816..HEAD` (pass 17's merge) against the feature's full declared file
+list found a real diff in six files, all six independently landed by other
+work, none from this rotation: the repo-wide `text_equals` constant-time
+helper adopted at this feature's one remaining bare `secrets.compare_digest`
+call; a new, unrelated `links` module flag correctly excluded from the
+wizard's ask-screen; `OnboardingGate` moved to lazy-loading; and the
+pre-session startup-health splash screen distinguishing a backend-authored
+"unhealthy" 503 from a proxy's, plus replacing destructive
+`docker compose down -v` guidance with backup-first recovery guidance for a
+schema-inconsistent database. Each read in full; none touches authentication,
+tenant isolation or a credential. Routes re-enumerated by AST: 26, unchanged.
+Three by-design open items (the `/session/roles` rate-cap note,
+`ITTeamMemberRequest.email` as `str`, `/test/email`'s uniform-error
+mitigation) and two cross-rotation owner-decision items from
+`KNOWN_LIMITATIONS.md` (ONB2-9, ONB2-10) re-verified present and unchanged,
+neither touched by this pass's diff. Full write-up: `ONB5-30-onboarding.md`'s
+**Pass 18** section.
+
+**Completion gate:** `flake8`/`black --check`/`isort --check-only` (CI's pins)
+on `app/ tests/ alembic/` — all clean. `validate_migrations.py --strict` —
+single head `3aa46a733fcb`, 870 revisions. `check_route_permissions.py
+--strict` — 351 routes, 0 errors/warnings. Scoped backend pytest (`-k
+"onboard or org_template or template_service or key_custody or
+system_notices or gmail_service_account or email_provider or encrypt_email or
+position_kind or position_seeding or drive_restore or relink"`) — 644 passed,
+1 pre-existing environment-only skip (`py_vapid`). `npm run typecheck` — 0
+errors. `npm run lint` (`--max-warnings 10`) — 0 errors/warnings. `npx vitest
+run src/modules/onboarding` — 527 passed, 47 files.
+
+Row 30 → ✅ (pending this PR's merge). Next is Feature 31 (Scheduled tasks) —
 re-check `gh api .../pulls` fresh rather than trusting this note.

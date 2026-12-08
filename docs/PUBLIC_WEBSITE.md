@@ -330,6 +330,17 @@ with the text shown in the list. A gift whose name changed after the list was
 loaded, or that was marked anonymous or refunded meanwhile, is left as it was;
 the others are saved, the dialog says how many were left, and the list reloads.
 
+**When names are waiting.** For a campaign that is marked for the website, set
+to show names and not completed or cancelled, the Campaigns page says how many
+names are waiting for review, at the top and beside the campaign's **Public
+website** button, to anyone holding `fundraising.manage`. Those members are
+also sent one email a day giving the number waiting on each campaign. The
+email carries no donor's name. A member is emailed only when something is
+waiting that an earlier email to them did not cover: a new gift, or a name
+edited since. It is part of **Grants and fundraising reminders** in each
+member's email preferences, so a member can turn it off and a department can
+make it required. It is sent by the daily `grant_reminders` scheduled task.
+
 - A gift marked anonymous, or from a donor marked anonymous, is never offered
   for review and never named, including one approved before it was marked.
 - The decision is kept against the exact text reviewed. A name edited after

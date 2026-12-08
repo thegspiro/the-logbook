@@ -1252,7 +1252,9 @@ const DocumentsPage: React.FC = () => {
                           Choose File
                         </label>
                         {uploadForm.file && (
-                          <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">{uploadForm.file.name}</p>
+                          <p className="mt-2 text-sm break-all text-amber-700 dark:text-amber-400">
+                            {uploadForm.file.name}
+                          </p>
                         )}
                         {uploadErrors.file && (
                           <p id="file-upload-error" className="mt-2 text-sm text-red-800 dark:text-red-300">

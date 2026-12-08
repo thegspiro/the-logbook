@@ -9,6 +9,7 @@ import {
   historyEventService,
   historyMediaService,
   historyService,
+  historyStationService,
 } from '../services/api';
 import { REVISION_KIND_LABELS, type ClearanceRecordType, type Revision } from '../types';
 
@@ -26,6 +27,8 @@ const source = (recordType: ClearanceRecordType): { listRevisions: (id: string) 
       return historyEventService;
     case 'article':
       return historyArticleService;
+    case 'station':
+      return historyStationService;
     case 'member':
       return historyService;
   }
@@ -36,7 +39,8 @@ export const RevisionList: React.FC<{
   personId: string;
   refreshKey: number;
   /** Whose history: a person's (the default), a photo/media item's, a
-   * document's, an apparatus record's, an event's or an article's. */
+   * document's, an apparatus record's, an event's, an article's or a
+   * station's. */
   recordType?: ClearanceRecordType;
 }> = ({ personId, refreshKey, recordType = 'member' }) => {
   const tz = useTimezone();

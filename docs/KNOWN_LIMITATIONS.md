@@ -188,9 +188,15 @@ An installation can now publish a website for its department's community
   again. A gift or donor marked anonymous is never named, and no amount is
   printed beside a name. Several names can be ticked and decided together
   (2026-12-07); each is still held to the text the reviewer was shown, so one
-  that changed meanwhile is left alone and reported. Not built: a notice
-  when new names are waiting, editing how a name reads for the public without
-  editing the gift, and any guard on small campaigns, where the amount raised
+  that changed meanwhile is left alone and reported. While names are waiting
+  on a campaign marked for the website and set to show names (2026-12-07), the
+  Campaigns page says how many, and the `fundraising.manage` holders are sent
+  one email a day with a count per campaign and no name in it. A member is
+  emailed only when something is waiting that no earlier notice to them
+  covered, so an unworked backlog is not repeated; a completed or cancelled
+  campaign brings no notice. Not built: choosing reviewers per campaign, a
+  notice the moment a gift arrives, editing how a name reads for the public
+  without editing the gift, and any guard on small campaigns, where the amount raised
   beside a count or a short list of names can show what one person gave (the
   dialog warns; the department decides). At most 500 gifts per campaign are
   read for the review list and for the page.
@@ -2071,6 +2077,39 @@ Phase 7, publishing outward (2026-11-24 spec), ships with these:
   installation can publish a website of its own, which since 2026-12-03 has
   pages for every part of History made public; see "Public Website" at the
   top of this file.)
+
+Phase 8, station records (2026-12-07 spec), ships with these:
+
+- **Every station already on the list starts as a draft.** The upgrade keeps
+  each entry's id, so events and unit numbers keep their station, and its
+  name keeps showing on them. A member can open a station's own page only
+  once the Historian publishes it.
+- **A public copy cleared before phase 8 names its station without a link.**
+  The public copy of an event or apparatus did not keep the station's id
+  until now, so the department's website shows the station as text until the
+  record's public copy is next refreshed. Saving it as a minor edit refreshes
+  the copy without new clearance.
+- **A merge keeps the station merged into, not the merged one's details.**
+  Only a draft can be merged away. Its uses, tags, article links and names
+  over time move; its own address, dates, description, notes and change
+  history are dropped (owner decision). The settings screen says so beside
+  the merge.
+- **Pickers list every station, published or not.** Choosing a station on an
+  event or unit number is open to the archive's keepers as before; whether a
+  reader may open the station's page is decided by its publication, and the
+  name shows either way.
+- **One station per Facilities record, copied once.** Starting from a
+  facility copies its name, number and address; nothing syncs afterwards. The
+  link is the archive's keepers' only and clears if the facility is deleted.
+- **People at stations are not recorded.** Which members served at which
+  station is left for later (owner decision 11).
+- **The station form refuses details it cannot store, rather than saving
+  with an error.** A station is added by its name first and its details
+  second, so when the details are refused (a closing date before the opening
+  one) the draft exists with its name only. The form keeps everything typed,
+  says so, and the next save finishes that draft. It does not yet follow the
+  owner's save-with-an-error rule (Forms, 2026-11-05); History's forms come
+  into line with the rest, module by module.
 
 ## Department Store — Decisions for the Owner (2026-11-13)
 
@@ -12830,6 +12869,23 @@ archived member, and validating it credits their pipeline.
 
 **The decision:** whether creating a test refuses a candidate who is not a
 current member (`ACTIVE_ACCOUNT_STATUSES`), and whether an officer may override.
+
+## Finance — Decisions From App Review B20 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/finance.md` → Pass 8.
+
+### FIN2-41 (LOW) — A reconnect during a token refresh is overwritten
+
+`quickbooks_sync_service._access_token` commits, releasing the connection
+lock, before it calls Intuit to refresh. FIN2-40 now stops the run if the
+connection was disconnected in the meantime. A Treasurer who instead
+reconnects to a different QuickBooks company in that window still has the
+new connection's tokens overwritten by the refresh, and the run carries on.
+
+**The decision:** whether a run that finds its connection changed should
+stop, or continue against the new company. Stopping is the cautious choice;
+continuing may post a run's remaining entries to a company it did not start
+in.
 
 ## Finance — Decisions From App Review B20 Pass 7 (2026-12-01)
 

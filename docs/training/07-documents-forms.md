@@ -324,7 +324,7 @@ The page has three tabs:
 Each form card shows its status (for example **Published**), its category, and
 whether it is **Public** or **Accepting submissions**.
 
-![Forms listing page with status, submission counts, and actions](./images/07-04-forms-list.png)
+![Forms listing page with status, submission counts, and actions, including Unpublish on a published form](./images/07-04-forms-list.png)
 
 > **Important — members fill in forms through the form's link.** There is no
 > page where members browse forms. To have members fill in a form, turn on
