@@ -80,7 +80,10 @@ work; the files this pass touched are its own findings doc and
 
 **Next feature:** 32 (Locations & kiosk) — ⬜, once this PR merges.
 
-**PR (this pass, pass 18)** — recorded below once opened (see Step 8).
+**PR (this pass, pass 18)** —
+[#5065](https://github.com/thegspiro/the-logbook/pull/5065),
+branch `claude/security-review-scheduled-tasks`. Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 30, Onboarding, pass 18, PR #5064, merged), preserved for history</summary>
