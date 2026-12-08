@@ -8,7 +8,10 @@ import { checkboxClass, inputClass, labelClass, selectClass } from '../eventForm
 import type { EventFormModel } from '../useEventFormModel';
 
 interface RsvpSectionProps {
-  model: Pick<EventFormModel, 'formData' | 'update' | 'fieldErrors' | 'rsvpDeadlineRequired' | 'toggleRsvpStatus'>;
+  model: Pick<
+    EventFormModel,
+    'formData' | 'update' | 'fieldErrors' | 'rsvpDeadlineRequired' | 'toggleRsvpStatus' | 'tz'
+  >;
   /**
    * `steps`: the training form's wording, which names its sections by topic
    * ("RSVP") under a Settings step and marks each optional field; the
@@ -25,7 +28,7 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
   variant = 'single-page',
   maxAttendeesFromCourse = false,
 }) => {
-  const { formData, update, fieldErrors, rsvpDeadlineRequired, toggleRsvpStatus } = model;
+  const { formData, update, fieldErrors, rsvpDeadlineRequired, toggleRsvpStatus, tz } = model;
   const steps = variant === 'steps';
   const maxAttendees = (
     <FormField
@@ -172,6 +175,8 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
             {(field) => (
               <DateTimeQuarterHour
                 {...field}
+                timeLabel="RSVP deadline time"
+                timezone={tz}
                 value={formData.rsvp_deadline || ''}
                 onChange={(val) => update({ rsvp_deadline: val })}
                 className={inputClass}

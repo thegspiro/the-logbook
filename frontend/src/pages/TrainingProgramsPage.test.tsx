@@ -168,17 +168,17 @@ describe('TrainingProgramsPage', () => {
   // these set the route they are asserting about. The hub is named the way the
   // registry names it — this trail used to say "Admin" while the hub, the
   // navigation and the registry all said "Training Administration".
-  it('shows the hub breadcrumb back to training administration for training managers', async () => {
+  // A section's own page carries no trail for anyone: the strip says where the
+  // viewer is. A manager used to get one through Training Administration, so
+  // the page read two ways by role (owner decision, 2026-12-07).
+  it('gives training managers the section strip and no trail, as members get', async () => {
     mockHasPermission = true;
     window.history.replaceState({}, '', '/training/programs');
     renderWithRouter(<TrainingProgramsPage />);
 
-    const nav = await screen.findByRole('navigation', { name: /breadcrumb/i });
-    expect(within(nav).getByRole('link', { name: 'Training Administration' })).toHaveAttribute(
-      'href',
-      '/training/admin'
-    );
-    expect(nav).toHaveTextContent('Training Programs');
+    const strip = await screen.findByRole('navigation', { name: 'Training sections' });
+    expect(within(strip).getByRole('link', { name: 'Programs' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('navigation', { name: /breadcrumb/i })).not.toBeInTheDocument();
   });
 
   it('gives a member the section strip and no trail', async () => {

@@ -84,6 +84,7 @@ from app.services.training_compliance import (
     load_evaluation_credits,
     load_graded_records,
     load_held_sessions,
+    load_knowledge_test_attempts,
     member_join_date,
     recency_cutoff,
 )
@@ -218,7 +219,7 @@ def compliance_projection(
         pct = 100.0 if met else 0.0
     if met:
         return RequirementProgressStatus.COMPLETED, value, pct
-    if pct > 0:
+    if pct > 0 or ev.status == TrainingStatus.IN_PROGRESS.value:
         return RequirementProgressStatus.IN_PROGRESS, value, pct
     return RequirementProgressStatus.NOT_STARTED, value, pct
 
@@ -3598,6 +3599,12 @@ class TrainingProgramService:
                 today,
                 include_current,
             )
+            kt_attempts_by_user = await load_knowledge_test_attempts(
+                self.db,
+                org_id,
+                user_ids,
+                list(requirements.values()),
+            )
             held_sessions = await load_held_sessions(
                 self.db, str(org_id), list(requirements.values())
             )
@@ -3619,6 +3626,7 @@ class TrainingProgramService:
                     shift_dates=shifts_by_user.get(str(member.id), []),
                     evaluation_credits=evaluations_by_user.get(str(member.id), {}),
                     held_sessions=held_sessions,
+                    knowledge_test_attempts=kt_attempts_by_user.get(str(member.id), {}),
                 )
                 status, value, pct = compliance_projection(ev)
                 if (

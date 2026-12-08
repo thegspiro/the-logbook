@@ -64,8 +64,18 @@ def is_unlogged_path(path: str) -> bool:
     return UNLOGGED_PATH.match(path) is not None
 
 
+# Unlike the suggestion-box routes, ballot routes still report errors.
+_BALLOT_SUBMISSION_PATH = re.compile(
+    r"^/api/v1/elections/[^/]+/(?:ballot|vote(?:/bulk)?|proxy-vote)/?$"
+)
+
+
+def is_unlogged_access_path(path: str) -> bool:
+    return is_unlogged_path(path) or _BALLOT_SUBMISSION_PATH.fullmatch(path) is not None
+
+
 class _DropUnloggedAccessFilter(logging.Filter):
-    """Drop uvicorn access lines for UNLOGGED_PATH requests.
+    """Drop uvicorn access lines for private submission routes.
 
     uvicorn formats the line as ``'%s - "%s %s HTTP/%s" %d'`` with the path and
     query as the third argument, so the path is read from there rather than
@@ -75,7 +85,7 @@ class _DropUnloggedAccessFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         args = record.args
         if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
-            return not is_unlogged_path(args[2].split("?", 1)[0])
+            return not is_unlogged_access_path(args[2].split("?", 1)[0])
         return True
 
 

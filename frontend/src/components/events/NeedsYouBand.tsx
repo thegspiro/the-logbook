@@ -75,7 +75,7 @@ export const NeedsYouBand: React.FC<NeedsYouBandProps> = ({
       if (isUrgentEventState(urgency)) collected.push({ event, urgency });
     }
 
-    const rank: Record<string, number> = { live: 0, action: 1, missed: 2 };
+    const rank: Record<string, number> = { live: 0, check_in_open: 1, action: 2, missed: 3 };
     return collected.sort((a, b) => {
       const byState = (rank[a.urgency] ?? 9) - (rank[b.urgency] ?? 9);
       if (byState !== 0) return byState;
@@ -123,6 +123,8 @@ export const NeedsYouBand: React.FC<NeedsYouBandProps> = ({
               />
             ) : urgency === 'action' ? (
               <AlertCircle className="text-theme-alert-danger-icon h-5 w-5 shrink-0" aria-hidden="true" />
+            ) : urgency === 'check_in_open' ? (
+              <QrCode className="text-theme-alert-success-icon h-5 w-5 shrink-0" aria-hidden="true" />
             ) : (
               <CalendarX className="text-theme-alert-warning-icon h-5 w-5 shrink-0" aria-hidden="true" />
             )}
@@ -131,14 +133,16 @@ export const NeedsYouBand: React.FC<NeedsYouBandProps> = ({
               <p className="text-theme-text-primary text-base font-semibold">
                 {urgency === 'live'
                   ? `${event.title} is happening now`
-                  : urgency === 'missed'
-                    ? `No check-in recorded for ${event.title}`
-                    : event.is_mandatory
-                      ? `${event.title} is mandatory and you haven't responded`
-                      : `RSVP for ${event.title} closes soon`}
+                  : urgency === 'check_in_open'
+                    ? `Check-in is open for ${event.title}`
+                    : urgency === 'missed'
+                      ? `No check-in recorded for ${event.title}`
+                      : event.is_mandatory
+                        ? `${event.title} is mandatory and you haven't responded`
+                        : `RSVP for ${event.title} closes soon`}
               </p>
               <p className="text-theme-text-secondary text-sm">
-                {urgency === 'live' && (
+                {(urgency === 'live' || urgency === 'check_in_open') && (
                   <>
                     {event.check_in_closes_at && (
                       <>Check-in closes at {formatTime(event.check_in_closes_at, timezone)}</>
@@ -190,7 +194,7 @@ export const NeedsYouBand: React.FC<NeedsYouBandProps> = ({
             </div>
 
             <div className="flex shrink-0 items-center gap-2 max-md:w-full">
-              {urgency === 'live' && (
+              {(urgency === 'live' || urgency === 'check_in_open') && (
                 <Link to={`/events/${event.id}/check-in`} className={`btn-success ${ROW_BUTTON_CLASS}`}>
                   <QrCode className="h-4 w-4" aria-hidden="true" />
                   Check In

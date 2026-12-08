@@ -619,9 +619,14 @@ export const EventsPage: React.FC = () => {
    * is the shape that actually announces.
    */
   const liveEventAnnouncement = useMemo(() => {
-    const live = events.filter((e) => getEventUrgency(e, now) === 'live');
-    if (live.length === 0) return '';
-    return live.map((e) => `${e.title} is happening now. Check-in is open.`).join(' ');
+    return events
+      .flatMap((event) => {
+        const urgency = getEventUrgency(event, now);
+        if (urgency === 'live') return [`${event.title} is happening now. Check-in is open.`];
+        if (urgency === 'check_in_open') return [`Check-in is open for ${event.title}.`];
+        return [];
+      })
+      .join(' ');
   }, [events, now]);
 
   const paginatedEvents = useMemo(() => {

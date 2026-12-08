@@ -345,11 +345,9 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           </div>
         ) : (
           <>
-            {/* The hub is a sibling of this page, not an ancestor, so the trail
-                cannot reach it from the URL. `underHub` splices it in with the
-                registry's own label and gate: a member without training.manage
-                does not see it, and it can no longer drift from the hub's name —
-                this trail used to call the page "Admin". */}
+            {/* No trail: Programs is a Training section, and the strip marks it.
+                A trail through Training Administration showed for officers only,
+                so the same page read two ways by role. */}
             <TrainingPageHeader
               icon={GraduationCap}
               title="Training Programs"
@@ -358,7 +356,6 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   ? 'Build programs, import requirements, and track member progress'
                   : "Your department's training programs and what each one covers"
               }
-              underHub="/training/admin"
               actions={headerActions}
             />
           </>

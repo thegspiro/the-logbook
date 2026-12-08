@@ -15,7 +15,7 @@ import { lazyWithRetry } from '../../utils/lazyWithRetry';
 const EventsPage = lazyWithRetry(() => import('../../pages/EventsPage').then((m) => ({ default: m.EventsPage })));
 const EventDetailPage = lazyWithRetry(() =>
   import('../../pages/EventDetailPage').then((m) => ({
-    default: m.EventDetailPage,
+    default: m.EventDetailRoute,
   }))
 );
 const EventQRCodePage = lazyWithRetry(() => import('../../pages/EventQRCodePage'));
