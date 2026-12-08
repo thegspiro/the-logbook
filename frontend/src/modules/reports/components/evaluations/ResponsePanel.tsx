@@ -18,9 +18,12 @@ interface ResponsePanelProps {
   busy: boolean;
   onSave: (text: string) => void;
   onSubmit: () => void;
+  /** Throw the saved draft away. Saving needs text, so this is the only way
+   * to clear one. */
+  onDiscard: () => void;
 }
 
-export const ResponsePanel: React.FC<ResponsePanelProps> = ({ detail, busy, onSave, onSubmit }) => {
+export const ResponsePanel: React.FC<ResponsePanelProps> = ({ detail, busy, onSave, onSubmit, onDiscard }) => {
   const tz = useTimezone();
   const part = detail.parts.find((p) => p.kind === 'member_response');
   const saved = part?.content.overall_comment ?? '';
@@ -71,6 +74,11 @@ export const ResponsePanel: React.FC<ResponsePanelProps> = ({ detail, busy, onSa
         onChange={(e) => setText(e.target.value)}
       />
       <div className="mt-3 flex flex-wrap justify-end gap-2">
+        {part && (
+          <button type="button" className="btn-secondary text-sm" disabled={busy} onClick={onDiscard}>
+            Discard draft
+          </button>
+        )}
         <button
           type="button"
           className="btn-secondary text-sm"
