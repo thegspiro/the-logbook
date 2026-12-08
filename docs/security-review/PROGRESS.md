@@ -69,7 +69,10 @@ rotation table is entirely `✅` and the next iteration resets every row to
 `⬜` per Step 1 and wraps to Feature 00, per the standing convention
 `SEC-00-cross-cutting-baseline.md` has followed every lap since pass 8.
 
-**PR (this pass, pass 20)** — TBD, opening now.
+**PR (this pass, pass 20)** —
+[#5068](https://github.com/thegspiro/the-logbook/pull/5068), branch
+`claude/security-review-frontend-shared`. Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 33, Core infrastructure, pass 19, PR #5067, merged), preserved for history</summary>
