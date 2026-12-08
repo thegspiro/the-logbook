@@ -275,6 +275,56 @@ pass, which records them so they are decided rather than rediscovered.
   verified whether proration can return exactly zero hours; if it can, the
   two kinds disagree for the same member.
 
+## History Family — No Rotation Row Owns It, Flagged Six Times Now (Security Review SEC-00, first flagged pass 15, this entry pass 22, 2026-12-08)
+
+`docs/security-review/PROGRESS.md`'s rotation table has no row for the
+History module. Each sibling has been read whole at the SEC-00 pass that
+found it and found sound — this is not a vulnerability report — but the
+_structural_ question ("a new Documents/Archive row, or folded into an
+existing one?") has been raised and explicitly left open by passes 15
+through 19, and this pass adds a sixth file to the pile rather than
+resolving it, because picking the row is a rotation-structure decision for
+whoever curates `PROGRESS.md`, not a security finding to fix.
+
+**The family, as of this pass:** `history.py`, `history_documents.py`,
+`history_media.py`, `history_import.py`, `history_events.py`,
+`api/public/history.py`, `history_articles.py`, `history_public.py`, and
+now `history_stations.py` (436 L; station-as-record pages, publication,
+change history, timeline, and Facilities linking — reviewed this pass:
+every route is authenticated or module-gated, `_managed_station` resolves
+org-scoped, the client-supplied `facility_id` on both
+`create_from_facility` and `link_facility` is validated in-org by
+`_facility()` before use per Pitfall #14c, audit entries carry only ids per
+the module's own docstring, and both unique-constraint races
+(`create_from_facility`, `link_facility`) are caught as `IntegrityError`
+and mapped to 409 rather than raced on a read-then-write check). All nine
+files share `history_service.py`'s `Viewer`/org-scoping mechanism.
+
+**Decide:** give the family its own rotation row (it is large enough — nine
+files, multiple permission prefixes `history.*`/`history.publish`/
+`history.manage`, a public portal-key-scoped API — to warrant one), or name
+which existing row absorbs it. Until that happens, SEC-00 will keep
+re-discovering and re-reviewing new siblings one lap at a time rather than
+the family getting a cumulative-scope seven-dimension pass the way CRR and
+Historical Data Import did once each found its home.
+
+## Short Links — No Rotation Row Owns It Either (Security Review SEC-00 pass 22, 2026-12-08)
+
+Flagged unclaimed by Feature 25 (Messaging & notifications)'s pass 18; still
+unclaimed. `app/api/v1/endpoints/short_links.py` (7 routes, `links.view`/
+`links.manage`), `app/api/public/short_links.py` (the anonymous `/go/<code>`
+redirect), `services/short_link_service.py` and `models/short_link.py` — read
+whole this pass and found sound: every authenticated route is org-scoped
+through the service layer, the public redirect's destination is never
+client-supplied (not an open redirect) and answers the same 404 for an
+unknown, disabled, expired or module-off code, generated codes use
+`secrets.choice` over a 32-character alphabet with the DB unique constraint
+(not a check-then-insert race) deciding collisions, and the click-history CSV
+export uses `SafeCsvWriter` (Pitfall #15). Unlike CRR or Historical Data
+Import, its `links.*` permission prefix does not point at an existing
+feature row — pick one (an Administration-hub utility, or its own row) rather
+than leaving SEC-00 to re-review it unclaimed every lap.
+
 ## CI — What a Pull Request No Longer Runs (Owner Decisions, 2026-11-19)
 
 Until this date every pull request and every merge to `main` started all 22 CI
