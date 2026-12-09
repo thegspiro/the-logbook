@@ -604,6 +604,18 @@ class TestHostileStructure:
         content = gif[:at] + frame * (MAX_GIF_BLOCKS + 1) + b";"
         assert _measured(content, "image/gif")[0] == "refused"
 
+    def test_an_icc_block_of_tiny_sub_blocks_is_checked_in_constant_memory(self):
+        """The ICC check reads the first sub-block and adds up the rest as it
+        walks them. Listing every sub-block first cost about 50 times the
+        block's size: 50 MB for a 1 MB block of one-byte sub-blocks."""
+        gif = _clean("GIF")
+        at = gif.index(b"\x2c", 13)
+        block = b"\x21\xff\x0bICCRGBG1012" + b"\x01\x00" * 500_000 + b"\x00"
+        content = gif[:at] + block + gif[at:]
+        outcome, _, peak = _measured(content, "image/gif")
+        assert outcome == "stored"
+        assert peak < 2 * len(content)
+
     @pytest.mark.parametrize("fmt", ["webp", "png"])
     def test_a_large_exif_is_read_without_copying_it(self, fmt):
         """Only the orientation is read: a 20 MB EXIF block is not copied to

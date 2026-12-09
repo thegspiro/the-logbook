@@ -458,8 +458,9 @@ def _gif_after_colour_table(gif: bytes) -> int:
 def everything_gif() -> bytes:
     """A GIF89a with a comment (Pillow), and spliced in after the colour
     table: XMP and a private application extension (dropped), an ICC
-    profile (kept), and a plain-text block with its own graphic control
-    (dropped together); a trailer follows the GIF's own."""
+    profile (kept), and a plain-text block (dropped) with its own graphic
+    control (kept for the next frame, where decoders apply it); a trailer
+    follows the GIF's own."""
     out = io.BytesIO()
     _picture("RGB", (24, 16)).quantize(colors=32).save(
         out, format="GIF", comment=b"COMMENT-MARKER"

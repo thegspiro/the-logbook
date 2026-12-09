@@ -650,11 +650,13 @@ def _is_icc_profile(data: bytes, pos: int, end: int) -> bool:
     its first sub-block carries the header, whose size is the whole of the
     data and whose signature is "acsp". Anything else under the profile's
     name is dropped."""
-    spans = list(_sub_blocks(data, pos, end))
-    if not spans or spans[0][1] < _ICC_SIGNATURE_AT + 4:
+    # Walked, never listed: a block of one-byte sub-blocks would otherwise
+    # cost a tuple per two bytes of input.
+    spans = _sub_blocks(data, pos, end)
+    first, total = next(spans, (0, 0))
+    if total < _ICC_SIGNATURE_AT + 4:
         return False
-    first = spans[0][0]
-    total = sum(size for _, size in spans)
+    total += sum(size for _, size in spans)
     (declared,) = struct.unpack_from(">I", data, first)
     return (
         declared == total
