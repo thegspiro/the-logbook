@@ -24,7 +24,7 @@ from app.models.event_request import (
     generate_status_token,
 )
 from app.models.user import Organization, User, UserStatus
-from app.schemas.event_request import FeedbackFollowUpMark
+from app.schemas.event_request import FeedbackFollowUpMark, FeedbackFollowUpNoteEdit
 from app.services.outreach_feedback_service import (
     FeedbackError,
     OutreachFeedbackService,
@@ -300,6 +300,29 @@ class TestEditingTheNote:
 
         read = await service.for_request(str(other.id), str(theirs.id))
         assert read["follow_up"]["note"] == "Theirs"
+
+    def test_the_edit_must_name_the_note(self):
+        # An omitted key means "leave it alone" on an update (CLAUDE.md
+        # pitfall #1), so an edit that omits the note is refused rather than
+        # read as a clear; an explicit null is the clear.
+        with pytest.raises(ValidationError):
+            FeedbackFollowUpNoteEdit()
+        assert FeedbackFollowUpNoteEdit(note=None).note is None
+        assert FeedbackFollowUpNoteEdit(note="x" * 2000).note == "x" * 2000
+        with pytest.raises(ValidationError):
+            FeedbackFollowUpNoteEdit(note="x" * 2001)
+
+    def test_the_patch_route_takes_the_edit_schema(self):
+        from app.api.v1.endpoints import event_requests
+
+        (route,) = [
+            r
+            for r in event_requests.router.routes
+            if getattr(r, "path", "")
+            == "/event-requests/{request_id}/feedback/follow-up"
+            and "PATCH" in r.methods
+        ]
+        assert route.body_field.field_info.annotation is FeedbackFollowUpNoteEdit
 
 
 class TestTheList:
