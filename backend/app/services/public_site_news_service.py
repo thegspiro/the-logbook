@@ -225,6 +225,13 @@ def _publication(
                 "as it is"
             )
         return published_at
+    # "Now" is stored to the whole second, cut and not rounded. The column
+    # holds no fraction, and MySQL rounds one: half the time a post published
+    # now would be stored a moment ahead of the clock and be kept off the
+    # website, as one still waiting for its time, until that moment passed.
+    this_second = now.replace(microsecond=0)
     if "publish_at" in values:
-        return publish_at if publish_at is not None and publish_at > now else now
-    return published_at or now
+        return (
+            publish_at if publish_at is not None and publish_at > now else this_second
+        )
+    return published_at or this_second
