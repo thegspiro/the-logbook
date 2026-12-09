@@ -16,6 +16,62 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** PR #5074 (Feature 03, Public surface &
+webhooks, pass 21) merged into `main` as `a18b8f1f2a45` — confirmed via `gh
+api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-09, re-run both before this iteration started and again before
+opening this pass's own PR, per this rotation's race-guard pattern,
+following the Feature 02 race described in the superseded block below)
+returning zero `claude/security-review-*` results both times. Row 04 (this
+feature) was confirmed the next `⬜` row and flipped to `🔄`.
+
+This iteration worked **04 (Storefront & payments), pass 21** — a watchdog
+pickup. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`'s own pass 22 section (merged as PR
+#5069, no storefront/payment mentions), and
+`SF-04-storefront-payments.md`'s own pass 20 section, all in full. Baseline
+`106d7f2d9` (PR #4921's merge, pass 20's own head) → head `a18b8f1f2` (this
+iteration's start, also carrying an unrelated docs PR, #5076): 1370
+commits. The backend half of this feature's tracked scope is a true zero
+delta — `git diff --stat` across all 11 backend files returns nothing. The
+frontend half has a narrow, cosmetic/a11y-only diff across 6 files: two add
+`min-w-0`/`wrap-break-word` to prevent a long customer/payer email from
+overflowing its card (text-wrapping only, nothing newly rendered), three add
+a `data-page-main` test-tooling attribute, and one adds a keyboard-focus-trap
+test to the notification preview modal. None touch an API call, a
+permission check, or a rendered field. 16 migrations landed in the window;
+4 matched a content grep for storefront-related terms, all four confirmed
+(by direct read) to be the same false-positive shape passes 3/4/7/14/15/20
+already classified — an unrelated seed migration's email-template-kind enum
+literal list repeating the ten `storefront_*` strings verbatim. No
+storefront/payment table or column changed. Route inventory re-enumerated
+by AST: **49 routes**, unchanged from pass 20. Every standing payment-path
+invariant (webhook signature verification before trust, provider-id unique
+constraint plus `IntegrityError` re-query on the webhook path, locked-row
+stock caps in organisation → window → products → tallies order, org-scoped
+by-id queries, server-side pricing, `assert_different_person` at 5 sites,
+`SafeCsvChunks` CSV export, `escape=LIKE_ESCAPE_CHAR` at 6 sites)
+re-verified against the unchanged files directly. **0 fixed, 0 new
+findings.** Full write-up: `SF-04-storefront-payments.md`'s **Pass 21**
+section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(via `python3 -m`); `validate_migrations.py --strict` (873 revisions,
+single head `bb4e71b335a0`); `check_route_permissions.py --strict` (355
+routes, 0 errors/warnings); scoped backend tests (1008 passed, 1
+pre-existing environment-only skip); frontend typecheck clean (0 errors);
+frontend lint clean (0 errors/warnings).
+
+**Next feature:** 05 (Finance & approvals) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21)** —
+[#TBD](https://github.com/thegspiro/the-logbook/pull/), branch
+`claude/security-review-storefront-payments`. Will update once opened and
+subscribed.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 03, Public surface & webhooks, pass 21, PR #5074, merged), preserved for history</summary>
+
 **None, pending this pass's own PR.** PR #5071 (Feature 02, Permissions &
 roles, pass 21) merged into `main` as `aa9ea3936fa1` — confirmed via `gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
@@ -1547,7 +1603,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅     |
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅     |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (99 unauth routes — corrected pass 21 from 97, two new public History Stations routes; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                                                                                                                                                                                                                                                                                                 | ✅     |
-| 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
+| 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅     |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜     |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜     |
