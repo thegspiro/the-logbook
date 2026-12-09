@@ -5,11 +5,13 @@ import userEvent from '@testing-library/user-event';
 const getRequestFeedback = vi.fn();
 const markFollowedUp = vi.fn();
 const clearFollowUp = vi.fn();
+const editFollowUpNote = vi.fn();
 vi.mock('../../services/outreachFeedbackServices', () => ({
   outreachFeedbackService: {
     getRequestFeedback: (...args: unknown[]) => getRequestFeedback(...args) as unknown,
     markFollowedUp: (...args: unknown[]) => markFollowedUp(...args) as unknown,
     clearFollowUp: (...args: unknown[]) => clearFollowUp(...args) as unknown,
+    editFollowUpNote: (...args: unknown[]) => editFollowUpNote(...args) as unknown,
   },
 }));
 vi.mock('../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
@@ -53,6 +55,7 @@ describe('RequestFeedbackSection', () => {
     getRequestFeedback.mockReset();
     markFollowedUp.mockReset();
     clearFollowUp.mockReset();
+    editFollowUpNote.mockReset();
   });
 
   it('shows the rating and each answer, and counts the Sensitive ones', async () => {
@@ -78,6 +81,7 @@ describe('RequestFeedbackSection follow-up', () => {
     getRequestFeedback.mockReset();
     markFollowedUp.mockReset();
     clearFollowUp.mockReset();
+    editFollowUpNote.mockReset();
   });
 
   it('marks an open low rating as followed up, with what was done', async () => {
@@ -118,6 +122,54 @@ describe('RequestFeedbackSection follow-up', () => {
 
     expect(clearFollowUp).toHaveBeenCalledWith('r1');
     expect(await screen.findByText('Not yet followed up')).toBeInTheDocument();
+  });
+
+  it('edits the note on a follow-up, starting from the saved one', async () => {
+    const user = userEvent.setup();
+    getRequestFeedback.mockResolvedValue(FOLLOWED_UP);
+    editFollowUpNote.mockResolvedValue({
+      ...FOLLOWED_UP,
+      follow_up: { ...FOLLOWED_UP.follow_up, note: 'Called the director and visited' },
+    });
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit note' }));
+    const box = screen.getByLabelText(/What was done/);
+    expect(box).toHaveValue('Called the director');
+    await user.type(box, ' and visited ');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+
+    expect(editFollowUpNote).toHaveBeenCalledWith('r1', 'Called the director and visited');
+    expect(await screen.findByText('Called the director and visited')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save note' })).not.toBeInTheDocument();
+    expect(markFollowedUp).not.toHaveBeenCalled();
+  });
+
+  it('sends null to remove the note when the box is emptied', async () => {
+    const user = userEvent.setup();
+    getRequestFeedback.mockResolvedValue(FOLLOWED_UP);
+    editFollowUpNote.mockResolvedValue({ ...FOLLOWED_UP, follow_up: { ...FOLLOWED_UP.follow_up, note: null } });
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit note' }));
+    await user.clear(screen.getByLabelText(/What was done/));
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+
+    expect(editFollowUpNote).toHaveBeenCalledWith('r1', null);
+  });
+
+  it('cancelling an edit keeps the saved note and sends nothing', async () => {
+    const user = userEvent.setup();
+    getRequestFeedback.mockResolvedValue(FOLLOWED_UP);
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit note' }));
+    await user.type(screen.getByLabelText(/What was done/), ' typo');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.getByText('Called the director')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/What was done/)).not.toBeInTheDocument();
+    expect(editFollowUpNote).not.toHaveBeenCalled();
   });
 
   it('offers no follow-up on a good rating', async () => {

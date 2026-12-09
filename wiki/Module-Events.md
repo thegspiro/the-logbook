@@ -1507,8 +1507,11 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
   `feedback_followed_up` / `feedback_follow_up_cleared` in the request's
   activity (the note is in the activity row's text). `PUT` refuses a rating
   that is not low with 400; `DELETE` on an unmarked response changes and
-  logs nothing. The screen (`FeedbackFollowUpPanel`) offers no re-mark: a
-  changed note is cleared (confirmed, **Mark as open**) and marked again. The request's
+  logs nothing. _(2026-12-09)_ `PATCH` changes the note alone, keeping
+  `followed_up_at` and `followed_up_by` (owner decision); a blank or null
+  note removes it, an unchanged one logs nothing, and a change logs
+  `feedback_follow_up_note_changed` under the editor. 400 when the rating is
+  not marked. The screen's **Edit note** uses it; it offers no re-mark. The request's
   feedback and each list row carry `low_rating` and `follow_up`; the list
   orders open low ratings, then followed-up ones, then the rest.
 

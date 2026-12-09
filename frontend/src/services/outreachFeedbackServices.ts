@@ -53,6 +53,13 @@ export const outreachFeedbackService = {
     });
     return response.data;
   },
+  /** Change the note on a follow-up already marked, keeping who and when; null removes it (events.manage). */
+  async editFollowUpNote(requestId: string, note: string | null): Promise<EventRequestFeedback> {
+    const response = await api.patch<EventRequestFeedback>(`/event-requests/${requestId}/feedback/follow-up`, {
+      note,
+    });
+    return response.data;
+  },
   /** Clear a follow-up mark made in error (events.manage). */
   async clearFollowUp(requestId: string): Promise<EventRequestFeedback> {
     const response = await api.delete<EventRequestFeedback>(`/event-requests/${requestId}/feedback/follow-up`);

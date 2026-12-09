@@ -731,6 +731,10 @@ as it stands. The Website News limit is under the Public Website section above.
   only under **All time**), an older low rating that was never followed up
   drops off without notice. **The decision:** accept it at one department's
   volume, or put open low ratings first in the query.
+- **Decided and fixed 2026-12-09.** Owner decision: an **Edit note** button
+  that keeps who followed up and when. `PATCH
+/event-requests/{id}/feedback/follow-up` changes the note alone and logs
+  the change under the editor. As recorded:
 - **A follow-up note cannot be edited.** Changing it means **Not followed up
   after all** (which deletes the note) and marking again. The API accepts a
   re-mark; the screen does not offer one.

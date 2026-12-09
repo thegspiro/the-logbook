@@ -571,7 +571,8 @@ class OutreachFeedbackService:
     ) -> bool:
         """Record that a low rating was followed up; commits. False when the
         request has no response in this department. Marking again replaces
-        the note and who and when, so a correction is one more mark.
+        the note and who and when; ``edit_follow_up_note`` changes the note
+        alone.
 
         Only a low rating is marked (owner decision 2026-11-29): the follow-up
         exists to close the loop on a requester who was unhappy, and a mark on
@@ -621,6 +622,40 @@ class OutreachFeedbackService:
                 request_id=feedback.request_id,
                 action="feedback_follow_up_cleared",
                 notes="Marked the low rating as not yet followed up",
+                performed_by=str(user_id),
+            )
+        )
+        await self.db.commit()
+        return True
+
+    async def edit_follow_up_note(
+        self, organization_id: str, request_id: str, user_id: str, note: Optional[str]
+    ) -> bool:
+        """Change the note on a follow-up already marked; commits. False when
+        the request has no response in this department.
+
+        Who followed up and when stay as they were (owner decision
+        2026-12-09): the edit corrects the record of what was done, not who
+        did it. The editor is named in the activity log instead. An unchanged
+        note changes nothing and logs nothing."""
+        feedback = await self._feedback_in_org(organization_id, request_id, lock=True)
+        if feedback is None:
+            return False
+        if feedback.followed_up_at is None:
+            raise FeedbackError("This low rating has not been marked as followed up")
+        text = (note or "").strip() or None
+        if text == feedback.follow_up_note:
+            return True
+        feedback.follow_up_note = text
+        self.db.add(
+            EventRequestActivity(
+                request_id=feedback.request_id,
+                action="feedback_follow_up_note_changed",
+                notes=(
+                    f"Changed the follow-up note: {text}"
+                    if text
+                    else "Removed the follow-up note"
+                ),
                 performed_by=str(user_id),
             )
         )

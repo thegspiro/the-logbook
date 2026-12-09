@@ -208,6 +208,100 @@ class TestClearing:
         assert await _activity(db_session, req) == []
 
 
+class TestEditingTheNote:
+    async def test_changes_the_note_and_keeps_who_and_when(self, db_session, dept):
+        org, officer = dept
+        other_officer = User(
+            organization_id=org.id,
+            username=f"edit-{org.id[:8]}",
+            email=f"edit-{org.id[:8]}@example.test",
+            first_name="Marcus",
+            last_name="Webb",
+            status=UserStatus.ACTIVE,
+        )
+        db_session.add(other_officer)
+        await db_session.flush()
+        req = await _answered(db_session, org, rating=2)
+        service = OutreachFeedbackService(db_session)
+        await service.mark_followed_up(org, str(req.id), str(officer.id), "Called")
+        before = (await service.for_request(str(org.id), str(req.id)))["follow_up"]
+
+        assert await service.edit_follow_up_note(
+            str(org.id), str(req.id), str(other_officer.id), "  Called and visited.  "
+        )
+
+        after = (await service.for_request(str(org.id), str(req.id)))["follow_up"]
+        assert after["note"] == "Called and visited."
+        assert after["followed_up_by_name"] == "Sarah Chen"
+        assert after["followed_up_at"] == before["followed_up_at"]
+        edited = [
+            a
+            for a in await _activity(db_session, req)
+            if a.action == "feedback_follow_up_note_changed"
+        ]
+        assert [(a.notes, a.performed_by) for a in edited] == [
+            ("Changed the follow-up note: Called and visited.", str(other_officer.id))
+        ]
+
+    async def test_an_emptied_note_is_removed(self, db_session, dept):
+        org, officer = dept
+        req = await _answered(db_session, org, rating=2)
+        service = OutreachFeedbackService(db_session)
+        await service.mark_followed_up(org, str(req.id), str(officer.id), "Called")
+
+        assert await service.edit_follow_up_note(
+            str(org.id), str(req.id), str(officer.id), "   "
+        )
+
+        read = await service.for_request(str(org.id), str(req.id))
+        assert read["follow_up"] is not None
+        assert read["follow_up"]["note"] is None
+        assert "Removed the follow-up note" in [
+            a.notes for a in await _activity(db_session, req)
+        ]
+
+    async def test_saving_the_same_note_logs_nothing(self, db_session, dept):
+        org, officer = dept
+        req = await _answered(db_session, org, rating=2)
+        service = OutreachFeedbackService(db_session)
+        await service.mark_followed_up(org, str(req.id), str(officer.id), "Called")
+
+        assert await service.edit_follow_up_note(
+            str(org.id), str(req.id), str(officer.id), "Called "
+        )
+
+        assert [a.action for a in await _activity(db_session, req)] == [
+            "feedback_followed_up"
+        ]
+
+    async def test_an_open_rating_has_no_note_to_edit(self, db_session, dept):
+        org, officer = dept
+        req = await _answered(db_session, org, rating=2)
+
+        with pytest.raises(FeedbackError, match="not been marked as followed up"):
+            await OutreachFeedbackService(db_session).edit_follow_up_note(
+                str(org.id), str(req.id), str(officer.id), "Called"
+            )
+
+        assert await _activity(db_session, req) == []
+
+    async def test_another_departments_request_is_out_of_reach(self, db_session, dept):
+        org, officer = dept
+        other, other_officer = await _dept(db_session, "Elsewhere")
+        theirs = await _answered(db_session, other, rating=1)
+        service = OutreachFeedbackService(db_session)
+        await service.mark_followed_up(
+            other, str(theirs.id), str(other_officer.id), "Theirs"
+        )
+
+        assert not await service.edit_follow_up_note(
+            str(org.id), str(theirs.id), str(officer.id), "Mine"
+        )
+
+        read = await service.for_request(str(other.id), str(theirs.id))
+        assert read["follow_up"]["note"] == "Theirs"
+
+
 class TestTheList:
     async def test_open_low_ratings_lead_followed_up_ones(self, db_session, dept):
         org, officer = dept
@@ -230,7 +324,7 @@ class TestTheList:
 
 
 class TestTheEndpoints:
-    @pytest.mark.parametrize("method", ["PUT", "DELETE"])
+    @pytest.mark.parametrize("method", ["PUT", "PATCH", "DELETE"])
     def test_need_events_manage(self, method):
         from app.api.v1.endpoints import event_requests
 
