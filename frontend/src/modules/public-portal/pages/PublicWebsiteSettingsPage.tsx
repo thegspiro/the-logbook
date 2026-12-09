@@ -381,7 +381,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
             id={FIELDS.public_url.id}
             label={FIELDS.public_url.label}
             optional
-            hint="Where the public reaches the website, for example https://www.example-fd.org. Once it is set, each page tells search engines its own address and the website publishes a sitemap."
+            hint="Where the public reaches the website, for example https://www.example-fd.org. Once it is set, each page tells search engines its own address and the website publishes a sitemap and, with News on, a news feed."
             error={errors.public_url}
             maxLength={MAX_LENGTH.public_url}
           >

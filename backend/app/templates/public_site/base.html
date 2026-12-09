@@ -16,6 +16,9 @@
   <meta property="og:url" content="{{ canonical_url }}">
   {% endif %}
   {% block robots %}{% endblock %}
+  {% if feed_href %}
+  <link rel="alternate" type="application/rss+xml" title="{{ name }} news" href="{{ feed_href }}">
+  {% endif %}
   <link rel="stylesheet" href="{{ stylesheet_href }}">
 </head>
 <body class="theme-{{ theme }}">

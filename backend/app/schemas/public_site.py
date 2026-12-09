@@ -9,7 +9,13 @@ from datetime import datetime
 from typing import Literal, Optional
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from app.models.public_site import (
     DONATION_URL_MAX_LENGTH,
@@ -18,7 +24,7 @@ from app.models.public_site import (
     PUBLIC_URL_MAX_LENGTH,
     TAGLINE_MAX_LENGTH,
 )
-from app.schemas.base import UTCResponseBase
+from app.schemas.base import UTCDateTime, UTCResponseBase
 
 WELCOME_TEXT_MAX_LENGTH = 2_000
 ABOUT_TEXT_MAX_LENGTH = 20_000
@@ -259,11 +265,20 @@ class PublicSitePostCreate(BaseModel):
     title: str = Field(..., max_length=POST_TITLE_MAX_LENGTH)
     body: str = Field(..., max_length=POST_BODY_MAX_LENGTH)
     status: PostStatusName = "draft"
+    # With status "published": a time to come keeps the post off the website
+    # until then. Left out, null or already past, it is published now.
+    publish_at: Optional[UTCDateTime] = None
 
     @field_validator("title", "body")
     @classmethod
     def _has_text(cls, value: str) -> Optional[str]:
         return _not_blank(value)
+
+    @model_validator(mode="after")
+    def _only_a_published_post_has_a_time(self) -> "PublicSitePostCreate":
+        if self.publish_at is not None and self.status != "published":
+            raise ValueError("Only a published post can be given a time to appear")
+        return self
 
 
 class PublicSitePostUpdate(BaseModel):
@@ -272,6 +287,8 @@ class PublicSitePostUpdate(BaseModel):
     title: Optional[str] = Field(None, max_length=POST_TITLE_MAX_LENGTH)
     body: Optional[str] = Field(None, max_length=POST_BODY_MAX_LENGTH)
     status: Optional[PostStatusName] = None
+    # Left out, a waiting post keeps its time. null publishes it now.
+    publish_at: Optional[UTCDateTime] = None
 
     @field_validator("title", "body")
     @classmethod
@@ -286,6 +303,8 @@ class PublicSitePostView(UTCResponseBase):
     body: str
     status: str
     published_at: Optional[datetime] = None
+    # Published for a time still to come, so not on the website yet.
+    scheduled: bool = False
     created_at: datetime
     updated_at: datetime
 

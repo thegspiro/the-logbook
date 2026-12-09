@@ -140,11 +140,29 @@ unpublished or the News page is off, the screen says no post is on the website.
 - The News page lists posts newest first, ten to a page. Each post has a page
   of its own, the home page previews the latest three, and the sitemap names
   each published post.
+- **The news has an RSS feed** (2026-12-09) at `/news/feed.xml`: the twenty
+  newest posts that are on the website, each with its title, date, address
+  and opening lines. Every page names the feed for browsers and feed readers,
+  and the News page links to it. A feed is read away from the website, so its
+  links are full addresses: there is no feed, and no link to one, until
+  **Website address** is filled in.
 - A post's address (`/news/<slug>`) is made from its title when it is first
   saved and **never changes**, so a link that has been shared keeps working
   when the title is corrected. Two posts with the same title get `-2`, `-3`.
 - A post is dated the first time it is published. Taking it back to draft and
   publishing it again keeps that date, so it does not jump to the top.
+- **A published post can be given a time to appear** (2026-12-09). With
+  **Status** set to **Published**, **Appears on the website** takes a date and
+  time in the department's time zone; left empty, the post is published now.
+  Until its time the post is listed in Website News as **Scheduled for …** and
+  is on no public page, the home page or the sitemap. It appears by itself:
+  the pages compare the time with the clock each time they are read, so no
+  background task is involved and none can run late. A waiting post can be
+  re-timed, published at once with **Publish now**, or taken back to draft,
+  which forgets the time. A post that has already been on the website keeps
+  its date and cannot be given a new time. `POST` and `PATCH
+/api/v1/public-site/posts` take `publish_at` (UTC) and answer with
+  `scheduled`.
 - Deleting a post removes it for good; its address then answers "Page not
   found".
 - **Website News lists only the 50 most recently written posts** ("Showing
@@ -436,9 +454,10 @@ decides that. Once **Website address** is filled in (for example
 
 - each page carries a canonical link and `og:url` for its own address;
 - `/sitemap.xml` lists the pages that are switched on;
-- `robots.txt` points to the sitemap.
+- `robots.txt` points to the sitemap;
+- `/news/feed.xml` is served while the News page is on.
 
-Left empty, none of the three is written.
+Left empty, none of the four is written.
 
 ## Pointing your public address at it
 
@@ -486,9 +505,7 @@ last.
 
 Not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a
-per-event "show on the website" switch, pictures in a news post, a post
-published at a set future time, a permission of its own for writing posts, an
-RSS feed,
+per-event "show on the website" switch, pictures in a news post, a permission of its own for writing posts,
 donations taken on the website itself, forms shown on the website itself
 rather than linked, and a preview of the website from inside the members'
 application.

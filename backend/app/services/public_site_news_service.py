@@ -21,6 +21,7 @@ from app.models.public_site import (
     PublicSitePost,
     PublicSitePostStatus,
 )
+from app.schemas.base import as_utc
 from app.utils.model_updates import apply_updates
 
 #: Room left at the end of a slug for the "-12" that keeps it unique.
@@ -49,11 +50,15 @@ def is_slug(value: str) -> bool:
 
 
 def _published(organization_id: str) -> Select[PublicSitePost]:
+    # A post published for a time still to come is stored exactly like one
+    # that is live; the comparison with now is all that keeps it off the
+    # website. Nothing runs at the set time, so nothing can run late or twice.
     return (
         select(PublicSitePost)
         .where(PublicSitePost.organization_id == str(organization_id))
         .where(PublicSitePost.status == PublicSitePostStatus.PUBLISHED.value)
         .where(PublicSitePost.published_at.is_not(None))
+        .where(PublicSitePost.published_at <= datetime.now(timezone.utc))
     )
 
 
@@ -122,7 +127,7 @@ class PublicSiteNewsService:
             body=values["body"],
             slug=await self._free_slug(organization_id, values["title"]),
             status=status,
-            published_at=_first_published(None, status),
+            published_at=_publication(None, status, values),
             created_by=actor_id,
             updated_by=actor_id,
         )
@@ -152,7 +157,7 @@ class PublicSiteNewsService:
         if post is None:
             return None
         apply_updates(post, {k: v for k, v in values.items() if k in _EDITABLE})
-        post.published_at = _first_published(post.published_at, post.status)
+        post.published_at = _publication(post.published_at, post.status, values)
         post.updated_by = actor_id
         await self.db.flush()
         return post
@@ -192,11 +197,34 @@ class PublicSiteNewsService:
         )
 
 
-def _first_published(
-    published_at: Optional[datetime], status: str
+def _publication(
+    published_at: Optional[datetime], status: str, values: dict[str, Any]
 ) -> Optional[datetime]:
-    """When the post first went on the website: set the first time it is
-    published and kept from then on, back to draft included."""
-    if published_at is None and status == PublicSitePostStatus.PUBLISHED.value:
-        return datetime.now(timezone.utc)
-    return published_at
+    """When the post is on the website from, given what was just saved.
+
+    ``values`` may carry ``publish_at``: a time to come puts the post on the
+    website then, and none (or a time already past) puts it there now.
+
+    Once a post has been on the website its date is kept from then on, back
+    to draft included, so publishing it again does not move it to the top;
+    for the same reason it cannot be given a new time. A post that was only
+    ever waiting for its time has not been on the website, so taking it back
+    to draft forgets the time.
+    """
+    now = datetime.now(timezone.utc)
+    been_live = published_at is not None and as_utc(published_at) <= now
+    publish_at = values.get("publish_at")
+    if status != PublicSitePostStatus.PUBLISHED.value:
+        if publish_at is not None:
+            raise ValueError("Only a published post can be given a time to appear")
+        return published_at if been_live else None
+    if been_live:
+        if publish_at is not None:
+            raise ValueError(
+                "This post has already been on the website, so its date stays "
+                "as it is"
+            )
+        return published_at
+    if "publish_at" in values:
+        return publish_at if publish_at is not None and publish_at > now else now
+    return published_at or now

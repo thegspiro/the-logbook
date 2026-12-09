@@ -29,12 +29,16 @@ against the archive's allowlist.
 """
 
 import hashlib
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone, tzinfo
+from email.utils import format_datetime
+from html import escape as html_escape
 from pathlib import Path
 from typing import Any, Callable, Optional
 from uuid import UUID
 from xml.sax.saxutils import escape as xml_escape
+from xml.sax.saxutils import quoteattr
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import Path as PathParam
@@ -179,6 +183,11 @@ _POSTS_PER_PAGE = 10
 #: The most posts the sitemap names. A department with more is still crawled
 #: through the News pages' own links.
 _SITEMAP_POSTS = 1000
+
+#: How many posts the news feed carries: the newest, which is all a feed
+#: reader asks for. Older posts stay on the News pages.
+_FEED_POSTS = 20
+_FEED_PATH = "/news/feed.xml"
 
 _MINUTES_PER_PAGE = 20
 
@@ -350,6 +359,44 @@ async def _posts(
     return [_post_view(post, zone) for post in posts], total
 
 
+def _feed_on(site: _Site) -> bool:
+    """Whether the news feed is served. A feed is read away from the website,
+    so every link in it is a full address, and there is none to give until
+    the department has said what the website's public address is."""
+    return bool(site.row.show_news) and bool(site.row.public_url)
+
+
+#: What XML 1.0 cannot carry at all, escaped or not: the control characters
+#: other than tab and the two line ends, the surrogates and two non-characters.
+_NOT_XML = re.compile("[^\\t\\n\\r\\x20-\\ud7ff\\ue000-\\ufffd\\U00010000-\\U0010ffff]")
+
+
+def _feed_text(text: str) -> str:
+    """Text as an XML element's content. One character XML forbids (a form
+    feed pasted from a document, say) would make a strict reader reject the
+    whole feed, not the one post, so such characters are dropped."""
+    return xml_escape(_NOT_XML.sub("", text))
+
+
+def _feed_item(post: PublicSitePost, public_url: str) -> str:
+    link = _feed_text(f"{public_url}/news/{post.slug}")
+    published = format_datetime(_aware(post.published_at or post.created_at))
+    return (
+        "<item>"
+        f"<title>{_feed_text(post.title)}</title>"
+        f"<link>{link}</link>"
+        # The post's own id, not its address: an address is free again once a
+        # post is deleted, and changes with the website's, and a reader that
+        # remembers items by guid would then miss a new post or repeat old ones.
+        f'<guid isPermaLink="false">urn:uuid:{_feed_text(str(post.id))}</guid>'
+        f"<pubDate>{published}</pubDate>"
+        # A reader shows a description as HTML, so the text is escaped once
+        # for the reader and once more for the XML that carries it.
+        f"<description>{_feed_text(html_escape(_excerpt(post.body)))}</description>"
+        "</item>"
+    )
+
+
 async def _form_url(
     db: AsyncSession, site: _Site, form_id: Optional[str]
 ) -> Optional[str]:
@@ -412,6 +459,7 @@ async def _context(
         "stylesheet_href": f"{base}/assets/site.css?v={_STYLESHEET_VERSION}",
         "logo_href": (f"{base}/assets/logo?v={logo_version}" if logo_version else None),
         "member_login_url": _member_login_url() if row.show_member_login else None,
+        "feed_href": f"{base}{_FEED_PATH}" if _feed_on(site) else None,
     }
 
 
@@ -595,6 +643,47 @@ async def news(
                 else None
             ),
         },
+    )
+
+
+# Registered ahead of ``/news/{slug}``. A slug cannot hold a full stop, so no
+# post's address can ever be this one.
+@router.api_route(
+    _FEED_PATH,
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def news_feed(db: AsyncSession = Depends(get_db)) -> Response:
+    """The newest posts as an RSS 2.0 feed, for feed readers.
+
+    It carries what the News page lists and nothing more: each post's title,
+    date, address and opening, as text.
+    """
+    site = await _site(db)
+    public_url = site.row.public_url if site is not None else None
+    if site is None or not public_url or not _feed_on(site):
+        return _bare_not_found()
+    posts, _ = await PublicSiteNewsService(db).published(
+        str(site.org.id), limit=_FEED_POSTS
+    )
+    name = _feed_text(site.org.name)
+    described = _feed_text(site.row.tagline or f"News from {site.org.name}")
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
+        f"<title>{name}</title>"
+        f"<link>{xml_escape(public_url + '/news')}</link>"
+        f"<description>{described}</description>"
+        "<language>en</language>"
+        f"<atom:link href={quoteattr(public_url + _FEED_PATH)}"
+        ' rel="self" type="application/rss+xml"/>'
+        + "".join(_feed_item(post, public_url) for post in posts)
+        + "</channel></rss>\n"
+    )
+    return Response(
+        body, media_type="application/rss+xml; charset=utf-8", headers=_NO_STORE
     )
 
 
