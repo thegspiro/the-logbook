@@ -527,12 +527,13 @@ class FileStorageService:
         JPEG, PNG, WebP or GIF; any other allowed file unchanged.
 
         Owner decisions of 2026-12-02 (JPEG and PNG, after the waiver photos
-        of 2026-11-26) and 2026-12-09 (WebP and GIF): the type is the detected one, never the client's. The original photo
-        is malware-scanned before it is stripped, so a signature hidden in its
+        of 2026-11-26) and 2026-12-09 (WebP and GIF): the type is the
+        detected one, never the client's. The original photo is
+        malware-scanned before it is stripped, so a signature hidden in its
         metadata is still seen; the caller stores the result through
         :meth:`store_bytes`, which inspects and scans it again, so the ledger,
-        hash and size describe the file kept. An image the stripper
-        cannot walk is refused with a 400 and nothing is stored.
+        hash and size describe the file kept. An image the stripper cannot
+        walk is refused with a 400 and nothing is stored.
 
         Deliberately not part of :meth:`store_bytes`: the History module keeps
         each photo's original as received, on purpose."""

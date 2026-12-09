@@ -45,12 +45,11 @@ from app.core.error_codes import CodedHTTPException
 from app.utils.mime_validation import detect_mime_type
 from app.utils.photo_metadata import (
     MAX_GIF_BLOCKS,
-    MAX_WEBP_CHUNKS,
     STRIPPABLE_TYPES,
     UNREADABLE,
     strip_photo_metadata,
 )
-from tests.test_photo_metadata import TEN_MB, _measured, _outcome
+from tests.test_photo_metadata import TEN_MB, _measured, _outcome, _png_chunk
 
 pytestmark = pytest.mark.unit
 
@@ -89,12 +88,10 @@ def _strip(name: str) -> bytes:
 
 
 def _frames(content: bytes) -> tuple:
-    """Every frame as a viewer paints it, in RGBA. Timing is compared in
-    ``test_the_animation_is_kept``: Pillow hands a plain-text block's graphic
-    control to the next image, so a GIF that loses one reads differently."""
+    """Every frame as a viewer paints it, in RGBA, with its delay."""
     image = Image.open(io.BytesIO(content))
     return tuple(
-        (frame.size, frame.convert("RGBA").tobytes())
+        (frame.size, frame.info.get("duration"), frame.convert("RGBA").tobytes())
         for frame in ImageSequence.Iterator(image)
     )
 
@@ -237,22 +234,87 @@ class TestMetadataIsGone:
 
     def test_a_gif_keeps_its_frames_controls_loop_and_colour_profile(self):
         kinds = [kind for kind, _ in _gif_blocks(_strip("everything.gif"))]
-        # The ICC application extension and the frame. XMP, the private
-        # extension and the comment are gone, and the plain-text block went
-        # with the graphic control before it.
-        assert kinds == ["ext-ff", "image", "trailer"]
+        # The ICC application extension, then the frame with the graphic
+        # control that stood before the plain-text block: a decoder applies it
+        # to the next image. XMP, the private extension, the comment and the
+        # plain-text block are gone.
+        assert kinds == ["ext-ff", "ext-f9", "image", "trailer"]
         assert b"ICCRGBG1012" in _strip("everything.gif")
         animated = _gif_blocks(_strip("animated.gif"))
         assert [k for k, _ in animated].count("image") == 2
         assert [k for k, _ in animated].count("ext-f9") == 2
         assert b"NETSCAPE2.0" in _strip("animated.gif")
 
-    def test_the_plain_text_blocks_graphic_control_goes_with_it(self):
-        def controls(gif):
-            return [k for k, _ in _gif_blocks(gif)].count("ext-f9")
+    def test_a_plain_text_blocks_graphic_control_stays_for_the_next_frame(self):
+        """Pillow, ffmpeg and browsers ignore a plain-text block and give its
+        graphic control to the next image. Dropping the control with the
+        block lost that frame's delay, and ffmpeg, which splits frames on
+        graphic controls, saw one frame fewer."""
+        images = [
+            Image.new("RGB", (8, 8), colour) for colour in ("red", "lime", "blue")
+        ]
+        out = io.BytesIO()
+        images[0].save(
+            out,
+            format="GIF",
+            save_all=True,
+            append_images=images[1:],
+            duration=[100, 3000, 100],
+            loop=0,
+        )
+        gif = out.getvalue()
+        blocks = _gif_blocks(gif)
+        controls = [i for i, (kind, _) in enumerate(blocks) if kind == "ext-f9"]
+        # Between the second frame's graphic control (its 3000 ms delay makes
+        # its bytes unique) and its image.
+        control = blocks[controls[1]][1]
+        offset = gif.index(control) + len(control)
+        text = b"\x21\x01\x0c" + bytes(12) + b"\x05HELLO\x00"
+        gif = gif[:offset] + text + gif[offset:]
+        stripped = strip_photo_metadata(gif, "image/gif")
+        assert b"HELLO" not in stripped
+        assert _frames(stripped) == _frames(gif)
+        assert [f[1] for f in _frames(stripped)] == [100, 3000, 100]
 
-        original = _fixture("everything.gif")
-        assert controls(_strip("everything.gif")) == controls(original) - 1
+    def test_a_kept_extension_keeps_only_what_it_is_kept_for(self):
+        """The loop extension is rebuilt from its loop count, and an ICC
+        block that is not an ICC profile is dropped: either could otherwise
+        carry anything under a kept name."""
+        gif = _clean("GIF")
+        at = gif.index(b"\x2c", 13)
+        smuggled = b"GPS 38.8892N 77.1789W"
+        loop = (
+            b"\x21\xff\x0bNETSCAPE2.0\x03\x01\x05\x00"
+            + bytes([len(smuggled)])
+            + smuggled
+            + b"\x00"
+        )
+        anim = b"\x21\xff\x0bANIMEXTS1.0\x03\x01\x00\x00\x02\x09\x09\x00"
+        fake_icc = b"\x21\xff\x0bICCRGBG1012" + bytes([len(smuggled)]) + smuggled
+        fake_icc += b"\x00"
+        stripped = strip_photo_metadata(
+            gif[:at] + loop + anim + fake_icc + gif[at:], "image/gif"
+        )
+        assert smuggled not in stripped
+        assert b"ICCRGBG1012" not in stripped
+        assert b"\x21\xff\x0bNETSCAPE2.0\x03\x01\x05\x00\x00" in stripped
+        assert b"\x21\xff\x0bANIMEXTS1.0\x03\x01\x00\x00\x00" in stripped
+        assert b"\x09\x09" not in stripped
+        assert Image.open(io.BytesIO(stripped)).info.get("loop") == 5
+
+    def test_xmp_in_adobes_own_layout_is_removed(self):
+        """Adobe writes the XMP packet raw, so each of its bytes reads as a
+        sub-block length, then a 258-byte "magic trailer" (0x01, 0xFF down to
+        0x00, and the terminator) that brings any such walk back to the
+        terminator."""
+        gif = _clean("GIF")
+        at = gif.index(b"\x2c", 13)
+        packet = b'<?xpacket begin=""?><x:xmpmeta xmlns:x="adobe:ns:meta/">'
+        packet += b'GPSLatitude=38.8892N</x:xmpmeta><?xpacket end="w"?>'
+        trailer = b"\x01" + bytes(range(255, -1, -1)) + b"\x00"
+        xmp = b"\x21\xff\x0bXMP DataXMP" + packet + trailer
+        stripped = strip_photo_metadata(gif[:at] + xmp + gif[at:], "image/gif")
+        assert stripped == gif
 
 
 class TestWhatIsKept:
@@ -472,11 +534,57 @@ BULK = {
 
 
 class TestHostileStructure:
-    def test_the_caps_are_far_above_what_an_encoder_writes(self):
-        # A 64 MB animation of 255-byte sub-blocks, or frames of a few chunks
-        # each, stays under them.
-        assert MAX_GIF_BLOCKS >= 64 * 1024 * 1024 // 256
-        assert MAX_WEBP_CHUNKS >= 4096
+    def test_kept_blocks_are_held_as_few_views_of_the_input(self):
+        """A GIF of the most tiny frames allowed, alternating with dropped
+        comments so no two kept blocks touch: each kept block is a view of
+        the input, so the walk holds a few MB of views and no copies."""
+        gif = _clean("GIF")
+        at = gif.index(b"\x2c", 13)
+        frame = b"\x2c" + bytes(4) + b"\x01\x00\x01\x00\x00\x02\x00"
+        pairs = MAX_GIF_BLOCKS // 2 - 2
+        content = gif[:at] + (frame + b"\x21\xfe\x00") * pairs + b";"
+        outcome, elapsed, peak = _measured(content, "image/gif")
+        assert outcome == "stored"
+        assert elapsed < 0.5
+        assert peak < len(content) + 8 * 1024 * 1024
+
+    def test_touching_kept_blocks_are_one_view(self):
+        """The same tiny frames back to back: one view, one output copy."""
+        gif = _clean("GIF")
+        at = gif.index(b"\x2c", 13)
+        frame = b"\x2c" + bytes(4) + b"\x01\x00\x01\x00\x00\x02\x00"
+        content = gif[:at] + frame * (MAX_GIF_BLOCKS - 2) + b";"
+        outcome, _, peak = _measured(content, "image/gif")
+        assert outcome == "stored"
+        assert peak < 1.25 * len(content)
+
+    def test_too_many_blocks_are_refused(self):
+        gif = _clean("GIF")
+        at = gif.index(b"\x2c", 13)
+        frame = b"\x2c" + bytes(4) + b"\x01\x00\x01\x00\x00\x02\x00"
+        content = gif[:at] + frame * (MAX_GIF_BLOCKS + 1) + b";"
+        assert _measured(content, "image/gif")[0] == "refused"
+
+    @pytest.mark.parametrize("fmt", ["webp", "png"])
+    def test_a_large_exif_is_read_without_copying_it(self, fmt):
+        """Only the orientation is read: a 20 MB EXIF block is not copied to
+        find it."""
+        exif = Image.Exif()
+        exif[0x0112] = 3
+        tiff = exif.tobytes()[6:] + b"\x00" * (20 * 1024 * 1024)
+        if fmt == "webp":
+            chunks = _riff_chunks(_clean("WEBP", exif=exif.tobytes()))
+            content = _riff([(k, tiff if k == b"EXIF" else p) for k, p in chunks])
+            mime = "image/webp"
+        else:
+            png = _clean("PNG")
+            content = png[:33] + _png_chunk(b"eXIf", tiff) + png[33:]
+            mime = "image/png"
+        outcome, _, peak = _measured(content, mime)
+        assert outcome == "stored"
+        assert peak < 0.25 * len(content)
+        stripped = strip_photo_metadata(content, mime)
+        assert dict(Image.open(io.BytesIO(stripped)).getexif()) == {0x0112: 3}
 
     @pytest.mark.parametrize("flood", list(FLOODS), ids=list(FLOODS))
     def test_a_flood_is_refused_quickly(self, flood):

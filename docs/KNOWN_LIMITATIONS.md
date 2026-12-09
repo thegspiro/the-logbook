@@ -61,8 +61,8 @@ Left open:
   2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
   on a worker thread, and the stripped file is what is checked, scanned
   again, hashed, sized and written, so the ledger and the record describe
-  the file kept; anything else (PDF, Word, Excel,
-  text, CSV, BMP, SVG) is stored byte for byte.
+  the file kept; any other allowed file (PDF, Word, Excel, PowerPoint, text,
+  CSV, a calendar file, ZIP, BMP, SVG) is stored byte for byte.
 
   | Upload                                                                     | Where it is stored                                           |
   | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -85,8 +85,8 @@ Left open:
   `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above. **Since 2026-12-09
   the same holds for a WebP or GIF**: one that cannot be walked (a RIFF or
   chunk running past the end, a GIF without its trailer, no image, more than
-  `MAX_WEBP_CHUNKS` chunks or `MAX_GIF_BLOCKS` blocks and sub-blocks) gets
-  the same 400, where it used to be stored as filed.
+  `MAX_WEBP_CHUNKS` chunks, `MAX_GIF_BLOCKS` blocks or `MAX_GIF_SUB_BLOCKS`
+  sub-blocks) gets the same 400, where it used to be stored as filed.
 
   **Deliberately not stripped:**
   - **History keeps each photo's and scan's original as received**, on
@@ -129,17 +129,27 @@ Left open:
     other than upright is written back as a minimal EXIF holding that tag
     alone, as for a JPEG or PNG.
   - **GIF:** every frame, its colour tables and graphic control (timing,
-    transparency), the loop count (NETSCAPE2.0) and the ICC profile are
-    kept; comments, XMP and other application extensions, plain-text blocks
-    with the graphic control that belongs to each, and anything after the
-    trailer go.
+    transparency) are kept. The loop extension is rebuilt from its loop
+    count alone, and an ICC profile is kept only when its header checks out,
+    so neither can carry anything else under a kept name. Comments, XMP and
+    other application extensions, plain-text blocks and anything after the
+    trailer go. A plain-text block's graphic control is kept for the next
+    frame, where every common decoder applies it, so no frame's delay or
+    transparency changes.
   - The image data is copied byte for byte, so nothing is re-compressed
     and every frame decodes to the same pixels.
 
   Office files and PDFs carrying photos of their own are still stored as
-  filed, as the 2026-11-30 waiver decision accepted for PDFs. A BMP or SVG
-  (email template attachments only) is stored as filed: a BMP has nowhere to
-  keep a location, and an SVG is markup, not a photo.
+  filed, as the 2026-11-30 waiver decision accepted for PDFs. A BMP (email
+  template attachments only) is stored as filed; its format has no place for
+  EXIF or GPS.
+
+- **An SVG email template attachment is stored as filed, and can carry a
+  photo with its location.** SVG is markup, and it may embed a JPEG or PNG
+  as a `data:` URI, EXIF and GPS included. Only someone with
+  `settings.manage` or `organization.update_settings` can upload one, and
+  only to an email template. The 2026-12-09 decision named WebP and GIF;
+  nothing parses SVG. Open for an owner decision.
 
 - **An equipment-check signature is stored as the client sent it.**
   `signature_data` on a check submission is the PNG data URI the form's
