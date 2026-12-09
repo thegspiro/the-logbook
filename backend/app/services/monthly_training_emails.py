@@ -140,20 +140,24 @@ def _previous_period(period: str) -> str:
 
 
 async def _claim(
-    db: AsyncSession, org: Organization, org_id: str, kind: str, period: str, key: str
+    db: AsyncSession, org_id: str, kind: str, period: str, key: str
 ) -> Optional[MonthlyTrainingEmailSend]:
-    """Insert and commit the claim, or ``None`` if another run holds it."""
+    """Insert and commit the claim, or ``None`` if another run holds it.
+
+    The insert runs in a savepoint so a lost race rolls back only the
+    savepoint. A session rollback would expire every row the session holds,
+    including the other departments ``_for_each_org`` has yet to reach,
+    which then fail on their first attribute read.
+    """
     claim = MonthlyTrainingEmailSend(
         organization_id=org_id, kind=kind, period=period, recipient_key=key
     )
-    db.add(claim)
     try:
-        await db.commit()
+        async with db.begin_nested():
+            db.add(claim)
     except IntegrityError:
-        await db.rollback()
-        # The rollback expired the org; EmailService reads it on the next send.
-        await db.refresh(org)
         return None
+    await db.commit()
     return claim
 
 
@@ -188,12 +192,8 @@ async def send_monthly_training_emails(db: AsyncSession, org: Organization) -> i
 
     org_id = str(org.id)
     config = await _load_config(db, org_id)
-    if config is None:
-        return 0
-    stored = normalize_monthly_emails(config.monthly_emails)
+    stored = normalize_monthly_emails(config.monthly_emails if config else None)
     enabled = {key for key in MONTHLY_EMAIL_KEYS if stored[key]["enabled"]}
-    if not enabled:
-        return 0
 
     today = org_today(org)
     period, _as_of, _next = period_for(today)
@@ -205,12 +205,20 @@ async def send_monthly_training_emails(db: AsyncSession, org: Organization) -> i
         )
         return 0
 
+    # Graded even with every email off: the month end is when a dateless
+    # lapse is first stamped, and the spec starts that clock at deployment.
+    # A department that turns the chief's email on later must see the days
+    # a member has really been out, not a clock started the month it was
+    # switched on.
     report = await build_monthly_report(
         db,
         org,
         today,
         expiring_within_days=stored[KIND_MEMBER]["expiring_within_days"],
     )
+    if not enabled:
+        await db.commit()
+        return 0
     required = department_required_kinds(org)
     link_base = settings.FRONTEND_URL
     claimed = await _already_claimed(db, org_id, period)
@@ -305,7 +313,7 @@ async def send_monthly_training_emails(db: AsyncSession, org: Organization) -> i
 
     sent_count = 0
     for item in outgoing:
-        claim = await _claim(db, org, org_id, item.kind, period, item.recipient_id)
+        claim = await _claim(db, org_id, item.kind, period, item.recipient_id)
         if claim is None:
             continue
         if await _deliver(db, org, wrapped[id(item.rendered)], item):
@@ -330,11 +338,12 @@ async def send_monthly_training_emails(db: AsyncSession, org: Organization) -> i
             sent_at=datetime.now(timezone.utc),
             summary={"out_ids": out_ids},
         )
-        db.add(snapshot)
         try:
-            await db.commit()
+            async with db.begin_nested():
+                db.add(snapshot)
         except IntegrityError:
-            await db.rollback()
+            pass  # another run wrote this period's snapshot first
+        await db.commit()
 
     return sent_count
 

@@ -485,3 +485,107 @@ def test_the_task_is_registered_daily():
     assert SCHEDULE["monthly_training_emails"]["cron"] == "15 9 * * *"
     assert TASK_RUNNERS["monthly_training_emails"] is run_monthly_training_emails
     assert TASK_INTERVALS_SECONDS["monthly_training_emails"] == 86400
+
+
+@pytest.mark.integration
+class TestReviewFixes:
+    async def test_lapse_clock_starts_while_every_email_is_off(
+        self, db_session, mailer, monkeypatch
+    ):
+        # The spec starts a dateless lapse's clock at deployment, so a
+        # department that turns the chief's email on in March sees the true
+        # days out, not a clock started that month.
+        from app.models.training import (
+            DueDateType,
+            RequirementFrequency,
+            RequirementType,
+            TrainingRequirement,
+            TrainingUnmetSince,
+        )
+
+        org = await _department(
+            db_session,
+            monthly_emails={
+                "member_summary": {"enabled": False},
+                "officer_report": {"enabled": False},
+                "chief_escalation": {"enabled": False},
+            },
+        )
+        member = await _user(db_session, org, "Sam", "Ortiz")
+        db_session.add(
+            TrainingRequirement(
+                id=str(uuid.uuid4()),
+                organization_id=org.id,
+                name="Rolling Hours",
+                requirement_type=RequirementType.HOURS,
+                required_hours=400.0,
+                frequency=RequirementFrequency.ANNUAL,
+                due_date_type=DueDateType.ROLLING,
+                rolling_period_months=12,
+                applies_to_all=True,
+                active=True,
+            )
+        )
+        await db_session.flush()
+        _today(monkeypatch, FIRST)
+
+        assert await monthly.send_monthly_training_emails(db_session, org) == 0
+
+        rows = (
+            (
+                await db_session.execute(
+                    select(TrainingUnmetSince).where(
+                        TrainingUnmetSince.organization_id == org.id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert [(r.user_id, r.unmet_since) for r in rows] == [(member.id, AS_OF)]
+        assert mailer.sends == []
+
+    async def test_a_lost_race_leaves_other_departments_usable(
+        self, db_session, mailer, monkeypatch
+    ):
+        from app.models.compliance_config import MonthlyTrainingEmailSend
+
+        only_members = {
+            "member_summary": {"enabled": True},
+            "officer_report": {"enabled": False},
+            "chief_escalation": {"enabled": False},
+        }
+        first = await _department(db_session, monthly_emails=only_members)
+        second = await _department(db_session, monthly_emails=only_members)
+        loser = await _user(db_session, first, "Lou", "Loser")
+        winner = await _user(db_session, second, "Wyn", "Winner")
+        # Another runner claimed the first department's email between this
+        # run's check and its insert.
+        db_session.add(
+            MonthlyTrainingEmailSend(
+                organization_id=first.id,
+                kind=monthly.KIND_MEMBER,
+                period="2026-11",
+                recipient_key=str(loser.id),
+            )
+        )
+        await db_session.flush()
+
+        async def nothing_claimed(db, org_id, period):
+            return set()
+
+        monkeypatch.setattr(monthly, "_already_claimed", nothing_claimed)
+        _today(monkeypatch, FIRST)
+        months = {first.id: [_month(loser)], second.id: [_month(winner)]}
+
+        async def build(db, org, today, *, expiring_within_days, persist=True):
+            return MonthlyReport(
+                str(org.id), "2026-11", AS_OF, date(2026, 12, 31), tuple(months[org.id])
+            )
+
+        monkeypatch.setattr(monthly, "build_monthly_report", build)
+
+        assert await monthly.send_monthly_training_emails(db_session, first) == 0
+        # Reading the second department after the first lost its race.
+        assert await monthly.send_monthly_training_emails(db_session, second) == 1
+        assert [s["to"] for s in mailer.sends] == [[winner.email]]

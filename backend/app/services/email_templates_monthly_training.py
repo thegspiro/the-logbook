@@ -645,7 +645,8 @@ def render_chief_escalation(
         return None
     month_name = _month_name(report)
     as_of_text = _long_date(report.as_of)
-    past_count = len(escalation.past_limit)
+    # One row per member and requirement: the headline counts people.
+    past_count = len({str(r.member.id) for r in escalation.past_limit})
     if past_count:
         title = f"{_plural(past_count, 'member')} past their compliance limit"
     else:

@@ -358,3 +358,22 @@ def test_member_summary_shows_lapse_and_open_progress():
     assert "Lapsed October 2, 2026" in rendered.text
     assert "In progress: 4 of 12 hours" in rendered.text
     assert "callout" in rendered.body_html
+
+
+def test_chief_title_counts_members_not_rows():
+    member = _member("Pat", "Lee")
+    a, b = _req("EMT", limit=0), _req("CPR", limit=0)
+    ev = RequirementEvaluation(status="pending")
+    month = _month(
+        member,
+        standing="non_compliant",
+        evaluations=[(a, ev), (b, ev)],
+        lapses=[Lapse(a, ev, AS_OF, False), Lapse(b, ev, AS_OF, False)],
+    )
+    report = _report(month)
+    rendered = tpl.render_chief_escalation(
+        ORG, tpl.escalation_for(report), report, LINK_BASE
+    )
+    assert rendered is not None
+    assert rendered.title == "1 member past their compliance limit"
+    assert "1 member past" in rendered.subject
