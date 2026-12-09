@@ -1,0 +1,381 @@
+"""One department's training month, for the monthly training emails.
+
+**Every figure is the shared grader's** (CLAUDE.md pitfall #29): standings,
+statuses and progress come from ``training_compliance.grade_org_members``, so
+the emails agree with the compliance matrix and dashboard for the same date.
+
+**One as-of date for every requirement.** The period's last day. A requirement
+whose effective ``include_current_month`` is off is graded by the grader as of
+the end of the month *before* the date it is given, so those requirements are
+graded with the 1st of the next month and merged in (:func:`grade_as_of`).
+
+**"Out since".** For each unmet requirement the lapse is dated by what the
+data already holds (:func:`lapse_since`): a certificate's expiry date; the day
+after a rolling requirement was last seen met; a passed catch-up deadline. A
+requirement unmet with none of those is dated by the first month-end it was
+seen unmet, kept in ``training_unmet_since`` and cleared once it is met. A
+periodic window that ends unmet on the as-of date is a *missed period*,
+reported once with no day count (owner decision 2026-12-07); a periodic
+requirement whose window is still open counts against the member's standing
+but is not a lapse.
+
+``grace_period_days`` is not applied: nothing else reads it, and adding it
+here would make the emails disagree with the matrix.
+"""
+
+from __future__ import annotations
+
+import calendar
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Optional
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.compliance_config import ComplianceConfig
+from app.models.training import (
+    RollingRequirementLastMet,
+    TrainingRecord,
+    TrainingRequirement,
+    TrainingStatus,
+    TrainingUnmetSince,
+)
+from app.models.user import Organization
+from app.services.compliance_member_notices import is_rolling
+from app.services.training_compliance import (
+    UNGRADED_STATUSES,
+    ComplianceGrading,
+    MemberCompliance,
+    RequirementEvaluation,
+    grade_org_members,
+    member_join_date,
+    tally_standing,
+)
+from app.services.training_period import effective_include_current_month
+
+_COMPLETED = TrainingStatus.COMPLETED.value
+_EXPIRED = "expired"
+# Statuses of a periodic requirement still short inside its window.
+_OPEN_STATUSES = frozenset({"not_started", "in_progress"})
+
+
+@dataclass(frozen=True)
+class Lapse:
+    requirement: TrainingRequirement
+    evaluation: RequirementEvaluation
+    since: Optional[date]  # None only for a missed period
+    missed_period: bool
+
+
+@dataclass(frozen=True)
+class MemberMonth:
+    graded: MemberCompliance
+    lapses: tuple[Lapse, ...]
+    # Certificates still valid on the as-of date and expiring within the
+    # member summary's look-ahead.
+    expiring: tuple[tuple[TrainingRequirement, date], ...]
+    hours_logged: float
+    sessions_logged: tuple[str, ...]  # course names completed in the period
+
+
+@dataclass(frozen=True)
+class MonthlyReport:
+    organization_id: str
+    period: str  # "YYYY-MM"
+    as_of: date  # the period's last day
+    next_as_of: date  # the next period's last day
+    members: tuple[MemberMonth, ...]
+
+
+def _month_end(year: int, month: int) -> date:
+    return date(year, month, calendar.monthrange(year, month)[1])
+
+
+def period_for(today: date) -> tuple[str, date, date]:
+    """The month before *today*: its key, its last day, and the next one's."""
+    as_of = today.replace(day=1) - timedelta(days=1)
+    nxt = as_of + timedelta(days=1)
+    return (
+        f"{as_of.year:04d}-{as_of.month:02d}",
+        as_of,
+        _month_end(nxt.year, nxt.month),
+    )
+
+
+def _iso(value: Optional[str]) -> Optional[date]:
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value[:10])
+    except ValueError:
+        return None
+
+
+def is_unmet(ev: RequirementEvaluation) -> bool:
+    """Held against the member's standing (``tally_standing``'s rule)."""
+    return ev.status != _COMPLETED and ev.status not in UNGRADED_STATUSES
+
+
+def is_missed_period(req, ev: RequirementEvaluation, as_of: date) -> bool:
+    """A periodic window that ended unmet on the as-of date."""
+    return (
+        not is_rolling(req)
+        and ev.status in _OPEN_STATUSES
+        and _iso(ev.window_end) == as_of
+    )
+
+
+def is_open_period(req, ev: RequirementEvaluation, as_of: date) -> bool:
+    """Short inside a periodic window that has not ended: not yet a lapse."""
+    end = _iso(ev.window_end)
+    return (
+        not is_rolling(req)
+        and ev.status in _OPEN_STATUSES
+        and end is not None
+        and end > as_of
+    )
+
+
+def lapse_since(
+    req,
+    ev: RequirementEvaluation,
+    member,
+    *,
+    as_of: date,
+    last_met: Optional[date],
+    unmet_since: Optional[date],
+) -> Optional[date]:
+    """The day a lapse began, from the first source that dates it.
+
+    ``last_met`` is ignored when it is not before *as_of*: the daily notice
+    task may have seen the requirement met on a later day than the one being
+    reported. A catch-up deadline dates the lapse only when it falls inside
+    the current window, so a deadline from years ago does not date a lapse in
+    a later period.
+    """
+    if ev.status == _EXPIRED:
+        expired_on = _iso(ev.expiry_date)
+        if expired_on is not None:
+            return expired_on
+    if is_rolling(req) and last_met is not None and last_met < as_of:
+        return last_met + timedelta(days=1)
+    cutoff = getattr(req, "new_member_cutoff_date", None)
+    deadline = getattr(req, "existing_member_deadline", None)
+    joined = member_join_date(member)
+    window_start = _iso(ev.window_start)
+    if (
+        cutoff
+        and deadline
+        and joined
+        and joined < cutoff
+        and deadline < as_of
+        and (window_start is None or deadline >= window_start)
+    ):
+        return deadline
+    return unmet_since
+
+
+async def _load_config(db: AsyncSession, org_id: str) -> Optional[ComplianceConfig]:
+    result = await db.execute(
+        select(ComplianceConfig)
+        .options(selectinload(ComplianceConfig.profiles))
+        .where(ComplianceConfig.organization_id == org_id)
+    )
+    return result.scalars().first()
+
+
+async def grade_as_of(
+    db: AsyncSession, org_id: str, as_of: date, config: Optional[ComplianceConfig]
+) -> list[MemberCompliance]:
+    """Every member graded as of *as_of* for every requirement.
+
+    Requirements graded through the end of the previous month (effective
+    ``include_current_month`` off) are taken from a second grading with the
+    next day, which the grader resolves back to *as_of*. Each member's
+    standing is then recomputed from the merged statuses with the calls
+    ``training_compliance.grade_members`` makes — ``ComplianceGrading.for_member``,
+    ``tally_standing`` and ``classify`` — so it is the standing the matrix
+    would show on that date.
+    """
+    first = await grade_org_members(db, org_id, as_of, config)
+    org_flag = bool(config.include_current_month) if config is not None else True
+    flag_off = {
+        str(req.id)
+        for graded in first
+        for req, _ev in graded.evaluations
+        if not effective_include_current_month(
+            getattr(req, "include_current_month", None), org_flag
+        )
+    }
+    if not flag_off:
+        return first
+
+    second = await grade_org_members(db, org_id, as_of + timedelta(days=1), config)
+    later = {
+        str(g.member.id): {str(req.id): ev for req, ev in g.evaluations} for g in second
+    }
+    grading = ComplianceGrading.from_config(config)
+    merged: list[MemberCompliance] = []
+    for graded in first:
+        theirs = later.get(str(graded.member.id), {})
+        evaluations = tuple(
+            (
+                req,
+                theirs.get(str(req.id), ev) if str(req.id) in flag_off else ev,
+            )
+            for req, ev in graded.evaluations
+        )
+        # The member's grading does not depend on the date (profile and
+        # applicability match on the member alone), so resolving it from the
+        # requirements already graded yields the same thresholds.
+        member_grading = grading.for_member(
+            graded.member, [req for req, _ev in graded.evaluations]
+        )
+        met, total = tally_standing(ev.status for _req, ev in evaluations)
+        standing, pct = grading.classify(member_grading, met, total)
+        merged.append(MemberCompliance(graded.member, standing, pct, evaluations))
+    return merged
+
+
+async def _logged_in_period(
+    db: AsyncSession, org_id: str, member_ids: list[str], start: date, end: date
+) -> dict[str, list[TrainingRecord]]:
+    if not member_ids:
+        return {}
+    result = await db.execute(
+        select(TrainingRecord)
+        .where(
+            TrainingRecord.organization_id == org_id,
+            TrainingRecord.user_id.in_(member_ids),
+            TrainingRecord.status == TrainingStatus.COMPLETED,
+            TrainingRecord.completion_date >= start,
+            TrainingRecord.completion_date <= end,
+        )
+        .order_by(TrainingRecord.completion_date, TrainingRecord.course_name)
+    )
+    by_user: dict[str, list[TrainingRecord]] = {}
+    for record in result.scalars().all():
+        by_user.setdefault(str(record.user_id), []).append(record)
+    return by_user
+
+
+async def build_monthly_report(
+    db: AsyncSession,
+    org: Organization,
+    today: date,
+    *,
+    expiring_within_days: int,
+    persist: bool = True,
+) -> MonthlyReport:
+    """The month before *today* for every graded member of *org*.
+
+    With *persist*, first-seen lapse dates are written to and cleared from
+    ``training_unmet_since`` (flushed, not committed); a preview passes
+    ``persist=False`` and writes nothing.
+    """
+    org_id = str(org.id)
+    period, as_of, next_as_of = period_for(today)
+    config = await _load_config(db, org_id)
+    graded_members = await grade_as_of(db, org_id, as_of, config)
+
+    last_met = {
+        (str(r.user_id), str(r.requirement_id)): r.last_met_on
+        for r in (
+            await db.execute(
+                select(RollingRequirementLastMet).where(
+                    RollingRequirementLastMet.organization_id == org_id
+                )
+            )
+        ).scalars()
+    }
+    stored = {
+        (str(r.user_id), str(r.requirement_id)): r.unmet_since
+        for r in (
+            await db.execute(
+                select(TrainingUnmetSince).where(
+                    TrainingUnmetSince.organization_id == org_id
+                )
+            )
+        ).scalars()
+    }
+    logged = await _logged_in_period(
+        db,
+        org_id,
+        [str(g.member.id) for g in graded_members],
+        as_of.replace(day=1),
+        as_of,
+    )
+    expiring_until = as_of + timedelta(days=expiring_within_days)
+
+    to_clear: list[tuple[str, str]] = []
+    months: list[MemberMonth] = []
+    for graded in graded_members:
+        member_id = str(graded.member.id)
+        lapses: list[Lapse] = []
+        expiring: list[tuple[TrainingRequirement, date]] = []
+        for req, ev in graded.evaluations:
+            key = (member_id, str(req.id))
+            if ev.status == _COMPLETED:
+                if key in stored:
+                    to_clear.append(key)
+                expires = _iso(ev.expiry_date)
+                if expires is not None and as_of < expires <= expiring_until:
+                    expiring.append((req, expires))
+                continue
+            if not is_unmet(ev) or is_open_period(req, ev, as_of):
+                continue
+            if is_missed_period(req, ev, as_of):
+                lapses.append(Lapse(req, ev, None, True))
+                continue
+            since = lapse_since(
+                req,
+                ev,
+                graded.member,
+                as_of=as_of,
+                last_met=last_met.get(key),
+                unmet_since=stored.get(key),
+            )
+            if since is None:
+                since = as_of
+                stored[key] = as_of
+                if persist:
+                    db.add(
+                        TrainingUnmetSince(
+                            organization_id=org_id,
+                            user_id=member_id,
+                            requirement_id=str(req.id),
+                            unmet_since=as_of,
+                        )
+                    )
+            lapses.append(Lapse(req, ev, since, False))
+        records = logged.get(member_id, [])
+        months.append(
+            MemberMonth(
+                graded=graded,
+                lapses=tuple(lapses),
+                expiring=tuple(sorted(expiring, key=lambda item: item[1])),
+                hours_logged=round(sum(r.hours_completed or 0.0 for r in records), 2),
+                sessions_logged=tuple(r.course_name for r in records),
+            )
+        )
+
+    if persist:
+        for user_id, requirement_id in to_clear:
+            await db.execute(
+                delete(TrainingUnmetSince).where(
+                    TrainingUnmetSince.organization_id == org_id,
+                    TrainingUnmetSince.user_id == user_id,
+                    TrainingUnmetSince.requirement_id == requirement_id,
+                )
+            )
+        await db.flush()
+
+    return MonthlyReport(
+        organization_id=org_id,
+        period=period,
+        as_of=as_of,
+        next_as_of=next_as_of,
+        members=tuple(months),
+    )
