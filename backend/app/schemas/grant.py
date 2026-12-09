@@ -856,7 +856,7 @@ class CampaignPublicNamesDecision(BaseModel):
     length (``campaign_public_names.MAX_NAMES``)."""
 
     decision: Literal["approved", "declined"]
-    names: List[CampaignPublicNameReviewed] = Field(..., min_length=1, max_length=500)
+    names: List[CampaignPublicNameReviewed] = Field(..., min_length=1, max_length=2000)
 
     model_config = _request_config
 

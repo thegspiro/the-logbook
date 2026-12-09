@@ -49,7 +49,7 @@ _CAN_BE_LISTED = (
 
 #: The most gifts one campaign's review list returns, the most names the
 #: public website reads for one campaign, and the most one batch decides.
-MAX_NAMES = 500
+MAX_NAMES = 2000
 
 
 def offered_name(donation: Donation) -> Optional[str]:
@@ -77,23 +77,26 @@ def review_status(donation: Donation, name: str) -> str:
 
 
 async def offered_donations(
-    db: AsyncSession, organization_id: str, campaign_ids: list[str]
+    db: AsyncSession, organization_id: str, campaign_id: str
 ) -> list[tuple[Donation, str]]:
-    """The completed, named, non-anonymous gifts of these campaigns, newest
-    first, each with the name it offers."""
-    if not campaign_ids:
-        return []
+    """The completed, non-anonymous gifts of one campaign that carry a name,
+    newest first, each with the name it offers.
+
+    One campaign a call, so the cap is each campaign's own: read together
+    under one limit, a campaign with many recent gifts took the rows of a
+    quieter one, whose approved names then left the page.
+    """
     result = await db.execute(
         select(Donation)
         .options(selectinload(Donation.donor))
         .where(
             Donation.organization_id == organization_id,
-            Donation.campaign_id.in_(campaign_ids),
+            Donation.campaign_id == campaign_id,
             Donation.payment_status == PaymentStatus.COMPLETED.value,
             Donation.is_anonymous.is_(False),
         )
         .order_by(Donation.donation_date.desc(), Donation.id.asc())
-        .limit(MAX_NAMES * len(campaign_ids))
+        .limit(MAX_NAMES)
     )
     offered = []
     for donation in result.scalars().all():
@@ -114,9 +117,7 @@ async def list_names(
             "donation_date": donation.donation_date,
             "status": review_status(donation, name),
         }
-        for donation, name in await offered_donations(
-            db, organization_id, [campaign_id]
-        )
+        for donation, name in await offered_donations(db, organization_id, campaign_id)
     ]
     rows.sort(key=lambda row: row["status"] != PENDING)
     return rows
