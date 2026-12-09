@@ -587,6 +587,15 @@ class FundraisingService:
                 data = {**data, "pledge_id": new_pledge_id}
 
         apply_updates(donation, data, skip={"organization_id", "id"})
+        # A name approved for the public website was approved for the donor
+        # the gift had then. Moved to another donor, the gift goes back to
+        # review even where the text it offers has not changed, or the page
+        # would go on thanking the first donor for the second one's gift.
+        # Compared as text: the id arrives from the request as a UUID and is
+        # read back from the row as a string.
+        if str(donation.donor_id or "") != str(old_donor_id or ""):
+            donation.public_name = None
+            donation.public_name_decision = None
         await self.db.flush()
 
         # Take the gift's old share off the pledge it counted toward and put

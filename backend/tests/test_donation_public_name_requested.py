@@ -229,6 +229,55 @@ class TestItIsReviewedLikeAnyName:
         assert "Smith" not in await _support(db_session)
 
 
+@pytest.mark.integration
+class TestAGiftMovedToAnotherDonor:
+    """A review approves a name for the person it was read against. Once the
+    gift is another donor's, that approval is about somebody else."""
+
+    async def _approved(self, db):
+        org_id = await _department(db)
+        campaign = await _campaign(db, org_id, public_donor_display="names")
+        first = Donor(organization_id=org_id, first_name="Sam", last_name="Lee")
+        second = Donor(organization_id=org_id, first_name="Ana", last_name="Ruiz")
+        db.add_all([first, second])
+        await db.flush()
+        gift = await _gift(
+            db,
+            org_id,
+            campaign.id,
+            donor_id=first.id,
+            donor_name=None,
+            public_name_requested="The Lee Family",
+        )
+        await _approve(db, org_id, gift, "The Lee Family")
+        return org_id, campaign, gift, second
+
+    async def test_the_name_goes_back_to_review(self, db_session):
+        org_id, campaign, gift, second = await self._approved(db_session)
+        assert "The Lee Family" in await _support(db_session)
+        await FundraisingService(db_session).update_donation(
+            gift.id,
+            org_id,
+            {"donor_id": second.id, "public_name_requested": "The Lee Family"},
+        )
+        db_session.expire_all()
+        assert "Lee" not in await _support(db_session)
+        listed = await list_names(db_session, org_id, campaign.id)
+        assert [(row["name"], row["status"]) for row in listed] == [
+            ("The Lee Family", "pending")
+        ]
+
+    async def test_a_save_that_keeps_the_donor_keeps_the_approval(self, db_session):
+        org_id, _campaign_row, gift, _second = await self._approved(db_session)
+        await FundraisingService(db_session).update_donation(
+            gift.id,
+            org_id,
+            {"donor_id": uuid.UUID(gift.donor_id), "notes": "Thanked by letter."},
+        )
+        db_session.expire_all()
+        assert "The Lee Family" in await _support(db_session)
+
+
 def _migration():
     versions = Path(__file__).resolve().parents[1] / "alembic" / "versions"
     path = next(versions.glob("*_d80173a8e14e_*.py"))
