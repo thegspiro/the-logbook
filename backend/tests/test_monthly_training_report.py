@@ -531,3 +531,40 @@ class TestTheReport:
         )
         (lapse,) = december.members[0].lapses
         assert (lapse.missed_period, lapse.since) == (False, date(2026, 12, 10))
+
+    @pytest.mark.parametrize(
+        ("limit", "year", "past", "warned"),
+        [
+            # December 10 + 15 days falls before the December 31 report.
+            (15, None, True, False),
+            # December 10 + 30 = January 9. The window resets January 1, so
+            # the breach this would predict never happens.
+            (30, None, False, False),
+            # Pinned to 2026, the window never resets: a fair warning.
+            (30, 2026, False, True),
+        ],
+    )
+    async def test_a_warning_is_not_given_past_a_window_reset(
+        self, db_session, limit, year, past, warned
+    ):
+        from app.services.email_templates_monthly_training import escalation_for
+
+        org, member = await _department(db_session)
+        await _requirement(
+            db_session,
+            org,
+            required_hours=40.0,
+            period_start_month=1,
+            period_start_day=1,
+            period_end_month=11,
+            period_end_day=15,
+            new_member_cutoff_date=date(2026, 1, 1),
+            existing_member_deadline=date(2026, 12, 10),
+            escalate_after_days=limit,
+            year=year,
+        )
+        december = await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        esc = escalation_for(december)
+        assert (bool(esc.past_limit), bool(esc.will_pass)) == (past, warned)

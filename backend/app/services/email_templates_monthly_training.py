@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Iterable, Optional, Sequence
 
+from app.services.compliance_member_notices import is_rolling
 from app.services.email_theme import (
     ACCENT_AMBER,
     ACCENT_BLUE,
@@ -41,7 +42,11 @@ from app.services.monthly_training_report import (
     MonthlyReport,
     is_unmet,
 )
-from app.services.training_compliance import RequirementEvaluation, tally_standing
+from app.services.training_compliance import (
+    RequirementEvaluation,
+    get_requirement_date_window,
+    tally_standing,
+)
 from app.utils.member_names import format_display_name
 
 __all__ = [
@@ -245,6 +250,22 @@ def _rendered(
 # ---------------------------------------------------------------------------
 
 
+def _window_holds(lapse: Lapse, on: date) -> bool:
+    """Whether a periodic lapse's window is still the one graded on *on*.
+
+    A lapse dated from a catch-up deadline belongs to a closed window. If the
+    shared grader has opened the next window by the forecast crossing date,
+    the lapse is replaced by an open period and the breach never happens.
+    """
+    if is_rolling(lapse.requirement):
+        return True
+    start = _iso(lapse.evaluation.window_start)
+    if start is None:
+        return True
+    later_start, _end = get_requirement_date_window(lapse.requirement, on)
+    return later_start is None or later_start == start
+
+
 def escalation_for(report: MonthlyReport) -> Escalation:
     """The chief's three lists, from requirements with an escalation limit.
 
@@ -289,7 +310,7 @@ def escalation_for(report: MonthlyReport) -> Escalation:
                         None,
                     )
                 )
-            elif crosses_on <= report.next_as_of:
+            elif crosses_on <= report.next_as_of and _window_holds(lapse, crosses_on):
                 will_pass.append(
                     EscalationRow(
                         member,
