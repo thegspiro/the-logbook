@@ -351,6 +351,155 @@ def animated_png() -> bytes:
     return png[:ihdr_end] + chunk(b"cICP", b"\x01\x0d\x00\x01") + png[ihdr_end:]
 
 
+def riff_chunk(kind: bytes, payload: bytes) -> bytes:
+    return (
+        kind + struct.pack("<I", len(payload)) + payload + b"\x00" * (len(payload) & 1)
+    )
+
+
+def riff_chunks(webp: bytes) -> list[tuple[bytes, bytes]]:
+    """The top-level chunks of a WebP, as ``(kind, payload)``."""
+    pos, chunks = 12, []
+    while pos < len(webp):
+        kind = webp[pos : pos + 4]
+        (size,) = struct.unpack_from("<I", webp, pos + 4)
+        chunks.append((kind, webp[pos + 8 : pos + 8 + size]))
+        pos += 8 + size + (size & 1)
+    return chunks
+
+
+def riff(chunks: list[tuple[bytes, bytes]]) -> bytes:
+    body = b"WEBP" + b"".join(riff_chunk(k, p) for k, p in chunks)
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def everything_webp() -> bytes:
+    """A lossy WebP with an ICC profile, EXIF (orientation 6 and GPS) and
+    XMP, which Pillow writes, plus a private chunk and a trailer after the
+    RIFF, spliced in here."""
+    out = io.BytesIO()
+    _picture("RGB", (48, 32)).save(
+        out,
+        format="WEBP",
+        quality=90,
+        icc_profile=icc(),
+        exif=b"Exif\x00\x00" + gps_exif(">"),
+        xmp=XMP,
+    )
+    chunks = riff_chunks(out.getvalue())
+    kinds = [k for k, _ in chunks]
+    for kind in (b"VP8X", b"ICCP", b"VP8 ", b"EXIF", b"XMP "):
+        assert kind in kinds, kind
+    chunks.insert(-2, (b"PRVT", b"PRIVATE-MARKER"))
+    return riff(chunks) + b"TRAILER-AFTER-RIFF"
+
+
+def animated_webp() -> bytes:
+    """A two-frame lossless WebP with EXIF (orientation 6 and GPS), and a
+    private chunk spliced inside the first frame."""
+    first = _picture("RGBA", (16, 16))
+    second = first.transpose(Image.FLIP_LEFT_RIGHT)
+    out = io.BytesIO()
+    first.save(
+        out,
+        format="WEBP",
+        save_all=True,
+        append_images=[second],
+        duration=100,
+        lossless=True,
+        exif=b"Exif\x00\x00" + gps_exif("<"),
+    )
+    chunks = riff_chunks(out.getvalue())
+    kinds = [k for k, _ in chunks]
+    for kind in (b"VP8X", b"ANIM", b"ANMF", b"EXIF"):
+        assert kind in kinds, kind
+    index = kinds.index(b"ANMF")
+    frame = chunks[index][1] + riff_chunk(b"NEST", b"NESTED-MARKER")
+    chunks[index] = (b"ANMF", frame)
+    return riff(chunks)
+
+
+def simple_webp() -> bytes:
+    """A lossless WebP with no extended header and no metadata at all."""
+    out = io.BytesIO()
+    _picture("RGB", (12, 8)).save(out, format="WEBP", lossless=True)
+    return out.getvalue()
+
+
+def sub_blocks(data: bytes) -> bytes:
+    return (
+        b"".join(
+            bytes([len(data[i : i + 255])]) + data[i : i + 255]
+            for i in range(0, len(data), 255)
+        )
+        + b"\x00"
+    )
+
+
+def application(identifier: bytes, data: bytes) -> bytes:
+    assert len(identifier) == 11
+    return b"\x21\xff\x0b" + identifier + sub_blocks(data)
+
+
+def plain_text(text: bytes) -> bytes:
+    # Grid at 0,0, 8x8, cells 8x8, colours 1 on 0.
+    return (
+        b"\x21\x01\x0c"
+        + struct.pack("<4H4B", 0, 0, 8, 8, 8, 8, 1, 0)
+        + sub_blocks(text)
+    )
+
+
+def _gif_after_colour_table(gif: bytes) -> int:
+    packed = gif[10]
+    return 13 + (3 * 2 ** ((packed & 7) + 1) if packed & 0x80 else 0)
+
+
+def everything_gif() -> bytes:
+    """A GIF89a with a comment (Pillow), and spliced in after the colour
+    table: XMP and a private application extension (dropped), an ICC
+    profile (kept), and a plain-text block with its own graphic control
+    (dropped together); a trailer follows the GIF's own."""
+    out = io.BytesIO()
+    _picture("RGB", (24, 16)).quantize(colors=32).save(
+        out, format="GIF", comment=b"COMMENT-MARKER"
+    )
+    gif = out.getvalue()
+    assert b"COMMENT-MARKER" in gif
+    at = _gif_after_colour_table(gif)
+    spliced = (
+        application(b"XMP DataXMP", XMP)
+        + application(b"PRIVATEXYZ1", b"PRIVATE-MARKER")
+        + application(b"ICCRGBG1012", icc())
+        + b"\x21\xf9\x04\x00\x00\x00\x00\x00"
+        + plain_text(b"PLAINTEXT-MARKER")
+    )
+    return gif[:at] + spliced + gif[at:] + b"TRAILER-AFTER-GIF"
+
+
+def animated_gif() -> bytes:
+    """A two-frame looping GIF (NETSCAPE2.0, graphic controls) with a
+    comment."""
+    first = _picture("RGB", (16, 16)).quantize(colors=16)
+    second = (
+        _picture("RGB", (16, 16)).transpose(Image.FLIP_LEFT_RIGHT).quantize(colors=16)
+    )
+    out = io.BytesIO()
+    first.save(
+        out,
+        format="GIF",
+        save_all=True,
+        append_images=[second],
+        duration=100,
+        loop=0,
+        comment=b"COMMENT-MARKER",
+    )
+    gif = out.getvalue()
+    for marker in (b"NETSCAPE2.0", b"\x21\xf9", b"COMMENT-MARKER"):
+        assert marker in gif, marker
+    return gif
+
+
 def main() -> None:
     for name, content in [
         ("everything.jpg", everything_jpeg()),
@@ -360,6 +509,11 @@ def main() -> None:
         ("restart.jpg", restart_jpeg()),
         ("palette.png", palette_png()),
         ("animated.png", animated_png()),
+        ("everything.webp", everything_webp()),
+        ("animated.webp", animated_webp()),
+        ("simple.webp", simple_webp()),
+        ("everything.gif", everything_gif()),
+        ("animated.gif", animated_gif()),
     ]:
         (HERE / name).write_bytes(content)
         Image.open(io.BytesIO(content)).load()

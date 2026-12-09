@@ -524,14 +524,14 @@ class FileStorageService:
         user: Any,
     ) -> bytes:
         """*content* without its location and other metadata when it is a
-        JPEG or PNG; any other allowed file unchanged.
+        JPEG, PNG, WebP or GIF; any other allowed file unchanged.
 
-        Owner decision of 2026-12-02, after the waiver photos of 2026-11-26:
-        the type is the detected one, never the client's. The original photo
+        Owner decisions of 2026-12-02 (JPEG and PNG, after the waiver photos
+        of 2026-11-26) and 2026-12-09 (WebP and GIF): the type is the detected one, never the client's. The original photo
         is malware-scanned before it is stripped, so a signature hidden in its
         metadata is still seen; the caller stores the result through
         :meth:`store_bytes`, which inspects and scans it again, so the ledger,
-        hash and size describe the file kept. A JPEG or PNG the stripper
+        hash and size describe the file kept. An image the stripper
         cannot walk is refused with a 400 and nothing is stored.
 
         Deliberately not part of :meth:`store_bytes`: the History module keeps
@@ -604,7 +604,7 @@ class FileStorageService:
     ) -> StoredFile:
         """:meth:`store_bytes` for a FastAPI ``UploadFile``.
 
-        ``drop_photo_metadata`` stores a JPEG or PNG through
+        ``drop_photo_metadata`` stores a JPEG, PNG, WebP or GIF through
         :meth:`without_photo_metadata`; every member upload path but History's
         originals passes it."""
         content = await self.read_upload(upload, rules)

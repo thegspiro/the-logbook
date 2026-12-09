@@ -425,7 +425,7 @@ class TestUnreadableFilesAreRefused:
         assert strip_photo_metadata(jpeg[:2] + b"\xff" * 1000 + jpeg[3:], "image/jpeg")
 
     def test_another_type_is_a_programming_error(self):
-        with pytest.raises(ValueError, match="Not a JPEG or PNG"):
+        with pytest.raises(ValueError, match="Not a JPEG, PNG, WebP or GIF"):
             strip_photo_metadata(b"%PDF-1.4", "application/pdf")
 
 

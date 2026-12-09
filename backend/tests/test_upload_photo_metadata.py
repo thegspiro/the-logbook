@@ -2,14 +2,16 @@
 
 Owner decision of 2026-12-02, extending the waiver photos of 2026-11-26: a
 JPEG or PNG a member uploads is stored without its EXIF, GPS, XMP or other
-metadata, losslessly (``app/utils/photo_metadata.py``). Pinned here:
+metadata, losslessly (``app/utils/photo_metadata.py``); a WebP or GIF too,
+since the owner decision of 2026-12-09, on each path whose allowlist takes
+it. Pinned here:
 
 * ``FileStorageService.without_photo_metadata`` and the
   ``drop_photo_metadata`` switch on ``store_upload``, against a real write to
   a temporary uploads volume: the type is detected from the bytes; the
   member's original is malware-scanned before it is stripped and the stripped
   file again as it is stored, so the size and hash describe the file kept; a
-  PDF is stored byte for byte; a JPEG or PNG that cannot be walked is a 400
+  PDF is stored byte for byte; an image that cannot be walked is a 400
   and nothing is written; with no scanner, nothing is stripped. Without the
   switch the bytes are kept as filed, which is what History's originals rely
   on.
@@ -64,6 +66,8 @@ pytestmark = pytest.mark.unit
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "photo-metadata"
 JPEG = (FIXTURES / "everything.jpg").read_bytes()
 PNG = (FIXTURES / "everything.png").read_bytes()
+WEBP = (FIXTURES / "everything.webp").read_bytes()
+GIF = (FIXTURES / "everything.gif").read_bytes()
 PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
 
 
@@ -77,13 +81,15 @@ def _jpeg_without_eoi() -> bytes:
 UNREADABLE_JPEG = _jpeg_without_eoi()
 
 
-def _gif() -> bytes:
+def _gif_without_trailer() -> bytes:
+    """libmagic calls this a GIF; with no trailer the stripper cannot walk
+    it."""
     buffer = io.BytesIO()
     Image.new("RGB", (8, 8), "blue").save(buffer, "GIF")
-    return buffer.getvalue()
+    return buffer.getvalue()[:-1]
 
 
-GIF = _gif()
+UNREADABLE_GIF = _gif_without_trailer()
 GPS_IFD = 0x8825
 ORG = str(uuid4())
 APP_DIR = Path(__file__).resolve().parents[1] / "app"
@@ -458,9 +464,39 @@ PATHS = {
     "finance receipt": _finance_receipt,
 }
 
-# Paths whose allowlist has no PDF (the apparatus photo takes images only):
-# a GIF, which is not stripped, stands in for the file stored as filed.
+# Paths whose allowlist has no PDF: the apparatus photo takes JPEG, PNG,
+# GIF and WebP only, all of them stripped, so it has nothing stored as filed.
 IMAGE_ONLY = {"apparatus photo"}
+#: Which of WebP and GIF each path's allowlist takes (owner decision of
+#: 2026-12-09 strips both). Checked both ways below: a listed type is
+#: stripped, an unlisted one is refused as not allowed.
+WEBP_GIF = {
+    "training self-report": set(),
+    "training record attachment": {"webp", "gif"},
+    "document": {"webp", "gif"},
+    "event attachment": {"gif"},
+    "prospect document": {"gif"},
+    "email template attachment": {"gif"},
+    "minutes attachment": {"webp", "gif"},
+    "apparatus photo": {"webp", "gif"},
+    "apparatus document": {"webp", "gif"},
+    "facility file": {"webp", "gif"},
+    "finance receipt": {"webp", "gif"},
+}
+WEBP_GIF_UPLOADS = {
+    "webp": (WEBP, "IMG_0104.webp", "image/webp"),
+    "gif": (GIF, "IMG_0105.gif", "image/gif"),
+}
+LEFTOVERS = [b"MARKER", b"http://ns.adobe.com", b"XMP DataXMP", b"GPS", b"TRAILER"]
+
+
+def _frames(content: bytes) -> list:
+    image = Image.open(io.BytesIO(content))
+    frames = []
+    for index in range(getattr(image, "n_frames", 1)):
+        image.seek(index)
+        frames.append(image.convert("RGBA").tobytes())
+    return frames
 
 
 @pytest.mark.parametrize("path", sorted(PATHS))
@@ -480,17 +516,46 @@ class TestEveryUploadPath:
         _has_no_metadata(kept, content)
         assert scans == [(mime, hashlib.sha256(content).hexdigest())]
 
-    async def test_a_file_that_is_not_a_jpeg_or_png_reaches_storage_as_filed(
-        self, monkeypatch, captured, path
+    @pytest.mark.parametrize("kind", sorted(WEBP_GIF_UPLOADS))
+    async def test_a_webp_or_gif_reaches_storage_without_its_metadata(
+        self, monkeypatch, captured, scans, path, kind
     ):
-        content, name, mime = (
-            (GIF, "unit.gif", "image/gif")
-            if path in IMAGE_ONLY
-            else (PDF, "minutes.pdf", "application/pdf")
-        )
+        content, name, mime = WEBP_GIF_UPLOADS[kind]
+        if kind not in WEBP_GIF[path]:
+            # Not this path's to take: refused before anything is stored.
+            with pytest.raises(HTTPException) as refused:
+                await PATHS[path](monkeypatch, _upload(content, name, mime))
+            assert refused.value.status_code == 400
+            assert "not allowed" in refused.value.detail
+            assert captured == []
+            return
         with pytest.raises(_Stored):
             await PATHS[path](monkeypatch, _upload(content, name, mime))
-        assert captured == [content]
+        (kept,) = captured
+        assert kept == strip_photo_metadata(content, mime)
+        assert kept != content
+        # Both fixtures carry XMP with GPS, private markers and a trailer.
+        assert b"http://ns.adobe.com" in content
+        assert b"TRAILER" in content
+        for leftover in LEFTOVERS:
+            assert leftover not in kept, leftover
+        assert _frames(kept) == _frames(content)
+        assert scans == [(mime, hashlib.sha256(content).hexdigest())]
+
+    async def test_an_unreadable_gif_is_a_400_and_nothing_is_stored(
+        self, monkeypatch, captured, path
+    ):
+        assert detect_mime_type(UNREADABLE_GIF) == "image/gif"
+        with pytest.raises(HTTPException) as refused:
+            await PATHS[path](
+                monkeypatch, _upload(UNREADABLE_GIF, "IMG_0106.gif", "image/gif")
+            )
+        assert refused.value.status_code == 400
+        expected = (
+            "couldn't read this photo" if "gif" in WEBP_GIF[path] else "not allowed"
+        )
+        assert expected in refused.value.detail
+        assert captured == []
 
     async def test_an_unreadable_photo_is_a_400_and_nothing_is_stored(
         self, monkeypatch, captured, path
@@ -502,6 +567,15 @@ class TestEveryUploadPath:
         assert refused.value.status_code == 400
         assert "couldn't read this photo" in refused.value.detail
         assert captured == []
+
+
+@pytest.mark.parametrize("path", sorted(set(PATHS) - IMAGE_ONLY))
+async def test_a_file_that_is_not_an_image_reaches_storage_as_filed(
+    monkeypatch, captured, path
+):
+    with pytest.raises(_Stored):
+        await PATHS[path](monkeypatch, _upload(PDF, "minutes.pdf", "application/pdf"))
+    assert captured == [PDF]
 
 
 def test_every_module_document_path_is_covered():

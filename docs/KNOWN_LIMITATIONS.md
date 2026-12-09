@@ -2,7 +2,7 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
-## Photo Location — Member JPEGs and PNGs Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02)
+## Photo Location — Member Photos Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02 and 2026-12-09)
 
 ✅ **Owner decision 2026-11-26: a JPEG or PNG photo filed with an attendance
 waiver request is stored without its location or other metadata.** The
@@ -57,11 +57,12 @@ Left open:
   feedback, take no uploads). Each now stores through
   `FileStorageService.store_upload(..., drop_photo_metadata=True)`, which
   calls `FileStorageService.without_photo_metadata`: the type is detected
-  from the bytes, never the browser's claim; a JPEG or PNG has its original
-  malware-scanned, is stripped on a worker thread, and the stripped file is
-  what is checked, scanned again, hashed, sized and written, so the ledger
-  and the record describe the file kept; anything else (PDF, Word, Excel,
-  text, CSV, GIF, WebP, BMP, SVG) is stored byte for byte.
+  from the bytes, never the browser's claim; a JPEG or PNG (and, since
+  2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
+  on a worker thread, and the stripped file is what is checked, scanned
+  again, hashed, sized and written, so the ledger and the record describe
+  the file kept; anything else (PDF, Word, Excel,
+  text, CSV, BMP, SVG) is stored byte for byte.
 
   | Upload                                                                     | Where it is stored                                           |
   | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -81,7 +82,11 @@ Left open:
   Save it again and retry.") and nothing is stored. Until 2026-12-02 they
   accepted any file libmagic called a JPEG or PNG; a truncated or damaged one
   was stored as filed. The same caps apply (`MAX_JPEG_SEGMENTS`,
-  `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above.
+  `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above. **Since 2026-12-09
+  the same holds for a WebP or GIF**: one that cannot be walked (a RIFF or
+  chunk running past the end, a GIF without its trailer, no image, more than
+  `MAX_WEBP_CHUNKS` chunks or `MAX_GIF_BLOCKS` blocks and sub-blocks) gets
+  the same 400, where it used to be stored as filed.
 
   **Deliberately not stripped:**
   - **History keeps each photo's and scan's original as received**, on
@@ -110,14 +115,32 @@ Left open:
   its reason. It cannot see a file kept in a JSON or text column (a data
   URI), as the equipment-check submission was.
 
-- **A WebP or GIF uploaded through the paths above is stored byte for byte.**
-  Documents, training record attachments, minutes attachments, finance
-  receipts and apparatus and facility photos and documents accept WebP, and
-  every path but training self-reports accepts GIF. A WebP can carry EXIF, GPS included, and XMP; a GIF can
-  carry XMP. The 2026-12-02 decision names JPEG and PNG only, and the
-  stripper walks only those two formats. Open for an owner decision. Office
-  files and PDFs carrying photos of their own are likewise stored as filed,
-  as the 2026-11-30 waiver decision accepted for PDFs.
+- ~~**A WebP or GIF uploaded through the paths above is stored byte for
+  byte.**~~ ✅ **Owner decision 2026-12-09: stripped too, losslessly, on
+  every path above whose allowlist takes them.** Documents, training record
+  attachments, minutes attachments, finance receipts and apparatus and
+  facility photos and documents take WebP; every path but training
+  self-reports takes GIF. `app/utils/photo_metadata.py` walks each format
+  as it does a PNG:
+  - **WebP:** the image (VP8 or VP8L), its alpha, the animation (ANIM, and
+    each ANMF frame, whose own chunks are walked too) and the ICC profile
+    are kept; EXIF, XMP, every other chunk and anything after the RIFF go.
+    The VP8X header's EXIF and XMP flags are cleared, and an orientation
+    other than upright is written back as a minimal EXIF holding that tag
+    alone, as for a JPEG or PNG.
+  - **GIF:** every frame, its colour tables and graphic control (timing,
+    transparency), the loop count (NETSCAPE2.0) and the ICC profile are
+    kept; comments, XMP and other application extensions, plain-text blocks
+    with the graphic control that belongs to each, and anything after the
+    trailer go.
+  - The image data is copied byte for byte, so nothing is re-compressed
+    and every frame decodes to the same pixels.
+
+  Office files and PDFs carrying photos of their own are still stored as
+  filed, as the 2026-11-30 waiver decision accepted for PDFs. A BMP or SVG
+  (email template attachments only) is stored as filed: a BMP has nowhere to
+  keep a location, and an SVG is markup, not a photo.
+
 - **An equipment-check signature is stored as the client sent it.**
   `signature_data` on a check submission is the PNG data URI the form's
   signature pad draws, kept verbatim. The pad writes no metadata, but a direct
@@ -10444,7 +10467,7 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     over is a 400.
   - ~~**JPEG and PNG waiver documents still keep their own EXIF**, GPS
     included.~~ ✅ **Owner decision 2026-11-26: stored without their
-    metadata, losslessly**; see "Photo Location — Member JPEGs and PNGs Lose
+    metadata, losslessly**; see "Photo Location — Member Photos Lose
     Their Metadata" at the top of this file.
 - ~~**There is no preview of a document in the page.**~~ ✅ Resolved
   2026-11-23 (owner decision): a JPEG or PNG opens in a dialog on the request

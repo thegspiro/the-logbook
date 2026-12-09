@@ -1,0 +1,497 @@
+"""WebP and GIF images lose their metadata, and none of their pixels.
+
+Owner decision of 2026-12-09, extending the JPEG and PNG one of 2026-12-02
+(``test_photo_metadata.py``): a WebP or GIF a member uploads is stored
+without its location or other metadata, and is not re-compressed. Pinned,
+without a database:
+
+* every frame decodes to exactly the same pixels, and the compressed image
+  data is copied byte for byte;
+* nothing of the GPS, XMP, comments, private chunks or extensions, or what
+  follows the file, survives: the raw output is searched for each one;
+* the colour profile, the animation (frames, timing, loop) and a minimal
+  orientation are kept; a WebP's extended header says what is left;
+* a file that already carries no metadata comes out unchanged;
+* a file that cannot be walked is refused with a 400, and a few hundred
+  one-byte mutations of each fixture give only a result or that 400;
+* a crafted file of millions of tiny chunks, blocks or sub-blocks is
+  refused quickly, and a large legal one is walked quickly in one copy.
+
+The fixtures were written by ``fixtures/photo-metadata/generate.py``:
+
+* ``everything.webp`` (48x32, lossy): VP8X, an sRGB ICCP, EXIF with
+  Orientation 6 and a GPS IFD, XMP with GPS, a private ``PRVT`` chunk, and
+  bytes after the RIFF;
+* ``animated.webp`` (16x16, two lossless frames): VP8X, ANIM, ANMF, EXIF
+  with GPS and Orientation 6, and a private chunk inside the first frame;
+* ``simple.webp`` (12x8, lossless): VP8L alone, no metadata;
+* ``everything.gif`` (24x16, 32 colours): a comment, XMP and a private
+  application extension, an ICC application extension, a plain-text block
+  with its own graphic control, and bytes after the trailer;
+* ``animated.gif`` (16x16, two frames): NETSCAPE2.0 looping, graphic
+  controls, and a comment.
+"""
+
+import io
+import random
+import struct
+import time
+from pathlib import Path
+
+import pytest
+from PIL import Image, ImageSequence
+
+from app.core.error_codes import CodedHTTPException
+from app.utils.mime_validation import detect_mime_type
+from app.utils.photo_metadata import (
+    MAX_GIF_BLOCKS,
+    MAX_WEBP_CHUNKS,
+    STRIPPABLE_TYPES,
+    UNREADABLE,
+    strip_photo_metadata,
+)
+from tests.test_photo_metadata import TEN_MB, _measured, _outcome
+
+pytestmark = pytest.mark.unit
+
+FIXTURES = Path(__file__).parent / "fixtures" / "photo-metadata"
+WEBPS = ["everything.webp", "animated.webp", "simple.webp"]
+GIFS = ["everything.gif", "animated.gif"]
+ALL = WEBPS + GIFS
+LATITUDE_SECONDS = struct.pack(">II", 2117, 100)
+LONGITUDE_SECONDS = struct.pack("<II", 4391, 100)
+#: Bytes that only the metadata carries.
+LEFTOVERS = [
+    b"GPS",
+    b"MARKER",
+    b"http://ns.adobe.com",
+    b"XMP ",
+    b"XMP DataXMP",
+    b"PRVT",
+    b"NEST",
+    b"PRIVATEXYZ1",
+    b"TestCam",
+    LATITUDE_SECONDS,
+    LONGITUDE_SECONDS,
+]
+
+
+def _fixture(name: str) -> bytes:
+    return (FIXTURES / name).read_bytes()
+
+
+def _mime(name: str) -> str:
+    return "image/webp" if name.endswith(".webp") else "image/gif"
+
+
+def _strip(name: str) -> bytes:
+    return strip_photo_metadata(_fixture(name), _mime(name))
+
+
+def _frames(content: bytes) -> tuple:
+    """Every frame as a viewer paints it, in RGBA. Timing is compared in
+    ``test_the_animation_is_kept``: Pillow hands a plain-text block's graphic
+    control to the next image, so a GIF that loses one reads differently."""
+    image = Image.open(io.BytesIO(content))
+    return tuple(
+        (frame.size, frame.convert("RGBA").tobytes())
+        for frame in ImageSequence.Iterator(image)
+    )
+
+
+def _riff_chunks(webp: bytes, start: int = 12, end: int | None = None) -> list:
+    """``(kind, payload)`` for each chunk between *start* and *end*."""
+    end = len(webp) if end is None else end
+    pos, out = start, []
+    while pos < end:
+        kind = webp[pos : pos + 4]
+        (size,) = struct.unpack_from("<I", webp, pos + 4)
+        out.append((kind, webp[pos + 8 : pos + 8 + size]))
+        pos += 8 + size + (size & 1)
+    return out
+
+
+def _riff(chunks: list) -> bytes:
+    body = b"WEBP" + b"".join(
+        k + struct.pack("<I", len(p)) + p + b"\x00" * (len(p) & 1) for k, p in chunks
+    )
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def _gif_blocks(gif: bytes) -> list[tuple[str, bytes]]:
+    """``(kind, raw bytes)`` for each block after the header and global
+    colour table: ``image``, ``ext-XX`` (XX the label in hex) or
+    ``trailer``."""
+    packed = gif[10]
+    pos = 13 + (3 * 2 ** ((packed & 7) + 1) if packed & 0x80 else 0)
+    out = []
+    while True:
+        start = pos
+        if gif[pos] == 0x3B:
+            out.append(("trailer", gif[pos : pos + 1]))
+            return out
+        if gif[pos] == 0x2C:
+            local = gif[pos + 9]
+            pos += 10 + (3 * 2 ** ((local & 7) + 1) if local & 0x80 else 0) + 1
+            kind = "image"
+        else:
+            kind = f"ext-{gif[pos + 1]:02x}"
+            pos += 2
+        while gif[pos]:
+            pos += gif[pos] + 1
+        pos += 1
+        out.append((kind, gif[start:pos]))
+
+
+def _clean(fmt: str, **options) -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", (16, 12), (10, 120, 200)).save(out, format=fmt, **options)
+    return out.getvalue()
+
+
+def test_both_formats_are_stripped():
+    assert {"image/webp", "image/gif"} <= STRIPPABLE_TYPES
+    for name in ALL:
+        assert detect_mime_type(_fixture(name)) == _mime(name)
+
+
+class TestPixelsAreUnchanged:
+    @pytest.mark.parametrize("name", ALL)
+    def test_every_frame_decodes_identically(self, name):
+        assert _frames(_strip(name)) == _frames(_fixture(name))
+
+    @pytest.mark.parametrize("name", WEBPS)
+    def test_a_webps_image_data_is_copied_byte_for_byte(self, name):
+        def image_data(webp):
+            out = []
+            for kind, payload in _riff_chunks(webp):
+                if kind == b"ANMF":
+                    out += [
+                        (k, p)
+                        for k, p in _riff_chunks(payload, 16)
+                        if k in (b"VP8 ", b"VP8L", b"ALPH")
+                    ]
+                    out.append((b"frame-header", payload[:16]))
+                elif kind in (b"VP8 ", b"VP8L", b"ALPH", b"ANIM"):
+                    out.append((kind, payload))
+            return out
+
+        assert image_data(_strip(name)) == image_data(_fixture(name))
+
+    @pytest.mark.parametrize("name", GIFS)
+    def test_a_gifs_frames_are_copied_byte_for_byte(self, name):
+        def images(gif):
+            return [raw for kind, raw in _gif_blocks(gif) if kind == "image"]
+
+        original, stripped = _fixture(name), _strip(name)
+        assert images(stripped) == images(original)
+        # The header, screen descriptor and global colour table too.
+        head = 13 + 3 * 2 ** ((original[10] & 7) + 1)
+        assert stripped[:head] == original[:head]
+
+
+class TestMetadataIsGone:
+    @pytest.mark.parametrize("name", ALL)
+    def test_nothing_of_the_metadata_remains(self, name):
+        stripped = _strip(name)
+        for leftover in LEFTOVERS + [b"TRAILER", b"COMMENT", b"PLAINTEXT"]:
+            assert leftover not in stripped, leftover
+
+    @pytest.mark.parametrize("name", ["everything.webp", "animated.webp"])
+    def test_a_webp_keeps_only_its_image_chunks_and_a_minimal_exif(self, name):
+        stripped = _strip(name)
+        kinds = [k for k, _ in _riff_chunks(stripped)]
+        assert set(kinds) <= {
+            b"VP8X",
+            b"ICCP",
+            b"ANIM",
+            b"ANMF",
+            b"ALPH",
+            b"VP8 ",
+            b"VP8L",
+            b"EXIF",
+        }
+        assert kinds[0] == b"VP8X"
+        assert kinds[-1] == b"EXIF"
+        for kind, payload in _riff_chunks(stripped):
+            if kind == b"ANMF":
+                assert {k for k, _ in _riff_chunks(payload, 16)} <= {
+                    b"ALPH",
+                    b"VP8 ",
+                    b"VP8L",
+                }
+        exif = Image.open(io.BytesIO(stripped)).getexif()
+        assert dict(exif) == {0x0112: 6}
+        assert len(exif.get_ifd(0x8825)) == 0
+
+    @pytest.mark.parametrize("name", ["everything.webp", "animated.webp"])
+    def test_the_extended_header_says_what_is_left(self, name):
+        original, stripped = _fixture(name), _strip(name)
+        before = _riff_chunks(original)[0][1]
+        after = _riff_chunks(stripped)[0][1]
+        # XMP cleared, EXIF set (the orientation), the rest as it was.
+        assert after[0] == (before[0] & ~0x04) | 0x08
+        assert after[1:] == before[1:]
+        (size,) = struct.unpack_from("<I", stripped, 4)
+        assert size == len(stripped) - 8
+
+    def test_a_gif_keeps_its_frames_controls_loop_and_colour_profile(self):
+        kinds = [kind for kind, _ in _gif_blocks(_strip("everything.gif"))]
+        # The ICC application extension and the frame. XMP, the private
+        # extension and the comment are gone, and the plain-text block went
+        # with the graphic control before it.
+        assert kinds == ["ext-ff", "image", "trailer"]
+        assert b"ICCRGBG1012" in _strip("everything.gif")
+        animated = _gif_blocks(_strip("animated.gif"))
+        assert [k for k, _ in animated].count("image") == 2
+        assert [k for k, _ in animated].count("ext-f9") == 2
+        assert b"NETSCAPE2.0" in _strip("animated.gif")
+
+    def test_the_plain_text_blocks_graphic_control_goes_with_it(self):
+        def controls(gif):
+            return [k for k, _ in _gif_blocks(gif)].count("ext-f9")
+
+        original = _fixture("everything.gif")
+        assert controls(_strip("everything.gif")) == controls(original) - 1
+
+
+class TestWhatIsKept:
+    def test_the_colour_profile_is_kept(self):
+        before = Image.open(io.BytesIO(_fixture("everything.webp")))
+        after = Image.open(io.BytesIO(_strip("everything.webp")))
+        assert before.info["icc_profile"]
+        assert after.info.get("icc_profile") == before.info["icc_profile"]
+        # Pillow does not read a GIF's profile: its block is compared whole.
+
+        def profile(gif):
+            return [
+                raw
+                for kind, raw in _gif_blocks(gif)
+                if kind == "ext-ff" and raw[3:14] == b"ICCRGBG1012"
+            ]
+
+        (block,) = profile(_fixture("everything.gif"))
+        assert profile(_strip("everything.gif")) == [block]
+
+    @pytest.mark.parametrize("name", ["animated.webp", "animated.gif"])
+    def test_the_animation_is_kept(self, name):
+        before = Image.open(io.BytesIO(_fixture(name)))
+        after = Image.open(io.BytesIO(_strip(name)))
+        assert after.n_frames == before.n_frames == 2
+        assert after.info.get("loop") == before.info.get("loop")
+        durations = []
+        for image in (before, after):
+            durations.append([])
+            for frame in ImageSequence.Iterator(image):
+                durations[-1].append(frame.info.get("duration"))
+        assert durations[0] == durations[1]
+        # Pillow reports a GIF frame's delay; a WebP frame's sits in its ANMF
+        # header, compared byte for byte in the image-data test.
+        if name.endswith(".gif"):
+            assert durations[0] == [100, 100]
+
+    @pytest.mark.parametrize(
+        ("content", "mime"),
+        [
+            (_fixture("simple.webp"), "image/webp"),
+            (_clean("WEBP"), "image/webp"),
+            (_clean("WEBP", lossless=True), "image/webp"),
+            (_clean("GIF"), "image/gif"),
+        ],
+        ids=["simple-webp", "lossy-webp", "lossless-webp", "gif"],
+    )
+    def test_an_image_with_no_metadata_comes_out_unchanged(self, content, mime):
+        assert strip_photo_metadata(content, mime) == content
+
+    def test_an_upright_orientation_is_not_written_back(self):
+        exif = Image.Exif()
+        exif[0x0112] = 1
+        exif[0x010F] = "TestCam"
+        webp = _clean("WEBP", exif=exif.tobytes())
+        stripped = strip_photo_metadata(webp, "image/webp")
+        kinds = [k for k, _ in _riff_chunks(stripped)]
+        assert b"EXIF" not in kinds
+        # Nothing left to flag: neither EXIF nor XMP.
+        assert _riff_chunks(stripped)[0][1][0] & 0x0C == 0
+
+    def test_an_exif_chunk_without_its_prefix_is_read_too(self):
+        # The WebP container stores raw TIFF; Pillow writes "Exif\0\0" first.
+        exif = Image.Exif()
+        exif[0x0112] = 8
+        tiff = exif.tobytes()[6:]
+        chunks = _riff_chunks(_clean("WEBP", exif=exif.tobytes()))
+        chunks = [(k, tiff if k == b"EXIF" else p) for k, p in chunks]
+        stripped = strip_photo_metadata(_riff(chunks), "image/webp")
+        assert dict(Image.open(io.BytesIO(stripped)).getexif()) == {0x0112: 8}
+
+
+def _webp_parts() -> tuple[bytes, list]:
+    webp = _clean("WEBP", exif=b"Exif\x00\x00MM\x00\x2a\x00\x00\x00\x08\x00\x00")
+    return webp, _riff_chunks(webp)
+
+
+def _malformed() -> list:
+    webp, chunks = _webp_parts()
+    gif = _clean("GIF")
+    image_at = gif.index(b"\x2c", 13)
+    return [
+        ("image/webp", b"RIFF\x04\x00\x00\x00WEBP", "no-chunks"),
+        ("image/webp", b"RIFX" + webp[4:], "bad-riff"),
+        ("image/webp", webp[:8] + b"WAVE" + webp[12:], "bad-form"),
+        ("image/webp", webp[:-3], "riff-past-end"),
+        (
+            "image/webp",
+            webp[:4] + struct.pack("<I", len(webp) - 7) + webp[8:] + b"\x00",
+            "odd-riff-size",
+        ),
+        (
+            "image/webp",
+            _riff([(b"VP8X", chunks[0][1]), (b"EXIF", b"MM\x00\x2a")]),
+            "no-image",
+        ),
+        (
+            "image/webp",
+            _riff([(b"ICCP", b"x")] + chunks),
+            "image-not-first",
+        ),
+        (
+            "image/webp",
+            _riff(chunks + [(b"VP8X", chunks[0][1])]),
+            "second-vp8x",
+        ),
+        (
+            "image/webp",
+            _riff([(b"VP8X", b"\x00" * 4)] + chunks[1:]),
+            "short-vp8x",
+        ),
+        (
+            "image/webp",
+            _riff(chunks[:1] + [(b"ANMF", b"\x00" * 8)] + chunks[1:]),
+            "short-frame",
+        ),
+        (
+            "image/webp",
+            _riff(chunks[:1] + [(b"ANMF", b"\x00" * 16)] + chunks[1:]),
+            "frame-without-image",
+        ),
+        (
+            "image/webp",
+            webp[:4]
+            + struct.pack("<I", len(webp) - 8)
+            + webp[8:16]
+            + struct.pack("<I", 2**31)
+            + webp[20:],
+            "chunk-past-end",
+        ),
+        ("image/gif", b"GIF88a" + gif[6:], "bad-signature"),
+        ("image/gif", gif[:10], "short-header"),
+        ("image/gif", gif[:-1], "no-trailer"),
+        ("image/gif", gif[:image_at] + b";", "no-image"),
+        ("image/gif", gif[:image_at] + b"\x99" + gif[image_at:], "unknown-block"),
+        ("image/gif", gif[: image_at + 5], "image-past-end"),
+        ("image/gif", gif[:image_at] + b"\x21\xfe\x05ab", "extension-past-end"),
+    ]
+
+
+MALFORMED = _malformed()
+
+
+class TestUnreadableFilesAreRefused:
+    @pytest.mark.parametrize(
+        ("mime", "content"),
+        [(m, c) for m, c, _ in MALFORMED],
+        ids=[i for _, _, i in MALFORMED],
+    )
+    def test_a_malformed_file_is_a_400(self, mime, content):
+        with pytest.raises(CodedHTTPException) as refused:
+            strip_photo_metadata(content, mime)
+        assert refused.value.status_code == 400
+        assert refused.value.detail == UNREADABLE
+
+    @pytest.mark.parametrize("name", ALL)
+    def test_one_byte_mutations_give_a_result_or_the_refusal(self, name):
+        original = _fixture(name)
+        rng = random.Random(name)
+        started = time.monotonic()
+        outcomes = {"stored": 0, "refused": 0}
+        for _ in range(300):
+            mutated = bytearray(original)
+            mutated[rng.randrange(len(mutated))] = rng.randrange(256)
+            outcome = _outcome(bytes(mutated), _mime(name))
+            assert outcome in outcomes
+            outcomes[outcome] += 1
+        assert time.monotonic() - started < 10
+        assert outcomes["refused"] > 0
+        assert outcomes["stored"] > 0
+
+
+def _webp_flood() -> bytes:
+    """About 10 MB of empty private chunks, then a valid image."""
+    webp, chunks = _webp_parts()
+    return _riff([(b"PRVT", b"")] * (TEN_MB // 8) + chunks)
+
+
+def _gif_extension_flood() -> bytes:
+    """About 10 MB of empty comment extensions before the image."""
+    gif = _clean("GIF")
+    at = gif.index(b"\x2c", 13)
+    return gif[:at] + b"\x21\xfe\x00" * (TEN_MB // 3) + gif[at:]
+
+
+def _gif_with_image_data(sub_block: bytes) -> bytes:
+    """A GIF whose one image carries about 10 MB of *sub_block* data."""
+    gif = _clean("GIF")
+    at = gif.index(b"\x2c", 13)
+    descriptor = gif[at : at + 10]
+    packed = descriptor[9]
+    lzw = at + 10 + (3 * 2 ** ((packed & 7) + 1) if packed & 0x80 else 0)
+    return gif[: lzw + 1] + sub_block * (TEN_MB // len(sub_block)) + b"\x00;"
+
+
+FLOODS = {
+    "empty WebP chunks": ("image/webp", _webp_flood),
+    "empty GIF comments": ("image/gif", _gif_extension_flood),
+    "one-byte GIF sub-blocks": (
+        "image/gif",
+        lambda: _gif_with_image_data(b"\x01\x00"),
+    ),
+}
+BULK = {
+    "a 10 MB WebP image chunk": (
+        "image/webp",
+        lambda: _riff(
+            [(b"VP8L", b"\x2f" + b"\x00" * TEN_MB)]
+            + [(b"EXIF", b"MM\x00\x2a\x00\x00\x00\x08\x00\x00")]
+        ),
+    ),
+    "10 MB of full GIF sub-blocks": (
+        "image/gif",
+        lambda: _gif_with_image_data(b"\xff" + b"\x00" * 255),
+    ),
+}
+
+
+class TestHostileStructure:
+    def test_the_caps_are_far_above_what_an_encoder_writes(self):
+        # A 64 MB animation of 255-byte sub-blocks, or frames of a few chunks
+        # each, stays under them.
+        assert MAX_GIF_BLOCKS >= 64 * 1024 * 1024 // 256
+        assert MAX_WEBP_CHUNKS >= 4096
+
+    @pytest.mark.parametrize("flood", list(FLOODS), ids=list(FLOODS))
+    def test_a_flood_is_refused_quickly(self, flood):
+        mime, build = FLOODS[flood]
+        content = build()
+        outcome, elapsed, peak = _measured(content, mime)
+        assert outcome == "refused"
+        assert elapsed < 0.5
+        assert peak < len(content)
+
+    @pytest.mark.parametrize("bulk", list(BULK), ids=list(BULK))
+    def test_a_large_legal_structure_is_walked_quickly_in_one_copy(self, bulk):
+        mime, build = BULK[bulk]
+        content = build()
+        outcome, elapsed, peak = _measured(content, mime)
+        assert outcome == "stored"
+        assert elapsed < 0.5
+        assert peak < 1.25 * len(content)
