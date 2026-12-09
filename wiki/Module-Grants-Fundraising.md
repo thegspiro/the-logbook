@@ -65,7 +65,10 @@ organization as well as on the permissions below.
   kept against the exact text reviewed (`donations.public_name`,
   `public_name_decision`), so an edited name waits for review again; a batch
   leaves any gift whose name changed since the list loaded and reports it.
-  No amount is ever printed beside a name.
+  No amount is ever printed beside a name. _(2026-12-07)_ While names are
+  waiting, the Campaigns page says how many at the top and puts an **N names
+  to review** badge beside the campaign's **Public website** button, and
+  managers get a daily email with the count (see Reminders below).
 - **Donor records** — contact details, donor type, giving totals (total
   donated, donation count, first and last donation date, kept current as
   donations are recorded), tags and communication preferences.
@@ -202,6 +205,7 @@ DELETE /grants/campaigns/{campaign_id}                  # Delete
 GET    /grants/campaigns/{campaign_id}/public-names     # Donor names offered for the public website, with status (fundraising.manage)
 PUT    /grants/campaigns/{campaign_id}/public-names/{donation_id}  # Approve or decline one name; 409 if it changed (fundraising.manage)
 POST   /grants/campaigns/{campaign_id}/public-names/decisions      # Decide up to 2,000 names; returns decided and skipped (fundraising.manage)
+GET    /grants/public-names/waiting                     # Count of donor names waiting per campaign, no names (fundraising.manage)
 
 # Donors
 GET    /grants/donors                                   # List (search)

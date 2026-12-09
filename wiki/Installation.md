@@ -20,6 +20,14 @@ each platform's full procedure lives on its own page.
 | Synology NAS, Proxmox                   | Docker Compose                     | [Production → Cloud Platforms](Deployment-Production#cloud-platforms)                                                                                                                                                                                                                                                                                                                                                                                            |
 | Local development                       | `npm run dev`                      | [Development Setup](#development-setup)                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
+**Versions** _(2026-12-06)_. The current release is **1.0.0-rc.1**, the first
+release candidate, meant for a pilot in one department. Each install serves one
+department, with its own data, settings and backups. To run a published
+version rather than building from source, see
+[Docker → Docker Image Publishing](Deployment-Docker#docker-image-publishing).
+After an install or upgrade, `https://<your address>/version.json` names the
+version the frontend was built from.
+
 Whatever the platform, a deployment that members will use also needs the steps
 in [Production Deployment](Deployment-Production): HTTPS in front of the app,
 backups copied off the host, and the encryption keys stored somewhere safe.

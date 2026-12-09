@@ -1599,6 +1599,36 @@ Each vote gets a **receipt**, shown when the voter submits. A receipt:
 If an officer voided the vote, the receipt reads "This vote was voided by an
 officer".
 
+**On an anonymous election the time is the hour, not the minute**
+_(2026-12-05)_. For a vote cast in the app or from a ballot link, the check
+reads, for example,
+"Recorded Dec 5, 2:00 PM" for any vote cast between 2:00 and 2:59. The exact
+second is no longer kept, so two members who voted a few seconds apart
+cannot be told apart by time after the close. Votes cast before this change
+keep their exact time and still verify. A vote in an election that is not
+anonymous keeps its exact time.
+
+**Voiding a vote from a member's receipt** _(2026-12-05)_. On an anonymous
+election an officer cannot tell which vote is a member's. If a member hands
+over their receipt (for example, they voted by mistake), the **Void a Vote**
+form in **Integrity & Audit** takes it: paste it into **Vote ID or voter
+receipt**, give a **Reason for voiding**, and select **Void Vote**. This
+works only **while the election is open and results are hidden**, because
+watching the tally change afterwards would show how that member voted.
+Otherwise the message reads "A receipt can only be used to void a vote while
+the election is open and results are hidden." A **Vote ID** works as before.
+
+**What anonymity protects, and what it does not.** Members, officers and the
+results and forensics screens cannot see who cast which anonymous ballot, and
+the close erases the anonymity key and every vote's internet address. It
+cannot reach copies made before the close. Whoever can read the server's
+database, or a backup or snapshot taken while voting was open, may still be
+able to link ballots to voters. In a small election even the hour can point
+to a voter. Limit who holds those copies, and let your IT manager know.
+_(2026-12-05)_ The server and the bundled web proxy no longer write an
+access-log line for a ballot being submitted; a proxy or load balancer your
+IT manager added in front needs the same change.
+
 ### Integrity & Audit
 
 **Who can do this:** roles that can manage elections.

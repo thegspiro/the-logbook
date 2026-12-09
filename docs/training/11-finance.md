@@ -797,8 +797,11 @@ buttons beside it to **Move up** or **Move down**, the pencil to **Edit step**
 > shares its place with a step still pending is sent a link that is refused
 > (_"An earlier approval step is still pending"_), and its 7 days are already
 > running. After an error while deleting or moving a step, reload the page and
-> check the steps' order. _"Could not delete the step."_ can appear when the
-> step was deleted and only the renumbering after it failed.
+> check the steps' order. _(2026-12-05)_ When the step was deleted and only
+> the renumbering after it failed, the message now says so: _"The step was
+> deleted, but the steps after it could not be renumbered. Check the order
+> below."_ Before, it read _"Could not delete the step."_ even though the step
+> was gone.
 
 What the dialog says about approvers is the rule The Logbook applies:
 
@@ -1094,6 +1097,8 @@ Purchase request numbers are made automatically in the form **PR-YYYY-0001**. YY
 | **Apparatus**        | No       | If the purchase is for a specific vehicle                             |
 | **Facility**         | No       | If the purchase is for a specific fire station or facility            |
 | **Notes**            | No       | Additional notes for approvers                                        |
+
+_(2026-12-05)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Opening a saved request keeps its line. Before, the box read **No budget linked** after a year change but the request was still saved on the old year's line. If you changed the year on a purchase request before then, open it and check its **Budget**.
 
 4. The request is saved as a **Draft** on its own as you type, as soon as it has a title, a fiscal year and an amount above zero; the line under the form shows _"Draft saved at …"_. **Save Draft** saves the latest entries and opens the request, where you submit it for approval. **Close** leaves the form with the draft kept, and asks first only when what you have entered cannot be saved yet. **Discard draft** withdraws a saved draft. A draft you reopen from the list keeps saving as you edit; once a request is submitted, changes are saved with **Save Changes**.
 
@@ -1414,7 +1419,7 @@ Check request numbers are made automatically in the form **CK-YYYY-0001**, where
 
 _(2026-12-01)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Before, the box read **No budget linked** but the request was still saved on the old year's line. If you changed the year on a check request before then, open it and check its **Budget**.
 
-> **Check it yourself:** the purchase request form still keeps the old line when you change **Fiscal Year**. Choose the year first, and if you change it, choose **Budget** again before saving.
+_(2026-12-05)_ The purchase request form now does the same; see [Creating a Purchase Request](#creating-a-purchase-request).
 
 ![Create Check Request form with payee, amount, and budget fields](./images/11-12-create-check-request.png)
 

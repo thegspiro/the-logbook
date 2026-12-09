@@ -133,6 +133,16 @@ _is_ the upgrade. Before it:
   below name them. Downgrading past `20260201_0016` is no longer possible at
   all: `d75ecbc15bae` dropped the tables that revision's downgrade removes.
 
+**On published release images** _(2026-12-06, 1.0.0-rc.1)_: an installation
+that runs the pinned images through `docker-compose.release.yml` upgrades by
+changing `LOGBOOK_VERSION` (and checking out the matching release), then
+pulling, running the preflight with `--pull never` instead of `--build`, and
+starting with `--no-build`. `LOGBOOK_VERSION` is required with that overlay:
+Compose refuses to start without it ("Set LOGBOOK_VERSION to the release image
+tag"). A source-built installation is unchanged. A version tag is never
+reused, so a fixed release is a new version, not a re-pull of the old one.
+See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
+
 ## Changes that can stop an existing deployment from starting
 
 Newest first. Every entry here is a change that was safe on a fresh install
@@ -1274,6 +1284,35 @@ every authentication and public endpoint at once.
 
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
+
+### Anonymous ballots keep the hour, not the second; ballot submissions leave the access log (2026-12-05)
+
+Nothing blocks a restart, and there is no migration.
+
+- **New anonymous votes are signed in a new format** (`hour:`), with only the
+  UTC hour they were cast in. Votes already cast are not rewritten and still
+  verify. **Rolling back to an image from before this change** leaves every
+  anonymous vote cast since then failing that election's integrity check,
+  because the older code cannot read the new format. Move forward rather than
+  back once ballots have been cast.
+- **Ballot submissions are no longer access-logged** by the backend or by the
+  bundled nginx configs (`frontend/nginx.conf`,
+  `infrastructure/nginx/nginx.conf`, `docker.conf`); errors still are. A
+  reverse proxy, CDN or load balancer of your own in front of The Logbook
+  still logs them with the client address and the exact second. Add the
+  `/api/v1/elections/<id>/(ballot|vote|vote/bulk|proxy-vote)` rule shown in
+  `docs/deployment/aws.md` to it, or turn its access log off for those paths.
+
+### Outreach sheet emails say "event"; an edited shift template does not (2026-12-07)
+
+Nothing blocks a restart. Revision `9d800ce9510b` rewrites a department's
+stored **Shift Assignment**, **Shift Coverage Needed**, **Shift Reminder** and
+**Post-Shift Attendance Validation** templates only where they still hold the
+previous default exactly, so they say "event" when sent about a community
+outreach signup sheet. A template the department edited is left alone and
+keeps saying "shift" on a sheet until someone adds the new variables
+(`{{shift_noun}}` and the rest, listed in the Email Templates screen) or uses
+**Reset to Default**. Duty-shift emails read as before.
 
 ### Public lockouts hold with Redis; scheduled tasks run on the first pass after a restart; a finalized shift's crew is locked for everyone (2026-12-06 – 07)
 

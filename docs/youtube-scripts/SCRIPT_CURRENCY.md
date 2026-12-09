@@ -1,5 +1,63 @@
 # Script currency
 
+## 2026-12-08 pass
+
+**Edited:**
+
+- **01 Installing, Unraid and NAS beat (about line 531).** It said the separate
+  backend and frontend images are not published. Since #5030 a release tag
+  publishes backend, frontend and combined images to GHCR, and
+  `docker-compose.release.yml` pins them with `LOGBOOK_VERSION`. Corrected,
+  with a production note. Re-record this beat.
+- **02 First-time setup, session lapse (about line 113).** It said "steps you'd
+  finished are saved". Only the organization, stations and apparatus carry over
+  a 30-minute lapse (ONB2-11, #4984); modules, email, file storage, sign-in
+  method and IT contacts must be saved again. Corrected, with a production
+  note. Re-record this beat.
+- **12 Elections, Anonymity Model callout (about line 539).** It said linking a
+  member to a vote after close is "mathematically impossible, even for the
+  database administrator". A backup or snapshot taken before close can still
+  link them. Since #5015 an anonymous ballot keeps only the hour it was cast,
+  and ballot posts are left out of access logs. A dated production note gives
+  replacement narration. Re-record this beat.
+
+**Flagged, not edited:**
+
+- **12 Elections, receipt verification (about line 760).** "Timestamp and
+  position": for an anonymous election the receipt now shows the hour only
+  (#5015).
+- **02 First-time setup, Stations and Apparatus (about line 597).** Optional:
+  **Retry** after a failed **Skip** now repeats **Skip** (#4984).
+- **03 IT manager, Pending Requests (about lines 459–470) and Error Monitoring
+  (about line 1196).** Still true. Footage may now show the **50+** badge and
+  "Showing the newest 100 of N errors" (#4982).
+- **04 Fire Chief, evaluations (about lines 470–488).** Footage of a figure item
+  now shows "the form's rating for …" beside **Suggested:** (#5057), and a
+  member can **Discard draft** (#5060). Narration holds.
+- **04 Fire Chief, attendance filters (about line 312).** The shot now includes
+  **Has a request** and the **Requests:** line when anyone has a request
+  (#5039).
+- **04 Fire Chief, History (about line 459).** Lists Past Members and Honor
+  Roll; could add Stations (#5038).
+- **05 Training officer (about lines 260, 537) and 16 part 2 (about lines 288,
+  611).** Training Administration footage now has the Training sections strip
+  above the header (#5062).
+- **11 Building a pipeline (about line 20).** Training Programs footage may show
+  the officer-only "Training Administration" breadcrumb, which is gone (#5062).
+- **15 Skills testing (about line 66).** The eye icon now opens a read-only view,
+  not the builder; use the pencil to edit (#5016). **About lines 597–609:**
+  still true; releasing an already-visible result sends no second notice
+  (#4981).
+- **16 Training officer part 2, evaluations (about lines 204–240).** A figure
+  item in the live preview now shows the range text (#5057).
+- **06 Member guide.** The response beat (about lines 535–545) will now show a
+  **Discard draft** button on a saved draft (#5060). On check-out (about line 312) the event page reads **You're checked out** (#5010). No beat covers
+  **Your physicals** (#5042), a candidate for a new member beat.
+- **07 Secretary, public website (about line 915).** An event scheduled from a
+  request shows only as **Community outreach event** (#5010).
+- **No script covers** history stations, the donor names-waiting notice, the
+  day-of screening reminder, or the 1.0.0-rc.1 release images beyond 01.
+
 ## 2026-12-07 pass
 
 **Edited:**

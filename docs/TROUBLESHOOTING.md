@@ -870,9 +870,10 @@ docker compose up --build
 **During Onboarding**:
 
 ```
-1. Click "Reset Progress" if available
+1. Refresh the page: a new setup session starts and carries over the
+   organization, stations and apparatus (see "Onboarding Session Expiry" below
+   for the steps to redo). Do not press "Reset Progress": it deletes everything.
 2. Or return to /onboarding/start
-3. Data is saved server-side, so you may be able to resume
 ```
 
 **After Onboarding (logged in)**:
@@ -1474,8 +1475,21 @@ Onboarding sessions now expire after **30 minutes of inactivity** (previously 2 
 **Solutions**:
 
 1. Refresh the page to start a new session
-2. Previously saved progress (organization, email config) is retained
-3. Complete each step promptly to avoid timeout
+2. The organization, stations and apparatus already saved carry over to the new
+   session _(stations and apparatus since 2026-12-05)_. Saving Stations or
+   Apparatus again no longer creates them twice.
+3. Module choices, email and file storage settings, the sign-in method and the
+   IT and backup contacts saved before the lapse do **not** carry over, although
+   the message says saved progress is retained (ONB2-11, an open owner decision
+   in `docs/KNOWN_LIMITATIONS.md`). Press **Continue** on each of those steps
+   again before finishing setup, or setup completes with default modules, no
+   email and no IT accounts.
+4. Complete each step promptly to avoid timeout: gather credentials first.
+
+If Stations or Apparatus then refuses with _"… matches …, saved earlier and
+changed elsewhere since"_, remove that row and continue; the saved station or
+unit is kept and can be edited under **Facilities** or **Scheduling** after
+setup. See [the Onboarding wiki page](https://github.com/thegspiro/the-logbook/wiki/Onboarding#the-setup-session-lapsed-after-30-minutes).
 
 ---
 

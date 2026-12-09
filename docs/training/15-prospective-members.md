@@ -1680,7 +1680,9 @@ one sent to an applicant closes with the **Public** footer by default.
   screening is saved as **Scheduled** is emailed **Medical Screening
   Scheduled** _(2026-12-05)_, and the day before the appointment **Medical
   Screening Appointment Reminder** _(2026-12-07)_, both with a private link to
-  the department's Physicals page. They are under **Training &
+  the department's Physicals page. An appointment booked too late for the
+  day-before reminder gets **Medical Screening Day-Of Reminder** on the
+  morning instead _(2026-12-07)_. They are under **Training &
   Certifications**, not this group. See
   [Medical Screening → The email an applicant gets](./13-medical-screening.md#the-email-an-applicant-gets-2026-12-05).
   **Application Status Link**, **Application Follow-up Form** and

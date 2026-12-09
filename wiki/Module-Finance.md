@@ -143,7 +143,8 @@ will actually take before it is sent.
   with a report or returned cash recorded against it cannot be voided.
   Changing a check request's **Fiscal Year** clears its **Budget** _(2026-12-01;
   before, the old year's line was kept and charged)_. The purchase request
-  form does not do this yet: choose the line again after changing the year.
+  form does the same since 2026-12-05 (FIN2-48); opening a saved request keeps
+  its line.
 
 Uploaded receipts are filed as documents in a **Finance → Receipts** folder that
 only finance rights open.

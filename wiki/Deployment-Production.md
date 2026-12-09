@@ -387,7 +387,7 @@ chart or Kubernetes manifest. Size the VM at 4 GB RAM or more.
 
 | Platform     | Typical VM                           | Guide                                                                                                                                                     |
 | ------------ | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AWS EC2      | `t3.medium` (4 GB), Ubuntu 22.04     | [aws.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws.md) — single VM, or RDS + ElastiCache                                     |
+| AWS EC2      | `t3.medium` (4 GB), Ubuntu 24.04     | [aws.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws.md) — single VM, or RDS + ElastiCache                                     |
 | Azure        | `Standard_B2ms` (8 GB), Ubuntu 22.04 | [azure.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/azure.md) — single VM, or Azure Database for MySQL + Azure Managed Redis    |
 | Google Cloud | `e2-standard-2` (8 GB), Ubuntu 22.04 | [gcp.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/gcp.md) — single VM, or Cloud SQL for MySQL + Memorystore for Redis           |
 | DigitalOcean | 8 GB Droplet, Ubuntu 22.04           | [digitalocean.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/digitalocean.md) — single Droplet, or Managed MySQL + Managed Valkey |
