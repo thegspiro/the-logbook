@@ -1,6 +1,54 @@
 # Security Review — Storefront & Payments
 
-**Prefix:** `SF` · **Iteration:** 04 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-16 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19, watchdog pickup), 2026-12-04 (pass 20) · **PR:** #1807 (pass 1), pass 20 (this PR)
+**Prefix:** `SF` · **Iteration:** 04 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-16 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19, watchdog pickup), 2026-12-04 (pass 20), 2026-12-09 (pass 21, watchdog pickup) · **PR:** #1807 (pass 1), pass 21 (this PR)
+
+---
+
+## Pass 21 (2026-12-09, watchdog pickup) — true zero delta on the backend, two cosmetic/a11y-only frontend diffs, 0 fixed, 0 new findings
+
+Step 0 confirmed fresh: `gh api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` returned zero `claude/security-review-*` heads, both before this pass started and re-confirmed before opening this pass's own PR. PR #5074 (Feature 03, Public surface & webhooks, pass 21) had already merged. Row 04 (Storefront & payments) was the next `⬜` row in `PROGRESS.md`'s rotation table, confirmed by reading the table directly.
+
+**Baseline re-derived, not trusted forward.** Pass 20's own merge commit is `106d7f2d9` (PR #4921's merge). `git merge-base --is-ancestor 106d7f2d9 origin/main` confirms it is still an ancestor. **Head:** `a18b8f1f2` (also carries an unrelated docs PR, #5076, merged after this pass started — not part of this rotation). 1370 commits since baseline.
+
+**Scope re-diffed against every file this feature tracks, path-scoped:** `storefront.py`, `storefront_service.py`, `storefront_payments.py`, `paypal_webhook.py`, `models/storefront.py`, `schemas/storefront.py`, `storefront_notification_service.py`, `storefront_preview_service.py`, `email_templates_storefront.py`, `utils/size_order.py`, `utils/embroidery.py`, and the entire `frontend/src/modules/storefront/` tree. The backend half is a true zero delta — `git diff --stat 106d7f2d9..HEAD` across every backend file returns nothing. The frontend half has a real but narrow diff, 6 files, each read directly rather than trusted from a diff summary:
+
+- `OrderDetailModal.tsx` / `StorePaymentsTab.tsx` — both add `min-w-0` to a flex child and `wrap-break-word` to the sibling line showing the customer/payer email or name, so a long email no longer overflows its card. Text-wrapping only; no new field is rendered and nothing previously hidden becomes visible.
+- `CheckoutPage.tsx` / `MyOrdersPage.tsx` / `StorefrontPage.tsx` — each gains a `data-page-main` attribute on its outer container. A test/tooling hook, not a behavior change.
+- `NotificationPreviewModal.test.tsx` — a new test asserting keyboard focus wraps between the "Phone width" toggle and the Close button inside the modal, rather than escaping into the rendered email preview iframe. Accessibility coverage, not a security property.
+
+None of the six touch an API call, a permission check, or a rendered field this pass's checklist cares about.
+
+**Migrations.** 16 new migration files landed in the window (`git diff --name-only 106d7f2d9..HEAD -- backend/alembic/versions/`). A content grep for `store_`/`storefront`/`StoreOrder`/`StoreProduct`/`embroidery`/`thread_color` matches exactly four of them, each read directly: all four repeat the same ten `storefront_*` email-template-kind string literals verbatim, for unrelated membership-recruitment and medical-screening-reminder seed migrations — the same false-positive shape passes 3/4/7/14/15/20 already classified. No migration in this window creates, alters, or seeds a storefront/payment-event table or column.
+
+**Fresh re-enumeration, not trusted from the file.** An independent AST walk of every `@router.{get,post,put,patch,delete}` decorator in `storefront.py` finds **49** routes — unchanged from pass 20. `check_route_permissions.py --strict` independently confirms **355** total application routes repo-wide, 0 errors, 0 warnings (up from pass 20's 348 — growth belongs to other features' own passes in this rotation, not this one).
+
+**Payment-path invariants re-verified against the unchanged files, not by citation of pass 20's text** — since the backend diff is empty, each of the standing checks is a direct re-read confirming nothing has moved, not a re-derivation:
+
+- **Webhook signature verification happens before the payload is trusted.** `app/api/public/paypal_webhook.py` unchanged byte-for-byte: `verify_webhook_signature` is still called before the duplicate check, before `extract_capture`, before any write, behind `_rate_limit_webhook` (60/min per IP) on the route decorator itself.
+- **A webhook event is deduplicated by the provider's own event id with a unique constraint.** `models/storefront.py`'s `StorePaymentEvent.__table_args__` unique constraint (`organization_id`, `provider`, `external_id`) and `storefront_service.py`'s `record_external_payment` `try/except IntegrityError` re-query-and-return-existing-row path are both unchanged.
+- **Stock/quantity caps are checked under a locked read on the parent row.** `_ordered_quantities(..., for_update=True)` and the organisation → window → products → tallies lock order are unchanged.
+- **Every by-id storefront query filters `organization_id`.** `get_order`, `get_product`, `get_window` are unchanged.
+- **Price/amount is read server-side, never trusted from client input.** `StoreOrderItemInput` still carries no price field.
+- **Separation of duties.** `assert_different_person` still appears at the same 5 sites.
+- **CSV export (Pitfall #15).** `stream_orders_csv` still uses `SafeCsvChunks`/`collect_csv`, no bare `csv.writer`.
+- **LIKE escaping (Pitfall #25).** The same 6 call sites in `storefront_service.py` still carry `escape=LIKE_ESCAPE_CHAR`.
+
+**0 fixed, 0 new findings. 0 findings remain OPEN or FLAGGED going into pass 22** — SF-1 through SF-11, SF8-04-1/2/3 and SF14-04-1 re-verified by name (all previously FIXED, all unchanged by an empty backend diff).
+
+### Completion gate (pass 21)
+
+| Check                                                          | Result                                                               |
+| -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `python3 -m flake8 app/ tests/ alembic/`                       | ✅ 0 violations                                                      |
+| `python3 -m black --check app/ tests/ alembic/`                | ✅ unchanged                                                         |
+| `python3 -m isort --check-only app/ tests/ alembic/`           | ✅ clean                                                             |
+| `python3 scripts/validate_migrations.py --strict`              | ✅ single head (`bb4e71b335a0`), 873 revisions                       |
+| `python3 scripts/check_route_permissions.py --strict`          | ✅ 355 routes, 0 errors, 0 warnings                                  |
+| backend tests (scoped: `-k "storefront or stripe or payment"`) | ✅ 1008 passed, 1 skipped (environment-only: `py_vapid`/`pywebpush`) |
+| `cd frontend && npm run typecheck`                             | ✅ 0 errors                                                          |
+| `cd frontend && npm run lint`                                  | ✅ 0 errors                                                          |
+
+Next in the rotation: Feature 05 (Finance & approvals).
 
 ---
 
