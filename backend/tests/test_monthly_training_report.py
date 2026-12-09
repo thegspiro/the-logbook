@@ -498,3 +498,36 @@ class TestTheReport:
         (month,) = built.members
         assert _status(month, req) == "catch_up"
         assert month.lapses == ()
+
+    async def test_a_window_closed_under_catch_up_escalates_after_the_deadline(
+        self, db_session
+    ):
+        # The window closes November 15 while the member is still in catch-up
+        # (deadline December 10), so November reports no miss. December must
+        # date the lapse from the deadline instead of treating the window as
+        # already reported.
+        org, member = await _department(db_session)
+        req = await _requirement(
+            db_session,
+            org,
+            required_hours=40.0,
+            period_start_month=1,
+            period_start_day=1,
+            period_end_month=11,
+            period_end_day=15,
+            new_member_cutoff_date=date(2026, 1, 1),
+            existing_member_deadline=date(2026, 12, 10),
+        )
+        await _record(db_session, org, member, date(2026, 6, 1), 30.0)
+
+        november = await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        assert _status(november.members[0], req) == "catch_up"
+        assert november.members[0].lapses == ()
+
+        december = await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        (lapse,) = december.members[0].lapses
+        assert (lapse.missed_period, lapse.since) == (False, date(2026, 12, 10))

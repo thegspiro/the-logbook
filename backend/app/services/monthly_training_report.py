@@ -140,15 +140,22 @@ def is_missed_period(req, ev: RequirementEvaluation, as_of: date) -> bool:
     return end is not None and end >= as_of.replace(day=1)
 
 
-def is_earlier_period(req, ev: RequirementEvaluation, as_of: date) -> bool:
-    """A periodic window that closed unmet before the reporting month.
+def is_earlier_period(req, ev: RequirementEvaluation, as_of: date, member=None) -> bool:
+    """A periodic window that closed unmet before the reporting month, and
+    whose miss was reported in the month it closed.
 
-    The grader keeps a closed custom window until the next one opens. Its miss
-    was reported in the month it closed, so it is not reported again and is
-    not an ongoing lapse.
+    The grader keeps a closed custom window until the next one opens, so the
+    window is not reported again and is not an ongoing lapse. The exception
+    is a member still in catch-up at the end of that month: the report then
+    showed catch-up, not a miss, so once the deadline passes the lapse must
+    be dated from it (:func:`lapse_since`) rather than suppressed.
     """
     end = _closed_window_end(req, ev, as_of)
-    return end is not None and end < as_of.replace(day=1)
+    if end is None or end >= as_of.replace(day=1):
+        return False
+    closing_report = _month_end(end.year, end.month)
+    joined = member_join_date(member) if member is not None else None
+    return catch_up_deadline(req, joined, closing_report) is None
 
 
 def is_open_period(req, ev: RequirementEvaluation, as_of: date) -> bool:
@@ -392,7 +399,7 @@ async def build_monthly_report(
             if (
                 not is_unmet(ev)
                 or is_open_period(req, ev, as_of)
-                or is_earlier_period(req, ev, as_of)
+                or is_earlier_period(req, ev, as_of, graded.member)
             ):
                 continue
             if is_missed_period(req, ev, as_of):
