@@ -65,9 +65,9 @@ frontend lint clean (0 errors/warnings).
 **Next feature:** 05 (Finance & approvals) — ⬜, once this PR merges.
 
 **PR (this pass, pass 21)** —
-[#TBD](https://github.com/thegspiro/the-logbook/pull/), branch
-`claude/security-review-storefront-payments`. Will update once opened and
-subscribed.
+[#5077](https://github.com/thegspiro/the-logbook/pull/5077), branch
+`claude/security-review-storefront-payments`. Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 03, Public surface & webhooks, pass 21, PR #5074, merged), preserved for history</summary>
