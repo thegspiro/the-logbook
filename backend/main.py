@@ -1928,6 +1928,7 @@ async def lifespan(app: FastAPI):
         from app.services.scheduled_task_timetable import (
             build_timetable,
             department_timezone,
+            rebase_timetable,
         )
         from app.services.scheduled_tasks import (
             SCHEDULE,
@@ -1954,9 +1955,9 @@ async def lifespan(app: FastAPI):
         # Outer loop: a worker that loses the claim comes back here and waits
         # for it rather than exiting, so the deployment still has a runner once
         # the winner dies. `task_schedule` is kept across the wait on purpose —
-        # its intervals are on `time.monotonic()` and its set times are
-        # absolute slots, both still valid, and rebuilding it would make
-        # every task due at once all over again.
+        # its intervals are on `time.monotonic()`, which stays valid, and
+        # rebuilding it would make every interval task due at once all over
+        # again. Its set-time tasks are rebased when the claim is won.
         while True:
             while not await _try_claim_background_task(
                 "scheduled_task_loop", ttl=claim_ttl
@@ -1968,6 +1969,11 @@ async def lifespan(app: FastAPI):
                 await asyncio.sleep(check_interval)
 
             logger.info(f"Scheduled task runner started " f"(worker PID {_worker_pid})")
+            # A standby worker's timetable dates from when it started; slots
+            # that passed while another worker held the claim are not owed.
+            async with async_session_factory() as db:
+                tz = await department_timezone(db, tz)
+            rebase_timetable(task_schedule, datetime.now(tz))
             tz = await _run_scheduled_task_cycles(
                 task_schedule, TASK_RUNNERS, check_interval, claim_ttl, tz
             )

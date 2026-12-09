@@ -26,6 +26,7 @@ from app.services.scheduled_task_timetable import (
     department_timezone,
     latest_slot,
     parse_set_time,
+    rebase_timetable,
 )
 
 NY = ZoneInfo("America/New_York")
@@ -187,18 +188,88 @@ class TestOncePerSlot:
 
     def test_moving_the_department_west_does_not_run_it_twice(self):
         """Ran at 06:20 New York; the department then changes to Los Angeles,
-        where 06:20 is still three hours away in absolute terms."""
+        where 06:20 is still three hours away. That day's run is done; the next
+        is the following day's 06:20 on the new clock."""
         entry = _only(_timetable(_at(3), reminders=(86400, DAILY_0620)), "reminders")
         entry.mark_run(0.0, _at(6, 20))
 
         assert not entry.is_due(0.0, _at(7).astimezone(LA))
-        assert entry.is_due(0.0, _at(6, 20, tz=LA))
+        assert not entry.is_due(0.0, _at(6, 20, tz=LA))
+        assert entry.is_due(0.0, _at(6, 20, day=(2026, 12, 8), tz=LA))
+
+    def test_moving_west_before_today_s_time_waits_for_it(self):
+        """Ran Tuesday 06:20 New York; on Wednesday at 04:00 the department
+        moves to Chicago, where Tuesday's 06:20 is an hour later in UTC than
+        the slot that ran. That is still Tuesday's slot, not a new one."""
+        chicago = ZoneInfo("America/Chicago")
+        tuesday, wednesday = (2026, 12, 8), (2026, 12, 9)
+        entry = _only(
+            _timetable(_at(3, day=tuesday), reminders=(86400, DAILY_0620)),
+            "reminders",
+        )
+        entry.mark_run(0.0, _at(6, 20, day=tuesday))
+
+        assert not entry.is_due(0.0, _at(4, day=wednesday, tz=chicago))
+        assert entry.is_due(0.0, _at(6, 20, day=wednesday, tz=chicago))
+
+    def test_moving_east_after_today_s_run_does_not_repeat_it(self):
+        entry = _only(
+            _timetable(_at(3, tz=LA), reminders=(86400, DAILY_0620)), "reminders"
+        )
+        entry.mark_run(0.0, _at(6, 20, tz=LA))
+        assert not entry.is_due(0.0, _at(13))
 
     def test_an_interval_task_waits_out_its_interval(self):
         entry = _only(_timetable(_at(3), every_15=(900, None)), "every_15")
         entry.mark_run(100.0, _at(3))
         assert not entry.is_due(999.0, _at(3, 15))
         assert entry.is_due(1000.0, _at(3, 15))
+
+
+@pytest.mark.unit
+class TestTakingOverTheClaim:
+    """A standby worker builds its timetable at startup, then waits for the
+    claim. When it takes over days later, slots that passed while another
+    worker held the claim are not owed to it: it applies the startup rule
+    afresh, as of the takeover."""
+
+    def _standby(self):
+        return _timetable(
+            _at(3, day=(2026, 11, 30)),
+            reminders=(86400, DAILY_0620),
+            archival=(604800, {"cron": "0 2 * * 0"}),
+            every_15=(900, None),
+        )
+
+    def test_before_today_s_time_nothing_past_runs(self):
+        entries = self._standby()
+        takeover = _at(3, day=(2026, 12, 9))
+        rebase_timetable(entries, takeover)
+
+        assert not _only(entries, "reminders").is_due(0.0, takeover)
+        assert not _only(entries, "archival").is_due(0.0, takeover)
+        assert _only(entries, "reminders").is_due(0.0, _at(6, 20, day=(2026, 12, 9)))
+        assert _only(entries, "archival").is_due(0.0, _at(2, day=(2026, 12, 13)))
+
+    def test_after_today_s_time_it_catches_up_as_at_startup(self):
+        entries = self._standby()
+        takeover = _at(15, day=(2026, 12, 9))
+        rebase_timetable(entries, takeover)
+        assert _only(entries, "reminders").is_due(0.0, takeover)
+
+    def test_a_run_of_its_own_today_is_kept(self):
+        entries = self._standby()
+        today = (2026, 12, 9)
+        rebase_timetable(entries, _at(3, day=today))
+        _only(entries, "reminders").mark_run(0.0, _at(6, 20, day=today))
+
+        rebase_timetable(entries, _at(15, day=today))
+        assert not _only(entries, "reminders").is_due(0.0, _at(15, day=today))
+
+    def test_interval_tasks_are_left_alone(self):
+        entries = self._standby()
+        rebase_timetable(entries, _at(3, day=(2026, 12, 9)))
+        assert _only(entries, "every_15").is_due(0.0, _at(3, day=(2026, 12, 9)))
 
 
 @pytest.mark.unit
@@ -313,6 +384,16 @@ class TestTheLoopUsesIt:
         assert "department_timezone(" in body
         assert "entry.is_due(" in body
         assert "entry.mark_run(" in body
+
+    def test_the_timetable_is_rebased_each_time_the_claim_is_won(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "main.py").read_text()
+        start = source.index("async def _scheduled_task_loop")
+        end = source.index("async def _run_scheduled_task_cycles")
+        body = source[start:end]
+        claimed = body.index("Scheduled task runner started")
+        assert "rebase_timetable(" in body[claimed - 600 : claimed + 600]
 
 
 @pytest.mark.unit

@@ -126,28 +126,27 @@ class TimetableEntry:
     set_time: Optional[SetTime]
     # Monotonic seconds of the last run, for an interval task.
     last_run: Optional[float] = None
-    # The slot the last run covered, for a set-time task. Compared in UTC, so
-    # a change of the department's timezone neither repeats nor skips a run
-    # beyond the hours the clocks differ by.
-    last_slot: Optional[datetime] = None
+    # The department's calendar day of the slot the last run covered, for a
+    # set-time task. A day, not an instant: after the department's timezone
+    # changes, yesterday's slot recomputed on the new clock is still
+    # yesterday's, though it falls at another UTC hour, so it neither runs
+    # again early nor makes today's wait beyond its set time.
+    last_slot_day: Optional[date] = None
 
     def is_due(self, now_monotonic: float, now_local: datetime) -> bool:
         if self.set_time is None:
             return (
                 self.last_run is None or now_monotonic - self.last_run >= self.interval
             )
-        if self.last_slot is None:
+        if self.last_slot_day is None:
             return True
-        current = latest_slot(self.set_time, now_local)
-        return current.astimezone(timezone.utc) > self.last_slot.astimezone(
-            timezone.utc
-        )
+        return latest_slot(self.set_time, now_local).date() > self.last_slot_day
 
     def mark_run(self, now_monotonic: float, now_local: datetime) -> None:
         if self.set_time is None:
             self.last_run = now_monotonic
         else:
-            self.last_slot = latest_slot(self.set_time, now_local)
+            self.last_slot_day = latest_slot(self.set_time, now_local).date()
 
 
 def build_timetable(
@@ -163,15 +162,30 @@ def build_timetable(
     entries: List[TimetableEntry] = []
     for name, interval in intervals.items():
         set_time = _set_time_for(name, interval, schedule.get(name))
-        entry = TimetableEntry(name=name, interval=interval, set_time=set_time)
-        if set_time is not None:
-            slot = latest_slot(set_time, started_at)
-            if slot.date() != started_at.date():
-                # Its time has not come yet today (or this is not its day):
-                # count the last slot as done and wait for the next one.
-                entry.last_slot = slot
-        entries.append(entry)
+        entries.append(TimetableEntry(name=name, interval=interval, set_time=set_time))
+    rebase_timetable(entries, started_at)
     return entries
+
+
+def rebase_timetable(entries: List[TimetableEntry], now_local: datetime) -> None:
+    """Apply the startup rule as of ``now_local``.
+
+    Called at startup and each time this worker wins the scheduler claim. A
+    standby worker built its timetable when it started, and the slots that
+    passed while another worker held the claim are not owed to it: a slot
+    before today counts as done, and today's runs now only if its time has
+    passed and this worker has not run it. Interval tasks are left alone.
+    """
+    for entry in entries:
+        if entry.set_time is None:
+            continue
+        slot = latest_slot(entry.set_time, now_local)
+        if slot.date() == now_local.date():
+            continue
+        # Its time has not come yet today (or this is not its day): count the
+        # last slot as done and wait for the next one.
+        if entry.last_slot_day is None or slot.date() > entry.last_slot_day:
+            entry.last_slot_day = slot.date()
 
 
 def _set_time_for(
