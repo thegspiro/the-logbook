@@ -24,11 +24,15 @@ from app.schemas.compliance_config import (
     ComplianceReportDetail,
     ComplianceReportGenerate,
     ComplianceReportSummary,
+    MonthlyEmailPreviewRequest,
+    MonthlyEmailPreviewResponse,
 )
 from app.services.compliance_config_service import (
     ComplianceConfigService,
     ComplianceReportService,
 )
+from app.services.monthly_training_emails import send_preview
+from app.services.organization_service import OrganizationService
 
 router = APIRouter()
 
@@ -121,6 +125,45 @@ async def update_compliance_config(
         await _log_config_changes(db, current_user, before, config, update_data)
         await db.commit()
         return ComplianceConfigResponse.model_validate(config)
+
+
+@router.post("/monthly-emails/preview", response_model=MonthlyEmailPreviewResponse)
+async def preview_monthly_training_email(
+    data: MonthlyEmailPreviewRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_permission("settings.manage", "compliance.manage")),
+):
+    """Send the caller this month's monthly training email of one kind.
+
+    The same people who can save the monthly email settings can preview
+    them. The preview goes to the caller alone and records nothing that the
+    real send reads.
+
+    **Requires permission: settings.manage or compliance.manage**
+    """
+    async with handle_service_errors("Failed to send the preview"):
+        org = ensure_found(
+            await OrganizationService(db).get_organization(
+                current_user.organization_id
+            ),
+            "Organization",
+        )
+        sent, detail = await send_preview(db, org, current_user, data.kind)
+        await log_audit_event(
+            db=db,
+            event_type="monthly_training_email_preview",
+            event_category="training",
+            severity="info",
+            event_data={
+                "kind": data.kind,
+                "sent": sent,
+                "action": "monthly_training_email_preview",
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        await db.commit()
+        return MonthlyEmailPreviewResponse(sent=sent, detail=detail)
 
 
 @router.post("/config/initialize")

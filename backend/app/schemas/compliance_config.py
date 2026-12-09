@@ -328,3 +328,19 @@ class ComplianceReportDetail(ComplianceReportSummary):
     """Full report detail including report data."""
 
     report_data: Optional[dict] = None
+
+
+# =============================================================================
+# Monthly training email preview
+# =============================================================================
+
+
+class MonthlyEmailPreviewRequest(BaseModel):
+    """Which monthly training email to send the caller as a preview."""
+
+    kind: Literal["member_summary", "officer_report", "chief_escalation"]
+
+
+class MonthlyEmailPreviewResponse(BaseModel):
+    sent: bool
+    detail: str

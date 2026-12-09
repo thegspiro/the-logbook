@@ -90,7 +90,7 @@ async def _department(db, *, monthly_emails=None):
     return org
 
 
-async def _user(db, org, first, last, *, prefs=None, positions=(), email=True):
+async def _user(db, org, first, last, *, prefs=None, positions=()):
     from app.models.user import Position, User, UserStatus, user_positions
 
     handle = uuid.uuid4().hex[:8]
@@ -98,7 +98,7 @@ async def _user(db, org, first, last, *, prefs=None, positions=(), email=True):
         id=str(uuid.uuid4()),
         organization_id=org.id,
         username=f"u-{handle}",
-        email=f"{handle}@msend.test" if email else None,
+        email=f"{handle}@msend.test",
         first_name=first,
         last_name=last,
         password_hash="x",

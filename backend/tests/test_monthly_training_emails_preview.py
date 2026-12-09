@@ -1,0 +1,184 @@
+"""Previewing a monthly training email from the settings screen.
+
+A preview goes to the person asking and nobody else, is marked "[Preview]",
+and leaves no trace in the send log or the lapse dates — a preview on the 3rd
+must not stop the real email going out, nor date anyone's lapse.
+"""
+
+import uuid
+from datetime import date, timedelta
+
+import pytest
+from pydantic import ValidationError
+from sqlalchemy import func, select
+
+from app.api.dependencies import PermissionChecker
+from app.api.v1.endpoints import compliance_config as endpoints
+from app.schemas.compliance_config import MonthlyEmailPreviewRequest
+from app.services import monthly_training_emails as monthly
+from tests.test_monthly_training_emails import _department, _Mailer, _user
+
+FIRST = date(2026, 12, 1)
+
+
+@pytest.fixture
+def mailer(monkeypatch):
+    recorder = _Mailer()
+    monkeypatch.setattr("app.services.email_service.EmailService", recorder.factory)
+    monkeypatch.setattr(monthly, "org_today", lambda _org: FIRST)
+    return recorder
+
+
+async def _unmet_requirement(db, org, name="Annual Hours", **fields):
+    from app.models.training import (
+        DueDateType,
+        RequirementFrequency,
+        RequirementType,
+        TrainingRequirement,
+    )
+
+    values = {
+        "name": name,
+        "requirement_type": RequirementType.HOURS,
+        "required_hours": 400.0,
+        "frequency": RequirementFrequency.ANNUAL,
+        "due_date_type": DueDateType.ROLLING,
+        "rolling_period_months": 12,
+        "applies_to_all": True,
+        "active": True,
+    }
+    values.update(fields)
+    req = TrainingRequirement(id=str(uuid.uuid4()), organization_id=org.id, **values)
+    db.add(req)
+    await db.flush()
+    return req
+
+
+async def _count(db, model, org_id):
+    return (
+        await db.execute(
+            select(func.count())
+            .select_from(model)
+            .where(model.organization_id == org_id)
+        )
+    ).scalar_one()
+
+
+@pytest.mark.integration
+class TestThePreview:
+    async def test_member_summary_goes_to_the_caller_only(self, db_session, mailer):
+        from app.models.compliance_config import MonthlyTrainingEmailSend
+        from app.models.training import TrainingUnmetSince
+
+        org = await _department(db_session)
+        caller = await _user(db_session, org, "Ada", "Admin")
+        await _user(db_session, org, "Dana", "Reyes")
+        await _unmet_requirement(db_session, org)
+
+        sent, detail = await monthly.send_preview(
+            db_session, org, caller, monthly.KIND_MEMBER
+        )
+
+        assert sent is True
+        assert caller.email in detail
+        assert [s["to"] for s in mailer.sends] == [[caller.email]]
+        assert mailer.sends[0]["subject"].startswith("[Preview] ")
+        assert "Hi Ada" in mailer.sends[0]["text"]
+        assert await _count(db_session, MonthlyTrainingEmailSend, org.id) == 0
+        assert await _count(db_session, TrainingUnmetSince, org.id) == 0
+
+    async def test_officer_report_is_sent_to_the_caller_whatever_their_position(
+        self, db_session, mailer
+    ):
+        org = await _department(db_session)
+        caller = await _user(db_session, org, "Ada", "Admin")
+        await _user(db_session, org, "Toni", "Officer", positions=["training_officer"])
+
+        sent, _detail = await monthly.send_preview(
+            db_session, org, caller, monthly.KIND_OFFICER
+        )
+
+        assert sent is True
+        assert [s["to"] for s in mailer.sends] == [[caller.email]]
+        assert mailer.sends[0]["template_type"] == "training_officer_monthly_report"
+
+    async def test_chief_preview_with_nothing_to_escalate_sends_nothing(
+        self, db_session, mailer
+    ):
+        org = await _department(db_session)
+        caller = await _user(db_session, org, "Ada", "Admin")
+
+        sent, detail = await monthly.send_preview(
+            db_session, org, caller, monthly.KIND_CHIEF
+        )
+
+        assert sent is False
+        assert detail == "Nobody would be on this month's escalation."
+        assert mailer.sends == []
+
+    async def test_a_caller_with_no_email_is_told_so(self, db_session, mailer):
+        org = await _department(db_session)
+        caller = await _user(db_session, org, "Ada", "Admin")
+        caller.email = ""  # NOT NULL in the table, but blank is storable
+
+        sent, detail = await monthly.send_preview(
+            db_session, org, caller, monthly.KIND_OFFICER
+        )
+
+        assert sent is False
+        assert "email address" in detail
+        assert mailer.sends == []
+
+    async def test_a_failed_send_is_reported(self, db_session, mailer):
+        org = await _department(db_session)
+        caller = await _user(db_session, org, "Ada", "Admin")
+        mailer.fail_next = 1
+
+        sent, _detail = await monthly.send_preview(
+            db_session, org, caller, monthly.KIND_OFFICER
+        )
+
+        assert sent is False
+
+    async def test_preview_does_not_block_the_real_send(self, db_session, mailer):
+        org = await _department(db_session)
+        caller = await _user(db_session, org, "Ada", "Admin")
+        await _unmet_requirement(db_session, org)
+        await monthly.send_preview(db_session, org, caller, monthly.KIND_MEMBER)
+        assert await monthly.send_monthly_training_emails(db_session, org) == 1
+        assert len(mailer.sends) == 2
+        # The real send does date the lapse the preview left alone.
+        from app.models.training import TrainingUnmetSince
+
+        assert await _count(db_session, TrainingUnmetSince, org.id) == 1
+
+
+@pytest.mark.unit
+class TestTheRoute:
+    def test_unknown_kind_is_rejected(self):
+        # FastAPI answers a body that fails its schema with 422.
+        with pytest.raises(ValidationError):
+            MonthlyEmailPreviewRequest(kind="everyone")
+        assert MonthlyEmailPreviewRequest(kind="chief_escalation").kind == (
+            "chief_escalation"
+        )
+
+    def test_only_settings_editors_may_preview(self):
+        route = next(
+            r
+            for r in endpoints.router.routes
+            if getattr(r, "path", "") == "/monthly-emails/preview"
+            and "POST" in r.methods
+        )
+        checkers = [
+            d.call
+            for d in route.dependant.dependencies
+            if isinstance(d.call, PermissionChecker)
+        ]
+        assert [c.required_permissions for c in checkers] == [
+            ["settings.manage", "compliance.manage"]
+        ]
+
+
+def test_preview_period_matches_the_real_send():
+    assert monthly.period_for(FIRST)[1] == FIRST - timedelta(days=1)

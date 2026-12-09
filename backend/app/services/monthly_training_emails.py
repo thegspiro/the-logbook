@@ -337,3 +337,83 @@ async def send_monthly_training_emails(db: AsyncSession, org: Organization) -> i
             await db.rollback()
 
     return sent_count
+
+
+PREVIEW_PREFIX = "[Preview] "
+NOTHING_TO_ESCALATE = "Nobody would be on this month's escalation."
+
+
+async def send_preview(
+    db: AsyncSession, org: Organization, user: User, key: str
+) -> tuple[bool, str]:
+    """Send *user* this month's email of kind *key*, marked as a preview.
+
+    Graded exactly as the real send would grade it, but nothing is written:
+    no lapse dates (``persist=False``) and no send record, so a preview never
+    stops the real email nor dates anyone's lapse. It goes to the caller
+    whatever positions they hold; the member summary is the caller's own.
+    """
+    from app.services.email_service import EmailService, wrap_email_body
+
+    if key not in MONTHLY_EMAIL_KEYS:
+        raise ValueError("Not a monthly training email")
+    if not user.email:
+        return False, "Your account has no email address to send the preview to."
+
+    org_id = str(org.id)
+    config = await _load_config(db, org_id)
+    stored = normalize_monthly_emails(config.monthly_emails if config else None)
+    today = org_today(org)
+    period, _as_of, _next = period_for(today)
+    report = await build_monthly_report(
+        db,
+        org,
+        today,
+        expiring_within_days=stored[KIND_MEMBER]["expiring_within_days"],
+        persist=False,
+    )
+    link_base = settings.FRONTEND_URL
+
+    rendered: Optional[RenderedEmail]
+    if key == KIND_MEMBER:
+        month = next(
+            (m for m in report.members if str(m.graded.member.id) == str(user.id)),
+            None,
+        )
+        if month is None:
+            return False, "You are not graded on any training requirements."
+        rendered = render_member_summary(org, month, report, link_base)
+        template_type = EmailKind.MONTHLY_TRAINING_SUMMARY.value
+    elif key == KIND_OFFICER:
+        previous = await _previous_out_ids(db, org_id, _previous_period(period))
+        rendered = render_officer_report(
+            org, officer_sections(report, previous), report, link_base
+        )
+        template_type = EmailKind.TRAINING_OFFICER_MONTHLY_REPORT.value
+    else:
+        rendered = render_chief_escalation(
+            org, escalation_for(report), report, link_base
+        )
+        template_type = EmailKind.CHIEF_TRAINING_ESCALATION.value
+    if rendered is None:
+        return False, NOTHING_TO_ESCALATE
+
+    html_body = wrap_email_body(
+        org,
+        rendered.title,
+        rendered.body_html,
+        header_color=rendered.accent,
+        chip=rendered.chip,
+        subtitle=rendered.subtitle,
+    )
+    sent, _failed = await EmailService(organization=org).send_email(
+        to_emails=[user.email],
+        subject=PREVIEW_PREFIX + rendered.subject,
+        html_body=html_body,
+        text_body=rendered.text,
+        db=db,
+        template_type=template_type,
+    )
+    if not sent:
+        return False, "The preview could not be sent. Check the email settings."
+    return True, f"Preview sent to {user.email}."
