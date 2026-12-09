@@ -31,6 +31,12 @@ ADDRESS = "https://www.fcvfd.example"
 ATOM = "{http://www.w3.org/2005/Atom}"
 
 
+def _this_second() -> datetime:
+    """Now as the service stores it. The column holds no fraction of a second
+    and MySQL rounds one, which can put a post made "now" in the future."""
+    return datetime.now(timezone.utc).replace(microsecond=0)
+
+
 def _channel(response) -> ElementTree.Element:
     channel = ElementTree.fromstring(response.body).find("channel")
     assert channel is not None
@@ -142,7 +148,7 @@ class TestTheFeed:
                 slug="chili",
                 body=body,
                 status="published",
-                published_at=datetime.now(timezone.utc),
+                published_at=_this_second(),
             )
         )
         await db_session.flush()
@@ -180,7 +186,7 @@ class TestTheFeed:
                 slug="post-1",
                 body="A different post at the same address.",
                 status="published",
-                published_at=datetime.now(timezone.utc),
+                published_at=_this_second(),
             )
         )
         await db_session.flush()
@@ -199,7 +205,7 @@ class TestTheFeed:
                 slug="open-house",
                 body="Come\x08 along.\ufffe",
                 status="published",
-                published_at=datetime.now(timezone.utc),
+                published_at=_this_second(),
             )
         )
         await db_session.flush()
