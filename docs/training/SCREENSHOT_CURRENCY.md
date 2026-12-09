@@ -1,5 +1,12 @@
 # Screenshot currency
 
+## Queued by the December 8 – 9 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-8--9-2026).
+Nothing to create, replace or check: the four merges were documentation-only,
+and the deployment guides they touched carry no screenshots. The December 7 – 8
+queue below is unchanged.
+
 ## Queued by the December 7 – 8 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-7--8-2026).

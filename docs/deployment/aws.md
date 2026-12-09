@@ -718,7 +718,7 @@ instance from time to time and point a test stack at it.
 Read [UPGRADING.md](../UPGRADING.md) first, starting with "Before every
 upgrade": back up the database, and keep `ENCRYPTION_KEY` and `ENCRYPTION_SALT`
 somewhere other than the backup. On EC2, an
-[EBS snapshot](#method-1-ec2--docker-compose) of the instance's volume taken
+[EBS snapshot](#backups) of the instance's volume taken
 just before the update captures the code, `.env`, the database and the uploads
 together.
 
