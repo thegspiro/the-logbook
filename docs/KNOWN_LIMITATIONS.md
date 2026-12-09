@@ -200,8 +200,9 @@ An installation can now publish a website for its department's community
   beside a count or a short list of names can show what one person gave (the
   dialog warns; the department decides). At most 500 gifts per campaign are
   read for the review list and for the page.
-- **A news post is a title and plain text** (2026-11-30): no pictures, no
-  formatting and no RSS feed. A published post can be given a time to appear
+- **A news post is a title and plain text** (2026-11-30): no pictures and
+  no formatting. The RSS feed (2026-12-09) carries each post's opening lines,
+  not its whole text, and exists only once the website's address is set. A published post can be given a time to appear
   (2026-12-09); one that has already been on the website keeps its date and
   cannot be re-timed, and a post cannot be taken down at a set time.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
