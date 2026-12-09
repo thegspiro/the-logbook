@@ -74,8 +74,9 @@ src/modules/finance` (76 files, 915 passed).
 **Next feature:** 06 (Elections & ballots) — ⬜, once this PR merges.
 
 **PR (this pass, pass 21)** —
-[#TBD], branch `claude/security-review-finance-approvals-p21`. Subscribed
-to PR activity; awaiting CI and merge.
+[#5091](https://github.com/thegspiro/the-logbook/pull/5091), branch
+`claude/security-review-finance-approvals-p21`. Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 04, Storefront & payments, pass 21, PR #5077, merged), preserved for history</summary>
