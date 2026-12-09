@@ -22,6 +22,7 @@ import {
   type DriverExceptionCreate,
 } from '../../modules/apparatus/types';
 import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
+import { schedulingService, type ApparatusOption } from '../../modules/scheduling/services/api';
 import { useAuthStore } from '../../stores/authStore';
 import { formatCalendarDate } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
@@ -54,11 +55,15 @@ const DriverExceptionsPanel: React.FC = () => {
   const currentUserId = useAuthStore((state) => state.user?.id);
   const canApprove = checkPermission('apparatus.approve_driver_exception');
 
-  const { members, shiftApparatus, loadMembers, loadShiftApparatus } = useSchedulingStore();
-  // The backend validates an exception's apparatus against the Apparatus
-  // module's table, so the lightweight scheduling rigs cannot be named here
-  // (AP2-37); a department without that module asks for "Any apparatus".
-  const apparatus = useMemo(() => shiftApparatus.filter((option) => option.source === 'apparatus'), [shiftApparatus]);
+  const { members, loadMembers } = useSchedulingStore();
+  // Fetched when the form opens rather than read from the scheduling store's
+  // session cache, which would miss a vehicle added since Scheduling first
+  // opened. Only the Apparatus module's vehicles: the backend validates an
+  // exception's apparatus against that table, so the lightweight scheduling
+  // rigs cannot be named (AP2-37), and a department without the module asks
+  // for "Any apparatus".
+  const [apparatus, setApparatus] = useState<ApparatusOption[]>([]);
+  const [apparatusFailed, setApparatusFailed] = useState(false);
 
   const [exceptions, setExceptions] = useState<DriverException[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,8 +108,24 @@ const DriverExceptionsPanel: React.FC = () => {
 
   useEffect(() => {
     void loadMembers();
-    void loadShiftApparatus();
-  }, [loadMembers, loadShiftApparatus]);
+  }, [loadMembers]);
+
+  useEffect(() => {
+    if (!requesting) return;
+    let current = true;
+    setApparatusFailed(false);
+    schedulingService
+      .getApparatusOptions()
+      .then(({ options }) => {
+        if (current) setApparatus(options.filter((option) => option.source === 'apparatus' && Boolean(option.id)));
+      })
+      .catch(() => {
+        if (current) setApparatusFailed(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [requesting]);
 
   const pending = exceptions.filter((e) => e.status === 'pending');
 
@@ -261,6 +282,12 @@ const DriverExceptionsPanel: React.FC = () => {
                   </option>
                 ))}
               </select>
+              {apparatusFailed && (
+                <p className="mt-1 text-xs text-red-700 dark:text-red-400" role="alert">
+                  The vehicles could not be loaded, so only &ldquo;Any apparatus&rdquo; is offered. Close and reopen the
+                  form to try again.
+                </p>
+              )}
             </div>
           </div>
 

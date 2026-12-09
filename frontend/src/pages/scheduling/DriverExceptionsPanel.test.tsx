@@ -8,6 +8,13 @@ const mockReview = vi.fn();
 const mockRevoke = vi.fn();
 const mockConfirm = vi.fn();
 const mockCheckPermission = vi.fn();
+const mockGetApparatusOptions = vi.fn();
+
+vi.mock('../../modules/scheduling/services/api', () => ({
+  schedulingService: {
+    getApparatusOptions: (...a: unknown[]) => mockGetApparatusOptions(...a) as unknown,
+  },
+}));
 
 vi.mock('../../modules/apparatus/services/api', () => ({
   driverExceptionService: {
@@ -26,12 +33,13 @@ vi.mock('../../modules/scheduling/store/schedulingStore', () => ({
         { id: 'u1', label: 'Alice Adams' },
         { id: 'u2', label: 'Bob Brown' },
       ],
-      // The BasicApparatus list: the backend refuses these ids on a driver
-      // exception, so the panel must not offer them (AP2-37).
+      // The store's cached lists: the BasicApparatus rigs, which the backend
+      // refuses on a driver exception (AP2-37), and a fleet list loaded
+      // earlier in the session, which may predate a vehicle added since. The
+      // panel reads neither.
       apparatus: [{ id: 'basic-1', unit_number: 'BR-1', name: 'Brush rig' }],
       shiftApparatus: [
-        { id: 'ap1', unit_number: 'E-1', name: 'Engine 1', apparatus_type: 'engine', source: 'apparatus' },
-        { id: 'basic-2', unit_number: 'U-1', name: 'Utility', apparatus_type: 'utility', source: 'basic' },
+        { id: 'stale', unit_number: 'OLD', name: 'Stale', apparatus_type: 'engine', source: 'apparatus' },
       ],
       loadMembers: vi.fn(),
       loadApparatus: vi.fn(),
@@ -95,6 +103,15 @@ describe('DriverExceptionsPanel', () => {
     mockRevoke.mockResolvedValue(exception({ status: 'revoked' }));
     mockConfirm.mockResolvedValue(true);
     mockCheckPermission.mockReturnValue(true);
+    mockGetApparatusOptions.mockReset();
+    mockGetApparatusOptions.mockResolvedValue({
+      source: 'apparatus',
+      options: [
+        { id: 'ap1', unit_number: 'E-1', name: 'Engine 1', apparatus_type: 'engine', source: 'apparatus' },
+        { id: 'basic-2', unit_number: 'U-1', name: 'Utility', apparatus_type: 'utility', source: 'basic' },
+        { name: 'Engine', apparatus_type: 'engine', source: 'default' },
+      ],
+    });
   });
 
   it('shows the exception with its restrictions and window', async () => {
@@ -243,6 +260,18 @@ describe('DriverExceptionsPanel', () => {
 
   // AP2-47: a failed load drew "Everyone driving is doing so on a current
   // certification", hiding the requests waiting for a chief.
+  it('says when the vehicles could not be loaded, so "Any apparatus" is not mistaken for a choice', async () => {
+    const user = userEvent.setup();
+    mockList.mockResolvedValue([]);
+    mockGetApparatusOptions.mockRejectedValueOnce(new Error('boom'));
+    render(<DriverExceptionsPanel />);
+    await screen.findByText(/No driver exceptions/i);
+
+    await user.click(screen.getByRole('button', { name: /request exception/i }));
+
+    expect(await screen.findByText(/vehicles could not be loaded/i)).toBeInTheDocument();
+  });
+
   it('says the list could not be loaded rather than that none exist', async () => {
     const user = userEvent.setup();
     mockList.mockRejectedValueOnce(new Error('boom'));
