@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.constants import OFFICE_CATALOG
 from app.core.utils import safe_error_detail
 from app.models.admin_hours import AdminHoursCategory
 from app.models.compliance_config import (
@@ -28,6 +29,7 @@ from app.models.user import Organization, Position
 from app.services.compliance_officer_service import AnnualComplianceReportService
 from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_theme import ACCENT_AMBER, fact, facts
+from app.services.monthly_training_settings import normalize_monthly_emails
 from app.utils.external_recipients import audit_external_recipients, dedupe_addresses
 from app.utils.model_updates import apply_updates
 
@@ -121,6 +123,14 @@ class ComplianceConfigService:
         """Create or update the compliance config for an organization."""
         config = await self.get_config(organization_id)
 
+        if "monthly_emails" in data:
+            data = {
+                **data,
+                "monthly_emails": await self._settled_monthly_emails(
+                    organization_id, data["monthly_emails"]
+                ),
+            }
+
         _check_effective_thresholds(
             data.get(
                 "compliant_threshold",
@@ -162,6 +172,37 @@ class ComplianceConfigService:
         if saved is None:
             raise RuntimeError("Compliance configuration was not found after saving")
         return saved
+
+    async def _settled_monthly_emails(
+        self, organization_id: str, raw: Any
+    ) -> Dict[str, Any]:
+        """The canonical monthly email settings, with every position checked.
+
+        A position must be an office key (``chief``, which also finds the
+        seeded ``fire_chief``) or a slug of one of this department's own
+        positions; anything else would silently email nobody (pitfall #14c).
+        """
+        settled = normalize_monthly_emails(raw)
+        named = {
+            position
+            for key in ("officer_report", "chief_escalation")
+            for position in settled[key]["positions"]
+        }
+        known = {str(office["key"]) for office in OFFICE_CATALOG}
+        unknown = named - known
+        if unknown:
+            result = await self.db.execute(
+                select(Position.slug).where(
+                    Position.organization_id == organization_id,
+                    Position.slug.in_(sorted(unknown)),
+                )
+            )
+            unknown -= {row[0] for row in result.all()}
+        if unknown:
+            raise ValueError(
+                "Not a position in this department: " + ", ".join(sorted(unknown))
+            )
+        return settled
 
     async def _validate_profile_fks(
         self, organization_id: str, data: Dict[str, Any]

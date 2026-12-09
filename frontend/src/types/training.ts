@@ -3502,6 +3502,20 @@ export interface ComplianceProfileUpdate {
   priority?: number | undefined;
 }
 
+/** One position-addressed monthly email: on or off, and which positions get it. */
+export interface PositionEmailSettings {
+  enabled: boolean;
+  /** Office keys (`chief`, `training_officer`) or the department's position slugs. */
+  positions: string[];
+}
+
+/** The monthly training emails, as the config response returns them (camelCase). */
+export interface MonthlyEmailsSettings {
+  memberSummary: { enabled: boolean; expiringWithinDays: number };
+  officerReport: PositionEmailSettings;
+  chiefEscalation: PositionEmailSettings;
+}
+
 export interface ComplianceConfigData {
   id: string;
   organizationId: string;
@@ -3522,6 +3536,8 @@ export interface ComplianceConfigData {
   reportDayOfMonth?: number;
   notifyNonCompliantMembers: boolean;
   notifyDaysBeforeDeadline?: number[] | null;
+  /** Absent from a server that predates the monthly emails; read as all off. */
+  monthlyEmails?: MonthlyEmailsSettings;
   profiles: ComplianceProfile[];
   createdAt: string;
   updatedAt: string;
@@ -3543,6 +3559,8 @@ export interface ComplianceConfigUpdate {
   report_day_of_month?: number | undefined;
   notify_non_compliant_members?: boolean | undefined;
   notify_days_before_deadline?: number[] | null | undefined;
+  /** Replaces the stored monthly email settings as a whole. */
+  monthly_emails?: MonthlyEmailsSettings | undefined;
 }
 
 export interface AvailableRequirement {
