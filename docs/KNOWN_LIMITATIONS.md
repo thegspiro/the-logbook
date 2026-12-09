@@ -196,10 +196,12 @@ An installation can now publish a website for its department's community
   covered, so an unworked backlog is not repeated; a completed or cancelled
   campaign brings no notice. Not built: choosing reviewers per campaign, a
   notice the moment a gift arrives, editing how a name reads for the public
-  without editing the gift, and any guard on small campaigns, where the amount raised
-  beside a count or a short list of names can show what one person gave (the
-  dialog warns; the department decides). At most 500 gifts per campaign are
-  read for the review list and for the page.
+  without editing the gift. On a small campaign the amount raised beside a
+  count or a short list of names can show what one person gave; the dialog
+  warns and the department decides (owner decision, 2026-12-09: the warning
+  stays and nothing blocks it). At most 2,000 gifts per campaign, the newest,
+  are read for the review list and for the page (raised from 500 on
+  2026-12-09), and each campaign has its own 2,000.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
   formatting, no publishing at a set future time, and no RSS feed.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
