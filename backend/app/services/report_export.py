@@ -83,17 +83,40 @@ def render_report_csv(table: ExportTable) -> bytes:
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-# Excel refuses a sheet name over 31 characters or holding any of these.
+# The contract's calendar-date columns. Only these become date cells: a
+# membership number, certificate number or event title can also read
+# "2026-01-05", and turned into a date serial it no longer matches the same
+# text in an exact lookup. A date column added to the contract later exports
+# as text until it is named here, which is the safe direction.
+XLSX_DATE_COLUMNS = frozenset(
+    {
+        "applied_at",
+        "completion_date",
+        "date",
+        "enrolled_at",
+        "event_date",
+        "expiration_date",
+        "joined_date",
+        "last_audit_date",
+        "last_inspection_date",
+        "next_inspection_due",
+        "target_completion",
+    }
+)
+# Excel refuses a sheet name over 31 characters, holding any of these,
+# starting or ending with an apostrophe, or reading "History" in any case.
 _SHEET_NAME_FORBIDDEN = re.compile(r"[\[\]:*?/\\]")
+_SHEET_NAME_RESERVED = "history"
 _SHEET_NAME_MAX = 31
 # Column widths in characters, bounded so one long note cannot take the sheet.
 _XLSX_MIN_WIDTH = 8
 _XLSX_MAX_WIDTH = 60
 
 
-def _xlsx_value(value: Any) -> Any:
-    """A cell as Excel should hold it: numbers, booleans and calendar dates
-    typed, so a column sorts and sums; anything else as the CSV spells it."""
+def _xlsx_value(value: Any, date_column: bool = False) -> Any:
+    """A cell as Excel should hold it: numbers, booleans and, in a date
+    column, calendar dates typed, so a column sorts and sums; anything else as
+    the CSV spells it."""
     if value is None:
         return None
     if isinstance(value, bool):
@@ -102,7 +125,7 @@ def _xlsx_value(value: Any) -> Any:
         return int(value)
     if isinstance(value, (int, float)):
         return value
-    if isinstance(value, str) and _ISO_DATE.fullmatch(value):
+    if date_column and isinstance(value, str) and _ISO_DATE.fullmatch(value):
         try:
             return date.fromisoformat(value)
         except ValueError:
@@ -113,8 +136,11 @@ def _xlsx_value(value: Any) -> Any:
 
 
 def _sheet_name(title: str) -> str:
-    name = _SHEET_NAME_FORBIDDEN.sub(" ", title).strip()[:_SHEET_NAME_MAX].strip()
-    return name or "Report"
+    name = _SHEET_NAME_FORBIDDEN.sub(" ", title).strip()[:_SHEET_NAME_MAX]
+    name = name.strip().strip("'").strip()
+    if not name or name.casefold() == _SHEET_NAME_RESERVED:
+        return "Report"
+    return name
 
 
 def render_report_xlsx(table: ExportTable) -> bytes:
@@ -132,7 +158,7 @@ def render_report_xlsx(table: ExportTable) -> bytes:
 
     for row_index, row in enumerate(table.rows, start=2):
         for col_index, column in enumerate(table.columns, start=1):
-            value = _xlsx_value(row.get(column.key))
+            value = _xlsx_value(row.get(column.key), column.key in XLSX_DATE_COLUMNS)
             cell = sheet.cell(row=row_index, column=col_index, value=value)
             if isinstance(value, date):
                 cell.number_format = "yyyy-mm-dd"

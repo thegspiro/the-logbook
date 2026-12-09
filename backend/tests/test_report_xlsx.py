@@ -12,8 +12,8 @@ from datetime import datetime
 import pytest
 from openpyxl import load_workbook
 
-from app.services.report_export import render_report_xlsx
-from app.services.report_tables import ExportColumn, ExportTable
+from app.services.report_export import XLSX_DATE_COLUMNS, render_report_xlsx
+from app.services.report_tables import ExportColumn, ExportTable, export_spec
 
 pytestmark = pytest.mark.unit
 
@@ -25,9 +25,10 @@ def _table(rows, title="Member Roster", report_type="member_roster"):
         columns=[
             ExportColumn("name", "First Name"),
             ExportColumn("hours", "Hours"),
-            ExportColumn("joined", "Join Date"),
+            ExportColumn("joined_date", "Join Date"),
             ExportColumn("active", "Active"),
             ExportColumn("tags", "Tags"),
+            ExportColumn("membership_number", "Member #"),
         ],
         rows=rows,
     )
@@ -51,10 +52,11 @@ def test_the_header_is_the_tables_columns_bold_frozen_and_filterable():
         "Join Date",
         "Active",
         "Tags",
+        "Member #",
     ]
     assert all(c.font.bold for c in sheet[1])
     assert sheet.freeze_panes == "A2"
-    assert sheet.auto_filter.ref == "A1:E3"
+    assert sheet.auto_filter.ref == "A1:F3"
     assert sheet.title == "Member Roster"
 
 
@@ -66,11 +68,11 @@ def test_numbers_booleans_and_calendar_dates_are_typed_cells():
                     {
                         "name": "Ann",
                         "hours": 12.0,
-                        "joined": "2024-03-05",
+                        "joined_date": "2024-03-05",
                         "active": True,
                         "tags": ["EMT", "Driver"],
                     },
-                    {"name": "Bo", "hours": 7.5, "joined": None, "active": False},
+                    {"name": "Bo", "hours": 7.5, "joined_date": None, "active": False},
                 ]
             )
         )
@@ -85,11 +87,11 @@ def test_numbers_booleans_and_calendar_dates_are_typed_cells():
     assert sheet["C2"].number_format == "yyyy-mm-dd"
     assert first[3] is True
     assert first[4] == "EMT; Driver"
-    assert [c.value for c in sheet[3]] == ["Bo", 7.5, None, False, None]
+    assert [c.value for c in sheet[3]] == ["Bo", 7.5, None, False, None, None]
 
 
 def test_a_date_shaped_value_that_is_not_a_date_stays_text():
-    sheet = _sheet(render_report_xlsx(_table([{"joined": "2024-13-45"}])))
+    sheet = _sheet(render_report_xlsx(_table([{"joined_date": "2024-13-45"}])))
 
     assert sheet["C2"].value == "2024-13-45"
     assert sheet["C2"].data_type == "s"
@@ -127,7 +129,7 @@ def test_an_empty_report_is_a_header_only_workbook():
     sheet = _sheet(render_report_xlsx(_table([])))
 
     assert sheet.max_row == 1
-    assert sheet.auto_filter.ref == "A1:E1"
+    assert sheet.auto_filter.ref == "A1:F1"
 
 
 def test_a_sheet_name_obeys_excels_limits():
@@ -165,3 +167,57 @@ def test_the_workbook_is_attributed_to_the_application():
 
     assert workbook.properties.creator == "The Logbook"
     assert workbook.properties.title == "Event Attendance"
+
+
+def test_a_date_shaped_identifier_stays_text_beside_a_real_date():
+    sheet = _sheet(
+        render_report_xlsx(
+            _table([{"joined_date": "2026-01-05", "membership_number": "2026-01-05"}])
+        )
+    )
+
+    assert sheet["C2"].value == datetime(2026, 1, 5)
+    assert sheet["F2"].value == "2026-01-05"
+    assert sheet["F2"].data_type == "s"
+
+
+def test_an_event_title_that_reads_as_a_date_stays_text():
+    table = ExportTable(
+        report_type="event_attendance",
+        title="Event Attendance",
+        columns=[
+            ExportColumn("event_title", "Event"),
+            ExportColumn("event_date", "Date"),
+        ],
+        rows=[{"event_title": "2026-07-04", "event_date": "2026-07-04"}],
+    )
+    sheet = _sheet(render_report_xlsx(table))
+
+    assert sheet["A2"].value == "2026-07-04"
+    assert sheet["B2"].value == datetime(2026, 7, 4)
+
+
+def test_every_date_column_named_is_a_column_of_the_contract():
+    contract_keys = {
+        column["key"] for spec in export_spec().values() for column in spec["columns"]
+    }
+
+    assert XLSX_DATE_COLUMNS <= contract_keys
+
+
+@pytest.mark.parametrize("reserved", ["History", "HISTORY", " history "])
+def test_excels_reserved_sheet_name_falls_back(reserved):
+    assert _sheet(render_report_xlsx(_table([], title=reserved))).title == "Report"
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("'Quarterly'", "Quarterly"),
+        ("O'Brien's roster", "O'Brien's roster"),
+        ("'", "Report"),
+        ("Roster for the department, 2026'", "Roster for the department, 2026"),
+    ],
+)
+def test_a_sheet_name_never_starts_or_ends_with_an_apostrophe(title, expected):
+    assert _sheet(render_report_xlsx(_table([], title=title))).title == expected

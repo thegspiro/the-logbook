@@ -255,8 +255,11 @@ and the browser's time zone, and neither left an audit row.
     prints them in bands.
   - _(2026-12-09)_ The **Excel** workbook (`format: "xlsx"`,
     `render_report_xlsx`) carries the CSV's columns as typed cells: numbers as
-    numbers, `YYYY-MM-DD` values as date cells, booleans as booleans, under a
-    bold, frozen, filterable header. It opens in Excel and in Google Sheets
+    numbers, booleans as booleans, and the contract's date columns
+    (`XLSX_DATE_COLUMNS`) as date cells — never an identifier or title that
+    merely reads like a date — under a bold, frozen, filterable header. The
+    sheet tab is the report's name within Excel's rules (31 characters, no
+    `[]:*?/\`, no apostrophe at either end, never "History"). It opens in Excel and in Google Sheets
     (File → Import, or open it from Drive). openpyxl stores any string that
     starts with `=` as a live formula, so every text cell is forced to the
     string type and a formula-shaped one also gets Excel's quote prefix — the
