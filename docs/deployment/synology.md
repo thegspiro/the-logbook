@@ -401,10 +401,14 @@ sudo docker compose exec -T mysql mysql -u root -p the_logbook < /volume1/docker
 
 ## Updating
 
+Read [UPGRADING.md](../UPGRADING.md) first, starting with "Before every
+upgrade": back up the database, and keep `ENCRYPTION_KEY` and `ENCRYPTION_SALT`
+somewhere other than the backup.
+
 ```bash
 cd /volume1/docker/the-logbook
 
-# Stop services
+# Stop services. Never add -v: it deletes the database and the uploads
 sudo docker compose down
 
 # Pull latest code
@@ -413,12 +417,18 @@ sudo git pull
 # Rebuild containers
 sudo docker compose build
 
-# Start services
+# Start services. The backend applies database migrations itself as it
+# starts, so there is no separate migration command to run
 sudo docker compose up -d
 
-# Run database migrations
-sudo docker compose exec backend alembic upgrade head
+# Watch the migrations finish and the containers turn healthy
+sudo docker compose ps
+sudo docker compose logs --tail=50 backend
 ```
+
+If the backend does not come up, do not delete volumes and do not downgrade to
+repair it — several migrations do not reverse. Follow
+[Recover from a failed upgrade](../BACKUP.md#recover-from-a-failed-upgrade).
 
 With Method 2, stop the project, `git pull` in `/volume1/docker/the-logbook`,
 regenerate the flattened file (Method 2, Step 1.3), then in Container Manager use
