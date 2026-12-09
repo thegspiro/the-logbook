@@ -155,7 +155,12 @@ async def _approved_names(
     db: AsyncSession, organization_id: str, campaign_ids: list[str]
 ) -> dict[str, list[str]]:
     names: dict[str, list[str]] = {}
-    for donation, name in await offered_donations(db, organization_id, campaign_ids):
-        if review_status(donation, name) == APPROVED:
-            names.setdefault(str(donation.campaign_id), []).append(name)
+    for campaign_id in campaign_ids:
+        names[str(campaign_id)] = [
+            name
+            for donation, name in await offered_donations(
+                db, organization_id, campaign_id
+            )
+            if review_status(donation, name) == APPROVED
+        ]
     return names

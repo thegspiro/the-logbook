@@ -1,5 +1,15 @@
 # Script currency
 
+## 2026-12-09 pass
+
+**Edited:** none.
+
+**Checked, still true:** **01 Installing, cloud deployment (about line 462).**
+It points to the per-provider guides without repeating their steps, so the AWS
+guide's corrections (#5076) do not reach the narration. If the beat is
+re-recorded with footage of `docs/deployment/aws.md`, show the current guide:
+Ubuntu 24.04, and no `alembic upgrade head` in the update steps.
+
 ## 2026-12-08 pass
 
 **Edited:**

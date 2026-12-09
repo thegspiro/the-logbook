@@ -204,7 +204,7 @@ PUT    /grants/campaigns/{campaign_id}                  # Update
 DELETE /grants/campaigns/{campaign_id}                  # Delete
 GET    /grants/campaigns/{campaign_id}/public-names     # Donor names offered for the public website, with status (fundraising.manage)
 PUT    /grants/campaigns/{campaign_id}/public-names/{donation_id}  # Approve or decline one name; 409 if it changed (fundraising.manage)
-POST   /grants/campaigns/{campaign_id}/public-names/decisions      # Decide up to 500 names; returns decided and skipped (fundraising.manage)
+POST   /grants/campaigns/{campaign_id}/public-names/decisions      # Decide up to 2,000 names; returns decided and skipped (fundraising.manage)
 GET    /grants/public-names/waiting                     # Count of donor names waiting per campaign, no names (fundraising.manage)
 
 # Donors

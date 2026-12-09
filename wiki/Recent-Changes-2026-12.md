@@ -5,6 +5,27 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 8 – 9, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-8--9-2026).
+Nothing in the application changed in this period; members and officers will
+see no difference.
+
+- **Installing on AWS.** The
+  [AWS guide](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws.md)
+  was walked through on a brand-new AWS account and corrected. It now explains
+  that newer accounts work in one Region chosen by AWS, warns against the
+  Ubuntu image that bills for SQL Server, asks for an encrypted disk and an
+  Elastic IP, and tells you to **save the keys in `.env` before the first
+  start** and to **run the setup wizard straight away**, since anyone who
+  reaches the address can start it until it is finished. Updating no longer
+  asks you to run migrations by hand: the backend does it as it starts. The
+  Synology guide's update steps now say the same. See
+  [Production deployment](Deployment-Production).
+- **Security reviews.** Two more review passes (permissions and roles; the
+  public website and webhooks) found nothing new.
+
 ## Recent changes: December 7 – 8, 2026
 
 The engineering audit is
