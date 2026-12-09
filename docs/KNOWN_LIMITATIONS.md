@@ -206,6 +206,15 @@ An installation can now publish a website for its department's community
   stays and nothing blocks it). At most 2,000 gifts per campaign, the newest,
   are read for the review list and for the page (raised from 500 on
   2026-12-09), and each campaign has its own 2,000.
+- **Open, for the owner: a named gift from an anonymous donor still shows its
+  `donor_name` to view-only members** (found in review, 2026-12-09; older
+  than that review). `present_donation` hides a gift's identity from a
+  `fundraising.view` caller when the gift itself is marked anonymous, and does
+  not look at whether the linked donor asked to be. The wording a donor asked
+  to be shown under (`public_name_requested`) does not share the gap: no
+  view-only caller is sent it at all. Closing it for `donor_name` means
+  loading each gift's donor wherever gifts are listed; the decision is whether
+  a donor's flag should hide every gift of theirs from view-only members.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
   formatting, no publishing at a set future time, and no RSS feed.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower

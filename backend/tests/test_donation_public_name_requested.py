@@ -98,11 +98,15 @@ class TestWhoIsShownIt:
             "The Quinn Family"
         )
 
-    def test_on_a_named_gift_it_stays_as_the_donors_name_does(self):
+    def test_a_view_only_member_is_not_shown_it_on_a_named_gift_either(self):
+        """The gift's own flag is not the only way to be anonymous: the linked
+        donor may have asked, and this record does not say. Only the people
+        who record gifts and review names have a use for the wording."""
         gift = _anonymous_gift(
             is_anonymous=False, public_name_requested="The Quinn Family"
         )
-        assert present_donation(gift, False).public_name_requested == (
+        assert present_donation(gift, False).public_name_requested is None
+        assert present_donation(gift, True).public_name_requested == (
             "The Quinn Family"
         )
 
