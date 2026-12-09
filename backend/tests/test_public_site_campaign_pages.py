@@ -304,6 +304,32 @@ class TestThePageFollowsTheSupportPagesRule:
         assert f"{ADDRESS}/support/old-drive" not in locations
 
 
+@pytest.mark.integration
+class TestMoreCampaignsThanTheSupportPageLists:
+    async def test_one_past_the_list_still_has_its_page_and_sitemap_entry(
+        self, db_session, monkeypatch
+    ):
+        from app.services import public_site_fundraising as fundraising
+
+        monkeypatch.setattr(fundraising, "MAX_GOALS", 2)
+        org_id = await _department(db_session, public_url=ADDRESS)
+        for number, month in ((1, 3), (2, 4), (3, 5)):
+            await _campaign(
+                db_session,
+                org_id,
+                name=f"Drive {number}",
+                end_date=date(2027, month, 1),
+            )
+        support = await _support(db_session)
+        assert "Drive 2" in support
+        assert "Drive 3" not in support
+        assert "<h1>Drive 3</h1>" in await _campaign_page(db_session, "drive-3")
+        locations = re.findall(
+            r"<loc>([^<]+)</loc>", _text(await site.sitemap(db_session))
+        )
+        assert f"{ADDRESS}/support/drive-3" in locations
+
+
 def _migration():
     versions = Path(__file__).resolve().parents[1] / "alembic" / "versions"
     path = next(versions.glob("*_45cdfe858df7_*.py"))

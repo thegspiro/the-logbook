@@ -52,6 +52,9 @@ DISPLAY_COUNT = "count"
 #: The most campaigns the Support page lists.
 MAX_GOALS = 24
 
+#: The most campaign pages the sitemap names.
+MAX_SITEMAP_GOALS = 1000
+
 
 def campaign_slug(name: str) -> str:
     """A campaign's name as the last part of its address."""
@@ -206,9 +209,22 @@ async def website_goal(
 async def website_goal_paths(
     db: AsyncSession, organization_id: str, enabled_modules: Iterable[str]
 ) -> list[str]:
-    """The address of every listed campaign's page, for the sitemap."""
-    goals = await website_goals(db, organization_id, enabled_modules)
-    return [goal["path"] for goal in goals if goal["path"]]
+    """The address of every listed campaign's page, for the sitemap.
+
+    Every one, not only the ``MAX_GOALS`` the Support page has room for: a
+    campaign past that number still has its page, and the sitemap is then the
+    only place that names it.
+    """
+    if FUNDRAISING_MODULE not in enabled_modules:
+        return []
+    result = await db.execute(
+        _listed(organization_id)
+        .with_only_columns(FundraisingCampaign.public_slug)
+        .where(FundraisingCampaign.public_slug.is_not(None))
+        .order_by(FundraisingCampaign.public_slug)
+        .limit(MAX_SITEMAP_GOALS)
+    )
+    return [f"/support/{slug}" for slug in result.scalars().all()]
 
 
 async def _gift_counts(

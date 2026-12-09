@@ -254,14 +254,14 @@ class TestAGiftMovedToAnotherDonor:
 
     async def test_the_name_goes_back_to_review(self, db_session):
         org_id, campaign, gift, second = await self._approved(db_session)
-        assert "The Lee Family" in await _support(db_session)
+        assert "The Lee Family" in await _campaign_page(db_session)
         await FundraisingService(db_session).update_donation(
             gift.id,
             org_id,
             {"donor_id": second.id, "public_name_requested": "The Lee Family"},
         )
         db_session.expire_all()
-        assert "Lee" not in await _support(db_session)
+        assert "Lee" not in await _campaign_page(db_session)
         listed = await list_names(db_session, org_id, campaign.id)
         assert [(row["name"], row["status"]) for row in listed] == [
             ("The Lee Family", "pending")
@@ -275,7 +275,7 @@ class TestAGiftMovedToAnotherDonor:
             {"donor_id": uuid.UUID(gift.donor_id), "notes": "Thanked by letter."},
         )
         db_session.expire_all()
-        assert "The Lee Family" in await _support(db_session)
+        assert "The Lee Family" in await _campaign_page(db_session)
 
 
 def _migration():
