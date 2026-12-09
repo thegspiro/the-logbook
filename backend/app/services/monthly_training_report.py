@@ -71,6 +71,9 @@ class Lapse:
     evaluation: RequirementEvaluation
     since: Optional[date]  # None only for a missed period
     missed_period: bool
+    # False when the shared grader no longer reads this as a lapse on the day
+    # it would reach its escalation limit (see :func:`_forecast_holds`).
+    holds_at_limit: bool = True
 
 
 @dataclass(frozen=True)
@@ -332,6 +335,78 @@ async def _logged_in_period(
     return by_user
 
 
+def _crossing(lapse: Lapse, as_of: date, next_as_of: date) -> Optional[date]:
+    """The day a dated lapse reaches its limit, if that is after *as_of* and by
+    *next_as_of*: the chief's "will pass before the next report" window."""
+    limit = getattr(lapse.requirement, "escalate_after_days", None)
+    if lapse.since is None or limit is None:
+        return None
+    crosses = lapse.since + timedelta(days=limit)
+    return crosses if as_of < crosses <= next_as_of else None
+
+
+async def _settle_forecasts(
+    db: AsyncSession,
+    org_id: str,
+    config: Optional[ComplianceConfig],
+    as_of: date,
+    next_as_of: date,
+    months: list[MemberMonth],
+) -> list[MemberMonth]:
+    """Mark each forecast lapse the grader would no longer hold at its limit.
+
+    The warning predicts the member's state on the crossing day, so it asks
+    the grader for that day rather than reasoning about which windows reset
+    or which records age out. A new window can open, or an expired record
+    can leave a window, and turn the lapse into an open period that is not
+    a breach. Records logged since *as_of* count too, so training already done
+    clears the warning. There is one grading per distinct crossing day, at
+    most one per day of the next month.
+    """
+    days = sorted(
+        {
+            crosses
+            for month in months
+            for lapse in month.lapses
+            if (crosses := _crossing(lapse, as_of, next_as_of)) is not None
+        }
+    )
+    if not days:
+        return months
+    on_day: dict[date, dict[tuple[str, str], tuple]] = {}
+    for day in days:
+        on_day[day] = {
+            (str(g.member.id), str(req.id)): (req, ev, g.member)
+            for g in await grade_as_of(db, org_id, day, config)
+            for req, ev in g.evaluations
+        }
+
+    settled: list[MemberMonth] = []
+    for month in months:
+        member_id = str(month.graded.member.id)
+        lapses = []
+        for lapse in month.lapses:
+            crosses = _crossing(lapse, as_of, next_as_of)
+            if crosses is not None:
+                found = on_day[crosses].get((member_id, str(lapse.requirement.id)))
+                lapse = replace(lapse, holds_at_limit=_still_out(found, crosses))
+            lapses.append(lapse)
+        settled.append(replace(month, lapses=tuple(lapses)))
+    return settled
+
+
+def _still_out(found: Optional[tuple], on: date) -> bool:
+    """Whether a requirement graded on *on* is still a lapse there."""
+    if found is None:
+        return False
+    req, ev, member = found
+    return (
+        is_unmet(ev)
+        and not is_open_period(req, ev, on)
+        and not is_earlier_period(req, ev, on, member)
+    )
+
+
 async def build_monthly_report(
     db: AsyncSession,
     org: Organization,
@@ -436,6 +511,8 @@ async def build_monthly_report(
                 sessions_logged=tuple(r.course_name for r in records),
             )
         )
+
+    months = await _settle_forecasts(db, org_id, config, as_of, next_as_of, months)
 
     if persist:
         for user_id, requirement_id in to_clear:

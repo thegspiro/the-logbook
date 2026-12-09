@@ -39,14 +39,9 @@ from app.services.monthly_training_report import (
     Lapse,
     MemberMonth,
     MonthlyReport,
-    closed_window_end,
     is_unmet,
 )
-from app.services.training_compliance import (
-    RequirementEvaluation,
-    get_requirement_date_window,
-    tally_standing,
-)
+from app.services.training_compliance import RequirementEvaluation, tally_standing
 from app.utils.member_names import format_display_name
 
 __all__ = [
@@ -250,30 +245,13 @@ def _rendered(
 # ---------------------------------------------------------------------------
 
 
-def _window_holds(lapse: Lapse, on: date, as_of: date) -> bool:
-    """Whether a lapse in a closed periodic window still stands on *on*.
-
-    Only a short window that has already closed (a lapse dated from a
-    catch-up deadline) can be ended by the next window: if the shared grader
-    has opened it by the forecast crossing date, the lapse becomes an open
-    period and the breach never happens. Every other lapse stands on its own
-    date; an expired certificate is graded on its expiry, not the window.
-    """
-    if closed_window_end(lapse.requirement, lapse.evaluation, as_of) is None:
-        return True
-    start = _iso(lapse.evaluation.window_start)
-    if start is None:
-        return True
-    later_start, _end = get_requirement_date_window(lapse.requirement, on)
-    return later_start is None or later_start == start
-
-
 def escalation_for(report: MonthlyReport) -> Escalation:
     """The chief's three lists, from requirements with an escalation limit.
 
     Past the limit: days out reach the limit on the as-of date. Will pass:
     not past yet, but the limit falls on or before the next report's as-of
-    date, so the member would be past it in that report. A missed periodic
+    date, so the member would be past it in that report, and the grader still
+    reads it as a lapse on that day (``Lapse.holds_at_limit``). A missed periodic
     window is listed once with no day count (owner decision 2026-12-07).
     """
     past: list[EscalationRow] = []
@@ -312,9 +290,7 @@ def escalation_for(report: MonthlyReport) -> Escalation:
                         None,
                     )
                 )
-            elif crosses_on <= report.next_as_of and _window_holds(
-                lapse, crosses_on, report.as_of
-            ):
+            elif crosses_on <= report.next_as_of and lapse.holds_at_limit:
                 will_pass.append(
                     EscalationRow(
                         member,

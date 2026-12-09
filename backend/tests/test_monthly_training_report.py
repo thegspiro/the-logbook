@@ -612,3 +612,58 @@ class TestTheReport:
         assert lapse.since == date(2026, 12, 20)
         (row,) = escalation_for(december).will_pass
         assert row.crosses_on == date(2027, 1, 19)
+
+    @pytest.mark.parametrize(
+        ("completed_on", "warned"),
+        [
+            # Logged in 2025: the 2026-27 window that opens January 1 no
+            # longer counts it, so January shows an open period, not a breach.
+            (date(2025, 1, 15), False),
+            # Logged in 2026: still counted in 2026-27, still expired.
+            (date(2026, 1, 15), True),
+        ],
+    )
+    async def test_a_biannual_expiry_is_warned_only_while_its_record_counts(
+        self, db_session, completed_on, warned
+    ):
+        from app.models.training import (
+            RequirementFrequency,
+            TrainingRecord,
+            TrainingStatus,
+            TrainingType,
+        )
+        from app.services.email_templates_monthly_training import escalation_for
+
+        org, member = await _department(db_session)
+        await _requirement(
+            db_session,
+            org,
+            name="Recert hours",
+            frequency=RequirementFrequency.BIANNUAL,
+            required_hours=4.0,
+            escalate_after_days=30,
+        )
+        db_session.add(
+            TrainingRecord(
+                id=str(uuid.uuid4()),
+                organization_id=org.id,
+                user_id=member.id,
+                course_name="Recert class",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                status=TrainingStatus.COMPLETED,
+                completion_date=completed_on,
+                expiration_date=date(2026, 12, 20),
+                hours_completed=4.0,
+            )
+        )
+        await db_session.flush()
+
+        december = await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        (lapse,) = december.members[0].lapses
+        assert (lapse.evaluation.status, lapse.since) == (
+            "expired",
+            date(2026, 12, 20),
+        )
+        assert bool(escalation_for(december).will_pass) is warned
