@@ -94,6 +94,7 @@ from app.services.file_storage_service import (
 )
 from app.services.notification_channels import SMS_ALERT_DETAILS, SMS_CONDITIONS
 from app.services.officer_service import OfficerService
+from app.services.organization_service import OrganizationService
 from app.utils import email_attachments as email_attachment_paths
 from app.utils.member_names import format_display_name, format_legal_name
 
@@ -234,9 +235,7 @@ async def update_member_email_policy(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Not an optional email: {', '.join(rejected)}",
         )
-    org = await db.get(Organization, str(current_user.organization_id))
-    if org is None:
-        raise HTTPException(status_code=404, detail="Organization not found")
+    org = await _locked_org(db, current_user)
 
     await _store_required_kinds(db, org, set(payload.required_kinds), current_user)
     return await _member_email_policy_response(db, current_user)
@@ -279,9 +278,7 @@ async def set_email_kind_required(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only a monthly training email can be changed here",
         )
-    org = await db.get(Organization, str(current_user.organization_id))
-    if org is None:
-        raise HTTPException(status_code=404, detail="Organization not found")
+    org = await _locked_org(db, current_user)
 
     after = {k.value for k in department_required_kinds(org)}
     if payload.required:
@@ -290,6 +287,20 @@ async def set_email_kind_required(
         after.discard(kind)
     await _store_required_kinds(db, org, after, current_user)
     return await _member_email_policy_response(db, current_user)
+
+
+async def _locked_org(db: AsyncSession, current_user: User) -> Organization:
+    """The caller's organization, locked until the settings write commits.
+
+    Both writers rewrite the settings JSON from what they read, so two
+    overlapping saves would otherwise each drop the other's change.
+    """
+    org = await OrganizationService(db).get_organization(
+        str(current_user.organization_id), for_update=True
+    )
+    if org is None:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    return org
 
 
 async def _store_required_kinds(

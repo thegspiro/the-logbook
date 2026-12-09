@@ -61,7 +61,7 @@ __all__ = [
 ]
 
 MY_TRAINING_PATH = "/training/my-training"
-COMPLIANCE_PATH = "/training/admin/compliance"
+COMPLIANCE_PATH = "/training/admin?page=dashboard&tab=compliance"
 
 MEMBER_CHIP = "Monthly training summary"
 OFFICER_CHIP = "Training officer report"
@@ -115,6 +115,8 @@ class OfficerSections:
     out_of_compliance: tuple[OfficerRow, ...]
     expiring_before_next: tuple[tuple[Any, Any, date], ...]
     back_in_compliance: tuple[Any, ...]
+    # Members not out of compliance overall who missed a periodic window.
+    missed_periods: tuple[OfficerRow, ...] = ()
 
 
 # ---------------------------------------------------------------------------
@@ -329,6 +331,7 @@ def officer_sections(
     "back in compliance", so only members in this report are named.
     """
     out_rows: list[OfficerRow] = []
+    missed_rows: list[OfficerRow] = []
     expiring: list[tuple[Any, Any, date]] = []
     current_ids: set[str] = set()
     out_ids: set[str] = set()
@@ -353,6 +356,13 @@ def officer_sections(
                     )
             out_rows.append(OfficerRow(member, tuple(items)))
             continue
+        misses = tuple(
+            (lapse.requirement, _lapse_detail(lapse, report.as_of))
+            for lapse in month.lapses
+            if lapse.missed_period
+        )
+        if misses:
+            missed_rows.append(OfficerRow(member, misses))
         for req, ev in month.graded.evaluations:
             if ev.status != _COMPLETED:
                 continue
@@ -371,6 +381,7 @@ def officer_sections(
             sorted(expiring, key=lambda e: (e[2], *_sort_key(e[0])))
         ),
         back_in_compliance=tuple(sorted(back, key=_sort_key)),
+        missed_periods=tuple(sorted(missed_rows, key=lambda r: _sort_key(r.member))),
     )
 
 
@@ -524,6 +535,21 @@ def render_member_summary(
 # ---------------------------------------------------------------------------
 
 
+def _officer_table(rows: tuple[OfficerRow, ...], column: str, text: list[str]) -> str:
+    """A member-per-row table of requirement details; appends the text form."""
+    cells = []
+    for row in rows:
+        name = _name(row.member)
+        details = "<br>".join(
+            with_subline(html.escape(_req_name(req)), html.escape(detail))
+            for req, detail in row.items
+        )
+        cells.append([html.escape(name), details])
+        text.append(f"- {name}")
+        text += [f"    {_req_name(req)}: {detail}" for req, detail in row.items]
+    return _table(["Member", column], cells)
+
+
 def render_officer_report(
     org: Any, sections: OfficerSections, report: MonthlyReport, link_base: str
 ) -> RenderedEmail:
@@ -566,21 +592,22 @@ def render_officer_report(
     body.append(_heading("Not in compliance"))
     text.append("Not in compliance")
     if sections.out_of_compliance:
-        rows = []
-        for row in sections.out_of_compliance:
-            name = _name(row.member)
-            cells = "<br>".join(
-                with_subline(html.escape(_req_name(req)), html.escape(detail))
-                for req, detail in row.items
-            )
-            rows.append([html.escape(name), cells])
-            text.append(f"- {name}")
-            text += [f"    {_req_name(req)}: {detail}" for req, detail in row.items]
-        body.append(_table(["Member", "Unmet requirements"], rows))
+        body.append(
+            _officer_table(sections.out_of_compliance, "Unmet requirements", text)
+        )
     else:
         body.append(_para("Every graded member is in compliance."))
         text.append("Every graded member is in compliance.")
     text.append("")
+
+    if sections.missed_periods:
+        heading = "Missed a period, still in compliance overall"
+        body.append(_heading(heading))
+        text.append(heading)
+        body.append(
+            _officer_table(sections.missed_periods, "Missed requirements", text)
+        )
+        text.append("")
 
     if sections.expiring_before_next:
         heading = "Expiring before the next report"

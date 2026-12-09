@@ -203,6 +203,9 @@ class ComplianceConfigCreate(ComplianceConfigBase):
     # Request-only: ComplianceConfigResponse inherits the base, and a stored
     # list from before the 30-day limit must still serialize.
     notify_days_before_deadline: Optional[List[ReminderLeadDays]] = None
+    # The page's first save goes through initialize; without this field the
+    # settings were dropped there and every email stayed off.
+    monthly_emails: Optional[MonthlyEmailsSettings] = None
 
 
 class ComplianceConfigUpdate(BaseModel):

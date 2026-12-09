@@ -127,7 +127,9 @@ class ComplianceConfigService:
             data = {
                 **data,
                 "monthly_emails": await self._settled_monthly_emails(
-                    organization_id, data["monthly_emails"]
+                    organization_id,
+                    data["monthly_emails"],
+                    config.monthly_emails if config is not None else None,
                 ),
             }
 
@@ -174,20 +176,29 @@ class ComplianceConfigService:
         return saved
 
     async def _settled_monthly_emails(
-        self, organization_id: str, raw: Any
+        self, organization_id: str, raw: Any, stored: Any = None
     ) -> Dict[str, Any]:
-        """The canonical monthly email settings, with every position checked.
+        """The canonical monthly email settings, with every added position checked.
 
         A position must be an office key (``chief``, which also finds the
         seeded ``fire_chief``) or a slug of one of this department's own
         positions; anything else would silently email nobody (pitfall #14c).
+        Only positions not already in *stored* are checked: the page resubmits
+        the stored settings with every save, and a position deleted since must
+        not block an unrelated change. A deleted one simply has no holders.
         """
         settled = normalize_monthly_emails(raw)
-        named = {
-            position
-            for key in ("officer_report", "chief_escalation")
-            for position in settled[key]["positions"]
-        }
+
+        def positions(value: Dict[str, Any]) -> set[str]:
+            return {
+                position
+                for key in ("officer_report", "chief_escalation")
+                for position in value[key]["positions"]
+            }
+
+        named = positions(settled)
+        if stored is not None:
+            named -= positions(normalize_monthly_emails(stored))
         known = {str(office["key"]) for office in OFFICE_CATALOG}
         unknown = named - known
         if unknown:

@@ -55,8 +55,22 @@ class TestTheKinds:
 def _db_with_org(org):
     db = MagicMock()
     db.get = AsyncMock(return_value=org)
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = org
+    db.execute = AsyncMock(return_value=result)
     db.commit = AsyncMock()
     return db
+
+
+def _locked(db) -> bool:
+    """Whether the organization row was read with a locking read."""
+    from sqlalchemy.dialects import mysql
+
+    return any(
+        "FOR UPDATE" in str(call.args[0].compile(dialect=mysql.dialect()))
+        for call in db.execute.await_args_list
+        if call.args and hasattr(call.args[0], "compile")
+    )
 
 
 def _user():
@@ -157,3 +171,25 @@ class TestTheOneKindEndpoint:
         assert [c.required_permissions for c in checkers] == [
             ["settings.manage", "organization.update_settings"]
         ]
+
+
+class TestOverlappingRequiredChanges:
+    """Two Required ticks saved together each rewrite the settings JSON from
+    what they read; without a lock the second write drops the first kind."""
+
+    async def test_the_one_kind_change_reads_the_org_under_a_lock(self):
+        org = SimpleNamespace(settings={})
+        db, _response = await _set(org, "monthly_training_summary", True)
+        assert _locked(db)
+
+    async def test_the_full_replacement_reads_the_org_under_a_lock(self):
+        from app.schemas.email_template import MemberEmailPolicyUpdate
+
+        org = SimpleNamespace(settings={})
+        db = _db_with_org(org)
+        await email_templates.update_member_email_policy(
+            payload=MemberEmailPolicyUpdate(required_kinds=[]),
+            db=db,
+            current_user=_user(),
+        )
+        assert _locked(db)

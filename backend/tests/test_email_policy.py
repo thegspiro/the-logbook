@@ -228,6 +228,10 @@ class TestCleaningStoredChoices:
 def _db_with_org(org):
     db = MagicMock()
     db.get = AsyncMock(return_value=org)
+    # The policy writers read the organization under a lock (db.execute).
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = org
+    db.execute = AsyncMock(return_value=result)
     db.commit = AsyncMock()
     return db
 

@@ -14,8 +14,8 @@ data already holds (:func:`lapse_since`): a certificate's expiry date; the day
 after a rolling requirement was last seen met; a passed catch-up deadline. A
 requirement unmet with none of those is dated by the first month-end it was
 seen unmet, kept in ``training_unmet_since`` and cleared once it is met. A
-periodic window that ends unmet on the as-of date is a *missed period*,
-reported once with no day count (owner decision 2026-12-07); a periodic
+periodic window that ends unmet during the reporting month is a *missed
+period*, reported once with no day count (owner decision 2026-12-07); a periodic
 requirement whose window is still open counts against the member's standing
 but is not a lapse.
 
@@ -26,7 +26,7 @@ here would make the emails disagree with the matrix.
 from __future__ import annotations
 
 import calendar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Optional
 
@@ -45,12 +45,16 @@ from app.models.training import (
 from app.models.user import Organization
 from app.services.compliance_member_notices import is_rolling
 from app.services.training_compliance import (
+    CATCH_UP_STATUS,
+    NOT_YET_HELD_STATUS,
     UNGRADED_STATUSES,
     ComplianceGrading,
     MemberCompliance,
     RequirementEvaluation,
+    catch_up_deadline,
     grade_org_members,
     member_join_date,
+    requirement_as_of,
     tally_standing,
 )
 from app.services.training_period import effective_include_current_month
@@ -118,13 +122,33 @@ def is_unmet(ev: RequirementEvaluation) -> bool:
     return ev.status != _COMPLETED and ev.status not in UNGRADED_STATUSES
 
 
+def _closed_window_end(req, ev: RequirementEvaluation, as_of: date) -> Optional[date]:
+    """The end of a periodic window that closed unmet on or before *as_of*."""
+    if is_rolling(req) or ev.status not in _OPEN_STATUSES:
+        return None
+    end = _iso(ev.window_end)
+    return end if end is not None and end <= as_of else None
+
+
 def is_missed_period(req, ev: RequirementEvaluation, as_of: date) -> bool:
-    """A periodic window that ended unmet on the as-of date."""
-    return (
-        not is_rolling(req)
-        and ev.status in _OPEN_STATUSES
-        and _iso(ev.window_end) == as_of
-    )
+    """A periodic window that ended unmet during the reporting month.
+
+    Custom periods may end mid-month, so any end inside the month counts, not
+    only the as-of date.
+    """
+    end = _closed_window_end(req, ev, as_of)
+    return end is not None and end >= as_of.replace(day=1)
+
+
+def is_earlier_period(req, ev: RequirementEvaluation, as_of: date) -> bool:
+    """A periodic window that closed unmet before the reporting month.
+
+    The grader keeps a closed custom window until the next one opens. Its miss
+    was reported in the month it closed, so it is not reported again and is
+    not an ongoing lapse.
+    """
+    end = _closed_window_end(req, ev, as_of)
+    return end is not None and end < as_of.replace(day=1)
 
 
 def is_open_period(req, ev: RequirementEvaluation, as_of: date) -> bool:
@@ -177,6 +201,23 @@ def lapse_since(
     return unmet_since
 
 
+def _org_flag(config: Optional[ComplianceConfig]) -> bool:
+    return bool(config.include_current_month) if config is not None else True
+
+
+def _graded_last_met(req, stamped: Optional[date], org_flag: bool) -> Optional[date]:
+    """The day a rolling last-met stamp proves the requirement met through.
+
+    ``record_rolling_met`` stamps the day the daily notice task ran, but a
+    requirement with ``include_current_month`` off was graded that day as of
+    the end of the month before. The stamp itself stays as it is: the daily
+    notices key their deduplication on it.
+    """
+    if stamped is None:
+        return None
+    return requirement_as_of(req, stamped, org_flag)
+
+
 async def _load_config(db: AsyncSession, org_id: str) -> Optional[ComplianceConfig]:
     result = await db.execute(
         select(ComplianceConfig)
@@ -184,6 +225,24 @@ async def _load_config(db: AsyncSession, org_id: str) -> Optional[ComplianceConf
         .where(ComplianceConfig.organization_id == org_id)
     )
     return result.scalars().first()
+
+
+def _protected_on(
+    req, ev: RequirementEvaluation, join_date: Optional[date], as_of: date
+) -> RequirementEvaluation:
+    """*ev*, graded the day after *as_of*, with catch-up judged on *as_of*.
+
+    The later grading moves only the completion window back to *as_of*; the
+    grader checks the catch-up deadline against the date it was given, so a
+    deadline falling on *as_of* reads as passed. This re-applies the grader's
+    own rule (``evaluate_member_requirement_detail``) on the reported day.
+    """
+    if ev.status in (_COMPLETED, NOT_YET_HELD_STATUS, CATCH_UP_STATUS):
+        return ev
+    deadline = catch_up_deadline(req, join_date, as_of)
+    if deadline is None:
+        return ev
+    return replace(ev, status=CATCH_UP_STATUS, catch_up_deadline=deadline.isoformat())
 
 
 async def grade_as_of(
@@ -200,7 +259,7 @@ async def grade_as_of(
     would show on that date.
     """
     first = await grade_org_members(db, org_id, as_of, config)
-    org_flag = bool(config.include_current_month) if config is not None else True
+    org_flag = _org_flag(config)
     flag_off = {
         str(req.id)
         for graded in first
@@ -220,10 +279,15 @@ async def grade_as_of(
     merged: list[MemberCompliance] = []
     for graded in first:
         theirs = later.get(str(graded.member.id), {})
+        join_date = member_join_date(graded.member)
         evaluations = tuple(
             (
                 req,
-                theirs.get(str(req.id), ev) if str(req.id) in flag_off else ev,
+                (
+                    _protected_on(req, theirs.get(str(req.id), ev), join_date, as_of)
+                    if str(req.id) in flag_off
+                    else ev
+                ),
             )
             for req, ev in graded.evaluations
         )
@@ -279,6 +343,7 @@ async def build_monthly_report(
     period, as_of, next_as_of = period_for(today)
     config = await _load_config(db, org_id)
     graded_members = await grade_as_of(db, org_id, as_of, config)
+    org_flag = _org_flag(config)
 
     last_met = {
         (str(r.user_id), str(r.requirement_id)): r.last_met_on
@@ -324,7 +389,11 @@ async def build_monthly_report(
                 if expires is not None and as_of < expires <= expiring_until:
                     expiring.append((req, expires))
                 continue
-            if not is_unmet(ev) or is_open_period(req, ev, as_of):
+            if (
+                not is_unmet(ev)
+                or is_open_period(req, ev, as_of)
+                or is_earlier_period(req, ev, as_of)
+            ):
                 continue
             if is_missed_period(req, ev, as_of):
                 lapses.append(Lapse(req, ev, None, True))
@@ -334,7 +403,7 @@ async def build_monthly_report(
                 ev,
                 graded.member,
                 as_of=as_of,
-                last_met=last_met.get(key),
+                last_met=_graded_last_met(req, last_met.get(key), org_flag),
                 unmet_since=stored.get(key),
             )
             if since is None:

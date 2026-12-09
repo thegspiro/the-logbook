@@ -13,9 +13,13 @@ from sqlalchemy import text
 
 from app.api.v1.endpoints.compliance_config import (
     get_compliance_config,
+    initialize_compliance_config,
     update_compliance_config,
 )
-from app.schemas.compliance_config import ComplianceConfigUpdate
+from app.schemas.compliance_config import (
+    ComplianceConfigCreate,
+    ComplianceConfigUpdate,
+)
 from app.services.monthly_training_settings import (
     DEFAULT_EXPIRING_WITHIN_DAYS,
     DEFAULT_POSITIONS,
@@ -205,3 +209,60 @@ class TestTheConfigEndpoint:
         )
         response = await get_compliance_config(db_session, admin)
         assert response.monthly_emails.model_dump() == ALL_OFF
+
+    async def test_the_first_save_keeps_the_settings(self, db_session):
+        # A department with no configuration yet saves through initialize.
+        admin = await _admin(db_session)
+        create = ComplianceConfigCreate.model_validate(
+            {"monthly_emails": {"memberSummary": {"enabled": True}}}
+        )
+        await initialize_compliance_config(create, db_session, admin)
+        response = await get_compliance_config(db_session, admin)
+        assert response.monthly_emails.member_summary.enabled is True
+
+    async def test_the_first_save_refuses_an_unknown_position(self, db_session):
+        from fastapi import HTTPException
+
+        admin = await _admin(db_session)
+        create = ComplianceConfigCreate.model_validate(
+            {"monthly_emails": {"officerReport": {"positions": ["nope"]}}}
+        )
+        with pytest.raises(HTTPException) as caught:
+            await initialize_compliance_config(create, db_session, admin)
+        assert caught.value.status_code == 400
+
+    async def test_a_deleted_position_does_not_block_an_unrelated_save(
+        self, db_session
+    ):
+        # The page resubmits the stored settings on every save; a position
+        # deleted since must not stop a threshold change.
+        admin = await _admin(db_session)
+        settings = {"officer_report": {"enabled": True, "positions": ["captain"]}}
+        await update_compliance_config(
+            ComplianceConfigUpdate(monthly_emails=settings), db_session, admin
+        )
+        await db_session.execute(
+            text("DELETE FROM positions WHERE organization_id = :org"),
+            {"org": admin.organization_id},
+        )
+        response = await update_compliance_config(
+            ComplianceConfigUpdate(grace_period_days=5, monthly_emails=settings),
+            db_session,
+            admin,
+        )
+        assert response.grace_period_days == 5
+        assert response.monthly_emails.officer_report.positions == ["captain"]
+
+        from fastapi import HTTPException
+
+        with pytest.raises(HTTPException) as caught:
+            await update_compliance_config(
+                ComplianceConfigUpdate(
+                    monthly_emails={
+                        "officer_report": {"positions": ["captain", "lieutenant"]}
+                    }
+                ),
+                db_session,
+                admin,
+            )
+        assert "lieutenant" in caught.value.detail

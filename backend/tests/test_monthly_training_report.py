@@ -146,6 +146,17 @@ class TestMissedAndOpenPeriods:
         assert report.is_missed_period(_req(), ev, AS_OF) is False
         assert report.is_open_period(_req(), ev, AS_OF) is True
 
+    def test_a_window_ending_mid_month_in_the_period_is_missed(self):
+        ev = _ev("in_progress", window_end=date(2026, 11, 15))
+        assert report.is_missed_period(_req(), ev, AS_OF) is True
+        assert report.is_earlier_period(_req(), ev, AS_OF) is False
+
+    def test_a_window_that_closed_before_the_period_is_neither(self):
+        # Reported as missed in the month it closed; not a lapse afterwards.
+        ev = _ev("in_progress", window_end=date(2026, 10, 15))
+        assert report.is_missed_period(_req(), ev, AS_OF) is False
+        assert report.is_earlier_period(_req(), ev, AS_OF) is True
+
     def test_an_expired_certificate_is_not_an_open_period(self):
         ev = _ev("expired", window_end=date(2026, 12, 31), expiry=date(2026, 9, 1))
         assert report.is_open_period(_req(), ev, AS_OF) is False
@@ -409,3 +420,81 @@ class TestTheReport:
         (month,) = built.members
         assert month.hours_logged == 7.0
         assert month.sessions_logged == ("Pump ops", "Ladders")
+
+    async def test_a_custom_window_ending_mid_month_is_missed_once(self, db_session):
+        org, member = await _department(db_session)
+        await _requirement(
+            db_session,
+            org,
+            required_hours=40.0,
+            period_start_month=1,
+            period_start_day=1,
+            period_end_month=11,
+            period_end_day=15,
+        )
+        await _record(db_session, org, member, date(2026, 6, 1), 30.0)
+
+        november = await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        (lapse,) = november.members[0].lapses
+        assert (lapse.missed_period, lapse.since) == (True, None)
+
+        december = await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        assert december.members[0].lapses == ()
+
+    async def test_flag_off_rolling_lapse_dates_from_the_graded_day(self, db_session):
+        # The daily notice task stamps the day it ran; with the flag off that
+        # run graded the end of the month before. A stamp of November 30
+        # therefore proves the requirement met through October 31 only.
+        from app.models.training import DueDateType, RollingRequirementLastMet
+
+        org, member = await _department(db_session)
+        req = await _requirement(
+            db_session,
+            org,
+            name="Rolling CE",
+            required_hours=12.0,
+            due_date_type=DueDateType.ROLLING,
+            rolling_period_months=12,
+            include_current_month=False,
+        )
+        db_session.add(
+            RollingRequirementLastMet(
+                organization_id=org.id,
+                user_id=member.id,
+                requirement_id=req.id,
+                last_met_on=date(2026, 11, 30),
+            )
+        )
+        await db_session.flush()
+
+        built = await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        (lapse,) = built.members[0].lapses
+        assert lapse.since == date(2026, 11, 1)
+
+    async def test_a_catch_up_deadline_on_the_as_of_date_still_protects(
+        self, db_session
+    ):
+        from app.models.training import RequirementFrequency
+
+        org, member = await _department(db_session)
+        req = await _requirement(
+            db_session,
+            org,
+            frequency=RequirementFrequency.MONTHLY,
+            include_current_month=False,
+            new_member_cutoff_date=date(2026, 1, 1),
+            existing_member_deadline=date(2026, 11, 30),
+        )
+
+        built = await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        (month,) = built.members
+        assert _status(month, req) == "catch_up"
+        assert month.lapses == ()

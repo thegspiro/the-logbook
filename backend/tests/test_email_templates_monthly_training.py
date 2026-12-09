@@ -205,7 +205,7 @@ def test_chief_email_lists_both_sections_and_links_to_the_matrix():
     assert "Will pass the limit before the next report" in rendered.body_html
     assert "December 20, 2026" in rendered.text
     assert "88 days" in rendered.text
-    assert f"{LINK_BASE}/training/admin/compliance" in rendered.body_html
+    assert f"{LINK_BASE}/training/admin?page=dashboard&tab=compliance" in rendered.text
     assert "\n" not in rendered.subject
     assert "\r" not in rendered.subject
 
@@ -305,7 +305,7 @@ def test_officer_report_lists_lapses_open_periods_and_expiring():
     assert "October 2, 2026 (59 days)" in rendered.text
     assert "4 of 12 hours" in rendered.text
     assert "Pump ops" not in rendered.text
-    assert f"{LINK_BASE}/training/admin/compliance" in rendered.body_html
+    assert f"{LINK_BASE}/training/admin?page=dashboard&tab=compliance" in rendered.text
 
 
 def test_fully_compliant_member_still_gets_summary_with_expiring_section():
@@ -377,3 +377,43 @@ def test_chief_title_counts_members_not_rows():
     assert rendered is not None
     assert rendered.title == "1 member past their compliance limit"
     assert "1 member past" in rendered.subject
+
+
+@pytest.mark.parametrize("standing", ["at_risk", "compliant"])
+def test_officer_report_lists_a_miss_by_a_member_still_in_compliance(standing):
+    # Overall standing comes from every counted requirement, so a member can
+    # miss one periodic requirement and still be at risk or compliant. The
+    # officer's report is the only monthly email that lists the miss.
+    member = _member("Jo", "Park")
+    month = _missed(member, _req("Annual hours"), 38.5, 48)
+    month = MemberMonth(
+        graded=MemberCompliance(member, standing, None, month.graded.evaluations),
+        lapses=month.lapses,
+        expiring=(),
+        hours_logged=0.0,
+        sessions_logged=(),
+    )
+    report = _report(month)
+    sections = tpl.officer_sections(report, frozenset())
+    assert sections.out_of_compliance == ()
+    (row,) = sections.missed_periods
+    assert row.member is member
+    assert row.items[0][1] == "Missed: 38.5 of 48 hours"
+
+    rendered = tpl.render_officer_report(ORG, sections, report, LINK_BASE)
+    assert "Missed a period" in rendered.body_html
+    assert "Annual hours: Missed: 38.5 of 48 hours" in rendered.text
+    assert "Not in compliance: 0" in rendered.text
+
+
+def test_a_non_compliant_members_miss_is_not_listed_twice():
+    report = _report(_missed(_member(), _req("Annual hours"), 38.5, 48))
+    sections = tpl.officer_sections(report, frozenset())
+    assert len(sections.out_of_compliance) == 1
+    assert sections.missed_periods == ()
+
+
+def test_leadership_links_open_the_compliance_matrix_tab():
+    # /training/admin/compliance is not a route; the hub selects its area and
+    # tab by query string (frontend/src/modules/training/routes.tsx).
+    assert tpl.COMPLIANCE_PATH == "/training/admin?page=dashboard&tab=compliance"
