@@ -483,6 +483,37 @@ it does for the members' address. Leave the port unpublished, or firewalled,
 if the department does not want a public website; with the website switched
 off it serves nothing either way.
 
+## Previewing it
+
+**Preview website** on the settings screen opens the website in a browser tab
+of its own, whether or not it is published. It shows the settings as they
+were last saved, with a band across the top saying it is a preview, and its
+links stay inside the preview. It sets aside the Publish switch and nothing
+else: a page that is switched off is not previewed, and a news post that is
+not public is on no page of it.
+
+A draft or a scheduled post has a **Preview** button of its own on the News
+posts screen, which shows that one post as its page will look.
+
+Both need `settings.manage`, like the settings themselves. The preview is
+served by the members' application (`/api/v1/public-site/preview/…` and
+`/api/v1/public-site/post-preview/<post id>`), to a signed-in member, for that
+member's own department. It never changes what the public address answers.
+
+Things to know:
+
+- The public pages are otherwise kept off the members' address altogether. A
+  previewed page is the one exception, so it is sent with a policy that lets
+  it load the website's own stylesheet and images and nothing else: no
+  script, no form, no frame. It is also marked `noindex` and names no
+  canonical address.
+- A sign-in lasts 30 minutes between renewals, and a browser tab cannot renew
+  it the way the application does. The button renews it before the tab opens.
+  A preview tab left open past that answers "Could not validate credentials" on its next
+  link; open the preview again from the settings screen.
+- The feed, the sitemap and `robots.txt` in a preview are what the public
+  address would serve, with the website's public address in them.
+
 ## Security notes
 
 - Anonymous and read-only. Rate limited per address (240 requests a minute).
@@ -506,6 +537,5 @@ last.
 Not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a
 per-event "show on the website" switch, pictures in a news post, a permission of its own for writing posts,
-donations taken on the website itself, forms shown on the website itself
-rather than linked, and a preview of the website from inside the members'
-application.
+donations taken on the website itself, and forms shown on the website itself
+rather than linked.

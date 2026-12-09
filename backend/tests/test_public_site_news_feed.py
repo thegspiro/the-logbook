@@ -40,10 +40,8 @@ def _channel(response) -> ElementTree.Element:
 @pytest.mark.unit
 def test_the_feed_is_matched_ahead_of_a_post_address():
     """Both are under ``/news/``; whichever is registered first answers."""
-    paths = [route.path for route in site.router.routes if isinstance(route, APIRoute)]
-    assert paths.index("/public-site/news/feed.xml") < paths.index(
-        "/public-site/news/{slug}"
-    )
+    paths = [route.path for route in site.pages.routes if isinstance(route, APIRoute)]
+    assert paths.index("/news/feed.xml") < paths.index("/news/{slug}")
 
 
 @pytest.mark.integration
