@@ -1759,8 +1759,11 @@ points to its own page, below.
   visit** with its count of earlier visits (the first visit has none).
   Addresses match after tidying case, punctuation and the common
   abbreviations (unit words and `#` read alike), within one ZIP; the lookup
-  is audited by activity id. Only the create form checks; **Edit** does not,
-  and the event page's **CRR activities** card shows no badge.
+  is audited by activity id. _(2026-12-09)_ **Edit** checks a changed street
+  address or ZIP code too ("This address has N other visits on record"),
+  sending `exclude_activity_id` so the activity is not counted as its own
+  visit; an unchanged address is not looked up. The event page's **CRR
+  activities** card shows the same **Repeat visit** badge.
 
 **Reporting.** **Outreach Impact** adds a **Community risk reduction** section for the
 period: counts **By activity** (with the change since the same point last
