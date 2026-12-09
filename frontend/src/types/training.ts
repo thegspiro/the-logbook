@@ -813,6 +813,9 @@ export interface TrainingRequirement {
   include_current_month?: boolean | null;
   // Freshness window: a completion older than this many days doesn't count
   recency_days?: number;
+  // Days out of compliance before the chief's monthly email names a member;
+  // null never escalates, 0 escalates at the next month-end
+  escalate_after_days?: number | null;
   category_ids?: string[];
   active: boolean;
   created_at: string;
@@ -874,6 +877,7 @@ export interface TrainingRequirementCreate {
   include_current_month?: boolean | null | undefined;
   // Freshness window: a completion older than this many days doesn't count
   recency_days?: number | null | undefined;
+  escalate_after_days?: number | null | undefined;
   category_ids?: string[] | undefined;
 }
 
@@ -932,6 +936,7 @@ export interface TrainingRequirementUpdate {
   include_current_month?: boolean | null | undefined;
   // Freshness window: a completion older than this many days doesn't count
   recency_days?: number | null | undefined;
+  escalate_after_days?: number | null | undefined;
   category_ids?: string[] | undefined;
   active?: boolean;
 }
