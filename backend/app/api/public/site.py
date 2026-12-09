@@ -147,6 +147,12 @@ _env = Environment(
 
 _STYLESHEET = (_TEMPLATE_DIR / "site.css").read_bytes()
 _STYLESHEET_VERSION = hashlib.sha256(_STYLESHEET).hexdigest()[:12]
+_STYLESHEET_PATH = "/assets/site.css"
+# The same stylesheet at an address with no extension, which a preview links
+# instead. The members' web server (frontend/nginx.conf) answers any address
+# ending in .css from its own files, ahead of its API proxy, so the usual
+# address is a 404 there and the previewed page would arrive unstyled.
+_PREVIEW_STYLESHEET_PATH = "/assets/site-stylesheet"
 
 _NO_STORE = {"Cache-Control": "no-store"}
 # The stylesheet and the logo are addressed by a digest of their content, so a
@@ -515,7 +521,10 @@ async def _context(
         "theme": theme_of(row),
         "nav": nav,
         "home_href": f"{base}/",
-        "stylesheet_href": f"{base}/assets/site.css?v={_STYLESHEET_VERSION}",
+        "stylesheet_href": (
+            f"{base}{_PREVIEW_STYLESHEET_PATH if site.preview else _STYLESHEET_PATH}"
+            f"?v={_STYLESHEET_VERSION}"
+        ),
         "logo_href": (f"{base}/assets/logo?v={logo_version}" if logo_version else None),
         "member_login_url": _member_login_url() if row.show_member_login else None,
         "feed_href": f"{base}{_FEED_PATH}" if _feed_on(site) else None,
@@ -1443,7 +1452,14 @@ async def history_record(
 
 
 @pages.api_route(
-    "/assets/site.css",
+    _STYLESHEET_PATH,
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+@pages.api_route(
+    _PREVIEW_STYLESHEET_PATH,
     methods=["GET", "HEAD"],
     response_class=Response,
     include_in_schema=False,

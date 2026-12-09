@@ -14,7 +14,9 @@ Pinned:
 
 import re
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 import pytest
 from fastapi import FastAPI
@@ -33,6 +35,14 @@ __all__ = ["_no_cached_logo"]
 PREVIEW = "/api/v1/public-site/preview"
 POST_PREVIEW = "/api/v1/public-site/post-preview"
 PUBLIC = "/public-site"
+NGINX = Path(__file__).resolve().parents[2] / "frontend" / "nginx.conf"
+
+
+def _static_extensions() -> tuple[str, ...]:
+    """The extensions ``frontend/nginx.conf`` serves from its own files."""
+    rule = re.search(r"location ~\* \\\.\(([a-z0-9|]+)\)\$ \{", NGINX.read_text())
+    assert rule is not None
+    return tuple(f".{extension}" for extension in rule.group(1).split("|"))
 
 
 def _member(org, *permissions):
@@ -178,7 +188,7 @@ class TestTheWebsitePreview:
         async with _manager(db_session, org) as client:
             page = await client.get(f"{PREVIEW}/news")
             links = re.findall(r'(?:href|src)="([^"]+)"', page.text)
-            sheet = next(link for link in links if "site.css" in link)
+            sheet = next(link for link in links if "/assets/site" in link)
             stylesheet = await client.get(sheet)
             older = await client.get(f"{PREVIEW}/news?page=2")
             post = await client.get(f"{PREVIEW}/news/post-12")
@@ -192,6 +202,32 @@ class TestTheWebsitePreview:
         assert "Post 1" in older.text
         assert post.status_code == 200
         assert "Body of post 12." in post.text
+
+    async def test_no_address_in_it_reads_as_a_static_file(self, db_session):
+        """The members' web server answers any address ending in one of its
+        static extensions from its own files, ahead of the API proxy, so a
+        preview address ending in one is a 404 there and never reaches here."""
+        org = await _site_with_posts(db_session, count=1)
+        post = await _post(db_session, org)
+        async with _manager(db_session, org) as client:
+            pages = [
+                await client.get(f"{PREVIEW}/"),
+                await client.get(f"{PREVIEW}/news/post-1"),
+                await client.get(f"{POST_PREVIEW}/{post.id}"),
+            ]
+            links = {
+                link
+                for page in pages
+                for link in re.findall(r'(?:href|src)="([^"]+)"', page.text)
+            }
+            sheet = next(link for link in links if "/assets/" in link)
+            stylesheet = await client.get(sheet)
+        static = _static_extensions()
+        assert ".css" in static
+        taken = sorted(link for link in links if urlsplit(link).path.endswith(static))
+        assert taken == []
+        assert stylesheet.status_code == 200
+        assert stylesheet.headers["content-type"].startswith("text/css")
 
     async def test_a_page_that_is_switched_off_is_not_previewed(self, db_session):
         org = await _site_with_posts(db_session, enabled=False, show_about=False)

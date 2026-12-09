@@ -511,6 +511,10 @@ Things to know:
   it the way the application does. The button renews it before the tab opens.
   A preview tab left open past that answers "Could not validate credentials" on its next
   link; open the preview again from the settings screen.
+- A preview links the stylesheet at `/assets/site-stylesheet`, the same file
+  as `/assets/site.css`. The bundled web server answers any members' address
+  ending in `.css` from its own files, ahead of the API, so the usual address
+  would not reach the application there.
 - The feed, the sitemap and `robots.txt` in a preview are what the public
   address would serve, with the website's public address in them.
 
