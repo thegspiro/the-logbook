@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**446 tables · 6826 columns · 1472 foreign keys**
+**446 tables · 6827 columns · 1472 foreign keys**
 
 ---
 
@@ -361,7 +361,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`donations`](#donations) | `Donation` | 29 | Donation model mapping to the existing donations table. |
+| [`donations`](#donations) | `Donation` | 30 | Donation model mapping to the existing donations table. |
 | [`donors`](#donors) | `Donor` | 27 | Donor model mapping to the existing donors table. |
 | [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 28 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
 | [`fundraising_events`](#fundraising_events) | `FundraisingEvent` | 22 | Fundraising event model mapping to the existing fundraising_events table. |
@@ -5820,6 +5820,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `donor_name` | VARCHAR(255) | yes |  |  |  |
 | `donor_email` | TEXT | yes |  |  |  |
 | `public_name` | VARCHAR(255) | yes |  |  |  |
+| `public_name_requested` | VARCHAR(255) | yes |  |  |  |
 | `public_name_decision` | VARCHAR(10) | yes |  |  |  |
 | `dedication_type` | ENUM(`in_honor`, `in_memory`) | yes |  |  |  |
 | `dedication_name` | VARCHAR(255) | yes |  |  |  |

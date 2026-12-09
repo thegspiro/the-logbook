@@ -194,9 +194,13 @@ An installation can now publish a website for its department's community
   one email a day with a count per campaign and no name in it. A member is
   emailed only when something is waiting that no earlier notice to them
   covered, so an unworked backlog is not repeated; a completed or cancelled
-  campaign brings no notice. Not built: choosing reviewers per campaign, a
-  notice the moment a gift arrives, editing how a name reads for the public
-  without editing the gift. On a small campaign the amount raised beside a
+  campaign brings no notice. A gift can carry the wording its donor asked for
+  (**Name to show publicly**, 2026-12-09, owner decision): whoever records the
+  gift types it, it is offered for review in place of the gift's own name, and
+  it is approved like any other. A gift imported from Zeffy starts without
+  one. Not built: choosing reviewers per campaign, a notice the moment a gift
+  arrives, and the donor typing the wording themselves, which waits on
+  donations taken on the website. On a small campaign the amount raised beside a
   count or a short list of names can show what one person gave; the dialog
   warns and the department decides (owner decision, 2026-12-09: the warning
   stays and nothing blocks it). At most 2,000 gifts per campaign, the newest,

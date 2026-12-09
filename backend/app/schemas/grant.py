@@ -977,6 +977,9 @@ class DonationBase(BaseModel):
     is_anonymous: bool = False
     donor_name: Optional[str] = Field(None, max_length=255)
     donor_email: Optional[str] = Field(None, max_length=255)
+    # The wording the donor asked for on the public website. Offered for
+    # review in place of the gift's own name; never published unreviewed.
+    public_name_requested: Optional[str] = Field(None, max_length=255)
     dedication_type: Optional[DedicationTypeLiteral] = None
     dedication_name: Optional[str] = Field(None, max_length=255)
     notes: Optional[str] = None
@@ -1009,6 +1012,8 @@ class DonationUpdate(BaseModel):
     is_anonymous: Optional[bool] = None
     donor_name: Optional[str] = Field(None, max_length=255)
     donor_email: Optional[str] = Field(None, max_length=255)
+    # null clears it, and the gift offers its own name again.
+    public_name_requested: Optional[str] = Field(None, max_length=255)
     dedication_type: Optional[DedicationTypeLiteral] = None
     dedication_name: Optional[str] = Field(None, max_length=255)
     notes: Optional[str] = None

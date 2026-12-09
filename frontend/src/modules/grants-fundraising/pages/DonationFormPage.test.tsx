@@ -147,6 +147,31 @@ describe('DonationFormPage', () => {
     expect(payload.dedicationName).toBe('Capt. R. Moss');
   });
 
+  it('sends the name the donor asked to be shown under, and omits it when blank', async () => {
+    const user = userEvent.setup();
+    renderAt('/grants/donations/new');
+
+    await user.type(screen.getByLabelText(/^Amount/), '40');
+    await user.type(screen.getByLabelText(/^Name to show publicly/), '  The Smith Family ');
+    await user.click(screen.getByRole('button', { name: 'Record donation' }));
+
+    await waitFor(() => expect(createDonation).toHaveBeenCalledTimes(1));
+    const payload = createDonation.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(payload.publicNameRequested).toBe('The Smith Family');
+  });
+
+  it('leaves the public name out of a gift recorded without one', async () => {
+    const user = userEvent.setup();
+    renderAt('/grants/donations/new');
+
+    await user.type(screen.getByLabelText(/^Amount/), '40');
+    await user.click(screen.getByRole('button', { name: 'Record donation' }));
+
+    await waitFor(() => expect(createDonation).toHaveBeenCalledTimes(1));
+    const payload = createDonation.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(payload).toHaveProperty('publicNameRequested', undefined);
+  });
+
   it('preselects the donor and campaign named in the link', async () => {
     renderAt('/grants/donations/new?donorId=donor-1&campaignId=camp-1');
 

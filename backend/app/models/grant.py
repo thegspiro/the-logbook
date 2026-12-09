@@ -1245,6 +1245,13 @@ class Donation(Base):
     # gift's name still reads as that text, so a name changed after approval
     # goes back to review instead of reaching the public unchecked.
     public_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # The wording the donor asked to be shown under on the public website,
+    # typed by whoever records the gift. Where set it is the name offered for
+    # review instead of the gift's own; it is published by nothing but an
+    # approval of that exact text.
+    public_name_requested: Mapped[Optional[str]] = mapped_column(
+        String(255), nullable=True
+    )
     public_name_decision: Mapped[Optional[str]] = mapped_column(
         String(10), nullable=True
     )
