@@ -135,7 +135,11 @@ Chosen per printer when you register it.
 8. Save, then **Send test label** — it proves the server reached the printer,
    the stock size is right and the code scans.
 
-The first printer added becomes the default. A port outside the allowlist is
+The first printer added becomes the default: **Use as the default printer** is
+pre-ticked only when the list has finished loading and is empty. A failed load
+shows an alert with **Try again** instead of **No label printers yet**, and
+does not pre-tick it, so registering a printer over a failed load cannot move
+the default off the existing one (ORU2-47, 2026-12-07). A port outside the allowlist is
 refused when you save; an address outside the approved networks is refused
 when the server tries to connect.
 

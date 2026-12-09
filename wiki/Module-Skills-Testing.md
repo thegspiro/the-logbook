@@ -97,6 +97,13 @@ archived templates cannot be edited. **Duplicate** makes a draft copy, its
 name trimmed so " (Copy)" fits the 255-character column; the button is
 disabled while a copy is being made _(2026-12-01)_.
 
+**View is read-only** _(2026-12-08, #5016)_. The **View** (eye) icon on a
+template row opens a page with the settings (**Category**, **Visibility**,
+**Passing Percentage**, **Time Limit**, **Critical Failure Policy**, **Valid
+For**, the linked requirement, tags) and every section's steps as text, with
+**Print** and **Edit Template**. The **Edit** (pencil) icon opens the builder.
+Before, both opened the builder.
+
 **A problem is marked where it is** _(2026-11-23, #4609)_. Every open problem
 is flagged on its control and listed in **Fix these and save again**
 ("Section 1, Criterion 2: …"); a collapsed section holding one opens. A new
@@ -218,7 +225,8 @@ Three separate questions, resolved test → template → department default:
 - Release a held result with the release icon in Skills Test Records, or
   **Release to candidate** on the result once it is accepted. The icon is not
   offered on a result still awaiting acceptance, and is disabled while its
-  release is sent _(2026-12-01)_.
+  release is sent _(2026-12-01)_. Releasing a result the candidate could
+  already read sends no second notice _(2026-12-08, CS8-1)_.
 - Emailing and printing a result follow the same rules for the reader.
 
 ## Void, cancel, delete
@@ -279,7 +287,9 @@ Both open in a new tab, so a pop-up blocker can stop them silently.
 - **A red notice with Try again** _(2026-12-01)_ — the list (records, the
   review queue, templates, Available Tests, My Results) failed to load; it is
   not empty. Before, the queue read "Nothing waiting on you" and the templates
-  tab "No templates found".
+  tab "No templates found". _(2026-12-08)_ Start Skill Test's template list,
+  the member's own result and opening a test do the same; before, they read
+  "No published templates found" or that the result "isn't one of yours".
 - **A test for a member who has left** — the picker lists current members
   only, but the API accepts any candidate in the department, and validating
   the test credits their pipeline (CS7-11, open). Check the candidate before

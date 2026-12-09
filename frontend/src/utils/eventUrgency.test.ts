@@ -58,6 +58,19 @@ describe('getEventUrgency', () => {
     expect(getEventUrgency(event, NOW)).not.toBe('live');
   });
 
+  it.each([
+    [1, 3],
+    [-3, -1],
+  ])('distinguishes an open check-in window outside the event (%s to %s hours)', (start, end) => {
+    const event = makeEvent({
+      start_datetime: hoursFromNow(start),
+      end_datetime: hoursFromNow(end),
+      check_in_opens_at: hoursFromNow(-4),
+      check_in_closes_at: hoursFromNow(4),
+    });
+    expect(getEventUrgency(event, NOW)).toBe('check_in_open');
+  });
+
   it('ranks live above every other state', () => {
     // Mandatory, unanswered and in its check-in window: live must still win,
     // because checking in is the action that matters at this moment.
@@ -267,8 +280,9 @@ describe('getEventUrgency for a member on leave', () => {
 });
 
 describe('isUrgentEventState', () => {
-  it('counts only live, action and missed as band-worthy', () => {
+  it('counts only live, check-in open, action and missed as band-worthy', () => {
     expect(isUrgentEventState('live')).toBe(true);
+    expect(isUrgentEventState('check_in_open')).toBe(true);
     expect(isUrgentEventState('action')).toBe(true);
     expect(isUrgentEventState('missed')).toBe(true);
     expect(isUrgentEventState('confirmed')).toBe(false);

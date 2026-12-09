@@ -62,6 +62,21 @@ async function renumberSteps(chainId: string, steps: ApprovalChainStep[]): Promi
   }
 }
 
+/**
+ * The step was deleted and only the renumbering after it failed, so the page
+ * must not report the delete itself as failed. In a chain whose numbers were
+ * distinct the failure leaves only a gap, which routing ignores (it reads the
+ * order, not the numbers); in one where two steps already shared a number
+ * (FIN2-34/36) a part-way renumbering can reorder them, so the page points
+ * the officer at the order rather than vouching for it.
+ */
+export class StepRenumberError extends Error {
+  constructor(cause: unknown) {
+    super('The step was deleted, but the steps after it could not be renumbered.', { cause });
+    this.name = 'StepRenumberError';
+  }
+}
+
 interface FinanceState {
   // Data
   fiscalYears: FiscalYear[];
@@ -349,7 +364,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     try {
       await approvalChainService.deleteStep(chainId, stepId);
       const remaining = orderedSteps(get().approvalChains, chainId).filter((s) => s.id !== stepId);
-      await renumberSteps(chainId, remaining);
+      try {
+        await renumberSteps(chainId, remaining);
+      } catch (err: unknown) {
+        throw new StepRenumberError(err);
+      }
     } finally {
       await get().fetchApprovalChains();
     }

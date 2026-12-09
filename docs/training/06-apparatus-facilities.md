@@ -581,6 +581,19 @@ Add Facility to add one."
 
 ![The Locations page as an ordinary member: stations and the rooms inside them listed for reference, with no QR toggle, kiosk link, Add Station, Add Room, edit, delete, Change or Run Setup Wizard control](./images/06-35-locations-member.png)
 
+**Rooms whose building has no station on the Locations page** _(2026-12-07)_.
+A room whose building doesn't match a station on the page, such as one that
+came from a facility's **Rooms** section, is now listed. Each such building gets its
+own card, headed by the building's name (for example **Station 17**), with its
+rooms in it, and the search box finds them. Rooms with no building at all are
+still under **Other Locations**. Before, these rooms were left off the page,
+and a department whose rooms all came from facilities could see "No locations
+yet".
+
+> **Screenshot needed** (`06-44-locations-building-card.png`): the Locations
+> page with a card headed by a building that has no station on the page (for
+> example **Station 17**), listing its rooms, below the station cards.
+
 ### Printing Facility Labels
 
 **Print Labels** in the Facilities header prints a barcode label for each

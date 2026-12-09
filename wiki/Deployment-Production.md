@@ -387,7 +387,7 @@ chart or Kubernetes manifest. Size the VM at 4 GB RAM or more.
 
 | Platform     | Typical VM                           | Guide                                                                                                                                                     |
 | ------------ | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AWS EC2      | `t3.medium` (4 GB), Ubuntu 22.04     | [aws.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws.md) — single VM, or RDS + ElastiCache                                     |
+| AWS EC2      | `t3.medium` (4 GB), Ubuntu 24.04     | [aws.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws.md) — single VM, or RDS + ElastiCache                                     |
 | Azure        | `Standard_B2ms` (8 GB), Ubuntu 22.04 | [azure.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/azure.md) — single VM, or Azure Database for MySQL + Azure Managed Redis    |
 | Google Cloud | `e2-standard-2` (8 GB), Ubuntu 22.04 | [gcp.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/gcp.md) — single VM, or Cloud SQL for MySQL + Memorystore for Redis           |
 | DigitalOcean | 8 GB Droplet, Ubuntu 22.04           | [digitalocean.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/digitalocean.md) — single Droplet, or Managed MySQL + Managed Valkey |
@@ -436,6 +436,13 @@ Read [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGR
 before pulling: it lists every change that can stop an existing deployment
 from starting. Never downgrade to repair a migration problem — several
 migrations do not reverse.
+
+If the backend will not start afterwards with a schema or migration error, do
+**not** run `docker compose down -v`: it deletes the database and uploads.
+Stop writes, keep the volumes, and follow
+[Recover from a failed upgrade](https://github.com/thegspiro/the-logbook/blob/main/docs/BACKUP.md#recover-from-a-failed-upgrade).
+The onboarding check's **Database Recovery Needed** screen and `/health`'s
+`schema_error` give the same advice.
 
 ---
 

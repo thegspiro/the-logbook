@@ -3170,6 +3170,35 @@ class TestMemberResponse:
             await member.put(f"{url}/response", json={"text": "   "})
         ).status_code == 422
 
+    async def test_the_member_can_discard_a_saved_draft(
+        self, dept: _Dept, make_client: ClientFactory
+    ):
+        """A saved draft could be replaced but never cleared, since saving
+        needs text. Discarding removes it; discarding nothing is a no-op; and
+        a submitted response, which is final, cannot be discarded."""
+        url = await _finalized(dept, make_client)
+        member = await make_client(dept.member)
+        await member.put(f"{url}/response", json={"text": "Second thoughts."})
+
+        discarded = await member.delete(f"{url}/response")
+
+        assert discarded.status_code == 200, discarded.text
+        assert not any(
+            p["kind"] == "member_response" for p in discarded.json()["parts"]
+        )
+        assert discarded.json()["viewer"]["can_respond"] is True
+        assert (await member.delete(f"{url}/response")).status_code == 200
+        assert (await member.post(f"{url}/response/submit")).status_code == 400
+
+        evaluator = await make_client(dept.evaluator)
+        assert (await evaluator.delete(f"{url}/response")).status_code == 403
+
+        await member.put(f"{url}/response", json={"text": "Final words."})
+        await member.post(f"{url}/response/submit")
+        final = await member.delete(f"{url}/response")
+        assert final.status_code == 400
+        assert "already been submitted" in final.json()["detail"]
+
     async def test_an_amendment_takes_the_response_with_the_earlier_text(
         self, dept: _Dept, make_client: ClientFactory
     ):
@@ -4194,6 +4223,71 @@ class TestReassigningAPeriod:
         assert sorted(a.event_data["evaluation_id"] for a in audited) == sorted(
             [first["id"], second["id"]]
         )
+
+    async def test_work_left_by_a_hard_deleted_evaluator_can_be_handed_over(
+        self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox
+    ):
+        """A hard-deleted account sets ``evaluator_id`` (and the draft's
+        author) to NULL. That work was listed under nobody and so could only
+        be deleted; it is now offered as "Deleted account" and moves like any
+        other evaluator's."""
+        manager = await make_client(dept.manager)
+        detail = await _draft(manager, dept)
+        await (await make_client(dept.evaluator)).put(
+            f"/evaluations/{detail['id']}/parts/evaluator",
+            json={"content": EVALUATOR_ANSWERS},
+        )
+        # What ON DELETE SET NULL leaves behind, without deleting the account
+        # (its other rows would refuse that in this fixture).
+        from app.models.evaluation import EvaluationPart
+
+        evaluation = await dept.db.get(Evaluation, detail["id"])
+        evaluation.evaluator_id = None
+        for part in (
+            await dept.db.execute(
+                select(EvaluationPart).where(
+                    EvaluationPart.evaluation_id == detail["id"]
+                )
+            )
+        ).scalars():
+            if part.author_id == dept.evaluator.id:
+                part.author_id = None
+        await dept.db.flush()
+        successor = await _user(dept.db, dept.org, ["evaluations.conduct"])
+        base = await self._period_url(dept)
+
+        options = (await manager.get(f"{base}/reassign-options")).json()
+        assert options == [
+            {"user_id": "no-evaluator", "name": "Deleted account", "evaluations": 1}
+        ]
+        outbox.clear()
+        applied = await manager.post(
+            f"{base}/reassign",
+            json={"from_user_id": "no-evaluator", "to_user_id": successor.id},
+        )
+
+        assert applied.status_code == 200, applied.text
+        assert applied.json()["from_name"] == "Deleted account"
+        (row,) = applied.json()["rows"]
+        assert (row["evaluation_id"], row["moves_evaluator"], row["steps"]) == (
+            detail["id"],
+            True,
+            [],
+        )
+        seen = (
+            await (await make_client(successor)).get(f"/evaluations/{detail['id']}")
+        ).json()
+        assert seen["evaluator"]["id"] == successor.id
+        assert seen["viewer"]["can_edit_evaluation"] is True
+        evaluator_part = next(p for p in seen["parts"] if p["kind"] == "evaluator")
+        assert evaluator_part["content"]["answers"]["meetings"]["text"] == (
+            "Steady attendance."
+        )
+        assert len(outbox.to(successor, WAITING)) == 1
+        # The successor now holds it, and nothing is left under no one.
+        assert (await manager.get(f"{base}/reassign-options")).json() == [
+            {"user_id": successor.id, "name": successor.full_name, "evaluations": 1}
+        ]
 
     async def test_a_submitted_evaluation_stays_with_its_evaluator(
         self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox

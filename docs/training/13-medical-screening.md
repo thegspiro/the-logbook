@@ -18,7 +18,8 @@ Logbook records each result, tracks when it expires, and shows who is behind.
 
 **Members:** read only
 [What Members See on Their Own Dashboard](#what-members-see-on-their-own-dashboard)
-and [The Physicals Page](#the-physicals-page).
+and [The Physicals Page](#the-physicals-page), including
+[Booking and marking done your own physical](#booking-and-marking-done-your-own-physical-2026-12-07).
 
 **Officers:** read the whole guide. Pay special attention to
 [Grace Period](#grace-period) and to linking each record to its requirement
@@ -66,7 +67,7 @@ The page has four tabs:
 When any screening expires in the next 30 days, an amber line above the tabs
 says how many, for example "2 screenings expiring in the next 30 days".
 
-![Medical Screening landing page with its three-tab navigation](./images/13-01-medical-landing.png)
+![Medical Screening landing page with its four tabs: Requirements, Records, Compliance and Info Page](./images/13-01-medical-landing.png)
 
 ### Permissions
 
@@ -75,15 +76,16 @@ Compliance as **View member medical screenings**, **View the clinical detail
 of medical screenings (provider, results, notes)** and **Manage member medical
 screenings**.
 
-| What you want to do                                                       | Who can do it                                                                 |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| See requirements, records and compliance                                  | Roles that can **view** member medical screenings                             |
-| Read a record's **Provider / Facility**, **Result Summary** and **Notes** | Roles that can view the **clinical detail**, or **manage** medical screenings |
-| Add, edit or delete requirements                                          | Roles that can **manage** member medical screenings                           |
-| Add, edit or delete screening records                                     | Roles that can **manage** member medical screenings                           |
-| See **your own** screening counts on the dashboard                        | Every signed-in member                                                        |
-| Read the **Physicals** page                                               | Every signed-in member _(2026-12-02)_                                         |
-| Edit the **Physicals** page (the **Info Page** tab)                       | Roles that can **manage** member medical screenings                           |
+| What you want to do                                                        | Who can do it                                                                  |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| See requirements, records and compliance                                   | Roles that can **view** member medical screenings                              |
+| Read a record's **Provider / Facility**, **Result Summary** and **Notes**  | Roles that can view the **clinical detail**, or **manage** medical screenings  |
+| Add, edit or delete requirements                                           | Roles that can **manage** member medical screenings                            |
+| Add, edit or delete screening records                                      | Roles that can **manage** member medical screenings                            |
+| See **your own** screening counts on the dashboard                         | Every signed-in member                                                         |
+| Book, move and mark done **your own** screenings on the **Physicals** page | Every signed-in member, for the requirements that apply to them _(2026-12-07)_ |
+| Read the **Physicals** page                                                | Every signed-in member _(2026-12-02)_                                          |
+| Edit the **Physicals** page (the **Info Page** tab)                        | Roles that can **manage** member medical screenings                            |
 
 **Buttons follow the permission** _(2026-11-20)_. Without **manage**, the
 page shows no **Add Requirement**, **Add Record**, **Edit** or **Delete**
@@ -92,8 +94,10 @@ buttons appeared and the save was refused.
 
 Your own dashboard counts and the **Physicals** page are the only parts of
 this module a member sees without any of these permissions. The counts are
-counts only, and the Physicals page holds department information, not
-anyone's screening. See
+counts only. The Physicals page holds department information, and since
+2026-12-07 a **Your physicals** box at the top that lists the reader's own
+requirements, their standing and any booked appointment. Nobody sees anyone
+else's there, and it never shows a result, provider or note. See
 [What Members See on Their Own Dashboard](#what-members-see-on-their-own-dashboard)
 and [The Physicals Page](#the-physicals-page).
 
@@ -407,6 +411,14 @@ The badge follows whoever last saved the record's status:
 If your department wants every result confirmed by a second person, have
 another manager open and save each self-recorded record.
 
+_(2026-12-07)_ **Any member can now record their own screening**, without a
+screening permission, from **Your physicals** on the Physicals page: they set
+the appointment date and later mark it done. See
+[Booking and marking done your own physical](#booking-and-marking-done-your-own-physical-2026-12-07).
+Those records carry the **Self-recorded** badge too, so you can tell them
+apart. A record the member marks done is saved as **Completed** and counts
+toward compliance at once.
+
 ### Status Workflow
 
 A record usually moves like this:
@@ -494,23 +506,56 @@ no office posted, the email gives only the screening, the date and the link.
 
 #### The reminder the day before _(2026-12-05)_
 
-Once a day, The Logbook emails every member whose screening is
+Once a day, The Logbook emails every member and applicant whose screening is
 **Scheduled** for the next day, in your department's timezone. The subject is
 "Reminder: your appointment is tomorrow". The body names the screening, the
 date (with the time, when one is set) and the office, and has an **Open the
 Information Page** button. It carries no calendar invite; the confirmation
 already did.
 
-- **Members only.** Applicants get no day-before reminder.
+- **Applicants are reminded too** _(2026-12-07)_, at the email address on
+  their application, while they are still in the pipeline (active, on hold or
+  approved). Their **Open the Information Page** button opens their private
+  copy of the Physicals page, the same link their confirmation carried. A
+  record carried across when an applicant became a member reminds the member,
+  with the members' Physicals page. Before 2026-12-07 only members got this
+  reminder.
 - **Not sent** when the confirmation for that date went out in the last 24
-  hours (an appointment booked for tomorrow), when the member has no email
-  address or has turned off **Training and certification reminders**, or
-  when the template is switched off.
+  hours (an appointment booked for tomorrow; since 2026-12-07 it is reminded
+  on the morning instead, see below), when the member has no email
+  address or has turned off **Training and certification reminders**, when
+  the applicant has left the pipeline, or when the template is switched off.
+  An applicant has no email choices of their own; switching the template off
+  stops the reminder for everyone.
 - **Once per appointment date**, never copied to anyone, and not kept in the
   message history.
 - **Changing the wording or switching it off:** the template is **Medical
   Screening Appointment Reminder** under **Training & Certifications** in
-  **Communications → Email Templates**.
+  **Communications → Email Templates**. If your department had this template
+  before 2026-12-07, its description still says "Sent to a member the day
+  before…". That text is only a label on the templates screen; applicants are
+  reminded all the same.
+
+#### The reminder on the day _(2026-12-07)_
+
+Some appointments never get the day-before reminder: one booked after that
+day's 06:20 run, or one the run skipped because its confirmation had just gone
+out. The same run now emails those on the morning of the appointment. The
+subject is "Reminder: your appointment is today", and the body is like the
+day-before one.
+
+- **Each appointment is still reminded once**: the day before when it can be,
+  on the day when it cannot.
+- **Not sent** when the appointment was booked that same day (its
+  confirmation is the reminder), or when its time is at or before the run, or
+  for any of the reasons the day-before reminder is not sent. Members and
+  applicants are treated alike.
+- **Changing the wording or switching it off:** the template is **Medical
+  Screening Day-Of Reminder** under **Training & Certifications** in
+  **Communications → Email Templates**. It is on by default. Switching it off
+  does not affect the day-before reminder.
+- If you switch off the day-before reminder but leave this one on, every
+  appointment is reminded on the morning instead.
 
 #### The email an applicant gets _(2026-12-05)_
 
@@ -529,6 +574,8 @@ confirmation. Until 2026-12-05 only members were emailed.
   [The applicant's copy of the page](#the-applicants-copy-of-the-page-2026-12-05).
 - **Everything else is as for a member:** once per date, email only, never
   copied to anyone, and never naming a result, status or note.
+- **The day before, they are reminded** _(2026-12-07)_, with the same private
+  link. See [The reminder the day before](#the-reminder-the-day-before-2026-12-05).
 
 > **Screenshot needed** (`13-14-screening-scheduled-email.png`): the
 > **Medical Screening Scheduled** email as a member receives it, with an
@@ -577,8 +624,10 @@ finds a link to it on their dashboard; see
 
 ### What members see
 
-The page is headed **Physicals**. It shows only the parts you have filled
-in, in this order:
+The page is headed **Physicals**. _(2026-12-07)_ It opens with **Your
+physicals**, the member's own requirements (see
+[Booking and marking done your own physical](#booking-and-marking-done-your-own-physical-2026-12-07)).
+Below that it shows only the parts you have filled in, in this order:
 
 - The office: its name (or **Where to go** if you gave none), address, phone,
   email and hours. Tapping the phone number or email address opens the
@@ -599,12 +648,72 @@ phone, the phone and email icons sit level with their links.
 
 > **Important — department information only.** Every member can read this
 > page, and applicants read a copy of it. Never put a member's name,
-> appointment or result on it.
+> appointment or result on it. The **Your physicals** box is different: each
+> member sees only their own, and applicants' copies never have it.
 
 > **Screenshot needed** (`13-12-physicals-page-member.png`): the
-> **Physicals** page as a regular member, with an office, phone and hours, the
+> **Physicals** page as a regular member, with the **Your physicals** box at
+> the top (see `13-22` below), then an office, phone and hours, the
 > **How to schedule** and **What to bring and how to prepare** sections, two
 > forms under **Forms**, and one FAQ question opened.
+
+### Booking and marking done your own physical _(2026-12-07)_
+
+**Who can use it:** every signed-in member, for each screening requirement
+that applies to them. It is not limited to physicals: a drug screening or
+fitness test that applies to you is listed too, because some departments
+combine them in one appointment.
+
+At the top of the **Physicals** page, **Your physicals** lists each
+requirement with your standing, for example **Up to date until** a date,
+**Due by** a date, **Past due …, still in the grace period** or **Not up to
+date**. A booked appointment shows as **Booked for** the date and time. A
+member with no requirement that applies to them does not see the box.
+
+**To book or move an appointment:**
+
+1. Select **Set date** (or **Change date** once one is booked).
+2. Enter the **Date** and, if you have one, the **Time**. The date must be
+   today or later; if the visit already happened, mark it done instead.
+3. Leave **Email me a confirmation with a calendar invite** ticked to get the
+   same confirmation an officer's booking sends. Your reminder comes either
+   way, unless you have turned off **Training and certification reminders**.
+4. Select **Save appointment**.
+
+Booking again moves your existing appointment; it does not add a second one.
+
+**To mark it done:**
+
+1. Select **Mark done**.
+2. Enter **Date it was done** (today or earlier).
+3. If your department credits physicals to admin hours, you can tick **Claim
+   the time as admin hours** and enter when it **Started** and **Finished**.
+   The entry says only "Department physical", never which screening or its
+   result, and waits for approval like any hours you type in.
+4. Select **Mark done**. The message is **Marked done.**, or **Marked done.
+   Your hours are waiting for approval.** when you claimed hours.
+
+What happens:
+
+- The screening is saved as **Completed**, counts toward compliance at once,
+  and carries the **Self-recorded** badge so officers can see you entered it.
+- An appointment booked for that date or earlier is the one marked done. An
+  appointment booked for a later date stays booked, with its reminder.
+- Marking the same requirement done twice for the same date is refused:
+  "This is already marked done for that date."
+- Each booking and each **Mark done** is written to the audit log.
+
+> **Screenshot needed** (`13-22-your-physicals-panel.png`): the top of the
+> **Physicals** page as a regular member, showing **Your physicals** with two
+> requirements: an annual physical reading **Due by** a date with **Booked
+> for** a date at 9:30 AM and **Change date** / **Mark done**, and a drug
+> screening reading **Up to date until** a date with **Set date** / **Mark
+> done**.
+
+> **Screenshot needed** (`13-42-mark-done-dialog-hours.png`): the **Mark it
+> done** dialog for an annual physical, with **Date it was done** filled in,
+> **Claim the time as admin hours** ticked, and **Started** and **Finished**
+> filled in, above **Cancel** and **Mark done**.
 
 ### Editing the page
 
@@ -633,6 +742,13 @@ editor does not count as a change. 5. Select **Save page**. The message **Inform
 - **A question needs an answer, and an answer a question.** A half-filled one
   stops the save with "Question 3 needs both a question and an answer."
 - **View as a member** opens the page as members see it.
+- **Admin hours** _(2026-12-07)_: **Credit physicals to** names the admin-hours
+  category a member's time at their own physical is credited to when they
+  mark it done. Only active categories are listed. Left at **Don't offer admin
+  hours**, members are not offered hours. A category deactivated since it was
+  chosen reads **A deactivated category (offers no hours)**; choose another.
+  If the categories cannot be loaded, the picker is greyed out and the rest of
+  the page still saves.
 - Leaving the page with unsaved changes asks you first.
 - Each save is written to the audit log.
 - A role that can only **view** screenings sees, on this tab, that editing
@@ -645,8 +761,9 @@ editor does not count as a change. 5. Select **Save page**. The message **Inform
 > tab as an officer who can manage medical screenings, showing **Where
 > physicals take place** filled in, the **Instructions** section with its
 > formatting toolbar and a bulleted list in **What to bring and how to
-> prepare**, two FAQ questions, the **Forms** box with its **Open Documents** button, and **View
-> as a member** at the top.
+> prepare**, two FAQ questions, the **Forms** box with its **Open Documents** button, the
+> **Admin hours** section with a category chosen under **Credit physicals to**
+> _(2026-12-07)_, and **View as a member** at the top.
 
 ### Adding the forms
 
@@ -1175,7 +1292,12 @@ everyone expiring in September.
 | The data looks out of date                             | Compliance is worked out each time you open it. Refresh the page                                                                                                                                                                                                                                  |
 | A member was not emailed when you scheduled them       | Check the date is today or later, and the member has an email address and has not turned off **Training and certification reminders**. Saving a record that was already scheduled for that date sends nothing; see [the scheduling email](#the-email-a-member-gets-when-you-schedule-a-screening) |
 | A member was not emailed after you changed only a note | Expected. Only a new date, a new time or a change to **Scheduled** sends the email. To skip one on purpose, clear **Email the member a confirmation**                                                                                                                                             |
-| A member got no reminder the day before                | The confirmation went out less than 24 hours earlier, or the member has turned off **Training and certification reminders**, or the **Medical Screening Appointment Reminder** template is switched off. Applicants get no day-before reminder                                                    |
+| A member got no reminder the day before                | The confirmation went out less than 24 hours earlier (since 2026-12-07 they are reminded on the morning instead), or the member has turned off **Training and certification reminders**, or the **Medical Screening Appointment Reminder** template is switched off                               |
+| A member got no reminder on the day                    | Expected when they got the day-before one, booked that same day, or the appointment time had passed by 06:20. Otherwise check **Training and certification reminders** and the **Medical Screening Day-Of Reminder** template. See [The reminder on the day](#the-reminder-on-the-day-2026-12-07) |
+| A member does not see **Your physicals**               | No active requirement applies to them. Check the requirement's **Applies to Positions**                                                                                                                                                                                                           |
+| **Claim the time as admin hours** is not offered       | **Credit physicals to** on the **Info Page** tab is empty or names a deactivated category. Choose an active one                                                                                                                                                                                   |
+| A member's claimed physical hours are refused          | The admin-hours rules apply: the times may overlap another entry, run past 24 hours or lie in the future. Mark it done without the time, then log the hours separately                                                                                                                            |
+| An applicant got no reminder the day before            | The confirmation went out less than 24 hours earlier, the application has no email address, the applicant has left the pipeline (withdrawn, rejected or inactive), or the **Medical Screening Appointment Reminder** template is switched off. Applicants are reminded from 2026-12-07            |
 | The calendar invite has the wrong time                 | The time is your department's local time. Check the record's **Appointment time**, correct it and save; the member gets a new email with the moved event                                                                                                                                          |
 | An applicant was not emailed when you scheduled them   | Check the date is today or later, the application has an email address, and the applicant is still in the pipeline (active, on hold or approved). See [The email an applicant gets](#the-email-an-applicant-gets-2026-12-05)                                                                      |
 | An applicant's link says **Link No Longer Active**     | It is more than 90 days old, or the applicant has left the pipeline, or the module is off. Reschedule their screening to send a fresh email, or give them the directions yourself                                                                                                                 |
@@ -1250,7 +1372,7 @@ If you are following older notes or an SOP, these things work differently.
 - **Appointments can have a time, and the email carries a calendar invite**
   _(2026-12-05)_. See [Recording a Screening](#recording-a-screening).
 - **You can skip the confirmation**, and **members are reminded the day
-  before** _(2026-12-05)_. See
+  before** _(2026-12-05)_. **Applicants are reminded too** _(2026-12-07)_. See
   [The reminder the day before](#the-reminder-the-day-before-2026-12-05).
 - **The due-soon reminder is an editable template that links to the
   Physicals page** _(2026-12-05)_. It used to be fixed wording that linked to

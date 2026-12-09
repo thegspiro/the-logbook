@@ -101,6 +101,18 @@ shift that has shift completion reports (remove the reports first), and
 record (`status` `cancelled`, with who, when and why), so it is the route for a
 shift that should not run.
 
+**A finalized shift's roster is locked for every actor** _(2026-12-07, #5019)_.
+`_roster_locked_error` returns "Shift was finalized" before it looks at the
+actor, so `SignupActor.MANAGER` is exempt from the roster deadline but not
+from finalization. `create_assignment` refuses a finalized shift outright
+(the records path keeps `require_mutable=False` only for a cancelled one), and
+`update_assignment`, `delete_assignment`, `confirm_assignment` and
+`decline_assignment` now load the shift `for_update=True` for every actor and
+run the lock check, where before they skipped both for `MANAGER`.
+`ShiftDetailPanel` mirrors it: `is_finalized` sets `isRosterLocked` and clears
+`canAssignNow` and the notes editor, without waiting for settings to load.
+Reopen the shift to correct its crew.
+
 ### Signup, assignments and standing shifts
 
 ```
@@ -134,6 +146,14 @@ run at most 366 days. Its `apparatus_id` is verified in-org before it is
 stored, and claims go through the same self-service validation as any other
 signup — eligibility, seat capacity, shift mutability and past dates all
 apply.
+
+**A refused standing-claim seat** _(2026-12-07, SCH2-45)_. `create_assignment`
+commits and rolls back the outer transaction itself, so a claim refused by the
+driver block used to expire the new shift and every claim: the next claim read
+an expired attribute, the error was swallowed, and `create_shift` answered 500
+for a saved shift. `apply_to_shift` now copies each claim's plain values out
+before the first seat, and `apply_standing_claims` reloads an expired shift
+before seating and before returning it.
 
 **Leave and self-signup** _(2026-12-02, #4861)_. `create_assignment` and
 `_validate_assignment_candidate` take `allow_on_leave`. Only the signup
@@ -191,7 +211,7 @@ does nothing until an apparatus names a `required_evoc_level_id`.
 ```
 POST   /shifts/{id}/attendance          # Add attendance (manage or officer)
 GET    /shifts/{id}/attendance          # List attendance (scheduling.view)
-PATCH  /attendance/{id}                 # Edit attendance (scheduling.manage); duration_minutes 0–2880
+PATCH  /attendance/{id}                 # Edit attendance (scheduling.manage); duration_minutes 0–2880; locks shift, then row
 DELETE /attendance/{id}                 # Remove attendance (scheduling.manage)
 POST   /shifts/{id}/check-in            # Member check-in
 POST   /shifts/{id}/check-out           # Member check-out
@@ -205,6 +225,15 @@ GET    /pre-shift-work/pending          # Department review queue (scheduling.ma
 GET    /shifts/{id}/pre-shift-work      # Sessions on a shift (manage or officer)
 POST   /pre-shift-work/{id}/review      # Approve, adjust or reject (manage or officer, not own time)
 ```
+
+**Attendance edits and duration** _(2026-12-07, SCH2-46)_. Clearing a
+check-in or check-out clears `duration_minutes` only when it equals the whole
+minutes of the stored pair (what every computing path writes); a duration
+sent with the clear, or one that differs (manual close-out credit kept across
+a reopen), is kept. A credit equal to the full scheduled length is
+indistinguishable from a derived one and is cleared. The edit takes the shift
+lock, then the attendance row, in the order `add_attendance` and
+`finalize_shift` use.
 
 ### Close-out and calls
 
@@ -499,6 +528,12 @@ POST   /{report_id}/review              # Approve/flag; redact_fields clears fie
 POST   /batch-review                    # Up to 100 reports → {reviewed, failed} (training.manage)
 ```
 
+A report status change takes the organization lock, then the report lock (the
+order `_reject_deleting_a_used_call_type` uses), and re-reads the status under
+the lock, so two concurrent approvals apply the program progress once
+_(2026-12-07, SCH2-47)_. `update_report` reads the training config before the
+lock, because a department's first config read commits.
+
 A report on a member with no `ShiftAttendance` row creates one from their
 assignment only when that assignment is in `WORKING_ASSIGNMENT_STATUSES`
 _(2026-12-01, SCH2-29)_, matching what `GET /shift-crew/{shift_id}` offers; a
@@ -512,6 +547,15 @@ the whole object back. `ShiftDetailPanel` keeps a `loadFailed` flag that hides
 the crew board, the crew list and the close-out entry. `ShiftReportsTab`
 sequences `loadReports` (`reportsSeq`) and guards `loadCrewForShift` on
 `rosterFor.current`, so only the newest request writes state.
+
+Pass 8 _(2026-12-07, SCH2-55 to SCH2-60)_ extends this. `ShiftDetailPanel`'s
+re-read after an accepted write is caught on its own and toasts "Saved, but
+the crew list could not be refreshed…" instead of reverting the row.
+`ShiftEvaluationPage` (`loadSeq`), `ExternalShiftsReview`,
+`ExternalApparatusSummary` and `PositionRosterPage` (an effect-scoped
+`cancelled` flag) keep only the newest load. `ShiftCloseoutWizard`,
+`SchedulingPlatoonsPage` and `PositionRosterPage` render a `role="alert"`
+failure with **Try again** instead of nothing.
 
 Skill linkage for the settings panel: `GET /api/v1/training/module-config/skill-names`.
 

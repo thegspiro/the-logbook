@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router';
 import { Collapsible } from '../components/ux';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
@@ -6,7 +6,7 @@ import { errorLogsService, type ErrorCodeEntry } from '../services/api';
 import { errorTracker, type ErrorLog } from '../services/errorTracking';
 import { useAuthStore } from '../stores/authStore';
 import { useTimezone } from '../hooks/useTimezone';
-import { formatDateTime, formatTime, getTodayLocalDate } from '../utils/dateFormatting';
+import { formatDateTime, formatNumber, formatTime, getTodayLocalDate } from '../utils/dateFormatting';
 import { contextText, errorAction, errorPage } from '../utils/errorContext';
 import toast from 'react-hot-toast';
 
@@ -88,20 +88,27 @@ const ErrorMonitoringPage: React.FC = () => {
     });
   };
 
+  // Numbers each load; only the latest may write. The 10-second refresh and a
+  // filter change can overlap, and a slower earlier answer would otherwise put
+  // every type's errors back under the type just chosen.
+  const loadRequest = useRef(0);
+
   const loadErrors = useCallback(async () => {
+    const request = ++loadRequest.current;
     try {
       const [errorList, errorStats] = await Promise.all([
         errorTracker.getErrors(filter !== 'all' ? { error_type: filter } : undefined),
         errorTracker.getErrorStats(),
       ]);
+      if (request !== loadRequest.current) return;
       setErrors(errorList);
       setStats(errorStats);
       setLoadError(null);
     } catch {
+      if (request !== loadRequest.current) return;
       setLoadError('Could not load error data.');
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, [filter]);
 
   useEffect(() => {
@@ -152,6 +159,12 @@ const ErrorMonitoringPage: React.FC = () => {
     }
   };
 
+  // The list is the newest 100 rows (errorTracker.getErrors);
+  // the count it is measured against is the selected type's, or the overall
+  // total, from the stats read with it.
+  const matchingTotal = stats ? (filter === 'all' ? stats.total : (stats.byType[filter] ?? 0)) : 0;
+  const listCapped = errors.length > 0 && matchingTotal > errors.length;
+
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl p-6">
@@ -162,7 +175,7 @@ const ErrorMonitoringPage: React.FC = () => {
 
   if (loadError) {
     return (
-      <div className="mx-auto max-w-7xl p-6 text-center">
+      <div role="alert" className="mx-auto max-w-7xl p-6 text-center">
         <p className="mb-4 text-red-700 dark:text-red-400">{loadError}</p>
         <button type="button" className="btn-primary" onClick={() => void loadErrors()}>
           Retry
@@ -269,6 +282,11 @@ const ErrorMonitoringPage: React.FC = () => {
           </div>
         ) : (
           <div className="rwd-table-container overflow-x-auto">
+            {listCapped && (
+              <p className="border-theme-surface-border text-theme-text-secondary border-b px-6 py-3 text-sm">
+                Showing the newest {formatNumber(errors.length)} of {formatNumber(matchingTotal)} errors.
+              </p>
+            )}
             <table className="rwd-table rwd-table-2xwide divide-theme-surface-border min-w-full divide-y">
               <thead className="bg-theme-surface-secondary">
                 <tr>

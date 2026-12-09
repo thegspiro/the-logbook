@@ -143,9 +143,15 @@ const EvaluationDetailPage: React.FC = () => {
   if (loadError) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <div className="alert-danger">
+        <div className="alert-danger" role="alert">
           <p className="text-theme-alert-danger-text text-sm">{loadError}</p>
         </div>
+        <Link
+          to={readsAsOfficer ? '/reports/evaluations/conduct' : '/reports/evaluations/mine'}
+          className="btn-secondary mt-4 inline-flex"
+        >
+          Back to {readsAsOfficer ? conductLabel : 'My evaluations'}
+        </Link>
       </div>
     );
   }
@@ -321,6 +327,26 @@ const EvaluationDetailPage: React.FC = () => {
     }
   };
 
+  const discardResponse = async () => {
+    const ok = await confirm({
+      title: 'Discard your draft response?',
+      message:
+        'This deletes your saved draft and clears any unsaved edits. Nobody else has seen it. You can still write a new response until the window closes.',
+      confirmLabel: 'Discard draft',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      adopt(await evaluationsService.discardResponse(detail.id), null);
+      toast.success('Draft response discarded');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not discard your draft response.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submitResponse = async () => {
     const ok = await confirm({
       title: 'Submit your response?',
@@ -480,6 +506,7 @@ const EvaluationDetailPage: React.FC = () => {
                   data={detail.data}
                   sources={detail.sources}
                   suggested={detail.suggested_scores}
+                  suggestedRanges={detail.suggested_ranges}
                   overallLevels={detail.overall_levels}
                   flagged={detail.calibration_flags}
                   grades={live.grades}
@@ -526,6 +553,7 @@ const EvaluationDetailPage: React.FC = () => {
                   data={detail.data}
                   sources={detail.sources}
                   suggested={detail.suggested_scores}
+                  suggestedRanges={detail.suggested_ranges}
                   overallLevels={detail.overall_levels}
                   flagged={detail.calibration_flags}
                   grades={part.kind === 'evaluator' ? detail.grades : null}
@@ -549,6 +577,7 @@ const EvaluationDetailPage: React.FC = () => {
               busy={busy}
               onSave={(text) => void saveResponse(text)}
               onSubmit={() => void submitResponse()}
+              onDiscard={() => void discardResponse()}
             />
             <StepList steps={detail.steps} onAssign={detail.viewer.can_assign_steps ? setAssigning : undefined} />
             {detail.previous_review && <PreviousReviewPanel review={detail.previous_review} />}

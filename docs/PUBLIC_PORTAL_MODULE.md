@@ -334,6 +334,13 @@ This is the only time it is shown; you can't view it again."_), and revoking
 asks with **Keep Key** as the cancel button. The access log's timing column is
 **Response Time**.
 
+Since 2026-12-05 (app review PP8-F1/F2) the dialog's **Copy** button shows
+**Copied!** only after `navigator.clipboard.writeText` succeeds; a refused write
+(no permission, or no Clipboard API on a plain-HTTP page) shows an alert asking
+the administrator to select and copy the key by hand. Escape and the header X
+ask **Close without saving the key?** (**Keep it open** / **Close**);
+**I've Saved the Key** closes without asking.
+
 ## Implementation Status
 
 **Built:**

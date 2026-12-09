@@ -781,8 +781,16 @@ export const EventDetailPage: React.FC = () => {
     }
   };
 
+  // One check-in per member at a time: a second tap while the first is on its
+  // way sent it again, and the server's "already checked in" refusal followed
+  // the success toast (EV2-58). The ref answers at once; the state disables
+  // the member's button.
+  const checkingInRef = useRef(new Set<string>());
+  const [checkingInUserIds, setCheckingInUserIds] = useState<ReadonlySet<string>>(new Set());
   const handleCheckIn = async (userId: string) => {
-    if (!eventId) return;
+    if (!eventId || checkingInRef.current.has(userId)) return;
+    checkingInRef.current.add(userId);
+    setCheckingInUserIds(new Set(checkingInRef.current));
 
     try {
       await eventService.checkInAttendee(eventId, { user_id: userId });
@@ -791,6 +799,9 @@ export const EventDetailPage: React.FC = () => {
       toast.success('Member checked in');
     } catch (err) {
       toast.error(getErrorDetail(err) || 'Failed to check in attendee');
+    } finally {
+      checkingInRef.current.delete(userId);
+      setCheckingInUserIds(new Set(checkingInRef.current));
     }
   };
 
@@ -1097,7 +1108,7 @@ export const EventDetailPage: React.FC = () => {
     !isAttendanceFinalized &&
     !checkInClosed;
   // The same window the list card reads, so the page offers Check In exactly
-  // when the "happening now" card does. A payload without the field never
+  // when the list card does. A payload without the field never
   // offers it rather than guessing at the window.
   const checkInOpen =
     Boolean(event.check_in_opens_at && new Date(event.check_in_opens_at) <= new Date()) &&
@@ -1216,6 +1227,15 @@ export const EventDetailPage: React.FC = () => {
         cancelLabel: 'Don\u2019t export',
       });
       if (!confirmed) return;
+    }
+    // The file is made here, in the browser, so the server's record of the
+    // export is asked for first and no file is made without it (owner
+    // decision 2026-12-05).
+    try {
+      await eventService.recordAttendanceExport(event.id);
+    } catch {
+      toast.error('The export could not be recorded, so no file was made. Try again.');
+      return;
     }
     const headers = [
       'Name',
@@ -1354,7 +1374,7 @@ export const EventDetailPage: React.FC = () => {
                 {event.user_attended && (
                   <span className="badge inline-flex items-center gap-1.5 bg-green-500/10 text-sm text-green-800 dark:text-green-300">
                     <CheckCircle className="h-4 w-4" aria-hidden="true" />
-                    You&apos;re checked in
+                    {event.user_checked_out ? "You're checked out" : "You're checked in"}
                   </span>
                 )}
                 {/* On leave that day: shown, not asked whether they are going;
@@ -2131,6 +2151,8 @@ export const EventDetailPage: React.FC = () => {
                       attendanceFinalized={isAttendanceFinalized}
                       canCorrectTimes={canCorrectAttendanceTimes}
                       readOnlyUserId={readOnlyAttendeeId}
+                      checkingInUserIds={checkingInUserIds}
+                      asksDietary={event.ask_dietary_restrictions}
                     />
                   )}
                   {canManage && eventId && (
@@ -2380,6 +2402,7 @@ export const EventDetailPage: React.FC = () => {
               void handleCheckIn(userId);
               void fetchEligibleMembers();
             }}
+            checkingInUserIds={checkingInUserIds}
             onClose={() => setShowCheckInModal(false)}
             timezone={tz}
             {...(checkInClosed && !isAttendanceFinalized && !event.is_cancelled && eventId
@@ -2567,4 +2590,16 @@ export const EventDetailPage: React.FC = () => {
       </div>
     </div>
   );
+};
+
+/**
+ * The page as the router renders it: a fresh instance for each event. Moving
+ * from one event to another (a series' next occurrence, the back button)
+ * otherwise reuses the page, which kept the previous event's roster, stats
+ * and forms and showed whichever event's response arrived last under the new
+ * address, where every action targets the new event (EV2-53).
+ */
+export const EventDetailRoute: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  return <EventDetailPage key={id} />;
 };

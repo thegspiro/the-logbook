@@ -123,10 +123,10 @@ fails if this document misses a curated code).
 
 ## Onboarding (LB-ONBD)
 
-| Code        | Meaning                                                                        | What to do                                                              |
-| ----------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| LB-ONBD-001 | First-run onboarding opened on a system that is already set up (it runs once). | Use the normal login page; settings live under Organization Settings.   |
-| LB-ONBD-002 | Onboarding wizard session missing/invalid/idle past 30 minutes.                | Refresh the page — a new session starts and saved progress is retained. |
+| Code        | Meaning                                                                        | What to do                                                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LB-ONBD-001 | First-run onboarding opened on a system that is already set up (it runs once). | Use the normal login page; settings live under Organization Settings.                                                                                                                  |
+| LB-ONBD-002 | Onboarding wizard session missing/invalid/idle past 30 minutes.                | Refresh the page — a new session starts. The organization, stations and apparatus carry over; re-save Modules, IT & Backup Contacts, Email, File Storage and Sign-In Method (ONB2-11). |
 
 ## Messaging (LB-MSG)
 

@@ -331,7 +331,7 @@ export const getTrainingRoutes = () => {
         element={
           <ProtectedRoute requiredModule="training" moduleLabel="Training" requiredPermission="training.manage">
             <SkillsTestingRoute>
-              <SkillTemplateBuilderPage />
+              <SkillTemplateBuilderPage readOnly />
             </SkillsTestingRoute>
           </ProtectedRoute>
         }

@@ -92,7 +92,10 @@ Draft ──Circulate for Review──> Circulated ──Adopt Minutes──> Ad
    adopted version by typing their name and confirming their password. A
    single-sign-on account with no password cannot sign.
 6. **Publish to Documents** files a copy in the library's **Meeting Minutes**
-   folder, and a public copy if allowed.
+   folder, and a public copy if allowed. _(2026-12-06)_ In **Documents**,
+   selecting the copy's name opens it in place, and **Download** saves it as an
+   `.html` file; its size is shown and counted in **Total Size**. Before, the
+   copy could not be opened or downloaded there and read 0 B.
 
 **Adopted minutes are locked**, including the quorum settings. The one thing
 that still changes is action-item progress: an assignee updates their own item's

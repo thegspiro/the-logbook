@@ -19,6 +19,7 @@ import {
   type WorkflowStep,
 } from '../../types/evaluations';
 import { hasStep, insertStep, makeKey, replaceAt } from '../../utils/evaluationTemplate';
+import { DraftNumberInput } from './DraftNumberInput';
 
 interface WorkflowEditorProps {
   workflow: TemplateWorkflow;
@@ -44,10 +45,8 @@ const STEP_NOTES: Record<EvaluationStepType, string> = {
     'The member acknowledges receipt — not agreement — or declines to sign with a reason. Either way the evaluation finalizes.',
 };
 
-const numberOr = (value: string, fallback: number): number => {
-  const parsed = Number(value);
-  return value.trim() === '' || Number.isNaN(parsed) ? fallback : Math.max(0, Math.round(parsed));
-};
+/** A whole number of days in the range the box offers. */
+const wholeDays = (value: number, max: number): number => Math.min(max, Math.max(0, Math.round(value)));
 
 export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({ workflow, kind, positions, onChange }) => {
   const annual = kind === EvaluationTemplateKind.ANNUAL;
@@ -148,14 +147,14 @@ export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({ workflow, kind, 
               <label htmlFor={`step-${step.key}-due`} className="form-label-sm">
                 Due (days after period ends)
               </label>
-              <input
+              <DraftNumberInput
                 id={`step-${step.key}-due`}
-                type="number"
                 min={0}
                 max={365}
                 className="form-input-sm w-full"
                 value={step.due_days}
-                onChange={(e) => setStep(index, { ...step, due_days: numberOr(e.target.value, step.due_days) })}
+                normalize={(n) => wholeDays(n, 365)}
+                onCommit={(due_days) => setStep(index, { ...step, due_days })}
               />
             </div>
             <button
@@ -189,19 +188,14 @@ export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({ workflow, kind, 
           <label htmlFor="reminder-days" className="form-label">
             Reminder email (days before each deadline)
           </label>
-          <input
+          <DraftNumberInput
             id="reminder-days"
-            type="number"
             min={0}
             max={30}
             className="form-input"
             value={workflow.reminder_days_before}
-            onChange={(e) =>
-              onChange({
-                ...workflow,
-                reminder_days_before: Math.min(30, numberOr(e.target.value, workflow.reminder_days_before)),
-              })
-            }
+            normalize={(n) => wholeDays(n, 30)}
+            onCommit={(reminder_days_before) => onChange({ ...workflow, reminder_days_before })}
           />
         </div>
         {annual && (
@@ -209,19 +203,14 @@ export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({ workflow, kind, 
             <label htmlFor="response-window" className="form-label">
               Member&rsquo;s written response window after finalization (days)
             </label>
-            <input
+            <DraftNumberInput
               id="response-window"
-              type="number"
               min={0}
               max={365}
               className="form-input"
               value={workflow.response_window_days}
-              onChange={(e) =>
-                onChange({
-                  ...workflow,
-                  response_window_days: Math.min(365, numberOr(e.target.value, workflow.response_window_days)),
-                })
-              }
+              normalize={(n) => wholeDays(n, 365)}
+              onCommit={(response_window_days) => onChange({ ...workflow, response_window_days })}
             />
           </div>
         )}

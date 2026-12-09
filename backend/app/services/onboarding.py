@@ -211,6 +211,45 @@ ONBOARDING_ACCEPTED_MODULE_IDS: frozenset[str] = frozenset(
 )
 
 
+def onboarding_station_columns(station: Dict[str, Any]) -> Dict[str, Optional[str]]:
+    """The Facility columns an onboarding station row is saved as.
+
+    Shared by the save and by the stations step's replay check, which compares
+    a resent row with the saved one column by column: the two must agree on
+    what a row is stored as, or an unchanged replay would read as an edit.
+    """
+
+    def clean(key: str) -> Optional[str]:
+        return (station.get(key) or "").strip() or None
+
+    return {
+        "name": (station.get("name") or "").strip(),
+        "facility_number": clean("station_number"),
+        "address_line1": clean("address"),
+        "city": clean("city"),
+        "state": clean("state"),
+        "zip_code": clean("zip_code"),
+        "phone": clean("phone"),
+        "email": clean("email"),
+    }
+
+
+def onboarding_apparatus_columns(unit: Dict[str, Any]) -> Dict[str, Any]:
+    """The BasicApparatus columns an onboarding unit is saved as. See
+    ``onboarding_station_columns`` for why this is shared."""
+    unit_number = (unit.get("unit_number") or "").strip()
+    positions = normalize_stored_positions(
+        [str(p).strip() for p in (unit.get("positions") or []) if str(p).strip()]
+    )
+    return {
+        "unit_number": unit_number,
+        "name": (unit.get("name") or "").strip() or unit_number,
+        "apparatus_type": (unit.get("apparatus_type") or "engine").strip().lower(),
+        "min_staffing": max(1, int(unit.get("min_staffing") or 1)),
+        "positions": positions or None,
+    }
+
+
 class OnboardingService:
     """
     Manages the onboarding process for first-time system setup
@@ -1163,22 +1202,22 @@ class OnboardingService:
 
         created_ids: List[str] = []
         for station in stations:
-            name = (station.get("name") or "").strip()
-            if not name:
+            columns = onboarding_station_columns(station)
+            if not columns["name"]:
                 continue
 
             facility = await self._create_facility_with_location(
                 org=org,
-                name=name,
-                facility_number=(station.get("station_number") or "").strip() or None,
+                name=columns["name"] or "",
+                facility_number=columns["facility_number"],
                 facility_type_id=facility_type.id,
                 status_id=facility_status.id,
-                address_line1=(station.get("address") or "").strip() or None,
-                city=(station.get("city") or "").strip() or None,
-                state=(station.get("state") or "").strip() or None,
-                zip_code=(station.get("zip_code") or "").strip() or None,
-                phone=(station.get("phone") or "").strip() or None,
-                email=(station.get("email") or "").strip() or None,
+                address_line1=columns["address_line1"],
+                city=columns["city"],
+                state=columns["state"],
+                zip_code=columns["zip_code"],
+                phone=columns["phone"],
+                email=columns["email"],
             )
             created_ids.append(facility.id)
 
@@ -1211,27 +1250,15 @@ class OnboardingService:
 
         created_ids: List[str] = []
         for unit in apparatus:
-            unit_number = (unit.get("unit_number") or "").strip()
-            if not unit_number:
+            columns = onboarding_apparatus_columns(unit)
+            if not columns["unit_number"]:
                 continue
-
-            positions = normalize_stored_positions(
-                [
-                    str(p).strip()
-                    for p in (unit.get("positions") or [])
-                    if str(p).strip()
-                ]
-            )
 
             record = BasicApparatus(
                 id=generate_uuid(),
                 organization_id=organization_id,
-                unit_number=unit_number,
-                name=(unit.get("name") or "").strip() or unit_number,
-                apparatus_type=(unit.get("apparatus_type") or "engine").strip().lower(),
-                min_staffing=max(1, int(unit.get("min_staffing") or 1)),
-                positions=positions or None,
                 is_active=True,
+                **columns,
             )
             self.db.add(record)
             created_ids.append(record.id)

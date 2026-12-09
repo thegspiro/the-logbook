@@ -22,11 +22,10 @@ built from `docker/combined/Dockerfile` via `docker-bake.hcl`.
 `.github/workflows/release-image.yml` builds it for amd64 and arm64 and pushes
 it to GHCR:
 
-1. **Push a release tag** — `git tag v1.2.3 && git push origin v1.2.3`. The
-   workflow publishes `:1.2.3`, `:1.2`, `:v1.2.3` and moves `:latest`, which
-   is what the template pulls. (A manual run from the Actions tab against a
-   branch publishes only `:sha-<commit>`, for trying an image without moving
-   `:latest`.)
+1. **Push an approved release tag** — follow the
+   [release guide](../docs/RELEASING.md). A stable tag publishes `:latest`,
+   which is what the template pulls. To try a release candidate, select its
+   exact version tag. Manual runs against a branch do not publish images.
 2. **After the first publish, make the package public**: the repository's
    **Packages → the-logbook → Package settings → Change visibility**. GHCR
    creates packages private, and Unraid pulls anonymously.

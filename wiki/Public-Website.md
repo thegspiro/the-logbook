@@ -23,6 +23,17 @@ hero photographs: the owner chose fixed sections with switches.
   education, fundraiser, ceremony and social. An event is public by its type;
   there is no per-event switch, so drafts and cancelled events are the only
   ones of those types held back. The home page shows the next three.
+  _(2026-12-07, #5010)_ An event linked to an outreach request, or whose
+  description still begins "Public outreach event request from " (a copy of
+  one), is listed as **Community outreach event** with no description,
+  location or location details, on the Events page, the home preview and
+  the anonymous calendar API (`public_events.private_outreach_event`).
+  Scheduling copies the requester's name and intake text into that event, and
+  the public site was showing them. Nothing is stored differently, so no
+  migration; admin and member views are unchanged. **Duplicate Event** on
+  such an event now gives a draft titled `Community outreach event` with no
+  description or location (`EventService.duplicate_event`), since a copy is
+  not linked to the request.
 - **News** lists published posts newest first, ten to a page, each with a page
   of its own at `/news/<address>`. The home page shows the latest three.
 - **Join us** shows the department's join text and, optionally, a button to a
@@ -35,7 +46,7 @@ hero photographs: the owner chose fixed sections with switches.
 - **History** _(2026-12-02, completed 2026-12-03)_ shows whatever the
   [History](Module-History) module has made public, under its own **public
   website settings**: Today in history, the timeline, the honor roll, people,
-  articles, events, photos, documents and apparatus. One website switch
+  articles, events, photos, documents, apparatus and _(2026-12-07)_ stations. One website switch
   covers them all; which parts and which records is decided in History, and
   only each record's cleared public copy is shown. Photos, document copies
   and article PDFs are served through History's day-long signed links;
@@ -49,7 +60,10 @@ hero photographs: the owner chose fixed sections with switches.
   are raising for**: the department's **Active** fundraising campaigns marked
   for the website on their own card in Grants & Fundraising, each with its
   name and description and only the figures chosen for it (goal, amount
-  raised, progress bar). Nothing about a donor is shown. Needs the Grants &
+  raised, progress bar). _(2026-12-06)_ Each campaign also chooses what is
+  said about donors: nothing (the default), "42 gifts so far", or **With
+  thanks to** and the names a `fundraising.manage` holder approved one by one,
+  alphabetically and never with an amount or a gift marked anonymous. Needs the Grants &
   Fundraising module on. See
   [PUBLIC_WEBSITE.md](https://github.com/thegspiro/the-logbook/blob/main/docs/PUBLIC_WEBSITE.md#fundraising-goals).
 

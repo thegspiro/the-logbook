@@ -18,11 +18,11 @@ one on every page and carries no fingerprint, since nothing was signed.
 """
 
 from io import BytesIO
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.platypus import KeepTogether, Paragraph, Spacer
+from reportlab.platypus import Flowable, Paragraph, Spacer
 
 from app.utils.election_pdf_style import (
     BOTTOM_MARGIN,
@@ -54,6 +54,66 @@ PREVIEW_NOTICE = "NOT A RECORD"
 # a member's figures in it, a page without the mark could be taken for that
 # member's record.
 _draw_preview_mark = page_mark(PREVIEW_MARK, PREVIEW_NOTICE)
+
+
+class _SectionPart(Flowable):
+    """Part of a preview section: one item, under a heading where it needs one.
+
+    The section's first part prints *heading* wherever it falls. A later part
+    prints the heading *continued* builds only when it is first on its page,
+    so a page a section runs onto says which section it carries on, and an
+    item that follows another on the same page gives no room to a heading.
+
+    A part is moved to the next page whole when it does not fit where it
+    stands. One too long for a page of its own is split there, and what is
+    left over is again a part, so it gets the continued heading too.
+    """
+
+    # The gap a heading band has before the text under it (see ``padded``).
+    _GAP = 8
+
+    def __init__(
+        self, body: Any, continued: Callable[[], Any], heading: Optional[Any] = None
+    ) -> None:
+        super().__init__()
+        self._body = body
+        self._continued = continued
+        self._heading = heading
+        self._band: Optional[Any] = None
+        self._band_height = 0.0
+
+    def _at_top(self) -> bool:
+        # The frame is known only while it places or splits this flowable.
+        frame = getattr(self, "_frame", None)
+        return bool(frame is not None and frame._atTop)
+
+    def wrap(self, availWidth: float, availHeight: float) -> Tuple[float, float]:
+        self._band = self._heading or (self._continued() if self._at_top() else None)
+        self._band_height = 0.0
+        if self._band is not None:
+            self._band_height = (
+                self._band.wrapOn(self.canv, availWidth, availHeight)[1] + self._GAP
+            )
+        width, height = self._body.wrapOn(self.canv, availWidth, availHeight)
+        self.width, self.height = width, height + self._band_height
+        return self.width, self.height
+
+    def split(self, availWidth: float, availHeight: float) -> List[Any]:
+        if not self._at_top():
+            return []
+        self.wrap(availWidth, availHeight)
+        pieces = self._body.split(availWidth, availHeight - self._band_height)
+        if len(pieces) < 2:
+            return []
+        return [
+            _SectionPart(pieces[0], self._continued, self._heading),
+            *[_SectionPart(piece, self._continued) for piece in pieces[1:]],
+        ]
+
+    def draw(self) -> None:
+        if self._band is not None:
+            self._band.drawOn(self.canv, 0, self.height - self._band_height + self._GAP)
+        self._body.drawOn(self.canv, 0, 0)
 
 
 def _multiline(text: Any) -> str:
@@ -235,21 +295,41 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
         # a heading and its description alone.
         if len(groups) > 1:
             groups[:2] = [groups[0] + groups[1]]
+        # A builder's preview carries unsaved edits, so a section can arrive
+        # with nothing under its heading yet; reportlab refuses a table with
+        # no rows, so such a section prints its heading alone.
         if not preview:
+            paragraphs = [p for group in groups for p in group]
             story.append(
                 section(
-                    heading, [padded([p for group in groups for p in group])], styles
+                    heading,
+                    [padded(paragraphs, split_rows=True)] if paragraphs else [],
+                    styles,
                 )
             )
             continue
+
         # A record keeps each section on one page. A preview is read for the
         # form's wording, and each item prints its guidance, scale and comment
         # rule, so a section kept whole would often leave most of a page
         # empty above it.
-        story.append(
-            KeepTogether([heading_band(heading, [], styles), padded(groups[0])])
+        def continued(heading: str = heading) -> Any:
+            return heading_band(f"{heading} (continued)", [], styles)
+
+        if groups[0]:
+            story.append(
+                _SectionPart(
+                    padded(groups[0], lead=False, split_rows=True),
+                    continued,
+                    heading_band(heading, [], styles),
+                )
+            )
+        else:
+            story.append(heading_band(heading, [], styles))
+        story.extend(
+            _SectionPart(padded(group, lead=False, split_rows=True), continued)
+            for group in groups[1:]
         )
-        story.extend(KeepTogether([padded(group, lead=False)]) for group in groups[1:])
         story.append(Spacer(1, 14))
 
     summary: List[Any] = []
@@ -304,7 +384,9 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
                 styles["body"],
             )
         )
-    story.append(section("Summary", [*grade_table, padded(summary)], styles))
+    story.append(
+        section("Summary", [*grade_table, padded(summary, split_rows=True)], styles)
+    )
 
     # Only a preview leaves the signatures out: a self-evaluation is
     # submitted, not signed. A record always prints the table, empty or not.
@@ -337,7 +419,9 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
             section(
                 "Signatures",
                 [
-                    ruled_table(signature_rows, [0.22, 0.24, 0.32, 0.22], []),
+                    ruled_table(
+                        signature_rows, [0.22, 0.24, 0.32, 0.22], [], split_rows=True
+                    ),
                     Spacer(1, 6),
                     Paragraph(signature_note, styles["small"]),
                 ],
@@ -360,7 +444,9 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
             section(
                 "Amendments",
                 [
-                    ruled_table(amendment_rows, [0.12, 0.22, 0.22, 0.44], []),
+                    ruled_table(
+                        amendment_rows, [0.12, 0.22, 0.22, 0.44], [], split_rows=True
+                    ),
                     Spacer(1, 6),
                     Paragraph(
                         "This evaluation was reopened after it was finalized. "
@@ -388,7 +474,8 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
                                 "fingerprint below does not cover it.",
                                 styles["small"],
                             ),
-                        ]
+                        ],
+                        split_rows=True,
                     )
                 ],
                 styles,

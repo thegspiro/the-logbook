@@ -6,8 +6,9 @@ Default Email Templates — Medical Screening
   to a new date. Points the member at the department's physicals information
   page, where the office, what to bring and the forms to fill in are posted.
   Sent by ``ScreeningScheduleNotices``; see ``screening_schedule_notice_service``.
-- **Screening Appointment Reminder** — to the member the day before a
-  screening they are scheduled for, in the department's timezone. Sent by
+- **Screening Appointment Reminder** — to the member, or the applicant still
+  in the pipeline, the day before a screening they are scheduled for, in the
+  department's timezone. Sent by
   the daily ``medical_screening_appointment_reminders`` task; see
   ``screening_appointment_reminder_service``.
 - **Screening Due Reminder** — to the member 90, 60, 30 and 7 days before a
@@ -183,6 +184,42 @@ Information page: {{info_url}}
 {{footer_text}}"""
 
 
+# The morning of the appointment, for one booked after the day-before run
+# (owner, 2026-12-07). Same variables and the same care as the day-before one.
+DAY_OF_SUBJECT = "Reminder: your appointment is today"
+
+DAY_OF_HTML = build_shell(
+    "Your Screening Is Today",
+    """        <p>Hello {{recipient_name}},</p>
+        <p>A reminder that your <strong>{{screening_name}}</strong> is
+        scheduled for today, <strong>{{scheduled_date}}</strong>.</p>
+"""
+    + facts([[fact("Date", "{{scheduled_date}}")]])
+    + """{{office_details_html}}
+        <p>Check the information page for the forms to bring and how to
+        prepare. If you cannot make it, contact your department's medical
+        officer.</p>
+"""
+    + action("{{info_url}}", "Open the Information Page"),
+    accent=ACCENT_BLUE,
+    chip=_CHIP,
+)
+
+DAY_OF_TEXT = """Your Screening Is Today
+
+Hello {{recipient_name}},
+
+A reminder that your {{screening_name}} is scheduled for today,
+{{scheduled_date}}.
+{{office_details_text}}
+Check the information page for the forms to bring and how to prepare. If you
+cannot make it, contact your department's medical officer.
+
+Information page: {{info_url}}
+
+{{footer_text}}"""
+
+
 # The subject the reminder has always had; screening_reminder_service exports
 # it as SUBJECT. It names no screening, for the reason in the module docstring.
 REMINDER_SUBJECT = "A medical screening is due soon"
@@ -282,6 +319,9 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
 TEMPLATE_VARIABLES[_T.SCREENING_APPOINTMENT_REMINDER.value] = TEMPLATE_VARIABLES[
     _T.SCREENING_SCHEDULED.value
 ]
+TEMPLATE_VARIABLES[_T.SCREENING_APPOINTMENT_DAY_OF.value] = TEMPLATE_VARIABLES[
+    _T.SCREENING_SCHEDULED.value
+]
 
 _SAMPLE_PAGE = {
     "office_name": "Northside Occupational Health",
@@ -319,11 +359,15 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
 SAMPLE_CONTEXT[_T.SCREENING_APPOINTMENT_REMINDER.value] = dict(
     SAMPLE_CONTEXT[_T.SCREENING_SCHEDULED.value]
 )
+SAMPLE_CONTEXT[_T.SCREENING_APPOINTMENT_DAY_OF.value] = dict(
+    SAMPLE_CONTEXT[_T.SCREENING_SCHEDULED.value]
+)
 
 # The test send greets the admin it goes to.
 TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
     _T.SCREENING_SCHEDULED.value: {"recipient_name": "first"},
     _T.SCREENING_APPOINTMENT_REMINDER.value: {"recipient_name": "first"},
+    _T.SCREENING_APPOINTMENT_DAY_OF.value: {"recipient_name": "first"},
     _T.SCREENING_EXPIRY_REMINDER.value: {"recipient_name": "first"},
 }
 
@@ -332,6 +376,8 @@ SAMPLE_DAYS: Dict[str, Dict[str, int]] = {
     _T.SCREENING_SCHEDULED.value: {"scheduled_date": 14},
     # Tomorrow, as the real reminder is.
     _T.SCREENING_APPOINTMENT_REMINDER.value: {"scheduled_date": 1},
+    # Today, as the real day-of reminder is.
+    _T.SCREENING_APPOINTMENT_DAY_OF.value: {"scheduled_date": 0},
     # Thirty days out, one of the real reminder's tiers.
     _T.SCREENING_EXPIRY_REMINDER.value: {"due_date": 30},
 }
@@ -357,10 +403,25 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         "html": APPOINTMENT_HTML,
         "text": APPOINTMENT_TEXT,
         "description": (
-            "Sent to a member the day before a medical screening they are "
-            "scheduled for. Skipped when the confirmation went out in the last "
-            "24 hours. Names the screening and the date only, and is never "
-            "copied to anyone."
+            "Sent to a member or applicant the day before a medical screening "
+            "they are scheduled for; an applicant's links to their private "
+            "physicals page. Skipped when the confirmation went out in the last "
+            "24 hours, which leaves it to the day-of reminder. Names the "
+            "screening and the date only, and is never copied to anyone."
+        ),
+    },
+    {
+        "type": _T.SCREENING_APPOINTMENT_DAY_OF,
+        "name": "Medical Screening Day-Of Reminder",
+        "subject": DAY_OF_SUBJECT,
+        "html": DAY_OF_HTML,
+        "text": DAY_OF_TEXT,
+        "description": (
+            "Sent the morning of a medical screening that did not get its "
+            "day-before reminder, usually because it was booked after that "
+            "day's run. Skipped when it was booked that same day or its time "
+            "has already passed. Names the screening and the date only, and "
+            "is never copied to anyone."
         ),
     },
     {

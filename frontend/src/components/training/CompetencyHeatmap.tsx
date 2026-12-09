@@ -13,6 +13,7 @@ import { Loader2 } from 'lucide-react';
 import { competencyService } from '../../services/trainingServices';
 import useLoadData from '../../hooks/useLoadData';
 import { ScrollCueRow } from '../ux/ScrollCueRow';
+import { LoadFailedNotice } from './LoadFailedNotice';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate } from '../../utils/dateFormatting';
 import type { CompetencyHeatmap as HeatmapData, MemberCompetency } from '../../types/training';
@@ -35,7 +36,7 @@ const uniqueSorted = (values: (string | null | undefined)[]): string[] =>
 export const CompetencyHeatmap: React.FC = () => {
   const tz = useTimezone();
   const load = useCallback(() => competencyService.getDepartmentCompetencies(), []);
-  const { data, loading } = useLoadData(load, EMPTY);
+  const { data, loading, error: loadFailed, reload } = useLoadData(load, EMPTY);
   const [station, setStation] = useState('');
   const [rank, setRank] = useState('');
   const [category, setCategory] = useState('');
@@ -147,7 +148,9 @@ export const CompetencyHeatmap: React.FC = () => {
         </span>
       </div>
 
-      {skills.length === 0 || members.length === 0 ? (
+      {loadFailed ? (
+        <LoadFailedNotice message="Department readiness could not be loaded." onRetry={reload} />
+      ) : skills.length === 0 || members.length === 0 ? (
         <p className="text-theme-text-muted text-sm">
           {data.skills.length === 0
             ? 'No skills are defined yet. Add skill evaluations to start tracking competency levels.'

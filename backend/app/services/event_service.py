@@ -94,6 +94,7 @@ from app.services.email_policy import (
 from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
 from app.services.notifications_service import NotificationsService
+from app.services.public_events import PUBLIC_OUTREACH_TITLE, private_outreach_event
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
@@ -197,6 +198,12 @@ def rsvp_deadline_at(
 
 
 BULK_ADD_MAX_SIZE = 200
+
+# How long after an event ends its RSVPs keep the dietary and accessibility
+# answers members gave (owner decision 2026-12-07). The Event Needs page tells
+# members this number from RSVP_NEEDS_RETENTION_DAYS in the frontend's
+# constants/config.ts; tests/test_rsvp_needs_followup.py holds the two equal.
+RSVP_NEEDS_RETENTION_DAYS = 30
 
 # Ceiling on how many waitlisted parties one seat release may promote. Freeing
 # N seats can legitimately admit N members, so this is generous rather than
@@ -554,6 +561,10 @@ class EventService:
         # stood down by ``complete_deferred_writes`` once the batch commits
         # (``cancel_shift`` commits on its own, so it cannot run inside it).
         self._deferred_sheet_stand_downs: List[Tuple[str, str]] = []
+        # Who the last ``cancel_event`` on this instance sent its notice to.
+        # A request's signup sheet is cancelled by the request, not by the
+        # event, and reads this to leave those members out of its own notice.
+        self.cancellation_told: List[str] = []
 
     async def _organizer_columns(
         self,
@@ -1973,6 +1984,7 @@ class EventService:
         """
         if defer_commit and send_notifications:
             raise ValueError("A deferred cancellation cannot send notifications")
+        self.cancellation_told = []
         result = await self.db.execute(
             select(Event)
             .where(Event.id == str(event_id))
@@ -2026,19 +2038,28 @@ class EventService:
         await self.db.refresh(event)
         await self._reverse_pipeline_after_commit(pending_reversals, organization_id)
         await self._send_waiver_notices(waiver_notices, organization_id)
-        await self._stand_down_own_staffing(
-            getattr(event, "staffing_shift_id", None),
-            organization_id,
-            CANCELLED_SHEET_REASON,
-        )
-
-        # Send cancellation notifications if requested
-        if send_notifications and rsvps_to_notify:
-            notify_ids = [
+        # Who the notices below tell. Worked out before the sheet is stood
+        # down, so the sheet's own notice can leave exactly these members out
+        # and tell the rest: with notices off, that is everyone on it.
+        notify_ids = (
+            [
                 str(rsvp.user_id)
                 for rsvp in rsvps_to_notify
                 if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
             ]
+            if send_notifications
+            else []
+        )
+        self.cancellation_told = list(notify_ids)
+        await self._stand_down_own_staffing(
+            getattr(event, "staffing_shift_id", None),
+            organization_id,
+            CANCELLED_SHEET_REASON,
+            told_by_event=notify_ids,
+        )
+
+        # Send cancellation notifications if requested
+        if send_notifications and rsvps_to_notify:
             # Bell first, then email, each non-fatal: the event is already
             # cancelled and committed, and a failed notice must not turn that
             # into an error response.
@@ -2663,15 +2684,15 @@ class EventService:
         """
         # Get the source event
         result = await self.db.execute(
-            select(Event)
+            select(Event, private_outreach_event().label("private_outreach"))
             .where(Event.id == str(event_id))
             .where(Event.organization_id == str(organization_id))
             .options(selectinload(Event.location_obj))
         )
-        source_event = result.scalar_one_or_none()
-
-        if not source_event:
+        source = result.one_or_none()
+        if source is None:
             return None
+        source_event, private_outreach = source
 
         # custom_fields mixes organizer configuration with lifecycle markers
         # written by scheduled jobs. A copy keeps the configuration, but must
@@ -2712,12 +2733,16 @@ class EventService:
             # date and room, before the officer had changed anything.
             is_draft=True,
             **organizers,
-            title=source_event.title,
-            description=source_event.description,
+            # A duplicate is not linked to the original intake. Do not
+            # copy its private fields into a draft that can be published.
+            title=PUBLIC_OUTREACH_TITLE if private_outreach else source_event.title,
+            description=None if private_outreach else source_event.description,
             event_type=source_event.event_type,
-            location_id=source_event.location_id,
-            location=source_event.location,
-            location_details=source_event.location_details,
+            location_id=None if private_outreach else source_event.location_id,
+            location=None if private_outreach else source_event.location,
+            location_details=(
+                None if private_outreach else source_event.location_details
+            ),
             start_datetime=source_event.start_datetime,
             end_datetime=source_event.end_datetime,
             requires_rsvp=source_event.requires_rsvp,
@@ -3013,7 +3038,12 @@ class EventService:
         await move_event_staffing(self.db, event, org)
 
     async def _stand_down_own_staffing(
-        self, sheet_id: Optional[str], organization_id: UUID | str, reason: str
+        self,
+        sheet_id: Optional[str],
+        organization_id: UUID | str,
+        reason: str,
+        *,
+        told_by_event: Collection[str] = (),
     ) -> None:
         """Cancel an event's own signup sheet and tell its crew, after the
         event's own commit (``cancel_shift`` commits)."""
@@ -3022,7 +3052,12 @@ class EventService:
         from app.services.event_staffing_service import stand_down_event_staffing
 
         await stand_down_event_staffing(
-            self.db, sheet_id, str(organization_id), None, reason
+            self.db,
+            sheet_id,
+            str(organization_id),
+            None,
+            reason,
+            told_by_event=told_by_event,
         )
 
     @staticmethod
@@ -3290,6 +3325,103 @@ class EventService:
             .values(**changes)
             .execution_options(synchronize_session=False)
         )
+
+    @staticmethod
+    def _event_ended_at() -> Any:
+        """When an event ended, in SQL: the recorded finish where a host
+        recorded one, otherwise the scheduled end. The same rule as
+        ``effective_end``; a query that tested ``end_datetime`` alone would
+        treat an event that ran late as over before it was."""
+        return func.coalesce(Event.actual_end_time, Event.end_datetime)
+
+    async def apply_saved_needs_to_upcoming_rsvps(self, user: User) -> int:
+        """Bring the member's RSVPs to events not yet over into line with the
+        needs now saved on their profile (owner decision 2026-12-05).
+
+        The profile is copied onto an RSVP only when the RSVP is sent, so a
+        member who edited it afterwards left the hosts of events they had
+        already answered planning from the old text. Only the member's own
+        RSVPs in their own department, only where they are not declining (a
+        member who is not going is not asked what they need), and a dietary
+        answer only on an event that asks for one, as on the RSVP itself.
+
+        Only an RSVP the member answered themselves. A host can put a member
+        on a roster without the member doing anything, and copying the profile
+        there would show that host what the member never chose to send them.
+        The member's own answer is the history row with no ``changed_by`` that
+        is not automatic; a host's addition writes none.
+
+        Returns the number of RSVPs matched. Flushes; the caller commits.
+        """
+        upcoming = select(Event.id).where(
+            Event.organization_id == str(user.organization_id),
+            self._event_ended_at() > datetime.now(dt_timezone.utc),
+        )
+        answered_by_member = select(RSVPHistory.rsvp_id).where(
+            RSVPHistory.user_id == str(user.id),
+            RSVPHistory.changed_by.is_(None),
+            RSVPHistory.is_automatic.is_(False),
+        )
+        mine = (
+            EventRSVP.user_id == str(user.id),
+            EventRSVP.organization_id == str(user.organization_id),
+            EventRSVP.status != RSVPStatus.NOT_GOING,
+            EventRSVP.id.in_(answered_by_member),
+        )
+        accessibility = await self.db.execute(
+            update(EventRSVP)
+            .where(*mine, EventRSVP.event_id.in_(upcoming))
+            .values(accessibility_needs=user.event_accessibility_needs)
+            .execution_options(synchronize_session=False)
+        )
+        await self.db.execute(
+            update(EventRSVP)
+            .where(
+                *mine,
+                EventRSVP.event_id.in_(
+                    upcoming.where(Event.ask_dietary_restrictions.is_(True))
+                ),
+            )
+            .values(dietary_restrictions=user.event_dietary_restrictions)
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(accessibility, "rowcount", 0) or 0)
+
+    async def clear_expired_rsvp_needs(
+        self, organization_id: UUID | str, now: Optional[datetime] = None
+    ) -> int:
+        """Clear the dietary and accessibility answers from RSVPs to events
+        that ended more than ``RSVP_NEEDS_RETENTION_DAYS`` ago (owner decision
+        2026-12-07).
+
+        The answers exist so an event's hosts can plan it; once it is well
+        over they are health-adjacent text with no reader. The RSVP itself and
+        the member's saved profile copy are untouched. Not reversible. Safe to
+        run twice: a cleared row no longer matches. Returns the number of
+        RSVPs cleared. Flushes; the caller commits.
+        """
+        cutoff = (now or datetime.now(dt_timezone.utc)) - timedelta(
+            days=RSVP_NEEDS_RETENTION_DAYS
+        )
+        result = await self.db.execute(
+            update(EventRSVP)
+            .where(
+                EventRSVP.organization_id == str(organization_id),
+                or_(
+                    EventRSVP.dietary_restrictions.is_not(None),
+                    EventRSVP.accessibility_needs.is_not(None),
+                ),
+                EventRSVP.event_id.in_(
+                    select(Event.id).where(
+                        Event.organization_id == str(organization_id),
+                        self._event_ended_at() < cutoff,
+                    )
+                ),
+            )
+            .values(dietary_restrictions=None, accessibility_needs=None)
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(result, "rowcount", 0) or 0)
 
     async def create_or_update_rsvp(
         self,
@@ -3719,6 +3851,12 @@ class EventService:
                 )
             except Exception:
                 await self.db.rollback()
+                # The rollback expires every loaded row, and this member is
+                # the identity-map instance of the signed-in user the RSVP
+                # endpoint reads for its response: left expired, that read
+                # is lazy IO outside a greenlet and the saved RSVP answers
+                # 500 (EV2-42). The next withdrawal reads it too.
+                await self.db.refresh(member)
                 # Ids only (pitfall #33).
                 logger.exception(
                     "Could not withdraw waiver request {} after member {} "
@@ -4134,7 +4272,14 @@ class EventService:
         if status_filter:
             query = query.where(EventRSVP.status == status_filter)
 
-        query = query.order_by(EventRSVP.responded_at.desc()).offset(skip).limit(limit)
+        # The id breaks ties: members added in one batch share a responded_at,
+        # and a client reading the roster page by page would otherwise see a
+        # row twice or not at all.
+        query = (
+            query.order_by(EventRSVP.responded_at.desc(), EventRSVP.id)
+            .offset(skip)
+            .limit(limit)
+        )
 
         result = await self.db.execute(query)
         rsvps = list(result.scalars().all())

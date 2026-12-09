@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from loguru import logger
 
 from app.services.integration_services.base import create_integration_client
+from app.utils.constant_time import text_equals
 from app.utils.url_validator import assert_outbound_url_safe
 
 # Retry config
@@ -45,7 +46,7 @@ def verify_hmac_signature(body: bytes, secret: str, provided_signature: str) -> 
     provided = provided_signature.strip()
     if "=" in provided:
         provided = provided.split("=", 1)[1]
-    return hmac.compare_digest(expected, provided)
+    return text_equals(expected, provided)
 
 
 def verify_shared_secret(provided: str, expected: str) -> bool:
@@ -56,7 +57,7 @@ def verify_shared_secret(provided: str, expected: str) -> bool:
     """
     if not expected or not provided:
         return False
-    return hmac.compare_digest(provided, expected)
+    return text_equals(provided, expected)
 
 
 async def send_webhook(

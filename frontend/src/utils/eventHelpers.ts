@@ -193,7 +193,8 @@ export function downloadICSFile(event: {
  * and the card it points at can never disagree about an event's state.
  */
 export type EventUrgency =
-  | 'live' // check-in window is open now
+  | 'live' // event underway and check-in is open
+  | 'check_in_open' // check-in is open outside the event's scheduled time
   | 'action' // needs an RSVP that has not been given
   | 'confirmed' // going
   | 'waitlisted'
@@ -201,8 +202,8 @@ export type EventUrgency =
   | 'missed' // mandatory, over, and no attendance recorded
   | 'routine';
 
-/** The three states the band surfaces; the rest resolve on the card alone. */
-export const URGENT_EVENT_STATES: readonly EventUrgency[] = ['live', 'action', 'missed'];
+/** The states the band surfaces; the rest resolve on the card alone. */
+export const URGENT_EVENT_STATES: readonly EventUrgency[] = ['live', 'check_in_open', 'action', 'missed'];
 
 export const isUrgentEventState = (urgency: EventUrgency): boolean => URGENT_EVENT_STATES.includes(urgency);
 
@@ -257,7 +258,7 @@ export function isRsvpClosed(
 /**
  * Classify an event by what it needs from the current member.
  *
- * Precedence is fixed: live -> missed -> action -> waitlisted -> confirmed ->
+ * Precedence is fixed: live/check-in open -> missed -> action -> waitlisted -> confirmed ->
  * declined -> routine. Cancelled and draft events short-circuit to `routine`:
  * a cancelled event has nothing to answer, and a draft is a manager's
  * unpublished working copy that must never nag anyone.
@@ -278,11 +279,12 @@ export function getEventUrgency(
 
   const opensAt = event.check_in_opens_at ? Date.parse(event.check_in_opens_at) : NaN;
   const closesAt = event.check_in_closes_at ? Date.parse(event.check_in_closes_at) : NaN;
-  if (!Number.isNaN(opensAt) && !Number.isNaN(closesAt) && nowMs >= opensAt && nowMs <= closesAt) {
-    return 'live';
+  const endsAt = Date.parse(event.end_datetime);
+  if (nowMs >= opensAt && nowMs <= closesAt) {
+    const startsAt = Date.parse(event.start_datetime);
+    return nowMs >= startsAt && nowMs < endsAt ? 'live' : 'check_in_open';
   }
 
-  const endsAt = Date.parse(event.end_datetime);
   const hasEnded = !Number.isNaN(endsAt) && endsAt < nowMs;
 
   // `user_attended` is absent on responses from a backend that predates the

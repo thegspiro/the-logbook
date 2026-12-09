@@ -1,15 +1,5 @@
-# Builds and publishes the combined image (web + API in one container) that
-# the Unraid Community Applications template runs. Owner decision of
-# 2026-11-01; see docs/KNOWN_LIMITATIONS.md, "Unraid Community Apps Template".
-#
-# Runs when a release tag (v1.2.3) is pushed, or by hand from the Actions tab.
-# A tag push publishes :1.2.3, :1.2, :v1.2.3 and moves :latest; a manual run
-# against a branch publishes :sha-<short> only, so trying the workflow never
-# moves the tag the template installs. Somebody has to own pushing release
-# tags: until the first one, the template's image does not exist.
-#
-# The image is built from docker-bake.hcl, which assembles it from the
-# production stages of backend/Dockerfile and frontend/Dockerfile.
+# Builds the Compose images and the combined Unraid image from the same
+# production stages. Manual dispatch can retry a release tag, not publish a branch.
 name: Release Image
 
 on:
@@ -33,10 +23,19 @@ env:
 
 jobs:
   publish:
-    name: Build and publish combined image
+    name: Publish ${{ matrix.target }}
     # A fork has no write access to this package; without the guard every tag
     # pushed to a fork would end in a failed push.
-    if: github.repository == 'thegspiro/the-logbook'
+    if: github.repository == 'thegspiro/the-logbook' && startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      matrix:
+        include:
+          - target: combined
+            suffix: ""
+          - target: backend-release
+            suffix: "-backend"
+          - target: frontend-release
+            suffix: "-frontend"
     runs-on: ubuntu-latest
     # arm64 is built under QEMU emulation, which is several times slower than
     # the native amd64 build.
@@ -46,6 +45,28 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+
+      - name: Verify release version
+        id: version
+        env:
+          RELEASE_REF: ${{ github.ref_name }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { version } = require('./package.json');
+          const frontend = require('./frontend/package.json');
+          const lock = require('./package-lock.json');
+          const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+          const rc = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-rc\.[1-9]\d*$/;
+          if ((!stable.test(version) && !rc.test(version)) ||
+              process.env.RELEASE_REF !== `v${version}` ||
+              [frontend.version, lock.version, lock.packages[''].version,
+                lock.packages.frontend.version].some((value) => value !== version)) {
+            throw new Error('The tag must match the SemVer release in package.json and its workspace metadata');
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,
+            `version=${version}\nlatest=${stable.test(version)}\n`);
+          NODE
 
       # Third-party actions are pinned to a commit SHA, not a tag, as in
       # supply-chain.yml: a tag can be repointed at new code, and this job
@@ -68,19 +89,19 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ${{ env.IMAGE }}
+          images: ${{ env.IMAGE }}${{ matrix.suffix }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=ref,event=tag
             type=sha
-          # `latest` only for a release tag, so a manual run on a branch
-          # cannot move what the template installs.
           flavor: |
-            latest=${{ startsWith(github.ref, 'refs/tags/v') }}
+            latest=${{ steps.version.outputs.latest }}
 
       - name: Build and push
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        env:
+          LOGBOOK_VERSION: ${{ steps.version.outputs.version }}
         # PLATFORMS (job env above) is read by docker-bake.hcl's variable of
         # the same name.
         with:
@@ -91,5 +112,5 @@ jobs:
             ./docker-bake.hcl
             ${{ steps.meta.outputs.bake-file-tags }}
             ${{ steps.meta.outputs.bake-file-labels }}
-          targets: combined
+          targets: ${{ matrix.target }}
           push: true

@@ -13,7 +13,7 @@
  * shown to read-only auditors as controls that would 403.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BellRing, CheckCircle2, Download, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -65,6 +65,11 @@ const STATE_OPTIONS: { value: SecurityAlertState; label: string }[] = [
   { value: 'resolved', label: 'Resolved' },
 ];
 
+// The list is the newest this many alerts in the chosen state; the counts
+// above it are the department's whole totals, so the list says when it is
+// showing fewer than the count.
+const ALERT_LIST_LIMIT = 200;
+
 const formatBytes = (bytes: number | null): string => {
   if (bytes === null || bytes === undefined) return '—';
   if (bytes < 1024) return `${formatNumber(bytes)} B`;
@@ -98,11 +103,19 @@ const SecurityAlertsPage: React.FC = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [resolving, setResolving] = useState<SecurityAlert | null>(null);
 
+  // Numbers each load across both tabs; only the latest may write. Changing
+  // Show or the tab starts a load while the last is in flight, and a slower
+  // earlier answer would otherwise replace the list asked for, or put its
+  // failure over the other tab.
+  const loadRequest = useRef(0);
+
   const loadAlerts = useCallback(async () => {
+    const request = ++loadRequest.current;
     setLoading(true);
     setError(null);
     try {
-      const data = await securityAlertsService.getAlerts({ state, limit: 200 });
+      const data = await securityAlertsService.getAlerts({ state, limit: ALERT_LIST_LIMIT });
+      if (request !== loadRequest.current) return;
       // Rejected rather than emptied: an empty list over a broken endpoint
       // would tell an officer there is nothing to look at.
       if (!Array.isArray(data?.alerts) || typeof data.counts !== 'object' || data.counts === null) {
@@ -111,27 +124,29 @@ const SecurityAlertsPage: React.FC = () => {
       setAlerts(data.alerts);
       setCounts(data.counts);
     } catch (err) {
+      if (request !== loadRequest.current) return;
       setCounts(null);
       setError(getErrorMessage(err, 'Failed to load security alerts'));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, [state]);
 
   const loadExports = useCallback(async () => {
+    const request = ++loadRequest.current;
     setLoading(true);
     setError(null);
     try {
       const data = await securityAlertsService.getDownloadActivity(100);
+      if (request !== loadRequest.current) return;
       if (!Array.isArray(data?.exports)) {
         throw new Error('The export activity service returned an unexpected response.');
       }
       setExportsList(data.exports);
     } catch (err) {
+      if (request !== loadRequest.current) return;
       setError(getErrorMessage(err, 'Failed to load export activity'));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, []);
 
   const reload = useCallback(() => (tab === 'alerts' ? loadAlerts() : loadExports()), [tab, loadAlerts, loadExports]);
@@ -260,8 +275,11 @@ const SecurityAlertsPage: React.FC = () => {
       )}
 
       {error ? (
-        <div role="alert" className="alert-danger text-sm">
-          {error}
+        <div role="alert" className="alert-danger flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p className="min-w-0">{error}</p>
+          <button type="button" onClick={() => void reload()} className="btn-secondary btn-md text-sm">
+            Try again
+          </button>
         </div>
       ) : loading && (tab === 'alerts' ? alerts.length === 0 : exportsList.length === 0) ? (
         <div className="card text-theme-text-muted p-12 text-center">Loading…</div>
@@ -279,86 +297,94 @@ const SecurityAlertsPage: React.FC = () => {
             />
           </div>
         ) : (
-          <ul className="space-y-3" aria-label="Security alerts">
-            {alerts.map((alert) => {
-              const details = Object.entries(alert.details ?? {});
-              const busy = busyId === alert.id;
-              return (
-                <li key={alert.id} className="card p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-theme-text-primary font-semibold">
-                        {ALERT_TYPE_LABEL[alert.alert_type] ?? alert.alert_type}
-                      </p>
-                      <p className="text-theme-text-secondary mt-1 text-sm break-words">{alert.description}</p>
-                    </div>
-                    <span
-                      className={`text-theme-text-primary inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium uppercase ${
-                        THREAT_BADGE[alert.threat_level] ?? THREAT_BADGE.low
-                      }`}
-                    >
-                      {alert.threat_level}
-                    </span>
-                  </div>
-                  <dl className="text-theme-text-secondary mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                    <div>
-                      <dt className="inline font-medium">Detected: </dt>
-                      <dd className="inline">{alert.timestamp ? formatDateTime(alert.timestamp, tz) : '—'}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline font-medium">Source IP: </dt>
-                      <dd className="inline font-mono">{alert.source_ip || '—'}</dd>
-                    </div>
-                    {details.map(([key, value]) => (
-                      <div key={key}>
-                        <dt className="inline font-medium">{key.replace(/_/g, ' ')}: </dt>
-                        <dd className="inline break-all">{describeDetail(value)}</dd>
+          <>
+            {counts && alerts.length < counts[state] && (
+              <p className="text-theme-text-secondary mb-3 text-sm">
+                Showing the newest {formatNumber(alerts.length)} of {formatNumber(counts[state])}{' '}
+                {(STATE_OPTIONS.find((o) => o.value === state)?.label ?? state).toLowerCase()} alerts.
+              </p>
+            )}
+            <ul className="space-y-3" aria-label="Security alerts">
+              {alerts.map((alert) => {
+                const details = Object.entries(alert.details ?? {});
+                const busy = busyId === alert.id;
+                return (
+                  <li key={alert.id} className="card p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-theme-text-primary font-semibold">
+                          {ALERT_TYPE_LABEL[alert.alert_type] ?? alert.alert_type}
+                        </p>
+                        <p className="text-theme-text-secondary mt-1 text-sm break-words">{alert.description}</p>
                       </div>
-                    ))}
-                  </dl>
-                  {(alert.acknowledged || alert.resolved) && (
-                    <div className="text-theme-text-secondary mt-3 space-y-1 border-t pt-3 text-sm">
-                      {alert.acknowledged && (
-                        <p>
-                          Acknowledged by {alert.acknowledged_by || 'unknown'}
-                          {alert.acknowledged_at ? ` on ${formatDateTime(alert.acknowledged_at, tz)}` : ''}
-                        </p>
-                      )}
-                      {alert.resolved && (
-                        <p>
-                          Resolved by {alert.resolved_by || 'unknown'}
-                          {alert.resolved_at ? ` on ${formatDateTime(alert.resolved_at, tz)}` : ''}
-                          {alert.resolution_note ? ` — ${alert.resolution_note}` : ''}
-                        </p>
-                      )}
+                      <span
+                        className={`text-theme-text-primary inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium uppercase ${
+                          THREAT_BADGE[alert.threat_level] ?? THREAT_BADGE.low
+                        }`}
+                      >
+                        {alert.threat_level}
+                      </span>
                     </div>
-                  )}
-                  {canAct && !alert.resolved && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {!alert.acknowledged && (
+                    <dl className="text-theme-text-secondary mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                      <div>
+                        <dt className="inline font-medium">Detected: </dt>
+                        <dd className="inline">{alert.timestamp ? formatDateTime(alert.timestamp, tz) : '—'}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-medium">Source IP: </dt>
+                        <dd className="inline font-mono">{alert.source_ip || '—'}</dd>
+                      </div>
+                      {details.map(([key, value]) => (
+                        <div key={key}>
+                          <dt className="inline font-medium">{key.replace(/_/g, ' ')}: </dt>
+                          <dd className="inline break-all">{describeDetail(value)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {(alert.acknowledged || alert.resolved) && (
+                      <div className="text-theme-text-secondary mt-3 space-y-1 border-t pt-3 text-sm">
+                        {alert.acknowledged && (
+                          <p>
+                            Acknowledged by {alert.acknowledged_by || 'unknown'}
+                            {alert.acknowledged_at ? ` on ${formatDateTime(alert.acknowledged_at, tz)}` : ''}
+                          </p>
+                        )}
+                        {alert.resolved && (
+                          <p>
+                            Resolved by {alert.resolved_by || 'unknown'}
+                            {alert.resolved_at ? ` on ${formatDateTime(alert.resolved_at, tz)}` : ''}
+                            {alert.resolution_note ? ` — ${alert.resolution_note}` : ''}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    {canAct && !alert.resolved && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {!alert.acknowledged && (
+                          <button
+                            type="button"
+                            className="btn-secondary btn-md text-sm"
+                            disabled={busy}
+                            onClick={() => void acknowledge(alert)}
+                          >
+                            Acknowledge
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className="btn-secondary btn-md text-sm"
+                          className="btn-primary text-sm"
                           disabled={busy}
-                          onClick={() => void acknowledge(alert)}
+                          onClick={() => setResolving(alert)}
                         >
-                          Acknowledge
+                          Resolve
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn-primary text-sm"
-                        disabled={busy}
-                        onClick={() => setResolving(alert)}
-                      >
-                        Resolve
-                      </button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )
       ) : exportsList.length === 0 ? (
         <div className="card">

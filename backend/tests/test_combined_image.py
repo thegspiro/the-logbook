@@ -13,6 +13,8 @@ hold them to one another.
 Static only; tests/test_docker_integration.py builds and runs the image.
 """
 
+import json
+import os
 import re
 import shutil
 import subprocess
@@ -154,7 +156,9 @@ class TestOneImageName:
         assert _template().findtext("Registry") == "https://ghcr.io/"
 
     def test_metadata_tags_the_workflow_image(self):
-        assert _step("docker/metadata-action")["with"]["images"] == "${{ env.IMAGE }}"
+        assert _step("docker/metadata-action")["with"]["images"] == (
+            "${{ env.IMAGE }}${{ matrix.suffix }}"
+        )
 
     def test_template_icon_is_a_file_in_this_repository(self):
         """Community Applications shows a broken image for an icon URL that
@@ -218,7 +222,12 @@ class TestReleaseWorkflow:
 
     def test_bakes_the_combined_target_from_the_bake_file_and_pushes(self):
         bake = _step("docker/bake-action")["with"]
-        assert bake["targets"] == "combined"
+        assert bake["targets"] == "${{ matrix.target }}"
+        assert _workflow()["jobs"]["publish"]["strategy"]["matrix"]["include"] == [
+            {"target": "combined", "suffix": ""},
+            {"target": "backend-release", "suffix": "-backend"},
+            {"target": "frontend-release", "suffix": "-frontend"},
+        ]
         assert bake["push"] is True
         assert bake["source"] == "."
         files = [line.strip() for line in bake["files"].splitlines() if line.strip()]
@@ -227,7 +236,47 @@ class TestReleaseWorkflow:
 
     def test_latest_moves_only_on_a_release_tag(self):
         flavor = _step("docker/metadata-action")["with"]["flavor"]
-        assert "latest=${{ startsWith(github.ref, 'refs/tags/v') }}" in flavor
+        assert "latest=${{ steps.version.outputs.latest }}" in flavor
+        assert "startsWith(github.ref, 'refs/tags/v')" in (
+            _workflow()["jobs"]["publish"]["if"]
+        )
+
+    @pytest.mark.parametrize(
+        ("version", "ref", "latest", "release"),
+        [
+            ("1.0.0-rc.1", "v1.0.0-rc.1", "false", True),
+            ("1.0.0", "v1.0.0", "true", True),
+            ("1.0.0-rc.1", "v1.0.0", "", False),
+        ],
+    )
+    def test_release_version_gate(self, tmp_path, version, ref, latest, release):
+        if not shutil.which("node"):
+            pytest.skip("Node.js is needed to run the release version gate")
+        package = {"version": version}
+        (tmp_path / "frontend").mkdir()
+        (tmp_path / "package.json").write_text(json.dumps(package))
+        (tmp_path / "frontend" / "package.json").write_text(json.dumps(package))
+        (tmp_path / "package-lock.json").write_text(
+            json.dumps({**package, "packages": {"": package, "frontend": package}})
+        )
+        output = tmp_path / "output"
+        gate = next(
+            step["run"] for step in _publish_steps() if step.get("id") == "version"
+        )
+        result = subprocess.run(
+            ["bash", "-e", "-c", gate],
+            cwd=tmp_path,
+            env={**os.environ, "RELEASE_REF": ref, "GITHUB_OUTPUT": str(output)},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if release:
+            assert result.returncode == 0, result.stderr
+            assert _read(output) == f"version={version}\nlatest={latest}\n"
+        else:
+            assert result.returncode != 0
+            assert not output.exists()
 
     def test_bake_platform_variable_matches_the_workflow_env(self):
         """The workflow passes PLATFORMS through the environment, which bake

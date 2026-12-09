@@ -62,6 +62,7 @@ from app.services.training_compliance import (
     load_credited_shift_dates,
     load_evaluation_credits,
     load_held_sessions,
+    load_knowledge_test_attempts,
     member_join_date,
     tally_standing,
 )
@@ -315,7 +316,7 @@ async def _evaluate_member_requirements(
     req_result = await db.execute(
         select(TrainingRequirement).where(
             TrainingRequirement.organization_id == org_id,
-            TrainingRequirement.active == True,  # noqa: E712
+            TrainingRequirement.active.is_(True),
         )
     )
     all_requirements = req_result.scalars().all()
@@ -377,6 +378,9 @@ async def _evaluate_member_requirements(
         )
     ).get(user_id, {})
     held_sessions = await load_held_sessions(db, str(org_id), evaluated)
+    knowledge_test_attempts = (
+        await load_knowledge_test_attempts(db, str(org_id), [user_id], evaluated)
+    ).get(user_id, {})
     course_catalog = (
         await load_required_course_catalog(db, str(org_id), evaluated)
         if include_course_checklist
@@ -402,6 +406,7 @@ async def _evaluate_member_requirements(
             held_sessions=held_sessions,
             course_catalog=course_catalog,
             evaluation_credits=evaluation_credits,
+            knowledge_test_attempts=knowledge_test_attempts,
         )
 
     for req in applicable:
@@ -1274,7 +1279,7 @@ async def get_skill_evaluation_names(
         )
         .where(
             SkillEvaluation.organization_id == str(current_user.organization_id),
-            SkillEvaluation.active == True,  # noqa: E712
+            SkillEvaluation.active.is_(True),
         )
         .order_by(SkillEvaluation.name)
     )

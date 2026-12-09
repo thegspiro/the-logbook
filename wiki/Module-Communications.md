@@ -265,6 +265,14 @@ scheduled emails; every immediate send dropped them (defect D1).
   and `screening_expiry_reminder` (`RECIPIENT_ONLY_TYPES`). The editor says so on a credential template: _"This
   email carries a password, a sign-in or reset link, a ballot link or an
   applicant's private link, so it is never copied to anyone."_
+- _(2026-12-06)_ **Scheduling** an email (`POST /email-templates/schedule`)
+  with CC or BCC addresses is refused (400, "This email is sent to its
+  recipient alone and cannot be copied to anyone") when the template it sends
+  is never copied. The check reads the type of the template the `template_id`
+  resolves to, the one the send task renders, not the `template_type` the
+  request declares, so pairing a copyable type with a credential or medical
+  template's id no longer carries the copies through (MSG2-37). An unknown or
+  other-department `template_id` answers 400 "Invalid email template".
 - **CC positions** (`email_templates.default_cc_position_ids`): a checkbox
   list under **Default CC / BCC Recipients**. Whoever holds a chosen position
   when an email is sent is CC'd, limited to current members. Saving checks
@@ -301,14 +309,15 @@ box skips the email for one save.
 
 ### Medical screening reminders _(2026-12-05)_
 
-Two more templates under **Training & Certifications**, both never copied,
+Three more templates under **Training & Certifications**, all never copied,
 sent without a message-history copy, and muted by the member's **Training and
 certification reminders** choice:
 
-| Template                                   | Type                             | Sent                                                                                                                                                  |
-| ------------------------------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Medical Screening Appointment Reminder** | `screening_appointment_reminder` | Daily task `medical_screening_appointment_reminders`: the day before a member's scheduled screening. Subject "Reminder: your appointment is tomorrow" |
-| **Medical Screening Due Reminder**         | `screening_expiry_reminder`      | Daily task `medical_screening_expiry_reminders`: 90, 60, 30 and 7 days before a screening falls due. Subject "A medical screening is due soon"        |
+| Template                                   | Type                             | Sent                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Medical Screening Appointment Reminder** | `screening_appointment_reminder` | Daily task `medical_screening_appointment_reminders`: the day before a member's or applicant's scheduled screening (applicants since 2026-12-07). Subject "Reminder: your appointment is tomorrow"                                                                                       |
+| **Medical Screening Day-Of Reminder**      | `screening_appointment_day_of`   | _(2026-12-07)_ The same daily task, the morning of an appointment that got no day-before reminder (booked after that day's run, or skipped as just confirmed). Not sent when booked that same day or once the appointment time has passed. Subject "Reminder: your appointment is today" |
+| **Medical Screening Due Reminder**         | `screening_expiry_reminder`      | Daily task `medical_screening_expiry_reminders`: 90, 60, 30 and 7 days before a screening falls due. Subject "A medical screening is due soon"                                                                                                                                           |
 
 The due reminder used to be fixed wording linking to the dashboard; its
 default now links to the physicals information page and lists the office
@@ -358,6 +367,33 @@ Three more leave templates joined them on 2026-11-22 (#4569): **Leave Cover:
 Stand-in Named**, **Leave Cover: Cleared** and **Leave Cover: Ended**, the
 emails to an officer named to decide leave requests in an approver's place.
 None of them carries a request or its reason.
+
+### Shift templates say "event" on an outreach sheet _(2026-12-07, #5063)_
+
+Four shift templates are also sent about a community outreach signup sheet:
+`shift_assignment`, `shift_decline` (coverage needed), `shift_reminder` and
+`post_shift_validation`. Their defaults now take their wording from
+variables, so one template serves both:
+
+| Variable                  | Duty shift    | Outreach sheet                           |
+| ------------------------- | ------------- | ---------------------------------------- |
+| `{{shift_noun}}`          | shift         | event                                    |
+| `{{shift_noun_title}}`    | Shift         | Event                                    |
+| `{{shift_officer_label}}` | shift officer | event lead                               |
+| `{{arrival_place}}`       | the station   | the event                                |
+| `{{event_html}}`          | empty         | an **Event:** line naming the event      |
+| `{{event_text}}`          | empty         | `Event: <title>` for the plain-text body |
+
+Rendered for a duty shift, the new defaults are the old text, and a render
+that supplies none of these gets the duty values, so no email prints a
+literal `{{shift_noun}}`. Revision `9d800ce9510b` rewrote a department's
+stored copy only where its subject and both bodies were exactly the previous
+default. **An edited copy is left alone and keeps saying "shift" on a
+sheet** until an administrator adds the variables or uses **Reset to
+Default**. The **Shift briefing** chip on the reminder and the **Shift
+notices** preference label are unchanged. Why and how the once-only reminder
+and cancellation rule works: `docs/KNOWN_LIMITATIONS.md`, under the outreach
+sheet entry.
 
 ### Officer Signature Variables
 

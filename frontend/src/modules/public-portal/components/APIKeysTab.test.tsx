@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PublicPortalAPIKey } from '../types';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 
 const mockListAPIKeys = vi.fn();
 const mockCreateAPIKey = vi.fn();
@@ -268,5 +269,80 @@ describe('APIKeysTab expiry and last use', () => {
     expect(screen.getByText(/^Expires: .*2027/)).toBeInTheDocument();
     expect(screen.getByText('Expires: Never')).toBeInTheDocument();
     expect(screen.getByText('Last used: Never')).toBeInTheDocument();
+  });
+});
+
+/**
+ * The one showing of a new key's secret (app review B26 pass 8, PP8-F1/F2).
+ *
+ * The Copy button said "Copied!" before the clipboard write had finished, and
+ * whether or not it worked: a refused write (no permission, a page served over
+ * plain HTTP where the Clipboard API is missing) still read "Copied!", and the
+ * administrator closed the only showing of a key they had not saved. A stray
+ * Escape or the header X closed that showing too, without a word.
+ */
+describe('APIKeysTab new key reveal', () => {
+  beforeEach(() => {
+    mockListAPIKeys.mockReset();
+    mockCreateAPIKey.mockReset();
+    mockRevokeAPIKey.mockReset();
+    mockListAPIKeys.mockResolvedValue(KEYS);
+    mockCreateAPIKey.mockResolvedValue({ ...apiKey({ id: 'new', name: 'New' }), api_key: 'logbook_secret' });
+  });
+
+  const revealNewKey = async (user: ReturnType<typeof userEvent.setup>) => {
+    render(
+      <ConfirmProvider>
+        <APIKeysTab />
+      </ConfirmProvider>
+    );
+    await screen.findByRole('table', { name: 'API keys list' });
+    const dialog = await openCreateDialog(user);
+    await user.type(within(dialog).getByLabelText(/Key Name/), 'Station sign');
+    await user.click(within(dialog).getByRole('button', { name: 'Create API Key' }));
+    return screen.findByRole('dialog', { name: 'API Key Created' });
+  };
+
+  it('does not say Copied when the clipboard refuses the key', async () => {
+    const user = userEvent.setup();
+    const reveal = await revealNewKey(user);
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new DOMException('Denied', 'NotAllowedError'));
+
+    await user.click(within(reveal).getByRole('button', { name: 'Copy API key to clipboard' }));
+
+    expect(await within(reveal).findByRole('alert')).toHaveTextContent(/couldn't copy the key/i);
+    expect(within(reveal).queryByText('Copied!')).not.toBeInTheDocument();
+  });
+
+  it('says Copied once the clipboard has taken the key', async () => {
+    const user = userEvent.setup();
+    const reveal = await revealNewKey(user);
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+
+    await user.click(within(reveal).getByRole('button', { name: 'Copy API key to clipboard' }));
+
+    expect(await within(reveal).findByText('Copied!')).toBeInTheDocument();
+    expect(write).toHaveBeenCalledWith('logbook_secret');
+  });
+
+  it('asks before Escape closes the only showing of the key', async () => {
+    const user = userEvent.setup();
+    await revealNewKey(user);
+
+    await user.keyboard('{Escape}');
+    const question = await screen.findByRole('dialog', { name: 'Close without saving the key?' });
+    await user.click(within(question).getByRole('button', { name: 'Keep it open' }));
+
+    expect(screen.getByRole('dialog', { name: 'API Key Created' })).toHaveTextContent('logbook_secret');
+  });
+
+  it("closes without asking from I've Saved the Key", async () => {
+    const user = userEvent.setup();
+    const reveal = await revealNewKey(user);
+
+    await user.click(within(reveal).getByRole('button', { name: "I've Saved the Key" }));
+
+    expect(screen.queryByRole('dialog', { name: 'API Key Created' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Close without saving the key?' })).not.toBeInTheDocument();
   });
 });

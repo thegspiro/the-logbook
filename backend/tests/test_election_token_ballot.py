@@ -13,8 +13,10 @@ import json
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -1537,13 +1539,16 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
             event_data = json.loads(event_data)
         return event_data
 
+    @pytest.mark.parametrize("by_receipt", [False, True])
     async def test_voided_vote_receipt_says_voided(
-        self, db_session: AsyncSession, setup_ballot_election
+        self, db_session: AsyncSession, setup_ballot_election, by_receipt
     ):
         """A voided vote's receipt must not read as a bogus receipt."""
         from app.api.v1.endpoints.elections import (
+            VoidVoteByReceiptRequest,
             VoteReceiptVerifyRequest,
             verify_vote_receipt_post,
+            void_vote_by_receipt,
         )
 
         data = setup_ballot_election
@@ -1556,14 +1561,41 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
                 text("SELECT id FROM votes WHERE receipt_hash = :r"), {"r": receipt}
             )
         ).scalar_one()
-        voided = await ElectionService(db_session).soft_delete_vote(
-            vote_id=uuid.UUID(vote_id),
-            deleted_by=uuid.UUID(data["user_id"]),
-            reason="duplicate ballot",
-            organization_id=uuid.UUID(data["org_id"]),
-            election_id=uuid.UUID(data["election_id"]),
-        )
-        assert voided is not None
+        if by_receipt:
+            payload = VoidVoteByReceiptRequest(
+                receipt=receipt.upper(), reason="duplicate ballot"
+            )
+            election_id = uuid.UUID(data["election_id"])
+            organization_id = uuid.UUID(data["org_id"])
+            for wrong_election, wrong_org in [
+                (uuid.uuid4(), organization_id),
+                (election_id, uuid.uuid4()),
+            ]:
+                with pytest.raises(HTTPException) as exc:
+                    await void_vote_by_receipt(
+                        wrong_election,
+                        payload,
+                        db_session,
+                        SimpleNamespace(id=data["user_id"], organization_id=wrong_org),
+                    )
+                assert exc.value.status_code == 404
+
+            result_by_receipt = await void_vote_by_receipt(
+                election_id,
+                payload,
+                db_session,
+                SimpleNamespace(id=data["user_id"], organization_id=organization_id),
+            )
+            assert result_by_receipt["vote_id"] == vote_id
+        else:
+            voided = await ElectionService(db_session).soft_delete_vote(
+                vote_id=uuid.UUID(vote_id),
+                deleted_by=uuid.UUID(data["user_id"]),
+                reason="duplicate ballot",
+                organization_id=uuid.UUID(data["org_id"]),
+                election_id=uuid.UUID(data["election_id"]),
+            )
+            assert voided is not None
 
         verdict = await verify_vote_receipt_post(
             election_id=uuid.UUID(data["election_id"]),
@@ -1588,6 +1620,51 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
         )
         assert other["verified"] is True
         assert other.get("voided", False) is False
+
+    @pytest.mark.parametrize("closed", [True, False], ids=["closed", "live-results"])
+    async def test_receipt_void_refused_when_results_are_visible(
+        self, db_session: AsyncSession, setup_ballot_election, closed
+    ):
+        from app.api.v1.endpoints.elections import (
+            VoidVoteByReceiptRequest,
+            void_vote_by_receipt,
+        )
+
+        data = setup_ballot_election
+        _, raw_token = await self._issue_token(db_session, data)
+        ballot = await self._submit(db_session, raw_token)
+        receipt = ballot["receipt_hashes"][0]
+        election_id = uuid.UUID(data["election_id"])
+        org_id = uuid.UUID(data["org_id"])
+        service = ElectionService(db_session)
+        if closed:
+            _, error = await service.close_election(election_id, org_id)
+            assert error is None
+        else:
+            await db_session.execute(
+                text(
+                    "UPDATE elections SET results_visible_immediately = 1 WHERE id = :id"
+                ),
+                {"id": data["election_id"]},
+            )
+        assert await service.get_election_results(election_id, org_id) is not None
+
+        with pytest.raises(HTTPException) as exc:
+            await void_vote_by_receipt(
+                election_id,
+                VoidVoteByReceiptRequest(receipt=receipt, reason="duplicate ballot"),
+                db_session,
+                SimpleNamespace(id=data["user_id"], organization_id=org_id),
+            )
+        assert exc.value.status_code == 400
+        assert "open and results are hidden" in exc.value.detail
+        deleted_at = (
+            await db_session.execute(
+                text("SELECT deleted_at FROM votes WHERE receipt_hash = :r"),
+                {"r": receipt},
+            )
+        ).scalar_one()
+        assert deleted_at is None
 
     async def test_named_election_token_ballot_audit_carries_vote_ids(
         self, db_session: AsyncSession, setup_ballot_election
@@ -1630,11 +1707,23 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
         self, db_session: AsyncSession, setup_ballot_election
     ):
         data = setup_ballot_election
-        _, raw_token = await self._issue_token(db_session, data)
+        token, raw_token = await self._issue_token(db_session, data)
         await self._submit(db_session, raw_token)
 
         event_data = await self._ballot_audit_data(db_session, data["election_id"])
         assert "vote_ids" not in event_data
+
+        await db_session.refresh(token)
+        assert token.first_accessed_at is not None
+        assert token.used_at is not None
+        assert token.first_accessed_at.minute == token.first_accessed_at.second == 0
+        retained_times = await db_session.execute(
+            text("SELECT voted_at FROM votes WHERE election_id = :id"),
+            {"id": data["election_id"]},
+        )
+        assert [
+            ElectionService._ensure_utc(value) for value in retained_times.scalars()
+        ] == [ElectionService._ensure_utc(token.used_at)] * 2
 
     async def test_access_count_counts_only_successful_submits(
         self, db_session: AsyncSession, setup_ballot_election

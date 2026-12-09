@@ -298,6 +298,18 @@ all read `getEventUrgency`, so they agree.
   device would show one member's misses to the next person who signed in.
 - **Credited hours** read **"up to"**, because what a member is credited
   depends on their recorded attendance, not on the event's nominal length.
+- **Check-in open vs. happening now** _(2026-12-07, #5010)_. `getEventUrgency`
+  returns `live` (**Happening now**) only while the check-in window is open
+  **and** the event is between its start and end, and a new
+  `check_in_open` (**Check-in open**, green, QR icon) while the window is
+  open outside those times: a Flexible or Window event's early check-in, or a
+  Window event's minutes after the end. Both are in the band ("Check-in is
+  open for _title_"), both offer **Check In**, and `live` sorts first.
+  Before, an event read **Happening now** as soon as early check-in opened.
+- **Checked out** _(2026-12-07, #5010)_. `EventResponse.user_checked_out`
+  (filled by the detail endpoint from the caller's RSVP, beside
+  `user_attended`) makes the page read **You're checked out**, and a roster
+  row with a check-out time reads **Checked Out** rather than **Checked In**.
 - **Search** filters by title, description and location; **pagination**,
   **sort** (date, title, attendance, creation date), **category/type filter
   tabs**, **My Events** (only events the viewer has RSVP'd to) and **saved
@@ -385,6 +397,22 @@ all read `getEventUrgency`, so they agree.
   making the file. **Print Roster** omits them. **Event Needs** and the RSVP
   form tell the member who will see what they enter; **Event Needs** also
   says both boxes are optional.
+- **Planning from the answers** _(2026-12-07)_. Above the roster a
+  **Requests** line counts the answers by kind (`2 dietary, 1 accessibility`)
+  without their text, and a **Has a request** filter narrows the roster to
+  those members. On an event with **Ask about dietary restrictions** off, the
+  roster says members were not asked about food. The row menu opens upward
+  when there is no room below it and its actions answer to the arrow keys.
+- **Keeping the answers current, and for how long** _(2026-12-07)_. Saving
+  **Event Needs** updates the member's RSVPs to events not yet over
+  (accessibility needs everywhere, a dietary answer only where the event
+  asks), except RSVPs that say Not going and rosters a host added the
+  member to. The nightly
+  `event_rsvp_needs_retention` task clears both answers from RSVPs 30 days
+  after their event ends (`RSVP_NEEDS_RETENTION_DAYS`); the profile copy is
+  kept. **Export CSV** first records the export
+  (`POST /events/{id}/rsvps/export-record`, audit event
+  `event_attendance_exported`) and makes no file if that fails.
 - **Declining a session that counts** _(2026-11-29, #4771; 2026-11-30,
   #4788, #4801; reworked 2026-12-05, #4958)_. On a training session or
   business meeting whose waiver eligibility answer is `allowed`, the RSVP
@@ -908,6 +936,16 @@ nothing new.
   works only while the check-in window is open, and is **audited** on every
   call (outcome and applicant id, never the email), because it is the endpoint
   someone holding a room's link would script to learn who is applying.
+- **The per-IP limits lock out, on every worker** _(2026-12-06, #5009)_.
+  Guest sign-in and the email lookup allow 10 a minute per IP, then refuse
+  that IP for 10 minutes (`429`, "Too many sign-in attempts. Please try again
+  in a few minutes."); ID-card taps allow 60 a minute per IP and per room,
+  then 5 minutes. The lockout is now held in Redis beside the window, so it
+  applies across workers and restarts, and retrying during it does not extend
+  it. Before, the lockout existed only in the per-process fallback used when
+  Redis is down; with Redis healthy, a caller pacing at the limit was never
+  locked out. A crowd on one venue wi-fi shares one IP, so eleven sign-ins in
+  a minute from it lock that network out for 10 minutes.
 - A **honeypot field** that a real browser leaves empty. A populated honeypot is
   answered with a plausible success and nothing is written, so a bot gets no
   signal to adapt to.

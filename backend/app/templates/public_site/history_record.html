@@ -21,7 +21,8 @@
   {% if record.facts %}
   <dl class="facts">
     {% for label, value in record.facts %}
-    <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+    {% set path = record.fact_paths.get(label) %}
+    <div><dt>{{ label }}</dt><dd>{% if path %}<a href="{{ base }}{{ path }}">{{ value }}</a>{% else %}{{ value }}{% endif %}</dd></div>
     {% endfor %}
   </dl>
   {% endif %}
@@ -51,7 +52,12 @@
     {% if section["items"] %}
     <ul>
       {% for item in section["items"] %}
+      {% if item is mapping %}
+      {# Parts joined as _joined joins them; a part with a path links. #}
+      <li>{% for text, path in item.parts %}{% if not loop.first %} · {% endif %}{% if path %}<a href="{{ base }}{{ path }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% endfor %}</li>
+      {% else %}
       <li>{{ item }}</li>
+      {% endif %}
       {% endfor %}
     </ul>
     {% endif %}

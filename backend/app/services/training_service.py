@@ -244,24 +244,36 @@ class TrainingService:
         requirements_met = []
         requirements_pending = []
 
+        # Graded only as the profile card grades (get_compliance_summary): a
+        # member who is no longer current, or whom the department exempts
+        # from compliance, is graded on nothing (TR2-31, pitfall #29).
+        graded_member = None
         if user_id:
+            from app.services.training_compliance import is_current_member
+
+            member_result = await self.db.execute(
+                select(User).where(
+                    User.id == str(user_id),
+                    User.organization_id == str(organization_id),
+                )
+            )
+            graded_member = member_result.scalar_one_or_none()
+            if graded_member is not None and (
+                not is_current_member(graded_member) or graded_member.compliance_exempt
+            ):
+                graded_member = None
+
+        if user_id and graded_member is not None:
             # Check tier-based training exemptions
             tier_exempt = False
             tier_exempt_types: list = []
             try:
                 from app.models.user import Organization as _Org
-                from app.models.user import User as _User
                 from app.services.membership_tier_service import (
                     MembershipTierService,
                 )
 
-                user_result = await self.db.execute(
-                    select(_User).where(
-                        _User.id == str(user_id),
-                        _User.organization_id == str(organization_id),
-                    )
-                )
-                _member = user_result.scalar_one_or_none()
+                _member = graded_member
                 if _member:
                     org_result = await self.db.execute(
                         select(_Org).where(_Org.id == str(organization_id))
@@ -349,6 +361,11 @@ class TrainingService:
                 )
                 if progress.is_complete:
                     requirements_met.append(req.id)
+                elif progress.catch_up_deadline or progress.not_applicable:
+                    # In its catch-up period, or a session requirement with no
+                    # session held yet: neither met nor pending, as
+                    # tally_standing counts it for the card.
+                    continue
                 else:
                     requirements_pending.append(req.id)
 
@@ -491,6 +508,9 @@ class TrainingService:
         held_sessions: Optional[Mapping[str, Sequence["HeldSession"]]] = None,
         course_catalog: Optional[Mapping[str, Tuple[str, Optional[str]]]] = None,
         evaluation_credits: Optional["EvaluationCredits"] = None,
+        knowledge_test_attempts: Optional[
+            Mapping[str, Sequence[Tuple[date, bool, bool]]]
+        ] = None,
     ) -> Dict:
         """Evaluate a member's progress on a single requirement (in-memory).
 
@@ -851,6 +871,7 @@ class TrainingService:
             held_sessions=held_sessions,
             join_date=join_date,
             evaluation_credits=evaluation_credits,
+            knowledge_test_attempts=knowledge_test_attempts,
         )
         is_met = graded.status == TrainingStatus.COMPLETED.value
         cert_expired = graded.status == "expired"
@@ -863,6 +884,11 @@ class TrainingService:
             pct = 0.0
         if is_met:
             pct = 100.0
+            if (
+                req_type == RequirementType.KNOWLEDGE_TEST.value
+                and completed_value < adjusted_required
+            ):
+                completed_value = adjusted_required
         elif cert_expired or pct >= 100:
             # A lapse, or a count the grader does not accept (a target of
             # zero): a full bar beside "not met" would contradict itself.
@@ -1069,6 +1095,9 @@ class TrainingService:
         held_sessions: Optional[Mapping[str, Sequence["HeldSession"]]] = None,
         evaluation_credits: Optional["EvaluationCredits"] = None,
         org_include_current_month: Optional[bool] = None,
+        knowledge_test_attempts: Optional[
+            Mapping[str, Sequence[Tuple[date, bool, bool]]]
+        ] = None,
     ) -> RequirementProgress:
         """
         Check a user's progress towards a specific requirement.
@@ -1108,6 +1137,7 @@ class TrainingService:
             is_session_attendance,
             load_credited_shift_dates,
             load_evaluation_credits,
+            load_knowledge_test_attempts,
         )
 
         if requirement is None or str(requirement.id) != str(requirement_id):
@@ -1180,6 +1210,15 @@ class TrainingService:
                     full_history=True,
                 )
             ).get(str(user_id), {})
+        if knowledge_test_attempts is None:
+            knowledge_test_attempts = (
+                await load_knowledge_test_attempts(
+                    self.db,
+                    str(organization_id),
+                    [str(user_id)],
+                    [requirement],
+                )
+            ).get(str(user_id), {})
 
         # A projection of the requirement detail, which takes met and
         # expired from the shared grader (CLAUDE.md pitfall #29). This used
@@ -1197,6 +1236,7 @@ class TrainingService:
             shift_dates=shift_dates,
             held_sessions=held_sessions,
             evaluation_credits=evaluation_credits,
+            knowledge_test_attempts=knowledge_test_attempts,
         )
         due_date = detail["due_date"]
         catch_up = detail["catch_up_deadline"]
@@ -1350,6 +1390,7 @@ class TrainingService:
             load_credited_shift_dates,
             load_evaluation_credits,
             load_held_sessions,
+            load_knowledge_test_attempts,
         )
 
         shift_dates = (
@@ -1377,6 +1418,14 @@ class TrainingService:
         held_sessions = await load_held_sessions(
             self.db, str(organization_id), requirements
         )
+        knowledge_test_attempts = (
+            await load_knowledge_test_attempts(
+                self.db,
+                str(organization_id),
+                [str(user_id)],
+                requirements,
+            )
+        ).get(str(user_id), {})
         progress_list = []
         for req in requirements:
             progress = await self.check_requirement_progress(
@@ -1392,6 +1441,7 @@ class TrainingService:
                 held_sessions=held_sessions,
                 evaluation_credits=evaluation_credits,
                 org_include_current_month=org_include_current_month,
+                knowledge_test_attempts=knowledge_test_attempts,
             )
             progress_list.append(progress)
         return progress_list

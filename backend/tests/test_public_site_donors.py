@@ -306,6 +306,38 @@ class TestANameShowsOnlyOnceApproved:
         body = await _support(db_session)
         assert body.index("Ann Lee") < body.index("Bo Diaz") < body.index("Zoe Amos")
 
+    async def test_a_busy_campaign_does_not_crowd_another_off_the_page(
+        self, db_session, monkeypatch
+    ):
+        from app.services import campaign_public_names as names
+
+        org_id, busy = await self._names_campaign(db_session)
+        quiet = await _campaign(
+            db_session, org_id, name="Memorial garden", public_donor_display="names"
+        )
+        now = datetime.now(timezone.utc)
+        old = await _gift(
+            db_session,
+            org_id,
+            quiet.id,
+            donor_name="Zoe Amos",
+            donation_date=now - timedelta(days=30),
+        )
+        await _approve(db_session, org_id, old, "Zoe Amos")
+        for n in range(5):
+            gift = await _gift(
+                db_session,
+                org_id,
+                busy.id,
+                donor_name=f"Donor {n}",
+                donation_date=now - timedelta(minutes=n),
+            )
+            await _approve(db_session, org_id, gift, f"Donor {n}")
+        monkeypatch.setattr(names, "MAX_NAMES", 2)
+        body = await _support(db_session)
+        assert "<li>Zoe Amos</li>" in body
+        assert body.count("<li>Donor ") == 2
+
     async def test_an_approved_name_on_a_count_campaign_is_not_printed(
         self, db_session
     ):

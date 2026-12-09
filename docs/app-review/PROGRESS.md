@@ -54,18 +54,18 @@ from its open list.
 | B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
-| B16 | reports & analytics        | RPT2   | ⬜     |
-| B17 | events                     | EV2    | ⬜     |
-| B18 | training                   | TR2    | ⬜     |
-| B19 | scheduling                 | SCH2   | ⬜     |
-| B20 | finance                    | FIN2   | ⬜     |
-| B21 | orgs, roles & users        | ORU2   | ⬜     |
-| B22 | compliance & skills        | CS2    | ⬜     |
-| B23 | security, audit & IP       | SEC2   | ⬜     |
-| B24 | core infra                 | CI2    | ⬜     |
-| B25 | onboarding                 | ONB2   | ⬜     |
-| B26 | public-portal              | PP2    | ⬜     |
-| B27 | frontend shared            | FE2    | ⬜     |
+| B16 | reports & analytics        | RPT2   | ✅     |
+| B17 | events                     | EV2    | ✅     |
+| B18 | training                   | TR2    | ✅     |
+| B19 | scheduling                 | SCH2   | ✅     |
+| B20 | finance                    | FIN2   | ✅     |
+| B21 | orgs, roles & users        | ORU2   | ✅     |
+| B22 | compliance & skills        | CS2    | ✅     |
+| B23 | security, audit & IP       | SEC2   | ✅     |
+| B24 | core infra                 | CI2    | ✅     |
+| B25 | onboarding                 | ONB2   | ✅     |
+| B26 | public-portal              | PP2    | ✅     |
+| B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
 
@@ -4605,6 +4605,146 @@ secrets redacted for non-admins. See
   page-1 reloads after a review, Pending Review's pickers and counts, the QR
   pages, re-reads, department dates, times re-sent on edit). No new flags.
   Gate clean. Next: B16 reports & analytics.
+
+- **B21 orgs, roles & users ✅ (pass 8).** The Short Links grants were
+  verified, and no permission check was changed. Fixed:
+  - ORU2-37: a double-tapped consent.
+  - ORU2-38: a stint save that reopened a drop.
+  - ORU2-39: lost checklist acknowledgements.
+  - ORU2-47 to ORU2-49: failed loads read as empty, including a label-printer
+    default moved by mistake.
+  - ORU2-50: credential fields named.
+  - ORU2-51 and ORU2-52: member screens that showed another member.
+  - ORU2-53: per-consent in-flight guard.
+
+  No new flags. Gate clean. Next: B22 compliance & skills.
+
+- **B19 scheduling ✅ (pass 8).** The on-leave self-signup was verified to
+  apply to self-signup only. Fixed:
+  - SCH2-45: a refused standing-claim seat no longer drops the other claims
+    or answers 500.
+  - SCH2-46: attendance edits no longer keep a stale duration.
+  - SCH2-47: a double approval no longer runs a report's progress twice.
+  - SCH2-55 to SCH2-64: false failures, stale responses, blank failed loads,
+    labels and outreach wording.
+
+  No new flags; TR2-33 confirmed. Gate clean. Next: B20 finance.
+
+- **B27 frontend shared ✅ (pass 8).** The shared layer's delta since pass 7
+  read against the backend, and pass 7's not-done item (already fixed by the
+  security review's pass 19). Fixed:
+  - FE8-C1: a tapped tooltip never dismissed itself.
+  - FE8-C2: DateRangePicker's label, Escape and touch targets.
+  - FE8-C3: long links in minutes ran out of their card.
+
+  FE2-22 and FE2-23 are covered by B17 Events (EV2-51 and EV2-52).
+  Nothing flagged. **The last Tier B item of pass 8.**
+
+- **B16 reports & analytics ✅ (pass 8).** Verified the new amend
+  re-verification is enforced server-side. Fixed RPT2-63 (cancelled events'
+  check-ins), RPT2-64 (a scheduled report sent twice by an overlapping manual
+  run) and RPT2-66 to RPT2-74 (builder number boxes, item removal, starters,
+  stale lists and reports, Compare's period, error and double run). No new
+  flags. Gate clean. Next: B17 events.
+
+- **B22 compliance & skills ✅ (pass 8).** No in-scope backend change since
+  pass 7; the four frontend commits were verified. Fixed:
+  - CS8-1: Release no longer re-notifies a result the candidate could already
+    read (CS6-6's open half), plus a two-connection race test for CS7-3.
+  - CS8-2: "tests this month" uses the department's month.
+  - CS8-3: a double-tapped viewer grant answers with one grant, not a 500.
+  - CS8-4: two `type: ignore` comments removed.
+  - CS8-F1 to CS8-F5: failed loads read as "none published", "not yours",
+    "no reports", or with no Try again.
+
+  Flagged: CS8-5 ("quarterly" auto reports are monthly reports). Gate clean.
+  Next: B23 security, audit & IP.
+
+- **B20 finance ✅ (pass 8).** The QuickBooks client, the journal export and
+  the dues, advance and chart sections were read in full and found sound.
+
+  Fixed:
+  - FIN2-38 and FIN2-39: locked reads now refresh.
+  - FIN2-40: a disconnect during a token refresh no longer stores the tokens
+    again.
+  - FIN2-48: the purchase request form no longer keeps a line from another
+    year.
+  - FIN2-49: a step deletion no longer reports a failure when only the
+    renumbering failed.
+  - FIN2-50 and FIN2-51: stale loads.
+  - An xdist collection fix.
+
+  Flagged FIN2-41. Gate clean. Next: B21 orgs, roles & users.
+
+- **B24 core infra ✅ (pass 8).** The five core and utils commits since pass 7
+  were read hunk by hunk, Short Links' shared parts included (grants, no open
+  redirect, rate limit, bounded click columns), and pass 7's header sweep was
+  repeated. Fixed: CI2-8, a preview PDF of a form with a new, empty section
+  failed with a reportlab error. Flagged: CI2-9 (the Short Links bot heuristic
+  counts CUBOT phones as bots). Gate clean. Next: B25 onboarding.
+
+- **B17 events ✅ (pass 8).** The decline-and-excuse form, saved needs and
+  members on leave were verified. Fixed:
+  - EV2-42: a saved RSVP answered 500 after a failed excuse withdrawal.
+  - EV2-43: the public request status page is now rate limited.
+  - EV2-51 and EV2-52: the partial save.
+  - EV2-53 and EV2-54: the detail and request pages kept the previous record.
+  - EV2-55 and EV2-56: pickers named and on the department's timezone.
+  - EV2-57: role rows keep focus.
+  - EV2-58: Check In double tap.
+
+  Flagged EV2-44, EV2-45 and EV2-59. Gate clean. Next: B18 training.
+
+- **B23 security, audit & IP ✅ (pass 8).** Two in-scope commits since pass 7,
+  neither changing behaviour. Fixed:
+  - SEC8-1: a whole chain deleted under a checkpoint is reported as truncation.
+  - SEC8-2: the audit log's API date filters are department days, end day
+    included.
+  - SEC8-3: an IP exception matches the same peer seen IPv4-mapped.
+  - SEC8-F1, F4, F5, F8: stale answers on the IP admin lists, Audit Log,
+    Security Alerts and Error Monitor.
+  - SEC8-F2, F7, F9: lists capped at 50, 200 and 100 now say so.
+  - SEC8-F3, F6, F10: Unblock guarded, Try again and `role="alert"`.
+
+  Flagged: SEC8-4 (`DELETE /errors` has no step-up). Gate clean. Next: B24 core
+  infra.
+
+- **B26 public-portal ✅ (pass 8).** The delta since pass 7 (fundraising goals,
+  physicals links, Short Links' redirect, the recruitment pause) read and sound.
+  Fixed:
+  - PP8-1: a malformed `?page=`/`?decade=` got the JSON 422 on the website.
+  - PP8-2: iCal lines are folded at 75 octets.
+  - PP8-3: the honeypot's fake reply differed from a person's.
+  - PP8-F1: Copy said "Copied!" when the copy had failed.
+  - PP8-F2: Escape closed the one-time key reveal without asking.
+
+  Flagged: PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4 (all LOW). Gate clean. Next: B27
+  frontend shared.
+
+- **B25 onboarding ✅ (pass 8).** The rest of the route file and wizard, which
+  pass 7 left unread, read end to end; Short Links is consistent with onboarding.
+  Fixed:
+  - ONB2-12: re-saving stations or apparatus after a session lapse created them
+    twice.
+  - ONB2-21: Retry after a failed Skip ran Continue.
+  - ONB2-22: the owner's name and membership number stored untrimmed.
+  - ONB2-23: Escape closed the reset dialog mid-reset.
+  - ONB2-24: the error banner's buttons too small to tap.
+
+  Flagged: ONB2-11 (a lapsed session drops most saved steps), ONB2-14, ONB2-15,
+  ONB2-25. Gate clean. Next: B26 public portal.
+
+- **B18 training ✅ (pass 8).** Fixed:
+  - TR2-28 and TR2-29: certification and program notices sent twice by
+    overlapping runs.
+  - TR2-30: self-report edits are held to the department's limits.
+  - TR2-31: the per-member report grades as the profile card does.
+  - TR2-32: impossible period days are refused.
+  - TR2-38 to TR2-50: the review queue's record editor, hours and overrides,
+    stale responses, and failed loads read as empty.
+
+  Flagged TR2-33 to TR2-35. Gate clean. Next: B19 scheduling.
+
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
   **6 fixed, 0 flagged:**

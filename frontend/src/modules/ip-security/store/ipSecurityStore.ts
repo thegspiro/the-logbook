@@ -86,6 +86,49 @@ const initialState = (): IPSecurityData => ({
 // put the previous member's rows back.
 let myExceptionsRequest = 0;
 
+// The admin page's lists share one `isLoading` and one `error`, and a filter,
+// a page or a tab change starts a load while the last is in flight. Each list
+// keeps the number of its own latest load, so a slower earlier answer cannot
+// replace a later one; the loading flag and the error belong to whichever load
+// was started last, so a pending queue that fails after the admin moved to
+// Blocked Countries does not put its failure over that tab. `reset` clears the
+// per-list numbers and advances the shared one, discarding every load in flight.
+type AdminList = 'pendingExceptions' | 'allExceptions' | 'blockedAttempts' | 'blockedCountries';
+let adminListRequest = 0;
+const latestAdminListRequest: Record<AdminList, number> = {
+  pendingExceptions: 0,
+  allExceptions: 0,
+  blockedAttempts: 0,
+  blockedCountries: 0,
+};
+
+/**
+ * The Pending tab shows this many of the oldest waiting requests. The queue is
+ * fetched one past it, because the endpoint returns no total and the page has
+ * to say when more are waiting than it shows.
+ */
+export const PENDING_QUEUE_PAGE_SIZE = 50;
+
+async function loadAdminList<R>(
+  set: (partial: Partial<IPSecurityData>) => void,
+  list: AdminList,
+  fetch: () => Promise<R>,
+  apply: (result: R) => Partial<IPSecurityData>,
+  fallback: string
+): Promise<void> {
+  const request = ++adminListRequest;
+  latestAdminListRequest[list] = request;
+  set({ isLoading: true, error: null });
+  try {
+    const result = await fetch();
+    if (latestAdminListRequest[list] === request) set(apply(result));
+    if (request === adminListRequest) set({ isLoading: false });
+  } catch (err: unknown) {
+    if (request !== adminListRequest) return;
+    set({ error: handleStoreError(err, fallback), isLoading: false });
+  }
+}
+
 export const useIPSecurityStore = create<IPSecurityState>((set) => ({
   ...initialState(),
 
@@ -107,21 +150,23 @@ export const useIPSecurityStore = create<IPSecurityState>((set) => ({
     }
   },
 
-  // Simple fetches — use createFetchAction
+  fetchPendingExceptions: () =>
+    loadAdminList(
+      set,
+      'pendingExceptions',
+      () => ipSecurityService.getPendingExceptions(PENDING_QUEUE_PAGE_SIZE + 1, 0),
+      (rows) => ({ pendingExceptions: rows }),
+      'Failed to load pending exceptions'
+    ),
 
-  fetchPendingExceptions: createFetchAction(
-    set,
-    () => ipSecurityService.getPendingExceptions(),
-    'pendingExceptions',
-    'Failed to load pending exceptions'
-  ),
-
-  fetchBlockedCountries: createFetchAction(
-    set,
-    () => ipSecurityService.getBlockedCountries(),
-    'blockedCountries',
-    'Failed to load blocked countries'
-  ),
+  fetchBlockedCountries: () =>
+    loadAdminList(
+      set,
+      'blockedCountries',
+      () => ipSecurityService.getBlockedCountries(),
+      (rows) => ({ blockedCountries: rows }),
+      'Failed to load blocked countries'
+    ),
 
   fetchAuditLog: createFetchAction(
     set,
@@ -130,26 +175,23 @@ export const useIPSecurityStore = create<IPSecurityState>((set) => ({
     'Failed to load audit log'
   ),
 
-  // Multi-key fetches — keep inline (set multiple state keys from one response)
-  fetchAllExceptions: async (status?: string, limit = 50, offset = 0) => {
-    set({ isLoading: true, error: null });
-    try {
-      const res = await ipSecurityService.getAllExceptions(status, limit, offset);
-      set({ allExceptions: res.items, allExceptionsTotal: res.total, isLoading: false });
-    } catch (err: unknown) {
-      set({ error: handleStoreError(err, 'Failed to load exceptions'), isLoading: false });
-    }
-  },
+  fetchAllExceptions: (status?: string, limit = 50, offset = 0) =>
+    loadAdminList(
+      set,
+      'allExceptions',
+      () => ipSecurityService.getAllExceptions(status, limit, offset),
+      (res) => ({ allExceptions: res.items, allExceptionsTotal: res.total }),
+      'Failed to load exceptions'
+    ),
 
-  fetchBlockedAttempts: async (limit = 50, offset = 0, countryCode?: string) => {
-    set({ isLoading: true, error: null });
-    try {
-      const res = await ipSecurityService.getBlockedAttempts(limit, offset, countryCode);
-      set({ blockedAttempts: res.items, blockedAttemptsTotal: res.total, isLoading: false });
-    } catch (err: unknown) {
-      set({ error: handleStoreError(err, 'Failed to load blocked attempts'), isLoading: false });
-    }
-  },
+  fetchBlockedAttempts: (limit = 50, offset = 0, countryCode?: string) =>
+    loadAdminList(
+      set,
+      'blockedAttempts',
+      () => ipSecurityService.getBlockedAttempts(limit, offset, countryCode),
+      (res) => ({ blockedAttempts: res.items, blockedAttemptsTotal: res.total }),
+      'Failed to load blocked attempts'
+    ),
 
   // Mutations — custom logic, keep inline
   requestException: async (data: IPExceptionRequestCreate) => {
@@ -250,6 +292,8 @@ export const useIPSecurityStore = create<IPSecurityState>((set) => ({
 
   reset: () => {
     myExceptionsRequest += 1;
+    adminListRequest += 1;
+    for (const list of Object.keys(latestAdminListRequest) as AdminList[]) latestAdminListRequest[list] = 0;
     set(initialState());
   },
 }));

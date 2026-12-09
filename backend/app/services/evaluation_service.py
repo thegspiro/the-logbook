@@ -102,6 +102,11 @@ _PART_STEP = {
 }
 
 _DONE = (EvaluationStepStatus.COMPLETED.value, EvaluationStepStatus.SKIPPED.value)
+# The handover holder for evaluator work left by a hard-deleted account, whose
+# ``evaluator_id`` (ON DELETE SET NULL) is now NULL. Not a UUID, so it can never
+# be a user's id; the API carries it in ``from_user_id`` like any holder's.
+NO_EVALUATOR_HOLDER = "no-evaluator"
+NO_EVALUATOR_NAME = "Deleted account"
 
 
 # ------------------------------------------------------------ form helpers
@@ -1139,6 +1144,9 @@ class EvaluationService:
                 "suggested_scores": (
                     (snapshot.get("suggested_scores") or {}) if show_data else {}
                 ),
+                "suggested_ranges": (
+                    (snapshot.get("suggested_ranges") or {}) if show_data else {}
+                ),
                 "data_taken_at": evaluation.snapshot_taken_at if show_data else None,
                 "parts": visible_parts,
                 # Signatures are part of the record: shown to whoever may read
@@ -1832,6 +1840,7 @@ class EvaluationService:
                 "sources": [self._source_view(k) for k in keys],
                 "data": values,
                 "suggested_scores": snapshot["suggested_scores"],
+                "suggested_ranges": snapshot["suggested_ranges"],
                 "note": "Sample figures. Choose a member to see real ones.",
             }
 
@@ -1868,6 +1877,7 @@ class EvaluationService:
                 **base,
                 "data": {},
                 "suggested_scores": {},
+                "suggested_ranges": {},
                 "note": "This review period has not started yet.",
             }
         data_service = EvaluationDataService(self.db)
@@ -1881,6 +1891,7 @@ class EvaluationService:
                 **base,
                 "data": {},
                 "suggested_scores": {},
+                "suggested_ranges": {},
                 "note": f"{member.full_name} has no full month of service in "
                 "this period.",
             }
@@ -1892,6 +1903,7 @@ class EvaluationService:
             "coverage_end": coverage.end,
             "data": values,
             "suggested_scores": snapshot["suggested_scores"],
+            "suggested_ranges": snapshot["suggested_ranges"],
             "note": None,
         }
 
@@ -2905,6 +2917,21 @@ class EvaluationService:
         ]
         return holds_evaluator, named
 
+    @staticmethod
+    def _orphaned_evaluator(
+        evaluation: Evaluation, steps: Sequence[EvaluationStep]
+    ) -> bool:
+        """Whether the evaluator's part is open with nobody to finish it: the
+        evaluator's account was hard-deleted. Only that part moves from the
+        ``NO_EVALUATOR_HOLDER``. A step with no one named belongs to its
+        position's holders, so it is never orphaned and never moved."""
+        evaluator_step = next((s for s in steps if s.step_type == _EVALUATOR), None)
+        return (
+            evaluation.evaluator_id is None
+            and evaluator_step is not None
+            and evaluator_step.status not in _DONE
+        )
+
     def _reassignment_problem(
         self,
         evaluation: Evaluation,
@@ -2949,19 +2976,25 @@ class EvaluationService:
         period_id: str,
         from_user_id: str,
         to_user_id: Optional[str],
-    ) -> Optional[Tuple[EvaluationPeriod, User, Optional[User]]]:
+    ) -> Optional[Tuple[EvaluationPeriod, Optional[User], Optional[User]]]:
+        """The period, who hands over (None for ``NO_EVALUATOR_HOLDER``) and
+        who takes it. None when the period is not this department's."""
         period = await self._period_in_org(organization_id, period_id)
         if period is None:
             return None
-        # The person handing over may have left the department: their work is
-        # exactly what needs moving, so any account of this department will do.
-        from_user = await self.db.scalar(
-            select(User).where(
-                User.id == str(from_user_id), User.organization_id == organization_id
+        from_user: Optional[User] = None
+        if str(from_user_id) != NO_EVALUATOR_HOLDER:
+            # The person handing over may have left the department: their work
+            # is exactly what needs moving, so any account of this department
+            # will do.
+            from_user = await self.db.scalar(
+                select(User).where(
+                    User.id == str(from_user_id),
+                    User.organization_id == organization_id,
+                )
             )
-        )
-        if from_user is None:
-            raise ValueError("Choose whose work to hand over.")
+            if from_user is None:
+                raise ValueError("Choose whose work to hand over.")
         to_user: Optional[User] = None
         if to_user_id is not None:
             if str(to_user_id) == str(from_user_id):
@@ -3004,10 +3037,13 @@ class EvaluationService:
         if await self._period_in_org(organization_id, period_id) is None:
             return None
         counts: Dict[str, int] = {}
+        orphaned = 0
         for evaluation in await self._period_evaluations(
             organization_id, period_id, for_update=False
         ):
             steps = await self._steps(evaluation)
+            if self._orphaned_evaluator(evaluation, steps):
+                orphaned += 1
             holders = {str(evaluation.evaluator_id or "")} | {
                 str(s.assignee_id) for s in steps if s.assignee_id
             }
@@ -3016,7 +3052,7 @@ class EvaluationService:
                 if evaluator or named:
                     counts[holder] = counts.get(holder, 0) + 1
         people = await self._people(organization_id, list(counts))
-        options = [
+        options: List[Dict[str, Any]] = [
             {
                 "user_id": user_id,
                 "name": (
@@ -3026,7 +3062,17 @@ class EvaluationService:
             }
             for user_id, count in counts.items()
         ]
-        return sorted(options, key=lambda o: (o["name"].casefold(), o["user_id"]))
+        options.sort(key=lambda o: (o["name"].casefold(), o["user_id"]))
+        if orphaned:
+            # Listed last, after the people, since it names no one.
+            options.append(
+                {
+                    "user_id": NO_EVALUATOR_HOLDER,
+                    "name": NO_EVALUATOR_NAME,
+                    "evaluations": orphaned,
+                }
+            )
+        return options
 
     async def reassignment_plan(
         self,
@@ -3064,7 +3110,13 @@ class EvaluationService:
         announce: List[Tuple[str, List[str]]] = []
         for evaluation in evaluations:
             steps = await self._steps(evaluation, for_update=apply)
-            moves_evaluator, moved = self._open_work_of(evaluation, steps, from_user.id)
+            if from_user is None:
+                moves_evaluator = self._orphaned_evaluator(evaluation, steps)
+                moved: List[EvaluationStep] = []
+            else:
+                moves_evaluator, moved = self._open_work_of(
+                    evaluation, steps, from_user.id
+                )
             if not moves_evaluator and not moved:
                 continue
             labels = {s.key: s.label for s in self._workflow(evaluation).steps}
@@ -3107,7 +3159,7 @@ class EvaluationService:
                 await notices.steps_opened(organization_id, evaluation_id, keys)
         rows.sort(key=lambda r: (r["member_name"].casefold(), r["evaluation_id"]))
         return {
-            "from_name": from_user.full_name,
+            "from_name": from_user.full_name if from_user else NO_EVALUATOR_NAME,
             "to_name": to_user.full_name,
             "rows": rows,
         }
@@ -3675,6 +3727,23 @@ class EvaluationService:
         else:
             part.content = content
         await self.db.commit()
+        return True
+
+    async def discard_response(
+        self, organization_id: str, evaluation_id: str, actor: User
+    ) -> Optional[bool]:
+        """Throw away the member's unsubmitted draft response, so they can
+        start again or attach none. Saving needs text, so without this a
+        draft could be replaced but never cleared. Nothing to discard is not
+        an error; a submitted response is final and refused by
+        ``_respondable``."""
+        loaded = await self._respondable(organization_id, evaluation_id, actor)
+        if loaded is None:
+            return None
+        _evaluation, part = loaded
+        if part is not None:
+            await self.db.delete(part)
+            await self.db.commit()
         return True
 
     async def submit_response(

@@ -616,7 +616,9 @@ async def reassign_period_work(
 
     Choosing who writes and signs personnel records needs a recently
     re-verified session, as assigning one step does. Each evaluation moved
-    is audited at ``warning`` with both people.
+    is audited at ``warning`` with both people. ``from_user_id`` may be
+    ``no-evaluator``: the evaluator's part of every evaluation in progress
+    whose evaluator's account was hard-deleted, which nothing else can move.
 
     **Permissions required:** evaluations.manage
     """
@@ -1384,6 +1386,29 @@ async def save_evaluation_response(
         ensure_found(
             await service.save_response(
                 current_user.organization_id, evaluation_id, current_user, data.text
+            ),
+            "Evaluation",
+        )
+    return await _evaluation(service, current_user, evaluation_id)
+
+
+@router.delete("/{evaluation_id}/response", response_model=EvaluationDetail)
+async def discard_evaluation_response(
+    evaluation_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Discard the member's draft response, which only they have seen. Only
+    the member, inside the response window, and never once it is submitted.
+    Discarding when there is no draft changes nothing.
+
+    **Authentication required.** The service admits the evaluation's member
+    alone."""
+    service = EvaluationService(db)
+    async with handle_service_errors("Failed to discard your draft response"):
+        ensure_found(
+            await service.discard_response(
+                current_user.organization_id, evaluation_id, current_user
             ),
             "Evaluation",
         )

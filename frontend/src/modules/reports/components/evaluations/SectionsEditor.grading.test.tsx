@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../../test/utils';
 import type { TemplateDefinition } from '../../types/evaluations';
@@ -120,5 +120,52 @@ describe('SectionsEditor officer ranks', () => {
 
     const next = onChange.mock.lastCall?.[0] as TemplateDefinition | undefined;
     expect(next?.officer_ranks).toEqual(['captain']);
+  });
+});
+
+// App review B16 pass 8: an emptied section weight became 0 at once.
+describe('SectionsEditor section weight while a value is typed', () => {
+  it('leaves an emptied weight empty until a number is typed', async () => {
+    const changed = vi.fn<(d: TemplateDefinition) => void>();
+    const user = userEvent.setup();
+    renderWithRouter(<Harness onChange={changed} />);
+
+    const weight = screen.getByLabelText('Section weight in overall (%)');
+    await user.clear(weight);
+    expect(weight).toHaveValue(null);
+    expect(changed).not.toHaveBeenCalled();
+
+    await user.type(weight, '40');
+    expect(changed.mock.lastCall?.[0].sections[0]?.weight).toBe(40);
+  });
+});
+
+// App review B16 pass 8: removing a section with items asked first, but
+// removing an item — its levels, wording and scoring rule — did not.
+describe('SectionsEditor removing an item', () => {
+  it('asks first, and keeps the item when the answer is no', async () => {
+    const changed = vi.fn<(d: TemplateDefinition) => void>();
+    const user = userEvent.setup();
+    renderWithRouter(<Harness onChange={changed} />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove Scene performance' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Scene performance');
+    await user.click(within(dialog).getByRole('button', { name: 'Keep it' }));
+
+    expect(changed).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Remove Scene performance' })).toBeInTheDocument();
+  });
+
+  it('removes the item once confirmed', async () => {
+    const changed = vi.fn<(d: TemplateDefinition) => void>();
+    const user = userEvent.setup();
+    renderWithRouter(<Harness onChange={changed} />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove Scene performance' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Remove item' }));
+
+    await waitFor(() => expect(changed.mock.lastCall?.[0].sections[0]?.items).toEqual([]));
   });
 });

@@ -87,7 +87,8 @@ const mergeMembershipTypeOptions = (
   return merged;
 };
 
-type RequirementField = 'name' | 'description' | 'target' | 'audience' | 'cutoff' | 'deadline' | 'year';
+type RequirementField =
+  'name' | 'description' | 'target' | 'audience' | 'cutoff' | 'deadline' | 'year' | 'period_start' | 'period_end';
 
 /** Mirrors TrainingRequirementBase.name (max_length=255). */
 const NAME_MAX_LENGTH = 255;
@@ -177,6 +178,10 @@ const REQUIREMENT_KEYS: Record<RequirementField, readonly string[]> = {
   cutoff: GRANDFATHERING_KEYS,
   deadline: GRANDFATHERING_KEYS,
   year: ['year'],
+  // A boundary's month and day are one date: refusing either half keeps the
+  // stored pair, rather than pairing a new month with the old day.
+  period_start: ['period_start_month', 'period_start_day'],
+  period_end: ['period_end_month', 'period_end_day'],
 };
 
 function requirementFields(type: RequirementType): FieldSpecs<RequirementField> {
@@ -201,6 +206,16 @@ function requirementFields(type: RequirementType): FieldSpecs<RequirementField> 
       ],
     },
     year: { id: 'req-year', label: 'Year' },
+    period_start: {
+      id: 'req-period-start-day',
+      label: 'Period start',
+      apiKeys: ['period_start_month', 'period_start_day'],
+    },
+    period_end: {
+      id: 'req-period-end-day',
+      label: 'Period end',
+      apiKeys: ['period_end_month', 'period_end_day'],
+    },
     audience: {
       id: 'req-applies-to-all',
       label: 'Who it applies to',
@@ -1258,8 +1273,12 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                       <select
                         id="req-period-start-month"
                         value={formData.period_start_month}
-                        onChange={(e) => setFormData({ ...formData, period_start_month: Number(e.target.value) })}
+                        onChange={(e) => {
+                          setFormData({ ...formData, period_start_month: Number(e.target.value) });
+                          edited('period_start');
+                        }}
                         className="form-input"
+                        {...fieldAria('period_start')}
                       >
                         {[
                           'January',
@@ -1292,13 +1311,18 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                         id="req-period-start-day"
                         type="number"
                         value={formData.period_start_day}
-                        onChange={(e) => setFormData({ ...formData, period_start_day: Number(e.target.value) })}
+                        onChange={(e) => {
+                          setFormData({ ...formData, period_start_day: Number(e.target.value) });
+                          edited('period_start');
+                        }}
                         className="form-input"
                         min="1"
                         max="31"
+                        {...fieldAria('period_start')}
                       />
                     </div>
                   </div>
+                  {fieldMessage('period_start')}
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
                       <label
@@ -1310,13 +1334,15 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                       <select
                         id="req-period-end-month"
                         value={formData.period_end_month || ''}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setFormData({
                             ...formData,
                             period_end_month: e.target.value ? Number(e.target.value) : undefined,
-                          })
-                        }
+                          });
+                          edited('period_end');
+                        }}
                         className="form-input"
+                        {...fieldAria('period_end')}
                       >
                         <option value="">Default (end of year)</option>
                         {[
@@ -1350,20 +1376,23 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                         id="req-period-end-day"
                         type="number"
                         value={formData.period_end_day || ''}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setFormData({
                             ...formData,
                             period_end_day: e.target.value ? Number(e.target.value) : undefined,
-                          })
-                        }
+                          });
+                          edited('period_end');
+                        }}
                         className="form-input"
                         min="1"
                         max="31"
                         disabled={!formData.period_end_month}
                         placeholder={formData.period_end_month ? 'Last day of month' : ''}
+                        {...fieldAria('period_end')}
                       />
                     </div>
                   </div>
+                  {fieldMessage('period_end')}
                   {formData.period_end_month && formData.period_start_month > formData.period_end_month && (
                     <p className="text-theme-text-muted text-sm">
                       Cross-year window: completions accepted from month {formData.period_start_month} of the previous

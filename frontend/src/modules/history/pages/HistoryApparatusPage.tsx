@@ -21,9 +21,14 @@ import { PublicationBadge } from '../components/PublicationBadge';
 import { PublicationPanel } from '../components/PublicationPanel';
 import { RelatedArticles } from '../components/RelatedArticles';
 import { RevisionList } from '../components/RevisionList';
+import { ShowMore } from '../components/ShowMore';
 import { TimelineList } from '../components/TimelineList';
+import { usePagedList } from '../hooks/usePagedList';
 import { historyApparatusService, historyDocumentService, historyMediaService, historyService } from '../services/api';
 import type { ApparatusFullView, ApparatusView, DocumentSummary, MediaSummary, TimelineEntry } from '../types';
+
+/** A first page of tiles fills a few rows. */
+const TILE_PAGE = 24;
 
 export const HistoryApparatusPage: React.FC = () => {
   const { apparatusId = '' } = useParams();
@@ -31,8 +36,20 @@ export const HistoryApparatusPage: React.FC = () => {
   const { confirm } = useConfirm();
   const [item, setItem] = useState<ApparatusView | null>(null);
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
-  const [media, setMedia] = useState<MediaSummary[]>([]);
-  const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const media = usePagedList<MediaSummary>(
+    useCallback(
+      (offset: number) => historyMediaService.listMedia({ apparatus_id: apparatusId, limit: TILE_PAGE, offset }),
+      [apparatusId]
+    )
+  );
+  const documents = usePagedList<DocumentSummary>(
+    useCallback(
+      (offset: number) => historyDocumentService.listDocuments({ apparatus_id: apparatusId, limit: TILE_PAGE, offset }),
+      [apparatusId]
+    )
+  );
+  const { reload: reloadMedia } = media;
+  const { reload: reloadDocuments } = documents;
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,15 +65,13 @@ export const HistoryApparatusPage: React.FC = () => {
       return;
     }
     // The rest is extra: a part that cannot load is left empty, not fatal.
-    const [entries, photos, papers] = await Promise.allSettled([
+    const [entries] = await Promise.allSettled([
       historyApparatusService.timeline(apparatusId),
-      historyMediaService.listMedia({ apparatus_id: apparatusId, limit: 24 }),
-      historyDocumentService.listDocuments({ apparatus_id: apparatusId, limit: 24 }),
+      reloadMedia(),
+      reloadDocuments(),
     ]);
     setTimeline(entries.status === 'fulfilled' ? entries.value : []);
-    setMedia(photos.status === 'fulfilled' ? photos.value.items : []);
-    setDocuments(papers.status === 'fulfilled' ? papers.value.items : []);
-  }, [apparatusId]);
+  }, [apparatusId, reloadMedia, reloadDocuments]);
 
   useEffect(() => {
     void load();
@@ -178,32 +193,34 @@ export const HistoryApparatusPage: React.FC = () => {
             </h2>
             <TimelineList entries={timeline} emptyText="No dates or events recorded yet." />
           </section>
-          {media.length > 0 && (
+          {media.items.length > 0 && (
             <section aria-labelledby="apparatus-media-heading" className="card p-4">
               <h2 id="apparatus-media-heading" className="text-theme-text-primary mb-3 text-lg font-semibold">
                 Photos and media
               </h2>
               <ul className="thumb-grid">
-                {media.map((photo) => (
+                {media.items.map((photo) => (
                   <li key={photo.id}>
                     <MediaTile item={photo} />
                   </li>
                 ))}
               </ul>
+              <ShowMore list={media} noun="photos" />
             </section>
           )}
-          {documents.length > 0 && (
+          {documents.items.length > 0 && (
             <section aria-labelledby="apparatus-documents-heading" className="card p-4">
               <h2 id="apparatus-documents-heading" className="text-theme-text-primary mb-3 text-lg font-semibold">
                 Documents
               </h2>
               <ul className="thumb-grid">
-                {documents.map((paper) => (
+                {documents.items.map((paper) => (
                   <li key={paper.id}>
                     <DocumentTile item={paper} />
                   </li>
                 ))}
               </ul>
+              <ShowMore list={documents} noun="documents" />
             </section>
           )}
           <RelatedArticles query={{ apparatus_id: item.id }} headingId="apparatus-articles-heading" />

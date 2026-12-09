@@ -10,11 +10,12 @@ a member's personal shifts feed, and the department events feed behind the
 """
 
 import hashlib
-import hmac
 import secrets
 from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Any
+
+from app.utils.constant_time import text_equals
 
 ICAL_INTEGRATION_TYPE = "ical"
 
@@ -40,7 +41,7 @@ def org_feed_token_matches(config: Mapping[str, Any] | None, token: str) -> bool
     stored = (config or {}).get(ORG_FEED_TOKEN_HASH_KEY)
     if not isinstance(stored, str) or not stored:
         return False
-    return hmac.compare_digest(stored, hash_feed_token(token))
+    return text_equals(stored, hash_feed_token(token))
 
 
 def org_feed_path(token: str) -> str:
@@ -80,7 +81,37 @@ def generate_ical_feed(
         lines.extend(_event_to_vevent(event))
 
     lines.append("END:VCALENDAR")
-    return "\r\n".join(lines)
+    return "\r\n".join(_fold(line) for line in lines)
+
+
+#: RFC 5545 3.1: a content line SHOULD NOT be longer than 75 octets,
+#: excluding the line break.
+_MAX_LINE_OCTETS = 75
+
+
+def _fold(line: str) -> str:
+    """Fold one content line at 75 octets, as RFC 5545 3.1 describes.
+
+    A continuation is a CRLF and a single space, which a reader removes
+    before parsing, and the space counts toward the continuation's 75.
+    Counted in UTF-8 octets but cut only between characters: a reader that
+    decodes each physical line must never meet half a multi-byte sequence.
+    """
+    if len(line.encode("utf-8")) <= _MAX_LINE_OCTETS:
+        return line
+    parts: list[str] = []
+    current: list[str] = []
+    size = 0
+    for char in line:
+        width = len(char.encode("utf-8"))
+        if size + width > _MAX_LINE_OCTETS:
+            parts.append("".join(current))
+            current = []
+            size = 1  # the continuation's leading space
+        current.append(char)
+        size += width
+    parts.append("".join(current))
+    return "\r\n ".join(parts)
 
 
 def _event_to_vevent(event: dict[str, Any]) -> list[str]:

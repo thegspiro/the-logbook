@@ -96,7 +96,20 @@ The page lists at most the next 50.
 
 Each event shows its title, its time in the department's timezone, its
 location and location details, its type and its description. The home page
-previews the next three. With none coming up the page says "No public events
+previews the next three.
+
+**Except an event made from an outreach request** _(2026-12-07, #5010)_.
+Scheduling a request writes the requester's name into the event's title and
+their intake text into its description. An event linked to a request, or
+whose description still begins "Public outreach event request from " (a
+duplicate of one), is returned by `upcoming_public_events` as **Community
+outreach event** with no description, location or location details, on the
+page, the home preview and the anonymous calendar endpoint alike. The stored
+event and every signed-in view are unchanged, so nothing was migrated.
+`EventService.duplicate_event` applies the same rule to a copy: a duplicate of
+such an event is a draft titled "Community outreach event" with no
+description or location, because it is not linked to the request and could
+otherwise be published with the intake text. With none coming up the page says "No public events
 are scheduled right now." A linked program request form adds an **Ask us to
 visit** box with a **Request a visit or program** button under the list.
 
@@ -212,6 +225,7 @@ no part on.
 | `/history/photos`      | Photos               | Photos, recordings and films, oldest first, and each one's page         |
 | `/history/documents`   | Documents            | Documents, oldest first, and each one's page with its readable copy     |
 | `/history/apparatus`   | Apparatus            | Apparatus, by the date it entered service, and each one's page          |
+| `/history/stations`    | Stations             | Stations, by the date each opened, and each one's page _(2026-12-07)_   |
 
 The `/history` page is headed **Our history**. It shows "Today in history"
 (or this week's anniversaries) when anything falls on the date, then a link
@@ -223,7 +237,7 @@ has no part switched on for the public, so there is no History page on the
 website whatever this switch says. That is decided in History, under its
 public website settings."
 
-The last five each list twenty-four records to a page and give every record
+The last six each list twenty-four records to a page and give every record
 a page of its own at `/history/<part>/<id>`.
 
 An article's date is the department's calendar date, in its own time zone
@@ -231,6 +245,11 @@ _(2026-12-03)_: an article published at 20:30 on 2 December in New York reads
 2 December, not the UTC date. The timeline takes any decade (`?decade=1640`), so
 an archive reaching back before 1700 links pages that open; a decade with no
 entries is the website's Not Found page.
+
+A mangled `?page=` or `?decade=` (`?page=abc`, `?page=0`, `?decade=1645`) on
+`/news`, `/minutes` or the History list and timeline pages is the website's own
+Not Found page too _(2026-12-05, PP8-1)_, not the app's JSON error; while the
+website is switched off it is the bare 404, as for every other path.
 
 Everything is read from each record's **cleared public copy**, through the
 same service the portal API uses, so a draft, a withdrawn record, a
@@ -323,6 +342,23 @@ reaches the public unread. The list offers each completed gift that carries a
 name: the name typed on the gift, or the linked donor's where the gift has
 none. Each can be approved or declined, and an approved one can be taken down
 again with **Stop showing**. A decision is saved as it is made.
+
+Several names can be decided together: tick them, or tick **Select all
+waiting**, then **Approve selected** or **Decline selected**. Each name is sent
+with the text shown in the list. A gift whose name changed after the list was
+loaded, or that was marked anonymous or refunded meanwhile, is left as it was;
+the others are saved, the dialog says how many were left, and the list reloads.
+
+**When names are waiting.** For a campaign that is marked for the website, set
+to show names and not completed or cancelled, the Campaigns page says how many
+names are waiting for review, at the top and beside the campaign's **Public
+website** button, to anyone holding `fundraising.manage`. Those members are
+also sent one email a day giving the number waiting on each campaign. The
+email carries no donor's name. A member is emailed only when something is
+waiting that an earlier email to them did not cover: a new gift, or a name
+edited since. It is part of **Grants and fundraising reminders** in each
+member's email preferences, so a member can turn it off and a department can
+make it required. It is sent by the daily `grant_reminders` scheduled task.
 
 - A gift marked anonymous, or from a donor marked anonymous, is never offered
   for review and never named, including one approved before it was marked.

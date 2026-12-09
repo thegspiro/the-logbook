@@ -125,15 +125,76 @@ _is_ the upgrade. Before it:
   run `alembic heads` first. It must print exactly one revision; two means the
   release itself has a fork, and it should be reported rather than repaired
   locally.
+- **If the upgrade fails, do not delete the volumes.** `docker compose down -v`
+  deletes the database and the uploads. Stop writes, keep the failed state,
+  and follow [Recover from a failed upgrade](BACKUP.md#recover-from-a-failed-upgrade).
 - **Never downgrade to "repair" a migration fork.** Several migrations
   deliberately do not reverse, and one loses data on the way down — the entries
   below name them. Downgrading past `20260201_0016` is no longer possible at
   all: `d75ecbc15bae` dropped the tables that revision's downgrade removes.
 
+**On published release images** _(2026-12-06, 1.0.0-rc.1)_: an installation
+that runs the pinned images through `docker-compose.release.yml` upgrades by
+changing `LOGBOOK_VERSION` (and checking out the matching release), then
+pulling, running the preflight with `--pull never` instead of `--build`, and
+starting with `--no-build`. `LOGBOOK_VERSION` is required with that overlay:
+Compose refuses to start without it ("Set LOGBOOK_VERSION to the release image
+tag"). A source-built installation is unchanged. A version tag is never
+reused, so a fixed release is a new version, not a re-pull of the old one.
+See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
+
 ## Changes that can stop an existing deployment from starting
 
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
+
+### Medical screening: a day-of reminder for appointments booked late (2026-12-07)
+
+Nothing blocks a restart. Migration `bb4e71b335a0` lets
+`email_templates.template_type` and `scheduled_emails.template_type` hold
+`screening_appointment_day_of`. No existing row changes. Its downgrade deletes
+rows of that type, a department's edits included.
+
+- **Members and applicants may receive a new email.** The existing 06:20
+  task, `medical_screening_appointment_reminders`, now also emails on the
+  morning of an appointment that never got its day-before reminder: one booked
+  after the previous day's run, or one the day-before run skipped because its
+  confirmation had just gone out. The subject is "Reminder: your appointment
+  is today". An appointment is still reminded once; one booked that same
+  morning, or whose time has already passed, gets none. No new task or
+  crontab line.
+- **On by default** wherever the day-before reminder runs. To turn it off,
+  switch off **Medical Screening Day-Of Reminder** under Communications →
+  Email Templates; the day-before reminder is unaffected.
+
+### History: station records (2026-12-07)
+
+Nothing blocks a restart. Migration `face10790cf7` turns the History station
+list into station records in place. Every column it adds to
+`history_stations` has a server default or is nullable, so each existing
+entry keeps its id, name, sort order and retired flag, and every event and
+unit number keeps its station. It also creates four empty tables
+(`history_station_names`, `history_media_station_tags`,
+`history_document_station_tags`, `history_article_stations`) and adds
+`show_stations`, off, to `history_public_settings`. Each step is skipped where
+`create_all` already built it.
+
+- **Every existing station becomes a draft.** Its name still shows on events
+  and apparatus, but members cannot open its page until the Historian
+  publishes it.
+- **The department's website links a station only once a record is saved
+  again.** An event or apparatus made public before the upgrade names its
+  station as text until its public copy is refreshed; saving it as a minor
+  edit does that without new clearance.
+- **A downgrade drops every station detail.** Going back below
+  `face10790cf7` drops the new tables and columns, and with them every
+  address, date, description, research note, name over time, station tag,
+  article link and publication entered since the upgrade, and the website's
+  Stations switch. The list of names, and the stations on events and unit
+  numbers, stay. It also deletes the stations' change history and clearance
+  requests, since the stations keep their ids and a later upgrade would
+  otherwise read an old approval as clearance for new content. Take the
+  backup first.
 
 ### Medical screening: a day-before appointment reminder (2026-12-05)
 
@@ -149,6 +210,14 @@ existing row changes.
   only appointments on the next day. The subject is "Reminder: your
   appointment is tomorrow"; the body names the requirement and the date,
   nothing about the result.
+- **Applicants too, from 2026-12-07** (#5040). No migration and no new
+  setting. From the next daily run, an applicant still in the pipeline
+  (active, on hold or approved) whose screening is tomorrow gets the same
+  reminder at the address on their application, with a link to their private
+  physicals page. A record carried across to membership reminds the member.
+  The template's switch still turns it off for everyone. A department that
+  already had the template keeps its old description, "Sent to a member the
+  day before…"; that text is a label only and does not change who is sent it.
 - **On by default** for every department with the Medical Screening module
   switched on. To turn it off, switch off **Medical Screening Appointment
   Reminder** under Communications → Email Templates.
@@ -1215,6 +1284,155 @@ every authentication and public endpoint at once.
 
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
+
+### Anonymous ballots keep the hour, not the second; ballot submissions leave the access log (2026-12-05)
+
+Nothing blocks a restart, and there is no migration.
+
+- **New anonymous votes are signed in a new format** (`hour:`), with only the
+  UTC hour they were cast in. Votes already cast are not rewritten and still
+  verify. **Rolling back to an image from before this change** leaves every
+  anonymous vote cast since then failing that election's integrity check,
+  because the older code cannot read the new format. Move forward rather than
+  back once ballots have been cast.
+- **Ballot submissions are no longer access-logged** by the backend or by the
+  bundled nginx configs (`frontend/nginx.conf`,
+  `infrastructure/nginx/nginx.conf`, `docker.conf`); errors still are. A
+  reverse proxy, CDN or load balancer of your own in front of The Logbook
+  still logs them with the client address and the exact second. Add the
+  `/api/v1/elections/<id>/(ballot|vote|vote/bulk|proxy-vote)` rule shown in
+  `docs/deployment/aws.md` to it, or turn its access log off for those paths.
+
+### Outreach sheet emails say "event"; an edited shift template does not (2026-12-07)
+
+Nothing blocks a restart. Revision `9d800ce9510b` rewrites a department's
+stored **Shift Assignment**, **Shift Coverage Needed**, **Shift Reminder** and
+**Post-Shift Attendance Validation** templates only where they still hold the
+previous default exactly, so they say "event" when sent about a community
+outreach signup sheet. A template the department edited is left alone and
+keeps saying "shift" on a sheet until someone adds the new variables
+(`{{shift_noun}}` and the rest, listed in the Email Templates screen) or uses
+**Reset to Default**. Duty-shift emails read as before.
+
+### Public lockouts hold with Redis; scheduled tasks run on the first pass after a restart; a finalized shift's crew is locked for everyone (2026-12-06 – 07)
+
+Nothing blocks a restart and no migration is involved.
+
+- **Public rate-limit lockouts are now enforced through Redis** (#5009).
+  Before, a lockout applied only when Redis was down; with Redis up, the limit
+  was a plain 60-second window. Kiosk guest sign-in and email lookup now lock
+  an IP out for 10 minutes after more than 10 tries in a minute ("Too many
+  sign-in attempts. Please try again in a few minutes."), and kiosk badge taps
+  for 5 minutes after 60. Public forms and the other public endpoints that
+  name a lockout get it too. A venue where many guests share one internet
+  address can now hit this; an officer can still add guests by hand with
+  **Add guest**. New Redis keys: `rate_limit_lockout:*`.
+- **Every scheduled task runs once on the scheduler's first pass after a
+  start** (#5007), instead of waiting out its interval. Expect one batch of
+  due reminders, election closes and calendar checks shortly after each
+  restart. Each task's own markers still stop a notice going out twice.
+- **A finalized shift's crew cannot be changed, even by `scheduling.manage`
+  holders** (#5019). Assigning, removing, editing, confirming, declining and
+  withdrawing answer "Shift was finalized", and Shift Details hides those
+  controls. Reopen the shift to correct it.
+
+### Dietary and accessibility answers are cleared from RSVPs 30 days after an event; roster exports are recorded (2026-12-07)
+
+Nothing blocks a restart, and there is no migration.
+
+- **A new nightly task, `event_rsvp_needs_retention`,** clears the dietary
+  restrictions and accessibility needs members gave on RSVPs to events that
+  ended more than 30 days ago. **The first run after the upgrade clears them
+  from every older event at once, and this cannot be undone** except by
+  restoring a database backup. The RSVPs themselves, attendance, and the
+  needs each member saved on their profile are kept. A host that runs the
+  tasks from cron rather than the built-in scheduler needs a line for the new
+  task (`10 4 * * *`), or the answers are simply kept.
+- **Exporting an event's attendance CSV now writes an audit entry**
+  (`event_attendance_exported`: who, which event, how many rows, how many
+  carried a member's request). The file is made only once that entry is
+  written, so an export attempted while the backend is unreachable makes no
+  file and says so. The export is also listed with the server's other exports
+  in the security download activity, at 0 bytes because the file is built in
+  the browser.
+- **Saving Event Needs on a profile updates that member's RSVPs** to events
+  that have not ended, so hosts see the current answer. Only RSVPs the member
+  answered themselves: a roster a host added them to is not updated.
+
+### A form with a required Member Lookup cannot be put on its link (2026-12-07)
+
+Nothing blocks a restart and no migration is involved. A form's link never
+shows a Member Lookup question, so a form that requires one could not be
+answered there. Four changes are now refused with a sentence naming the
+question: publishing such a form with **Public Access** on, turning **Public Access**
+on once it is published, adding a required Member Lookup to a form that is on
+its link, and making one required there. The API answers 400, as it does for
+other refused form edits.
+
+A form that is already published, public and has a required Member Lookup is
+not changed: it keeps accepting answers without that question, and can still
+be edited. Nothing lists those forms. If the department has one, make the
+question optional, or turn **Public Access** off and fill the form in from
+**Preview & Submit**.
+
+### Stored session tokens are hashed; a restore signs everyone out (2026-12-06)
+
+Nothing blocks a restart. Migration `d3cdca675759` (#5013), after
+`c9f4b7e2a6d3`, replaces each `sessions.token` and `refresh_token` with its
+SHA-256 digest, a thousand rows at a time. **Members stay signed in**: the
+cookie still carries the token, and the server now hashes it before looking it
+up.
+
+- **Stop every old backend before the migration runs.** An old instance still
+  serving afterwards finds no session, so its members are sent to sign in. The
+  Docker restart already does this; a hand-run `alembic upgrade head` with the
+  old service still up does not.
+- **The migration does not reverse.** Its downgrade deletes every session, so
+  everyone signs in again.
+- **Backups no longer keep sign-ins.** `backup.sh` and the backup sidecar dump
+  the `sessions` table's structure without its rows, and `backup.sh --restore`
+  empties it, so every restore signs everyone out, including a restore of an
+  older archive. A raw `mysqldump` still includes the rows; use `backup.sh`.
+- **Archives taken before this upgrade can hold live session tokens.**
+  Restrict access to them and dispose of them under your retention policy.
+
+### A failed upgrade no longer tells you to delete your volumes (2026-12-06)
+
+Nothing blocks a restart and no migration is involved. The schema-error
+message in the backend log, `/health`'s `schema_error`, and the onboarding
+check (now titled **Database Recovery Needed**) used to suggest
+`docker compose down -v && docker compose up --build`, which deletes the
+database and the uploads (#4991). They now say to stop writes, keep the
+database and uploads, check the logs and the Alembic revision, and restore a
+verified pre-upgrade backup only if repair is unsafe. See
+[Recover from a failed upgrade](BACKUP.md#recover-from-a-failed-upgrade).
+`TROUBLESHOOTING.md` no longer offers `down -v` as an update step.
+
+### Fundraising: donors on the public website (2026-12-06)
+
+Nothing blocks a restart. `c9f4b7e2a6d3` (#4968), after `dc867b3cb490`, adds
+`fundraising_campaigns.public_donor_display` (`VARCHAR(10) NOT NULL DEFAULT
+'off'`) and, on `donations`, `public_name` and `public_name_decision` (both
+nullable). Each column is added only where absent. Existing campaigns read
+`off` and say nothing about donors, and no gift's name reaches the public
+website until a `fundraising.manage` holder approves it. The downgrade drops
+the three columns and every review decision with them. New routes (#4968,
+#5037): `GET /grants/campaigns/{id}/public-names`,
+`PUT …/public-names/{donation_id}` (409 when the name changed since it was
+read) and `POST …/public-names/decisions`. `GET
+/training/skills-testing/candidates` now returns `name` as the display name
+only, no longer falling back to the username, and a `member_reference` for
+`training.manage` holders (#5021).
+
+### Generated documents download and count toward Documents' total size (2026-12-06)
+
+Nothing blocks a restart and no migration is involved. Published minutes and
+property return reports, filed as generated HTML with no file, now open in
+place in Documents and have **Download** (#5006). `GET
+/documents/{id}/download` serves them as `.html` with
+`Content-Security-Policy: sandbox` where it used to answer 404. Their size is
+now counted, so Documents' **Total Size** rises after the upgrade without
+anything having been uploaded.
 
 ### `/health` answers 503 when the database is lost; production MySQL flushes every commit; uploads volume ownership; document files cleaned up later (2026-12-06)
 

@@ -254,6 +254,21 @@ the file really is, not just its name.
   the Physicals page do the same.
 - A name or description too long for the list is cut short with "…"; point at
   it with the mouse to read it in full _(2026-12-05)_.
+- **Published minutes and property return reports open in place**
+  _(2026-12-06)_. These documents are made by The Logbook rather than
+  uploaded. Their name is underlined: select it to read the document in a
+  window titled with its name, and **Close** when you are done. A link inside
+  it opens in a new tab. **Download** saves it as an `.html` file you can open
+  in any web browser. Their size is shown, and counted in the **Total Size**
+  at the top of the page. _(Before, they had no **Download**, could not be
+  opened from Documents, and showed as 0 B.)_
+
+<!-- Screenshot needed (07-55-document-preview.png):
+The Meeting Minutes folder in Documents with a published set of minutes opened
+from its underlined name: the window titled with the minutes' name, the
+minutes read in place, and Close at the foot.
+-->
+
 - **Delete** — permanently deletes the document and its file, after a
   **Delete Document** confirmation that names the document and says it cannot
   be undone. Only roles that can manage documents see it. If the delete is
@@ -309,7 +324,7 @@ The page has three tabs:
 Each form card shows its status (for example **Published**), its category, and
 whether it is **Public** or **Accepting submissions**.
 
-![Forms listing page with status, submission counts, and actions](./images/07-04-forms-list.png)
+![Forms listing page with status, submission counts, and actions, including Unpublish on a published form](./images/07-04-forms-list.png)
 
 > **Important — members fill in forms through the form's link.** There is no
 > page where members browse forms. To have members fill in a form, turn on
@@ -329,8 +344,9 @@ whether it is **Public** or **Accepting submissions**.
 1. Select **Create Form**.
 2. Fill in:
    - **Form Name** (required).
-   - **Category**: **Safety**, **Operations**, **Administration** or
-     **Training**.
+   - **Category**: **Safety**, **Operations**, **Administration**,
+     **Training** or **Other** _(2026-12-05; before, **Other** was not
+     offered here or in the list's category filter)_.
    - **Description**.
    - **Public Form** — tick to let anyone open the form from a public link.
      Whether submitting needs a sign-in is set later under **Share**.
@@ -370,7 +386,20 @@ are:
 - **Member Lookup** is never shown on the form's link, whoever opens it. It
   appears only in the editor's **Preview & Submit** tab. A required Member
   Lookup no longer stops the form being sent from its link _(before
-  2026-11-27 it did, with no question on the page to answer)_. If you choose a
+  2026-11-27 it did, with no question on the page to answer)_.
+  _(2026-12-07)_ A form with a **required** Member Lookup can no longer be put
+  on its link, because nobody there could answer it. Publishing a form with
+  **Public Access** on, turning **Public Access** on for a published form, and adding such a
+  question or making one required on a form that is already on its link are
+  each refused with, for example, _"The question "Assigned Member" is a
+  required Member Lookup, which the form's link does not show. Make it
+  optional, or turn off Public Access and fill this form in from Preview &
+  Submit."_ Either make the question optional, or keep the form off its link
+  and fill it in from **Preview & Submit**, as the Equipment Assignment
+  starter is meant to be used. A form that was already on its link with such
+  a question keeps working as before and can still be edited, but once you
+  **Unpublish** it, publishing it again with **Public Access** on is refused
+  until the question is optional. If you choose a
   member and then type over the name, the choice is cleared, and you pick
   again.
 - **Multi-Select** shows as tick boxes on the form's link _(2026-11-27; before,
@@ -383,7 +412,18 @@ are:
   refused with _"Value for '…' exceeds maximum length of 5000 characters"_,
   though the file box says "Max file size: 10 MB". Do not make either one
   required. This is open for an owner decision (FORM2-4 in
-  `docs/KNOWN_LIMITATIONS.md`).
+  `docs/KNOWN_LIMITATIONS.md`). _(2026-12-05)_ A file over 10 MB is no longer
+  dropped without a word: the field says, for example, "scan.pdf is 12.4 MB.
+  Files can be up to 10.0 MB."
+
+**Date, Time and Date & Time answers are checked** _(2026-12-05)_. An answer
+must be a real date or time in the shape the pickers send, so "next Tuesday",
+`12/05/2026` or 30 February sent to the form's link is refused with _"Invalid
+date for '…'"_ (or _time_, or _date and time_). Answers already stored are
+not changed, and an optional question can still be left empty. A **Date &
+Time** answer is shown in **Submissions** exactly as the person picked it,
+whatever time zone the reader's computer is set to _(before, it could shift by
+the difference between the two)_.
 
 For each field you can set:
 
@@ -417,7 +457,18 @@ For each field you can set:
   > Limitations, raised to medium on 2026-12-04). Keep to the simple syntax
   > above.
 
-- the options, for dropdowns, multi-selects, checkboxes and radio buttons;
+- the options, for dropdowns, multi-selects, checkboxes and radio buttons.
+  Each option has a label, which people see, and a value, which is what is
+  stored. A new option's value follows its label as you type it ("Full Time"
+  becomes `full_time`) until you change the value yourself _(2026-12-05;
+  before, it froze at the first letter, so "Full Time" was stored as `f`)_.
+  An option already saved keeps its value when you edit its label, because
+  stored answers and conditions refer to it. Two options cannot share a value
+  (_"Two options share the value '…'. Give each option its own value."_), and
+  a **Checkboxes** or **Multi-Select** value cannot contain a comma, since the
+  answer is stored with commas between the options chosen (_"The option value
+  '…' contains a comma, …"_); the label may keep it. A field saved that way
+  before 2026-12-05 can still be saved unchanged;
 - **Conditional Visibility** — show the field only when another question has a
   certain answer;
 - **Sensitive** — keep the answers encrypted and restricted (see below).
@@ -527,6 +578,10 @@ Logbook saves the answers.
 - **Badges** on each field show **Required**, **Conditional**, its width, and
   **Needs setup** when something is missing (for example, a dropdown with no
   options). Select the field to fix it.
+- If the form's fields cannot be loaded, **Form Builder** says "Failed to load
+  form fields." with **Try again** _(2026-12-05; before, it showed "No fields
+  yet" and **Add Your First Field**, inviting you to rebuild a form that
+  already has fields)_.
 
 ![The form builder with the One submission per person setting above the field list; each field shows its type and Required badge, and the field under the pointer shows its move up, move down, duplicate, edit and delete buttons](./images/07-06-form-builder.png)
 
@@ -572,8 +627,23 @@ Some templates are marked **Public**, and some say where they send responses
 
 A form takes submissions only once it is **published**. On a draft form's
 card, select **Publish Form**. Other buttons on a form's card are **Edit
-Fields**, **Submissions**, **Share**, **Integrations**, **Archive** and
-**Delete**.
+Fields**, **Submissions**, **Share**, **Integrations**, **Unpublish**,
+**Archive** and **Delete**. **Unpublish** and **Archive** appear on a
+published form only.
+
+**Unpublish** _(2026-12-06)_ returns a published form to draft, so it stops
+taking submissions while you change it. **Unpublish this form?** names the
+form and says its existing submissions are kept; on a public form it adds that
+the public link stops working until you publish it again. Select
+**Unpublish** to go ahead, then **Publish Form** when the form is ready.
+Before this, the only way to stop a form taking answers was **Archive**.
+
+<!-- Screenshot needed (07-56-form-unpublish-confirm.png):
+The Forms tab with the Unpublish this form? dialog open over a published
+public form's card: the form's name, the note that existing submissions are
+kept and the public link stops working until it is published again, and
+Cancel beside Unpublish.
+-->
 
 ### Internal Forms
 
@@ -588,7 +658,8 @@ from members, use public access with sign-in required, below.
   errors) above the questions, and the count drops as you fix them.
 - **Submit Another Response**, on this tab and on the form's link, starts
   again from the fields' default values _(2026-12-01; before, the defaults
-  were lost)_.
+  were lost)_. On a form with **One submission per person**, this tab no
+  longer offers it _(2026-12-05; a second response was always refused)_.
 
 ### Public Forms
 
@@ -647,7 +718,9 @@ needed, at two levels:
 ![The embedding part of the Community Event Request Share window: Allow embedding on your website ticked, the Embed code box, Works on: https://www.oakvillefire.example.org and Copy embed code](./images/07-47-share-embed-code.png)
 
 The embedded form shows its title and questions only; your website already
-carries the department's name and logo. It grows to fit as visitors answer.
+carries the department's name and logo. It grows and shrinks to fit as
+visitors answer _(2026-12-05; before, it never shrank, leaving empty space
+when a branching question hid others)_.
 
 - **A form that needs a signed-in member cannot be sent from inside your
   website.** Signing in cannot happen inside another site's page, so the
@@ -714,9 +787,12 @@ who can manage events. See
    **Submissions** on its card).
 2. **Responses** lists submissions, newest first, 20 to a page. Each shows who
    sent it (or **Anonymous**) and when. Select one to see every answer.
-3. **Export CSV** downloads the submissions on the page you are looking at,
-   with the time, the sender and every answer except answers to
+3. **Export CSV** downloads every submission the form has, not just the page
+   on screen _(2026-12-05)_, with the time (including the year), the sender
+   and every answer except answers to
    [sensitive fields](#sensitive-fields-2026-10-26), which are never exported.
+   The button reads **Exporting...** and cannot be pressed again until the
+   file is ready; if the export fails, a message says so.
 4. **Delete** removes a single submission. The deletion is recorded in the
    audit log _(2026-11-27)_. Deleting the last one on a later page takes you
    back a page _(2026-12-01; before, the list read "No submissions yet." with
@@ -727,9 +803,8 @@ who can manage events. See
 
 ![Form submissions table listing responses with their timestamps](./images/07-07-form-submissions.png)
 
-> **What if I need every submission in one file?** **Export CSV** saves the
-> current page only (up to 20). Export each page with **Next**, or use the
-> **Results** summary.
+> **What if I need every submission in one file?** **Export CSV** already
+> gives you that _(2026-12-05; before, it saved only the page on screen, up to 20)_.
 
 ### Survey Results Panel
 
@@ -1692,8 +1767,9 @@ pre-trip form. The **Responses** list shows each inspection with who sent it
 and when; she opens the ones marked Minor Issues.
 
 On the **Results** tab, the Overall Condition chart shows how often each truck
-reported a problem. She selects **Export CSV** on each page of **Responses**
-for the monthly operations report.
+reported a problem. She selects **Export CSV** on **Responses** for the
+monthly operations report; the file holds every inspection, not just the page
+on screen.
 
 > **Tip.** Over time, the data shows patterns. If Engine 2 keeps reporting
 > Minor Issues, that points to a maintenance trend worth looking into. Review
@@ -1738,6 +1814,10 @@ renamed or work differently.
 - **Documents has no Move or Rename**, and the upload box has no drag and drop.
 - **The upload's folder default is General Documents.**
 - **The Forms page's first tab is Forms**, not My Forms.
+- **Export CSV on a form's submissions saves every submission**, not just the
+  page on screen. Notes telling you to export page by page no longer apply.
+- **A published form has Unpublish** on its card, to take it back to draft
+  without archiving it.
 - **Forms created before public sign-in could be switched off still require a
   sign-in.** Open **Share** on each one meant for the public and tick **Allow
   submissions without signing in**.

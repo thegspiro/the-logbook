@@ -5,7 +5,7 @@
 > [November](Recent-Changes-2026-11), [October](Recent-Changes-2026-10),
 > [September](Recent-Changes-2026-09) and [August](Recent-Changes-2026-08).
 
-![The Logbook](https://img.shields.io/badge/Version-1.0.0-blue.svg)
+![The Logbook](https://img.shields.io/badge/Version-1.0.0--rc.1-blue.svg)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 ![Python](https://img.shields.io/badge/Python-3.13-blue.svg)
 ![React](https://img.shields.io/badge/React-19-blue.svg)

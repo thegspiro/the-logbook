@@ -75,16 +75,17 @@ class TestGenerateTrainingReportTierExemptionUserScoping:
         import inspect
 
         source = inspect.getsource(TrainingService.generate_training_report)
-        marker = "user_result = await self.db.execute("
+        # The member is looked up once, before the tier block, and the tier
+        # exemption reads that row (TR2-31 moved the lookup there).
+        marker = "member_result = await self.db.execute("
         assert marker in source
-        # The where() call immediately following the tier-exemption user
-        # lookup must filter organization_id, not just _User.id -- grab the
-        # ~200 chars after the marker (comfortably past the where(...) call)
-        # rather than the whole method, so a later, unrelated User query
-        # elsewhere in this large method can't make the assertion pass by
-        # accident.
+        # The where() call immediately following the member lookup must
+        # filter organization_id, not just User.id -- grab the ~200 chars
+        # after the marker (comfortably past the where(...) call) rather than
+        # the whole method, so a later, unrelated User query elsewhere in
+        # this large method can't make the assertion pass by accident.
         window = source[source.index(marker) : source.index(marker) + 250]
-        assert "_User.organization_id" in window
+        assert "User.organization_id" in window
 
 
 class TestExpiringCertificationsEnrichmentScoping:

@@ -24,6 +24,7 @@ const remove = vi.fn();
 const amend = vi.fn();
 const saveResponse = vi.fn();
 const submitResponse = vi.fn();
+const discardResponse = vi.fn();
 const saveBlob = vi.fn();
 const listStepAssigneeCandidates = vi.fn();
 const assignStep = vi.fn();
@@ -48,6 +49,7 @@ vi.mock('../services/evaluationsApi', () => ({
     amend: (...a: unknown[]) => amend(...a) as unknown,
     saveResponse: (...a: unknown[]) => saveResponse(...a) as unknown,
     submitResponse: (...a: unknown[]) => submitResponse(...a) as unknown,
+    discardResponse: (...a: unknown[]) => discardResponse(...a) as unknown,
     listStepAssigneeCandidates: (...a: unknown[]) => listStepAssigneeCandidates(...a) as unknown,
     assignStep: (...a: unknown[]) => assignStep(...a) as unknown,
     history: (...a: unknown[]) => history(...a) as unknown,
@@ -179,11 +181,22 @@ describe('EvaluationDetailPage', () => {
       amend,
       saveResponse,
       submitResponse,
+      discardResponse,
       listStepAssigneeCandidates,
       assignStep,
     ])
       m.mockReset();
     get.mockResolvedValue(detail());
+  });
+
+  // App review B16 pass 8: a failed load was not announced and offered no
+  // way back but the browser's.
+  it('announces a failed load and offers a way back', async () => {
+    get.mockRejectedValue(new Error('Evaluation unavailable'));
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Evaluation unavailable');
+    expect(screen.getByRole('link', { name: /back to/i })).toBeInTheDocument();
   });
 
   it('shows the figure and the suggested rating beside the item', async () => {
@@ -740,6 +753,39 @@ describe('EvaluationDetailPage', () => {
       await waitFor(() => expect(submitResponse).toHaveBeenCalledWith('ev1'));
       expect(await screen.findByText(/Submitted .*after the evaluation was final/)).toBeInTheDocument();
       expect(screen.queryByLabelText('Response')).not.toBeInTheDocument();
+    });
+
+    it('discards a saved draft only after confirming, leaving the box empty', async () => {
+      const open = detail({
+        status: 'finalized',
+        response_due: '2027-03-01',
+        viewer: { ...member, can_respond: true },
+      });
+      get.mockResolvedValue({ ...open, parts: [responsePart('draft', 'Second thoughts.')] });
+      discardResponse.mockResolvedValue(open);
+      const user = userEvent.setup();
+      renderPage();
+      expect(await screen.findByLabelText('Response')).toHaveValue('Second thoughts.');
+
+      await user.click(screen.getByRole('button', { name: 'Discard draft' }));
+      await user.click(await screen.findByRole('button', { name: 'Keep it' }));
+      expect(discardResponse).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole('button', { name: 'Discard draft' }));
+      const confirmButtons = await screen.findAllByRole('button', { name: 'Discard draft' });
+      await user.click(confirmButtons[confirmButtons.length - 1] as HTMLElement);
+      await waitFor(() => expect(discardResponse).toHaveBeenCalledWith('ev1'));
+      await waitFor(() => expect(screen.getByLabelText('Response')).toHaveValue(''));
+      expect(screen.queryByRole('button', { name: 'Discard draft' })).not.toBeInTheDocument();
+    });
+
+    it('offers no discard before a draft is saved', async () => {
+      get.mockResolvedValue(
+        detail({ status: 'finalized', response_due: '2027-03-01', viewer: { ...member, can_respond: true } })
+      );
+      renderPage();
+      await screen.findByLabelText('Response');
+      expect(screen.queryByRole('button', { name: 'Discard draft' })).not.toBeInTheDocument();
     });
 
     it('shows officers the submitted response and offers the signed PDF beside it', async () => {

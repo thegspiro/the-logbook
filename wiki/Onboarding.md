@@ -214,10 +214,23 @@ Access) per module:
 - Add the stations beyond headquarters — skippable, and many departments have one
 - Creates a facility and location per station
 
+- Saving again replaces the stations this setup saved; it never creates them
+  twice _(2026-12-05)_. That now holds after the 30-minute setup session lapses
+  too (see [Troubleshooting](#the-setup-session-lapsed-after-30-minutes)).
+
 #### Step 6: Apparatus
 
 - Unit number, type, minimum staffing and riding positions
 - Creates the lightweight apparatus records shift staffing needs
+- Like Stations, saving again after a lapse no longer adds the units a second
+  time _(2026-12-05)_
+
+On every step, the error banner's **Retry** repeats what you last pressed
+_(2026-12-05)_. Before, on Stations, Apparatus, Email and File Storage it always
+ran **Continue**: a Skip that failed on a network error saved the stations again
+on Retry, and on Email and File Storage asked for the credentials you were
+skipping. The banner's **Retry**, **Dismiss** and close buttons are now full-size
+tap targets on a phone.
 
 #### Step 7: IT & Backup Contacts
 
@@ -319,6 +332,9 @@ The dialog asks **Start setup over?** and names what it deletes; its buttons are
 reset also clears the browser's sign-in cookies — before, they named the
 deleted System Owner, and the organization step retried against the server in
 a tight loop until it hit the rate limit (W01-10).
+
+While the reset runs, Escape no longer closes the dialog _(2026-12-05)_, so a
+failed reset is reported in the dialog you are looking at.
 
 ### 4. Post-Onboarding Checklist
 
@@ -636,6 +652,43 @@ redis` and `docker compose logs backend` to bring it back. If **Database** or
 no longer says which service failed; the backend log does. A "Backend is not
 ready" message means a required service is down, and setup cannot continue
 until it is back.
+
+### The setup session lapsed after 30 minutes
+
+**Cause**: setup runs in a session that expires after 30 minutes without a save.
+The message reads _"Your onboarding session has expired due to inactivity
+(30-minute limit). Please refresh the page to start a new session. Your
+previously saved progress will be retained."_
+
+**What carries over, and what does not** _(2026-12-05)_: the new session keeps
+the organization, the stations and the apparatus already saved. It does **not**
+yet keep the module choices, the email and file storage settings, the sign-in
+method or the IT and backup contacts saved before the lapse, despite what the
+message says; setup then finishes with default modules, no email and no IT
+accounts, without an error. Until this is decided (ONB2-11 in
+[`docs/KNOWN_LIMITATIONS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md)),
+after a lapse go back and press **Continue** again on Modules, IT & Backup
+Contacts, Email, File Storage and Sign-In Method before finishing. Gather
+credentials before you start setup so the session does not lapse.
+
+### "… matches …, saved earlier and changed elsewhere since"
+
+**Cause** _(2026-12-05)_: after a lapse, or in a second browser tab, the Stations
+or Apparatus form has a row with the same name, station number or unit number as
+one already saved, but different details. Setup will not guess which one is
+right, so it saves nothing.
+
+**What to do**: remove that row and press **Continue**. The station or unit
+already saved is kept; change it after setup under **Facilities** (stations) or
+**Scheduling** (apparatus). A message that a station or unit number _"is already
+used by"_ another means pick a different number: numbers are unique in the
+department, including the headquarters and any station added under Facilities.
+
+### Retry after a failed administrator account creation says "Password is required"
+
+The page clears both password fields after a failed attempt, so the banner's
+**Retry** cannot resend them. Type the password into both fields again and press
+**Create Account & Continue** instead (ONB2-25, an open owner decision).
 
 ## Best Practices
 

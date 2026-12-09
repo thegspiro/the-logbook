@@ -4,6 +4,7 @@ Training Pydantic Schemas
 Request and response schemas for training-related endpoints.
 """
 
+import calendar
 import re
 from datetime import date, datetime
 from enum import Enum
@@ -436,6 +437,65 @@ class TrainingRecordResponse(TrainingRecordBase, UTCResponseBase):
 # Training Requirement Schemas
 
 
+def _period_day_error(
+    month: Optional[int], day: Optional[int], which: str
+) -> Optional[str]:
+    """Why ``month``/``day`` is not a day of the year, or None (TR2-32).
+
+    Measured against a leap year, so February 29 is allowed: it is a real
+    anchor, which the grader holds to the 28th in a year without one
+    (``_clamped_date``). June 31 is no day at all, and the grader can only
+    guess which day was meant.
+    """
+    if month is None or day is None:
+        return None
+    last = calendar.monthrange(2000, month)[1]
+    if day > last:
+        return f"{calendar.month_name[month]} has no day {day} ({which} of the period)"
+    return None
+
+
+_PERIOD_BOUNDARIES = (
+    ("period_start_month", "period_start_day", "start"),
+    ("period_end_month", "period_end_day", "end"),
+)
+
+
+def _check_period_days(model) -> None:
+    for month_field, day_field, which in _PERIOD_BOUNDARIES:
+        error = _period_day_error(
+            getattr(model, month_field), getattr(model, day_field), which
+        )
+        if error:
+            raise ValueError(error)
+
+
+def moved_period_day_errors(stored, updates: dict) -> dict[str, str]:
+    """Request key -> why, for each period boundary an edit moves onto a day
+    its month does not have (TR2-32).
+
+    Checked against the stored requirement rather than in the update schema:
+    the editor resends every period value on each save, and a requirement
+    stored before TR2-32 may still end "June 31". A boundary the edit leaves
+    where it was is not refused, or such a requirement could never be renamed;
+    the grader clamps it as it always has. A moved one is refused on the half
+    that moved, the day when the day changed and otherwise the month, so the
+    editor can flag that box and save the rest of the edit.
+    """
+    errors: dict[str, str] = {}
+    for month_field, day_field, which in _PERIOD_BOUNDARIES:
+        old_month = getattr(stored, month_field)
+        old_day = getattr(stored, day_field)
+        month = updates.get(month_field, old_month)
+        day = updates.get(day_field, old_day)
+        if (month, day) == (old_month, old_day):
+            continue
+        error = _period_day_error(month, day, which)
+        if error:
+            errors[day_field if day != old_day else month_field] = error
+    return errors
+
+
 class TrainingRequirementBase(BaseModel):
     """Base training requirement schema"""
 
@@ -630,6 +690,13 @@ def grandfathering_error(
 
 class TrainingRequirementCreate(TrainingRequirementBase):
     """Schema for creating a new training requirement"""
+
+    # On create and update only, never the base: a response must still
+    # serialize a requirement stored with such a day before this check.
+    @model_validator(mode="after")
+    def validate_period_days(self) -> "TrainingRequirementCreate":
+        _check_period_days(self)
+        return self
 
     @model_validator(mode="after")
     def validate_grandfathering(self) -> "TrainingRequirementCreate":

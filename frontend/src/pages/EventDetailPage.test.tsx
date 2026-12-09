@@ -36,6 +36,7 @@ vi.mock('../services/api', () => ({
   eventService: {
     getEvent: vi.fn(),
     getEventRSVPs: vi.fn(),
+    recordAttendanceExport: vi.fn(),
     getEventAttendees: vi.fn(),
     getEventStats: vi.fn(),
     getEligibleMembers: vi.fn(),
@@ -483,6 +484,10 @@ describe('EventDetailPage', () => {
       mockCheckPermission.mockReturnValue(true);
       mockAuthState.checkPermission = mockCheckPermission;
       mockAuthState.user = { id: 'admin-1', permissions: ['events.manage'] } as CurrentUser;
+      // Reset, not only cleared: one test below queues a rejection, and an
+      // unconsumed one would otherwise be handed to the next export (#28).
+      vi.mocked(eventService.recordAttendanceExport).mockReset();
+      vi.mocked(eventService.recordAttendanceExport).mockResolvedValue(undefined);
     });
 
     it('should show management buttons for managers', async () => {
@@ -525,7 +530,7 @@ describe('EventDetailPage', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Export CSV' }));
 
-      expect(downloadCsv).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
       const [csv] = downloadCsv.mock.calls[0] as [string];
       const [header, row] = csv.trim().split(/\r?\n/);
       expect(header).toBe(
@@ -563,6 +568,26 @@ describe('EventDetailPage', () => {
       await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
       const [csv] = downloadCsv.mock.calls[0] as [string];
       expect(csv.trim().split(/\r?\n/)[1]).toContain(',Nut allergy,Ramp access,');
+      expect(eventService.recordAttendanceExport).toHaveBeenCalledTimes(1);
+      expect(eventService.recordAttendanceExport).toHaveBeenCalledWith(mockEvent.id);
+    });
+
+    // Owner decision 2026-12-05: the file is made in the browser, so the
+    // server's record of it comes first and nothing is made without it.
+    it('makes no file when the export cannot be recorded', async () => {
+      downloadCsv.mockReset();
+      vi.mocked(eventService.recordAttendanceExport).mockRejectedValueOnce(new Error('offline'));
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue(mockRSVPs);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+
+      await user.click(await screen.findByRole('button', { name: 'Export CSV' }));
+
+      await waitFor(() => expect(eventService.recordAttendanceExport).toHaveBeenCalledWith(mockEvent.id));
+      expect(downloadCsv).not.toHaveBeenCalled();
     });
 
     it('defaults official event times to the scheduled times', async () => {
@@ -3139,6 +3164,20 @@ describe('EventDetailPage', () => {
       expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
     });
 
+    it('allows check-in when a checkout was recorded without a check-in', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(
+        withoutKeys({ ...happeningNow, user_attended: false, user_checked_out: true }, 'rsvp_deadline')
+      );
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('link', { name: /check in/i })).toHaveAttribute(
+        'href',
+        `/events/${mockEvent.id}/check-in`
+      );
+      expect(screen.queryByText(/you're checked out/i)).not.toBeInTheDocument();
+    });
+
     it('does not offer it before check-in opens', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue({
         ...mockEvent,
@@ -3149,6 +3188,18 @@ describe('EventDetailPage', () => {
       renderWithRouter(<EventDetailPage />);
 
       await screen.findByRole('heading', { level: 1 });
+      expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
+    });
+
+    it('shows that the member checked out rather than that they are still checked in', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(
+        withoutKeys({ ...happeningNow, user_attended: true, user_checked_out: true }, 'rsvp_deadline')
+      );
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText(/you're checked out/i)).toBeInTheDocument();
+      expect(screen.queryByText(/you're checked in/i)).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
     });
 
@@ -3164,6 +3215,38 @@ describe('EventDetailPage', () => {
       expect(await screen.findByText(/Meetings & Governance hours/)).toHaveTextContent(
         /Up to 2(\.0)?\s*Meetings & Governance hours/
       );
+    });
+  });
+
+  // App review B17 pass 8 (EV2-58): an officer's Check In had no in-flight
+  // guard, so a second tap while the first was on its way sent the check-in
+  // again, which the server refuses as already checked in.
+  describe('an officer checking a member in', () => {
+    beforeEach(() => {
+      mockCheckPermission.mockReset();
+      mockCheckPermission.mockReturnValue(true);
+      mockAuthState.checkPermission = mockCheckPermission;
+      mockAuthState.user = { id: 'admin-1', permissions: ['events.manage'] } as CurrentUser;
+      vi.mocked(eventService.getEvent).mockReset();
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockReset();
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue(mockRSVPs);
+      vi.mocked(eventService.getEventStats).mockReset();
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      vi.mocked(eventService.checkInAttendee).mockReset();
+    });
+
+    it('sends one check-in for a double tap', async () => {
+      vi.mocked(eventService.checkInAttendee).mockImplementation(() => new Promise(() => {}));
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+
+      const button = await screen.findByRole('button', { name: 'Check In' });
+      await user.click(button);
+      await user.click(button);
+
+      expect(eventService.checkInAttendee).toHaveBeenCalledTimes(1);
     });
   });
 

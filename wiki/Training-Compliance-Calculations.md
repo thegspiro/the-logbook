@@ -169,6 +169,12 @@ legacy records (on or before the requirement's `name_match_until`) — see
 — for certifications and, since 2026-11-04, for skills evaluation, checklist
 and knowledge test too.
 
+_(2026-12-08, #5016)_ A **knowledge test** requirement is also met by a passed
+online attempt from a test that **Counts toward** it, dated on the
+department's day it was submitted and inside the requirement's window. A
+submitted attempt that did not pass, or one still open, makes it **In
+progress** when no record meets it.
+
 Names and codes are compared by **match key**, not as text: the record stores
 its course name and certificate number with case, spacing and punctuation
 removed (`match_key`, `certification_key`), and the requirement's name or code

@@ -154,6 +154,26 @@ docker compose build
 docker compose up -d
 ```
 
+**Run a published release instead of building** _(2026-12-06)_. From
+**1.0.0-rc.1** on, each approved release tag publishes ready-built backend and
+frontend images to GitHub Container Registry
+(`ghcr.io/thegspiro/the-logbook-backend` and `-frontend`, amd64 and arm64).
+To run one, check out the matching release tag, add the shipped
+`docker-compose.release.yml` overlay and name the version in `.env`:
+
+```dotenv
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.release.yml
+LOGBOOK_VERSION=1.0.0-rc.1
+```
+
+Then `docker compose pull backend frontend`, run the preflight with
+`--pull never`, and start with `docker compose up -d --no-build`. Check
+`/health` reads `"ready":true` and `/version.json` names the version you
+pinned. The overlay only swaps the build for the published image; it does
+not change the database or start a second stack. A release candidate is for
+a department pilot, not general use. Full procedure, including backup and
+rollback: [RELEASING.md](RELEASING.md).
+
 ---
 
 ### Option 2: Traditional Server Deployment
@@ -618,6 +638,17 @@ sudo systemctl stop logbook-backend
 alembic upgrade head
 sudo systemctl start logbook-backend
 ```
+
+Stop the backend first, rather than retrying, for an upgrade that crosses
+`d3cdca675759` (2026-12-06). It replaces every stored session token with its
+SHA-256 digest. An old backend still serving after it runs cannot find any
+session (so members are signed out), and the raw tokens it writes for each new
+sign-in or refresh are never matched by the new backend, so those members are
+signed out again once it takes over.
+
+If the backend will not start after an upgrade because of a schema or
+migration error, do not delete the database to "fix" it: follow
+[Recover from a failed upgrade](./BACKUP.md#recover-from-a-failed-upgrade).
 
 ```bash
 # Pull latest code

@@ -25,7 +25,7 @@ from fastapi import (
 )
 from loguru import logger
 from pydantic import BaseModel
-from sqlalchemy import String, cast, func, select
+from sqlalchemy import String, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -44,6 +44,7 @@ from app.models.event import (
     AttendeeVisibility,
     Event,
     EventExternalAttendee,
+    EventRSVP,
     EventType,
     RSVPStatus,
 )
@@ -1887,6 +1888,14 @@ async def get_event(
             db, event, organization, str(current_user.id)
         ),
         user_attended=user_attended,
+        user_checked_out=bool(
+            user_attended
+            and user_rsvp
+            and (
+                user_rsvp.checked_out_at is not None
+                or user_rsvp.override_check_out_at is not None
+            )
+        ),
         credited_hours=credited_hours,
         hour_category_label=hour_category_label,
         can_view_attendees=_may_view_attendees(
@@ -2747,6 +2756,89 @@ async def list_event_rsvps(
         for response, rsvp in zip(responses, rsvps):
             response.user_email = policy.email_for(rsvp.user) if rsvp.user else None
     return responses
+
+
+@router.post("/{event_id}/rsvps/export-record", status_code=status.HTTP_204_NO_CONTENT)
+async def record_attendance_export(
+    event_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Record that the caller exported an event's attendance roster
+
+    The file is built in the browser from the roster already served, so this
+    is the only trace that it left the app. The page asks for it before making
+    the file and makes none if the record cannot be written (owner decision
+    2026-12-05). Whether the file carried members' dietary or accessibility
+    answers is counted here, not taken from the caller.
+
+    **Authentication required**
+    **Allowed: events.manage; training.manage on a Training event; or the
+    event's organizer or alternate** (see ``_authorize_attendance_manager``)
+    """
+    await _authorize_attendance_manager(db, event_id, current_user)
+    org_id = str(current_user.organization_id)
+    event = (
+        await db.execute(
+            select(Event.id).where(
+                Event.id == str(event_id), Event.organization_id == org_id
+            )
+        )
+    ).scalar_one_or_none()
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
+        )
+    rows, with_needs = (
+        await db.execute(
+            select(
+                func.count(EventRSVP.id),
+                func.count(
+                    case(
+                        (
+                            or_(
+                                func.coalesce(EventRSVP.dietary_restrictions, "") != "",
+                                func.coalesce(EventRSVP.accessibility_needs, "") != "",
+                            ),
+                            EventRSVP.id,
+                        )
+                    )
+                ),
+            ).where(
+                EventRSVP.event_id == str(event_id),
+                EventRSVP.organization_id == org_id,
+            )
+        )
+    ).one()
+    entry = await log_audit_event(
+        db=db,
+        event_type="event_attendance_exported",
+        event_category="events",
+        severity="info",
+        event_data={
+            "event_id": str(event_id),
+            "rsvps": int(rows),
+            "rsvps_with_needs": int(with_needs),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    # log_audit_event swallows a failed insert and returns None so that an
+    # ordinary request is not broken by its own logging. Here the entry is the
+    # whole point: the page makes the file only on a 2xx.
+    if entry is None:
+        await db.rollback()
+        logger.error(
+            "Attendance export of event {} not recorded: the audit entry could "
+            "not be written",
+            event_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The export could not be recorded. Please try again.",
+        )
+    await db.commit()
 
 
 @router.get("/{event_id}/attendees", response_model=list[EventAttendeeResponse])

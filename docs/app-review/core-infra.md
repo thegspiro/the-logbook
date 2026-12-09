@@ -2,7 +2,79 @@
 
 **Prefix:** `CI2` · **Iteration:** B24 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-29 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7)
+2026-10-29 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7),
+2026-12-05 (pass 8)
+
+## Pass 8 (2026-12-05) — the delta since pass 7, and Short Links' shared parts (1 fixed, 1 flagged)
+
+Lens for this pass: the `backend/app/core/`, `utils/`, `main.py` and `alembic/`
+commits since 2026-12-03, read hunk by hunk: the physicals token redaction
+(`49ecf8772`), the outreach naming helpers (`328ac7526`, `dfd7d4946`), the
+preview PDF's section breaking (`4b24d8fec`) and the shared parts of Short
+Links (`96395c8df`). Pass 7's header sweep (a request header stored in a bounded
+column) was repeated over every model changed since. The review was delegated
+and its fix checked against the code before it was recorded.
+
+### Fixed
+
+- **CI2-8 — LOW/MED — previewing a form with a new, empty section failed.** The
+  evaluation template builder's preview PDF lays out unsaved edits, so a section
+  just added, with no items and no description, reached `padded([])`, and
+  reportlab refuses a table with no rows. The builder got a 400 whose detail
+  named a reportlab `Table` object. Publishing already refuses an empty section;
+  previewing a draft did not. Such a section now prints its heading alone, on the
+  preview and record paths (`utils/evaluation_pdf.py`, `_layout`). The defect
+  predates `4b24d8fec`, which moved the call. The test in
+  `test_evaluation_pdf.py` was committed alone and went red on the unfixed code.
+
+### Flagged
+
+- **CI2-9 — LOW (owner decision).** The Short Links bot heuristic
+  (`utils/user_agent.py`, `_BOT`) matches `bot\b`, which also matches phone
+  models whose name ends in "bot": a CUBOT phone sends `Android 10; CUBOT X30`,
+  so its clicks are filed as a bot's and left out of the link's totals. It only
+  miscounts statistics; how strict the heuristic should be is a judgement about
+  the click report.
+
+### Checked and left alone
+
+- **Physicals token redaction**: `/physicals/` in `TOKEN_PATH_PATTERNS` covers the
+  page and the public API, and no authenticated route under that prefix loses its
+  ids. The public router is mounted `TOKEN_ADDRESSED`.
+- **Short Links**:
+  - `links.view` / `links.manage` are in the registry, and the six system
+    positions that hold them match the grant migration's frozen slug set. The
+    migration adds only, touches only `is_system` rows, can run twice and is
+    guarded on the table (Pitfalls #23, #26).
+  - The redirect's destination comes only from the stored row, which accepts
+    http/https with no embedded credentials, so there is no open redirect. The
+    public route is rate limited and falls back to the capped in-memory limiter.
+  - Clicks store the referrer's host cut to 255, device, browser and OS from
+    fixed short lists, and a 64-character visitor hash. No address or raw
+    `User-Agent` is stored. The prune is batched and a second run is a no-op
+    (Pitfall #36). nginx's `/go/` location forwards `X-Forwarded-For`.
+- **Preview section breaking**: apart from CI2-8, the grouping keeps a
+  description with its first item.
+- **Header sweep**: no new header-to-bounded-column write since pass 7;
+  `Vote.user_agent` (CI2-7) is in place. No `BaseHTTPMiddleware` anywhere.
+  `alembic/env.py` is unchanged.
+
+### Not done
+
+- The `db_retry` write helpers stay OPEN for the owner; they still have no
+  callers in `app/`.
+- CI2-5 (one HEIC conversion per worker) and CI2-6 (the fallback limiter's
+  per-account key with Redis down) were re-read and still hold.
+
+**Completion gate (pass 8):**
+
+- `flake8`, `black --check` and `isort --check-only` clean on the changed files;
+  `mypy_ratchet.py` 0 errors, matching the baseline;
+  `check_endpoint_permissions.py --strict` 0 errors, 0 warnings.
+- Serially: the short-link, error-reporting, evaluation PDF and bundle-name tests,
+  152 passed; the evaluation starters and preview, certified-results PDF and PDF
+  provenance tests, 62 passed. No existing test changed; no frontend change and no
+  migration.
 
 ## Pass 7 (2026-12-03) — the delta since pass 6, and what pass 6 left unread (1 fixed)
 

@@ -84,6 +84,7 @@ from app.services.training_compliance import (
     load_evaluation_credits,
     load_graded_records,
     load_held_sessions,
+    load_knowledge_test_attempts,
     member_join_date,
     recency_cutoff,
 )
@@ -218,7 +219,7 @@ def compliance_projection(
         pct = 100.0 if met else 0.0
     if met:
         return RequirementProgressStatus.COMPLETED, value, pct
-    if pct > 0:
+    if pct > 0 or ev.status == TrainingStatus.IN_PROGRESS.value:
         return RequirementProgressStatus.IN_PROGRESS, value, pct
     return RequirementProgressStatus.NOT_STARTED, value, pct
 
@@ -3598,6 +3599,12 @@ class TrainingProgramService:
                 today,
                 include_current,
             )
+            kt_attempts_by_user = await load_knowledge_test_attempts(
+                self.db,
+                org_id,
+                user_ids,
+                list(requirements.values()),
+            )
             held_sessions = await load_held_sessions(
                 self.db, str(org_id), list(requirements.values())
             )
@@ -3619,6 +3626,7 @@ class TrainingProgramService:
                     shift_dates=shifts_by_user.get(str(member.id), []),
                     evaluation_credits=evaluations_by_user.get(str(member.id), {}),
                     held_sessions=held_sessions,
+                    knowledge_test_attempts=kt_attempts_by_user.get(str(member.id), {}),
                 )
                 status, value, pct = compliance_projection(ev)
                 if (
@@ -5498,6 +5506,24 @@ class TrainingProgramService:
         met = {str(rid) for rid in result.scalars().all()}
         return len(required_ids - met)
 
+    async def _relock_enrollment(self, enrollment: ProgramEnrollment) -> None:
+        """Lock this enrollment's row and reload it in place.
+
+        The read-time checks and the weekly sweeps decide on an enrollment
+        loaded earlier, and both expire or reset it and notify the member.
+        Under REPEATABLE READ that copy can predate the other one's commit, so
+        each decided on a state already acted on and the member was told twice
+        (TR2-29). A locking read waits for the other transaction and returns
+        the row as committed; ``populate_existing`` puts that over the copy
+        the session already holds. Re-check the condition after this.
+        """
+        await self.db.execute(
+            select(ProgramEnrollment)
+            .where(ProgramEnrollment.id == str(enrollment.id))
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
     async def auto_reset_if_due(
         self, enrollment: ProgramEnrollment, today: Optional[date] = None
     ) -> bool:
@@ -5511,6 +5537,12 @@ class TrainingProgramService:
         if today is None:
             today = await resolve_org_today(self.db, enrollment.organization_id)
         if reset_date > today:
+            return False
+        # Due on the copy loaded earlier: confirm it on the row as committed,
+        # under its lock, before resetting it (TR2-29).
+        await self._relock_enrollment(enrollment)
+        reset_date = getattr(enrollment, "next_recert_reset_at", None)
+        if not reset_date or reset_date > today:
             return False
 
         # Never auto-resurrect a member who has left, failed, or paused the
@@ -5544,8 +5576,18 @@ class TrainingProgramService:
         target = getattr(enrollment, "target_completion_date", None)
         return bool(target and target < today)
 
-    async def _expire_enrollment(self, enrollment: ProgramEnrollment) -> None:
-        """Move one overdue enrollment to EXPIRED and tell the people affected."""
+    async def _expire_enrollment(
+        self, enrollment: ProgramEnrollment, today: date
+    ) -> bool:
+        """Move one overdue enrollment to EXPIRED and tell the people affected.
+
+        Returns False, doing nothing, when the row as committed is no longer
+        overdue: the sweep or a progress page expired it first (TR2-29), or an
+        officer moved its deadline.
+        """
+        await self._relock_enrollment(enrollment)
+        if not self._is_overdue(enrollment, today):
+            return False
         enrollment.status = EnrollmentStatus.EXPIRED
         enrollment.updated_at = datetime.now(timezone.utc)
         await self.db.commit()
@@ -5557,6 +5599,7 @@ class TrainingProgramService:
                 await self._notify_enrollment_expired(enrollment, program)
         except Exception as e:
             logger.error(f"Failed to send enrollment-expiry notification: {e}")
+        return True
 
     async def auto_expire_if_overdue(
         self, enrollment: ProgramEnrollment, today: Optional[date] = None
@@ -5571,8 +5614,7 @@ class TrainingProgramService:
             today = await resolve_org_today(self.db, enrollment.organization_id)
         if not self._is_overdue(enrollment, today):
             return False
-        await self._expire_enrollment(enrollment)
-        return True
+        return await self._expire_enrollment(enrollment, today)
 
     async def run_due_expirations(
         self, organization_id: UUID
@@ -5601,8 +5643,8 @@ class TrainingProgramService:
             # the helper is the single definition of "overdue".
             if not self._is_overdue(enrollment, today):
                 continue
-            await self._expire_enrollment(enrollment)
-            count += 1
+            if await self._expire_enrollment(enrollment, today):
+                count += 1
 
         return count, None
 
@@ -5682,6 +5724,16 @@ class TrainingProgramService:
             # statuses, but enforce the invariant here too so the sweep can never
             # reactivate a member who has left the program.
             if enrollment.status not in self._RECERTABLE_STATUSES:
+                continue
+            # A progress page may have reset it since the select above
+            # (TR2-29): re-check on the row as committed, under its lock.
+            await self._relock_enrollment(enrollment)
+            reset_date = enrollment.next_recert_reset_at
+            if (
+                enrollment.status not in self._RECERTABLE_STATUSES
+                or reset_date is None
+                or reset_date > today
+            ):
                 continue
             await self._perform_enrollment_reset(enrollment, program, today=today)
             reset_pairs.append((enrollment, program))
@@ -6395,9 +6447,7 @@ class TrainingProgramService:
         program_reqs_result = await self.db.execute(
             select(ProgramRequirement)
             .where(ProgramRequirement.program_id == str(source_program_id))
-            .where(
-                ProgramRequirement.phase_id == None
-            )  # noqa: E711 — SQLAlchemy IS NULL
+            .where(ProgramRequirement.phase_id.is_(None))
         )
         program_reqs = program_reqs_result.scalars().all()
 
@@ -6422,7 +6472,7 @@ class TrainingProgramService:
         program_milestones_result = await self.db.execute(
             select(ProgramMilestone)
             .where(ProgramMilestone.program_id == str(source_program_id))
-            .where(ProgramMilestone.phase_id == None)  # noqa: E711 — SQLAlchemy IS NULL
+            .where(ProgramMilestone.phase_id.is_(None))
         )
         program_milestones = program_milestones_result.scalars().all()
 

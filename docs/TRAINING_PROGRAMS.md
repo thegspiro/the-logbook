@@ -746,13 +746,13 @@ matched; other providers' completions wait for officer review.
 
 ### Sync Workflow
 
-| Step                                             | What to check                                                                                                                                                                        |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Test** the connection                          | Scheduled pulls need an active, verified provider with auto-sync enabled.                                                                                                            |
-| Select **Sync Now** or wait for a scheduled pull | **Sync Now** requests an incremental pull. **Sync History** shows what was fetched, updated or skipped.                                                                              |
-| Check **Mappings**                               | Review matches for members, categories and library courses. Target Solutions matches by email first, then by Employee ID against the Logbook membership number.                      |
-| Check **Import Queue**                           | Target Solutions automatically credits matched members. Other providers stage completions; use **Import matching pending records** to credit records whose member is already mapped. |
-| Verify the member's history                      | Check what was credited, then check any applicable requirements.                                                                                                                     |
+| Step                                             | What to check                                                                                                                                                                          |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Test** the connection                          | Scheduled pulls need an active, verified provider with auto-sync enabled.                                                                                                              |
+| Select **Sync Now** or wait for a scheduled pull | **Sync Now** requests an incremental pull. **Sync History** shows what was fetched, updated or skipped. An Inactive provider's card offers neither **Sync Now** nor **Upload Report**. |
+| Check **Mappings**                               | Review matches for members, categories and library courses. Target Solutions matches by email first, then by Employee ID against the Logbook membership number.                        |
+| Check **Import Queue**                           | Target Solutions automatically credits matched members. Other providers stage completions; use **Import matching pending records** to credit records whose member is already mapped.   |
+| Verify the member's history                      | Check what was credited, then check any applicable requirements.                                                                                                                       |
 
 > **Imported courses can feed training pipelines — when you opt a requirement in.**
 > Each requirement has an **"Accept external / imported training credit"** toggle

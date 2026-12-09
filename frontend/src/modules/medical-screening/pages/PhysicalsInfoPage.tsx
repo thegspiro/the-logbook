@@ -7,6 +7,9 @@
  * screening, and the "your screening is scheduled" email links every member
  * here. Officers edit it from the Info Page tab of the Medical Screening
  * screen.
+ *
+ * Above the department's information, "Your physicals" lets the member book
+ * and complete their own (owner decision 2026-12-07).
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -20,6 +23,7 @@ import { useAuthStore } from '../../../stores/authStore';
 import { Skeleton } from '../../../components/ux/Skeleton';
 import { getActionFailureMessage, getLoadFailureMessage } from '../../../utils/errorHandling';
 import { PhysicalsInfoContent } from '../components/PhysicalsInfoContent';
+import { MyPhysicalsPanel } from '../components/MyPhysicalsPanel';
 import { formatDate } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 
@@ -112,6 +116,7 @@ export const PhysicalsInfoPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
       {header}
+      <MyPhysicalsPanel />
       <PhysicalsInfoContent
         page={page}
         emptyDescription={

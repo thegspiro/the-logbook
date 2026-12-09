@@ -193,3 +193,25 @@ describe('EventStaffingCard', () => {
     expect(await screen.findByText(/Last sent/)).toBeInTheDocument();
   });
 });
+
+// App review B17 pass 8 (EV2-57): each role row was keyed by its role, so
+// choosing another role rebuilt the row and the keyboard focus was lost from
+// the select the officer was using.
+describe('EventStaffingCard editing a role', () => {
+  beforeEach(() => {
+    getStaffing.mockReset();
+    getStaffing.mockResolvedValue(EMPTY);
+  });
+
+  it('keeps the same select, and its focus, when the role changes', async () => {
+    const user = userEvent.setup();
+    renderCard();
+    const select = await screen.findByRole('combobox', { name: 'Role 1' });
+
+    await user.selectOptions(select, 'educator');
+
+    expect(select).toBeInTheDocument();
+    expect(select).toHaveValue('educator');
+    expect(select).toHaveFocus();
+  });
+});

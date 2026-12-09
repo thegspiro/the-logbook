@@ -855,7 +855,7 @@ so later cohorts of the same course reuse it.
 | Shift remaining         | Slides upcoming classes by N local days; past and cancelled classes are left alone                                           |
 | Cancel cohort           | Cancels the cohort and its remaining classes; a class already cancelled from the calendar is left alone                      |
 | Create N missing events | Shown only when classes lack an event. Repairs a class whose event failed to create or was deleted; idempotent               |
-| Add member (Roster tab) | Enrols the member and invites them to the classes still to come                                                              |
+| Add member (Roster tab) | Enrols the member and invites them to the classes still to come. Picked by name search (2 characters or more)                |
 
 **Shift** and **Cancel** on a cohort are all-or-nothing: a finalized class or a
 taken room refuses the whole operation and nothing moves.
@@ -925,6 +925,19 @@ the same path an officer's typed-in score takes, so `passing_score` and
 `max_attempts` hold the same way for both. Each attempt is scoped to the member
 who sat it (or an officer).
 
+_(2026-12-08, #5016)_ A **department** requirement (one a program links in
+with **Link existing**, or one no program holds) stores no
+`progress_notes["test_attempts"]`, so before this a passed online attempt
+credited nothing there and `max_attempts` was never checked. Now
+`load_knowledge_test_attempts()` feeds online attempts into the grader, so a
+passed attempt completes the requirement on the matrix, dashboards, reports,
+My Training and the linked program row, and an unpassed or open one reads
+`in_progress`. The cap counts submitted online attempts plus officer-only
+typed scores, without counting one attempt twice; on every requirement an
+**open attempt on a published test** now counts too. A program-owned
+requirement still keeps its ledger on `progress_notes`, which an officer reset
+clears.
+
 ---
 
 ## Skills Testing
@@ -990,10 +1003,16 @@ structured psychomotor evaluations (NREMT-style skill sheets).
   no void. Only an unvalidated submission can be returned. The candidate is not
   notified
 - **Candidate Lookup** — `GET /skills-testing/candidates?q=` returns
-  `{ id, name }` only. A **lookup, not a listing**: `q` is required (min 2
+  `{ id, name }`; _(2026-12-07)_ a `training.manage` holder also gets
+  `member_reference` (`#` and the membership number, when one is assigned) to
+  tell same-name members apart, and `name` is the display name only, never the
+  username. A **lookup, not a listing**: `q` is required (min 2
   chars), `LIKE` wildcards are escaped, results cap at 15, and it is gated on
   `training.view` or `training.manage`. It exists because `GET /users` needs
-  `users.view`, which the baseline member position does not carry
+  `users.view`, which the baseline member position does not carry. The
+  cohort roster's **Add member** picker uses it too (2026-12-07), in place of
+  the inventory member summary a training officer without inventory access
+  could not load
 - **Per-Template Disclosure Editor** — The template builder exposes the
   disclosure override. Fields default to **Inherit**, and the option names what
   it resolves to, read from the department's training configuration. Inherit
@@ -1480,6 +1499,73 @@ _(2026-11-13, #4272)_ A recorded leave and the training waiver it writes are
 read as one leave, not as months both on leave and waived. A leave marked
 `exempt_from_training_waiver` (Applies To without **Training Requirements**)
 now excuses no training month; before, it still did.
+
+---
+
+## Training, compliance and skills testing, 2026-12-08
+
+Officer guides: [Training & Certification](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md), [Skills Testing](https://github.com/thegspiro/the-logbook/blob/main/docs/training/09-skills-testing.md).
+
+**Read-only template view** (#5016). `/training/skills-testing/templates/:id`
+(the **View** eye icon on a template row) renders `SkillTemplateBuilderPage`
+with `readOnly`: the settings, sections and steps as text, with **Print** and
+**Edit Template** (to `/edit`). Before, it opened the editable builder.
+
+**Online knowledge tests credit department requirements, and the cap holds
+there** (#5016). See [Knowledge Tests](#knowledge-tests).
+
+**One Training header** (#5062, owner decisions 2026-12-07). The Training
+sections strip now sits above the admin header on Training Administration and
+Compliance Settings (`TrainingSectionStrip`), and keeps **Course Library**
+marked on the hub's Courses tab. Programs, a program's page, Skills Testing and
+Course Library drop the officer-only crumb through Training Administration; the
+officer-only pages (Cohorts, Log Shift Report, Skills Templates, Approval,
+Compliance Settings) keep it. The waiver pages sit in the page column. A
+missing cohort, knowledge-test attempt, skill-test result or skills test keeps
+the Training header instead of a bare message. The skills test runner stays
+full-screen, with an `sr-only` heading on each screen.
+
+**App review B18 pass 8** (#4976; `docs/app-review/training.md`):
+
+- **Certification alerts** take a per-department `cert_alert_run` lock, so a
+  manual run during the daily one no longer sends every notice twice (TR2-28).
+  A progress page opened during the weekly sweep no longer expires or resets
+  an enrollment twice (TR2-29).
+- **Editing a pending self-report** re-checks **Max hours per submission** and
+  the allowed types (TR2-30). Drafts are still unchecked until submitted.
+- **The per-member training report** grades as the profile card does: no
+  catch-up or no-session-held requirement listed as pending, nothing graded
+  for former or compliance-exempt members (TR2-31).
+- **A period day the month lacks** (June 31) is refused on requirement create
+  and update, on **Period start** / **Period end** (TR2-32).
+- **Review queue:** **Edit Training Record** fills from the stored record; an
+  emptied **Hours Completed** is refused, not saved as 0; override **Hours** of
+  0 are refused, and overrides go with approvals only (TR2-38 to TR2-42).
+- **Load failures:** `useLoadData` reports errors and drops stale responses;
+  Training Programs, External Training (and its mappings dialog), the record
+  **Files** dialog, the member's programs on a submission, and the Program
+  Management tabs show _"…could not be loaded"_ with **Try again**. **Upload
+  certificate** is not offered on a voided record (TR2-43 to TR2-50).
+- **Flagged for the owner** (`docs/KNOWN_LIMITATIONS.md`): TR2-33 (Shift
+  Compliance and training rolling windows start on different days), TR2-34
+  (reversing an approval commits partway), TR2-35 (a broken tier setting is
+  ignored without a log).
+
+**App review B22 pass 8** (#4981; `docs/app-review/compliance-skills.md`):
+
+- **Release** under the default "as soon as the examiner submits" no longer
+  re-sends the result notice that Complete or Validate already sent; it
+  notifies only when it makes a hidden result readable (CS8-1).
+- **Tests This Month** counts from the department's midnight on the 1st, not
+  the UTC month (CS8-2).
+- Two simultaneous grants of the same named viewer answer with the one grant
+  instead of a 500 (CS8-3).
+- **Start Skill Test**, the member's own result, opening a test and **Report
+  History** show a failed load with **Try again** instead of "No published
+  templates found", "isn't one of yours" or "No reports generated yet"; four
+  compliance officer dashboard sections gain **Try again** (CS8-F1 to F5).
+- **Flagged** (CS8-5): a **Quarterly** auto report covers the last month of
+  the quarter, not the quarter.
 
 ---
 

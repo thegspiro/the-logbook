@@ -16,7 +16,8 @@ Recommended crontab (add to host or container cron):
 # Daily at 6:15 AM — medical screening expiry reminders
 15 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_expiry_reminders
 
-# Daily at 6:20 AM — remind members of a medical screening scheduled for tomorrow
+# Daily at 6:20 AM — remind members of a medical screening scheduled for tomorrow,
+# and on the day for one booked too late for that
 20 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
 
 # Weekly on Mondays at 7:00 AM — struggling member detection
@@ -153,7 +154,7 @@ Recommended crontab (add to host or container cron):
 # Daily at 8:15 AM — email the Treasurer when a fiscal year's start or year-end close is due
 15 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=fiscal_year_due_reminders
 
-# Daily at 8:20 AM — remind about grant compliance tasks and pledges coming due
+# Daily at 8:20 AM — remind about grant compliance tasks and pledges coming due, and tell fundraising managers of donor names waiting for review
 20 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=grant_reminders
 
 # Daily at 8:25 AM — email quarterly statements for cash advances on the periodic method
@@ -190,6 +191,7 @@ from app.services.email_policy import (
 from app.services.email_service import _redact_email
 from app.services.scheduling_module_config_service import department_seat_labels
 from app.services.shift_eligibility_service import ShiftEligibilityService
+from app.services.shift_wording import shift_wording
 from app.utils.email_providers import stored_email_section
 from app.utils.hours import hours_from_minutes
 from app.utils.org_timezone import (
@@ -303,8 +305,9 @@ SCHEDULE = {
     },
     "medical_screening_appointment_reminders": {
         "description": (
-            "Email members the day before a medical screening they are "
-            "scheduled for (once per appointment date)"
+            "Email members and applicants the day before a medical "
+            "screening they are scheduled for, or that morning when it was "
+            "booked too late for that (once per appointment date)"
         ),
         "frequency": "daily",
         "recommended_time": "06:20",
@@ -487,7 +490,9 @@ SCHEDULE = {
             "and on its due date, and pledge reminders to the fundraising."
             "manage holders 14 days and 1 day before the due date (once per "
             "member, item, due date and reminder — safe to run more than once "
-            "a day)"
+            "a day); and tell the fundraising.manage holders how many donor "
+            "names are waiting for review before a campaign can show them on "
+            "the public website (once per member and name)"
         ),
         "frequency": "daily",
         "recommended_time": "08:20",
@@ -707,6 +712,12 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "03:30",
         "cron": "30 3 * * *",
+    },
+    "event_rsvp_needs_retention": {
+        "description": "Clear the dietary restrictions and accessibility needs members gave on RSVPs to events that ended more than 30 days ago. The RSVPs, and the needs saved on each member's profile, are kept.",
+        "frequency": "daily",
+        "recommended_time": "04:10",
+        "cron": "10 4 * * *",
     },
     "history_import_expiry": {
         "description": "Delete the rows of History roster-import drafts nobody has worked on for 30 days (the import record stays, marked expired)",
@@ -1331,7 +1342,11 @@ async def run_medical_screening_expiry_reminders(db: AsyncSession) -> Dict[str, 
 async def run_medical_screening_appointment_reminders(
     db: AsyncSession,
 ) -> Dict[str, Any]:
-    """Email members the day before a scheduled screening (owner, 2026-12-05).
+    """Email the day before a scheduled screening (owner, 2026-12-05).
+
+    Members and, since 2026-12-07, applicants still in the pipeline. Since
+    2026-12-07 the same run also reminds on the day an appointment that missed
+    its day-before reminder, for one booked after the previous run.
 
     The module switch and the template's on/off switch are checked in
     ``ScreeningAppointmentReminderService.process_reminders``; a second run
@@ -2720,16 +2735,17 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                     if shift.shift_date
                     else "Unknown"
                 )
+                wording = await shift_wording(db, shift)
                 subject = (
                     f"Action Required: Validate attendance for "
-                    f"shift on {shift_date_str}"
+                    f"{wording.noun} on {shift_date_str}"
                 )
                 message = (
-                    f"Your shift on {shift_date_str} has ended. "
+                    f"{wording.yours_on(shift_date_str)} has ended. "
                     f"{att_count} member{'s' if att_count != 1 else ''} "
                     f"recorded. "
                     f"Please review and confirm the attendance records "
-                    f"and shift timing before finalizing."
+                    f"and {wording.noun} timing before finalizing."
                 )
                 if pending_checklists:
                     message += (
@@ -2850,6 +2866,8 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                             )
                             or "Shift"
                         )
+                        if wording.title is not None:
+                            shift_name = wording.title
                         (
                             v_subject,
                             v_html,
@@ -2864,6 +2882,7 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                                 "shift_name": shift_name,
                                 "shift_date": shift_date_str,
                                 "attendee_count": str(att_count),
+                                **wording.template_context(),
                                 "validation_url": (
                                     f"{settings.FRONTEND_URL}"
                                     f"/scheduling?shift={shift.id}"
@@ -2952,6 +2971,49 @@ async def _shift_apparatus_names(
         if label:
             names[key] = label
     return names
+
+
+async def _reminded_by_event(
+    db: AsyncSession, shift: Any, organization_id: str, user_ids: List[str]
+) -> set[str]:
+    """Who on an outreach sheet its event has already reminded.
+
+    Read from the reminders ``run_event_reminders`` actually logged, member
+    by member, and not from the event existing or being set to remind: that
+    job stamps an interval for the whole event, whoever was on it at the time.
+    Empty for a duty shift and for a sheet with no event.
+    """
+    from app.models.notification import NotificationLog
+    from app.services.event_staffing_service import sheet_event
+
+    if getattr(shift, "is_outreach", False) is not True or not user_ids:
+        return set()
+    event = await sheet_event(db, str(shift.id), str(organization_id))
+    if event is None or event.end_datetime is None:
+        return set()
+
+    def aware(value: datetime) -> datetime:
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+    rows = await db.execute(
+        select(NotificationLog.recipient_id, NotificationLog.expires_at).where(
+            NotificationLog.organization_id == str(organization_id),
+            NotificationLog.category == "event_reminder",
+            NotificationLog.action_url == f"/events/{event.id}",
+            NotificationLog.recipient_id.in_(user_ids),
+        )
+    )
+    # An event reminder expires a day after the event's end as it stood when
+    # the reminder went out. One that expires at any other moment was for
+    # times the event has since been moved off, and tells the volunteer
+    # nothing about when to turn up now.
+    current_expiry = aware(event.end_datetime) + timedelta(hours=24)
+    return {
+        str(recipient_id)
+        for recipient_id, expires_at in rows.all()
+        if expires_at is not None
+        and abs(aware(expires_at) - current_expiry) < timedelta(minutes=1)
+    }
 
 
 async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
@@ -3052,6 +3114,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         activities = shift.activities or {}
                         if activities.get("start_reminder_sent"):
                             continue
+                        wording = await shift_wording(db, shift)
 
                         # Fetch assignments for this shift
                         assign_result = await db.execute(
@@ -3129,6 +3192,23 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             # function that shares the exact pattern).
                             continue
 
+                        # A volunteer the event has already reminded is not
+                        # reminded again as a shift (owner decision,
+                        # 2026-12-07). The rest of the sheet still is: the
+                        # event's reminders go out per event at fixed
+                        # intervals, so they miss anyone who signed up after
+                        # the last one and everyone on an event set to send
+                        # none.
+                        reminded = await _reminded_by_event(
+                            db, shift, org_id, [r["user_id"] for r in roster]
+                        )
+                        recipients = [r for r in roster if r["user_id"] not in reminded]
+                        if not recipients:
+                            # Not stamped, for the reason given above: a
+                            # volunteer who signs up before the next run has
+                            # had no reminder from either job.
+                            continue
+
                         # Fetch equipment check templates for the apparatus
                         checklist_names: list[str] = []
                         if (
@@ -3176,7 +3256,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
 
                         # Build structured in-app message
                         msg_lines: list[str] = [
-                            f"Your shift on {shift_date_str} starts at {start_str}.",
+                            f"{wording.yours_on(shift_date_str)} starts at {start_str}.",
                         ]
                         if apparatus_name:
                             msg_lines.append(f"Apparatus: {apparatus_name}")
@@ -3192,7 +3272,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             msg_lines.append(
                                 f"Start-of-shift checklists: {', '.join(checklist_names)}"
                             )
-                        else:
+                        elif not wording.is_outreach:
                             msg_lines.append(
                                 "No equipment checklists are assigned for this shift."
                             )
@@ -3204,7 +3284,8 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         # own notifications ("Shift report flagged for revision"). The
                         # old subject sent members to the wrong one.
                         subject = (
-                            f"Shift Reminder \u2014 {shift_date_str} at {start_str}"
+                            f"{wording.noun_title} Reminder \u2014 "
+                            f"{shift_date_str} at {start_str}"
                         )
 
                         # In-app notification for each assigned member
@@ -3230,7 +3311,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         if shift_end_iso:
                             shift_metadata["shift_end_time"] = shift_end_iso
 
-                        for r in roster:
+                        for r in recipients:
                             try:
                                 notif = NotificationLog(
                                     id=generate_uuid(),
@@ -3296,6 +3377,9 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                         "Start-of-shift checklists: "
                                         + ", ".join(checklist_names)
                                     )
+                                elif wording.is_outreach:
+                                    checklist_html = ""
+                                    checklist_text = ""
                                 else:
                                     checklist_html = (
                                         "<p><em>No equipment checklists "
@@ -3337,7 +3421,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                     f"checkin?shift={shift.id}"
                                 )
 
-                                for r in roster:
+                                for r in recipients:
                                     email = r["email"]
                                     if not email:
                                         continue
@@ -3376,6 +3460,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                                 "checklist_html": checklist_html,
                                                 "checklist_text": checklist_text,
                                                 "arrival_url": arrival_url,
+                                                **wording.template_context(),
                                             },
                                             db=db,
                                             organization_id=str(org.id),
@@ -3772,6 +3857,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
             for shift in shifts:
                 activities = shift.activities or {}
                 already_sent = set(activities.get("member_summaries_sent") or [])
+                wording = await shift_wording(db, shift)
 
                 # Resolve apparatus name from the batch-loaded map
                 apparatus_name = (
@@ -3900,17 +3986,33 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                     report_id = report_by_trainee.get(uid)
 
                     is_preliminary = not bool(shift.is_finalized)
+                    summary_name = f"{wording.noun_title} Summary"
                     subject_prefix = (
-                        "Preliminary Shift Summary"
+                        f"Preliminary {summary_name}"
                         if is_preliminary
-                        else "Shift Summary"
+                        else summary_name
                     )
                     subject = f"{subject_prefix} — {shift_date_str}"
                     summary_lines = [
-                        f"Your shift on {shift_date_str} ({time_range}) " f"has ended.",
+                        f"{wording.yours_on(shift_date_str)} ({time_range}) "
+                        f"has ended.",
                         f"Hours recorded: {hours}",
                         f"Calls responded: {call_count}",
                     ]
+                    if wording.is_outreach:
+                        # Nobody ran calls from a station tour, and the figure
+                        # is what the sheet recorded, not what is credited:
+                        # the event credits from its scheduled start, to the
+                        # category its type maps to, if it maps to one
+                        # (outreach_sheet_credit). Promising the recorded
+                        # figure as credit told an early arrival too much.
+                        summary_lines[1:] = [
+                            f"Time recorded on the signup sheet: {hours} "
+                            f"hours. These are not shift hours. Any outreach "
+                            f"hours are credited through the event when its "
+                            f"attendance is finalized, and may differ from "
+                            f"this figure."
+                        ]
                     if apparatus_name:
                         summary_lines.insert(1, f"Apparatus: {apparatus_name}")
                     if call_types:
@@ -4078,10 +4180,20 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                     "officer finalizes the shift.</p>"
                                 )
 
-                            email_title = (
-                                "Preliminary End-of-Shift Summary"
-                                if is_preliminary
+                            end_summary_name = (
+                                "Event Summary"
+                                if wording.is_outreach
                                 else "End-of-Shift Summary"
+                            )
+                            ended_html = (
+                                _html.escape(str(wording.title))
+                                if wording.title is not None
+                                else "Your shift"
+                            )
+                            email_title = (
+                                f"Preliminary {end_summary_name}"
+                                if is_preliminary
+                                else end_summary_name
                             )
 
                             e_first = _html.escape(
@@ -4094,7 +4206,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                     org,
                                     email_title,
                                     f"<p>Hello {e_first},</p>"
-                                    "<p>Your shift has ended. Below is a "
+                                    f"<p>{ended_html} has ended. Below is a "
                                     "summary of what was recorded:</p>"
                                     f"{preliminary_html}"
                                     f"{details_html}"
@@ -4103,11 +4215,11 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                     "<p style='text-align: center;'>"
                                     f"<a href='{_html.escape(full_url)}' "
                                     "class='button' role='link'>"
-                                    "View Shift Details</a></p>",
+                                    f"View {wording.noun_title} Details</a></p>",
                                 ),
                                 text_body=(
                                     f"Hi {user.preferred_name or user.first_name or ''},\n\n"
-                                    f"End-of-Shift Summary\n"
+                                    f"{end_summary_name}\n"
                                     f"Date: {shift_date_str}\n"
                                     f"Time: {time_range}\n"
                                     + (
@@ -4131,7 +4243,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                         if report_id
                                         else ""
                                     )
-                                    + f"\nView Shift Details: {full_url}"
+                                    + f"\nView {wording.noun_title} Details: {full_url}"
                                 ),
                                 db=db,
                                 template_type="end_of_shift_summary",
@@ -6302,6 +6414,31 @@ async def run_nfc_card_tap_purge(db: AsyncSession) -> Dict[str, Any]:
     return await _for_each_org(db, "nfc_card_tap_purge", process)
 
 
+async def run_event_rsvp_needs_retention(db: AsyncSession) -> Dict[str, Any]:
+    """
+    Clear the dietary and accessibility answers from RSVPs to events that
+    ended more than 30 days ago.
+
+    The clearing is the whole effect and nothing is sent, so a crash before
+    the commit only leaves the rows for the next run, and a second run finds
+    nothing left to clear.
+    """
+    from app.services.event_service import EventService
+
+    async def process(db_session: AsyncSession, org: Organization) -> int:
+        cleared = await EventService(db_session).clear_expired_rsvp_needs(org.id)
+        await db_session.commit()
+        if cleared:
+            logger.info(
+                "event_rsvp_needs_retention: cleared {} RSVP(s) for org {}",
+                cleared,
+                org.id,
+            )
+        return cleared
+
+    return await _for_each_org(db, "event_rsvp_needs_retention", process)
+
+
 async def run_history_import_expiry(db: AsyncSession) -> Dict[str, Any]:
     """
     Delete the rows of History import drafts untouched for 30 days.
@@ -7854,6 +7991,7 @@ async def run_shift_auto_checkout(db: AsyncSession) -> Dict[str, Any]:
 
                 # Phase 1: Send checkout reminder at shift end
                 if not activities.get("checkout_reminder_sent"):
+                    wording = await shift_wording(db, shift)
                     for att in open_attendances:
                         try:
                             shift_date_str = (
@@ -7867,9 +8005,9 @@ async def run_shift_auto_checkout(db: AsyncSession) -> Dict[str, Any]:
                                 recipient_id=str(att.user_id),
                                 channel=NotificationChannel.IN_APP,
                                 category="shift_checkout_reminder",
-                                subject="Reminder: Check out of your shift",
+                                subject=(f"Reminder: Check out of your {wording.noun}"),
                                 message=(
-                                    f"Your shift on {shift_date_str} has "
+                                    f"{wording.yours_on(shift_date_str)} has "
                                     f"ended. Please check out to record "
                                     f"your hours accurately."
                                 ),
@@ -8552,7 +8690,8 @@ async def run_fiscal_year_due_reminders(db: AsyncSession) -> Dict[str, Any]:
 
 
 async def run_grant_reminders(db: AsyncSession) -> Dict[str, Any]:
-    """Remind about grant compliance tasks and pledges coming due.
+    """Remind about grant compliance tasks and pledges coming due, and tell
+    fundraising managers of donor names waiting for review.
 
     Email only (CLAUDE.md pitfall #18). Who is told, which reminder is due,
     and the sent-log that makes a second run the same day send nothing are
@@ -9257,6 +9396,7 @@ TASK_RUNNERS = {
     "inventory_overdue_alerts": run_inventory_overdue_alerts,
     "inventory_audit_digest": run_inventory_audit_digest,
     "nfc_card_tap_purge": run_nfc_card_tap_purge,
+    "event_rsvp_needs_retention": run_event_rsvp_needs_retention,
     "history_import_expiry": run_history_import_expiry,
     "nfpa_retirement_alerts": run_nfpa_retirement_alerts,
     "supply_expiration_alerts": run_supply_expiration_alerts,
@@ -9376,6 +9516,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Checked daily; sends at most weekly per org (see run_inventory_audit_digest).
     "inventory_audit_digest": 86400,
     "nfc_card_tap_purge": 86400,
+    "event_rsvp_needs_retention": 86400,
     "history_import_expiry": 86400,
     "property_return_reminders": 86400,
     "storefront_payment_reminders": 86400,

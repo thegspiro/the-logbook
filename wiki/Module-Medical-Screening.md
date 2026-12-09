@@ -69,7 +69,12 @@ Once it is on, the page is at **Administration → Members → Medical Screening
 - **Every member reads the Physicals page** _(2026-12-02)_ with no
   permission, while the module is on. It holds department information (the
   office, how to book, what to bring, an FAQ and blank forms), never anyone's
-  screening; editing it needs `medical_screening.manage`.
+  screening; editing it needs `medical_screening.manage`. _(2026-12-07)_ Its
+  **Your physicals** box shows the reader their **own** applicable
+  requirements, standing and booked appointment, and lets them book and mark
+  done their own (see [4a](#4a-booking-and-marking-done-your-own-2026-12-07)).
+  It never shows anyone else's, nor any result, provider or note. Reading it
+  is not audited, like the dashboard counts; every booking and completion is.
 - **The Members Administration hub** (`/members/admin`, a `members.manage`
   screen) adds a **Screenings current** metric and a "members not compliant
   with medical screening" attention item, only for a viewer who also holds
@@ -159,7 +164,8 @@ Statuses: Scheduled, Completed, Passed, Failed, Pending Review, Waived, Expired.
 - **Self-recorded.** A record whose status was last set by the person it is
   about carries a **Self-recorded** badge. It still counts; it tells you nobody
   else has saved its result. Anyone else saving the record with its status
-  clears the badge.
+  clears the badge. _(2026-12-07)_ Records a member books or marks done from
+  **Your physicals** carry it too.
 - **For an applicant, a Passed or Completed record can move them on.** If the
   applicant is sitting on a Medical Screening stage whose **Auto-advance when
   all screenings pass** box is ticked, saving the record re-checks the stage,
@@ -229,6 +235,40 @@ roots by `initialize_system_folders`, which runs only when the General or
 meeting-minutes root is missing, so a department whose roots already existed
 may not have it (reported to the maintainers, 2026-12-03).
 
+**Admin hours** _(2026-12-07)_. The Info Page tab's **Credit physicals to**
+picks the admin-hours category a member's own physical is credited to
+(active categories only; **Don't offer admin hours** turns it off, the
+default). A category deactivated since reads **A deactivated category (offers
+no hours)**. The applicant's copy of the page never carries it.
+
+### 4a. Booking and marking done your own _(2026-12-07)_
+
+Owner decision 2026-12-07. **Your physicals**, at the top of the Physicals
+page, lists every requirement that applies to the member, graded as the
+Compliance tab grades it: **Up to date until** _date_, **Due by** _date_,
+**Past due** _date_ **, still in the grace period**, or **Not up to date**,
+with **Booked for** _date_ (and time) when an appointment is open. Every
+applicable requirement type is offered, not only physicals, since some
+departments combine the drug screening with the physical. A member with no
+applicable requirement sees no box.
+
+- **Set date / Change date** opens **Set your appointment** (**Date**,
+  optional **Time**, and **Email me a confirmation with a calendar invite**,
+  ticked by default). It moves the member's open appointment for that
+  requirement, or books one; a past date is refused ("…mark it done
+  instead."). The confirmation and the reminders behave as for an officer's
+  booking.
+- **Mark done** opens **Mark it done** (**Date it was done**, today or
+  earlier). The record becomes **Completed**, counts at once, and is
+  **Self-recorded**. It completes the appointment booked for that date or
+  earlier; a booking for a later date stays booked. A second completion for
+  the same date is refused.
+- **Claim the time as admin hours** appears only when **Credit physicals to**
+  is set: **Started** and **Finished** file a **pending** admin-hours entry
+  described only as "Department physical", checked like any manual entry
+  (overlap, 24 hours, not in the future). If the hours are refused, nothing
+  is saved. Manual entries are never auto-approved, so an officer reviews it.
+
 ### 5. The scheduled-screening email _(2026-12-02)_
 
 Saving a member's record as **Scheduled** with a **Scheduled Date** of today
@@ -272,8 +312,11 @@ scheduled_time_key)` is unique on `screening_schedule_notices`. A new time on
 ### 5a. The day-before reminder _(2026-12-05)_
 
 A daily task (`medical_screening_appointment_reminders`, 06:20) emails a
-member whose screening is **Scheduled** for tomorrow, in the department's
-timezone. Members only: applicants get no day-before reminder.
+member or applicant whose screening is **Scheduled** for tomorrow, in the
+department's timezone. Applicants are reminded since 2026-12-07: at the
+address on their application, only while still in the pipeline (active, on
+hold or approved), with their private physicals link (section 6) in place of
+the members' page. A record carried across to membership reminds the member.
 
 - Template **Medical Screening Appointment Reminder**
   (`screening_appointment_reminder`), under **Training & Certifications**. The
@@ -281,10 +324,24 @@ timezone. Members only: applicants get no day-before reminder.
   screening, the date (with the time when one is set) and the office, and
   links to the Physicals page. No calendar invite.
 - Not sent when the template is switched off, when the member has no address
-  or has turned off **Training and certification reminders**, or when a
-  confirmation for that date went out in the last 24 hours.
+  or has turned off **Training and certification reminders**, when the
+  applicant has left the pipeline, or when a confirmation for that date went
+  out in the last 24 hours. An applicant has no email choices; the template
+  switch is the only off switch for them.
+- A department that had the template before 2026-12-07 keeps its old
+  description ("Sent to a member the day before…") on the templates screen.
+  It is a label only and changes nothing about who is emailed.
 - Never copied and no message-history copy. Sent once per record and date
   (`screening_appointment_reminder_sends`).
+- **On the day** _(2026-12-07)_: the same run then emails each appointment
+  **today** that got no day-before reminder (booked after yesterday's run, or
+  skipped then as just confirmed). Template **Medical Screening Day-Of
+  Reminder** (`screening_appointment_day_of`), subject "Reminder: your
+  appointment is today", on by default and switched off on its own. It shares
+  the send key, so an appointment is reminded once. Skipped when booked that
+  same day or when its time is at or before the run's time. With the
+  day-before template off and this one on, every appointment is reminded on
+  the morning instead.
 
 ### 6. The applicant's private link _(2026-12-05)_
 
@@ -342,7 +399,9 @@ this page**, and its forms downloadable by the same token.
   prospects who were rejected or withdrew (MS2-18).
 - **Add, edit and delete are offered only with `medical_screening.manage`.** A
   `medical_screening.view` holder reads the tabs and the roster; the server
-  refuses every write without `.manage` either way.
+  refuses every write without `.manage` either way. The one exception is a
+  member booking or marking done their **own** screening from **Your
+  physicals** _(2026-12-07)_, which needs no permission.
 
 ## For developers
 
@@ -351,7 +410,10 @@ this page**, and its forms downloadable by the same token.
   caller's counts, any signed-in member), `compliance/{user_id}`,
   `compliance/prospect/{prospect_id}`, `expiring?days=` (1–365, default 30),
   `info` (`GET` any signed-in member; `PUT` `.manage`, a whole-page replace,
-  409 on two simultaneous first saves).
+  409 on two simultaneous first saves), and _(2026-12-07)_ the caller's own
+  `my/screenings` (`GET`), `my/screenings/{requirement_id}/appointment`
+  (`PUT`) and `my/screenings/{requirement_id}/complete` (`POST`), any
+  signed-in member, own records only (`screening_self_service.py`).
   The router is gated on the `medical_screening` module. Responses are
   snake_case.
 - **Models:** `app/models/medical_screening.py` — `screening_requirements`,
@@ -386,7 +448,10 @@ this page**, and its forms downloadable by the same token.
   `screening_appointment_reminder_sends`); `c9558088051d` adds
   `screening_info_pages.content_format` (existing rows `text`);
   `dc867b3cb490` adds `scheduled_time` and `scheduled_time_key` and widens the
-  notice key.
+  notice key. _(2026-12-07)_ `3aa46a733fcb` adds
+  `screening_info_pages.admin_hours_category_id` (nullable,
+  `ON DELETE SET NULL`); `bb4e71b335a0` adds the `screening_appointment_day_of` template
+  type. Neither changes an existing row.
 
 ## Related
 

@@ -24,6 +24,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import settings
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.utils.constant_time import text_equals
 
 # ============================================
 # Rate Limiting
@@ -601,7 +602,7 @@ class CSRFProtection:
         if not request_token or not session_token:
             return False
 
-        return secrets.compare_digest(request_token, session_token)
+        return text_equals(request_token, session_token)
 
 
 # ============================================
@@ -1724,8 +1725,7 @@ class IPLoggingMiddleware:
     Middleware for logging all request IP addresses and geo information.
 
     Provides comprehensive request logging for security auditing, except for
-    the anonymous suggestion-box routes (``UNLOGGED_PATH`` in
-    ``app.core.logging``), which are served but never logged.
+    the anonymous suggestion-box and ballot submission routes.
     Also assigns a unique request ID (UUID4-hex) for log correlation,
     logs request method/path/status/duration at INFO level, and
     binds the request_id to the Loguru context for the duration of
@@ -1748,12 +1748,12 @@ class IPLoggingMiddleware:
         from app.core.geoip import get_geoip_service
         from app.core.logging import (
             generate_request_id,
-            is_unlogged_path,
+            is_unlogged_access_path,
             request_id_ctx,
         )
 
         request = Request(scope)
-        unlogged = is_unlogged_path(request.url.path)
+        unlogged = is_unlogged_access_path(request.url.path)
 
         # Reuse an incoming request ID only if it matches the format we
         # generate (16 lowercase hex chars) — an unvalidated client-supplied
@@ -1892,7 +1892,12 @@ class SecurityMonitoringMiddleware:
         "/api/v1/users/leave-requests/export",
         "/api/v1/users/me/data-export",
     }
+    # /events/{event_id}/rsvps/export-record returns no body: the roster file
+    # is built in the browser from data already loaded, and this call is the
+    # only trace the server gets of it. Listing it here puts that download in
+    # the same export log as the ones the server streams, at 0 bytes.
     EXPORT_ENDPOINT_TEMPLATES = (
+        "/api/v1/events/{event_id}/rsvps/export-record",
         "/api/v1/finance/export/logs/{log_id}/imported",
         "/api/v1/history/articles/{article_id}/export",
         "/api/v1/links/{link_id}/clicks/export",

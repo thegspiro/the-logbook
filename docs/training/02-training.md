@@ -845,6 +845,13 @@ The **Roster** tab lists each member with their progress through the pipeline,
 a link to their full progress, and a **Remove** action. **Add member** puts
 someone on a cohort that is already running.
 
+_(2026-12-07)_ **Add member** opens **Add a member to this cohort**: type at
+least 2 letters of the member's name in **Search members by name** and choose
+them from the list. Where a membership number is on file, it shows beside the
+name (for example "#1042"), so two members with the same name can be told
+apart. Before, the window loaded the department's inventory member list, which
+a training officer without inventory access could not open.
+
 **A member who joins late** is signed up for every class still to come, but not
 for classes already held. Each missed class needs a decision from you. The
 roster shows how many are waiting ("2 classes held before they joined —
@@ -919,9 +926,11 @@ tab, and choosing **Programs** in the hub returns to the list. _(2026-10-25)_
 Requirements**; the standalone Training Programs page keeps it too. On both,
 the panel sits **below** the requirements list _(2026-11-04)_, so the
 department's own requirements come first.
-For training officers, the page's breadcrumb starts at **Training
-Administration**, one tap back to the admin page. Other members do not see that
-link.
+_(2026-12-08)_ The page reads the same for everyone. It has no breadcrumb;
+the Training sections strip at the top marks **Programs**. A program's own
+page has a breadcrumb that starts at **Programs**. Both used to show a
+**Training Administration** link to training officers only. To reach the admin
+page, use **Training Admin** in the Administration menu.
 
 ![Training Admin → Curriculum → Programs: the department's existing pipelines listed with their codes and phases, New Pipeline above them](./images/02-136-curriculum-programs.png)
 
@@ -1314,8 +1323,32 @@ continues it instead of drawing a new set of questions.
 
 > **One allowance of attempts.** The requirement's **maximum attempts** counts
 > online attempts and officer-entered scores together. A member who has used
-> them all cannot start another. Once the requirement is met, the limit no
-> longer applies, so a member can retake a test to refresh.
+> them all cannot start another: **Start** answers "Maximum attempts (N)
+> reached for this test". Once the requirement is met, the limit no longer
+> applies, so a member can retake a test to refresh.
+>
+> _(2026-12-08)_ Two things changed in how the allowance is counted:
+>
+> - **An unfinished attempt uses one up.** An attempt that is open but not yet
+>   submitted, on a published test for the same requirement, counts. Before,
+>   a member could open several tests for one requirement at once and get past
+>   the limit. Continuing an attempt you already have open still works.
+> - **The limit now holds on a department requirement.** On a requirement your
+>   department set up itself (whether or not a program links it in with **Link
+>   existing**), the limit was not checked at all, so a member could keep
+>   taking the test. It is now counted from the member's submitted online
+>   attempts plus any score an officer typed in, without counting the same
+>   attempt twice.
+
+> **A passed online test counts toward a department requirement**
+> _(2026-12-08)_. When a test **Counts toward** a requirement your department
+> set up itself, a passed attempt now completes that requirement in the
+> compliance matrix, dashboards, reports, My Training and any program that
+> links it in. Before, the result page said the attempt was credited, but the
+> program still showed **0%** and **Not started**, and My Training showed
+> **0/1** beside **Complete**. An attempt that did not pass, or is not yet
+> submitted, shows the requirement as **In progress**. The pass counts on the department's date it
+> was submitted, within the requirement's own period.
 
 > **What if an attempt is not recorded?** The result page says why: the member
 > is not enrolled in a program with the requirement, the requirement was
@@ -1992,7 +2025,10 @@ until the next one", you want the last row, a **cross-year window**:
    the month does not have, such as June 31, is read as that month's last
    day. Before, one such requirement made the Compliance Matrix, the
    dashboard, My Training and the profile card fail to load for the whole
-   department.
+   department. _(2026-12-08)_ Saving such a day is now refused: the form marks
+   **Period start** or **Period end** with, for example, _"June has no day 31
+   (end of the period)"_. A requirement saved before keeps being read as the
+   month's last day until someone edits it.
 
 From November 1 the new window is open, and the requirement reads unmet until
 the member takes the class again. Before then, the member's upcoming list shows
@@ -2226,6 +2262,21 @@ a header, **four headline figures**, a **Needs attention** list, then the
 areas and their tabs. The header also has a **Create Session** button, which
 opens **Records → Sessions**.
 
+**The Training sections strip sits above it** _(2026-12-08)_. The row of
+Training links that every other Training page shows (**My Training**,
+**Submit Training**, **Course Library**, **Programs**, **Skills Testing** where
+your department uses it, **Knowledge Tests**, and **Waiver Requests** when you
+decide them) now also sits above the Training Administration header and above
+**Compliance Settings**. **Course Library** sends a training officer to the
+**Curriculum → Course Library** tab here, and the strip keeps **Course
+Library** marked while you are on that tab, so you can get back to any other
+Training page in one tap.
+
+> **Screenshot needed** (`02-201-admin-training-strip.png`): Training
+> Administration on **Curriculum → Course Library** at laptop width: the
+> Training sections strip above the header with **Course Library** marked,
+> and the **Training Administration** title and headline figures beneath it.
+
 The areas are:
 
 | Area                     | What is in it                                                                                                                                |
@@ -2333,6 +2384,27 @@ members submitted and that is waiting for review.
    your note in an in-app notification. On an approval the note is optional.
 
 ![Review Submissions page listing pending training submissions](./images/02-18-review-submissions.png)
+
+**Approved submissions show the record as it now stands** _(2026-12-07)_.
+Under **All Submissions** (or with the status filter on **Approved**), an
+approved submission shows the course, hours, dates and certificate details of
+the training record it created, and **Edit Training Record** starts from those
+values. Before, it kept showing what the member first submitted, so hours
+changed at approval or edited afterwards looked as if they had not been saved.
+
+**Hours are checked before they are saved** _(2026-12-08)_:
+
+- Under **Override values before approving**, **Hours** of 0 are refused with
+  _"Override hours must be more than 0. Clear the box to keep the submitted
+  hours."_ Before, the approval failed with an unclear error. The overrides
+  are sent only with **Approve**, never with a revision request or a
+  rejection.
+- In **Edit Training Record**, an emptied **Hours Completed** box is refused
+  with _"Enter the hours completed (0 or more)."_ Before, it was saved as 0
+  hours. The other fields still save, and the message says _"Training record
+  saved, except the hours. Fix them and save again."_
+- **Edit Training Record** reads **Loading the record…** while it fetches the
+  stored record, so the form always starts from what is saved.
 
 **If the list cannot be loaded** _(2026-12-01)_, the page says _"The
 submissions could not be loaded, so some may be waiting that are not shown."_
@@ -2821,6 +2893,12 @@ the same rules, so their figures agree:
   the forecast also follow your department's **Evaluation Period** setting;
   before, they always counted the current month. In a department with
   profiles, expect these figures to move to match the matrix.
+- **The per-member training report grades like the profile card**
+  _(2026-12-08)_. It no longer lists as pending a requirement the member is
+  still in a catch-up period for, or a session-attendance requirement with no
+  session held yet; the card counts neither. A former member, or a member
+  marked exempt from compliance, is graded on nothing there, as on the card.
+  Expect fewer pending requirements on some reports.
 - **Monthly Status says when it could not load** _(2026-12-01)_. On
   **Training Admin → Records → Monthly Status**, a failed load now shows
   _"Failed to load member training status"_ with **Try again**, instead of the
@@ -3132,7 +3210,9 @@ show _"Failed to load compliance configuration"_ with a **Try again** button
 in place of the form _(2026-12-01)_. Before, they showed the built-in
 thresholds (100% and 75%) as if they were your department's, and saving would
 have written them over the real ones. **Report History** reads its own list
-and still works.
+and still works. If that list fails to load, it says _"Failed to load
+reports"_ with **Try again** _(2026-12-08)_; before, it read **No reports
+generated yet**.
 
 ![The Thresholds tab shows Failed to load compliance configuration and a Try again button in place of the form](./images/02-193-compliance-config-load-failed.png)
 
@@ -3147,6 +3227,13 @@ cannot send it twice.
 > typed, and the success message does not say so. The report's "emailed to"
 > list then shows only the addresses you typed. Until the project owner
 > decides, assume the standing list receives every re-send.
+
+> **Check it yourself (CS8-5, open).** On the **Auto Reports** tab, a
+> **Quarterly** report is generated in January, April, July and October, but it
+> covers only the last month of the quarter just ended, not the whole quarter.
+> The screen's wording ("each quarter") suggests otherwise. Until the project
+> owner decides, read each one as a report on that single month. For the
+> quarter's other two months, generate a **Monthly** report for each by hand.
 
 ### Compliance Emails to Members
 
@@ -3297,7 +3384,9 @@ member's own **My Training** page; before, both opened a Not Found page.
 | 7 days             | Member + training and compliance officers | In-app + email (officers copied) |
 | Expired            | Member + all escalation officers          | In-app + email (officers copied) |
 
-Each stage is sent only once per certification. An officer who is both the
+Each stage is sent only once per certification _(2026-12-08: this now holds
+even when two alert runs overlap; before, both runs sent each notice)_. An
+officer who is both the
 training and the compliance officer gets one notice at the 7-day stage, not
 two _(2026-12-01)_. An expired certification is
 escalated to the training and compliance officers. The chief officers are
@@ -4883,6 +4972,9 @@ The page has four tabs:
 - **Providers** — one card per provider, with its name and platform, whether
   it is active, when it last synced and how often it syncs on its own. Along
   the bottom are **Test**, **Fetch Categories**, **Sync Now** and **Mappings**.
+  _(2026-12-07)_ An **Inactive** (deactivated) provider's card has no **Sync
+  Now** or, for Target Solutions, **Upload Report**; before, both were shown
+  and failed when used.
 - **Import Queue** — per provider, the records waiting for review and the ones
   that failed. A count that reaches the page limit means "at least this many".
 - **Sync History** — the provider's last 25 runs (scheduled pulls, daily
@@ -5671,13 +5763,14 @@ compliance is worked out, and how waivers affect requirements.
 Officers set these in **Review Submissions → Settings** (**Self-Report
 Configuration**).
 
-| What happened                                                        | What it means / what to do                                                                              |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Require officer approval for submissions** is turned off           | Submissions are approved straight away, with no officer review. A training record is created on submit. |
-| The hours are under **Auto-approve under (hours)**                   | Approved straight away, even when approval is otherwise required.                                       |
-| The hours are over **Max hours per submission**                      | Refused: "Hours exceed maximum of N per submission." Submit again with corrected hours.                 |
-| The training type is not one the department allows members to submit | Refused: "Training type 'X' is not allowed for self-reporting."                                         |
-| An officer tries to decide a submission that was already decided     | Refused: the submission has already been reviewed.                                                      |
+| What happened                                                        | What it means / what to do                                                                                                                                                                |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Require officer approval for submissions** is turned off           | Submissions are approved straight away, with no officer review. A training record is created on submit.                                                                                   |
+| The hours are under **Auto-approve under (hours)**                   | Approved straight away, even when approval is otherwise required.                                                                                                                         |
+| The hours are over **Max hours per submission**                      | Refused: "Hours exceed maximum of N per submission." Submit again with corrected hours.                                                                                                   |
+| The training type is not one the department allows members to submit | Refused: "Training type 'X' is not allowed for self-reporting."                                                                                                                           |
+| A member edits a submitted (not yet decided) entry _(2026-12-08)_    | The same two limits apply to the new hours and type. Before, an entry could be edited past them once filed. A draft is still saved without checks; the limits apply when it is submitted. |
+| An officer tries to decide a submission that was already decided     | Refused: the submission has already been reviewed.                                                                                                                                        |
 
 ### Compliance Calculation
 
@@ -5713,32 +5806,33 @@ Configuration**).
 
 ## Troubleshooting
 
-| Problem                                                 | What to do                                                                                                                                                                                                                                                                       |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "My training submission was rejected"                   | Read the reason in your notification. Fix the problem and submit again.                                                                                                                                                                                                          |
-| Hours are not counting toward a requirement             | Check the record's course is linked to the right requirement, and that the record is approved.                                                                                                                                                                                   |
-| A yearly class is not counted (HIPAA, yearly training)  | Work through [When a Yearly Class Isn't Counted](#when-a-yearly-class-isnt-counted): the requirement's window, the course link and the provider's course matching, the freshness window, and the imported-credit setting.                                                        |
-| An hours requirement shows no due date                  | This is intended for an hours requirement that rolls. It is a running count, so the card shows the months it counts and the upcoming list shows the hours still to go.                                                                                                           |
-| Program progress does not update after a shift          | A shift completion report must be filed. Automatic credit only works for enrolled members with matching requirement types.                                                                                                                                                       |
-| The Compliance Matrix looks wrong                       | Check the requirement's frequency and due-date type. Rolling periods count whole months ending with this one.                                                                                                                                                                    |
-| A member on leave still shows non-compliant             | Check the leave of absence is active under **Members > Admin > Waivers**. Check the department's **Months on leave** setting: under a 15-day rule, a month with only a few days of leave is still mostly or wholly owed. Only hours, shifts and calls requirements are adjusted. |
-| A leave was created but training was not adjusted       | The leave may have been created with **Meeting Attendance & Shift Requirements** only. Its training waiver should appear on the Training Waivers tab. If it is missing, create a training waiver on the Waivers page.                                                            |
-| A duplicate training record warning                     | The Logbook spots records with the same member, the same course name (ignoring capitals) and a completion date within a day. Check the warning, then go ahead or skip the duplicate.                                                                                             |
-| The compliance card shows the wrong color               | Red = an expired certification or fewer than half the requirements met. Yellow = a certification expiring soon, or some requirements not met. Green = all met. Check each requirement's progress.                                                                                |
-| A certification alert was not received                  | Each alert stage (90, 60, 30, 7 days) is sent only once. If all stages have been sent, no more alerts come.                                                                                                                                                                      |
-| A rank shows as unrecognized                            | Open Members Admin to see the rank check. Change the member's rank to one of the ranks set up in Settings.                                                                                                                                                                       |
-| You cannot see the Training module                      | Training is an optional module. Your administrator must turn it on in Settings > Modules.                                                                                                                                                                                        |
-| An outside integration is not syncing                   | Check the provider's settings and sync history, select **Test**, and check the user matching.                                                                                                                                                                                    |
-| Recertification reminders are not sending               | Check: (1) the certification has an expiry date; (2) a pathway's renewal window is set; (3) email is set up for your department. If all three are right, ask your system administrator to check the reminder schedule.                                                           |
-| The competency heat-map is out of date                  | It is read when the Competency tab opens. Switch away and back to see an evaluation recorded since.                                                                                                                                                                              |
-| Reordering said **Failed to reorder requirements**      | Moving a pipeline requirement up or down showed this, yet the order had changed. Fixed 2026-11-19: the new order was always saved; the error came from building the reply. Reload the pipeline to confirm the order, then carry on.                                              |
-| A linked course name was wrong                          | Open **Curriculum → Course Links**, find it under **Recent links** and select **Undo**. Links made before 2026-11-19 are not listed; edit those records individually.                                                                                                            |
-| A member who has left is missing from a member list     | Pickers offer current members only (active or probationary). A record that already names a former member still shows them, usually marked "(former member)", and saves unchanged.                                                                                                |
-| An hours requirement shows a smaller figure than before | Since 2026-11-20 the card leads with the monthly average ("6.9/6 hrs/mo avg"). The total is on the line beneath and still decides whether the requirement is met.                                                                                                                |
-| Members got the same compliance email every day         | That happened with rolling requirements before 2026-11-21. A rolling requirement now gets no deadline reminder and is listed in the non-compliance notice once.                                                                                                                  |
-| The Compliance Report CSV changed its headers           | Since 2026-11-21 the status columns are today's standing, as on the matrix; the hours and record columns carry the report period in their headers, e.g. **Total Hours (2026-01-01 to 2026-11-21)**. "Completed Courses" is now **Completed Records**.                            |
-| Course Links said "try again"                           | Another officer was linking the same records at that moment. Nothing was linked; select **Link** again.                                                                                                                                                                          |
-| Effectiveness scores are not showing                    | Scores appear only once at least one evaluation has been submitted.                                                                                                                                                                                                              |
+| Problem                                                           | What to do                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "My training submission was rejected"                             | Read the reason in your notification. Fix the problem and submit again.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Hours are not counting toward a requirement                       | Check the record's course is linked to the right requirement, and that the record is approved.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| A yearly class is not counted (HIPAA, yearly training)            | Work through [When a Yearly Class Isn't Counted](#when-a-yearly-class-isnt-counted): the requirement's window, the course link and the provider's course matching, the freshness window, and the imported-credit setting.                                                                                                                                                                                                                                                                                                                                                               |
+| An hours requirement shows no due date                            | This is intended for an hours requirement that rolls. It is a running count, so the card shows the months it counts and the upcoming list shows the hours still to go.                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Program progress does not update after a shift                    | A shift completion report must be filed. Automatic credit only works for enrolled members with matching requirement types.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| The Compliance Matrix looks wrong                                 | Check the requirement's frequency and due-date type. Rolling periods count whole months ending with this one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| A member on leave still shows non-compliant                       | Check the leave of absence is active under **Members > Admin > Waivers**. Check the department's **Months on leave** setting: under a 15-day rule, a month with only a few days of leave is still mostly or wholly owed. Only hours, shifts and calls requirements are adjusted.                                                                                                                                                                                                                                                                                                        |
+| A leave was created but training was not adjusted                 | The leave may have been created with **Meeting Attendance & Shift Requirements** only. Its training waiver should appear on the Training Waivers tab. If it is missing, create a training waiver on the Waivers page.                                                                                                                                                                                                                                                                                                                                                                   |
+| A duplicate training record warning                               | The Logbook spots records with the same member, the same course name (ignoring capitals) and a completion date within a day. Check the warning, then go ahead or skip the duplicate.                                                                                                                                                                                                                                                                                                                                                                                                    |
+| The compliance card shows the wrong color                         | Red = an expired certification or fewer than half the requirements met. Yellow = a certification expiring soon, or some requirements not met. Green = all met. Check each requirement's progress.                                                                                                                                                                                                                                                                                                                                                                                       |
+| A certification alert was not received                            | Each alert stage (90, 60, 30, 7 days) is sent only once. If all stages have been sent, no more alerts come.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| A rank shows as unrecognized                                      | Open Members Admin to see the rank check. Change the member's rank to one of the ranks set up in Settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| You cannot see the Training module                                | Training is an optional module. Your administrator must turn it on in Settings > Modules.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| An outside integration is not syncing                             | Check the provider's settings and sync history, select **Test**, and check the user matching.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Recertification reminders are not sending                         | Check: (1) the certification has an expiry date; (2) a pathway's renewal window is set; (3) email is set up for your department. If all three are right, ask your system administrator to check the reminder schedule.                                                                                                                                                                                                                                                                                                                                                                  |
+| The competency heat-map is out of date                            | It is read when the Competency tab opens. Switch away and back to see an evaluation recorded since.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Reordering said **Failed to reorder requirements**                | Moving a pipeline requirement up or down showed this, yet the order had changed. Fixed 2026-11-19: the new order was always saved; the error came from building the reply. Reload the pipeline to confirm the order, then carry on.                                                                                                                                                                                                                                                                                                                                                     |
+| A linked course name was wrong                                    | Open **Curriculum → Course Links**, find it under **Recent links** and select **Undo**. Links made before 2026-11-19 are not listed; edit those records individually.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| A member who has left is missing from a member list               | Pickers offer current members only (active or probationary). A record that already names a former member still shows them, usually marked "(former member)", and saves unchanged.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| An hours requirement shows a smaller figure than before           | Since 2026-11-20 the card leads with the monthly average ("6.9/6 hrs/mo avg"). The total is on the line beneath and still decides whether the requirement is met.                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Members got the same compliance email every day                   | That happened with rolling requirements before 2026-11-21. A rolling requirement now gets no deadline reminder and is listed in the non-compliance notice once.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| The Compliance Report CSV changed its headers                     | Since 2026-11-21 the status columns are today's standing, as on the matrix; the hours and record columns carry the report period in their headers, e.g. **Total Hours (2026-01-01 to 2026-11-21)**. "Completed Courses" is now **Completed Records**.                                                                                                                                                                                                                                                                                                                                   |
+| Course Links said "try again"                                     | Another officer was linking the same records at that moment. Nothing was linked; select **Link** again.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Effectiveness scores are not showing                              | Scores appear only once at least one evaluation has been submitted.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| A Training page shows _"…could not be loaded"_ with **Try again** | The list did not load, often a dropped connection; it is not empty. Select **Try again**. _(2026-12-08)_ Training Programs, External Training and its **Mappings** dialog, a record's **Files** dialog, the member's programs under **Apply this training toward a pipeline requirement**, and the Recertification, Competency, Instructors, Effectiveness and Multi-Agency tabs used to show a failed load as an empty list, or said the member "isn't enrolled in any active training program". The **Files** dialog also no longer offers **Upload certificate** on a voided record. |
 
 ---
 
@@ -6614,8 +6708,13 @@ dialog says so with **Try again**.
 
 _(2026-12-05)_ The preview PDF lets a section run on to the next page between
 two items, instead of moving the whole section and leaving most of a page
-blank. An item is never split, and a section's heading stays with its first
-item. A signed evaluation's PDF still keeps each section on one page.
+blank. A section's heading stays with its first item. A signed evaluation's
+PDF still keeps each section on one page.
+_(2026-12-07)_ A page a section runs onto opens with the section's heading
+again, marked "(continued)", so a reader knows which section the page carries
+on. An item is split only when it is too long to fit on a page of its own, and
+the page it spills onto is headed "(continued)" too. Before, that page had no
+heading.
 
 ![The New template dialog with Annual Evaluation with Officer Sections chosen as the starter: the Officer ranks tick boxes, none ticked yet, and Create and open builder greyed out until one is](./images/02-147-evaluation-officer-starter.png)
 
@@ -6639,7 +6738,12 @@ item. A signed evaluation's PDF still keeps each section on one page.
 2. **Self-evaluation, evaluator, calibration.** Each part is filled in on the
    evaluation page. Every item shows the member's figure and a suggested rating;
    a rating that departs from the suggestion needs a reason, and some levels need
-   an example. _Updated 2026-11-10:_ the **Training session attendance** figure
+   an example. _Updated 2026-12-07:_ beside **Suggested:** the evaluator sees
+   the range of the form's scoring rule the figure fell in, for example "the
+   form's rating for 40 h or more". The words come from the form's scoring
+   rule, so you no longer need to open the form builder to see why a figure
+   earns its rating. An evaluation whose figures were taken before 2026-12-07
+   shows the range once someone selects **Update figures**. _Updated 2026-11-10:_ the **Training session attendance** figure
    now counts only the sessions linked to the member's session-attendance
    requirement, uses finalized attendance, and leaves out every session a
    waiver or leave excuses (a member who came anyway is credited). It is a
@@ -6672,11 +6776,22 @@ item. A signed evaluation's PDF still keeps each section on one page.
    exactly 100% when a percentage band stops at 100. The PDF's list of
    left-out dates (leave and gaps in membership) now prints dates like the
    rest of the page (Aug 10, 2026); PDFs already frozen are unchanged.
+
+   > **Screenshot needed** (`02-202-evaluation-suggested-range.png`): the
+   > evaluator's part of an evaluation, with an item showing the member's
+   > training hours figure, the **Suggested: Outstanding** badge and beside it
+   > "the form's rating for 40 h or more".
+
 3. **Approvals and signing.** The approving position signs; the member
    acknowledges receipt or refuses with a reason. Signing asks you to re-verify
    your session and type your own name. The last signature finalizes the
    evaluation and freezes a **PDF** on the department letterhead, numbered
    "Page X of Y" in its footer _(2026-11-20)_.
+   _(2026-12-07)_ An answer, summary or reason close to the character limit
+   (5,000 for an answer, 2,000 for a sign-off or amendment reason) is now
+   carried on to the next page. Before, such long text stopped the PDF being
+   made at all, and **Download PDF** failed. An evaluation affected by this
+   gets its PDF the next time someone downloads it.
    _(2026-11-16)_ **The evaluator never calibrates or approves their own
    evaluation, and nobody signs two approvals on one evaluation**, even when
    they hold the approving position. See
@@ -6686,6 +6801,19 @@ item. A signed evaluation's PDF still keeps each section on one page.
    member may write a response: **Save draft** (only they see it), then
    **Submit response** (final). A second PDF carries the response; **Signed PDF,
    without response** downloads the original.
+   _(2026-12-07)_ Once a draft is saved, **Discard draft** throws it away. It
+   asks first (**Discard your draft response?**, with **Keep it** and
+   **Discard draft**), and also clears anything typed since the last save.
+   Nobody else has seen a draft, and you can still write a new response until
+   the window closes. Before, a saved draft could be replaced but never
+   removed.
+
+   > **Screenshot needed** (`02-182-evaluation-discard-draft-response.png`):
+   > a finalized evaluation's response card as the member, with a saved draft,
+   > the **Discard draft**, **Save draft** and **Submit response** buttons, and
+   > the **Discard your draft response?** confirmation open over it with
+   > **Keep it** and **Discard draft**.
+
 5. **Amending.** An evaluations manager may reopen a finalized evaluation with a
    written reason (not their own). It becomes a new revision: the evaluator's
    part returns as a draft with their earlier answers, and calibration,
@@ -6775,6 +6903,16 @@ or signed another approval on it (when an approval would move). The new person
 gets the usual **Evaluation Waiting on You** email for any step already open.
 The member is not emailed; they see the new name on the evaluation. Each
 evaluation moved is recorded in the audit log.
+
+**An evaluator whose account was deleted** _(2026-12-07)_. If an evaluator's
+account was deleted outright rather than archived, their evaluations in
+progress are left with no evaluator, and before this the only thing you could
+do with one was delete it. **Hand over the work of** now also lists **Deleted
+account**, after the people, with how many such evaluations the period holds.
+Choose it, choose who takes the work under **To**, and continue as above: the
+evaluator's part of each moves to that person, any draft included. Approval
+and calibration steps are not moved from **Deleted account**; a step with
+nobody named follows its position.
 
 ### The last review _(2026-11-20)_
 
@@ -7032,6 +7170,15 @@ member rated Meets on every item read as failing.
 - **The evaluator may give a section, or the overall, a different grade.** A
   reason is required at submit, both grades are reported, and a regraded section
   counts in the overall at the grade given.
+  _(2026-12-07)_ The **Your grade** list opens on the calculated grade by
+  name, marked "(calculated)" (for example **Meets expectations
+  (calculated)**), which follows your ratings as they change. Below it every
+  grade is listed by name, the calculated one included. A grade you pick by
+  name is kept as your own: picked at the calculated grade it needs no reason,
+  and a note under the list says it will stay if later ratings change the
+  calculated grade, when you will be asked why. Choose the "(calculated)"
+  entry to go back to following the calculation. The record and the PDF show
+  your grade only where it differs from the calculated one.
 - The builder has **Graded by section**, a weight per section, per-section and
   across-section totals, and a live preview. The evaluation screen, the preview
   and the PDF all use one calculation, so they agree. The PDF shows a grade line

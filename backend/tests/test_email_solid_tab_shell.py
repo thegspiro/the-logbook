@@ -127,6 +127,7 @@ _ADDED_AFTER_THE_FREEZE = {
     EmailTemplateType.SCREENING_SCHEDULED.value: "dc1577ba3a1d",
     EmailTemplateType.SCREENING_APPOINTMENT_REMINDER.value: "b911b3aee4e7",
     EmailTemplateType.SCREENING_EXPIRY_REMINDER.value: "1a54c458c998",
+    EmailTemplateType.SCREENING_APPOINTMENT_DAY_OF.value: "bb4e71b335a0",
     EmailTemplateType.APPLICATION_RECRUITMENT_PAUSED.value: "2ab993dafede",
     EmailTemplateType.APPLICATION_RECRUITMENT_REOPENED.value: "2ab993dafede",
 }
@@ -547,10 +548,31 @@ class TestTheMigrationsFrozenDefaults:
             ballot[2],
             proxy_notice.BODIES["current"]["text"],
         )
+        # 9d800ce9510b carried the four shift emails when their wording became
+        # variables, so one template serves a duty shift and an outreach
+        # sheet. It is the first to carry a subject as well as the bodies.
+        shift_wording = _load("*_9d800ce9510b_*.py")
+        carried_subjects = {}
+        for template_type, previous in shift_wording.PREVIOUS.items():
+            current = shift_wording.CURRENT[template_type]
+            carried[template_type] = (
+                previous["html_body"],
+                current["html_body"],
+                previous["text_body"],
+                current["text_body"],
+            )
+            carried_subjects[template_type] = (
+                previous["subject"],
+                current["subject"],
+            )
         assert set(MIGRATION.DEFAULTS) == set(_DEFAULTS) - set(_ADDED_AFTER_THE_FREEZE)
         for template_type, frozen in MIGRATION.DEFAULTS.items():
             shipped = _DEFAULTS[template_type]
-            assert frozen["subject"] == shipped["subject"], template_type
+            previous_subject, current_subject = carried_subjects.get(
+                template_type, (shipped["subject"], shipped["subject"])
+            )
+            assert frozen["subject"] == previous_subject, template_type
+            assert shipped["subject"] == current_subject, template_type
             if template_type in carried:
                 previous_html, current_html, previous_text, current_text = carried[
                     template_type

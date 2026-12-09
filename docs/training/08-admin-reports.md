@@ -536,6 +536,12 @@ loaded in it.
 Printers are shared by the whole department. The _label size_ and _barcode
 style_ each person prefers are saved per position.
 
+If the list cannot be loaded, the section says so, with **Try again**, rather
+than reading **No label printers yet**. **Use as the default printer** is
+pre-ticked on a new printer only when the list loaded and is empty, so adding
+one never moves the default off an existing printer by accident
+_(2026-12-07)_.
+
 Full walkthrough: [Direct printing to a network label
 printer](./05-inventory.md#direct-printing-to-a-network-label-printer).
 
@@ -548,6 +554,8 @@ printer](./05-inventory.md#direct-printing-to-a-network-label-printer).
 Open **Administration > Organization Settings > Organization** and choose
 **Modules**. Modules are in two groups, each with its own page. Every row has
 an **Enable** or **Disable** button and an **Enabled** / **Disabled** label.
+_(2026-12-07)_ Switching a module on or off changes your own sidebar and top
+bar as soon as it saves; other members see the change on their next page load.
 
 **Core modules are always on and are not listed:** Members, Events and
 Documents. The Standard Modules page says so: "Members, Events and Documents
@@ -1027,6 +1035,21 @@ department's setting.
      is not offered on a report opened with **Run** from Saved reports
      _(2026-11-28)_: there it compared against the page's own dates, not the
      saved report's period.
+     _(2026-12-05)_ Compare uses the period the open report was run for. A
+     report run with the start or end date left blank has no previous period
+     of the same length, so **Compare** is greyed out with the note "Compare
+     needs a report run with both a start and an end date." While it runs the
+     button reads **Comparing…**. In a department east of UTC (Europe, for
+     example), January is now compared with December, not with 2 December –
+     1 January. If the comparison fails, the error shows inside the open
+     report, not behind it.
+   - If you ask for one report and then another before the first has loaded,
+     the screen shows the one you asked for last _(2026-12-05)_.
+
+     > **Screenshot needed** (`08-165-report-compare-unavailable.png`): an open
+     > report run with the end date left blank, the **Compare** button greyed
+     > out and the line "Compare needs a report run with both a start and an end
+     > date." beneath it.
 
 **The downloads** _(2026-11-15)_. The **CSV** has the same columns as before,
 so a spreadsheet built on it keeps working. The **PDF**:
@@ -1036,6 +1059,14 @@ so a spreadsheet built on it keeps working. The **PDF**:
 - repeats a short header on every page after the first, with the
   department's logo and name, the report and its period _(2026-11-16)_;
 - shows times in the department's time zone, and who made it;
+- _(2026-12-06)_ opens with the same summary figures as the tiles on screen,
+  under the same labels. Before, the PDF left out the figures the page adds up
+  from its rows, such as **Total Hours** on the Annual Training and Admin
+  Hours reports, **Total Attended** on Event Attendance and **Members
+  Tracked** on the training summary, and some of the tiles on Program
+  Requirement Progress (**Overall Program Progress**, **Not Applicable**) and
+  Pipeline Overview (**Rejected**, **Withdrawn**, **On Hold**, **Avg Days to
+  Convert**);
 - on a report that lists members, prints _"Confidential: contains member
   records. Do not post or forward."_ — since 2026-11-23 at the top of every
   page as well as in the footer;
@@ -1167,6 +1198,10 @@ reports yet", as if they were gone.
 ![Saved Reports: a monthly call-volume report and a quarterly apparatus report, each with its period, schedule and next email, and an unscheduled year-to-date training summary, with Run and Edit on each](./images/08-107-saved-reports.png)
 
 ![Editing a saved report: its name, report and reporting period, with Email this report on a schedule ticked, Quarterly on day 5 and two recipients](./images/08-108-saved-report-schedule.png)
+
+A scheduled report is emailed once per due date, even when an
+administrator runs the scheduled task by hand while the automatic run is
+going _(2026-12-05)_; before, it could arrive twice.
 
 **If an email fails** _(2026-10-25)_, the next daily run sends it again; a
 scheduled report is only marked as sent once the mail is accepted. A report that
@@ -1501,7 +1536,13 @@ tabs:
 - **API Keys** — "Websites and apps use these keys to read your public data."
   A new key is shown once (**API Key Created**). That dialog opens even if
   the key list then fails to reload _(2026-11-30)_, so copy the key before
-  you close it. Revoking a key cuts off whatever uses it immediately. While
+  you close it. **Copy** changes to **Copied!** only once the key is really on
+  your clipboard _(2026-12-05)_. If the browser refuses (it can, and it always
+  does when The Logbook is opened over plain `http://`), the dialog says
+  "Couldn't copy the key. Select it above and copy it yourself before closing
+  this." Pressing Escape or the **X** asks **Close without saving the key?**
+  (**Keep it open** / **Close**), because a closed dialog cannot show the key
+  again; **I've Saved the Key** closes at once. Revoking a key cuts off whatever uses it immediately. While
   the revoke runs the button reads **Revoking...**; if it fails, the dialog
   stays open so you can try again or keep the key.
   Each key shows **Last Used** and **Expires** beside **Created** (on a phone,
@@ -1623,6 +1664,25 @@ page shows the next three.
 To hold an event of a public type back, leave it a draft until you want it
 seen.
 
+**An event scheduled from an outreach request is listed without its
+details** _(2026-12-07)_. Scheduling a request creates a **Public Education**
+event whose title and description name the requester and repeat what they
+wrote on the request form. On the Events page, the home page preview and the
+public calendar feed, such an event reads only **Community outreach event**,
+with its date and time and no description or location. A copy made with
+**Duplicate Event** before this date, whose description still begins "Public
+outreach event request from …", is held back the same way; a copy made now
+starts as a draft titled **Community outreach event** with no description or
+location, for you to fill in. Inside The Logbook the event is
+unchanged. Before this date a signed-out visitor could read the requester's
+full name and their intake text there. To list a visit publicly under its
+own name, create a separate event for it.
+
+> **Screenshot needed** (`08-153-public-events-outreach-generic.png`): the
+> public Events page, signed out, listing an event scheduled from a Station
+> Tour request as **Community outreach event** with only its date and time,
+> beside an ordinary fundraiser that shows its title, place and description.
+
 **Program request form** is optional. Choose one of your published public forms
 (for example a copy of the **Community Event Request** starter template) and
 the page gains a **Request a visit or program** button under the list.
@@ -1653,7 +1713,7 @@ rules there as well.
 **Show the History pages** opens the website's **Our history** pages: a
 "Today in history" landing page and a page for each part of History that is
 public — the timeline, the honor roll, people, articles, events, photos,
-documents and apparatus. What each shows is decided in **History →
+documents, apparatus and _(2026-12-07)_ stations. What each shows is decided in **History →
 Settings**, under its public website settings, the same switches the portal
 uses. The website's switch can hide History; it cannot show a part History
 has off. While History has no part on, this section says so.
@@ -1702,7 +1762,10 @@ while all four of these are true:
 Each listed campaign shows its name and description, and only the figures
 chosen on that campaign: the goal ("Goal: $25,000"), the amount raised
 ("$18,400 raised so far", or "$18,400 raised of $25,000" with the goal), and a
-progress bar ("73% of the goal"). Nothing about a donor is ever shown.
+progress bar ("73% of the goal"). _(2026-12-06)_ Each campaign also chooses
+what is said about donors: nothing (the default), a count of gifts, or names a
+fundraising manager has approved, never with an amount. See
+[Approving donor names](./12-grants-fundraising.md#approving-donor-names-2026-12-06).
 Campaigns are listed soonest to end first, up to 24.
 
 - The switch can hide every goal at once, but it cannot list a campaign that
@@ -1848,11 +1911,23 @@ for officers who can manage everyone's hours. It has:
 The next member to sign in no longer sees the last member's totals or entries,
 including any rejection reasons, while their own load.
 
-> **Check it yourself (open).** If your own hours fail to load, the totals
-> read "No hours logged" for the period (for example "No hours logged this
-> month") rather than an error, and an officer's
-> **Pending Review** tab reads "No entries pending review". Reload the page
-> before you trust an empty view.
+**When something can't load** _(2026-12-06)_, the page says so, with a
+**Try again** button, instead of reading as empty. My Admin Hours shows
+_"Your totals could not be loaded."_ or _"Your entries could not be
+loaded."_. An officer's tabs show _"The entries awaiting review could not be
+loaded."_ (**Pending Review**), _"The entries could not be loaded."_ (**All
+Entries**), _"The active sessions could not be loaded."_ (**Active
+Sessions**) and _"The summary could not be loaded."_ (**Summary**, which used
+to say "Loading…" for ever). Before, a failed load read "No hours logged this
+month" or "No entries pending review".
+
+**After you clock out or add an entry by hand**, **My requirements** updates
+straight away _(2026-12-06)_. Changing the reporting period no longer makes
+the clocked-in card disappear for a moment.
+
+> **What if My requirements is missing?** If it can't load, the section is
+> left out, so it can look as if your department set no requirements. Reload
+> the page before you rely on that.
 
 ![My Admin Hours for this month: the category breakdown with share bars, the requirement-progress section, and the muted line naming the categories with nothing logged](./images/19-41-my-admin-hours.png)
 
@@ -1863,6 +1938,23 @@ needed. With the app already open, **Tap Tag** in the My Admin Hours header
 reads a tag directly. Both need Chrome on Android on a secure (https) address.
 Elsewhere, a line says which of the two is missing, **Tap Tag** does not
 appear, and the QR code still works.
+
+### Hours from a member's own physical _(2026-12-07)_
+
+If your department wants members credited for time at their physicals, open
+**Administration → Members → Medical Screening → Info Page** and choose a
+category under **Credit physicals to**. A member who then marks their own
+screening done on the **Physicals** page can tick **Claim the time as admin
+hours** and enter when it **Started** and **Finished**.
+
+- The entry lands in **Pending Review** like any hours a member types in, and
+  is never approved automatically.
+- Its description reads only "Department physical", so the approver never
+  learns which screening it was or how it went.
+- The usual checks apply: no overlap with another entry, no more than 24
+  hours, nothing in the future.
+
+See [Medical Screening → Booking and marking done your own physical](./13-medical-screening.md#booking-and-marking-done-your-own-physical-2026-12-07).
 
 ### The Admin Hours summary
 
@@ -1876,7 +1968,9 @@ category.
 The **Reporting period** is All time (the default), Last 30 days, **This
 calendar year** or a custom range. The dates it covers are shown beside the
 heading. **This calendar year** runs from January 1 to today, not the last 365
-days.
+days. _(2026-12-06)_ "Today" is the department's date, not the date on the
+computer you are using, so a summary opened from another timezone covers the
+same days.
 
 ![The Admin Hours Summary on This calendar year: counted, approved and needs-review totals over a year of logged time, ranked by the category it was logged against](./images/19-22-admin-hours-summary-year.png)
 
@@ -1937,7 +2031,32 @@ Two department-wide rules decide how approvals work:
 Only a settings administrator can change these, because the first rule relaxes
 a check on the very people who review admin hours.
 
+_(2026-12-06)_ Switching the first rule on or off no longer resets a
+percentage you have typed but not yet saved. If the rules cannot be loaded,
+the tab shows the error with **Try again**.
+
 ![Admin Hours Review Rules: Let an approver approve their own entries, off, and the percentage a corrected event entry may grow before it goes back for review, 25](./images/08-109-admin-hours-review-rules.png)
+
+**Reviewing entries on Pending Review** _(2026-12-06)_:
+
+- After you approve, reject, edit or bulk-approve, the list stays on the page
+  you were on, with your filters. Before, it jumped back to page 1. If the
+  page is now empty, it steps back one page.
+- When you edit an entry, **Category** lists only categories still in use,
+  plus the entry's own category marked **(retired)** if it has been retired.
+- Bulk approve counts and sends only the selected entries still on screen.
+- Only one review runs at a time, so a double tap does not approve an entry
+  twice.
+- Saving an edit to the description alone leaves the start and end times
+  exactly as they were. Before, every save re-sent both times rounded to the
+  minute, so a QR clock-in lost its seconds. The same applies when members
+  edit their own entries.
+
+**Ending someone's session from Active Sessions** _(2026-12-06)_. When you
+select **End Session** on a session that has run past its category's **Max
+hours per session**, the member is credited the limit, with the same note and
+**Pending Review** as the 30-minute check, and the audit log says an officer
+closed it. Before, they were credited every hour since they clocked in.
 
 > **What if a clock-in or entry is refused?**
 >
@@ -1947,7 +2066,8 @@ a check on the very people who review admin hours.
 > | Clock-in refused for an "active session"                                    | You have an open session in another category. Only one clock-in at a time is allowed. _(2026-11-06)_ The clock-in page names the running session (category, start time, elapsed) and offers **Clock out of _category_**; use it, then **Clock In**. A scan never switches sessions for you |
 > | Category "no longer active"                                                 | An administrator turned the category off. You cannot clock in to it. Ask your administrator                                                                                                                                                                                                |
 > | Manual entry refused                                                        | The clock-out must be after the clock-in, the clock-in cannot be in the future, and the session must be at least one minute                                                                                                                                                                |
-> | Rejecting an entry                                                          | A reason is required                                                                                                                                                                                                                                                                       |
+> | Rejecting an entry                                                          | A reason is required. _(2026-12-06)_ A reason made only of spaces is refused too                                                                                                                                                                                                           |
+> | The QR clock-in page shows **Started At**                                   | _(2026-12-06)_ The time the server recorded the clock-in, in your department's timezone. Before, it was your phone's clock. If a second clock-in is refused and the page cannot check what is running, it now says why instead of nothing                                                  |
 > | "This time range overlaps with an existing entry. Please adjust the times." | The hours overlap another of your entries. _(2026-11-28)_ A session you are still clocked in to counts from its start, so clock out first, or log time outside it                                                                                                                          |
 > | **Clock Out** fails and the clocked-in card goes away                       | _(2026-11-28)_ The session had already been ended by an officer, the 30-minute check or another device. The card clears itself and your entry is in the list                                                                                                                               |
 > | "That session had already ended, so there was nothing to clock out."        | _(2026-12-01)_ The same case on a category's QR or NFC clock-in page. The page checks what is still running and offers **Clock In** again. Before, every later **Clock Out** was refused until you reloaded                                                                                |
@@ -2755,6 +2875,12 @@ On **Security Alerts**, the four count tiles show a dash (**—**) until the
 alerts have loaded, and again if a reload fails _(2026-12-01)_. Before, they
 read 0, which looks like nothing is open.
 
+_(2026-12-05)_ A failed load on **Security Alerts** now has a **Try again**
+button. The list holds the newest 200 alerts; when more match, a line under it
+says so, for example "Showing the newest 200 of 340 open alerts." Changing
+**Show** (or a filter on the **Audit Log**) while an earlier load is still
+running no longer lets that older answer replace the list you asked for.
+
 The columns are **When** (in your timezone), **Severity** (Info, Warning or
 Critical), **Event** (the technical name of the event, such as
 "shift_report_reviewed"), **Category**, **User** and **IP**.
@@ -2810,7 +2936,10 @@ The page shows:
 
 Each row shows the **Timestamp**, **Error Type**, **Source**, **Message** (what
 the member was told, beside the technical message), **Page & Action** and
-**Error ID**. Repeats are counted (for example "×3"), not hidden. Open
+**Error ID**. Repeats are counted (for example "×3"), not hidden. The list
+holds the newest 100 errors; when more match, a line says "Showing the newest
+100 of N errors." _(2026-12-05)_. The page refreshes itself every 10 seconds,
+and that refresh no longer undoes the error type you just picked. Open
 **Details** for the request that failed (method, address and result), the member
 affected, the number of occurrences and, for server failures, the server's
 technical trace.
@@ -3095,6 +3224,27 @@ The blocked-countries list says: "Countries blocked in the server's
 BLOCKED_COUNTRIES setting are not listed." Those are set by whoever runs the
 server and apply to the whole installation.
 
+**Pending Requests** shows the 50 oldest requests _(2026-12-05)_. When more are
+waiting, its badge reads **50+** and a note says "Showing the 50 oldest
+requests. More are waiting; refresh after deciding these to see the rest."
+Before, the badge read 50 and the list looked complete.
+
+> **Screenshot needed** (`08-175-ip-pending-50-plus.png`): **IP Security** on
+> the **Pending Requests** tab with more than 50 demo requests waiting, the tab
+> badge reading **50+** and the note "Showing the 50 oldest requests. More are
+> waiting; refresh after deciding these to see the rest." Use documentation
+> addresses (203.0.113.x) only.
+
+Switching tabs or
+filters quickly no longer lets a slower, older answer replace the list you are
+looking at, and the unblock button on **Blocked Countries** cannot be pressed
+twice while it works.
+
+An approved exception now matches the member's address however the server
+reports it _(2026-12-05)_: an exception for `203.0.113.7` also covers the same
+address written as `::ffff:203.0.113.7`. It is still one exact address, never a
+range.
+
 There is no menu entry for these pages. Ask your administrator for the link.
 
 ![My IP Exceptions with the New Request form open: IP address 203.0.113.50, Select a use case, Duration (days, 1–90), Justification and Additional Details, and the Show expired, rejected, and revoked requests checkbox](./images/08-103-ip-exception-request-form.png)
@@ -3148,8 +3298,9 @@ department (a database rollback, a bad integration) is recorded for that
 department and the task carries on with the rest, including Salesforce
 auto-sync, which now continues past the integration that failed.
 
-> **What if a task seems not to have run?** After the server restarts, a task
-> may take one cycle to run again. A failed run for your department appears on
+> **What if a task seems not to have run?** _(2026-12-06)_ After the server
+> restarts, every task runs once on the scheduler's first pass, rather than
+> waiting out its interval. A failed run for your department appears on
 > the [Error Monitor](#error-monitoring) as **Scheduled task**. Running a task
 > twice does not send the same notice twice.
 
@@ -3841,7 +3992,7 @@ spreadsheet import did most of the data entry.
 | Emails stopped going out                               | **First check Settings → Email** for a section that is turned on but incomplete: when turned on, it is the only route email takes. Complete it or turn it off. For Gmail or Microsoft 365, choose that platform, enter an app password, and select **Test Connection** |
 | Emailed links open "localhost" or will not load        | Check the [email link address](#the-email-link-address)                                                                                                                                                                                                                |
 | The Error Monitor shows many errors                    | Some are routine. Look for repeats (the occurrence count) and for **Server** and **Scheduled task** rows first                                                                                                                                                         |
-| A scheduled task did not run                           | Tasks may take one cycle to run again after a restart. Look for a **Scheduled task** row on the Error Monitor                                                                                                                                                          |
+| A scheduled task did not run                           | Every task runs once on the first pass after a restart. Look for a **Scheduled task** row on the Error Monitor                                                                                                                                                         |
 | The public portal returns nothing                      | Check all three: the portal is enabled, a key has been created and is not revoked, and the fields are turned on under **Data Control**                                                                                                                                 |
 | A compliance report fails                              | Read the error in the report list. Save the thresholds once first; for an emailed report, check the email settings                                                                                                                                                     |
 | Compliance profiles cannot be created                  | Save the compliance thresholds once first                                                                                                                                                                                                                              |
