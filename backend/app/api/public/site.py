@@ -29,9 +29,11 @@ against the archive's allowlist.
 """
 
 import hashlib
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone, tzinfo
 from email.utils import format_datetime
+from html import escape as html_escape
 from pathlib import Path
 from typing import Any, Callable, Optional
 from uuid import UUID
@@ -360,16 +362,33 @@ def _feed_on(site: _Site) -> bool:
     return bool(site.row.show_news) and bool(site.row.public_url)
 
 
+#: What XML 1.0 cannot carry at all, escaped or not: the control characters
+#: other than tab and the two line ends, the surrogates and two non-characters.
+_NOT_XML = re.compile("[^\\t\\n\\r\\x20-\\ud7ff\\ue000-\\ufffd\\U00010000-\\U0010ffff]")
+
+
+def _feed_text(text: str) -> str:
+    """Text as an XML element's content. One character XML forbids (a form
+    feed pasted from a document, say) would make a strict reader reject the
+    whole feed, not the one post, so such characters are dropped."""
+    return xml_escape(_NOT_XML.sub("", text))
+
+
 def _feed_item(post: PublicSitePost, public_url: str) -> str:
-    link = xml_escape(f"{public_url}/news/{post.slug}")
+    link = _feed_text(f"{public_url}/news/{post.slug}")
     published = format_datetime(_aware(post.published_at or post.created_at))
     return (
         "<item>"
-        f"<title>{xml_escape(post.title)}</title>"
+        f"<title>{_feed_text(post.title)}</title>"
         f"<link>{link}</link>"
-        f'<guid isPermaLink="true">{link}</guid>'
+        # The post's own id, not its address: an address is free again once a
+        # post is deleted, and changes with the website's, and a reader that
+        # remembers items by guid would then miss a new post or repeat old ones.
+        f'<guid isPermaLink="false">urn:uuid:{_feed_text(str(post.id))}</guid>'
         f"<pubDate>{published}</pubDate>"
-        f"<description>{xml_escape(_excerpt(post.body))}</description>"
+        # A reader shows a description as HTML, so the text is escaped once
+        # for the reader and once more for the XML that carries it.
+        f"<description>{_feed_text(html_escape(_excerpt(post.body)))}</description>"
         "</item>"
     )
 
@@ -645,8 +664,8 @@ async def news_feed(db: AsyncSession = Depends(get_db)) -> Response:
     posts, _ = await PublicSiteNewsService(db).published(
         str(site.org.id), limit=_FEED_POSTS
     )
-    name = xml_escape(site.org.name)
-    described = xml_escape(site.row.tagline or f"News from {site.org.name}")
+    name = _feed_text(site.org.name)
+    described = _feed_text(site.row.tagline or f"News from {site.org.name}")
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'

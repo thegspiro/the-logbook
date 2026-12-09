@@ -14,9 +14,10 @@ from xml.etree import ElementTree
 
 import pytest
 from fastapi.routing import APIRoute
+from sqlalchemy import select
 
 from app.api.public import site
-from app.models.public_site import PublicSitePost
+from app.models.public_site import PublicSitePost, PublicSiteSettings
 from tests.test_public_site_news import (
     _no_cached_logo,
     _request,
@@ -78,7 +79,10 @@ class TestTheFeed:
         items = channel.findall("item")
         assert [item.findtext("title") for item in items] == ["Post 2", "Post 1"]
         assert items[0].findtext("link") == f"{ADDRESS}/news/post-2"
-        assert items[0].findtext("guid") == f"{ADDRESS}/news/post-2"
+        guids = [item.find("guid") for item in items]
+        assert all(guid is not None for guid in guids)
+        assert {guid.get("isPermaLink") for guid in guids} == {"false"}
+        assert len({guid.text for guid in guids}) == 2
         assert items[0].findtext("description") == "Body of post 2."
 
     async def test_a_post_carries_the_moment_it_was_published(self, db_session):
@@ -152,7 +156,65 @@ class TestTheFeed:
         item = channel.find("item")
         assert item is not None
         assert item.findtext("title") == title
-        assert item.findtext("description") == body
+        # A reader renders a description as HTML, so what the XML carries is
+        # the text escaped for HTML: the reader then shows the tags as typed.
+        assert item.findtext("description") == (
+            "Bring a pot &amp; a spoon. ]]&gt; &lt;b&gt;Free&lt;/b&gt;"
+        )
+
+    async def test_a_post_is_known_by_its_id_not_its_address(self, db_session):
+        """An address is free again once its post is deleted, and moves with
+        the website's; a reader that remembers items must not confuse two
+        posts or take an old one for new."""
+        org = await _site_with_posts(db_session, count=1, public_url=ADDRESS)
+        post = (await db_session.execute(select(PublicSitePost))).scalar_one()
+        first = _channel(await site.news_feed(db_session)).find("item")
+        assert first is not None
+        assert first.findtext("guid") == f"urn:uuid:{post.id}"
+        settings = (await db_session.execute(select(PublicSiteSettings))).scalar_one()
+        settings.public_url = "https://www.moved.example"
+        await db_session.delete(post)
+        await db_session.flush()
+        db_session.add(
+            PublicSitePost(
+                organization_id=str(org.id),
+                title="Post 1",
+                slug="post-1",
+                body="A different post at the same address.",
+                status="published",
+                published_at=datetime.now(timezone.utc),
+            )
+        )
+        await db_session.flush()
+        second = _channel(await site.news_feed(db_session)).find("item")
+        assert second is not None
+        assert second.findtext("link") == "https://www.moved.example/news/post-1"
+        assert second.findtext("guid") != first.findtext("guid")
+
+    async def test_a_character_xml_forbids_does_not_break_the_feed(self, db_session):
+        org = await _site_with_posts(db_session, count=1, public_url=ADDRESS)
+        org.name = "Falls\x0b Church VFD"
+        db_session.add(
+            PublicSitePost(
+                organization_id=str(org.id),
+                title="Open\x0c House\x00",
+                slug="open-house",
+                body="Come\x08 along.\ufffe",
+                status="published",
+                published_at=datetime.now(timezone.utc),
+            )
+        )
+        await db_session.flush()
+        channel = _channel(await site.news_feed(db_session))
+        assert channel.findtext("title") == "Falls Church VFD"
+        items = channel.findall("item")
+        described = {
+            item.findtext("title"): item.findtext("description") for item in items
+        }
+        assert described == {
+            "Open House": "Come along.",
+            "Post 1": "Body of post 1.",
+        }
 
     async def test_no_posts_is_still_a_feed(self, db_session):
         await _site_with_posts(db_session, public_url=ADDRESS)
