@@ -85,6 +85,7 @@ export const ScreeningInfoPageForm: React.FC = () => {
   // Active categories only, as a member could claim. null until loaded, and
   // left null when they could not be, which disables the picker.
   const [categories, setCategories] = useState<AdminHoursCategory[] | null>(null);
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
   // The payload the page holds now, as the editors opened it: what "unsaved
   // changes" is measured against. Taken after a plain-text page is converted
   // for the editors, so opening one does not count as a change.
@@ -134,6 +135,7 @@ export const ScreeningInfoPageForm: React.FC = () => {
       } catch {
         // The picker says it could not load; the rest of the page still saves,
         // and an omitted choice is sent as it was loaded.
+        if (!cancelled) setCategoriesFailed(true);
       }
     })();
     return () => {
@@ -229,16 +231,26 @@ export const ScreeningInfoPageForm: React.FC = () => {
       {/* Not a <label>: the editor is a contenteditable div, which a label
           cannot name. It carries the same name through its own aria-label. */}
       <p className="form-label">{FIELDS[field].label}</p>
-      {hint && <p className="text-theme-text-muted mb-1 text-xs">{hint}</p>}
+      {hint && (
+        <p id={`${FIELDS[field].id}-hint`} className="text-theme-text-muted mb-1 text-xs">
+          {hint}
+        </p>
+      )}
       <RichTextEditor
         key={`${field}-${version}`}
         id={FIELDS[field].id}
         value={values[field]}
         onChange={setRich(field)}
         label={FIELDS[field].label}
+        describedBy={
+          [hint ? `${FIELDS[field].id}-hint` : '', errors[field] ? `${FIELDS[field].id}-error` : '']
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
+        invalid={Boolean(errors[field])}
       />
       {errors[field] && (
-        <p className="mt-1 text-sm text-red-800 dark:text-red-300" role="alert">
+        <p id={`${FIELDS[field].id}-error`} className="mt-1 text-sm text-red-800 dark:text-red-300" role="alert">
           {errors[field]}
         </p>
       )}
@@ -393,6 +405,16 @@ export const ScreeningInfoPageForm: React.FC = () => {
             onChange={(e) => setHoursCategory(e.target.value)}
           >
             <option value="">Don&apos;t offer admin hours</option>
+            {/* Without the list the saved id matches no option, and a select
+                then shows its first one, "Don't offer admin hours", while
+                members are in fact offered hours. */}
+            {hoursCategory && categories === null && (
+              <option value={hoursCategory}>
+                {categoriesFailed
+                  ? 'The saved category (the list could not be loaded)'
+                  : 'The saved category (loading the list)'}
+              </option>
+            )}
             {/* Only active categories are listed. One deactivated since it was
                 chosen offers no hours, so it must not read as a working choice. */}
             {hoursCategory && categories && !categories.some((c) => c.id === hoursCategory) && (
@@ -404,7 +426,7 @@ export const ScreeningInfoPageForm: React.FC = () => {
               </option>
             ))}
           </select>
-          {categories === null && (
+          {categoriesFailed && (
             <p className="text-theme-text-muted mt-1 text-xs">The admin hours categories could not be loaded.</p>
           )}
         </div>

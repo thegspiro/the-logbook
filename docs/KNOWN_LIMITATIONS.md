@@ -12398,6 +12398,23 @@ still stored and silently means "never due".
 a grace period of at most 3,650 days, dates before 2200). That refuses input the
 API accepts today.
 
+## Medical Screening — Decisions From App Review B1 Pass 9 (2026-12-09)
+
+Details in `docs/app-review/medical-screening.md` → Pass 9.
+
+### MS2-33 — Hours claimed for a physical need not fall on the day it was done
+
+A member who marks their own physical done may claim the time as a pending
+admin-hours entry. The window can be any past period of up to 24 hours: nothing
+ties it to the completion date. Marked done on December 1, the hours can be for
+November 3. The entry reads only "Department physical", so the approver cannot
+check it against the visit. The entry still waits for approval, and the usual
+overlap and future-time checks apply.
+
+**The decision:** require the claimed hours to start on the completion date (in
+the department's timezone), or name the date in the entry so the approver can
+see it. Either refuses or changes a claim the screen accepts today.
+
 ## Inventory — Decisions From App Review B3 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/inventory.md` → Pass 7.

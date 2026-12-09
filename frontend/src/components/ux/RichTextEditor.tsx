@@ -11,7 +11,7 @@
  * different document mounts a fresh editor with a different `key`.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Quote, Underline } from 'lucide-react';
@@ -24,6 +24,10 @@ interface RichTextEditorProps {
   onChange: (html: string) => void;
   /** The accessible name of the editing area. */
   label: string;
+  /** Ids of the hint and error that describe the field, space-separated. */
+  describedBy?: string | undefined;
+  /** The field's value was refused. */
+  invalid?: boolean | undefined;
   className?: string;
 }
 
@@ -37,7 +41,32 @@ const withProtocol = (raw: string): string => {
   return `https://${url}`;
 };
 
-export const RichTextEditor: React.FC<RichTextEditorProps> = ({ id, value, onChange, label, className = '' }) => {
+// The contenteditable is ProseMirror's own node, so its attributes go through
+// editorProps rather than JSX.
+const editorAttributes = (
+  id: string,
+  label: string,
+  describedBy: string | undefined,
+  invalid: boolean
+): Record<string, string> => ({
+  id,
+  role: 'textbox',
+  'aria-multiline': 'true',
+  'aria-label': label,
+  ...(describedBy ? { 'aria-describedby': describedBy } : {}),
+  ...(invalid ? { 'aria-invalid': 'true' } : {}),
+  class: 'form-input rich-text min-h-32',
+});
+
+export const RichTextEditor: React.FC<RichTextEditorProps> = ({
+  id,
+  value,
+  onChange,
+  label,
+  describedBy,
+  invalid = false,
+  className = '',
+}) => {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -54,17 +83,15 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ id, value, onCha
       }),
     ],
     content: sanitizeRichText(value),
-    editorProps: {
-      attributes: {
-        id,
-        role: 'textbox',
-        'aria-multiline': 'true',
-        'aria-label': label,
-        class: 'form-input rich-text min-h-32',
-      },
-    },
+    editorProps: { attributes: editorAttributes(id, label, describedBy, invalid) },
     onUpdate: ({ editor: current }) => onChange(current.isEmpty ? '' : current.getHTML()),
   });
+
+  // The editor reads editorProps once; an error that arrives with a refused
+  // save, or a hint that changes, is applied here without recreating it.
+  useEffect(() => {
+    editor.setOptions({ editorProps: { attributes: editorAttributes(id, label, describedBy, invalid) } });
+  }, [editor, id, label, describedBy, invalid]);
 
   const active = useEditorState({
     editor,

@@ -467,8 +467,12 @@ offers it, with **Clear time**, once a scheduled date is set.
 
 ### Day-before and day-of appointment reminders _(2026-12-05, day-of 2026-12-07)_
 
-`screening_appointment_reminder_service.py`, run daily by the scheduled task
-`medical_screening_appointment_reminders` (06:20). A member whose screening is
+`screening_appointment_reminder_service.py`, run by the scheduled task
+`medical_screening_appointment_reminders`. Since 2026-12-09 it is checked hourly
+and sends only between 06:00 and 12:00 on the organization's clock
+(`SEND_FROM_HOUR` / `SEND_UNTIL_HOUR`); repeat runs are no-ops through the
+`(record, date)` claim. Before, the in-process scheduler ran it every 24 hours
+from whenever the backend started, so the day-of reminder fired at that hour. A member whose screening is
 `scheduled` for tomorrow, in the organization's timezone, is emailed once.
 Since 2026-12-07 an applicant is too, at the address on their application,
 with their private physicals link (below) as `{{info_url}}` in place of the

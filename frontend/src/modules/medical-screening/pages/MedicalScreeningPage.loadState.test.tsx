@@ -11,6 +11,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { ScreeningRecord, ScreeningRequirement } from '../types';
 import { useAuthStore } from '../../../stores/authStore';
@@ -125,5 +126,25 @@ describe('MedicalScreeningPage — per-tab load state', () => {
     await vi.waitFor(() => expect(listRequirements).toHaveBeenCalled());
     expect(await screen.findByRole('status')).toBeInTheDocument();
     expect(screen.queryByText('No screening records yet.')).not.toBeInTheDocument();
+  });
+
+  it('says when the expiring check failed, rather than showing no banner', async () => {
+    // Pass 9: an absent banner reads as "nothing expires in 30 days".
+    listRequirements.mockResolvedValue([requirement]);
+    listRecords.mockResolvedValue([record]);
+    getExpiringScreenings.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderTab('records');
+
+    const alert = await screen.findByText('Screenings expiring in the next 30 days could not be checked.');
+    expect(alert).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Check again' }));
+
+    expect(getExpiringScreenings).toHaveBeenLastCalledWith(30);
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByText('Screenings expiring in the next 30 days could not be checked.')
+      ).not.toBeInTheDocument()
+    );
   });
 });

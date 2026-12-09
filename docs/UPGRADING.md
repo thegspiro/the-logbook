@@ -204,8 +204,10 @@ Nothing blocks a restart. Migration `b911b3aee4e7` creates an empty table,
 existing row changes.
 
 - **Members start receiving an email.** A new daily scheduled task,
-  `medical_screening_appointment_reminders` (06:20 in the external crontab,
-  and in the in-process scheduler), emails a member the day before a medical
+  `medical_screening_appointment_reminders` (since 2026-12-09 checked hourly,
+  sending only between 06:00 and 12:00 department time; an external crontab
+  still on the old 06:20 entry lands inside that window), emails a member the
+  day before a medical
   screening they are scheduled for. The first run after the upgrade reminds
   only appointments on the next day. The subject is "Reminder: your
   appointment is tomorrow"; the body names the requirement and the date,
