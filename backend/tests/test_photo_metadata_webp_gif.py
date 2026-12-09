@@ -276,6 +276,45 @@ class TestMetadataIsGone:
         assert _frames(stripped) == _frames(gif)
         assert [f[1] for f in _frames(stripped)] == [100, 3000, 100]
 
+    def test_every_graphic_control_before_a_frame_stays_in_order(self):
+        """Pillow keeps a transparency set by an earlier graphic control when
+        a later one, before the same image, sets only a delay. Keeping only
+        the latest control made a pixel opaque that had decoded transparent;
+        every control is kept, in order, so a decoder sees what it saw."""
+        image = Image.new("P", (8, 8), 0)
+        image.putpalette([0, 0, 0, 255, 0, 0] + [0] * 762)
+        out = io.BytesIO()
+        image.save(out, format="GIF")
+        gif = out.getvalue()
+        at = gif.index(b"\x2c", 13)
+        transparent = b"\x21\xf9\x04\x01\x00\x00\x00\x00"
+        timing_only = b"\x21\xf9\x04\x00\x0a\x00\x00\x00"
+        text = b"\x21\x01\x0c" + bytes(12) + b"\x05HELLO\x00"
+        crafted = gif[:at] + transparent + text + timing_only + gif[at:]
+        stripped = strip_photo_metadata(crafted, "image/gif")
+        assert b"HELLO" not in stripped
+        assert _frames(stripped) == _frames(crafted)
+        assert Image.open(io.BytesIO(crafted)).convert("RGBA").getpixel((0, 0))[3] == 0
+
+    def test_a_graphic_control_keeps_only_its_four_bytes(self):
+        """A graphic control is one 4-byte sub-block. Anything after its four
+        bytes is dropped. A longer first sub-block is cut to four, which is
+        what Pillow reads from it; one too short to hold them is dropped."""
+        gif = _clean("GIF")
+        at = gif.index(b"\x2c", 13)
+        smuggled = b"GPS 38.8892N 77.1789W"
+        control = b"\x21\xf9\x04\x00\x0a\x00\x00" + bytes([len(smuggled)]) + smuggled
+        control += b"\x00"
+        stripped = strip_photo_metadata(gif[:at] + control + gif[at:], "image/gif")
+        assert smuggled not in stripped
+        assert stripped == gif[:at] + b"\x21\xf9\x04\x00\x0a\x00\x00\x00" + gif[at:]
+        longer = b"\x21\xf9\x06\x00\x0a\x00\x00GP\x00"
+        assert strip_photo_metadata(gif[:at] + longer + gif[at:], "image/gif") == (
+            gif[:at] + b"\x21\xf9\x04\x00\x0a\x00\x00\x00" + gif[at:]
+        )
+        short = b"\x21\xf9\x02\x00\x0a\x00"
+        assert strip_photo_metadata(gif[:at] + short + gif[at:], "image/gif") == gif
+
     def test_a_kept_extension_keeps_only_what_it_is_kept_for(self):
         """The loop extension is rebuilt from its loop count, and an ICC
         block that is not an ICC profile is dropped: either could otherwise

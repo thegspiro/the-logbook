@@ -128,14 +128,15 @@ Left open:
     The VP8X header's EXIF and XMP flags are cleared, and an orientation
     other than upright is written back as a minimal EXIF holding that tag
     alone, as for a JPEG or PNG.
-  - **GIF:** every frame, its colour tables and graphic control (timing,
-    transparency) are kept. The loop extension is rebuilt from its loop
-    count alone, and an ICC profile is kept only when its header checks out,
-    so neither can carry anything else under a kept name. Comments, XMP and
-    other application extensions, plain-text blocks and anything after the
-    trailer go. A plain-text block's graphic control is kept for the next
-    frame, where every common decoder applies it, so no frame's delay or
-    transparency changes.
+  - **GIF:** every frame, its colour tables and the graphic controls before
+    it (timing, transparency) are kept, each control cut to its four bytes.
+    The loop extension is rebuilt from its loop count alone, and an ICC
+    profile is kept only when its header checks out, so none of them can
+    carry anything else under a kept name. Comments, XMP and other
+    application extensions, plain-text blocks and anything after the
+    trailer go. A plain-text block's graphic control is kept, in order, for
+    the next frame, where every common decoder applies it, so no frame's
+    delay or transparency changes.
   - The image data is copied byte for byte, so nothing is re-compressed
     and every frame decodes to the same pixels.
 

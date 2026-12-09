@@ -46,14 +46,16 @@ one set again when an orientation is written back). Everything after the
 RIFF's own length is discarded, and the length is rewritten.
 
 **GIF.** The header and the global colour table are kept, then the blocks
-are walked. Kept: each image with its local colour table and data, and its
-graphic control (timing, transparency). The loop extension (NETSCAPE2.0,
+are walked. Kept: each image with its local colour table and data, and the
+graphic controls before it (timing, transparency), each cut to its one
+4-byte sub-block. The loop extension (NETSCAPE2.0,
 ANIMEXTS1.0) is rebuilt from its loop count alone, and the colour profile
 (ICCRGBG1012) is kept only when it is one: its header's size and signature
 must match. Dropped: comments, XMP and every other application extension,
 unknown labels, and plain-text blocks. A plain-text block's graphic control
-is kept for the next image, which is where Pillow, ffmpeg and browsers apply
-it; dropping it would change that frame's delay or transparency. Everything
+is kept, in order, for the next image, which is where Pillow, ffmpeg and
+browsers apply it; dropping it would change that frame's delay or
+transparency. Everything
 after the trailer is discarded. A GIF carries no orientation.
 
 **Orientation is kept.** A phone often stores a photo sideways and records
@@ -682,11 +684,12 @@ def _strip_gif(data: bytes) -> bytes:
 
     blocks = MAX_GIF_BLOCKS
     sub_blocks = [MAX_GIF_SUB_BLOCKS]
-    # A graphic control waits for the image it applies to. Pillow, ffmpeg
-    # and browsers give a plain-text block's control to the next image, so
-    # dropping the block keeps its control waiting; dropping both would lose
-    # that frame's delay and transparency.
-    control: Optional[tuple[int, int]] = None
+    # Graphic controls wait, in order, for the image they apply to. Pillow,
+    # ffmpeg and browsers give a plain-text block's control to the next
+    # image, and Pillow carries an earlier control's transparency past a
+    # later one that sets none, so every control before an image is kept:
+    # a decoder then sees the sequence it saw, less the dropped blocks.
+    controls: List[Union[tuple[int, int], bytes]] = []
     images = 0
     while True:
         if pos >= length:
@@ -704,9 +707,12 @@ def _strip_gif(data: bytes) -> bytes:
             # The descriptor, any local colour table, the LZW code size.
             start = _colour_table_end(data, pos + 9, pos + 10) + 1
             end = _sub_blocks_end(data, start, sub_blocks)
-            if control is not None:
-                keep(*control)
-                control = None
+            for control in controls:
+                if isinstance(control, tuple):
+                    keep(*control)
+                else:
+                    kept.append(control)
+            controls = []
             keep(pos, end)
             images += 1
         elif introducer == _GIF_EXTENSION:
@@ -715,7 +721,17 @@ def _strip_gif(data: bytes) -> bytes:
             label = data[pos + 1]
             end = _sub_blocks_end(data, pos + 2, sub_blocks)
             if label == _GIF_GRAPHIC_CONTROL:
-                control = (pos, end)
+                # One 4-byte sub-block: anything after its four bytes is
+                # dropped, so nothing rides along under its name. A longer
+                # first sub-block is cut to the four bytes Pillow reads from
+                # it; one too short to hold them is dropped.
+                if data[pos + 2] >= 4:
+                    if end == pos + 8:
+                        controls.append((pos, end))
+                    else:
+                        controls.append(
+                            b"\x21\xf9\x04" + bytes(view[pos + 3 : pos + 7]) + b"\x00"
+                        )
             elif label == _GIF_APPLICATION and data[pos + 2] == 11:
                 identifier = data[pos + 3 : pos + 14]
                 if identifier in _GIF_LOOPS:
