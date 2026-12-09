@@ -331,7 +331,9 @@ async def _site_with_posts(db, count=0, **settings) -> Organization:
             **{"enabled": True, "show_news": True, **settings},
         )
     )
-    now = datetime.now(timezone.utc)
+    # To the whole second, as the service stores it: the column holds no
+    # fraction and MySQL rounds one, which can put "now" in the future.
+    now = datetime.now(timezone.utc).replace(microsecond=0)
     for number in range(1, count + 1):
         db.add(
             PublicSitePost(

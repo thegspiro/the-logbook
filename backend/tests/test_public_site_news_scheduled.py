@@ -19,7 +19,10 @@ from app.api.public import site
 from app.api.v1.endpoints import public_site as endpoints
 from app.models.public_site import PublicSitePost
 from app.schemas.public_site import PublicSitePostCreate, PublicSitePostUpdate
-from app.services.public_site_news_service import PublicSiteNewsService
+from app.services.public_site_news_service import (
+    PublicSiteNewsService,
+    _publication,
+)
 from tests.test_public_site_news import (
     _admin,
     _no_cached_logo,
@@ -35,6 +38,11 @@ POST = {"title": "Open House", "body": "Come along."}
 
 def _later(hours: int = 48) -> datetime:
     return datetime.now(timezone.utc) + timedelta(hours=hours)
+
+
+def _this_second() -> datetime:
+    """Now as a post published now stores it: cut to the whole second."""
+    return datetime.now(timezone.utc).replace(microsecond=0)
 
 
 def _aware(value: datetime) -> datetime:
@@ -59,6 +67,27 @@ class TestTheSchemas:
         assert PublicSitePostUpdate(publish_at=None).model_dump(exclude_unset=True) == {
             "publish_at": None
         }
+
+
+@pytest.mark.unit
+class TestPublishedNowIsStoredToTheSecond:
+    """The column holds no fraction of a second and MySQL rounds one, so a
+    "now" stored with its microseconds lands in the future half the time and
+    the post is kept off the website as if it were waiting."""
+
+    @pytest.mark.parametrize(
+        "values", [{}, {"publish_at": None}, {"publish_at": _later(-1)}]
+    )
+    def test_whichever_way_it_is_published_now(self, values):
+        before = datetime.now(timezone.utc)
+        stored = _publication(None, "published", values)
+        assert stored is not None
+        assert stored.microsecond == 0
+        assert before - timedelta(seconds=1) < stored <= before
+
+    def test_a_time_to_come_is_kept_as_given(self):
+        at = _later()
+        assert _publication(None, "published", {"publish_at": at}) == at
 
 
 @pytest.mark.unit
@@ -117,7 +146,7 @@ class TestTheService:
     async def test_a_time_already_past_publishes_now(
         self, db_session, setup_org_and_admin
     ):
-        before = datetime.now(timezone.utc)
+        before = _this_second()
         _service, _org, _admin_id, post = await self._made(
             db_session,
             setup_org_and_admin,
@@ -150,7 +179,7 @@ class TestTheService:
         )
         await service.update_post(org_id, post.id, {"status": "draft"}, admin_id)
         assert post.published_at is None
-        before = datetime.now(timezone.utc)
+        before = _this_second()
         await service.update_post(org_id, post.id, {"status": "published"}, admin_id)
         assert before <= _aware(post.published_at) <= datetime.now(timezone.utc)
 
