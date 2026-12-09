@@ -533,7 +533,8 @@ def _strip_webp(data: bytes) -> bytes:
     has_image = False
     orientation: Optional[int] = None
     seen_exif = False
-    icc_dropped = False
+    seen_iccp = False
+    icc_kept = False
     for index, chunk in enumerate(chunks):
         kind, start, payload, payload_end, chunk_end = chunk
         if kind == _VP8X:
@@ -558,13 +559,20 @@ def _strip_webp(data: bytes) -> bytes:
             ]
             size += 8 + _ANIM_LENGTH
         elif kind == _ICCP:
-            # Kept only when it is an ICC profile; anything else under the
-            # name goes, and the VP8X flag with it.
-            if _is_icc_header(data, payload, payload_end - payload):
-                kept.append(view[start:chunk_end])
-                size += chunk_end - start
-            else:
-                icc_dropped = True
+            # libwebp reads the first ICCP only, and only when VP8X flags
+            # one. That chunk is kept when it is an ICC profile; every later
+            # one goes, so a malformed duplicate cannot disable it and a
+            # valid one cannot stand in for a first that failed.
+            if not seen_iccp:
+                seen_iccp = True
+                if (
+                    vp8x is not None
+                    and data[vp8x[2]] & _VP8X_ICC
+                    and _is_icc_header(data, payload, payload_end - payload)
+                ):
+                    kept.append(view[start:chunk_end])
+                    size += chunk_end - start
+                    icc_kept = True
         elif kind in WEBP_KEPT_CHUNKS:
             has_image = has_image or kind in (_VP8, _VP8L)
             kept.append(view[start:chunk_end])
@@ -588,7 +596,7 @@ def _strip_webp(data: bytes) -> bytes:
     if vp8x is not None:
         payload = vp8x[2]
         flags = data[payload] & ~(_VP8X_EXIF | _VP8X_XMP)
-        if icc_dropped:
+        if not icc_kept:
             flags &= ~_VP8X_ICC
         # Only an extended file can carry EXIF: a simple one's orientation,
         # which no decoder reads, is dropped with the rest.

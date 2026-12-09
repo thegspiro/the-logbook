@@ -489,6 +489,40 @@ class TestWebpOrientationAndShape:
         assert _riff_chunks(stripped)[0][1][0] & 0x20 == 0
         assert _frames(stripped) == _frames(_fixture("everything.webp"))
 
+    @staticmethod
+    def _profile(webp: bytes) -> bytes | None:
+        return Image.open(io.BytesIO(webp)).info.get("icc_profile")
+
+    def test_a_malformed_later_iccp_does_not_disable_the_first(self):
+        original = _fixture("everything.webp")
+        chunks = _riff_chunks(original)
+        at = [k for k, _ in chunks].index(b"ICCP") + 1
+        chunks.insert(at, (b"ICCP", b"GPS 38.8892N 77.1789W"))
+        stripped = strip_photo_metadata(_riff(chunks), "image/webp")
+        assert b"GPS" not in stripped
+        assert [k for k, _ in _riff_chunks(stripped)].count(b"ICCP") == 1
+        assert _riff_chunks(stripped)[0][1][0] & 0x20
+        assert self._profile(stripped) == self._profile(original)
+
+    def test_a_valid_later_iccp_does_not_replace_a_malformed_first(self):
+        original = _fixture("everything.webp")
+        chunks = _riff_chunks(original)
+        at = [k for k, _ in chunks].index(b"ICCP")
+        chunks.insert(at, (b"ICCP", b"not a profile"))
+        stripped = strip_photo_metadata(_riff(chunks), "image/webp")
+        assert b"ICCP" not in [k for k, _ in _riff_chunks(stripped)]
+        assert _riff_chunks(stripped)[0][1][0] & 0x20 == 0
+
+    def test_an_iccp_behind_a_clear_flag_is_dropped(self):
+        chunks = _riff_chunks(_fixture("everything.webp"))
+        vp8x = chunks[0][1]
+        chunks[0] = (b"VP8X", bytes([vp8x[0] & ~0x20]) + vp8x[1:])
+        webp = _riff(chunks)
+        assert self._profile(webp) is None
+        stripped = strip_photo_metadata(webp, "image/webp")
+        assert b"ICCP" not in [k for k, _ in _riff_chunks(stripped)]
+        assert self._profile(stripped) is None
+
 
 def _webp_parts() -> tuple[bytes, list]:
     webp = _clean("WEBP", exif=b"Exif\x00\x00MM\x00\x2a\x00\x00\x00\x08\x00\x00")

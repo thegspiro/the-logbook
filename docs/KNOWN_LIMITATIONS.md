@@ -125,8 +125,9 @@ Left open:
   - **WebP:** the image (VP8 or VP8L), its alpha, the animation (ANIM, and
     each ANMF frame, whose own chunks are walked too) and the ICC profile
     are kept; EXIF, XMP, every other chunk and anything after the RIFF go.
-    ANIM is rebuilt from its six bytes, and an ICCP that is not an ICC
-    profile is dropped with its flag. The VP8X header's EXIF and XMP flags
+    ANIM is rebuilt from its six bytes. Only the first ICCP is read, as
+    libwebp reads it: it is kept when VP8X flags it and it is an ICC
+    profile, every later one goes, and the flag follows what was kept. The VP8X header's EXIF and XMP flags
     are cleared, and an orientation other than upright is written back as a
     minimal EXIF holding that tag alone, as for a JPEG or PNG. It is read
     where libwebp reads it, from the first EXIF chunk and only when VP8X
