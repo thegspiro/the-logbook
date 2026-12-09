@@ -41,6 +41,7 @@ const gift = (id: string, amount: number, paymentStatus: string): Donation => ({
   recurringFrequency: null,
   isAnonymous: false,
   donorName: `Donor ${id}`,
+  publicNameRequested: null,
   donorEmail: null,
   dedicationType: null,
   dedicationName: null,
