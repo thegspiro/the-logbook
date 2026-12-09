@@ -3516,6 +3516,14 @@ export interface MonthlyEmailsSettings {
   chiefEscalation: PositionEmailSettings;
 }
 
+/** The monthly emails, as the preview endpoint names them. */
+export type MonthlyEmailKind = 'member_summary' | 'officer_report' | 'chief_escalation';
+
+export interface MonthlyEmailPreviewResult {
+  sent: boolean;
+  detail: string;
+}
+
 export interface ComplianceConfigData {
   id: string;
   organizationId: string;
@@ -3569,12 +3577,16 @@ export interface AvailableRequirement {
   requirement_type: string;
   source: string | null;
   frequency: string | null;
+  /** Days out of compliance before the chief's monthly email names a member; null never. */
+  escalate_after_days?: number | null;
 }
 
 /** A position a compliance profile can be scoped to (`role_ids` holds these ids). */
 export interface AvailablePosition {
   id: string;
   name: string;
+  /** What the monthly emails' recipient setting stores. */
+  slug?: string;
 }
 
 export interface ComplianceReportGenerate {

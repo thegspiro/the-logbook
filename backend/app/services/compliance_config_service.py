@@ -378,6 +378,7 @@ class ComplianceConfigService:
                 "requirement_type": req.requirement_type,
                 "source": getattr(req, "source", None),
                 "frequency": getattr(req, "frequency", None),
+                "escalate_after_days": getattr(req, "escalate_after_days", None),
             }
             for req in requirements
         ]
@@ -390,8 +391,10 @@ class ComplianceConfigService:
 
         Served here rather than by ``GET /roles`` because that endpoint is gated
         on ``positions.view``, which the compliance officers who manage profiles
-        do not necessarily hold. Only the id and name are returned: enough to
-        pick one, without widening who can read a position's permissions.
+        do not necessarily hold. Only the id, name and slug are returned: enough
+        to pick one (profiles store the id, the monthly emails' recipient
+        setting the slug), without widening who can read a position's
+        permissions.
         """
         result = await self.db.execute(
             select(Position)
@@ -399,7 +402,7 @@ class ComplianceConfigService:
             .order_by(Position.name)
         )
         return [
-            {"id": str(position.id), "name": position.name}
+            {"id": str(position.id), "name": position.name, "slug": position.slug}
             for position in result.scalars().all()
         ]
 

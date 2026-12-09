@@ -35,6 +35,9 @@ import { formatDate, formatDateCustom } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { useAuthStore } from '../stores/authStore';
 import { complianceConfigService } from '../services/trainingServices';
+import { emailTemplatesService } from '../services/communicationsServices';
+import MonthlyEmailsSettings from '../components/training/MonthlyEmailsSettings';
+import { DEFAULT_MONTHLY_EMAILS } from '../components/training/monthlyEmailsDefaults';
 import { adminHoursCategoryService } from '../modules/admin-hours/services/api';
 import type { AdminHoursCategory } from '../modules/admin-hours/types';
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -49,7 +52,9 @@ import type {
   AvailablePosition,
   ComplianceReportSummary,
   ComplianceReportGenerate,
+  MonthlyEmailsSettings as MonthlyEmailsSettingsData,
 } from '../types/training';
+import type { MemberEmailPolicy } from '../services/communicationsServices';
 import { useOverlaySurface } from '../hooks/useOverlaySurface';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 import { TrainingSectionStrip } from '../components/training/TrainingPageHeader';
@@ -156,6 +161,13 @@ export default function ComplianceRequirementsConfigPage() {
   const [reportDayOfMonth, setReportDayOfMonth] = useState(1);
   const [notifyNonCompliant, setNotifyNonCompliant] = useState(false);
   const [notifyDaysBefore, setNotifyDaysBefore] = useState('30, 14, 7');
+  const [monthlyEmails, setMonthlyEmails] = useState<MonthlyEmailsSettingsData>(DEFAULT_MONTHLY_EMAILS);
+  // The member email policy: which optional emails are required, and whether
+  // this user may change that. Read from its own endpoint, which a
+  // compliance.manage-only officer cannot read; then nothing shows as
+  // required and the box is disabled rather than guessed.
+  const [requiredEmailKinds, setRequiredEmailKinds] = useState<string[]>([]);
+  const [canEditRequiredEmails, setCanEditRequiredEmails] = useState(false);
 
   // Profile form state
   const [showProfileForm, setShowProfileForm] = useState(false);
@@ -224,6 +236,7 @@ export default function ComplianceRequirementsConfigPage() {
         // old-looking text right back in the box after every reload, even
         // though the database correctly holds no reminder schedule (CMP2-4).
         setNotifyDaysBefore(data.notifyDaysBeforeDeadline?.join(', ') ?? '');
+        setMonthlyEmails(data.monthlyEmails ?? DEFAULT_MONTHLY_EMAILS);
       }
     } catch {
       setConfigLoadFailed(true);
@@ -254,6 +267,29 @@ export default function ComplianceRequirementsConfigPage() {
       // Non-critical — profiles can still be scoped by membership type alone
     }
   }, []);
+
+  const applyEmailPolicy = (policy: MemberEmailPolicy) => {
+    setRequiredEmailKinds(policy.emails.filter((kind) => kind.department_required).map((kind) => kind.key));
+    setCanEditRequiredEmails(policy.can_edit);
+  };
+
+  const loadEmailPolicy = useCallback(async () => {
+    try {
+      applyEmailPolicy(await emailTemplatesService.getMemberEmailPolicy());
+    } catch {
+      // Non-critical: without it the Required boxes are read-only.
+      setCanEditRequiredEmails(false);
+    }
+  }, []);
+
+  const handleToggleRequiredEmail = async (kind: string, required: boolean) => {
+    try {
+      applyEmailPolicy(await emailTemplatesService.setEmailKindRequired(kind, required));
+      toast.success(required ? 'Members can no longer turn this email off' : 'Members can turn this email off');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to change whether this email is required'));
+    }
+  };
 
   const loadReports = useCallback(async () => {
     // Refresh, generate and delete each reload the list; the last one asked
@@ -295,6 +331,12 @@ export default function ComplianceRequirementsConfigPage() {
     void load();
   }, [loadConfig, loadRequirements, loadPositions, loadReports, loadAdminHoursCategories]);
 
+  // Not part of the load the page waits on: only the Required boxes need it,
+  // and they stay read-only until it arrives.
+  useEffect(() => {
+    void loadEmailPolicy();
+  }, [loadEmailPolicy]);
+
   const handleSaveConfig = async () => {
     setIsSaving(true);
     try {
@@ -323,6 +365,7 @@ export default function ComplianceRequirementsConfigPage() {
         report_day_of_month: reportDayOfMonth,
         notify_non_compliant_members: notifyNonCompliant,
         notify_days_before_deadline: daysList.length > 0 ? daysList : null,
+        monthly_emails: monthlyEmails,
       };
 
       if (config) {
@@ -888,6 +931,23 @@ export default function ComplianceRequirementsConfigPage() {
                 </p>
               </div>
             </div>
+          </div>
+
+          <div className="border-theme-surface-border border-t pt-4">
+            <h3 className="text-theme-text-primary mb-3 text-sm font-semibold">Monthly training emails</h3>
+            <MonthlyEmailsSettings
+              value={monthlyEmails}
+              onChange={setMonthlyEmails}
+              canEditRequired={canEditRequiredEmails}
+              requiredKinds={requiredEmailKinds}
+              onToggleRequired={handleToggleRequiredEmail}
+              positions={positions
+                .filter((position) => Boolean(position.slug))
+                .map((position) => ({ key: position.slug ?? '', label: position.name }))}
+              escalatingRequirements={requirements
+                .filter((req) => typeof req.escalate_after_days === 'number')
+                .map((req) => ({ name: req.name, days: req.escalate_after_days ?? 0 }))}
+            />
           </div>
 
           <div className="flex justify-end">

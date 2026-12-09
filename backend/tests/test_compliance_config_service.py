@@ -287,6 +287,7 @@ class TestConfigService:
             requirement_type="certification",
             source="state",
             frequency="annual",
+            escalate_after_days=45,
         )
         db = _db([_all([req])])
         out = await ComplianceConfigService(db).get_available_requirements("org-1")
@@ -297,20 +298,29 @@ class TestConfigService:
                 "requirement_type": "certification",
                 "source": "state",
                 "frequency": "annual",
+                "escalate_after_days": 45,
             }
         ]
 
-    async def test_get_available_positions_returns_only_id_and_name(self):
-        # The picker needs nothing more, and a compliance officer without
+    async def test_get_available_positions_returns_id_name_and_slug_only(self):
+        # The pickers need nothing more (the slug names a position in the
+        # monthly emails' recipient setting), and a compliance officer without
         # positions.view must not be able to read a position's permissions here.
         position = SimpleNamespace(
             id="pos-1",
             name="Life Member - Non-Operational",
+            slug="life_member",
             permissions=["settings.manage"],
         )
         db = _db([_all([position])])
         out = await ComplianceConfigService(db).get_available_positions("org-1")
-        assert out == [{"id": "pos-1", "name": "Life Member - Non-Operational"}]
+        assert out == [
+            {
+                "id": "pos-1",
+                "name": "Life Member - Non-Operational",
+                "slug": "life_member",
+            }
+        ]
 
 
 class TestCreateOrUpdateConfig:
