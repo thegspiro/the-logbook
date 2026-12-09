@@ -125,14 +125,19 @@ Left open:
   - **WebP:** the image (VP8 or VP8L), its alpha, the animation (ANIM, and
     each ANMF frame, whose own chunks are walked too) and the ICC profile
     are kept; EXIF, XMP, every other chunk and anything after the RIFF go.
-    The VP8X header's EXIF and XMP flags are cleared, and an orientation
-    other than upright is written back as a minimal EXIF holding that tag
-    alone, as for a JPEG or PNG.
+    ANIM is rebuilt from its six bytes, and an ICCP that is not an ICC
+    profile is dropped with its flag. The VP8X header's EXIF and XMP flags
+    are cleared, and an orientation other than upright is written back as a
+    minimal EXIF holding that tag alone, as for a JPEG or PNG. It is read
+    where libwebp reads it, from the first EXIF chunk and only when VP8X
+    flags one, so a photo no decoder turned is not turned now.
   - **GIF:** every frame, its colour tables and the graphic controls before
-    it (timing, transparency) are kept, each control cut to its four bytes.
-    The loop extension is rebuilt from its loop count alone, and an ICC
-    profile is kept only when its header checks out, so none of them can
-    carry anything else under a kept name. Comments, XMP and other
+    it (timing, transparency) are kept. The loop extension is rebuilt from
+    its loop count alone and each graphic control is cut to its four bytes,
+    so neither can carry anything else. An ICC profile is kept only when its
+    header checks out, so a block that is not a profile cannot ride under
+    its name; a profile that passes is kept verbatim, as a JPEG, PNG or WebP
+    profile is, and can carry bytes of its own. Comments, XMP and other
     application extensions, plain-text blocks and anything after the
     trailer go. A plain-text block's graphic control is kept, in order, for
     the next frame, where every common decoder applies it, so no frame's

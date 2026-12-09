@@ -441,6 +441,11 @@ _ANMF = b"ANMF"
 #: The chunks a stored WebP may carry at its top level: the image, its
 #: alpha, its animation and its colour profile.
 WEBP_KEPT_CHUNKS = frozenset({_VP8, _VP8L, b"ALPH", b"ANIM", b"ICCP"})
+_ANIM = b"ANIM"
+_ICCP = b"ICCP"
+#: An ANIM payload: background colour and loop count.
+_ANIM_LENGTH = 6
+_VP8X_ICC = 0x20
 #: The chunks an animation frame may carry after its 16-byte header.
 _WEBP_FRAME_CHUNKS = frozenset({_VP8, _VP8L, b"ALPH"})
 #: VP8X flags for EXIF and XMP.
@@ -527,6 +532,8 @@ def _strip_webp(data: bytes) -> bytes:
     size = 0
     has_image = False
     orientation: Optional[int] = None
+    seen_exif = False
+    icc_dropped = False
     for index, chunk in enumerate(chunks):
         kind, start, payload, payload_end, chunk_end = chunk
         if kind == _VP8X:
@@ -540,11 +547,35 @@ def _strip_webp(data: bytes) -> bytes:
             kept.extend(parts)
             size += length
             has_image = True
+        elif kind == _ANIM:
+            # Rebuilt from its six bytes, as a GIF's loop extension is from
+            # its loop count: nothing rides along under the name.
+            if payload_end - payload < _ANIM_LENGTH:
+                raise _Unreadable("webp-short-anim")
+            kept += [
+                _riff_header(_ANIM, _ANIM_LENGTH),
+                view[payload : payload + _ANIM_LENGTH],
+            ]
+            size += 8 + _ANIM_LENGTH
+        elif kind == _ICCP:
+            # Kept only when it is an ICC profile; anything else under the
+            # name goes, and the VP8X flag with it.
+            if _is_icc_header(data, payload, payload_end - payload):
+                kept.append(view[start:chunk_end])
+                size += chunk_end - start
+            else:
+                icc_dropped = True
         elif kind in WEBP_KEPT_CHUNKS:
             has_image = has_image or kind in (_VP8, _VP8L)
             kept.append(view[start:chunk_end])
             size += chunk_end - start
-        elif kind == b"EXIF" and orientation is None:
+        elif kind == b"EXIF" and not seen_exif:
+            seen_exif = True
+            # libwebp reads the first EXIF chunk only, and only when VP8X
+            # says one is there; a decoder that never applied an orientation
+            # must not be handed one now.
+            if vp8x is None or not data[vp8x[2]] & _VP8X_EXIF:
+                continue
             # The container holds raw TIFF; some writers keep JPEG's prefix.
             # Read through a view, not a copy, as for a PNG's eXIf.
             if data.startswith(_EXIF, payload, payload_end):
@@ -557,6 +588,8 @@ def _strip_webp(data: bytes) -> bytes:
     if vp8x is not None:
         payload = vp8x[2]
         flags = data[payload] & ~(_VP8X_EXIF | _VP8X_XMP)
+        if icc_dropped:
+            flags &= ~_VP8X_ICC
         # Only an extended file can carry EXIF: a simple one's orientation,
         # which no decoder reads, is dropped with the rest.
         if orientation is not None and orientation != 1:
@@ -645,6 +678,16 @@ def _gif_loop(data: bytes, identifier: bytes, pos: int, end: int) -> Optional[by
     return None
 
 
+def _is_icc_header(data: bytes, first: int, total: int) -> bool:
+    """Whether *total* bytes of ICC profile start at *first*: the header's
+    size is the whole and its signature is "acsp". Only the header is
+    checked; a profile that passes is kept verbatim, as in a JPEG or PNG."""
+    if total < _ICC_HEADER:
+        return False
+    (declared,) = struct.unpack_from(">I", data, first)
+    return declared == total and data.startswith(b"acsp", first + _ICC_SIGNATURE_AT)
+
+
 def _is_icc_profile(data: bytes, pos: int, end: int) -> bool:
     """Whether the sub-blocks between *pos* and *end* hold an ICC profile:
     its first sub-block carries the header, whose size is the whole of the
@@ -657,12 +700,7 @@ def _is_icc_profile(data: bytes, pos: int, end: int) -> bool:
     if total < _ICC_SIGNATURE_AT + 4:
         return False
     total += sum(size for _, size in spans)
-    (declared,) = struct.unpack_from(">I", data, first)
-    return (
-        declared == total
-        and total >= _ICC_HEADER
-        and data.startswith(b"acsp", first + _ICC_SIGNATURE_AT)
-    )
+    return _is_icc_header(data, first, total)
 
 
 def _strip_gif(data: bytes) -> bytes:

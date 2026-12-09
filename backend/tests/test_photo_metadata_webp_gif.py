@@ -426,6 +426,70 @@ class TestWhatIsKept:
         assert dict(Image.open(io.BytesIO(stripped)).getexif()) == {0x0112: 8}
 
 
+class TestWebpOrientationAndShape:
+    """What libwebp's demuxer reads, and nothing more: the first EXIF chunk,
+    only when VP8X's EXIF flag is set; an ANIM of six bytes; an ICCP that is
+    an ICC profile."""
+
+    @staticmethod
+    def _oriented(orientation: int) -> bytes:
+        exif = Image.Exif()
+        exif[0x0112] = orientation
+        return exif.tobytes()
+
+    def test_an_orientation_behind_a_clear_flag_is_not_written_back(self):
+        chunks = _riff_chunks(_clean("WEBP", exif=self._oriented(6)))
+        vp8x = chunks[0][1]
+        chunks[0] = (b"VP8X", bytes([vp8x[0] & ~0x08]) + vp8x[1:])
+        webp = _riff(chunks)
+        assert dict(Image.open(io.BytesIO(webp)).getexif()) == {}
+        stripped = strip_photo_metadata(webp, "image/webp")
+        assert dict(Image.open(io.BytesIO(stripped)).getexif()) == {}
+        assert b"EXIF" not in [k for k, _ in _riff_chunks(stripped)]
+
+    def test_only_the_first_exif_chunk_is_read(self):
+        # The first chunk names no orientation at all; a later duplicate,
+        # which libwebp never reads, names one.
+        exif = Image.Exif()
+        exif[0x010F] = "TestCam"
+        chunks = _riff_chunks(_clean("WEBP", exif=exif.tobytes()))
+        chunks.append((b"EXIF", self._oriented(6)[6:]))
+        webp = _riff(chunks)
+        stripped = strip_photo_metadata(webp, "image/webp")
+        assert dict(Image.open(io.BytesIO(stripped)).getexif()) == {}
+
+    def test_an_anim_chunk_keeps_only_its_six_bytes(self):
+        webp = _fixture("animated.webp")
+        chunks = _riff_chunks(webp)
+        chunks = [(k, p + b"GPS 38.8892N" if k == b"ANIM" else p) for k, p in chunks]
+        stripped = strip_photo_metadata(_riff(chunks), "image/webp")
+        assert b"GPS" not in stripped
+        (anim,) = [p for k, p in _riff_chunks(stripped) if k == b"ANIM"]
+        assert anim == [p for k, p in _riff_chunks(webp) if k == b"ANIM"][0]
+        assert _frames(stripped) == _frames(webp)
+
+    def test_a_short_anim_chunk_is_refused(self):
+        chunks = [
+            (k, p[:4] if k == b"ANIM" else p)
+            for k, p in _riff_chunks(_fixture("animated.webp"))
+        ]
+        with pytest.raises(CodedHTTPException) as refused:
+            strip_photo_metadata(_riff(chunks), "image/webp")
+        assert refused.value.status_code == 400
+
+    def test_an_iccp_that_is_not_a_profile_is_dropped_with_its_flag(self):
+        chunks = _riff_chunks(_fixture("everything.webp"))
+        chunks = [
+            (k, b"GPS 38.8892N 77.1789W" if k == b"ICCP" else p) for k, p in chunks
+        ]
+        stripped = strip_photo_metadata(_riff(chunks), "image/webp")
+        assert b"GPS" not in stripped
+        kinds = [k for k, _ in _riff_chunks(stripped)]
+        assert b"ICCP" not in kinds
+        assert _riff_chunks(stripped)[0][1][0] & 0x20 == 0
+        assert _frames(stripped) == _frames(_fixture("everything.webp"))
+
+
 def _webp_parts() -> tuple[bytes, list]:
     webp = _clean("WEBP", exif=b"Exif\x00\x00MM\x00\x2a\x00\x00\x00\x08\x00\x00")
     return webp, _riff_chunks(webp)

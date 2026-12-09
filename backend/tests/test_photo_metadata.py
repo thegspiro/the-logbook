@@ -44,6 +44,7 @@ The fixtures under ``fixtures/photo-metadata`` were written once by
   with GPS and Orientation 6.
 """
 
+import gc
 import io
 import random
 import struct
@@ -490,9 +491,20 @@ def _measured(content: bytes, mime: str) -> tuple[str, float, int]:
     for a 24 ms walk, measured with every core loaded). Timed and traced in
     separate runs: tracemalloc's own bookkeeping per allocation would
     otherwise be most of what is timed."""
-    started = time.process_time()
-    outcome = _outcome(content, mime)
-    elapsed = time.process_time() - started
+    # The collector is paused for the timed call only. A walk that allocates
+    # a few thousand small objects can be the allocation that sets off a
+    # pending full collection, which scans the whole test process: half a
+    # second in a single-file run and several in a worker that has
+    # collected the suite. That is the process's cost, not the walk's, and
+    # it landed in this window about one run in 140. No collect() first: in
+    # a loaded worker it alone takes seconds.
+    gc.disable()
+    try:
+        started = time.process_time()
+        outcome = _outcome(content, mime)
+        elapsed = time.process_time() - started
+    finally:
+        gc.enable()
     tracemalloc.start()
     try:
         assert _outcome(content, mime) == outcome
