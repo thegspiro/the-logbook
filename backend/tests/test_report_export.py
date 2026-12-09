@@ -1,4 +1,4 @@
-"""The Reports page downloads its PDF and CSV from the server.
+"""The Reports page downloads its PDF, CSV and Excel workbook from the server.
 
 The report is re-run under the same gates as Generate and Run, written as a
 PDF on the report kit or a formula-safe CSV with the page's own columns, and
@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from openpyxl import load_workbook
 from pypdf import PdfReader
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -135,6 +136,68 @@ async def test_a_csv_of_the_roster_has_the_pages_columns_and_is_formula_safe(
     assert [(r.event_data["format"], r.event_data["row_count"]) for r in rows] == [
         ("csv", len(table) - 1)
     ]
+
+
+async def test_an_excel_workbook_of_the_roster_is_typed_formula_safe_and_audited(
+    db_session: AsyncSession,
+):
+    org_id = await _department(db_session)
+    officer = await _user(
+        db_session, org_id, "Officer", ["reports.view", "members.view"]
+    )
+    await _user(db_session, org_id, "=HYPERLINK(1)", [])
+
+    response = await _export(
+        db_session, officer, {"format": "xlsx", "report_type": "member_roster"}
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == (
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    today = await resolve_org_today(db_session, org_id)
+    assert response.headers["content-disposition"] == (
+        f'attachment; filename="member_roster_{today.isoformat()}.xlsx"'
+    )
+    sheet = load_workbook(io.BytesIO(response.content)).active
+    rows = list(sheet.iter_rows(values_only=True))
+    assert list(rows[0]) == [
+        c["header"] for c in export_spec()["member_roster"]["columns"]
+    ]
+    hostile = [c for c in sheet["A"][1:] if c.value == "=HYPERLINK(1)"]
+    assert len(hostile) == 1
+    assert hostile[0].data_type == "s"
+    audit = await _audit_rows(db_session, officer)
+    assert [(r.event_data["format"], r.event_data["row_count"]) for r in audit] == [
+        ("xlsx", len(rows) - 1)
+    ]
+    assert audit[0].event_data["report_number"] is None
+
+
+async def test_an_excel_workbook_still_needs_the_source_permission(
+    db_session: AsyncSession,
+):
+    org_id = await _department(db_session)
+    officer = await _user(db_session, org_id, "Officer", ["reports.view"])
+
+    response = await _export(
+        db_session, officer, {"format": "xlsx", "report_type": "member_roster"}
+    )
+
+    assert response.status_code == 403
+    assert await _audit_rows(db_session, officer) == []
+
+
+async def test_an_unsupported_format_is_refused(db_session: AsyncSession):
+    org_id = await _department(db_session)
+    officer = await _user(db_session, org_id, "Officer", ["reports.view"])
+
+    response = await _export(
+        db_session, officer, {"format": "ods", "report_type": "event_attendance"}
+    )
+
+    assert response.status_code == 422
+    assert await _audit_rows(db_session, officer) == []
 
 
 async def test_a_member_data_report_needs_its_source_permission(

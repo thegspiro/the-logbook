@@ -1,12 +1,15 @@
 """
-The Reports page's downloads: an export table rendered as PDF or CSV.
+The Reports page's downloads: an export table rendered as PDF, CSV or Excel.
 
 The PDF is laid out on the shared report kit (letterhead, parameter strip,
 headline figures, a table whose header repeats on every page, and a footer
 with the department, "Page X of Y", who generated it and when, in the
 department's time zone). The CSV keeps the columns, order and cell spelling the
 page's browser export used, so a spreadsheet built on it keeps working; it is
-written through ``SafeCsvWriter``, which neutralises formula cells.
+written through ``SafeCsvWriter``, which neutralises formula cells. The Excel
+workbook carries the same columns as typed cells -- numbers as numbers, calendar
+dates as dates -- under a frozen, filterable header, and opens in Excel and in
+Google Sheets alike.
 """
 
 import io
@@ -14,6 +17,10 @@ import re
 from datetime import date
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.styles import Font
+from openpyxl.utils import get_column_letter
 from reportlab.lib.units import inch
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import Paragraph, Spacer
@@ -25,7 +32,7 @@ from app.services.report_tables import (
     display_value,
     is_numeric_column,
 )
-from app.utils.csv_export import SafeCsvWriter
+from app.utils.csv_export import FORMULA_PREFIXES, SafeCsvWriter
 from app.utils.pdf_fonts import BODY_FONT, BOLD_FONT
 from app.utils.pdf_report_kit import (
     CONFIDENTIAL_MEMBER_RECORDS,
@@ -71,6 +78,90 @@ def render_report_csv(table: ExportTable) -> bytes:
     for row in table.rows:
         writer.writerow([_csv_cell(row.get(c.key)) for c in table.columns])
     return out.getvalue().encode("utf-8")
+
+
+XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+# Excel refuses a sheet name over 31 characters or holding any of these.
+_SHEET_NAME_FORBIDDEN = re.compile(r"[\[\]:*?/\\]")
+_SHEET_NAME_MAX = 31
+# Column widths in characters, bounded so one long note cannot take the sheet.
+_XLSX_MIN_WIDTH = 8
+_XLSX_MAX_WIDTH = 60
+
+
+def _xlsx_value(value: Any) -> Any:
+    """A cell as Excel should hold it: numbers, booleans and calendar dates
+    typed, so a column sorts and sums; anything else as the CSV spells it."""
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, (int, float)):
+        return value
+    if isinstance(value, str) and _ISO_DATE.fullmatch(value):
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return value
+    # The XML a workbook is written in cannot carry most control characters,
+    # and openpyxl refuses the whole file on one.
+    return ILLEGAL_CHARACTERS_RE.sub("", csv_value(value))
+
+
+def _sheet_name(title: str) -> str:
+    name = _SHEET_NAME_FORBIDDEN.sub(" ", title).strip()[:_SHEET_NAME_MAX].strip()
+    return name or "Report"
+
+
+def render_report_xlsx(table: ExportTable) -> bytes:
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = _sheet_name(table.title)
+    workbook.properties.title = table.title
+    workbook.properties.creator = "The Logbook"
+
+    bold = Font(bold=True)
+    for index, column in enumerate(table.columns, start=1):
+        header = sheet.cell(row=1, column=index, value=column.header)
+        header.data_type = "s"
+        header.font = bold
+
+    for row_index, row in enumerate(table.rows, start=2):
+        for col_index, column in enumerate(table.columns, start=1):
+            value = _xlsx_value(row.get(column.key))
+            cell = sheet.cell(row=row_index, column=col_index, value=value)
+            if isinstance(value, date):
+                cell.number_format = "yyyy-mm-dd"
+            elif isinstance(value, str):
+                # openpyxl stores any string starting with "=" as a live
+                # formula. Forcing the text type keeps every value inert, and
+                # the quote prefix keeps it text if somebody edits the cell --
+                # the workbook's equivalent of SafeCsvWriter's apostrophe.
+                cell.data_type = "s"
+                if value.startswith(FORMULA_PREFIXES):
+                    cell.quotePrefix = True
+
+    if table.columns:
+        last = get_column_letter(len(table.columns))
+        sheet.freeze_panes = "A2"
+        sheet.auto_filter.ref = f"A1:{last}{len(table.rows) + 1}"
+        sample = table.rows[:_SAMPLE_ROWS]
+        for index, column in enumerate(table.columns, start=1):
+            longest = max(
+                [len(column.header)]
+                + [len(csv_value(row.get(column.key))) for row in sample]
+            )
+            # Two characters of room for the filter button in the header.
+            width = min(_XLSX_MAX_WIDTH, max(_XLSX_MIN_WIDTH, longest + 2))
+            sheet.column_dimensions[get_column_letter(index)].width = width
+
+    out = io.BytesIO()
+    workbook.save(out)
+    return out.getvalue()
 
 
 # A column's natural width: its longest header word (bold) or its typical

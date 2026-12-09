@@ -13,7 +13,7 @@ import io
 from typing import Any, AsyncIterable, Iterable, Mapping, Sequence
 
 # Characters that make spreadsheet applications interpret a cell as a formula
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 def csv_safe_cell(value: Any) -> Any:
@@ -23,7 +23,7 @@ def csv_safe_cell(value: Any) -> Any:
     with a single quote (the standard spreadsheet escape, rendered
     invisibly by Excel/Sheets). Non-string values pass through unchanged.
     """
-    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+    if isinstance(value, str) and value.startswith(FORMULA_PREFIXES):
         return f"'{value}"
     return value
 

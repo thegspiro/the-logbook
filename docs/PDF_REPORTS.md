@@ -21,7 +21,7 @@ downloaded from the server.
 | Equipment-check compliance, failures, one check | `app/services/equipment_check_pdf.py`                      | **`pdf_report_kit.py`**           |
 | Inventory impact plan                           | `app/utils/impact_plan_pdf.py`                             | its own                           |
 | Labels, member ID cards                         | `label_renderer.py`, `id_card_renderer.py`                 | canvas, fixed stock sizes         |
-| Reports page: all 13 reports, PDF and CSV       | `app/services/report_export.py` via `POST /reports/export` | **`pdf_report_kit.py`**           |
+| Reports page: all 13 reports, PDF/CSV/Excel     | `app/services/report_export.py` via `POST /reports/export` | **`pdf_report_kit.py`**           |
 
 ## Rules for a PDF
 
@@ -137,7 +137,7 @@ Letter only, no duplex hint).
     and the kit ends the report with Prepared by / Reviewed by / Approved by
     lines, each with a date line, kept together on one page
     (`signature_block` in `pdf_report_kit.py`). The preparer's name and rank
-    are printed under the first line. A CSV ignores the flag.
+    are printed under the first line. A CSV or Excel download ignores the flag.
     `tests/test_pdf_signature_lines.py` checks it.
   - `tests/test_pdf_provenance.py` checks the identity line, report number,
     information block and handling banner across every document.
@@ -229,8 +229,8 @@ structure it checked. To run it locally, resolve the
 
 ## Reports page downloads
 
-The Reports page's **CSV** and **PDF** buttons download a file the server
-builds (`POST /reports/export`). Until 2026-11-15 both were built in the
+The Reports page's **CSV**, **Excel** and **PDF** buttons download a file the
+server builds (`POST /reports/export`). Until 2026-11-15 both were built in the
 browser: the PDF was a browser print with no page numbers, no repeated header
 and the browser's time zone, and neither left an audit row.
 
@@ -253,6 +253,16 @@ and the browser's time zone, and neither left an audit row.
     is not mistaken for a formula.
   - Call volume's columns are one per call type. When there are many, the PDF
     prints them in bands.
+  - _(2026-12-09)_ The **Excel** workbook (`format: "xlsx"`,
+    `render_report_xlsx`) carries the CSV's columns as typed cells: numbers as
+    numbers, `YYYY-MM-DD` values as date cells, booleans as booleans, under a
+    bold, frozen, filterable header. It opens in Excel and in Google Sheets
+    (File → Import, or open it from Drive). openpyxl stores any string that
+    starts with `=` as a live formula, so every text cell is forced to the
+    string type and a formula-shaped one also gets Excel's quote prefix — the
+    workbook's equivalent of `SafeCsvWriter`. Headline figures are not
+    included, as in the CSV. Audited as `report_exported` with `format: "xlsx"`.
+    `tests/test_report_xlsx.py` checks it.
 - **Headline figures** above the PDF table carry the page's tile labels and
   values. _(2026-12-06)_ A tile the page totals from its displayed rows is
   printed too, totalled from the same rows the PDF prints: **Members Tracked**
