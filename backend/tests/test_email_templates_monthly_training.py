@@ -1,0 +1,360 @@
+"""The three monthly training emails, rendered from a graded month.
+
+The chief's lists follow the spec's arithmetic: past the limit when the days
+out reach it on the as-of date; a warning when the member crosses it on or
+before the next report's as-of date; a missed periodic window listed once with
+no day count (owner decision 2026-12-07). Everything a member or department
+typed is escaped.
+"""
+
+import uuid
+from datetime import date
+from types import SimpleNamespace
+
+import pytest
+
+from app.services import email_templates_monthly_training as tpl
+from app.services.monthly_training_report import Lapse, MemberMonth, MonthlyReport
+from app.services.training_compliance import MemberCompliance, RequirementEvaluation
+
+AS_OF = date(2026, 11, 30)
+NEXT_AS_OF = date(2026, 12, 31)
+ORG = SimpleNamespace(id="org-1", name="Falls Fire")
+LINK_BASE = "https://logbook.example"
+
+pytestmark = pytest.mark.unit
+
+
+def _member(first="Alex", last="Rivera", member_id=None):
+    return SimpleNamespace(
+        id=member_id or str(uuid.uuid4()),
+        first_name=first,
+        last_name=last,
+        preferred_name=None,
+    )
+
+
+def _req(name="EMT certification", limit=None):
+    return SimpleNamespace(id=str(uuid.uuid4()), name=name, escalate_after_days=limit)
+
+
+def _month(
+    member,
+    *,
+    standing="compliant",
+    evaluations=(),
+    lapses=(),
+    expiring=(),
+    hours=0.0,
+    sessions=(),
+):
+    return MemberMonth(
+        graded=MemberCompliance(member, standing, None, tuple(evaluations)),
+        lapses=tuple(lapses),
+        expiring=tuple(expiring),
+        hours_logged=hours,
+        sessions_logged=tuple(sessions),
+    )
+
+
+def _report(*months):
+    return MonthlyReport(
+        organization_id="org-1",
+        period="2026-11",
+        as_of=AS_OF,
+        next_as_of=NEXT_AS_OF,
+        members=tuple(months),
+    )
+
+
+def _lapsed(member, req, since, *, standing="non_compliant"):
+    ev = RequirementEvaluation(status="pending")
+    return _month(
+        member,
+        standing=standing,
+        evaluations=[(req, ev)],
+        lapses=[Lapse(req, ev, since, False)],
+    )
+
+
+def _missed(member, req, current, required, unit="hours"):
+    ev = RequirementEvaluation(
+        status="in_progress",
+        progress_current=current,
+        progress_required=required,
+        progress_unit=unit,
+        window_end=AS_OF.isoformat(),
+    )
+    return _month(
+        member,
+        standing="non_compliant",
+        evaluations=[(req, ev)],
+        lapses=[Lapse(req, ev, None, True)],
+    )
+
+
+class TestTheLimitArithmetic:
+    def test_crosses_before_the_next_report_is_a_warning(self):
+        # Ruling (Task 6): the brief's "limit 45 since Nov 20 crosses Jan 4"
+        # contradicts the spec's "crosses on or before next month's last day"
+        # (Jan 4 is after Dec 31); the spec rule is kept.
+        req = _req(limit=30)
+        esc = tpl.escalation_for(_report(_lapsed(_member(), req, date(2026, 11, 20))))
+        assert esc.past_limit == ()
+        (row,) = esc.will_pass
+        assert row.crosses_on == date(2026, 12, 20)
+        assert row.days_out == 10
+
+    def test_crossing_after_the_next_report_waits_for_that_report(self):
+        req = _req(limit=45)
+        esc = tpl.escalation_for(_report(_lapsed(_member(), req, date(2026, 11, 20))))
+        assert esc.is_empty()
+
+    def test_crossing_on_the_next_as_of_date_is_a_warning(self):
+        req = _req(limit=41)  # Nov 20 + 41 days = Dec 31
+        esc = tpl.escalation_for(_report(_lapsed(_member(), req, date(2026, 11, 20))))
+        assert [r.crosses_on for r in esc.will_pass] == [NEXT_AS_OF]
+
+    def test_past_the_limit(self):
+        req = _req(limit=30)
+        esc = tpl.escalation_for(_report(_lapsed(_member(), req, date(2026, 9, 3))))
+        (row,) = esc.past_limit
+        assert row.days_out == 88
+        assert esc.will_pass == ()
+
+    def test_reaching_the_limit_exactly_is_past(self):
+        req = _req(limit=10)
+        esc = tpl.escalation_for(_report(_lapsed(_member(), req, date(2026, 11, 20))))
+        assert [r.days_out for r in esc.past_limit] == [10]
+
+    def test_limit_zero_is_past_on_the_first_month_end(self):
+        req = _req(limit=0)
+        esc = tpl.escalation_for(_report(_lapsed(_member(), req, AS_OF)))
+        (row,) = esc.past_limit
+        assert row.days_out == 0
+
+    def test_no_limit_is_absent(self):
+        req = _req(limit=None)
+        esc = tpl.escalation_for(_report(_lapsed(_member(), req, date(2025, 1, 1))))
+        assert esc.is_empty()
+
+    def test_rows_sorted_by_last_then_first_name_then_requirement(self):
+        a, b = _req("Ladder", limit=0), _req("Hazmat", limit=0)
+        zed = _member("Amy", "Zed")
+        ava = _member("Bo", "Avery")
+        ann = _member("Al", "Avery")
+        ev = RequirementEvaluation(status="pending")
+        zed_month = _lapsed(zed, a, AS_OF)
+        ava_month = _month(
+            ava,
+            standing="non_compliant",
+            evaluations=[(a, ev), (b, ev)],
+            lapses=[Lapse(a, ev, AS_OF, False), Lapse(b, ev, AS_OF, False)],
+        )
+        ann_month = _lapsed(ann, a, AS_OF)
+        esc = tpl.escalation_for(_report(zed_month, ava_month, ann_month))
+        order = [(r.member.first_name, r.requirement.name) for r in esc.past_limit]
+        assert order == [
+            ("Al", "Ladder"),
+            ("Bo", "Hazmat"),
+            ("Bo", "Ladder"),
+            ("Amy", "Ladder"),
+        ]
+
+
+def test_missed_period_listed_once_without_days():
+    req = _req("Annual hours", limit=30)
+    esc = tpl.escalation_for(_report(_missed(_member(), req, 38.5, 48)))
+    assert esc.past_limit == ()
+    assert esc.will_pass == ()
+    (row,) = esc.missed
+    assert row.days_out is None
+    assert row.since is None
+    assert row.missed_detail == "38.5 of 48 hours"
+
+    rendered = tpl.render_chief_escalation(ORG, esc, _report(), LINK_BASE)
+    assert rendered is not None
+    assert rendered.text.count("Annual hours") == 1
+    assert "38.5 of 48 hours" in rendered.text
+    assert "days" not in rendered.text.split("Missed this period")[1]
+
+
+def test_missed_period_without_a_limit_does_not_reach_the_chief():
+    esc = tpl.escalation_for(_report(_missed(_member(), _req(limit=None), 2, 48)))
+    assert esc.is_empty()
+
+
+def test_no_chief_email_when_nothing_to_report():
+    esc = tpl.escalation_for(_report(_month(_member())))
+    assert esc.is_empty()
+    assert tpl.render_chief_escalation(ORG, esc, _report(), LINK_BASE) is None
+
+
+def test_chief_email_lists_both_sections_and_links_to_the_matrix():
+    past = _lapsed(_member("Pat", "Lee"), _req("EMT", limit=30), date(2026, 9, 3))
+    soon = _lapsed(_member("Sam", "Ng"), _req("CPR", limit=30), date(2026, 11, 20))
+    report = _report(past, soon)
+    rendered = tpl.render_chief_escalation(
+        ORG, tpl.escalation_for(report), report, LINK_BASE
+    )
+    assert rendered is not None
+    assert rendered.accent == tpl.ACCENT_RED
+    assert rendered.chip == "Chief's escalation"
+    assert rendered.title == "1 member past their compliance limit"
+    assert "Past the limit" in rendered.body_html
+    assert "Will pass the limit before the next report" in rendered.body_html
+    assert "December 20, 2026" in rendered.text
+    assert "88 days" in rendered.text
+    assert f"{LINK_BASE}/training/admin/compliance" in rendered.body_html
+    assert "\n" not in rendered.subject
+    assert "\r" not in rendered.subject
+
+
+def test_member_with_no_requirements_reads_not_applicable():
+    month = _month(_member(), standing="not_applicable")
+    rendered = tpl.render_member_summary(ORG, month, _report(month), LINK_BASE)
+    assert "No training requirements apply to you" in rendered.text
+    assert "requirements met" not in rendered.text
+    assert "requirements met" not in rendered.subtitle
+
+
+def test_names_are_escaped():
+    req = _req("<b>EMT</b>", limit=0)
+    month = _lapsed(_member("Al", "<script>alert(1)</script>"), req, AS_OF)
+    report = _report(month)
+    org = SimpleNamespace(id="org-1", name="<i>Falls</i>")
+    bodies = [
+        tpl.render_member_summary(org, month, report, LINK_BASE).body_html,
+        tpl.render_officer_report(
+            org, tpl.officer_sections(report, frozenset()), report, LINK_BASE
+        ).body_html,
+        tpl.render_chief_escalation(
+            org, tpl.escalation_for(report), report, LINK_BASE
+        ).body_html,
+    ]
+    for body in bodies:
+        assert "<script>" not in body
+        assert "<b>EMT" not in body
+    assert "&lt;b&gt;EMT&lt;/b&gt;" in bodies[0]
+    assert "&lt;script&gt;" in bodies[1]
+    assert "&lt;script&gt;" in bodies[2]
+
+
+def test_back_in_compliance_from_previous_ids():
+    back = _member("Kim", "Back")
+    still = _member("Lou", "Still")
+    gone_id = str(uuid.uuid4())  # out last month, no longer on the roster
+    report = _report(
+        _month(back, standing="compliant"),
+        _lapsed(still, _req(), date(2026, 10, 1)),
+    )
+    sections = tpl.officer_sections(
+        report, frozenset({str(back.id), str(still.id), gone_id})
+    )
+    assert [m.id for m in sections.back_in_compliance] == [back.id]
+    assert [row.member.id for row in sections.out_of_compliance] == [still.id]
+
+    rendered = tpl.render_officer_report(ORG, sections, report, LINK_BASE)
+    assert "Back in compliance since October" in rendered.text
+    assert "Kim Back" in rendered.text
+
+
+def test_officer_report_lists_lapses_open_periods_and_expiring():
+    out = _member("Dee", "Out")
+    lapse_req, open_req = _req("EMT"), _req("Monthly drills")
+    lapse_ev = RequirementEvaluation(status="expired", expiry_date="2026-10-02")
+    open_ev = RequirementEvaluation(
+        status="in_progress",
+        progress_current=4,
+        progress_required=12,
+        progress_unit="hours",
+        window_end="2026-12-31",
+    )
+    out_month = _month(
+        out,
+        standing="non_compliant",
+        evaluations=[(lapse_req, lapse_ev), (open_req, open_ev)],
+        lapses=[Lapse(lapse_req, lapse_ev, date(2026, 10, 2), False)],
+    )
+    fine = _member("Fay", "Fine")
+    cpr = _req("CPR")
+    late_cert = _req("Pump ops")
+    fine_month = _month(
+        fine,
+        evaluations=[
+            (cpr, RequirementEvaluation(status="completed", expiry_date="2026-12-15")),
+            (
+                late_cert,
+                RequirementEvaluation(status="completed", expiry_date="2027-01-15"),
+            ),
+        ],
+    )
+    report = _report(out_month, fine_month)
+    sections = tpl.officer_sections(report, frozenset())
+    (row,) = sections.out_of_compliance
+    assert [req.name for req, _detail in row.items] == ["EMT", "Monthly drills"]
+    assert [(m.id, r.name, d) for m, r, d in sections.expiring_before_next] == [
+        (fine.id, "CPR", date(2026, 12, 15))
+    ]
+
+    rendered = tpl.render_officer_report(ORG, sections, report, LINK_BASE)
+    assert rendered.accent == tpl.ACCENT_AMBER
+    assert rendered.chip == "Training officer report"
+    assert rendered.title == "November compliance report"
+    assert "1 member not in compliance" in rendered.subtitle
+    assert "October 2, 2026 (59 days)" in rendered.text
+    assert "4 of 12 hours" in rendered.text
+    assert "Pump ops" not in rendered.text
+    assert f"{LINK_BASE}/training/admin/compliance" in rendered.body_html
+
+
+def test_fully_compliant_member_still_gets_summary_with_expiring_section():
+    member = _member("Alex", "Rivera")
+    cpr = _req("CPR")
+    hours = _req("Annual hours")
+    month = _month(
+        member,
+        evaluations=[
+            (cpr, RequirementEvaluation(status="completed", expiry_date="2027-01-20")),
+            (hours, RequirementEvaluation(status="completed")),
+        ],
+        expiring=[(cpr, date(2027, 1, 20))],
+        hours=6.5,
+        sessions=("Ladder drill", "Hose ops"),
+    )
+    rendered = tpl.render_member_summary(ORG, month, _report(month), LINK_BASE)
+    assert rendered.accent == tpl.ACCENT_BLUE
+    assert rendered.chip == "Monthly training summary"
+    assert rendered.title == "Your November training summary"
+    assert rendered.subtitle == "As of November 30, 2026 · 2 of 2 requirements met"
+    assert "Expiring soon" in rendered.text
+    assert "CPR" in rendered.text
+    assert "January 20, 2027" in rendered.text
+    assert "6.5 hours across 2 sessions" in rendered.text
+    assert f"{LINK_BASE}/training/my-training" in rendered.body_html
+    assert "Hi Alex" in rendered.text
+
+
+def test_member_summary_shows_lapse_and_open_progress():
+    member = _member()
+    emt = _req("EMT")
+    drills = _req("Monthly drills")
+    lapse_ev = RequirementEvaluation(status="expired", expiry_date="2026-10-02")
+    open_ev = RequirementEvaluation(
+        status="in_progress",
+        progress_current=4,
+        progress_required=12,
+        progress_unit="hours",
+        window_end="2026-12-31",
+    )
+    month = _month(
+        member,
+        standing="non_compliant",
+        evaluations=[(emt, lapse_ev), (drills, open_ev)],
+        lapses=[Lapse(emt, lapse_ev, date(2026, 10, 2), False)],
+    )
+    rendered = tpl.render_member_summary(ORG, month, _report(month), LINK_BASE)
+    assert rendered.subtitle == "As of November 30, 2026 · 0 of 2 requirements met"
+    assert "Lapsed October 2, 2026" in rendered.text
+    assert "In progress: 4 of 12 hours" in rendered.text
+    assert "callout" in rendered.body_html
