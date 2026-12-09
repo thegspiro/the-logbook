@@ -298,6 +298,18 @@ all read `getEventUrgency`, so they agree.
   device would show one member's misses to the next person who signed in.
 - **Credited hours** read **"up to"**, because what a member is credited
   depends on their recorded attendance, not on the event's nominal length.
+- **Check-in open vs. happening now** _(2026-12-07, #5010)_. `getEventUrgency`
+  returns `live` (**Happening now**) only while the check-in window is open
+  **and** the event is between its start and end, and a new
+  `check_in_open` (**Check-in open**, green, QR icon) while the window is
+  open outside those times: a Flexible or Window event's early check-in, or a
+  Window event's minutes after the end. Both are in the band ("Check-in is
+  open for _title_"), both offer **Check In**, and `live` sorts first.
+  Before, an event read **Happening now** as soon as early check-in opened.
+- **Checked out** _(2026-12-07, #5010)_. `EventResponse.user_checked_out`
+  (filled by the detail endpoint from the caller's RSVP, beside
+  `user_attended`) makes the page read **You're checked out**, and a roster
+  row with a check-out time reads **Checked Out** rather than **Checked In**.
 - **Search** filters by title, description and location; **pagination**,
   **sort** (date, title, attendance, creation date), **category/type filter
   tabs**, **My Events** (only events the viewer has RSVP'd to) and **saved

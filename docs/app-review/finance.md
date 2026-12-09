@@ -109,6 +109,10 @@ earlier reload answered last. Only the newest reload writes now.
 
 - **FIN2-41 (LOW) —** A reconnect to a different QuickBooks company during a
   sync's token refresh still has its new tokens overwritten by that refresh.
+  _Correction (2026-12-08):_ the follow-up commit described above under
+  FIN2-40 (`_GrantChanged`) also closes this: the refreshed tokens are not
+  written when the company changed, and the run stops. `KNOWN_LIMITATIONS.md`
+  says so; only a reconnect to the same company in that window is left.
 - FIN2-33 to FIN2-37 are unchanged.
 
 ### Open (LOW, recorded here only)

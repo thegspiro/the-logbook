@@ -262,10 +262,13 @@ Migrations need no separate step: the backend applies them on every start.
 sudo apt install -y nginx
 
 sudo tee /etc/nginx/sites-available/logbook > /dev/null << 'EOF'
-# Anonymous suggestion-box submissions and follow-ups are never access-logged:
+# Anonymous suggestion-box submissions and follow-ups, and ballot submissions,
+# are never access-logged:
 # a line holding the client IP and the exact second would identify the member.
 map $request_uri $access_loggable {
     "~^/api/v1/suggestions/(boxes/[^/?]+/submissions(\?|$)|follow-up/)" 0;
+    # Includes /ballot/vote and /ballot/vote/bulk for emailed links.
+    "~^/api/v1/elections/[^/?]+/(ballot|vote(/bulk)?|proxy-vote)/?([?]|$)" 0;
     default 1;
 }
 

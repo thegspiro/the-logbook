@@ -530,9 +530,17 @@ chapter. New screen recording of the command.]**
 > Unraid quick-start guide in the repository for the full walkthrough."
 
 > "The template runs one combined container — web interface and API together —
-> from the published image, built on tested runtimes. The separate backend and
-> frontend images aren't published; the compose files build those on the machine
-> that runs them."
+> from the published image, built on tested runtimes. Each release also
+> publishes separate backend and frontend images, so a Compose install can pull
+> a pinned version instead of building on the machine that runs it. The
+> template follows the latest stable release; to try a release candidate, set
+> its exact version tag."
+
+**[PRODUCTION NOTE — 2026-12-08. The old line said the separate backend and
+frontend images were not published; since 1.0.0-rc.1 (#5030, 2026-12-08) a
+release tag publishes them, with a `docker-compose.release.yml` overlay to run
+them. Re-record this beat, about 20 seconds. Optional new footage: `.env` with
+`LOGBOOK_VERSION=1.0.0-rc.1` and `curl …/version.json` showing the version.]**
 
 > "One field in the template matters more than it looks: **Public Site
 > Address**. That's the address every emailed link uses. Leave it blank and the

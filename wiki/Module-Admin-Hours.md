@@ -618,6 +618,28 @@ App-review B15 pass 8 (#4970), AH2-30 to AH2-46. No new owner decisions.
   confirmation; My Admin Hours' category filter cannot pick a retired
   category.
 
+## Hours for a member's own physical _(2026-12-07)_
+
+Medical Screening can credit the time a member spends at their own physical
+(#5042). On the medical screening **Info Page** tab, **Credit physicals to**
+names one active category (default **Don't offer admin hours**). When it is
+set, a member marking their own screening done from **Physicals → Your
+physicals** may tick **Claim the time as admin hours** and enter **Started**
+and **Finished**.
+
+- The entry is an ordinary manual entry, filed through
+  `AdminHoursService.create_manual_entry`: **Pending Review**, never
+  auto-approved, and checked for overlap, 24 hours and future times like any
+  hours a member types in.
+- Its description is only "Department physical". It never names the
+  screening or its result, because whoever approves hours need not hold a
+  medical screening permission.
+- If the hours are refused, the screening is not marked done either; the
+  member can mark it done without the time.
+- Deleting the category clears the choice (`ON DELETE SET NULL`); a
+  deactivated one offers no hours until another is chosen. See
+  [Medical Screening](Module-Medical-Screening#4a-booking-and-marking-done-your-own-2026-12-07).
+
 ## Times in the department's timezone _(2026-09-25 → 09-26)_
 
 - **CSV export** — Date, Clock In and Clock Out were written as UTC with no

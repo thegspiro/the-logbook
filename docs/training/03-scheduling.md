@@ -670,9 +670,31 @@ Officer**. A duty shift's wording is unchanged. For example, on a sheet:
   has not started yet. Check-in opens 2 hours before the event starts." or
   "Late signup for this event has closed. Ask a duty officer to add you."
 
+**What is sent about a sheet says "event" too** _(2026-12-07)_. The bell
+entries and emails name the event and its date ("Station Tour for Lincoln
+Elementary on Dec 5") instead of "the Dec 5 shift": the signup confirmation,
+the check-out reminder, swap and offer notices, the coverage, assignment and
+attendance-validation notices officers get, and the end summary. A volunteer
+the event's own reminder or cancellation notice has reached is not sent the
+sheet's as well; a sheet cancelled from here, with its event still standing,
+tells every volunteer **Volunteer Seat Cancelled**. See
+[What you are sent says "event"](./04-events-meetings.md#signing-up-to-volunteer-at-an-outreach-event-2026-11-22).
+
+The four editable shift email templates under **Communications → Email
+Templates** (assignment, coverage needed, reminder, attendance validation)
+take this wording from new variables: `{{shift_noun}}`,
+`{{shift_noun_title}}`, `{{shift_officer_label}}`, `{{arrival_place}}`,
+`{{event_html}}` and `{{event_text}}`. On a duty shift they print the old
+words. A copy your department never edited was updated on upgrade. **A copy
+you edited still says "shift" on a sheet** until you add the variables or
+reset the template.
+
 Still reading "shift" on a sheet, and recorded in `docs/KNOWN_LIMITATIONS.md`:
-reminder, check-out and cancellation emails and notifications, a day's count
-in the calendar header ("2 shifts"), and the **Open Shifts** tab name.
+the reminder email's **Shift briefing** label, the **Shift notices** email
+setting, the line in a preliminary summary about the shift officer
+finalizing, a day's count in the calendar header ("2 shifts"), and the
+**Open Shifts** tab name. _(Before 2026-12-07 the reminder, check-out and
+cancellation emails and notifications said "shift" too.)_
 
 > **Screenshot needed** (`03-165-outreach-sheet-event-wording.png`): the
 > details window of a community outreach sheet opened by a scheduling
