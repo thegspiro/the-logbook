@@ -468,7 +468,9 @@ offers it, with **Clear time**, once a scheduled date is set.
 ### Day-before and day-of appointment reminders _(2026-12-05, day-of 2026-12-07)_
 
 `screening_appointment_reminder_service.py`, run daily by the scheduled task
-`medical_screening_appointment_reminders` (06:20). A member whose screening is
+`medical_screening_appointment_reminders` (06:20; on the department's clock
+under the built-in scheduler since 2026-12-09, before which it ran at the hour
+the backend last started). A member whose screening is
 `scheduled` for tomorrow, in the organization's timezone, is emailed once.
 Since 2026-12-07 an applicant is too, at the address on their application,
 with their private physicals link (below) as `{{info_url}}` in place of the

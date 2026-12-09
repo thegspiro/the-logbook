@@ -2899,8 +2899,8 @@ Boundaries drawn without a ruling:
 - **Notes are treated as resident details.** They are encrypted, shown only
   with `crr.view_contact`, and cleared with the details, because free text is
   where a resident's name or condition turns up.
-- **Clearing is a daily task** (03:55 UTC when run from cron; every 24 hours
-  from startup under the built-in scheduler). It clears address, name, phone,
+- **Clearing is a daily task** (03:55 UTC when run from cron; 03:55 on the
+  department's clock under the built-in scheduler). It clears address, name, phone,
   email and notes on activities older than the period, keeps ZIP, city, state,
   county and counts, and stamps the activity so the page says the details were
   cleared. An activity that never held details is left unstamped. Neither
@@ -3076,8 +3076,8 @@ ruling:
 - **Small counts can still point at a child** in a small department ("one
   referral this month"). The counts are shown to events managers as decided;
   the department should bear that in mind when sharing the print summary.
-- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron; every
-  24 hours from startup under the built-in scheduler) commits each department's
+- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron;
+  04:05 on the department's clock under the built-in scheduler) commits each department's
   clearing with its audit row, and one department's failure does not stop the
   others.
 

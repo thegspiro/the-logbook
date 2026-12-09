@@ -12,6 +12,7 @@ import time
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timezone
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
@@ -1923,25 +1924,39 @@ async def lifespan(app: FastAPI):
     async def _scheduled_task_loop():
         """Background loop that runs periodic tasks (shift reminders, event
         reminders, etc.) so they work out-of-the-box without external cron."""
-        from app.services.scheduled_tasks import TASK_INTERVALS_SECONDS, TASK_RUNNERS
-
-        # Built from TASK_INTERVALS_SECONDS (the single source of truth in
-        # scheduled_tasks.py) so the loop runs every registered task and can't
-        # silently drift out of sync with TASK_RUNNERS.
-        # Each entry: [task_name, interval_seconds, last_run_timestamp or None]
-        task_schedule: list[list] = [
-            [name, interval, None] for name, interval in TASK_INTERVALS_SECONDS.items()
-        ]
+        from app.core.database import async_session_factory
+        from app.services.scheduled_task_timetable import (
+            build_timetable,
+            department_timezone,
+        )
+        from app.services.scheduled_tasks import (
+            SCHEDULE,
+            TASK_INTERVALS_SECONDS,
+            TASK_RUNNERS,
+        )
+        from app.utils.org_timezone import DEFAULT_SCHEDULING_TIMEZONE
 
         check_interval = 60  # Wake up every 60 seconds to see what's due
         claim_ttl = check_interval + 120
         await asyncio.sleep(30)  # Let server fully start
 
+        # Built from TASK_INTERVALS_SECONDS (the single source of truth in
+        # scheduled_tasks.py) so the loop runs every registered task and can't
+        # silently drift out of sync with TASK_RUNNERS. A daily, weekly or
+        # monthly task runs at its SCHEDULE cron time on the department's
+        # clock; the rest keep their interval (scheduled_task_timetable).
+        async with async_session_factory() as db:
+            tz = await department_timezone(db, ZoneInfo(DEFAULT_SCHEDULING_TIMEZONE))
+        task_schedule = build_timetable(
+            TASK_INTERVALS_SECONDS, SCHEDULE, datetime.now(tz)
+        )
+
         # Outer loop: a worker that loses the claim comes back here and waits
         # for it rather than exiting, so the deployment still has a runner once
         # the winner dies. `task_schedule` is kept across the wait on purpose —
-        # its timestamps are `time.monotonic()`, which stays valid, and
-        # rebuilding it would make every task due at once all over again.
+        # its intervals are on `time.monotonic()` and its set times are
+        # absolute slots, both still valid, and rebuilding it would make
+        # every task due at once all over again.
         while True:
             while not await _try_claim_background_task(
                 "scheduled_task_loop", ttl=claim_ttl
@@ -1953,8 +1968,8 @@ async def lifespan(app: FastAPI):
                 await asyncio.sleep(check_interval)
 
             logger.info(f"Scheduled task runner started " f"(worker PID {_worker_pid})")
-            await _run_scheduled_task_cycles(
-                task_schedule, TASK_RUNNERS, check_interval, claim_ttl
+            tz = await _run_scheduled_task_cycles(
+                task_schedule, TASK_RUNNERS, check_interval, claim_ttl, tz
             )
 
     async def _run_scheduled_task_cycles(
@@ -1962,21 +1977,28 @@ async def lifespan(app: FastAPI):
         task_runners: dict,
         check_interval: int,
         claim_ttl: int,
-    ) -> None:
+        tz: ZoneInfo,
+    ) -> ZoneInfo:
         """Run due tasks until this worker stops owning the claim.
 
-        Returns on claim loss, which sends the caller back to waiting for it.
+        Returns on claim loss, which sends the caller back to waiting for it,
+        with the department's timezone as last read.
         """
         from app.core.database import async_session_factory
+        from app.services.scheduled_task_timetable import department_timezone
+        from app.services.scheduled_tasks import result_activity_total
 
         while True:
+            # Read each pass, so a timezone changed in settings moves the set
+            # times without a restart.
+            async with async_session_factory() as db:
+                tz = await department_timezone(db, tz)
             now = time.monotonic()
+            now_local = datetime.now(tz)
             for entry in task_schedule:
-                task_name = entry[0]
-                interval = entry[1]
-                last_run = entry[2]
+                task_name = entry.name
 
-                if last_run is not None and (now - last_run) < interval:
+                if not entry.is_due(now, now_local):
                     continue
 
                 runner = task_runners.get(task_name)
@@ -1990,27 +2012,17 @@ async def lifespan(app: FastAPI):
                             f"Scheduled task '{task_name}' completed: " f"{result}"
                         )
                         # Only log if something happened
-                        total = (
-                            result.get("total_notifications", 0)
-                            + result.get("total_sent", 0)
-                            + result.get("total_alerts", 0)
-                            + result.get("total_processed", 0)
-                            + result.get("alerts_sent", 0)
-                            + result.get("total_emails_sent", 0)
-                            + result.get("deleted", 0)
-                            + result.get("advanced", 0)
-                        )
-                        if total > 0:
+                        if result_activity_total(result) > 0:
                             logger.info(log_msg)
                 except Exception as e:
                     logger.error(f"Scheduled task '{task_name}' failed: {e}")
 
-                entry[2] = now
+                entry.mark_run(now, now_local)
 
-                # Every task is eligible on the first pass so runners can
-                # find overdue work even after a cold boot. Renew inside the
-                # batch: the full set can outlast the TTL and let a second
-                # worker in if we only renew after all tasks finish.
+                # Many tasks can be due on one pass (the first after startup,
+                # or a busy morning). Renew inside the batch: the full set can
+                # outlast the TTL and let a second worker in if we only renew
+                # after all tasks finish.
                 if not await _renew_background_task_claim(
                     "scheduled_task_loop", claim_ttl
                 ):
@@ -2019,7 +2031,7 @@ async def lifespan(app: FastAPI):
                         f"(worker PID {_worker_pid}) after '{task_name}': the "
                         "claim is no longer ours. Another worker has it."
                     )
-                    return
+                    return tz
 
             if not await _renew_background_task_claim("scheduled_task_loop", claim_ttl):
                 logger.warning(
@@ -2027,7 +2039,7 @@ async def lifespan(app: FastAPI):
                     f"{_worker_pid}): the claim is no longer ours. Another "
                     "worker has it; waiting to reacquire."
                 )
-                return
+                return tz
             await asyncio.sleep(check_interval)
 
     _cron_task = asyncio.create_task(_scheduled_task_loop())
