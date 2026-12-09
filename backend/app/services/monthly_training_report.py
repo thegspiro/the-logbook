@@ -389,22 +389,34 @@ async def _settle_forecasts(
             crosses = _crossing(lapse, as_of, next_as_of)
             if crosses is not None:
                 found = on_day[crosses].get((member_id, str(lapse.requirement.id)))
-                lapse = replace(lapse, holds_at_limit=_still_out(found, crosses))
+                lapse = replace(
+                    lapse, holds_at_limit=_still_out(lapse, found, crosses, as_of)
+                )
             lapses.append(lapse)
         settled.append(replace(month, lapses=tuple(lapses)))
     return settled
 
 
-def _still_out(found: Optional[tuple], on: date) -> bool:
-    """Whether a requirement graded on *on* is still a lapse there."""
+def _still_out(lapse: Lapse, found: Optional[tuple], on: date, as_of: date) -> bool:
+    """Whether *lapse* is still the lapse the grader reads on *on*.
+
+    A lapse from a short window that had already closed (dated from a
+    catch-up deadline) belongs to that window. If the grader has moved on to
+    a later one by *on*, a shortfall there is a new miss for that month's
+    report, not this lapse reaching its limit.
+    """
     if found is None:
         return False
     req, ev, member = found
-    return (
+    if not (
         is_unmet(ev)
         and not is_open_period(req, ev, on)
         and not is_earlier_period(req, ev, on, member)
-    )
+    ):
+        return False
+    if closed_window_end(lapse.requirement, lapse.evaluation, as_of) is not None:
+        return ev.window_start == lapse.evaluation.window_start
+    return True
 
 
 async def build_monthly_report(

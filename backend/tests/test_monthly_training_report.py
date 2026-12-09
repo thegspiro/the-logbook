@@ -667,3 +667,32 @@ class TestTheReport:
             date(2026, 12, 20),
         )
         assert bool(escalation_for(december).will_pass) is warned
+
+    async def test_a_new_window_missed_before_the_crossing_is_not_the_old_lapse(
+        self, db_session
+    ):
+        # January 1-15 window, missed in 2026 under catch-up until December 10:
+        # the lapse dates from December 10 and would cross 40 days later, on
+        # January 19. By then the 2027 window has opened and closed unmet, a
+        # new miss for January's report, not this lapse reaching its limit.
+        from app.services.email_templates_monthly_training import escalation_for
+
+        org, member = await _department(db_session)
+        await _requirement(
+            db_session,
+            org,
+            required_hours=4.0,
+            period_start_month=1,
+            period_start_day=1,
+            period_end_month=1,
+            period_end_day=15,
+            new_member_cutoff_date=date(2026, 1, 1),
+            existing_member_deadline=date(2026, 12, 10),
+            escalate_after_days=40,
+        )
+        december = await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        (lapse,) = december.members[0].lapses
+        assert lapse.since == date(2026, 12, 10)
+        assert escalation_for(december).will_pass == ()
