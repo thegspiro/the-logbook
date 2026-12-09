@@ -324,21 +324,21 @@ moved on:
 
 ### Operators, EVOC and driver exceptions
 
-| Method             | Path                                       | Permission                                                             | Description                           |
-| ------------------ | ------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------- |
-| `GET`              | `/operators`                               | `apparatus.view` / `.manage`                                           | List operators                        |
-| `POST`             | `/operators`                               | `apparatus.manage`                                                     | Add an operator                       |
-| `PATCH` / `DELETE` | `/operators/{operator_id}`                 | `apparatus.manage`                                                     | Update / remove an operator           |
-| `GET`              | `/evoc-levels`                             | `apparatus.view` / `.manage`                                           | List the EVOC ladder                  |
-| `GET`              | `/evoc-levels/{level_id}`                  | `apparatus.view` / `.manage`                                           | Get one level                         |
-| `POST`             | `/evoc-levels`                             | `apparatus.manage`                                                     | Create a level                        |
-| `PATCH` / `DELETE` | `/evoc-levels/{level_id}`                  | `apparatus.manage`                                                     | Update / delete a level               |
-| `GET`              | `/evoc-check/{apparatus_id}/{user_id}`     | `apparatus.view` / `scheduling.view`                                   | Does this member qualify to drive it? |
-| `GET`              | `/driver-exceptions`                       | `apparatus.view` / `.manage` / `scheduling.view` / `scheduling.manage` | List exceptions                       |
-| `POST`             | `/driver-exceptions`                       | `scheduling.assign` / `scheduling.manage` / `apparatus.manage`         | Request an exception                  |
-| `GET`              | `/driver-exceptions/approvers`             | **authenticated**                                                      | Who can approve one — see Edge Cases  |
-| `POST`             | `/driver-exceptions/{exception_id}/review` | `apparatus.approve_driver_exception`                                   | Approve or deny                       |
-| `POST`             | `/driver-exceptions/{exception_id}/revoke` | `apparatus.approve_driver_exception`                                   | Revoke an approved exception          |
+| Method             | Path                                       | Permission                                                             | Description                                                                                                                  |
+| ------------------ | ------------------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `GET`              | `/operators`                               | `apparatus.view` / `.manage`                                           | List operators                                                                                                               |
+| `POST`             | `/operators`                               | `apparatus.manage`                                                     | Add an operator                                                                                                              |
+| `PATCH` / `DELETE` | `/operators/{operator_id}`                 | `apparatus.manage`                                                     | Update / remove an operator                                                                                                  |
+| `GET`              | `/evoc-levels`                             | `apparatus.view` / `.manage`                                           | List the EVOC ladder                                                                                                         |
+| `GET`              | `/evoc-levels/{level_id}`                  | `apparatus.view` / `.manage`                                           | Get one level                                                                                                                |
+| `POST`             | `/evoc-levels`                             | `apparatus.manage`                                                     | Create a level                                                                                                               |
+| `PATCH` / `DELETE` | `/evoc-levels/{level_id}`                  | `apparatus.manage`                                                     | Update / delete a level. Delete is refused while an apparatus requires the level or a member holds it; deactivate it instead |
+| `GET`              | `/evoc-check/{apparatus_id}/{user_id}`     | `apparatus.view` / `scheduling.view`                                   | Does this member qualify to drive it?                                                                                        |
+| `GET`              | `/driver-exceptions`                       | `apparatus.view` / `.manage` / `scheduling.view` / `scheduling.manage` | List exceptions                                                                                                              |
+| `POST`             | `/driver-exceptions`                       | `scheduling.assign` / `scheduling.manage` / `apparatus.manage`         | Request an exception                                                                                                         |
+| `GET`              | `/driver-exceptions/approvers`             | **authenticated**                                                      | Who can approve one — see Edge Cases                                                                                         |
+| `POST`             | `/driver-exceptions/{exception_id}/review` | `apparatus.approve_driver_exception`                                   | Approve or deny                                                                                                              |
+| `POST`             | `/driver-exceptions/{exception_id}/revoke` | `apparatus.approve_driver_exception`                                   | Revoke an approved exception                                                                                                 |
 
 ### Service providers and report configs
 

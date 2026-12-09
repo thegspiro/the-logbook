@@ -54,10 +54,15 @@ const DriverExceptionsPanel: React.FC = () => {
   const currentUserId = useAuthStore((state) => state.user?.id);
   const canApprove = checkPermission('apparatus.approve_driver_exception');
 
-  const { members, apparatus, loadMembers, loadApparatus } = useSchedulingStore();
+  const { members, shiftApparatus, loadMembers, loadShiftApparatus } = useSchedulingStore();
+  // The backend validates an exception's apparatus against the Apparatus
+  // module's table, so the lightweight scheduling rigs cannot be named here
+  // (AP2-37); a department without that module asks for "Any apparatus".
+  const apparatus = useMemo(() => shiftApparatus.filter((option) => option.source === 'apparatus'), [shiftApparatus]);
 
   const [exceptions, setExceptions] = useState<DriverException[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showExpired, setShowExpired] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -82,7 +87,10 @@ const DriverExceptionsPanel: React.FC = () => {
     setLoading(true);
     try {
       setExceptions(await driverExceptionService.list({ includeExpired: showExpired }));
+      setLoadFailed(false);
     } catch (err) {
+      // An empty list here would say everyone is driving on a current card.
+      setLoadFailed(true);
       toast.error(getErrorMessage(err, 'Failed to load driver exceptions'));
     } finally {
       setLoading(false);
@@ -95,8 +103,8 @@ const DriverExceptionsPanel: React.FC = () => {
 
   useEffect(() => {
     void loadMembers();
-    void loadApparatus();
-  }, [loadMembers, loadApparatus]);
+    void loadShiftApparatus();
+  }, [loadMembers, loadShiftApparatus]);
 
   const pending = exceptions.filter((e) => e.status === 'pending');
 
@@ -388,6 +396,14 @@ const DriverExceptionsPanel: React.FC = () => {
       {loading ? (
         <div className="flex justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-hidden="true" />
+        </div>
+      ) : loadFailed ? (
+        <div className="alert-danger flex flex-wrap items-center gap-3" role="alert">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <p className="flex-1">Driver exceptions could not be loaded.</p>
+          <button type="button" onClick={() => void load()} className="btn-secondary touch-target-phone">
+            Try again
+          </button>
         </div>
       ) : exceptions.length === 0 ? (
         <EmptyState

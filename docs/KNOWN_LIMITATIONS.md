@@ -12526,6 +12526,47 @@ control was used.
 a coordinator's changes to someone else's seat are, the release path should
 write the same row the assignment path does.
 
+## Apparatus — Decisions From App Review B2 Pass 9 (2026-12-09)
+
+Details in `docs/app-review/apparatus.md` → Pass 9.
+
+### AP2-48 — Edit permission can archive and restore providers and components
+
+The provider and component PATCH routes take `apparatus.edit`, and their update
+schemas accept `isActive`. The archive, restore and delete routes need
+`apparatus.manage`. So an edit-only holder can hide a provider or component
+from the default lists, or bring one back, and `archived_at` / `archived_by`
+stay empty, so nothing records who did it.
+
+**The decision:** take `isActive` off both update schemas so archiving goes
+through the manage-only routes. That narrows the API; no screen sends it.
+
+### AP2-49 — Apparatus report configs are stored and nothing reads them
+
+`/apparatus/report-configs` saves `is_scheduled`, `schedule_frequency` and
+`email_recipients`, and no task, sender or screen reads the table. A department
+that sets one up never receives a report (pitfall #19).
+
+**The decision:** build the scheduled sender, or retire the configs and their
+routes.
+
+### AP2-50 — Maintenance records and component notes are deleted with no trace
+
+Both are hard-deleted, and neither delete writes an audit row. Service history
+an NFPA review may ask for can vanish without a record of who removed it.
+
+**The decision:** soft-delete them, or write an audit row on delete.
+
+### AP2-51 — The label page pairs labels with ids by position
+
+`LabelPrintPage` takes preview item _i_ to belong to requested id _i_. The
+apparatus preview returns rows in database order and leaves out ids it cannot
+find. The apparatus list sends one id, so nothing is mislabelled today. A
+multi-select would mislabel a test print or drop a vehicle.
+
+**The decision:** have the preview return each item's id, a change to the
+shared label service and every module that prints labels.
+
 ## Facilities — Decisions From App Review B4 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/facilities.md` → Pass 7.

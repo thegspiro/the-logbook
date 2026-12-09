@@ -272,6 +272,23 @@ class EvocLevelService:
                 "Clear the EVOC requirement on those apparatus first."
             )
 
+        # Operator rows reference the level ON DELETE SET NULL, so deleting it
+        # would erase each member's recorded certification, and the
+        # eligibility check treats a NULL level as no EVOC at all (AP2-33).
+        operators_holding = await self.db.execute(
+            select(ApparatusOperator.id)
+            .where(
+                ApparatusOperator.evoc_level_id == level_id,
+                ApparatusOperator.organization_id == organization_id,
+            )
+            .limit(1)
+        )
+        if operators_holding.scalar_one_or_none():
+            raise ValueError(
+                "Cannot delete an EVOC level that members hold. "
+                "Deactivate it instead, so their records keep it."
+            )
+
         await self.db.delete(level)
         await self.db.commit()
         return True

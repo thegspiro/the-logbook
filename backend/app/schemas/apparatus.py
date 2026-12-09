@@ -1978,12 +1978,16 @@ class ApparatusServiceProviderUpdate(BaseModel):
     contact_name: Optional[str] = Field(None, max_length=200)
 
     phone: Optional[str] = Field(None, max_length=50)
-    email: Optional[str] = Field(None, max_length=200)
+    # Same patterns as the Base: the Response inherits them, so a value let
+    # through here would be stored and then fail every read (AP2-32).
+    email: Optional[str] = Field(
+        None, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
     address: Optional[str] = None
     city: Optional[str] = Field(None, max_length=100)
     state: Optional[str] = Field(None, max_length=50)
     zip_code: Optional[str] = Field(None, max_length=20)
-    website: Optional[str] = Field(None, max_length=300)
+    website: Optional[str] = Field(None, max_length=300, pattern=r"^https?://")
 
     specialties: Optional[List[ComponentTypeEnum]] = None
     certifications: Optional[List[str]] = None

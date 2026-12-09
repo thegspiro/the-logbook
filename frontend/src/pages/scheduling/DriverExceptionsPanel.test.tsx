@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockList = vi.fn();
@@ -26,9 +26,16 @@ vi.mock('../../modules/scheduling/store/schedulingStore', () => ({
         { id: 'u1', label: 'Alice Adams' },
         { id: 'u2', label: 'Bob Brown' },
       ],
-      apparatus: [{ id: 'ap1', unit_number: 'E-1', name: 'Engine 1' }],
+      // The BasicApparatus list: the backend refuses these ids on a driver
+      // exception, so the panel must not offer them (AP2-37).
+      apparatus: [{ id: 'basic-1', unit_number: 'BR-1', name: 'Brush rig' }],
+      shiftApparatus: [
+        { id: 'ap1', unit_number: 'E-1', name: 'Engine 1', apparatus_type: 'engine', source: 'apparatus' },
+        { id: 'basic-2', unit_number: 'U-1', name: 'Utility', apparatus_type: 'utility', source: 'basic' },
+      ],
       loadMembers: vi.fn(),
       loadApparatus: vi.fn(),
+      loadShiftApparatus: vi.fn(),
       settingsLoaded: true,
       signupClosesMinutesBefore: 0,
       lateSignupGraceMinutes: 60,
@@ -217,6 +224,35 @@ describe('DriverExceptionsPanel', () => {
         })
       )
     );
+  });
+
+  it('offers only Apparatus-module vehicles, the ones a driver exception can name', async () => {
+    const user = userEvent.setup();
+    mockList.mockResolvedValue([]);
+    render(<DriverExceptionsPanel />);
+    await screen.findByText(/No driver exceptions/i);
+
+    await user.click(screen.getByRole('button', { name: /request exception/i }));
+    const select = screen.getByLabelText('Apparatus');
+    const labels = within(select)
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+
+    expect(labels).toEqual(['Any apparatus (broader — prefer a specific unit)', 'E-1 — Engine 1']);
+  });
+
+  // AP2-47: a failed load drew "Everyone driving is doing so on a current
+  // certification", hiding the requests waiting for a chief.
+  it('says the list could not be loaded rather than that none exist', async () => {
+    const user = userEvent.setup();
+    mockList.mockRejectedValueOnce(new Error('boom'));
+    render(<DriverExceptionsPanel />);
+
+    expect(await screen.findByText(/could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText(/No driver exceptions/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /try again/i }));
+    expect(await screen.findByText('Alice Adams')).toBeInTheDocument();
   });
 
   it('will not submit a request with no member or justification', async () => {

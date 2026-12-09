@@ -40,6 +40,9 @@ export const ApparatusDetailPage: React.FC = () => {
   const [operators, setOperators] = useState<ApparatusOperator[]>([]);
   const [equipment, setEquipment] = useState<ApparatusEquipment[]>([]);
   const [loadingTab, setLoadingTab] = useState(false);
+  // The tab whose records failed to load, so it says so rather than drawing
+  // its empty state and inviting a duplicate entry (AP2-38).
+  const [failedTab, setFailedTab] = useState<TabType | null>(null);
 
   const tz = useTimezone();
   const { enabled: nfpaEnabled } = useApparatusNfpaSettings();
@@ -62,6 +65,7 @@ export const ApparatusDetailPage: React.FC = () => {
       if (tab === 'overview' || tab === 'documents' || tab === 'nfpa') return;
 
       setLoadingTab(true);
+      setFailedTab(null);
       try {
         switch (tab) {
           case 'maintenance': {
@@ -86,7 +90,7 @@ export const ApparatusDetailPage: React.FC = () => {
           }
         }
       } catch {
-        // Tab data will show empty state
+        setFailedTab(tab);
       } finally {
         setLoadingTab(false);
       }
@@ -215,6 +219,19 @@ export const ApparatusDetailPage: React.FC = () => {
 
       {/* Tab Content */}
       <div data-page-main className="mt-6">
+        {failedTab === activeTab && !loadingTab && (
+          <div className="alert-danger flex flex-wrap items-center gap-3" role="alert">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="flex-1">These records could not be loaded.</p>
+            <button
+              type="button"
+              onClick={() => void loadTabData(activeTab)}
+              className="btn-secondary touch-target-phone"
+            >
+              Try again
+            </button>
+          </div>
+        )}
         {activeTab === 'overview' && (
           <ApparatusOverviewTab
             currentApparatus={currentApparatus}
@@ -225,7 +242,7 @@ export const ApparatusDetailPage: React.FC = () => {
           />
         )}
 
-        {activeTab === 'maintenance' && (
+        {activeTab === 'maintenance' && failedTab !== 'maintenance' && (
           <MaintenanceTab
             maintenanceRecords={maintenanceRecords}
             loadingTab={loadingTab}
@@ -235,7 +252,7 @@ export const ApparatusDetailPage: React.FC = () => {
           />
         )}
 
-        {activeTab === 'fuel' && (
+        {activeTab === 'fuel' && failedTab !== 'fuel' && (
           <FuelLogsTab
             fuelLogs={fuelLogs}
             loadingTab={loadingTab}
@@ -245,7 +262,7 @@ export const ApparatusDetailPage: React.FC = () => {
           />
         )}
 
-        {activeTab === 'operators' && (
+        {activeTab === 'operators' && failedTab !== 'operators' && (
           <OperatorsTab
             operators={operators}
             loadingTab={loadingTab}
@@ -255,7 +272,7 @@ export const ApparatusDetailPage: React.FC = () => {
           />
         )}
 
-        {activeTab === 'equipment' && (
+        {activeTab === 'equipment' && failedTab !== 'equipment' && (
           <EquipmentTab
             equipment={equipment}
             loadingTab={loadingTab}
