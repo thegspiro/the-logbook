@@ -140,7 +140,9 @@ describe('MedicalScreeningPage — per-tab load state', () => {
     expect(alert).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Check again' }));
 
-    expect(getExpiringScreenings).toHaveBeenLastCalledWith(30);
+    // The Compliance tab's 60-day list shares this read and its error, and the
+    // banner counts only its 30 days, so a retry asks for the wider window.
+    expect(getExpiringScreenings).toHaveBeenLastCalledWith(60);
     await vi.waitFor(() =>
       expect(
         screen.queryByText('Screenings expiring in the next 30 days could not be checked.')
