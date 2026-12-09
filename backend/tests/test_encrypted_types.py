@@ -18,7 +18,12 @@ from datetime import date, datetime
 
 import pytest
 
-from app.core.encrypted_types import EncryptedDate, EncryptedJSON, EncryptedText
+from app.core.encrypted_types import (
+    EncryptedDate,
+    EncryptedInteger,
+    EncryptedJSON,
+    EncryptedText,
+)
 
 
 class TestEncryptedText:
@@ -195,3 +200,37 @@ def test_two_encrypted_enums_have_different_statement_cache_keys():
     assert (
         EncryptedEnum(First)._static_cache_key == EncryptedEnum(First)._static_cache_key
     )
+
+
+@pytest.mark.unit
+class TestEncryptedInteger:
+    def test_roundtrip_through_ciphertext(self):
+        col = EncryptedInteger()
+        bound = col.process_bind_param(9, None)
+        assert bound.startswith("$gcm")
+        assert col.process_result_value(bound, None) == 9
+
+    def test_zero_is_a_value_not_a_blank(self):
+        col = EncryptedInteger()
+        assert col.process_result_value(col.process_bind_param(0, None), None) == 0
+
+    def test_none_stays_none(self):
+        col = EncryptedInteger()
+        assert col.process_bind_param(None, None) is None
+        assert col.process_result_value(None, None) is None
+
+    def test_legacy_integer_digits_read_back_as_an_int(self):
+        assert EncryptedInteger().process_result_value("12", None) == 12
+
+    @pytest.mark.parametrize("value", ["9", 9.0, True])
+    def test_refuses_anything_but_an_int(self, value):
+        with pytest.raises(ValueError, match="takes an int"):
+            EncryptedInteger().process_bind_param(value, None)
+
+    def test_refuses_a_comparison_in_sql(self):
+        import sqlalchemy as sa
+
+        column = sa.Column("age", EncryptedInteger())
+        with pytest.raises(TypeError, match="encrypted at rest"):
+            column.__eq__(9)
+        assert column.is_(None) is not None

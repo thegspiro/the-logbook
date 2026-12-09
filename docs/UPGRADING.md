@@ -148,6 +148,22 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Youth firesetter cases: a child's age is encrypted (2026-12-09)
+
+Migration `585c20727398` encrypts `youth_firesetter_cases.child_age`, which the
+child's first name, the guardian's contact and the notes already were. It drops
+the column's 0-to-17 check constraint, changes the column from `INTEGER` to
+`TEXT`, and encrypts every stored age in place. The API still takes and returns
+a whole number.
+
+- **`ENCRYPTION_KEY` must be set when any case holds an age.** The backend
+  needs it to start anyway; the migration refuses to write ciphertext without
+  it rather than leave ages nobody can read.
+- **Rolling back the image alone breaks the page.** The previous release reads
+  the column as a number and cannot read ciphertext. Run the downgrade, which
+  decrypts the ages and restores the column and its check, or restore the
+  backup taken before the upgrade.
+
 ### Medical screening: a day-of reminder for appointments booked late (2026-12-07)
 
 Nothing blocks a restart. Migration `bb4e71b335a0` lets

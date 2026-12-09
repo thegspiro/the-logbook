@@ -195,8 +195,8 @@ const YouthFiresetterCasesPage: React.FC<YouthFiresetterCasesPageProps> = ({ emb
 
       <p className="text-theme-text-secondary flex items-start gap-2 text-sm">
         <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        These records concern children. Only those who work these cases and the Chief can see this page, and every view
-        is recorded. Outreach Impact shows counts only.
+        These records concern children. Only those who work these cases, the Chief and system administrators can see
+        this page, and every view is recorded. Outreach Impact shows counts only.
       </p>
 
       <div className="flex flex-wrap items-end justify-between gap-3">

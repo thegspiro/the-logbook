@@ -14784,7 +14784,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `referred_on` | DATE | no |  |  |  |
 | `referral_source` | VARCHAR(30) | no |  |  |  |
 | `child_first_name` | TEXT | yes |  |  |  |
-| `child_age` | INTEGER | yes |  |  |  |
+| `child_age` | TEXT | yes |  |  |  |
 | `guardian_name` | TEXT | yes |  |  |  |
 | `guardian_phone` | TEXT | yes |  |  |  |
 | `guardian_email` | TEXT | yes |  |  |  |
@@ -14802,10 +14802,6 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `ix_youth_firesetter_cases_org_closed` (`organization_id`, `closed_on`)
 - `ix_youth_firesetter_cases_org_referred` (`organization_id`, `referred_on`)
-
-**Constraints**
-
-- CHECK `ck_youth_firesetter_cases_ck_youth_firesetter_cases_child_age`: `child_age IS NULL OR (child_age >= 0 AND child_age <= 17)`
 
 ### `youth_firesetter_sessions`
 
