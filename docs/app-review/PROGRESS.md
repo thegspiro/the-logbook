@@ -4527,7 +4527,7 @@ secrets redacted for non-admins. See
 - **B1 medical-screening ✅ (pass 9).** This opened pass 9. Separate backend
   and frontend reviewers read the delta since pass 8 (members' own physicals and
   admin hours, appointment times and invites, the reminders, the formatted page,
-  the applicants' link). **6 fixed, 1 flagged:**
+  the applicants' link). **7 fixed:**
   - MS2-27: a move made without the email left the old confirmation, so a move
     back to that date sent nothing.
   - MS2-28: the day-of reminder went out at whatever hour the backend started;
@@ -4537,7 +4537,9 @@ secrets redacted for non-admins. See
     category was saved.
   - MS2-31: a formatted field's hint and error were not tied to its editor.
   - MS2-32: a failed 30-day check showed no banner (pass 8's "not done").
-  - Flagged: MS2-33, claimed hours need not fall on the day of the physical.
+  - MS2-33: claimed hours could be for any past day. Flagged, then decided by
+    the owner (2026-12-09): they must fall on the completion date, department
+    time.
 
   Gate clean. See medical-screening.md → Pass 9. Next: B2 apparatus.
 

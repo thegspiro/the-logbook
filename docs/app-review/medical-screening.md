@@ -7,7 +7,7 @@
 
 ---
 
-## Pass 9 (2026-12-09) — a confirmation forgotten on a quiet move, the morning reminder, and what the physicals screens show when a read fails (6 fixed, 1 flagged)
+## Pass 9 (2026-12-09) — a confirmation forgotten on a quiet move, the morning reminder, and what the physicals screens show when a read fails (7 fixed)
 
 Scope:
 
@@ -74,10 +74,14 @@ Each fix's test went red on the unfixed code first.
   done"). No banner reads as "nothing expires in the next 30 days". A failed
   check now says so, with a retry (`MedicalScreeningPage.loadState.test.tsx`).
 
-### Flagged
-
 - **MS2-33 — LOW — claimed hours need not fall on the day the physical was
-  done.** To `KNOWN_LIMITATIONS.md`.
+  done.** Flagged first; the owner decided on 2026-12-09 that they must.
+  `ScreeningSelfService.mark_done` now refuses hours whose start or finish is
+  not on the completion date in the department's timezone, before anything is
+  written. The dialog already built both times on that date, so only a direct
+  API call changes (`TestClaimingTheHours` in
+  `test_screening_self_service.py`: another day, past midnight, and a New York
+  evening that is the next day in UTC).
 
 ### Verified good
 

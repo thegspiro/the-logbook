@@ -266,7 +266,8 @@ applicable requirement sees no box.
 - **Claim the time as admin hours** appears only when **Credit physicals to**
   is set: **Started** and **Finished** file a **pending** admin-hours entry
   described only as "Department physical", checked like any manual entry
-  (overlap, 24 hours, not in the future). If the hours are refused, nothing
+  (overlap, 24 hours, not in the future) and required to fall on the day it
+  was done, in the department's timezone. If the hours are refused, nothing
   is saved. Manual entries are never auto-approved, so an officer reviews it.
 
 ### 5. The scheduled-screening email _(2026-12-02)_
