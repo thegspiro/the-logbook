@@ -568,3 +568,47 @@ class TestTheReport:
         )
         esc = escalation_for(december)
         assert (bool(esc.past_limit), bool(esc.will_pass)) == (past, warned)
+
+    async def test_an_expired_certificate_is_warned_across_a_year_end(self, db_session):
+        # A certificate is graded on its expiry date, not the frequency
+        # window, so January 1 does not end the lapse: the warning stands.
+        from app.models.training import (
+            RequirementType,
+            TrainingRecord,
+            TrainingStatus,
+            TrainingType,
+        )
+        from app.services.email_templates_monthly_training import escalation_for
+
+        org, member = await _department(db_session)
+        await _requirement(
+            db_session,
+            org,
+            name="EMT certification",
+            requirement_type=RequirementType.CERTIFICATION,
+            training_type=TrainingType.CERTIFICATION,
+            required_hours=None,
+            escalate_after_days=30,
+        )
+        db_session.add(
+            TrainingRecord(
+                id=str(uuid.uuid4()),
+                organization_id=org.id,
+                user_id=member.id,
+                course_name="EMT certification",
+                training_type=TrainingType.CERTIFICATION,
+                status=TrainingStatus.COMPLETED,
+                completion_date=date(2024, 12, 20),
+                expiration_date=date(2026, 12, 20),
+                hours_completed=0.0,
+            )
+        )
+        await db_session.flush()
+
+        december = await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        (lapse,) = december.members[0].lapses
+        assert lapse.since == date(2026, 12, 20)
+        (row,) = escalation_for(december).will_pass
+        assert row.crosses_on == date(2027, 1, 19)

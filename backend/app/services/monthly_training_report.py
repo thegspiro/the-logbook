@@ -122,7 +122,7 @@ def is_unmet(ev: RequirementEvaluation) -> bool:
     return ev.status != _COMPLETED and ev.status not in UNGRADED_STATUSES
 
 
-def _closed_window_end(req, ev: RequirementEvaluation, as_of: date) -> Optional[date]:
+def closed_window_end(req, ev: RequirementEvaluation, as_of: date) -> Optional[date]:
     """The end of a periodic window that closed unmet on or before *as_of*."""
     if is_rolling(req) or ev.status not in _OPEN_STATUSES:
         return None
@@ -136,7 +136,7 @@ def is_missed_period(req, ev: RequirementEvaluation, as_of: date) -> bool:
     Custom periods may end mid-month, so any end inside the month counts, not
     only the as-of date.
     """
-    end = _closed_window_end(req, ev, as_of)
+    end = closed_window_end(req, ev, as_of)
     return end is not None and end >= as_of.replace(day=1)
 
 
@@ -150,7 +150,7 @@ def is_earlier_period(req, ev: RequirementEvaluation, as_of: date, member=None) 
     showed catch-up, not a miss, so once the deadline passes the lapse must
     be dated from it (:func:`lapse_since`) rather than suppressed.
     """
-    end = _closed_window_end(req, ev, as_of)
+    end = closed_window_end(req, ev, as_of)
     if end is None or end >= as_of.replace(day=1):
         return False
     closing_report = _month_end(end.year, end.month)

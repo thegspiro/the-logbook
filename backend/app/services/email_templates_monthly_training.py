@@ -22,7 +22,6 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Iterable, Optional, Sequence
 
-from app.services.compliance_member_notices import is_rolling
 from app.services.email_theme import (
     ACCENT_AMBER,
     ACCENT_BLUE,
@@ -40,6 +39,7 @@ from app.services.monthly_training_report import (
     Lapse,
     MemberMonth,
     MonthlyReport,
+    closed_window_end,
     is_unmet,
 )
 from app.services.training_compliance import (
@@ -250,14 +250,16 @@ def _rendered(
 # ---------------------------------------------------------------------------
 
 
-def _window_holds(lapse: Lapse, on: date) -> bool:
-    """Whether a periodic lapse's window is still the one graded on *on*.
+def _window_holds(lapse: Lapse, on: date, as_of: date) -> bool:
+    """Whether a lapse in a closed periodic window still stands on *on*.
 
-    A lapse dated from a catch-up deadline belongs to a closed window. If the
-    shared grader has opened the next window by the forecast crossing date,
-    the lapse is replaced by an open period and the breach never happens.
+    Only a short window that has already closed (a lapse dated from a
+    catch-up deadline) can be ended by the next window: if the shared grader
+    has opened it by the forecast crossing date, the lapse becomes an open
+    period and the breach never happens. Every other lapse stands on its own
+    date; an expired certificate is graded on its expiry, not the window.
     """
-    if is_rolling(lapse.requirement):
+    if closed_window_end(lapse.requirement, lapse.evaluation, as_of) is None:
         return True
     start = _iso(lapse.evaluation.window_start)
     if start is None:
@@ -310,7 +312,9 @@ def escalation_for(report: MonthlyReport) -> Escalation:
                         None,
                     )
                 )
-            elif crosses_on <= report.next_as_of and _window_holds(lapse, crosses_on):
+            elif crosses_on <= report.next_as_of and _window_holds(
+                lapse, crosses_on, report.as_of
+            ):
                 will_pass.append(
                     EscalationRow(
                         member,
