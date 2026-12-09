@@ -90,7 +90,10 @@ export interface PublicSitePost {
   slug: string;
   body: string;
   status: PublicSitePostStatus;
+  /** On a published post this may be a time still to come; see `scheduled`. */
   published_at: string | null;
+  /** Published for a time that has not come yet, so not on the website. */
+  scheduled: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -107,4 +110,10 @@ export interface PublicSitePostValues {
   title: string;
   body: string;
   status: PublicSitePostStatus;
+  /**
+   * With status "published": a UTC instant still to come keeps the post off
+   * the website until then, and null publishes it now. Left out, a waiting
+   * post keeps its time.
+   */
+  publish_at?: string | null | undefined;
 }

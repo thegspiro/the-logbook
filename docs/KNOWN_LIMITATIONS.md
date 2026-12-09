@@ -201,7 +201,9 @@ An installation can now publish a website for its department's community
   dialog warns; the department decides). At most 500 gifts per campaign are
   read for the review list and for the page.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
-  formatting, no publishing at a set future time, and no RSS feed.
+  formatting and no RSS feed. A published post can be given a time to appear
+  (2026-12-09); one that has already been on the website keeps its date and
+  cannot be re-timed, and a post cannot be taken down at a set time.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
   permission for a public information officer who should write news without
   being able to change the organization's settings; adding one means a new

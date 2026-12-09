@@ -125,7 +125,11 @@ audited (which fields changed, not the text).
   changes**; a second post with the same title gets `-2`.
 - Its date is the first time it was published; republishing keeps it.
 - It is on the website only while published **and** the News page is on.
-- No pictures, formatting, scheduled publishing or RSS feed.
+- _(2026-12-09)_ With **Status** **Published**, **Appears on the website**
+  takes a date and time; the post is listed as **Scheduled for …** and stays
+  off the website until then. **Publish now** takes the time off. A post that
+  has already been on the website keeps its date.
+- No pictures, formatting or RSS feed.
 - The screen lists only the 50 most recently written posts, with no paging
   (an open item in `docs/KNOWN_LIMITATIONS.md`).
 - Creating, editing and deleting are audited by post id, address and state,
