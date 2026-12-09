@@ -156,6 +156,11 @@ the column's 0-to-17 check constraint, changes the column from `INTEGER` to
 `TEXT`, and encrypts every stored age in place. The API still takes and returns
 a whole number.
 
+- **Stop the backend before migrating.** An old backend still serving during
+  the backfill can save a case whose age is then left unencrypted until the
+  case is next saved. An age changed while the backfill runs is not
+  overwritten. See
+  [Traditional Deployment](./DEPLOYMENT.md#traditional-deployment).
 - **`ENCRYPTION_KEY` must be set when any case holds an age.** The backend
   needs it to start anyway; the migration refuses to write ciphertext without
   it rather than leave ages nobody can read.

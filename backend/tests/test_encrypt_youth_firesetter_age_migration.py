@@ -107,6 +107,41 @@ class TestUpgradeWithRows:
             assert EncryptedInteger().process_result_value(raw, None) == age
         assert _raw(engine, "c2") is None
 
+    def test_one_and_two_digit_ages_encrypt_to_the_same_length(self, engine):
+        _seed(engine)
+
+        _run(engine, "upgrade")
+
+        assert len(_raw(engine, "c1")) == len(_raw(engine, "c4"))
+        assert len(_raw(engine, "c1")) == len(
+            EncryptedInteger().process_bind_param(12, None)
+        )
+
+    def test_an_age_changed_after_it_was_read_is_not_overwritten(self, engine):
+        """An old backend still serving can save an age mid-backfill."""
+        _seed(engine)
+        with engine.begin() as conn:
+            conn.execute(sa.text(f"ALTER TABLE {TABLE} DROP CONSTRAINT {CHECK}"))
+            conn.execute(sa.text(f"ALTER TABLE {TABLE} MODIFY child_age TEXT"))
+        module = _module()
+        with engine.connect() as conn:
+            ctx = MigrationContext.configure(conn)
+            with Operations.context(ctx):
+
+                def convert(value):
+                    if value != "9":
+                        return None
+                    # The caseworker's save lands between the read and the write.
+                    conn.execute(
+                        sa.text(f"UPDATE {TABLE} SET child_age = 10 WHERE id = 'c1'")
+                    )
+                    return "replaced"
+
+                module._rewrite(convert)
+            conn.commit()
+
+        assert str(_raw(engine, "c1")) == "10"
+
     def test_the_numeric_check_is_dropped(self, engine):
         _seed(engine)
 

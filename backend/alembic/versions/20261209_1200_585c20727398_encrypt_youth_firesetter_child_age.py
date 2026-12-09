@@ -16,7 +16,15 @@ Ciphertext is not a number, so:
    found by the column it reads rather than by the name it was declared with;
 2. the column becomes ``TEXT``;
 3. every existing age, which reads back from the altered column as its digits,
-   is encrypted in place.
+   is zero-padded to the type's width and encrypted in place, matching what
+   ``EncryptedInteger`` writes, so every stored age has the same length. Each
+   row is rewritten only if it still holds the value that was read,
+   so an age changed meanwhile is not overwritten.
+
+Stop the backend before running it. An old backend still serving after the
+backfill has read the table can save a plaintext age it does not encrypt; the
+new backend reads such an age correctly and encrypts it on the case's next
+save, but until then it is readable in the database.
 
 The backfill is part of the upgrade rather than left to encrypt-on-next-write:
 without it the existing ages stay readable in the database until each case is
@@ -57,8 +65,10 @@ _CHECK = "ck_youth_firesetter_cases_ck_youth_firesetter_cases_child_age"
 _CHECK_SQL = "child_age IS NULL OR (child_age >= 0 AND child_age <= 17)"
 
 # Frozen on purpose: a migration must keep transforming rows the way it did the
-# day it ran, so it does not import the application's prefix constant.
+# day it ran, so it imports neither the application's prefix constant nor
+# EncryptedInteger's padding width.
 _CIPHERTEXT_PREFIXES = ("$gcm1$", "$gcm2$")
+_WIDTH = 20
 
 
 def _is_ciphertext(value: str) -> bool:
@@ -104,9 +114,13 @@ def _rewrite(convert) -> None:
         new_value = convert(str(value))
         if new_value is None or new_value == str(value):
             continue
+        # Conditional on the value read, so an age saved since is kept.
         conn.execute(
-            sa.text(f"UPDATE {_TABLE} SET {_COLUMN} = :value WHERE id = :id"),
-            {"value": new_value, "id": row_id},
+            sa.text(
+                f"UPDATE {_TABLE} SET {_COLUMN} = :value "
+                f"WHERE id = :id AND {_COLUMN} = :old"
+            ),
+            {"value": new_value, "id": row_id, "old": str(value)},
         )
 
 
@@ -120,7 +134,7 @@ def upgrade() -> None:
         if _is_ciphertext(value):
             return None
         _require_key()
-        return encrypt_data(value.strip())
+        return encrypt_data(f"{int(value.strip()):0{_WIDTH}d}")
 
     # The check reads the value as a number, so it has to go before the column
     # can hold ciphertext.
@@ -152,7 +166,7 @@ def downgrade() -> None:
                 f"{_TABLE} row holds an age that is not a whole number from 0 "
                 "to 17; refusing to downgrade over it."
             )
-        return plain
+        return str(int(plain))
 
     _rewrite(decrypt_value)
     op.alter_column(

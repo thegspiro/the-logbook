@@ -210,6 +210,11 @@ class TestEncryptedInteger:
         assert bound.startswith("$gcm")
         assert col.process_result_value(bound, None) == 9
 
+    def test_ciphertext_length_does_not_reveal_the_number_of_digits(self):
+        col = EncryptedInteger()
+        lengths = {len(col.process_bind_param(n, None)) for n in (0, 9, 17, -5, 10**18)}
+        assert len(lengths) == 1
+
     def test_zero_is_a_value_not_a_blank(self):
         col = EncryptedInteger()
         assert col.process_result_value(col.process_bind_param(0, None), None) == 0
