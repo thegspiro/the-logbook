@@ -56,6 +56,10 @@ organization as well as on the permissions below.
   (`publicPageEnabled`, `publicShowGoal`, `publicShowRaised`,
   `publicShowProgress`, all off by default). It is listed only while
   **Active** and the website's **List fundraising goals** switch is on.
+  _(2026-12-09)_ While listed it also has a page of its own on the website,
+  `/support/<publicSlug>`. `publicSlug` is set by the server from the name
+  when the campaign is made, is reported on every campaign, and cannot be
+  sent or changed.
   _(2026-12-06)_ Under **Donors** it also chooses what is said about donors
   (`publicDonorDisplay`: `off`, the default; `count`, completed gifts,
   anonymous ones included; or `names`). Names are reviewed in **Names to

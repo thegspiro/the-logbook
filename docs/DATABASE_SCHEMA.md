@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**446 tables · 6827 columns · 1472 foreign keys**
+**446 tables · 6828 columns · 1472 foreign keys**
 
 ---
 
@@ -363,7 +363,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`donations`](#donations) | `Donation` | 30 | Donation model mapping to the existing donations table. |
 | [`donors`](#donors) | `Donor` | 27 | Donor model mapping to the existing donors table. |
-| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 28 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
+| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 29 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
 | [`fundraising_events`](#fundraising_events) | `FundraisingEvent` | 22 | Fundraising event model mapping to the existing fundraising_events table. |
 | [`grant_applications`](#grant_applications) | `GrantApplication` | 33 | Individual grant application tracked through the pipeline. |
 | [`grant_budget_items`](#grant_budget_items) | `GrantBudgetItem` | 13 | Budget line item for a grant application. |
@@ -5905,6 +5905,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `status` | ENUM(`draft`, `active`, `paused`, `completed`, `cancelled`) | no |  | `draft` |  |
 | `public_page_enabled` | BOOL | no |  | `0` |  |
 | `public_page_url` | VARCHAR(255) | yes |  |  |  |
+| `public_slug` | VARCHAR(100) | yes |  |  |  |
 | `hero_image_url` | VARCHAR(500) | yes |  |  |  |
 | `thank_you_message` | TEXT | yes |  |  |  |
 | `public_show_goal` | BOOL | no |  | `0` |  |
@@ -5927,6 +5928,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_fundraising_campaigns_dates` (`start_date`, `end_date`)
 - `idx_fundraising_campaigns_status` (`organization_id`, `status`)
 - `idx_fundraising_campaigns_type` (`organization_id`, `campaign_type`)
+
+**Constraints**
+
+- UNIQUE `uq_fundraising_campaigns_org_public_slug` (`organization_id`, `public_slug`)
 
 ### `fundraising_events`
 

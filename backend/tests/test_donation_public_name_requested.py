@@ -25,10 +25,10 @@ from tests.test_anonymous_donations import _donation as _anonymous_gift
 from tests.test_public_site_donors import (
     _approve,
     _campaign,
+    _campaign_page,
     _department,
     _gift,
     _run,
-    _support,
     _unsaved,
 )
 
@@ -180,13 +180,13 @@ class TestItIsReviewedLikeAnyName:
 
     async def test_it_is_not_printed_until_somebody_approves_it(self, db_session):
         await self._asked(db_session)
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "Smith" not in body
 
     async def test_once_approved_the_page_prints_the_wording_only(self, db_session):
         org_id, _campaign_row, gift = await self._asked(db_session)
         await _approve(db_session, org_id, gift, "The Smith Family")
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "<li>The Smith Family</li>" in body
         assert "John Smith" not in body
 
@@ -199,7 +199,7 @@ class TestItIsReviewedLikeAnyName:
         await _approve(db_session, org_id, gift, "John Smith")
         gift.public_name_requested = "Seymour Butts"
         await db_session.flush()
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "Butts" not in body
         assert "John Smith" not in body
         with pytest.raises(ValueError, match="changed"):
@@ -212,7 +212,7 @@ class TestItIsReviewedLikeAnyName:
         await _approve(db_session, org_id, gift, "The Smith Family")
         gift.public_name_requested = None
         await db_session.flush()
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "Smith" not in body
 
     async def test_marking_the_gift_anonymous_takes_the_wording_off_the_page(
@@ -222,7 +222,7 @@ class TestItIsReviewedLikeAnyName:
         await _approve(db_session, org_id, gift, "The Smith Family")
         gift.is_anonymous = True
         await db_session.flush()
-        assert "Smith" not in await _support(db_session)
+        assert "Smith" not in await _campaign_page(db_session)
 
 
 def _migration():

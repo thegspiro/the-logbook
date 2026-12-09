@@ -205,7 +205,10 @@ An installation can now publish a website for its department's community
   warns and the department decides (owner decision, 2026-12-09: the warning
   stays and nothing blocks it). At most 2,000 gifts per campaign, the newest,
   are read for the review list and for the page (raised from 500 on
-  2026-12-09), and each campaign has its own 2,000.
+  2026-12-09), and each campaign has its own 2,000. A campaign's own page
+  (2026-12-09) exists only while the campaign is listed: a completed campaign
+  has no page to look back on (owner decision). Its address cannot be chosen
+  or changed; it is cut from the name the campaign was first given.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
   formatting, no publishing at a set future time, and no RSS feed.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
