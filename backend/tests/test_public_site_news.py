@@ -331,7 +331,9 @@ async def _site_with_posts(db, count=0, **settings) -> Organization:
             **{"enabled": True, "show_news": True, **settings},
         )
     )
-    now = datetime.now(timezone.utc)
+    # To the whole second, as the service stores it: the column holds no
+    # fraction and MySQL rounds one, which can put "now" in the future.
+    now = datetime.now(timezone.utc).replace(microsecond=0)
     for number in range(1, count + 1):
         db.add(
             PublicSitePost(
@@ -454,7 +456,7 @@ class TestThePublicPages:
                 slug="attack",
                 body='<img src=x onerror=alert(2)>"><b>bold</b>',
                 status="published",
-                published_at=datetime.now(timezone.utc),
+                published_at=datetime.now(timezone.utc).replace(microsecond=0),
             )
         )
         await db_session.flush()
@@ -536,7 +538,7 @@ class TestThePublicPages:
                 slug="long",
                 body=("word " * 100).strip() + "\n\nSecond paragraph.",
                 status="published",
-                published_at=datetime.now(timezone.utc),
+                published_at=datetime.now(timezone.utc).replace(microsecond=0),
             )
         )
         await db_session.flush()
