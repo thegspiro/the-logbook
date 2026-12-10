@@ -362,8 +362,6 @@ async def _store_facility_file(
         user=current_user,
         folder=folder,
         name=name[:255],
-        rules=rules,
-        upload_kind=upload_kind,
         source_type=upload_kind,
         source_id=str(facility.id),
     )

@@ -598,8 +598,10 @@ async def _facility_file(monkeypatch, upload):
 
 
 async def _finance_receipt(monkeypatch, upload):
+    user = _user()
+    receipt = await finance._prepare_receipt(None, upload, user)
     await finance._store_receipt(
-        None, upload, _user(), SimpleNamespace(id=str(uuid4())), "Receipt", "pr-1"
+        None, receipt, user, SimpleNamespace(id=str(uuid4())), "Receipt", "pr-1"
     )
 
 
@@ -992,8 +994,6 @@ STORE_AS_GIVEN = {
     ("write_file", "services/history_media_service.py", "store_media_upload"),
     # Suggestion screenshots, re-encoded to WebP without EXIF first.
     ("write_file", "services/suggestion_service.py", "_write_screenshot"),
-    # store_upload's own call, after it has dropped the metadata, and
-    # store_bytes's write.
     # store_upload's call without the switch, kept as filed; the prepared
     # upload's, whose photo prepare_upload has already converted or
     # stripped; and store_bytes's write.
@@ -1082,7 +1082,6 @@ def test_the_paths_under_test_are_the_store_upload_callers():
         "api/v1/endpoints/membership_pipeline.py",
         "api/v1/endpoints/training_enhancements.py",
         "api/v1/endpoints/training_submissions.py",
-        "services/module_documents.py",
     }
     preparers = {
         (where, owner)
@@ -1101,6 +1100,30 @@ def test_the_paths_under_test_are_the_store_upload_callers():
         ("api/v1/endpoints/apparatus.py", "upload_apparatus_photo"),
         ("api/v1/endpoints/apparatus.py", "upload_apparatus_document"),
     }
+
+
+def test_only_prepare_upload_makes_a_prepared_upload():
+    """store_prepared trusts that the photo in a PreparedUpload has been
+    converted or stripped and its rules no longer take HEIC. One built by hand
+    would store a raw HEIC, location and all, past every sweep above."""
+    makers = set()
+    for path in sorted(APP_DIR.rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        if "PreparedUpload(" not in text:
+            continue
+        stack: list[tuple[ast.AST, str]] = [(ast.parse(text), "")]
+        while stack:
+            node, owner = stack.pop()
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                owner = node.name
+            elif (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "PreparedUpload"
+            ):
+                makers.add((str(path.relative_to(APP_DIR)), owner))
+            stack.extend((child, owner) for child in ast.iter_child_nodes(node))
+    assert makers == {("services/file_storage_service.py", "prepare_upload")}
 
 
 # ---------------------------------------------------------------------------

@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from app.services import attendance_waiver_attachments, module_documents
+from app.services.file_storage_service import FileStorageService
 from app.services.history_document_service import HistoryDocumentService
 from app.services.history_media_service import HistoryMediaService
 
@@ -33,15 +34,15 @@ SCANNING_CALLS = {
     "scan_and_validate_logo",
     "store_upload",
     "store_bytes",
-    # app.services.module_documents: stores through store_upload, or through
-    # store_prepared for an upload prepare_document_upload made.
+    # FileStorageService.store_prepared, for an upload prepare_upload made:
+    # stores through store_bytes (see the guard below). prepare_upload and
+    # prepare_document_upload are deliberately absent: they scan a photo's
+    # original but hand a PDF, Office file or archive back unscanned, so a
+    # handler that prepared a file is counted only once it also stores it.
+    "store_prepared",
+    # app.services.module_documents: stores through store_prepared (see the
+    # guard below).
     "store_as_document",
-    # FileStorageService.prepare_upload, and module_documents'
-    # prepare_document_upload over it: scans a photo's original before it is
-    # converted or stripped, and its result is stored only through
-    # store_prepared, which scans what is kept.
-    "prepare_upload",
-    "prepare_document_upload",
     # app.services.minutes_record_service: prepares, then stores through
     # store_prepared.
     "store_minutes_attachment",
@@ -56,6 +57,11 @@ SCANNING_CALLS = {
     # store_bytes before pypdf or PDFium reads a byte (see the guard below).
     "store_document_upload",
 }
+
+
+# Read, scan a photo's original and convert or strip it, but return a PDF,
+# Office file or archive unscanned; it is scanned when store_prepared stores it.
+PREPARING_CALLS = {"prepare_upload", "prepare_document_upload"}
 
 
 def _call_names(node: ast.AST) -> set[str]:
@@ -92,11 +98,27 @@ def _unscanned_upload_handlers() -> list[str]:
             for name, node in functions.items()
             if _call_names(node) & SCANNING_CALLS
         }
+        # A helper that only prepares (finance's _prepare_receipt) hands back
+        # a PDF unscanned, so it passes only if every function here that
+        # calls it also stores, and so scans, through one of the above.
+        callers = {
+            name: [n for n in functions.values() if name in _call_names(n)]
+            for name in functions
+        }
         for name, node in functions.items():
             if not _takes_upload(node):
                 continue
             calls = _call_names(node)
             if calls & SCANNING_CALLS or calls & scanning_helpers:
+                continue
+            if (
+                calls & PREPARING_CALLS
+                and callers[name]
+                and all(
+                    _call_names(caller) & (SCANNING_CALLS | scanning_helpers)
+                    for caller in callers[name]
+                )
+            ):
                 continue
             offenders.append(f"{path.relative_to(APP_API.parent.parent)}::{name}")
     return offenders
@@ -126,10 +148,12 @@ def test_the_sweep_finds_upload_endpoints_at_all():
     assert found >= 15
 
 
-def test_store_as_document_really_routes_through_the_scanning_service():
-    """The entry above is trusted only while this holds."""
+def test_the_prepared_upload_entry_points_route_through_the_scanning_service():
+    """The store_prepared and store_as_document entries above are trusted only
+    while this holds."""
+    assert ".store_bytes(" in inspect.getsource(FileStorageService.store_prepared)
     source = inspect.getsource(module_documents.store_as_document)
-    assert ".store_upload(" in source
+    assert ".store_prepared(" in source
 
 
 def test_the_waiver_attachment_entry_points_route_through_the_scanning_service():

@@ -8,7 +8,7 @@ check requests, dues, approval chains, and QuickBooks export.
 import io
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Any, Optional, Union
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response, StreamingResponse
@@ -5744,7 +5744,7 @@ async def _prepare_receipt(
 
 async def _store_receipt(
     db: AsyncSession,
-    file: Union[UploadFile, PreparedUpload],
+    file: PreparedUpload,
     user: User,
     folder: DocumentFolder,
     name: str,
@@ -5756,8 +5756,6 @@ async def _store_receipt(
         user=user,
         folder=folder,
         name=name,
-        rules=module_documents.RECEIPT_FILE_RULES,
-        upload_kind="finance_receipt",
         source_type="finance_receipt",
         source_id=source_id,
     )

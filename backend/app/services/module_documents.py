@@ -13,7 +13,7 @@ module's door either.
 """
 
 from datetime import date
-from typing import Iterable, Optional, Union
+from typing import Iterable, Optional
 
 from fastapi import HTTPException, Response, UploadFile, status
 from loguru import logger
@@ -75,18 +75,17 @@ async def prepare_document_upload(
 
 async def store_as_document(
     db: AsyncSession,
-    upload: Union[UploadFile, PreparedUpload],
+    upload: PreparedUpload,
     *,
     user: User,
     folder: DocumentFolder,
     name: str,
-    rules: FileRules,
-    upload_kind: str,
     source_type: str,
     source_id: str,
     description: Optional[str] = None,
 ) -> Document:
-    """Scan and store *upload*, and add a ``Document`` for it in *folder*.
+    """Store *upload*, made by :func:`prepare_document_upload`, and add a
+    ``Document`` for it in *folder*.
 
     Flushes, does not commit: the caller adds its own link row in the same
     transaction. If that transaction fails the caller removes the file with
@@ -96,26 +95,13 @@ async def store_as_document(
     # Chosen before the write so the file is filed under its own document
     # (<org>/documents/<document_id>/).
     document_id = generate_uuid()
-    storage = FileStorageService(db)
-    if isinstance(upload, PreparedUpload):
-        stored = await storage.store_prepared(
-            upload,
-            organization_id=organization_id,
-            area=StorageArea.DOCUMENTS,
-            user=user,
-            record_id=document_id,
-        )
-    else:
-        stored = await storage.store_upload(
-            upload,
-            organization_id=organization_id,
-            area=StorageArea.DOCUMENTS,
-            rules=rules,
-            user=user,
-            record_id=document_id,
-            upload_kind=upload_kind,
-            drop_photo_metadata=True,
-        )
+    stored = await FileStorageService(db).store_prepared(
+        upload,
+        organization_id=organization_id,
+        area=StorageArea.DOCUMENTS,
+        user=user,
+        record_id=document_id,
+    )
     document = Document(
         id=document_id,
         organization_id=organization_id,
