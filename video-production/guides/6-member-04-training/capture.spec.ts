@@ -358,6 +358,12 @@ test('capture 6-member-04-training', async ({ page }) => {
       await page.locator('#completion-date').fill(inDays(-14));
       await page.locator('#start-time').fill('08:00');
       await tap(page, main.getByRole('button', { name: '8h', exact: true }));
+      const instructor = page.locator('#instructor');
+      await tap(page, instructor);
+      await instructor.pressSequentially('Capt. R. Alvarez, State Fire Academy', { delay: 22 });
+      const covered = page.locator('#description');
+      await tap(page, covered);
+      await covered.pressSequentially('Knots, anchors and a low-angle raise.', { delay: 22 });
       await page.waitForTimeout(300);
     });
     await shot('cert', async () => {
@@ -376,7 +382,7 @@ test('capture 6-member-04-training', async ({ page }) => {
     });
     await shot('submit', async () => {
       await tap(page, page.getByRole('button', { name: 'Submit', exact: true }).last());
-      await main.getByText('Training Submitted').first().waitFor();
+      await main.getByText('Training Submitted').first().waitFor({ timeout: 15_000 });
       await settle(page);
     });
     await shot('pending', async () => {

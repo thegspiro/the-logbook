@@ -57,7 +57,7 @@
     },
     {
       "id": "form",
-      "say": "Type the course name, pick the type, and enter the date, the start time, and how long it ran."
+      "say": "Type the course name, pick the type, and enter the date, the start time and how long it ran. Then add who taught it, and what it covered."
     },
     {
       "id": "cert",
