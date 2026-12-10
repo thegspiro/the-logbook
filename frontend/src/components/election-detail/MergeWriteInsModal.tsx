@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import type { BallotItem, Candidate } from '../../types/election';
 import { ballotItemTitlesById, candidateContestLabel } from '../../utils/electionHelpers';
@@ -28,19 +28,10 @@ const MergeWriteInsModal: React.FC<MergeWriteInsModalProps> = ({
   onSubmit,
   onClose,
 }) => {
-  const dialogRef = useDialog<HTMLDivElement>({ onClose });
+  const dialogRef = useDialog<HTMLDivElement>({ onClose, closeOnEscape: !merging });
 
   const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set());
   const [targetId, setTargetId] = useState('');
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    },
-    [onClose]
-  );
 
   const itemTitles = ballotItemTitlesById(ballotItems);
   const writeIns = candidates.filter((c) => c.is_write_in && !c.merged_into_candidate_id);
@@ -78,7 +69,6 @@ const MergeWriteInsModal: React.FC<MergeWriteInsModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="merge-write-ins-title"
-      onKeyDown={handleKeyDown}
     >
       <div ref={dialogRef} className="modal-panel modal-panel-scroll w-full max-w-md">
         <div className="border-theme-surface-border border-b px-6 py-4">
