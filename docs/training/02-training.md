@@ -431,7 +431,8 @@ else. The page is titled **Submit External Training**.
 6. If the training earned a certification, tick **This training earned a
    certification** and fill in its details.
 7. If required, or if you have supporting evidence, attach it on the same
-   form. It can be a PDF, JPG or PNG, up to 10 MB.
+   form. It can be a PDF, JPG, PNG or HEIC (an iPhone photo, kept as a JPEG),
+   up to 10 MB.
 8. Select **Submit Training**.
 
 Your department decides which fields are required. Required fields are marked
@@ -5706,7 +5707,8 @@ later.
 1. On the member's **Training History** page, find the record and select its
    **Files** action to open its attachments.
 2. Select **Upload certificate** and choose the file. Allowed types are PDF,
-   JPEG, PNG, GIF, WEBP, DOC and DOCX, up to **25 MB** each.
+   JPEG, PNG, GIF, WEBP, HEIC (kept as a JPEG), DOC and DOCX, up to **25 MB**
+   each.
 3. The file appears in the list. Select **Download** beside any attachment to
    get it.
 

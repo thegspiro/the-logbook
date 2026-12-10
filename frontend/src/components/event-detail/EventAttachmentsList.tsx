@@ -12,7 +12,8 @@ import { EmptyState } from '../ux';
 import type { EventAttachment } from '../../types/event';
 
 /** What the server accepts (EVENT_ATTACHMENT_RULES in endpoints/events.py). */
-export const EVENT_ATTACHMENT_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.gif';
+export const EVENT_ATTACHMENT_ACCEPT =
+  '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.gif,.heic,.heif';
 export const EVENT_ATTACHMENT_MAX_MB = 25;
 
 export interface EventAttachmentsListProps {

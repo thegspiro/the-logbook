@@ -1711,7 +1711,7 @@ Login passwords must be at least **8 characters** (schema validation). New passw
 
 **Cause**: Document uploads are now validated using magic-byte detection (inspecting actual file content) rather than trusting the HTTP `Content-Type` header. The detected MIME type is not in the allowed list.
 
-**Allowed types**: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), PowerPoint (.ppt/.pptx), text, CSV, images (JPEG, PNG, GIF, WebP), ZIP archives.
+**Allowed types**: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), PowerPoint (.ppt/.pptx), text, CSV, images (JPEG, PNG, GIF, WebP, HEIC; a HEIC is kept as a JPEG), ZIP archives.
 
 **Solutions**:
 
@@ -8661,7 +8661,7 @@ rate-limit or availability issue and run the pull again.
 
 ### Problem: A training attachment is rejected
 
-**Status (Configuration):** Maximum 25 MB, and the true MIME type is detected from the file's magic bytes rather than its extension. Allowed: PDF, JPEG, PNG, GIF, WEBP, DOC and DOCX (`ALLOWED_ATTACHMENT_MIME` in `endpoints/training_enhancements.py`). A renamed file is still rejected on its real type.
+**Status (Configuration):** Maximum 25 MB, and the true MIME type is detected from the file's magic bytes rather than its extension. Allowed: PDF, JPEG, PNG, GIF, WEBP, HEIC (kept as a JPEG), DOC and DOCX (`RECORD_ATTACHMENT_RULES` in `endpoints/training_enhancements.py`). A renamed file is still rejected on its real type.
 
 ### Problem: A training session cannot be finalized
 

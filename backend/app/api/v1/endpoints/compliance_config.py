@@ -7,10 +7,10 @@ and compliance report generation/retrieval.
 
 from typing import Any, List, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission
+from app.api.dependencies import require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, handle_service_errors
@@ -24,11 +24,15 @@ from app.schemas.compliance_config import (
     ComplianceReportDetail,
     ComplianceReportGenerate,
     ComplianceReportSummary,
+    MonthlyEmailPreviewRequest,
+    MonthlyEmailPreviewResponse,
 )
 from app.services.compliance_config_service import (
     ComplianceConfigService,
     ComplianceReportService,
 )
+from app.services.monthly_training_emails import send_preview
+from app.services.organization_service import OrganizationService
 
 router = APIRouter()
 
@@ -121,6 +125,62 @@ async def update_compliance_config(
         await _log_config_changes(db, current_user, before, config, update_data)
         await db.commit()
         return ComplianceConfigResponse.model_validate(config)
+
+
+# The previews that list members by name; see preview_monthly_training_email.
+NAMED_REPORT_KINDS = frozenset({"officer_report", "chief_escalation"})
+
+
+@router.post("/monthly-emails/preview", response_model=MonthlyEmailPreviewResponse)
+async def preview_monthly_training_email(
+    data: MonthlyEmailPreviewRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_permission("settings.manage", "compliance.manage")),
+):
+    """Send the caller this month's monthly training email of one kind.
+
+    The same people who can save the monthly email settings can preview
+    them. The officer report and chief's escalation also need
+    ``training.manage``: they name members and their compliance, which the
+    compliance matrix shows only with that permission (owner decision
+    2026-12-10). The preview goes to the caller alone and records nothing
+    that the real send reads.
+
+    **Requires permission: settings.manage or compliance.manage**
+    """
+    if data.kind in NAMED_REPORT_KINDS and not user_has_permission(
+        current_user, "training.manage"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Previewing this email needs training.manage: it lists "
+                "members' compliance by name"
+            ),
+        )
+    async with handle_service_errors("Failed to send the preview"):
+        org = ensure_found(
+            await OrganizationService(db).get_organization(
+                current_user.organization_id
+            ),
+            "Organization",
+        )
+        sent, detail = await send_preview(db, org, current_user, data.kind)
+        await log_audit_event(
+            db=db,
+            event_type="monthly_training_email_preview",
+            event_category="training",
+            severity="info",
+            event_data={
+                "kind": data.kind,
+                "sent": sent,
+                "action": "monthly_training_email_preview",
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        await db.commit()
+        return MonthlyEmailPreviewResponse(sent=sent, detail=detail)
 
 
 @router.post("/config/initialize")

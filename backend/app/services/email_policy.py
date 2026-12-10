@@ -92,6 +92,7 @@ class EmailKind(str, enum.Enum):
     MINUTES_ACTION_ITEMS = "minutes_action_items"
     MINUTES_CIRCULATED = "minutes_circulated"
     WEATHER_ALERTS = "weather_alerts"
+    MONTHLY_TRAINING_SUMMARY = "monthly_training_summary"
 
     # Optional, sent to officers because of a role they hold
     EVENT_DUTIES = "event_duties"
@@ -106,6 +107,8 @@ class EmailKind(str, enum.Enum):
     FUNDRAISING_DUTIES = "fundraising_duties"
     EVALUATION_DUTIES = "evaluation_duties"
     HISTORY_DUTIES = "history_duties"
+    TRAINING_OFFICER_MONTHLY_REPORT = "training_officer_monthly_report"
+    CHIEF_TRAINING_ESCALATION = "chief_training_escalation"
 
 
 class EmailAudience(str, enum.Enum):
@@ -447,6 +450,20 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
             "it too."
         ),
     ),
+    EmailKind.MONTHLY_TRAINING_SUMMARY: EmailPolicy(
+        label="Monthly training summary",
+        required=False,
+        audience=_M,
+        includes=(
+            "On the 1st, where you stood on each training requirement at the "
+            "end of last month, what you logged that month, and anything "
+            "expiring soon",
+        ),
+        rationale=(
+            "My Training shows the same standing at any time; the department "
+            "can make this summary required."
+        ),
+    ),
     EmailKind.EVENT_DUTIES: EmailPolicy(
         label="Event officer duties",
         required=False,
@@ -521,6 +538,34 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         rationale=(
             "Pending approvals are also listed in Training, and unmapped "
             "courses under the provider's Mappings."
+        ),
+    ),
+    EmailKind.TRAINING_OFFICER_MONTHLY_REPORT: EmailPolicy(
+        label="Monthly training officer report",
+        required=False,
+        audience=_O,
+        includes=(
+            "On the 1st, the members out of compliance at the end of last "
+            "month, those whose certifications lapse before the next report, "
+            "and those back in compliance",
+        ),
+        rationale=(
+            "Training > Compliance lists every member's standing at any time; "
+            "the department can make this report required."
+        ),
+    ),
+    EmailKind.CHIEF_TRAINING_ESCALATION: EmailPolicy(
+        label="Chief's training escalation",
+        required=False,
+        audience=_O,
+        includes=(
+            "On the 1st, members out of compliance on a requirement for longer "
+            "than its escalation limit, those who will pass it before the next "
+            "email, and periodic requirements missed",
+        ),
+        rationale=(
+            "Nothing else tells the chief a lapse has gone unaddressed, so the "
+            "department is asked to make this required when it turns it on."
         ),
     ),
     EmailKind.ELECTION_ADMIN: EmailPolicy(

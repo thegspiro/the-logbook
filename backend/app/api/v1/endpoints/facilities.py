@@ -373,6 +373,10 @@ async def _store_facility_file(
     )
     if facility is None:
         raise HTTPException(status_code=404, detail="Facility not found")
+    # Before the folders are locked: a HEIC conversion can take 25 seconds.
+    prepared = await module_documents.prepare_document_upload(
+        db, upload, rules=rules, upload_kind=upload_kind, user=current_user
+    )
     documents = DocumentsService(db)
     facility_folder = await documents.ensure_facility_folder(
         organization_id, str(facility.id), facility.display_name
@@ -380,15 +384,14 @@ async def _store_facility_file(
     folder = await documents.ensure_facility_sub_folder(
         organization_id, facility_folder, sub_folder
     )
-    name = (upload.filename or "").strip() or "Facility file"
+    # The stored name: a converted HEIC is listed as the .jpg it now is.
+    name = (prepared.original_name or "").strip() or "Facility file"
     return await module_documents.store_as_document(
         db,
-        upload,
+        prepared,
         user=current_user,
         folder=folder,
         name=name[:255],
-        rules=rules,
-        upload_kind=upload_kind,
         source_type=upload_kind,
         source_id=str(facility.id),
     )

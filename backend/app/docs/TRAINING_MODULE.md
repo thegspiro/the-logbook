@@ -718,8 +718,9 @@ GET    /api/v1/training/records/{id}/attachments/{index}/download # Stream by in
 ```
 
 - **Limit:** ≤ 25 MB. **MIME** is detected from the file's magic bytes (not the
-  client `Content-Type`): PDF, JPEG, PNG, GIF, WEBP, DOC, DOCX.
-- **Storage:** `/app/uploads/training_attachments/{org_id}/{uuid}{ext}` —
+  client `Content-Type`): PDF, JPEG, PNG, GIF, WEBP, HEIC (converted to a JPEG
+  named `.jpg`), DOC, DOCX.
+- **Storage:** `/app/uploads/{org_id}/training-records/{record_id}/{uuid}{ext}` —
   server-generated UUID filename with a MIME-derived extension (defeats
   double-extension attacks). Metadata is appended to `TrainingRecord.attachments`
   (JSON) and persisted with `flag_modified`.

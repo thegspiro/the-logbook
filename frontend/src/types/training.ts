@@ -813,6 +813,9 @@ export interface TrainingRequirement {
   include_current_month?: boolean | null;
   // Freshness window: a completion older than this many days doesn't count
   recency_days?: number;
+  // Days out of compliance before the chief's monthly email names a member;
+  // null never escalates, 0 escalates at the next month-end
+  escalate_after_days?: number | null;
   category_ids?: string[];
   active: boolean;
   created_at: string;
@@ -874,6 +877,7 @@ export interface TrainingRequirementCreate {
   include_current_month?: boolean | null | undefined;
   // Freshness window: a completion older than this many days doesn't count
   recency_days?: number | null | undefined;
+  escalate_after_days?: number | null | undefined;
   category_ids?: string[] | undefined;
 }
 
@@ -932,6 +936,7 @@ export interface TrainingRequirementUpdate {
   include_current_month?: boolean | null | undefined;
   // Freshness window: a completion older than this many days doesn't count
   recency_days?: number | null | undefined;
+  escalate_after_days?: number | null | undefined;
   category_ids?: string[] | undefined;
   active?: boolean;
 }
@@ -3497,6 +3502,28 @@ export interface ComplianceProfileUpdate {
   priority?: number | undefined;
 }
 
+/** One position-addressed monthly email: on or off, and which positions get it. */
+export interface PositionEmailSettings {
+  enabled: boolean;
+  /** Office keys (`chief`, `training_officer`) or the department's position slugs. */
+  positions: string[];
+}
+
+/** The monthly training emails, as the config response returns them (camelCase). */
+export interface MonthlyEmailsSettings {
+  memberSummary: { enabled: boolean; expiringWithinDays: number };
+  officerReport: PositionEmailSettings;
+  chiefEscalation: PositionEmailSettings;
+}
+
+/** The monthly emails, as the preview endpoint names them. */
+export type MonthlyEmailKind = 'member_summary' | 'officer_report' | 'chief_escalation';
+
+export interface MonthlyEmailPreviewResult {
+  sent: boolean;
+  detail: string;
+}
+
 export interface ComplianceConfigData {
   id: string;
   organizationId: string;
@@ -3517,6 +3544,8 @@ export interface ComplianceConfigData {
   reportDayOfMonth?: number;
   notifyNonCompliantMembers: boolean;
   notifyDaysBeforeDeadline?: number[] | null;
+  /** Absent from a server that predates the monthly emails; read as all off. */
+  monthlyEmails?: MonthlyEmailsSettings;
   profiles: ComplianceProfile[];
   createdAt: string;
   updatedAt: string;
@@ -3538,6 +3567,8 @@ export interface ComplianceConfigUpdate {
   report_day_of_month?: number | undefined;
   notify_non_compliant_members?: boolean | undefined;
   notify_days_before_deadline?: number[] | null | undefined;
+  /** Replaces the stored monthly email settings as a whole. */
+  monthly_emails?: MonthlyEmailsSettings | undefined;
 }
 
 export interface AvailableRequirement {
@@ -3546,12 +3577,16 @@ export interface AvailableRequirement {
   requirement_type: string;
   source: string | null;
   frequency: string | null;
+  /** Days out of compliance before the chief's monthly email names a member; null never. */
+  escalate_after_days?: number | null;
 }
 
 /** A position a compliance profile can be scoped to (`role_ids` holds these ids). */
 export interface AvailablePosition {
   id: string;
   name: string;
+  /** What the monthly emails' recipient setting stores. */
+  slug?: string;
 }
 
 export interface ComplianceReportGenerate {

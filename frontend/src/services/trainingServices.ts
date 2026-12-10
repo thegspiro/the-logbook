@@ -2534,6 +2534,17 @@ export const complianceConfigService = {
     return response.data;
   },
 
+  /** Send the caller this month's monthly training email of one kind, marked as a preview. */
+  async previewMonthlyEmail(
+    kind: import('../types/training').MonthlyEmailKind
+  ): Promise<import('../types/training').MonthlyEmailPreviewResult> {
+    const response = await api.post<import('../types/training').MonthlyEmailPreviewResult>(
+      '/compliance/monthly-emails/preview',
+      { kind }
+    );
+    return response.data;
+  },
+
   async getAvailablePositions(): Promise<{ positions: import('../types/training').AvailablePosition[] }> {
     const response = await api.get<{ positions: import('../types/training').AvailablePosition[] }>(
       '/compliance/config/positions'

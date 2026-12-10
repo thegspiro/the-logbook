@@ -556,3 +556,71 @@ class TestRollingRequirementLapsesAgain:
         assert [s["subject"] for s in mailer.sends] == [
             "You are not currently meeting your training requirements"
         ] * 2
+
+
+@pytest.mark.integration
+class TestRollingLastMetWithNoticesOff:
+    """The monthly training emails date a rolling lapse from the last day it
+    was met, so the date is kept for every department, not only those that
+    send member notices (monthly training emails design, 2026-12-05)."""
+
+    async def test_rolling_last_met_recorded_with_notices_off(
+        self, db_session, mailer, monkeypatch
+    ):
+        from app.models.training import (
+            DueDateType,
+            RequirementFrequency,
+            RequirementType,
+            RollingRequirementLastMet,
+            TrainingRecord,
+            TrainingRequirement,
+            TrainingStatus,
+            TrainingType,
+        )
+
+        org, member = await _department(db_session, notify=False, days=())
+        req = TrainingRequirement(
+            id=str(uuid.uuid4()),
+            organization_id=org.id,
+            name="Rolling CE Hours",
+            requirement_type=RequirementType.HOURS,
+            required_hours=12.0,
+            frequency=RequirementFrequency.ANNUAL,
+            due_date_type=DueDateType.ROLLING,
+            rolling_period_months=12,
+            applies_to_all=True,
+            active=True,
+        )
+        db_session.add(req)
+        db_session.add(
+            TrainingRecord(
+                id=str(uuid.uuid4()),
+                organization_id=org.id,
+                user_id=member.id,
+                course_name="Company Drill",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                status=TrainingStatus.COMPLETED,
+                completion_date=date(2026, 3, 5),
+                hours_completed=12.0,
+            )
+        )
+        await db_session.flush()
+        monkeypatch.setattr(notices, "org_today", lambda _org: date(2026, 3, 10))
+
+        assert await notices.send_member_compliance_notices(db_session, org) == 0
+
+        rows = (
+            (
+                await db_session.execute(
+                    select(RollingRequirementLastMet).where(
+                        RollingRequirementLastMet.organization_id == org.id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert [(r.user_id, r.requirement_id, r.last_met_on) for r in rows] == [
+            (member.id, req.id, date(2026, 3, 10))
+        ]
+        assert mailer.sends == []
