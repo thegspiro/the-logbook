@@ -241,7 +241,8 @@ class TestComponentRestore:
         org, _engine, _ladder, pump, _ = await _scene(db_session)
         service = ApparatusService(db_session)
         await service.delete_component(pump.id, org.id)
-        assert pump.is_active is False and pump.archived_at is not None
+        assert pump.is_active is False
+        assert pump.archived_at is not None
 
         restored = await service.restore_component(pump.id, org.id)
 

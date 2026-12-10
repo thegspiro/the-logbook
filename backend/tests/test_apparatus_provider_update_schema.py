@@ -34,7 +34,8 @@ def test_valid_values_and_a_clear_are_accepted():
     cleared = ApparatusServiceProviderUpdate.model_validate(
         {"website": None, "email": None}
     )
-    assert cleared.website is None and cleared.email is None
+    assert cleared.website is None
+    assert cleared.email is None
 
 
 # AP2-48 (owner, 2026-12-10): archiving a provider or component takes
