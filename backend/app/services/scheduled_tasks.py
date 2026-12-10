@@ -9448,7 +9448,10 @@ TASK_RUNNERS = {
 # Interval (in seconds) at which each task auto-runs in the in-process
 # scheduler (main.py's _scheduled_task_loop), derived from the cron cadences
 # documented in SCHEDULE. This is the single source of truth for the loop —
-# main.py builds its schedule from this dict so the two can't drift apart.
+# main.py builds its schedule from this dict so the two can't drift apart. A
+# task of a day or longer runs instead at its SCHEDULE cron time on the
+# department's clock (scheduled_task_timetable), so its cron entry must be a
+# set time that matches its interval (test_scheduled_task_timetable.py).
 #
 # INVARIANT (regression-guarded by test_scheduled_task_coverage.py): every
 # TASK_RUNNERS key must appear here or in _MANUAL_ONLY_TASKS, otherwise the
@@ -9617,6 +9620,39 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Monthly (approx — 30 days)
     "membership_tier_advance": 2592000,
 }
+
+
+# The counts the built-in scheduler adds up to decide whether a run did
+# anything worth logging.
+_ACTIVITY_KEYS = (
+    "total_notifications",
+    "total_sent",
+    "total_alerts",
+    "total_processed",
+    "alerts_sent",
+    "total_emails_sent",
+    "deleted",
+    "advanced",
+)
+
+
+def result_activity_total(result: object) -> int:
+    """How much a task's run did, for the scheduler's log.
+
+    A count may be a number or a mapping of counts: ``retention_enforcement``
+    reports ``deleted`` per record class. Anything else counts as nothing, so
+    an unexpected shape costs a log line, not a run reported as failed.
+    """
+    if not isinstance(result, dict):
+        return 0
+    total = 0
+    for key in _ACTIVITY_KEYS:
+        value = result.get(key)
+        values = value.values() if isinstance(value, dict) else [value]
+        total += sum(
+            v for v in values if isinstance(v, int) and not isinstance(v, bool)
+        )
+    return total
 
 
 # Tasks intentionally excluded from the interval scheduler because a dedicated

@@ -33,7 +33,13 @@ ZONED_DATE_TIME_FORMAT = "%B %d, %Y at %I:%M %p %Z"
 
 def scheduling_timezone(organization: Optional[Organization]) -> ZoneInfo:
     """The organization's timezone, or the scheduling default."""
-    name = getattr(organization, "timezone", None) if organization else None
+    return timezone_named(
+        getattr(organization, "timezone", None) if organization else None
+    )
+
+
+def timezone_named(name: Optional[str]) -> ZoneInfo:
+    """A stored timezone name as a zone, or the scheduling default."""
     try:
         return ZoneInfo(name or DEFAULT_SCHEDULING_TIMEZONE)
     except Exception:
