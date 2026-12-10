@@ -27,6 +27,7 @@ import { useDeepLinkedRecord } from '../../../hooks/useDeepLinkedRecord';
 import { formatDate, localToUTC } from '../../../utils/dateFormatting';
 import { Modal } from '../../../components/Modal';
 import toast from 'react-hot-toast';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 /**
  * The status, but only when it is worth the reader's attention.
@@ -129,20 +130,34 @@ const EquipmentRequestsPage: React.FC = () => {
    */
   const [fulfillOptions, setFulfillOptions] = useState<FulfillmentOptionsResponse | null>(null);
 
+  // A failed load replaces the list with an alert: as an empty list it read
+  // "No Requests", and after a filter change it left the previous filter's
+  // rows, count and pages under the new filter's name.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Only the newest list request may land; an older filter's slow answer
+  // would otherwise overwrite the filter the officer is now looking at.
+  const loadSeq = useRef(0);
+
   const loadRequests = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await inventoryService.getEquipmentRequests({
         ...(statusFilter ? { status: statusFilter } : {}),
         skip: page * pageSize,
         limit: pageSize,
       });
+      if (seq !== loadSeq.current) return;
       setRequests(data.requests || []);
       setTotal(data.total);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load requests'));
+      if (seq !== loadSeq.current) return;
+      setRequests([]);
+      setTotal(0);
+      setLoadError(getErrorMessage(err, 'Failed to load requests'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [page, statusFilter]);
 
@@ -177,7 +192,9 @@ const EquipmentRequestsPage: React.FC = () => {
   const locateAttemptedFor = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!requestedId || loading) return;
+    // A failed list says nothing about where the request sits; locating it
+    // waits for a list that loaded.
+    if (!requestedId || loading || loadError) return;
     if (requests.some((request) => request.id === requestedId)) return;
     if (locateAttemptedFor.current === requestedId) return;
     locateAttemptedFor.current = requestedId;
@@ -217,15 +234,19 @@ const EquipmentRequestsPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [requestedId, loading, requests, statusFilter, total]);
+  }, [requestedId, loading, loadError, requests, statusFilter, total]);
 
   useEffect(() => {
     // A review/delete can remove the only row on the current page. Return to
     // the new last page instead of leaving the user on an empty stale offset.
+    // Not after a failed load, nor while its retry is in flight: Try again
+    // clears the error before a total arrives, and the failed load's zero is
+    // not a count -- snapping to page one then overtook the retry.
+    if (loading || loadError) return;
     if (page > 0 && page * pageSize >= total) {
       setPage(Math.max(0, Math.ceil(total / pageSize) - 1));
     }
-  }, [page, total]);
+  }, [page, total, loading, loadError]);
 
   const handleReview = async (decision: 'approved' | 'denied') => {
     if (!reviewModal.request) return;
@@ -363,7 +384,11 @@ const EquipmentRequestsPage: React.FC = () => {
         // A return-by date is due at the end of that day in the department's
         // zone, as the checkout extend dialogs send it. The bare date was
         // stored as midnight UTC, the previous evening west of Greenwich.
-        expected_return_at: (fulfillReturnAt && localToUTC(`${fulfillReturnAt}T23:59`, tz)) || undefined,
+        // Sent for a checkout only, the one method whose form shows the date:
+        // a date typed before switching away stayed in state, hidden.
+        expected_return_at:
+          (fulfillmentType === 'checkout' && fulfillReturnAt && localToUTC(`${fulfillReturnAt}T23:59`, tz)) ||
+          undefined,
         override_allowance: fulfillOverride,
         substitution_override_reason: substitutionOverride ? substitutionReason.trim() : undefined,
       });
@@ -434,6 +459,8 @@ const EquipmentRequestsPage: React.FC = () => {
           <div className="flex justify-center py-12" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
           </div>
+        ) : loadError ? (
+          <LoadErrorAlert message={loadError} onRetry={() => void loadRequests()} />
         ) : requests.length === 0 ? (
           <div className="card-secondary p-8 text-center">
             <ClipboardList className="text-theme-text-muted mx-auto mb-4 h-12 w-12" />

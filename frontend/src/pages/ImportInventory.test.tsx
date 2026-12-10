@@ -217,3 +217,26 @@ describe('ImportInventory — checking the rows before import', () => {
     expect(mockImportItemsCsv).toHaveBeenLastCalledWith(chosen);
   });
 });
+
+// A browser fires no change event for the file a file input already holds, so
+// with the input left holding it, choosing the same sheet again after "Remove
+// file" did nothing at all.
+describe('ImportInventory — removing the chosen file', () => {
+  beforeEach(() => {
+    mockImportItemsCsv.mockReset();
+    mockImportItemsCsv.mockResolvedValue({ imported: 0, failed: 0, total_rows: 1, errors: [], dry_run: true });
+  });
+
+  it('empties the file input so the same file can be chosen again', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportInventory />);
+    const input = screen.getByTestId<HTMLInputElement>('csv-file-input');
+    await user.upload(input, new File(['Name\nItem\n'], 'items.csv', { type: 'text/csv' }));
+    await screen.findByText('items.csv');
+    expect(input.files).toHaveLength(1);
+
+    await user.click(screen.getByText('Remove file'));
+    expect(input.value).toBe('');
+    expect(input.files).toHaveLength(0);
+  });
+});

@@ -130,10 +130,11 @@ describe('EquipmentKitsPage', () => {
     expect(mockGetEquipmentKits).toHaveBeenCalledWith(true);
   });
 
-  it('shows an error toast when kits fail to load', async () => {
+  // Was a toast behind the create-first empty state; now said in the list.
+  it('reports a failed kit load in place of the list', async () => {
     mockGetEquipmentKits.mockRejectedValue(new Error('boom'));
     renderWithRouter(<EquipmentKitsPage />);
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
   });
 
   it('renders kit cards', async () => {
@@ -515,5 +516,30 @@ describe('EquipmentKitsPage dialog: edits and discarding', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Recruit Kit 2027');
+  });
+});
+
+describe('EquipmentKitsPage — a failed load', () => {
+  beforeEach(() => {
+    mockGetKitProductOptions.mockReset();
+    mockGetKitProductOptions.mockResolvedValue([]);
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+    mockGetEquipmentKits.mockReset();
+    mockGetEquipmentKits.mockResolvedValue([]);
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+  });
+
+  it('says the kits failed to load instead of offering to add one, and retries', async () => {
+    mockGetEquipmentKits.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<EquipmentKitsPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText(/No active kits yet/)).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/No active kits yet/)).toBeInTheDocument();
   });
 });

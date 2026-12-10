@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { InventoryVendor, InventoryVendorContact } from '../types';
@@ -506,5 +506,68 @@ describe('VendorsPage', () => {
       expect(screen.getByRole('option', { name: 'Galls Inc.' })).toBeInTheDocument();
       expect(screen.queryByRole('option', { name: 'Galls' })).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('VendorsPage — failed, empty and overtaken searches', () => {
+  beforeEach(() => {
+    mockGetVendors.mockReset();
+    mockGetVendors.mockResolvedValue([makeVendor()]);
+    mockGetUnlinkedVendorNames.mockReset();
+    mockGetUnlinkedVendorNames.mockResolvedValue([]);
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+  });
+
+  it('says the list failed instead of "No vendors yet", with no Add First Vendor, and retries', async () => {
+    mockGetVendors.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<VendorsPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText('No vendors yet')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add First Vendor' })).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Galls')).toBeInTheDocument();
+  });
+
+  it('says a search matched nothing rather than that there are no vendors', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<VendorsPage />);
+    await screen.findByText('Galls');
+
+    mockGetVendors.mockResolvedValue([]);
+    await user.type(screen.getByLabelText('Search vendors'), 'zzz');
+    expect(await screen.findByText(/No vendors match/)).toBeInTheDocument();
+    expect(screen.queryByText('No vendors yet')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add First Vendor' })).not.toBeInTheDocument();
+  });
+
+  it('drops a slower answer for an earlier search', async () => {
+    let releaseFirst: (v: unknown) => void = () => {};
+    mockGetVendors.mockImplementation((params: { search?: string }) => {
+      if (params.search === 'g')
+        return new Promise((resolve) => {
+          releaseFirst = resolve;
+        });
+      if (params.search === 'gr') return Promise.resolve([makeVendor({ id: 'v-2', name: 'Grainger' })]);
+      return Promise.resolve([makeVendor()]);
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<VendorsPage />);
+    await screen.findByText('Galls');
+
+    await user.type(screen.getByLabelText('Search vendors'), 'g');
+    await waitFor(() => expect(mockGetVendors).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'g' })));
+    await user.type(screen.getByLabelText('Search vendors'), 'r');
+    expect(await screen.findByText('Grainger')).toBeInTheDocument();
+
+    await act(async () => {
+      releaseFirst([makeVendor({ id: 'v-3', name: 'Globe Gear' })]);
+      await Promise.resolve();
+    });
+    expect(screen.queryByText('Globe Gear')).not.toBeInTheDocument();
+    expect(screen.getByText('Grainger')).toBeInTheDocument();
   });
 });
