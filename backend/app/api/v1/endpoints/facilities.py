@@ -306,6 +306,11 @@ async def _validate_shared_document_reference(
     if document is None:
         # Deliberately indistinguishable from a missing same-org document.
         raise HTTPException(status_code=404, detail="Document not found")
+    # The same folder ACL a direct read applies: without it, a member who
+    # cannot open a restricted folder could still link its document to a
+    # facility and read the name and type back from the facility record.
+    if not await documents.can_access_document(document, organization_id, current_user):
+        raise HTTPException(status_code=404, detail="Document not found")
 
     if allowed_types is not None and document.file_type not in allowed_types:
         raise HTTPException(

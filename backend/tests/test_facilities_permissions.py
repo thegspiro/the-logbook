@@ -552,6 +552,10 @@ async def test_shared_file_reference_leaves_an_already_filed_document_alone():
     ) as ensure, patch(
         "app.api.v1.endpoints.facilities.DocumentsService.ensure_facility_sub_folder",
         new=AsyncMock(),
+    ), patch(
+        # The caller can read the document; the folder ACL has its own tests.
+        "app.api.v1.endpoints.facilities.DocumentsService.can_access_document",
+        new=AsyncMock(return_value=True),
     ):
         await _validate_shared_document_reference(
             AsyncMock(), f"document:{document.id}", user, str(uuid4()), "photos"

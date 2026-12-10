@@ -2930,6 +2930,11 @@ class FacilitiesService:
         facility_id = room.facility_id
         grandparent_id = room.parent_room_id
 
+        # Same lock a room move takes before it re-parents, so re-parenting
+        # the children here and a concurrent move are serialized in one order
+        # rather than each holding a room row the other waits on.
+        await self._lock_facility_rooms(facility_id, organization_id)
+
         descendant_ids, _ = await self._room_descendants(room_id, organization_id)
 
         await self.db.execute(

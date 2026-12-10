@@ -445,14 +445,14 @@ class FacilityBase(BaseModel):
     description: Optional[str] = None
     notes: Optional[str] = None
 
+
+class FacilityCreate(FacilityBase):
+    # On the write schemas only: FacilityResponse inherits FacilityBase, and a
+    # number already stored must be returned as stored, matching the list.
     @field_validator("facility_number")
     @classmethod
     def _facility_number_blank_is_none(cls, value: Optional[str]) -> Optional[str]:
         return _blank_facility_number(value)
-
-
-class FacilityCreate(FacilityBase):
-    pass
 
 
 class FacilityUpdate(BaseModel):

@@ -21,7 +21,7 @@ from app.api.v1.endpoints.facilities import (
     create_facility_document,
     create_facility_photo,
 )
-from app.models.document import Document
+from app.models.document import Document, DocumentFolder
 from app.models.facilities import Facility, FacilityStatus, FacilityType
 from app.models.user import Organization, Position, User, user_positions
 from app.schemas.facilities import FacilityDocumentCreate, FacilityPhotoCreate
@@ -71,9 +71,12 @@ async def _scene(db_session):
     return org, facility, user
 
 
-async def _document(db_session, org, user, file_name, file_type) -> Document:
+async def _document(
+    db_session, org, user, file_name, file_type, folder_id=None
+) -> Document:
     document = Document(
         organization_id=org.id,
+        folder_id=folder_id,
         name=file_name,
         file_name=file_name,
         file_type=file_type,
@@ -138,3 +141,38 @@ class TestTwoStepDocument:
         )
         assert record.file_name == "lease.pdf"
         assert record.mime_type == "application/pdf"
+
+
+class TestTheCallerMustBeAbleToReadTheDocument:
+    """Devin, on this pull request: the record now copies the referenced
+    document's name and type, so a facility writer could learn a restricted
+    document's name, and show it to every photo viewer, by referencing its id.
+    A document the caller cannot read is answered as missing."""
+
+    async def test_a_document_in_a_folder_the_caller_cannot_read_is_not_found(
+        self, db_session
+    ):
+        org, facility, user = await _scene(db_session)
+        folder = DocumentFolder(
+            organization_id=org.id,
+            name="Chief's files",
+            slug=f"chief-{uuid.uuid4().hex[:8]}",
+            required_permissions=["leadership.only"],
+        )
+        db_session.add(folder)
+        await db_session.flush()
+        secret = await _document(
+            db_session, org, user, "discipline-smith.jpg", "image/jpeg", folder.id
+        )
+
+        with pytest.raises(HTTPException) as exc:
+            await create_facility_photo(
+                FacilityPhotoCreate(
+                    facility_id=facility.id,
+                    file_path=f"document:{secret.id}",
+                    file_name="x.jpg",
+                ),
+                db=db_session,
+                current_user=user,
+            )
+        assert exc.value.status_code == 404

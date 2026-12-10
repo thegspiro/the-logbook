@@ -82,6 +82,27 @@ room"`): 520 passed, 1 skipped, then the three faked-facility tests fixed
     passed.
   - `npm run build` and `check-initial-bundle.mjs`: clean (404.3 of 407.0 KB).
 
+### Review follow-up (Devin, on the pull request)
+
+Three findings, each confirmed and each covered by a test that failed first:
+
+- **Restricted filenames through facility links.** The two-step attach locked
+  the document but never asked whether the caller could read it. A member could
+  link a document from a folder they cannot open, then read its name and type
+  back from the facility. It now applies `can_access_document` and answers 404,
+  the same answer a missing document gets.
+- **Room delete against a room move.** `delete_room` re-parented children
+  without the facility lock that FAC2-35's move takes first. The two could each
+  hold a room row the other was waiting on. Delete now takes that lock first.
+- **Facility numbers trimmed on the way out.** The FAC2-33 validator sat on
+  `FacilityBase`, which `FacilityResponse` inherits. A padded stored number came
+  back trimmed on the detail view but untrimmed in the list. It is now on
+  `FacilityCreate` and `FacilityUpdate` only.
+
+Re-run: facility, upload and room tests 525 passed, 1 skipped. The one failure
+was a fake document whose folder could not be resolved, now granted access in
+the fake. flake8, black and isort are clean.
+
 ---
 
 ## Pass 8 (2026-12-05) — pass 7's open list

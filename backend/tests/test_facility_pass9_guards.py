@@ -18,6 +18,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.schemas.facilities import (
+    FacilityBase,
     FacilityCreate,
     FacilityMaintenanceUpdate,
     FacilityUpdate,
@@ -72,6 +73,15 @@ class TestFacilityNumber:
         data = FacilityUpdate(facility_number=blank)
         assert data.facility_number is None
         assert "facility_number" in data.model_dump(exclude_unset=True)
+
+    def test_a_stored_number_is_returned_as_stored(self):
+        # Devin, on this pull request: the trim belongs to writes.
+        # FacilityResponse inherits FacilityBase, so a validator there trimmed
+        # a padded number on the detail response while the list returned it
+        # untouched, and the two disagreed about a number nobody changed.
+        assert FacilityBase(name="S", facility_number=" STA-01").facility_number == (
+            " STA-01"
+        )
 
     def test_a_number_is_trimmed(self):
         assert (
@@ -160,6 +170,16 @@ class TestConcurrentRoomMoves:
         assert source.index("_lock_facility_rooms(") < source.index(
             "_locked_ancestor_ids("
         )
+
+    def test_deleting_a_room_takes_the_facility_lock_first(self):
+        # Devin, on this pull request: a move locks the facility, then the
+        # destination's ancestors, then writes the moved room. A delete that
+        # re-parents the children without the facility lock could take the
+        # moved room first and wait on the destination. One order for every
+        # hierarchy writer: the facility row first.
+        source = inspect.getsource(FacilitiesService.delete_room)
+        assert "_lock_facility_rooms(" in source
+        assert source.index("_lock_facility_rooms(") < source.index("update(")
 
     def test_the_lock_and_the_walk_are_locking_reads(self):
         for method in (
