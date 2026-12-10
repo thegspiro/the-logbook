@@ -50,7 +50,7 @@ from its open list.
 | B9  | membership pipeline        | MP2    | ✅     |
 | B10 | messaging & communications | MSG2   | ✅     |
 | B11 | notifications              | NOTIF2 | ✅     |
-| B12 | integrations               | INT2   | ⬜     |
+| B12 | integrations               | INT2   | ✅     |
 | B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ⬜     |
 | B15 | admin-hours                | AH2    | ⬜     |
@@ -4523,6 +4523,27 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B12 integrations ✅ (pass 9).** Read the delta since pass 8: secrets
+  compared as bytes (`288a7476a`), iCal lines folded at 75 octets, and a
+  wrapped file name. Checked the gate, organization scoping and response
+  secrets of every integrations route, the public webhooks and both iCal
+  feeds. Then took up pass 8's open list. **4 fixed, 1 flagged:**
+  - INT2-44 (LOW-MED): Slack, Discord and Teams printed event and shift times
+    as raw UTC. They now use the department's zone, through the helper
+    emailed times use. The generic webhook still gets ISO text.
+  - INT2-45: the calendar connection test dropped a refresh token the
+    provider rotated. Test and Retry now keep it, locked against a disconnect
+    made during the test.
+  - INT2-46 (INFO): PayPal's signature check logged the exception text.
+  - INT2-47: one integration's pending save showed as busy on another's
+    dialog.
+
+  Flagged INT2-43 (LOW): the generic webhook URL is public config and is
+  returned in full. INT2-13, INT2-41, INT2-42 and INT2-25 to INT2-28
+  re-verified and stay flagged. Still open (LOW), with reasons: the page
+  origin in URLs, the Outlook orphan, and mapping rows left after a
+  disconnect. Gate clean. See integrations.md → Pass 9. Next: B13 forms.
 
 - **B13 forms ✅ (pass 9).** Read the four forms commits since pass 8: the
   refusal to put a form with a required Member Lookup on its link, the

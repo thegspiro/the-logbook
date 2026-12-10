@@ -2729,3 +2729,45 @@ describe('IntegrationsPage — app review pass 8', () => {
     expect(screen.queryByText('Generic ePCR Import')).not.toBeInTheDocument();
   });
 });
+
+describe('IntegrationsPage — app review pass 9', () => {
+  beforeEach(() => {
+    mockGetIntegrations.mockReset();
+    mockConnectIntegration.mockReset();
+    mockCheckPermission.mockReset();
+    vi.mocked(toast.success).mockReset();
+    vi.mocked(toast.error).mockReset();
+    mockGetIntegrations.mockResolvedValue(mockIntegrations);
+    mockCheckPermission.mockReturnValue(true);
+  });
+
+  it("shows one integration's pending save only on that integration's dialog", async () => {
+    const user = userEvent.setup();
+    let finishConnect: (value: unknown) => void = () => undefined;
+    mockConnectIntegration.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishConnect = resolve;
+        })
+    );
+    renderPage();
+    await screen.findByText('Slack');
+
+    await user.click(within(screen.getByTestId('integration-card-slack')).getByText('Connect'));
+    await user.click(screen.getByTestId('connect-submit'));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(within(screen.getByTestId('integration-card-nws-weather')).getByText('Connect'));
+    expect(screen.getByTestId('connect-submit')).toHaveTextContent(/^Connect$/);
+    expect(screen.getByTestId('connect-submit')).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Slack's own save is still in flight, and its dialog says so.
+    await user.click(within(screen.getByTestId('integration-card-slack')).getByText('Connect'));
+    expect(screen.getByTestId('connect-submit')).toHaveTextContent('Connecting...');
+    expect(screen.getByTestId('connect-submit')).toBeDisabled();
+
+    finishConnect({ ...(mockIntegrations[0] ?? {}), status: 'connected', enabled: true });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Slack connected'));
+  });
+});
