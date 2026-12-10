@@ -19,10 +19,12 @@ from fastapi import (
     status,
 )
 from fastapi.exceptions import RequestValidationError
+from loguru import logger
 from pydantic import ValidationError
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
     PaginationParams,
@@ -116,8 +118,10 @@ from app.services.apparatus_service import (
 from app.services.documents_service import DocumentsService
 from app.services.driver_exception_service import DriverExceptionService
 from app.services.evoc_level_service import EvocLevelService
+from app.services.file_storage_service import PreparedUpload
 from app.utils import download_names
 from app.utils.apparatus_nfpa import apparatus_nfpa_state, require_apparatus_nfpa
+from app.utils.db_retry import is_deadlock_error
 from app.utils.org_timezone import resolve_scheduling_timezone
 
 router = APIRouter()
@@ -1796,26 +1800,102 @@ async def create_apparatus_photo(
     service = ApparatusService(db)
     apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
     photo_data.apparatus_id = str(apparatus.id)
-    if photo_data.is_primary:
-        # Before _referenced_document_id locks the document's folder.
-        await service.lock_primary_photo_choice(current_user.organization_id)
-    document_id = await _referenced_document_id(
-        db, photo_data.file_path, apparatus, current_user, "photos"
+    user_id = str(current_user.id)
+    # A primary can deadlock with one chosen for a neighbouring vehicle and be
+    # rolled back; see _file_apparatus_photo. Run once more if so.
+    for attempt in (1, 2):
+        try:
+            document_id = await _referenced_document_id(
+                db, photo_data.file_path, apparatus, current_user, "photos"
+            )
+            return await service.create_photo(
+                photo_data=photo_data,
+                organization_id=current_user.organization_id,
+                uploaded_by=current_user.id,
+                document_id=document_id,
+            )
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+            )
+        except OperationalError as exc:
+            if attempt == 2 or not is_deadlock_error(exc):
+                raise
+            logger.warning(
+                "Deadlock linking a photo for apparatus {}; retrying once",
+                apparatus_id,
+            )
+            await _reload_after_deadlock(db, user_id)
+            apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
+async def _reload_after_deadlock(db: AsyncSession, user_id: str) -> None:
+    """Make the session usable for a second attempt after a deadlock.
+
+    InnoDB has rolled the whole transaction back, and the rollback expired
+    every object the session holds, the signed-in user among them; reading
+    an expired attribute would load it lazily, which an async session cannot
+    do. The user is loaded again in place, with the positions its folder
+    rights come from, as get_current_user loaded it.
+    """
+    await db.rollback()
+    await db.execute(
+        select(User)
+        .where(User.id == user_id)
+        .options(selectinload(User.roles))
+        .execution_options(populate_existing=True)
     )
 
+
+async def _file_apparatus_photo(
+    db: AsyncSession,
+    apparatus,
+    prepared: PreparedUpload,
+    details: ApparatusPhotoBase,
+    current_user: User,
+):
+    """File *prepared* in the vehicle's Photos folder and record the photo.
+
+    A primary photo's locking read of the vehicle's primaries also locks the
+    index gap past the vehicle's entries, which the next vehicle in id order
+    shares, so two primary uploads to neighbouring vehicles can deadlock and
+    InnoDB rolls one back (1213). No row both could lock first avoids it
+    without a cost elsewhere: every document and photo insert takes a shared
+    lock on its organization and folder through their foreign keys. The
+    caller runs this again on a deadlock; on any failure here the stored file
+    is removed and the transaction rolled back.
+    """
+    folder = await _filing_folder(db, apparatus, current_user, "photos")
+    document = await module_documents.store_as_document(
+        db,
+        prepared,
+        user=current_user,
+        folder=folder,
+        name=details.title or prepared.original_name or "Apparatus photo",
+        source_type="apparatus_photo",
+        source_id=str(apparatus.id),
+        description=details.description,
+    )
     try:
-        photo = await service.create_photo(
-            photo_data=photo_data,
+        photo = await ApparatusService(db).create_photo(
+            photo_data=ApparatusPhotoCreate(
+                **details.model_dump(),
+                apparatus_id=str(apparatus.id),
+                file_path=f"{SHARED_DOCUMENT_PREFIX}{document.id}",
+                file_name=(document.file_name or "photo")[:255],
+                file_size=document.file_size,
+                mime_type=document.file_type,
+            ),
             organization_id=current_user.organization_id,
             uploaded_by=current_user.id,
-            document_id=document_id,
+            document_id=str(document.id),
         )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-
-    return photo
+    except Exception:
+        await db.rollback()
+        await module_documents.discard_file(document)
+        raise
+    return photo, document
 
 
 @router.post(
@@ -1863,40 +1943,22 @@ async def upload_apparatus_photo(
         upload_kind="apparatus_photo",
         user=current_user,
     )
-    if details.is_primary:
-        # Before the folder lock, which it must precede.
-        await ApparatusService(db).lock_primary_photo_choice(
-            current_user.organization_id
-        )
-    folder = await _filing_folder(db, apparatus, current_user, "photos")
-    document = await module_documents.store_as_document(
-        db,
-        prepared,
-        user=current_user,
-        folder=folder,
-        name=details.title or prepared.original_name or "Apparatus photo",
-        source_type="apparatus_photo",
-        source_id=str(apparatus.id),
-        description=details.description,
-    )
-    try:
-        photo = await ApparatusService(db).create_photo(
-            photo_data=ApparatusPhotoCreate(
-                **details.model_dump(),
-                apparatus_id=str(apparatus.id),
-                file_path=f"{SHARED_DOCUMENT_PREFIX}{document.id}",
-                file_name=(document.file_name or "photo")[:255],
-                file_size=document.file_size,
-                mime_type=document.file_type,
-            ),
-            organization_id=current_user.organization_id,
-            uploaded_by=current_user.id,
-            document_id=str(document.id),
-        )
-    except Exception:
-        await db.rollback()
-        await module_documents.discard_file(document)
-        raise
+    user_id = str(current_user.id)
+    for attempt in (1, 2):
+        try:
+            photo, document = await _file_apparatus_photo(
+                db, apparatus, prepared, details, current_user
+            )
+            break
+        except OperationalError as exc:
+            if attempt == 2 or not is_deadlock_error(exc):
+                raise
+            logger.warning(
+                "Deadlock filing a photo for apparatus {}; retrying once",
+                apparatus_id,
+            )
+            await _reload_after_deadlock(db, user_id)
+            apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
 
     await log_audit_event(
         db=db,

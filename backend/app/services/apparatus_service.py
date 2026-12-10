@@ -36,7 +36,7 @@ from app.models.apparatus import (
 )
 from app.models.inventory import InventoryItem
 from app.models.location import Location
-from app.models.user import Organization, User
+from app.models.user import User
 from app.schemas.apparatus import (
     ApparatusArchive,
     ApparatusCreate,
@@ -1967,33 +1967,6 @@ class ApparatusService:
     # Photo/Document Methods
     # =========================================================================
 
-    async def lock_primary_photo_choice(self, organization_id: str) -> None:
-        """Serialize choosing a primary photo across the organization.
-
-        ``create_photo``'s primary read is a locking range read on
-        idx_apparatus_photos_is_primary (apparatus_id, is_primary), and under
-        REPEATABLE READ it also locks the gap past the vehicle's entries:
-        a gap shared with the next vehicle in id order. Two primary uploads to
-        different vehicles each held a gap the other had to insert into, and
-        InnoDB killed one with a deadlock (1213); locking the two apparatus
-        rows cannot prevent that, since they are different rows. The
-        organization is the narrowest row covering every such gap, as in
-        StorefrontService's order placement. The index is not
-        organization-scoped, so two departments sharing an installation could
-        still meet in a gap; one department per installation is the owner's
-        policy (2026-11-01).
-
-        Call it before any folder or document lock: the documents service
-        locks the organization before folders (initialize_system_folders,
-        ensure_apparatus_folder's slow path), so taking it after one would
-        invert that order.
-        """
-        await self.db.execute(
-            select(Organization.id)
-            .where(Organization.id == str(organization_id))
-            .with_for_update()
-        )
-
     async def create_photo(
         self,
         photo_data: ApparatusPhotoCreate,
@@ -2001,8 +1974,7 @@ class ApparatusService:
         uploaded_by: str,
         document_id: Optional[str] = None,
     ) -> ApparatusPhoto:
-        """Create photo. A caller creating a primary photo first calls
-        :meth:`lock_primary_photo_choice`, before any folder lock."""
+        """Create photo"""
         # AP-1 (XC-1): the row is org-stamped from the caller, but apparatus_id
         # is client-supplied — validate it belongs to the caller's org so a
         # photo can't be filed against another org's apparatus.

@@ -990,7 +990,8 @@ def test_every_module_document_path_is_covered():
                     ):
                         callers.add(f"{path.stem}.{node.name}")
     assert callers == {
-        "apparatus.upload_apparatus_photo",
+        # upload_apparatus_photo's filing, run again on a deadlock.
+        "apparatus._file_apparatus_photo",
         "apparatus.upload_apparatus_document",
         "facilities._store_facility_file",
         "finance._store_receipt",

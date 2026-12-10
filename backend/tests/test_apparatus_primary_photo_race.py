@@ -16,9 +16,12 @@ deleted. Everything created is removed explicitly.
 import asyncio
 import io
 import uuid
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy import select, text
+from sqlalchemy.exc import OperationalError
 from starlette.datastructures import Headers, UploadFile
 
 from app.api.v1.endpoints import apparatus as apparatus_endpoints
@@ -323,3 +326,156 @@ async def test_deleting_an_apparatus_locks_it_before_its_photos(fleet):
         if deleting is not None:
             await asyncio.gather(deleting, return_exceptions=True)
         await deleter.close()
+
+
+async def _signed_in(session, user_id: str) -> User:
+    user = (await session.execute(select(User).where(User.id == user_id))).scalar_one()
+    await session.refresh(user, ["positions"])
+    return user
+
+
+async def _upload_photo(session, user, vehicle_id: str, *, is_primary: bool):
+    return await apparatus_endpoints.upload_apparatus_photo(
+        vehicle_id,
+        file=UploadFile(
+            file=io.BytesIO(PNG),
+            filename="primary.png" if is_primary else "regular.png",
+            headers=Headers({"content-type": "image/png"}),
+        ),
+        title=None,
+        description=None,
+        photo_type="exterior",
+        taken_at=None,
+        is_primary=is_primary,
+        db=session,
+        current_user=user,
+    )
+
+
+async def test_a_primary_and_a_regular_upload_to_one_vehicle_both_succeed(
+    two_vehicles, uploads, monkeypatch
+):
+    """A regular upload holds the vehicle folder and then inserts a document,
+    whose foreign key takes a shared lock on the organization row. Primary
+    uploads once locked the organization row exclusively before the folder,
+    so a primary upload arriving between the two held the organization while
+    waiting on the folder the regular one held: a deadlock."""
+    vehicle_id = _ADJACENT[0]
+    regular_has_folder = asyncio.Event()
+    primary_is_waiting = asyncio.Event()
+    real_filing_folder = apparatus_endpoints._filing_folder
+
+    async def _filing_folder(db, apparatus, user, sub_folder):
+        folder = await real_filing_folder(db, apparatus, user, sub_folder)
+        if db is regular:
+            regular_has_folder.set()
+            await primary_is_waiting.wait()
+        return folder
+
+    monkeypatch.setattr(apparatus_endpoints, "_filing_folder", _filing_folder)
+
+    regular = database_manager.session_factory()
+    primary = database_manager.session_factory()
+
+    async def _regular():
+        try:
+            await _upload_photo(
+                regular,
+                await _signed_in(regular, two_vehicles["user_id"]),
+                vehicle_id,
+                is_primary=False,
+            )
+        finally:
+            await regular.close()
+
+    async def _primary():
+        try:
+            user = await _signed_in(primary, two_vehicles["user_id"])
+            await regular_has_folder.wait()
+            upload = asyncio.create_task(
+                _upload_photo(primary, user, vehicle_id, is_primary=True)
+            )
+            # Long enough to reach whatever it waits on behind the regular
+            # upload's folder lock.
+            await asyncio.sleep(1)
+            primary_is_waiting.set()
+            await upload
+        finally:
+            await primary.close()
+
+    outcomes = await asyncio.gather(_regular(), _primary(), return_exceptions=True)
+
+    assert outcomes == [None, None]
+    assert await _primaries(vehicle_id) == ["primary.png"]
+
+
+def _deadlock() -> OperationalError:
+    return OperationalError(
+        "stmt", {}, Exception(1213, "Deadlock found when trying to get lock")
+    )
+
+
+class TestTheRetry:
+    """The upload runs its filing once more after a deadlock, and only then."""
+
+    @pytest.fixture
+    def filing(self, monkeypatch):
+        attempts: list = []
+        monkeypatch.setattr(
+            apparatus_endpoints,
+            "_apparatus_in_org",
+            AsyncMock(return_value=SimpleNamespace(id="app-1")),
+        )
+        monkeypatch.setattr(
+            module_documents, "prepare_document_upload", AsyncMock(return_value=None)
+        )
+        monkeypatch.setattr(
+            apparatus_endpoints, "_reload_after_deadlock", AsyncMock(return_value=None)
+        )
+        monkeypatch.setattr(apparatus_endpoints, "log_audit_event", AsyncMock())
+        return attempts
+
+    async def _upload(self):
+        return await apparatus_endpoints.upload_apparatus_photo(
+            "app-1",
+            file=None,
+            title=None,
+            description=None,
+            photo_type=None,
+            taken_at=None,
+            is_primary=True,
+            db=None,
+            current_user=SimpleNamespace(id="u-1", organization_id="o-1", username="u"),
+        )
+
+    def _file(self, monkeypatch, attempts, *outcomes):
+        async def _file_apparatus_photo(*_args):
+            outcome = outcomes[len(attempts)]
+            attempts.append(outcome)
+            if isinstance(outcome, BaseException):
+                raise outcome
+            return outcome, SimpleNamespace(
+                id="d-1", file_type="image/png", file_size=1
+            )
+
+        monkeypatch.setattr(
+            apparatus_endpoints, "_file_apparatus_photo", _file_apparatus_photo
+        )
+
+    async def test_a_deadlock_is_run_again(self, monkeypatch, filing):
+        self._file(monkeypatch, filing, _deadlock(), "photo")
+        assert await self._upload() == "photo"
+        assert len(filing) == 2
+
+    async def test_a_second_deadlock_is_raised(self, monkeypatch, filing):
+        self._file(monkeypatch, filing, _deadlock(), _deadlock())
+        with pytest.raises(OperationalError):
+            await self._upload()
+        assert len(filing) == 2
+
+    async def test_another_database_error_is_not_run_again(self, monkeypatch, filing):
+        lock_wait = OperationalError("stmt", {}, Exception(1205, "Lock wait timeout"))
+        self._file(monkeypatch, filing, lock_wait)
+        with pytest.raises(OperationalError):
+            await self._upload()
+        assert len(filing) == 1
