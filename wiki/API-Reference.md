@@ -1000,8 +1000,8 @@ DELETE /api/v1/prospective-members/prospects/{id}/documents/{document_id}       
 
 Accepted types are PDF, Word (`.doc`, `.docx`), JPEG, PNG, GIF and HEIC (a
 HEIC is stored as a `.jpg`, converted on upload). Uploads
-are type-checked by magic bytes against that allowlist and for consistency
-with the file extension, and malware-scanned, before they are stored; every
+are type-checked by magic bytes against that allowlist, not by their file
+extension, and malware-scanned, before they are stored; every
 later read and delete is confined to the organization's applicant storage.
 
 ---

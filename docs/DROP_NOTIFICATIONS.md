@@ -191,7 +191,8 @@ DELETE /api/v1/email-templates/{id}/attachments/{att_id}  — Remove attachment
 
 They go out with every property-return email sent while the template allows
 attachments, under the name they were uploaded with, except that a HEIC photo
-is converted to a JPEG on upload and goes out as `<name>.jpg`. Until 2026-10-28 the
+is converted to a JPEG on upload and goes out with its extension changed to
+`.jpg` (`IMG_1234.HEIC` goes out as `IMG_1234.jpg`). Until 2026-10-28 the
 sender ignored them, so a department that uploaded a return form before then
 was mailing the email without it.
 
