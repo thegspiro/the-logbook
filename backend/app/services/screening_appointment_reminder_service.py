@@ -94,6 +94,17 @@ INFO_PAGE_PATH = "/medical-screening/info"
 RECENT_CONFIRMATION = timedelta(hours=24)
 
 
+#: The department-local hours the reminders go out in, ``[start, end)``. The
+#: task is checked hourly (``TASK_INTERVALS_SECONDS``); the built-in loop
+#: starts a task when the backend starts and every interval after, so a
+#: once-a-day run fired at whatever hour the container came up, and the day-of
+#: reminder reached a morning appointment only by luck. Repeat runs inside the
+#: window are no-ops through the ``(record, date)`` claim. An external cron
+#: still on the old once-a-day 06:20 entry lands inside the window.
+SEND_FROM_HOUR = 6
+SEND_UNTIL_HOUR = 12
+
+
 def _org_now(org: Organization) -> datetime:
     """The department's wall clock, for "has the appointment already passed"."""
     return datetime.now(scheduling_timezone(org))
@@ -328,6 +339,8 @@ class ScreeningAppointmentReminderService:
 
         today = org_today(org)
         now = _org_now(org)
+        if not SEND_FROM_HOUR <= now.hour < SEND_UNTIL_HOUR:
+            return counts
         tz = scheduling_timezone(org)
         passes = (
             _Pass(

@@ -12,6 +12,7 @@ import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import HTTPException
@@ -533,6 +534,65 @@ class TestClaimingTheHours:
                 start,
                 end,
             )
+
+    async def test_hours_on_another_day_are_refused(self, db_session):
+        """MS2-33 (owner, 2026-12-09): the hours fall on the day it was done."""
+        scene = await _scene(db_session, with_category=True)
+        start, end = _yesterday_hours()
+        start, end = start - timedelta(days=5), end - timedelta(days=5)
+
+        with pytest.raises(ValueError, match="on the day it was done"):
+            await scene.service.mark_done(
+                scene.org_id,
+                scene.member_id,
+                scene.requirement_id,
+                _today() - timedelta(days=1),
+                start,
+                end,
+            )
+        assert await _records(db_session, scene) == []
+        assert await _hours(db_session, scene) == []
+
+    async def test_hours_running_past_midnight_are_refused(self, db_session):
+        scene = await _scene(db_session, with_category=True)
+        day = _today() - timedelta(days=2)
+        start = datetime.combine(day, time(23, 0), tzinfo=timezone.utc)
+
+        with pytest.raises(ValueError, match="on the day it was done"):
+            await scene.service.mark_done(
+                scene.org_id,
+                scene.member_id,
+                scene.requirement_id,
+                day,
+                start,
+                start + timedelta(hours=2),
+            )
+        assert await _hours(db_session, scene) == []
+
+    async def test_the_day_is_the_departments_not_utcs(self, db_session):
+        """An evening visit in New York is the next day in UTC; it still counts."""
+        scene = await _scene(db_session, with_category=True)
+        await db_session.execute(
+            text(
+                "UPDATE organizations SET timezone = 'America/New_York' WHERE id = :id"
+            ),
+            {"id": scene.org_id},
+        )
+        day = _today() - timedelta(days=2)
+        start = datetime.combine(
+            day, time(21, 0), tzinfo=ZoneInfo("America/New_York")
+        ).astimezone(timezone.utc)
+
+        done = await scene.service.mark_done(
+            scene.org_id,
+            scene.member_id,
+            scene.requirement_id,
+            day,
+            start,
+            start + timedelta(hours=1),
+        )
+
+        assert done.hours_entry is not None
 
     async def test_a_refused_entry_leaves_the_record_unchanged(
         self, db_session, monkeypatch
