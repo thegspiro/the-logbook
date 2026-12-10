@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from loguru import logger
 
 from app.models.user import Organization
 from app.services.consent_service import ConsentService
@@ -153,6 +154,27 @@ class TestInAppFanOut:
         ):
             # Must not raise.
             await svc.deliver(_msg())
+
+    async def test_a_failed_fan_out_is_logged_by_message_not_by_its_text(self):
+        """Pitfall #33: an exception's text can carry a member's address."""
+        db = _db()
+        svc = MessageDeliveryService(db)
+        lines: list[str] = []
+        sink = logger.add(lambda m: lines.append(str(m)), level="WARNING")
+        try:
+            with patch.object(
+                MessagingService,
+                "_targeted_users",
+                new=AsyncMock(side_effect=RuntimeError("no row for a@b.example")),
+            ):
+                await svc.deliver(_msg())
+        finally:
+            logger.remove(sink)
+
+        logged = "".join(lines)
+        assert "m1" in logged
+        assert "RuntimeError" in logged
+        assert "a@b.example" not in logged
 
 
 class TestChannelRouting:

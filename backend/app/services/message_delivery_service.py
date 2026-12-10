@@ -395,11 +395,13 @@ class MessageDeliveryService:
                     select(User).where(User.id.in_(recipient_ids))
                 )
                 await self._send_sms(facts, list(fresh.scalars().all()), org)
-        except Exception as e:  # pragma: no cover - defensive
+        except Exception as e:
+            # The type, not the text: an exception's text can carry a
+            # member's address (pitfall #33).
             logger.warning(
                 "Department message delivery failed for {}: {}",
                 getattr(message, "id", "?"),
-                e,
+                type(e).__name__,
             )
 
     async def _create_in_app(
