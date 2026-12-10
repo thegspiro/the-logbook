@@ -19,7 +19,7 @@ seat the shift does not list; it never reads as the driver's or officer's
 seat being filled.
 
 Revision ID: 9aceacfc6cb1
-Revises: e69886a3794d
+Revises: e4a7c2b9d1f3
 Create Date: 2026-12-10 15:00:00.000000
 
 """
@@ -30,7 +30,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "9aceacfc6cb1"
-down_revision: Union[str, None] = "e69886a3794d"
+down_revision: Union[str, None] = "e4a7c2b9d1f3"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

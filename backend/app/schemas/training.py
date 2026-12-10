@@ -568,6 +568,9 @@ class TrainingRequirementBase(BaseModel):
     include_current_month: Optional[bool] = None
     # Freshness window: a completion older than this many days doesn't count
     recency_days: Optional[int] = Field(None, ge=1, le=3650)
+    # Days out of compliance before the chief's monthly email names a member.
+    # None never escalates; 0 escalates at the next month-end.
+    escalate_after_days: Optional[int] = Field(None, ge=0, le=365)
     # Category requirements - training in these categories satisfies this requirement
     category_ids: Optional[List[str]] = None
 
@@ -797,6 +800,7 @@ class TrainingRequirementUpdate(RefusesNull):
     period_end_day: Optional[int] = Field(None, ge=1, le=31)
     include_current_month: Optional[bool] = None
     recency_days: Optional[int] = Field(None, ge=1, le=3650)
+    escalate_after_days: Optional[int] = Field(None, ge=0, le=365)
     category_ids: Optional[List[str]] = None
     active: Optional[bool] = None
 

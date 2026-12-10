@@ -75,7 +75,7 @@ committed.
   annual requirement's 2026 window is still current: a member short on hours is
   `in_progress` with a deadline of that same day, i.e. they missed it. From
   January on the grader is looking at 2027 and the shortfall is gone. So a
-  missed period is visible on exactly one month-end email. See Open question 1.
+  missed period is visible on exactly one month-end email. See Owner decision 1.
 - **`include_current_month` moves the grading date.** With it off (org-wide or
   per requirement), `requirement_as_of` grades through the end of the month
   _before_ the date passed in. Calling the grader with the month's last day
@@ -197,8 +197,9 @@ officer amber, chief red), with a plain-text alternative, and link into the app.
 - **Chief's escalation.** Only requirements with `escalate_after_days` set.
   "Past the limit": days out ≥ limit as of month end. "Will pass the limit
   before the next report": already out, crosses the limit on or before next
-  month's last day (shows the date). **Not sent** in a month where both lists
-  are empty.
+  month's last day (shows the date). "Missed this period": periodic
+  requirements whose window ended unmet on the as-of date (Owner decision 1).
+  **Not sent** in a month where all three lists are empty.
 
 ### "Out since" — how the start date is chosen
 
@@ -210,7 +211,7 @@ For a requirement the grader reports unmet (`status` not completed and not in
 | Certification lapsed (`expired`)                             | `expiry_date`                                                              |
 | Rolling requirement short                                    | day after `rolling_requirement_last_met.last_met_on`                       |
 | Catch-up deadline passed                                     | `existing_member_deadline` (member joined before `new_member_cutoff_date`) |
-| Periodic window ended unmet (as-of date is the window's end) | `window_end` — see Open question 1                                         |
+| Periodic window ended unmet (as-of date is the window's end) | none — reported once as "Missed" (Owner decision 1)                        |
 | Anything else unmet                                          | `training_unmet_since.unmet_since` (written on first sight)                |
 
 A periodic requirement whose window has not ended at the as-of date is "in
@@ -294,19 +295,16 @@ after launch — the one place approach A inherits B's limitation.
 `docs/UPGRADING.md` (new migration; emails off until enabled), training wiki
 page, `docs/DATABASE_SCHEMA.md` regenerated. No `CHANGELOG.md` entry.
 
-## Open questions for the owner
+## Owner decisions
 
-1. **A missed periodic deadline.** A member short on annual hours on Dec 31
-   missed the deadline, but from January the grader judges 2027 and the miss
-   is gone, so there is no ongoing lapse to count days on. Options:
-   (a) periodic requirements never escalate — the escalation field applies to
-   certifications, rolling, catch-up and one-time requirements only;
-   (b) a missed period is reported once, on the email for the month its window
-   ends, as "Missed: 2026 annual hours (38.5 of 48)" with no day count — to the
-   officer always, and to the chief when the requirement has an escalation
-   limit set; (c) keep a missed period unmet in the grader until made up —
-   rejected here, as it changes every compliance screen.
-   _Recommended: (b)._
+1. **A missed periodic deadline (2026-12-07): option (b).** A periodic
+   requirement whose window ends on the as-of date unmet is reported once, on
+   that month's emails, as "Missed: 2026 annual hours (38.5 of 48)" with no day
+   count — in the officer report always, and in the chief's escalation when
+   the requirement has `escalate_after_days` set (any value, 0 included). It is
+   not carried into later months: from the next month the grader judges the new
+   window. Options (a) (never escalate periodic requirements) and (c) (keep a
+   missed period unmet in the grader) were declined.
 
 ## Left to the builder
 
