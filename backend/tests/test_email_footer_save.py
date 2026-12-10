@@ -101,3 +101,21 @@ class TestSavingTheFooters:
         await _save(org, _library("standard", default="standard"))
         assert org.settings["email_policy"] == {"required_kinds": ["shift_notices"]}
         assert org.settings["email_footers"]["default_key"] == "standard"
+
+    @pytest.mark.parametrize(
+        "stored",
+        [
+            {"footers": None},
+            {
+                "default_key": ["standard"],
+                "footers": [{"key": "standard", "name": "Standard", "lines": []}],
+            },
+        ],
+    )
+    async def test_a_malformed_stored_library_is_replaced_not_refused(self, stored):
+        """The audit snapshot reads the old library first; it must not raise."""
+        org = SimpleNamespace(settings={"email_footers": stored})
+        await _save(org, _library("standard", default="standard"))
+        assert org.settings["email_footers"]["default_key"] == "standard"
+        event = email_templates.log_audit_event.await_args.kwargs
+        assert event["event_data"]["footer_keys_after"] == ["standard"]
