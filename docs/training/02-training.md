@@ -3507,11 +3507,7 @@ excused was not sent"_; submit again to send just the request.
   deadline, but asking does not: until your department's request deadline,
   use **Request to be excused** on the session's card, as in the steps above.
 
-> **Screenshot needed** (`02-198-rsvp-ask-to-be-excused-series.png`): a
-> recurring training session's RSVP form at **Not Going** with **Apply to all
-> future events in this series** ticked, the **Ask to be excused from each
-> session in this series** checkbox, the "This sends 3 requests" line and the
-> limit warning.
+![A recurring training session's RSVP form at Not Going with Apply to all future events in this series ticked: Ask to be excused from each session in this series, This sends 3 requests, the limit warning and the one session left out](./images/02-198-rsvp-ask-to-be-excused-series.png)
 
 The **Can't** button on the Dashboard and **Not Going** on an Events list card
 open this same form, set to Not going, on a session you could ask to be

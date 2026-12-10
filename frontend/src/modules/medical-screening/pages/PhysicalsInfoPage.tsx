@@ -87,36 +87,25 @@ export const PhysicalsInfoPage: React.FC = () => {
     </div>
   );
 
+  let body: React.ReactNode;
   if (loading) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
-        {header}
-        <div className="space-y-4" aria-busy="true" aria-label="Loading physicals information">
-          <Skeleton className="h-32 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
+    body = (
+      <div className="space-y-4" aria-busy="true" aria-label="Loading physicals information">
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-24 w-full" />
       </div>
     );
-  }
-
-  if (error || !page) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
-        {header}
-        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
-          <span>{error ?? 'The physicals information could not be loaded.'}</span>
-          <button type="button" onClick={() => void load()} className="btn-secondary text-sm">
-            Try again
-          </button>
-        </div>
+  } else if (error || !page) {
+    body = (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <span>{error ?? 'The physicals information could not be loaded.'}</span>
+        <button type="button" onClick={() => void load()} className="btn-secondary text-sm">
+          Try again
+        </button>
       </div>
     );
-  }
-
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
-      {header}
-      <MyPhysicalsPanel />
+  } else {
+    body = (
       <PhysicalsInfoContent
         page={page}
         emptyDescription={
@@ -127,6 +116,17 @@ export const PhysicalsInfoPage: React.FC = () => {
         onDownload={(doc) => void handleDownload(doc)}
         downloadError={downloadError}
       />
+    );
+  }
+
+  // "Your physicals" makes its own request and keeps its own error, so it stays
+  // mounted whatever happened to the page read: a member can still book or mark
+  // done when the page fails, and it is not refetched when the page arrives.
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
+      {header}
+      <MyPhysicalsPanel />
+      {body}
     </div>
   );
 };
