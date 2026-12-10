@@ -92,34 +92,28 @@ def _unscanned_upload_handlers() -> list[str]:
             for node in ast.walk(tree)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
+        # Each function's calls, walked once: finance.py alone holds hundreds
+        # of functions, and re-walking every one per lookup timed out.
+        calls_of = {name: _call_names(node) for name, node in functions.items()}
         # A module helper scans if it calls a scanning entry point.
         scanning_helpers = {
-            name
-            for name, node in functions.items()
-            if _call_names(node) & SCANNING_CALLS
+            name for name, calls in calls_of.items() if calls & SCANNING_CALLS
         }
-        # A helper that only prepares (finance's _prepare_receipt) hands back
-        # a PDF unscanned, so it passes only if every function here that
-        # calls it also stores, and so scans, through one of the above.
-        callers = {
-            name: [n for n in functions.values() if name in _call_names(n)]
-            for name in functions
-        }
+        scans = SCANNING_CALLS | scanning_helpers
         for name, node in functions.items():
             if not _takes_upload(node):
                 continue
-            calls = _call_names(node)
-            if calls & SCANNING_CALLS or calls & scanning_helpers:
+            calls = calls_of[name]
+            if calls & scans:
                 continue
-            if (
-                calls & PREPARING_CALLS
-                and callers[name]
-                and all(
-                    _call_names(caller) & (SCANNING_CALLS | scanning_helpers)
-                    for caller in callers[name]
-                )
-            ):
-                continue
+            # A helper that only prepares (finance's _prepare_receipt) hands
+            # back a PDF unscanned, so it passes only if every function here
+            # that calls it also stores, and so scans, through one of the
+            # above.
+            if calls & PREPARING_CALLS:
+                callers = [c for c, made in calls_of.items() if name in made]
+                if callers and all(calls_of[c] & scans for c in callers):
+                    continue
             offenders.append(f"{path.relative_to(APP_API.parent.parent)}::{name}")
     return offenders
 
