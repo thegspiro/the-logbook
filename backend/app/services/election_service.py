@@ -3809,21 +3809,6 @@ class ElectionService:
         return eligible, len(members)
 
     @staticmethod
-    def _final_merge_target(source: str, direct_merges: Dict[str, str]) -> str:
-        """The candidate a merge chain starting at ``source`` ends on.
-
-        The merge service refuses a target that is itself merged, so a cycle
-        cannot be made through it; the guard keeps a hand-edited row from
-        looping forever.
-        """
-        seen = {source}
-        target = direct_merges[source]
-        while target in direct_merges and target not in seen:
-            seen.add(target)
-            target = direct_merges[target]
-        return target
-
-    @staticmethod
     def _remap_merged_votes(votes: List[Any], merge_map: Dict[str, str]) -> List[Any]:
         """Credit merged write-in variants' votes to their merge target.
 
@@ -3931,19 +3916,16 @@ class ElectionService:
         # its own candidate: the column has no foreign key, and mapping its
         # votes to the missing id would credit them to nobody.
         candidate_ids = {c.id for c in candidates}
-        direct_merges = {
+        # One link only. Merging re-points a source's own variants to the new
+        # target (ELEC2-42), so a merge made since then leaves no chain. A
+        # chain stored before that is deliberately not followed here: doing
+        # so would change a closed election's tally on read, with no results
+        # revision and against the result filed with the minutes.
+        merge_map = {
             c.id: c.merged_into_candidate_id
             for c in candidates
             if getattr(c, "merged_into_candidate_id", None)
             and c.merged_into_candidate_id in candidate_ids
-        }
-        # Followed to the end of the chain: a write-in that already had
-        # variants merged into it can itself be merged later, and its
-        # variants' votes must reach the final target rather than the
-        # intermediate one, which leaves the results list (ELEC2-42).
-        merge_map = {
-            source: self._final_merge_target(source, direct_merges)
-            for source in direct_merges
         }
         if merge_map:
             all_votes = self._remap_merged_votes(all_votes, merge_map)
@@ -6549,7 +6531,17 @@ class ElectionService:
                     f"same contest"
                 )
 
-        for cand in sources:
+        # A source may already carry variants of its own. Leaving them pointed
+        # at it would make a chain the tally does not follow, and their votes
+        # would count for no one (ELEC2-42), so they move to the target in the
+        # same stamped step.
+        variant_result = await self.db.execute(
+            select(Candidate)
+            .where(Candidate.election_id == str(election_id))
+            .where(Candidate.merged_into_candidate_id.in_(source_candidate_ids))
+        )
+        repointed = list(variant_result.scalars().all())
+        for cand in [*sources, *repointed]:
             cand.merged_into_candidate_id = target.id
         await self._record_results_revision(
             election,
@@ -6572,6 +6564,7 @@ class ElectionService:
                 "target_name": target.name,
                 "merged_candidate_ids": [c.id for c in sources],
                 "merged_names": merged_names,
+                "repointed_candidate_ids": [c.id for c in repointed],
             },
             user_id=str(merged_by),
         )

@@ -13827,6 +13827,20 @@ already voted never saw the name.
 open ballot as removal does, or whether officers rely on it to add a late
 candidate.
 
+### ELEC2-50 (MED) — A merge chain stored before the ELEC2-42 fix still loses votes
+
+Before ELEC2-42, merging a write-in that already had variants merged into it
+left a chain ("bob" → "Bob B" → "Bob Baker"). The tally follows one link, so
+"bob"'s votes counted for no one. New merges re-point the variants and leave no
+chain. Chains already stored are counted as before, on purpose. Following them
+when reading results would change a closed election's tally, perhaps its
+winner, with no results revision, while the result filed with the minutes
+still stands.
+
+**The decision:** whether to correct affected elections. That would mean
+finding stored chains, re-pointing them as an audited results revision, and
+superseding the filed minutes result without rewriting its snapshot.
+
 ## Core Infrastructure — Decisions From App Review B24 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/core-infra.md` → Pass 8.

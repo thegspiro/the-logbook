@@ -81,4 +81,22 @@ describe('NominationsPanel load failure', () => {
     expect(await screen.findByText('No nominations yet.')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  // Devin, on this pull request: the member directory needs a different grant
+  // from the nomination routes, so a directory 403 must not hide the slate,
+  // the Accept button or self-nomination behind the panel's load error.
+  it('keeps the slate and self-nomination when only the member list fails', async () => {
+    mockGetCandidates.mockResolvedValue([
+      { id: 'c1', name: 'Me', position: 'Chief', user_id: 'user-me', accepted: false, is_write_in: false },
+    ]);
+    mockGetUsers.mockRejectedValue(Object.assign(new Error('Forbidden'), { response: { status: 403 } }));
+
+    renderPanel();
+
+    expect(await screen.findByRole('button', { name: 'Accept' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nominate' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Myself' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn.t load the member list/i);
+    expect(screen.queryByText(/couldn.t load the nominations/i)).not.toBeInTheDocument();
+  });
 });

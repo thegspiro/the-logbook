@@ -8,7 +8,7 @@ rotation's pass 9)
 
 ---
 
-## Pass 10 (2026-12-10) — the officers' write paths: merges, status races, dialogs (5 fixed, 3 flagged)
+## Pass 10 (2026-12-10) — the officers' write paths: merges, status races, dialogs (5 fixed, 4 flagged)
 
 This is the rotation's pass 9; the module's own numbering runs one ahead (see
 Pass 9).
@@ -42,7 +42,7 @@ goes through an org-scoped election (pitfall #14b).
 
 #### ELEC2-42 — MED — Merging a write-in that already had variants lost their votes — ✅ FIXED
 
-**Where:** `election_service.py:3812` (`_final_merge_target`), `:3945`.
+**Where:** `merge_write_in_candidates` in `election_service.py`.
 
 The merge screen offers as a source any write-in that is not itself merged.
 That includes one that other variants were already merged into. Merging
@@ -52,10 +52,15 @@ left the results list, so they counted for no one. The PDF, the report email
 and the package sync all read the same results. In the test, 3 of 6 votes
 went missing.
 
-The results now follow a merge chain to its end, with a guard against a loop.
-This also mends chains already stored, so a past election that hit this shows
-the corrected count. That is the kind of tally fix the owner approved on
-2026-11-24. Test: `test_election_write_in_merge_chain.py` (integration).
+A merge now re-points the source's own variants to the new target in the same
+step, which records a results revision on a closed election, so no chain is
+left. The tally still follows one link. An earlier draft of this fix followed
+stored chains when reading results instead. Devin pointed out on the pull
+request that this would change a closed election's winner at deploy, with no
+revision and against the result filed with the minutes. Chains stored before
+this change are ELEC2-50, flagged below. Tests:
+`test_election_write_in_merge_chain.py` (integration), including a stored
+chain whose count must not change.
 
 #### ELEC2-43 — LOW — The service merged a write-in into another contest — ✅ FIXED
 
@@ -117,6 +122,12 @@ slate, and could nominate no one else. The panel now shows an alert with Try
 again in place of the form and the list. Test:
 `NominationsPanel.load-error.test.tsx`, with an empty-slate control.
 
+The member directory is loaded separately. It needs a grant the nomination
+routes do not, and Devin pointed out that a member without directory access
+would otherwise lose the whole panel: the slate, Accept and self-nomination.
+Now a directory failure shows its own alert beside the nominee picker, which
+offers only "Myself", and the rest of the panel stays usable.
+
 ### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
 
 - **ELEC2-47 (MED) —** Two officers attesting a paper batch at once can leave it
@@ -129,6 +140,10 @@ again in place of the form and the list. Test:
   snapshot read after ELEC2-44's lock.
 - **ELEC2-49 (LOW) —** Add Candidate ignores the frozen slate and an open
   ballot, though removal respects both.
+- **ELEC2-50 (MED) —** A merge chain stored before ELEC2-42's fix still loses
+  the first variant's votes. Recounting it would change a closed election's
+  result. That needs an audited correction, recorded as a results revision and
+  superseding the filed minutes result, so it is left to the owner.
 
 ### Open (not fixed this pass)
 

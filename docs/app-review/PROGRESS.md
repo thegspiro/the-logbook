@@ -4527,9 +4527,10 @@ secrets redacted for non-admins. See
 - **B5 elections ✅ (pass 9).** Read the officers' write paths and the
   nomination phase, which passes 7 to 9 left: candidates, nominations, write-in
   merges, clone, paper-batch attest and void, election update and delete, and
-  saved templates, plus the election page's dialogs. **5 fixed, 3 flagged:**
+  saved templates, plus the election page's dialogs. **5 fixed, 4 flagged:**
   - ELEC2-42 (MED): merging a write-in that already had variants lost their
-    votes from the results; the tally now follows a merge chain to its end.
+    votes from the results; a merge now re-points the source's own variants
+    to the new target.
   - ELEC2-43: the service merged a write-in into another contest's candidate,
     where neither contest counted it; refused now, as the screen already did.
   - ELEC2-44 (MED): seven writers that decide on the election's status read it
@@ -4542,7 +4543,9 @@ secrets redacted for non-admins. See
 
   Flagged: ELEC2-47 (MED, simultaneous attestations can leave a paper batch
   pending), ELEC2-48 (duplicate nominations, no unique key) and ELEC2-49 (Add
-  Candidate ignores the frozen slate) (`KNOWN_LIMITATIONS.md`). Gate clean. See
+  Candidate ignores the frozen slate) and ELEC2-50 (MED, merge chains stored
+  before the fix still lose votes; recounting a closed election needs an
+  audited correction) (`KNOWN_LIMITATIONS.md`). Gate clean. See
   elections.md → Pass 10. Next: B6 meetings & minutes.
 
 - **B3 inventory ✅ (pass 9).** Separate backend and frontend reviewers read
