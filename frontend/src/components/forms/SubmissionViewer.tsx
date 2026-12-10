@@ -99,6 +99,10 @@ const SubmissionViewer = ({
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(!!formId && !directSubmission);
   const [error, setError] = useState<string | null>(null);
+  // A refused delete or reprocess is reported above the list rather than in
+  // place of it: `error` replaces the list, which cost the officer the rows
+  // they were working through for a failure that touched one of them.
+  const [actionError, setActionError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(directSubmission?.id || null);
   const [page, setPage] = useState(0);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -148,6 +152,7 @@ const SubmissionViewer = ({
     try {
       setLoading(true);
       setError(null);
+      setActionError(null);
 
       // Load form + submissions in parallel
       const [formData, subsData] = await Promise.all([
@@ -180,6 +185,7 @@ const SubmissionViewer = ({
       cancelLabel: 'Keep it',
     });
     if (!confirmed) return;
+    setActionError(null);
     try {
       setDeleting(submissionId);
       await formsService.deleteSubmission(formId, submissionId);
@@ -194,7 +200,7 @@ const SubmissionViewer = ({
       setTotal((prev) => prev - 1);
       onDelete?.(submissionId);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Failed to delete submission.'));
+      setActionError(getErrorMessage(err, 'Failed to delete submission.'));
     } finally {
       setDeleting(null);
     }
@@ -202,12 +208,13 @@ const SubmissionViewer = ({
 
   const handleReprocess = async (submissionId: string) => {
     if (!formId) return;
+    setActionError(null);
     try {
       setReprocessing(submissionId);
       const updated = await formsService.reprocessSubmission(formId, submissionId);
       setSubmissions((prev) => prev.map((s) => (s.id === submissionId ? updated : s)));
     } catch {
-      setError('Failed to reprocess integrations.');
+      setActionError('Failed to reprocess integrations.');
     } finally {
       setReprocessing(null);
     }
@@ -366,6 +373,16 @@ const SubmissionViewer = ({
               </button>
             )}
           </div>
+        </div>
+      )}
+
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-3 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 text-red-700 dark:text-red-400" aria-hidden="true" />
+          <p className="text-sm text-red-700 dark:text-red-300">{actionError}</p>
         </div>
       )}
 
