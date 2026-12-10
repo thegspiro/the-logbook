@@ -7,6 +7,7 @@ Combines all API route modules into a single router.
 from fastapi import APIRouter, Depends
 
 from app.api.dependencies import require_module
+from app.api.public import site as public_site_pages
 
 # Import route modules
 from app.api.v1 import onboarding, public_portal_admin
@@ -717,6 +718,10 @@ api_router.include_router(
     public_site.router,
     prefix="/public-site",
     tags=["public-site"],
+    dependencies=module_gate("public_info", "Public Information"),
+)
+api_router.include_router(
+    public_site_pages.preview_router,
     dependencies=module_gate("public_info", "Public Information"),
 )
 

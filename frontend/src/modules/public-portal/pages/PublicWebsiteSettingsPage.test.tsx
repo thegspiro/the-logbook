@@ -13,6 +13,14 @@ vi.mock('../services/publicSiteApi', () => ({
   updatePublicSiteSettings: (...args: unknown[]) => mockUpdate(...args) as unknown,
 }));
 
+const mockOpenPreview = vi.fn();
+
+vi.mock('../services/publicSitePreview', () => ({
+  WEBSITE_PREVIEW_URL: '/api/v1/public-site/preview/',
+  postPreviewUrl: (postId: string) => `/api/v1/public-site/post-preview/${postId}`,
+  openPreview: (...args: unknown[]) => mockOpenPreview(...args) as unknown,
+}));
+
 import PublicWebsiteSettingsPage from './PublicWebsiteSettingsPage';
 
 const saved: PublicSiteSettings = {
@@ -103,6 +111,31 @@ describe('PublicWebsiteSettingsPage', () => {
     mockUpdate.mockImplementation((values: Record<string, unknown>) =>
       Promise.resolve({ ...structuredClone(saved), ...values })
     );
+    mockOpenPreview.mockReset();
+    mockOpenPreview.mockResolvedValue(true);
+  });
+
+  describe('the preview', () => {
+    it('opens the website in a tab of its own, published or not', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      expect(screen.getByText(/whether or not it is published/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Preview website, opens in a new tab' }));
+
+      expect(mockOpenPreview).toHaveBeenCalledWith('/api/v1/public-site/preview/');
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it('says it shows what is saved while there are changes that are not', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.type(screen.getByLabelText(/^Tagline/), '!');
+
+      expect(screen.getByText(/as they were last saved, not the changes on this screen/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Preview website, opens in a new tab' })).toBeEnabled();
+    });
   });
 
   it('shows what is saved and nothing to save until something changes', async () => {

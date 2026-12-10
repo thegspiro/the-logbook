@@ -322,8 +322,15 @@ An installation can now publish a website for its department's community
 - **The canonical link, `og:url` and sitemap need the website's address typed
   in** (2026-11-30). The application cannot learn it from a request, so they
   are written only once Website address is set on the settings screen.
-- **No preview inside the members' application.** The pages are served only on
-  the public website port, so an administrator checks them there.
+- ~~**No preview inside the members' application.**~~ ✅ Built 2026-12-09, as
+  the owner chose: **Preview website** on the settings screen opens the saved
+  website in a tab of its own, published or not, for members with
+  `settings.manage`; a draft or scheduled news post has its own **Preview**.
+  **Still a limit:** a preview tab left open longer than a sign-in lasts (30
+  minutes between renewals) answers "Could not validate credentials" on its next link,
+  because a tab's own navigation cannot renew a sign-in; reopening the
+  preview from the settings screen does. Changes not yet saved are not
+  previewed.
 - **The bundled TLS proxy does not serve the website by itself.** A
   host-installed nginx and the Compose `production` profile need the server
   block in `infrastructure/nginx/public-site.conf.example` added by hand.

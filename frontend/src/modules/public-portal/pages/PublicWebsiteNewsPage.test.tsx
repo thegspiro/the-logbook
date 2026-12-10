@@ -18,6 +18,14 @@ vi.mock('../services/publicSiteApi', () => ({
   getPublicSiteSettings: (...args: unknown[]) => mockSettings(...args) as unknown,
 }));
 
+const mockOpenPreview = vi.fn();
+
+vi.mock('../services/publicSitePreview', () => ({
+  WEBSITE_PREVIEW_URL: '/api/v1/public-site/preview/',
+  postPreviewUrl: (postId: string) => `/api/v1/public-site/post-preview/${postId}`,
+  openPreview: (...args: unknown[]) => mockOpenPreview(...args) as unknown,
+}));
+
 import PublicWebsiteNewsPage from './PublicWebsiteNewsPage';
 
 const published: PublicSitePost = {
@@ -83,6 +91,8 @@ describe('PublicWebsiteNewsPage', () => {
     mockUpdate.mockReset();
     mockUpdate.mockResolvedValue(published);
     mockDelete.mockReset();
+    mockOpenPreview.mockReset();
+    mockOpenPreview.mockResolvedValue(true);
     mockDelete.mockResolvedValue(undefined);
   });
 
@@ -304,6 +314,30 @@ describe('PublicWebsiteNewsPage', () => {
         await user.click(card('Santa visit').getByRole('button', { name: /^Take back to draft/ }));
         await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('post-3', { status: 'draft' }));
       });
+    });
+  });
+
+  describe('a preview of one post', () => {
+    it('is offered for a draft and a post still waiting, which are on no page of the website', async () => {
+      mockList.mockResolvedValue(listOf([waiting, published, draft]));
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(
+        card('Winter driving reminders').getByRole('button', {
+          name: 'Preview: Winter driving reminders, opens in a new tab',
+        })
+      );
+      expect(mockOpenPreview).toHaveBeenCalledWith('/api/v1/public-site/post-preview/post-1');
+
+      await user.click(card('Santa visit').getByRole('button', { name: 'Preview: Santa visit, opens in a new tab' }));
+      expect(mockOpenPreview).toHaveBeenLastCalledWith('/api/v1/public-site/post-preview/post-3');
+    });
+
+    it('is not offered for a post already on the website, which the website preview shows', async () => {
+      await renderPage();
+
+      expect(card('Smoke alarm giveaway').queryByRole('button', { name: /^Preview/ })).not.toBeInTheDocument();
     });
   });
 
