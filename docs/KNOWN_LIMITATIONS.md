@@ -12641,6 +12641,42 @@ multi-select would mislabel a test print or drop a vehicle.
 **The decision:** have the preview return each item's id, a change to the
 shared label service and every module that prints labels.
 
+## Facilities — Decisions From App Review B4 Pass 9 (2026-12-10)
+
+### FAC2-49 — Most facility writes are not audited
+
+Facility type and access-key writes are audited, and so are uploads. Facility
+create, edit, archive and restore are not; nor are photo and document deletes,
+facility type delete, status and maintenance-type writes, or any write to the
+sensitive tier: utility accounts (which carry account numbers), insurance,
+capital projects and occupants. Someone holding `facilities.delete` can remove
+an insurance document record and nothing records who did it.
+
+**The decision:** which of these events the department wants in the audit log.
+Archive and restore, file deletes and the sensitive tier are the strongest
+candidates.
+
+### FAC2-50 — Maintenance and inspection `attachments` take any reference
+
+The `attachments` list on maintenance and inspection records accepts any
+`file_path` string, another organization's `document:<uuid>` included, with no
+length or count limit, and returns it to `facilities.view` holders: the
+field FAC-8 deliberately hides on photos and documents. No screen or reader
+uses it (pitfall #19).
+
+**The decision:** remove the field from the create and update schemas, or
+validate each entry as a facility file reference. Either changes the API.
+
+### FAC2-51 — A create-only role can issue access keys and codes
+
+`POST /facilities/access-keys` accepts `facilities.create`, so a role holding
+only that can issue a physical key or door code to a member. The same role
+cannot list keys or revoke them, which need `facilities.edit` or
+`facilities.manage`.
+
+**The decision:** whether issuing a credential should need edit or manage, as
+revoking does.
+
 ## Facilities — Decisions From App Review B4 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/facilities.md` → Pass 7.
