@@ -322,8 +322,15 @@ An installation can now publish a website for its department's community
 - **The canonical link, `og:url` and sitemap need the website's address typed
   in** (2026-11-30). The application cannot learn it from a request, so they
   are written only once Website address is set on the settings screen.
-- **No preview inside the members' application.** The pages are served only on
-  the public website port, so an administrator checks them there.
+- ~~**No preview inside the members' application.**~~ ✅ Built 2026-12-09, as
+  the owner chose: **Preview website** on the settings screen opens the saved
+  website in a tab of its own, published or not, for members with
+  `settings.manage`; a draft or scheduled news post has its own **Preview**.
+  **Still a limit:** a preview tab left open longer than a sign-in lasts (30
+  minutes between renewals) answers "Could not validate credentials" on its next link,
+  because a tab's own navigation cannot renew a sign-in; reopening the
+  preview from the settings screen does. Changes not yet saved are not
+  previewed.
 - **The bundled TLS proxy does not serve the website by itself.** A
   host-installed nginx and the Compose `production` profile need the server
   block in `infrastructure/nginx/public-site.conf.example` added by hand.
@@ -12879,6 +12886,12 @@ before the shifts age out.
 stamp before sending (a crash then sends nothing). Decide together with
 NOTIF2-27, which has the same shape for reminders.
 
+**Resolved 2026-12-06 (1d9ac67f7), re-verified in B11 pass 9.** The summary
+run now commits each shift's stamps before the next shift, so a later error
+no longer rolls back an earlier shift's. The at-least-once residue (a crash
+between the send and its commit) is the "Scheduled reminder delivery is not
+atomic with its database stamp" entry above.
+
 ## Notifications — Decisions From App Review B11 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/notifications.md` → Pass 7.
@@ -12904,6 +12917,9 @@ emails every member again. This was open from pass 6.
 **The decision:** commit per event (a crash then re-sends one event's
 reminders at most), or confirm the current at-least-once behaviour and say so
 in the code (pitfall #36).
+
+**Resolved 2026-12-06 (1d9ac67f7), re-verified in B11 pass 9.** Commit per
+event was chosen; the residue is the same entry NOTIF2-38 points to.
 
 ## Forms — Decisions From App Review B13 Pass 7 (2026-12-01)
 

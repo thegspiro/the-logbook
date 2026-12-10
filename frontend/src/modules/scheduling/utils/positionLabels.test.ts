@@ -16,7 +16,7 @@ vi.mock('../services/shiftSettingsApi', () => ({
 }));
 
 // Imported after the mock is in place (store test pattern).
-import { isDrivingSeat, positionLabel, rankEligibleSeatOptions } from './positionLabels';
+import { isDrivingSeat, positionLabel, rankEligibleSeatOptions, trainingSeatBase } from './positionLabels';
 
 describe('positionLabel', () => {
   beforeEach(() => {
@@ -33,6 +33,16 @@ describe('positionLabel', () => {
     expect(positionLabel('EMS')).toBe('EMT');
     expect(positionLabel('EMT')).toBe('EMT');
     expect(positionLabel(' emt ')).toBe('EMT');
+  });
+
+  it('names a training seat after the seat it trains for', () => {
+    // The same wording `position_label` gives it in a reminder or on a
+    // printed roster (backend/app/utils/positions.py).
+    expect(positionLabel('training:driver')).toBe('Driver/Operator (training)');
+    expect(positionLabel('Training:officer')).toBe('Officer (training)');
+    expect(trainingSeatBase('training:driver')).toBe('driver');
+    expect(trainingSeatBase('driver')).toBeNull();
+    expect(trainingSeatBase('training:')).toBeNull();
   });
 
   it('resolves the rest of the built-in vocabulary', () => {

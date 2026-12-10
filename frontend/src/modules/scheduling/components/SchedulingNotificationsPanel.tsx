@@ -14,7 +14,7 @@
  * Extracted from the SchedulingPage monolith for maintainability.
  */
 
-import React, { useState, useEffect, useCallback, useId } from 'react';
+import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { Bell, Clock, Loader2, Mail, AlertTriangle, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { organizationService } from '../../../services/api';
@@ -101,6 +101,8 @@ interface CcEmailInputProps {
   id: string;
   cc: ReturnType<typeof useEmailListInput>;
   emails: string[];
+  /** Whether this list's section is saving, which disables its fieldset. */
+  saving: boolean;
 }
 
 /**
@@ -108,63 +110,90 @@ interface CcEmailInputProps {
  * placeholder, and Add stored whatever was typed; the hook now refuses an
  * address that is not one and this shows why, on the field.
  */
-const CcEmailInput: React.FC<CcEmailInputProps> = ({ id, cc, emails }) => (
-  <FormField
-    id={id}
-    label="CC additional email addresses"
-    labelClassName="text-theme-text-secondary mb-1.5 block text-xs font-medium"
-    error={cc.error}
-  >
-    {(field) => (
-      <>
-        <div className="mb-2 flex items-center gap-2">
-          <input
-            {...field}
-            type="email"
-            autoComplete="off"
-            value={cc.inputValue}
-            onChange={(e) => cc.setInputValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                cc.add();
-              }
-            }}
-            placeholder="email@example.com"
-            className="form-input-sm flex-1"
-          />
-          <button
-            type="button"
-            onClick={() => cc.add()}
-            className="touch:min-h-11 rounded-lg bg-violet-700 px-3 py-1 text-xs text-white hover:bg-violet-800"
-          >
-            Add
-          </button>
-        </div>
-        {emails.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {emails.map((email) => (
-              <span
-                key={email}
-                className="bg-theme-surface-hover text-theme-text-secondary inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs break-all"
-              >
-                {email}
-                <button
-                  type="button"
-                  onClick={() => cc.remove(email)}
-                  aria-label={`Remove ${email}`}
-                  className="text-theme-text-muted hover:text-red-500"
-                >
-                  <span aria-hidden="true">&times;</span>
-                </button>
-              </span>
-            ))}
+const CcEmailInput: React.FC<CcEmailInputProps> = ({ id, cc, emails, saving }) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Every add or remove saves the section, and the section's fieldset is
+  // disabled while it saves, which makes the browser drop focus to the page.
+  // Armed only by a change that starts a save: a refused address starts
+  // none, and must not pull focus back when some other control's save ends.
+  const refocusAfterSave = useRef(false);
+
+  useEffect(() => {
+    if (saving || !refocusAfterSave.current) return;
+    refocusAfterSave.current = false;
+    // Only when focus was lost to the page; never away from a control the
+    // officer has since moved to.
+    const active = document.activeElement;
+    if (active === null || active === document.body) inputRef.current?.focus();
+  }, [saving]);
+
+  const add = () => {
+    if (cc.add()) refocusAfterSave.current = true;
+  };
+  const remove = (email: string) => {
+    refocusAfterSave.current = true;
+    cc.remove(email);
+  };
+
+  return (
+    <FormField
+      id={id}
+      label="CC additional email addresses"
+      labelClassName="text-theme-text-secondary mb-1.5 block text-xs font-medium"
+      error={cc.error}
+    >
+      {(field) => (
+        <>
+          <div className="mb-2 flex items-center gap-2">
+            <input
+              {...field}
+              ref={inputRef}
+              type="email"
+              autoComplete="off"
+              value={cc.inputValue}
+              onChange={(e) => cc.setInputValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  add();
+                }
+              }}
+              placeholder="email@example.com"
+              className="form-input-sm flex-1"
+            />
+            <button
+              type="button"
+              onClick={add}
+              className="touch:min-h-11 rounded-lg bg-violet-700 px-3 py-1 text-xs text-white hover:bg-violet-800"
+            >
+              Add
+            </button>
           </div>
-        )}
-      </>
-    )}
-  </FormField>
-);
+          {emails.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {emails.map((email) => (
+                <span
+                  key={email}
+                  className="bg-theme-surface-hover text-theme-text-secondary inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs break-all"
+                >
+                  {email}
+                  <button
+                    type="button"
+                    onClick={() => remove(email)}
+                    aria-label={`Remove ${email}`}
+                    className="text-theme-text-muted hover:text-red-500"
+                  >
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </FormField>
+  );
+};
 
 export const SchedulingNotificationsPanel: React.FC = () => {
   const reminderLookaheadId = useId();
@@ -445,7 +474,12 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                 {/* CC emails */}
                 {declineSettings.send_email && (
                   <div className="ml-4">
-                    <CcEmailInput id="cc-decline" cc={declineCc} emails={declineSettings.cc_emails} />
+                    <CcEmailInput
+                      id="cc-decline"
+                      cc={declineCc}
+                      emails={declineSettings.cc_emails}
+                      saving={savingDecline}
+                    />
                   </div>
                 )}
               </>
@@ -500,7 +534,12 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                 {/* CC emails */}
                 {assignmentSettings.send_email && (
                   <div className="ml-4">
-                    <CcEmailInput id="cc-assignment" cc={assignCc} emails={assignmentSettings.cc_emails} />
+                    <CcEmailInput
+                      id="cc-assignment"
+                      cc={assignCc}
+                      emails={assignmentSettings.cc_emails}
+                      saving={savingAssignment}
+                    />
                   </div>
                 )}
               </>
@@ -593,7 +632,12 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                 {/* CC emails */}
                 {reminderSettings.send_email && (
                   <div className="ml-4">
-                    <CcEmailInput id="cc-reminder" cc={reminderCc} emails={reminderSettings.cc_emails} />
+                    <CcEmailInput
+                      id="cc-reminder"
+                      cc={reminderCc}
+                      emails={reminderSettings.cc_emails}
+                      saving={savingReminder}
+                    />
                   </div>
                 )}
               </>
@@ -695,7 +739,12 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                 {/* CC emails */}
                 {equipAlertSettings.send_email && (
                   <div className="ml-4">
-                    <CcEmailInput id="cc-equipment-alert" cc={equipCc} emails={equipAlertSettings.cc_emails} />
+                    <CcEmailInput
+                      id="cc-equipment-alert"
+                      cc={equipCc}
+                      emails={equipAlertSettings.cc_emails}
+                      saving={savingEquipAlerts}
+                    />
                   </div>
                 )}
               </>
