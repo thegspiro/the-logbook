@@ -409,6 +409,109 @@ describe('CrrActivitiesPage', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    describe('repeat visits', () => {
+      beforeEach(() => {
+        getFormOptions.mockResolvedValue({ ...structuredClone(options), can_view_contact: true });
+        // Changing the ZIP code also looks up its place.
+        lookupZip.mockResolvedValue({ zip_code: '22044', city: 'Falls Church', state: 'VA', county: 'Fairfax' });
+        listActivities.mockResolvedValue({
+          items: [activity({ has_resident_details: true, street_address: '12 Oak St' })],
+          total: 1,
+        });
+      });
+
+      it('checks a changed address against the other visits, leaving this activity out', async () => {
+        const user = userEvent.setup();
+        findRepeatVisits.mockResolvedValue({
+          earlier_visits: 1,
+          last_occurred_at: '2026-10-14T15:00:00Z',
+          last_activity_type_name: 'Home safety survey',
+        });
+        renderPage();
+
+        const dialog = await openEdit(user);
+        const street = within(dialog).getByLabelText('Street address');
+        await user.clear(street);
+        await user.type(street, '14 Oak St');
+        await user.tab();
+
+        expect(findRepeatVisits).toHaveBeenLastCalledWith('14 Oak St', '22046', 'a1');
+        const expected = `This address has 1 other visit on record, most recently on ${formatDate(
+          '2026-10-14T15:00:00Z',
+          'America/New_York'
+        )} (Home safety survey).`;
+        await vi.waitFor(() =>
+          expect(
+            within(dialog)
+              .getAllByRole('status')
+              .map((el) => el.textContent)
+          ).toContain(expected)
+        );
+      });
+
+      it('does not look up an address left as it was', async () => {
+        const user = userEvent.setup();
+        renderPage();
+
+        const dialog = await openEdit(user);
+        await user.click(within(dialog).getByLabelText('Street address'));
+        await user.tab();
+        await user.click(within(dialog).getByLabelText('ZIP code'));
+        await user.tab();
+
+        expect(findRepeatVisits).not.toHaveBeenCalled();
+      });
+
+      it('checks when the ZIP code changes too', async () => {
+        const user = userEvent.setup();
+        findRepeatVisits.mockResolvedValue({
+          earlier_visits: 0,
+          last_occurred_at: null,
+          last_activity_type_name: null,
+        });
+        renderPage();
+
+        const dialog = await openEdit(user);
+        const zip = within(dialog).getByLabelText('ZIP code');
+        await user.clear(zip);
+        await user.type(zip, '22044');
+        await user.tab();
+
+        expect(findRepeatVisits).toHaveBeenLastCalledWith('12 Oak St', '22044', 'a1');
+      });
+
+      it('says when the check could not be made', async () => {
+        const user = userEvent.setup();
+        findRepeatVisits.mockRejectedValue(new Error('down'));
+        renderPage();
+
+        const dialog = await openEdit(user);
+        const street = within(dialog).getByLabelText('Street address');
+        await user.clear(street);
+        await user.type(street, '14 Oak St');
+        await user.tab();
+
+        expect(await within(dialog).findByText('Earlier visits to this address could not be checked.')).toHaveAttribute(
+          'role',
+          'status'
+        );
+      });
+
+      it('does not look an address up for someone who cannot see resident details', async () => {
+        const user = userEvent.setup();
+        getFormOptions.mockResolvedValue(structuredClone(options));
+        renderPage();
+
+        const dialog = await openEdit(user);
+        const zip = within(dialog).getByLabelText('ZIP code');
+        await user.clear(zip);
+        await user.type(zip, '22044');
+        await user.tab();
+
+        expect(findRepeatVisits).not.toHaveBeenCalled();
+      });
+    });
+
     it('offers resident details to someone who can see them, and sends a cleared one as null', async () => {
       const user = userEvent.setup();
       getFormOptions.mockResolvedValue({ ...structuredClone(options), can_view_contact: true });

@@ -86,6 +86,17 @@ const EvocLevelsSettingsSection: React.FC = () => {
     setLevels([...data].sort((a, b) => a.levelNumber - b.levelNumber));
   }, []);
 
+  // After a write that succeeded. A failed reload must not be reported as a
+  // failed write: the form would stay open and a second Add would collide
+  // with the level just created (AP2-44).
+  const refreshAfterWrite = useCallback(async () => {
+    try {
+      await loadLevels();
+    } catch {
+      toast.error('Saved, but the list could not be refreshed. Reload the page.');
+    }
+  }, [loadLevels]);
+
   // Never rejects: the ladder must not depend on Training. A department that
   // runs Apparatus without Training gets a 403 here on every visit, and
   // treating that as a failed load hid the levels behind a Try again that
@@ -169,22 +180,23 @@ const EvocLevelsSettingsSection: React.FC = () => {
         });
         toast.success('EVOC level created');
       }
-      await loadLevels();
       resetForm();
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to save EVOC level'));
+      return;
     } finally {
       setSaving(false);
     }
+    await refreshAfterWrite();
   };
 
   const handleDelete = async (level: EvocLevel) => {
     const confirmed = await confirm({
       title: `Delete ${level.name}?`,
       message:
-        'Members certified at this level keep their operator records, but the level is removed from ' +
-        'the ladder and can no longer be required by any apparatus. To keep the history and just ' +
-        'stop using it, deactivate it instead.',
+        'The level is removed from the ladder and can no longer be required by any apparatus. ' +
+        'A level members hold cannot be deleted, since their operator records would lose it: ' +
+        'deactivate it instead to stop using it.',
       confirmLabel: 'Delete level',
       cancelLabel: 'Keep it',
     });
@@ -194,21 +206,23 @@ const EvocLevelsSettingsSection: React.FC = () => {
     try {
       await evocLevelService.deleteLevel(level.id);
       toast.success('EVOC level deleted');
-      await loadLevels();
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to delete EVOC level'));
+      return;
     } finally {
       setDeletingId(null);
     }
+    await refreshAfterWrite();
   };
 
   const handleToggleActive = async (level: EvocLevel) => {
     try {
       await evocLevelService.updateLevel(level.id, { isActive: !level.isActive });
-      await loadLevels();
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to update EVOC level'));
+      return;
     }
+    await refreshAfterWrite();
   };
 
   const programName = (programId: string | null) =>

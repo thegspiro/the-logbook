@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render as rtlRender, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockApprovers = vi.fn();
@@ -33,6 +33,10 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import { DriverBlockedDialog } from './DriverBlockedDialog';
+import { ConfirmProvider } from '../../contexts/ConfirmContext';
+
+// The app shell mounts ConfirmProvider; closing a half-filled request asks first.
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: ConfirmProvider });
 
 const renderDialog = (overrides: Record<string, unknown> = {}) =>
   render(
@@ -160,5 +164,32 @@ describe('DriverBlockedDialog', () => {
     await user.click(screen.getByRole('button', { name: /submit request/i }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledWith());
+  });
+
+  // AP2-42: a failed lookup read as "Nobody currently holds the approval
+  // permission", sending the officer to an administrator for nothing.
+  it('says the approvers could not be looked up, not that there are none', async () => {
+    mockApprovers.mockRejectedValueOnce(new Error('boom'));
+    renderDialog();
+
+    expect(await screen.findByText(/could not look up who can approve/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Nobody currently holds/i)).not.toBeInTheDocument();
+  });
+
+  // AP2-43: Escape or the X dropped a typed justification without a word.
+  it('asks before discarding a typed justification', async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderDialog({ onClose });
+    await screen.findByText('Dana Chief');
+
+    await user.click(screen.getByRole('button', { name: /request an exception/i }));
+    await user.type(screen.getByLabelText(/justification/i), 'Parade only.');
+    await user.keyboard('{Escape}');
+
+    expect(await screen.findByRole('button', { name: 'Keep editing' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/justification/i)).toHaveValue('Parade only.');
   });
 });

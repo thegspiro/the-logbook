@@ -40,8 +40,8 @@ from its open list.
 | #   | Feature                    | Prefix | Status |
 | --- | -------------------------- | ------ | ------ |
 | B1  | medical-screening          | MS2    | ✅     |
-| B2  | apparatus                  | AP2    | ⬜     |
-| B3  | inventory                  | INV2   | ⬜     |
+| B2  | apparatus                  | AP2    | ✅     |
+| B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ⬜     |
 | B5  | elections                  | ELEC2  | ⬜     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
@@ -4523,6 +4523,49 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B3 inventory ✅ (pass 9).** Separate backend and frontend reviewers read
+  the module again, the equipment-check screens left to B7. **23 fixed, 4
+  flagged:**
+  - INV2-38: a kit that failed part-way left its earlier lines issued; it is
+    now issued whole or not at all.
+  - INV2-39 and INV2-40: Return to service freed gear a member still held,
+    and an open repair un-retired an item's status.
+  - INV2-41 and INV2-42: a storage area could be filed inside itself; the edit
+    route could hide a stocked area; a null answered 500.
+  - INV2-43: a request could be fulfilled with a past return date.
+  - INV2-44 to INV2-48: a received reorder could be deleted, pool items could
+    be checked out whole, a plan's description could not be cleared, a vendor
+    could be renamed blank, and a double pin answered 500.
+  - INV2-49 to INV2-60: twelve screens showed a failed load as empty or done,
+    or let a superseded answer land; the admin hub called every request
+    overdue; Receive Stock dropped a line with no item; the return notice kept
+    the last item's answers; Import's Remove file did not clear the input.
+
+  Flagged: INV2-61, INV2-62, INV2-63 and INV2-64 (`KNOWN_LIMITATIONS.md`).
+  INV2-62's lock was withdrawn after review found two deadlocks in it. Gate
+  clean. See
+  inventory.md → Pass 9. Next: B4 facilities.
+
+- **B2 apparatus ✅ (pass 9).** Separate backend and frontend reviewers read
+  the module again. **18 fixed, 3 flagged:**
+  - AP2-31: seven update paths dropped explicit nulls; they use
+    `apply_updates`.
+  - AP2-32: the provider update skipped the email and website checks.
+  - AP2-33: an EVOC level members hold could be deleted.
+  - AP2-34: maintenance and component notes could name another apparatus's
+    component.
+  - AP2-35: the specialty filter matched substrings.
+  - AP2-36: completion and reopening left stale stamps.
+  - AP2-37 to AP2-47: failed loads read as empty on the driver exceptions,
+    detail tabs, maintenance types and approvers; maintenance dates, touch
+    targets, an unsaved request dialog, EVOC refreshes and the label page.
+  - AP2-48: edit-only users could archive providers and components through
+    PATCH. Decided by the owner (2026-12-10): both update schemas refuse
+    `isActive`, and components gained a manage-gated restore route.
+
+  Flagged: AP2-49 to AP2-51 (`KNOWN_LIMITATIONS.md`). Gate clean. See
+  apparatus.md → Pass 9. Next: B3 inventory.
 
 - **B1 medical-screening ✅ (pass 9).** This opened pass 9. Separate backend
   and frontend reviewers read the delta since pass 8 (members' own physicals and

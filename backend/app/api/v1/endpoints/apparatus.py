@@ -2994,6 +2994,32 @@ async def delete_component(
         )
 
 
+@router.post(
+    "/components/{component_id}/restore",
+    response_model=ApparatusComponentResponse,
+    tags=["Components"],
+)
+async def restore_component(
+    component_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("apparatus.manage")),
+):
+    """
+    Restore an archived component back to active status.
+
+    **Permissions required:** apparatus.manage
+    """
+    service = ApparatusService(db)
+    component = await service.restore_component(
+        component_id, current_user.organization_id
+    )
+    if not component:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Component not found"
+        )
+    return component
+
+
 # ============================================================================
 # Component Note Endpoints
 # ============================================================================

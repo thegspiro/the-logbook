@@ -62,6 +62,7 @@ from app.schemas.apparatus import (
     ApparatusUpdate,
 )
 from app.utils.apparatus_ref import apparatus_in_use
+from app.utils.json_ids import json_array_contains
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import assert_all_in_org, assert_in_org
 from app.utils.org_timezone import resolve_org_today
@@ -266,8 +267,7 @@ class ApparatusService:
                 )
 
         update_data = type_data.model_dump(exclude_unset=True)
-        for field, value in update_data.items():
-            setattr(apparatus_type, field, value)
+        apply_updates(apparatus_type, update_data, skip={"id", "organization_id"})
 
         await self.db.commit()
         await self.db.refresh(apparatus_type)
@@ -414,8 +414,7 @@ class ApparatusService:
                 )
 
         update_data = status_data.model_dump(exclude_unset=True)
-        for field, value in update_data.items():
-            setattr(apparatus_status, field, value)
+        apply_updates(apparatus_status, update_data, skip={"id", "organization_id"})
 
         await self.db.commit()
         await self.db.refresh(apparatus_status)
@@ -825,8 +824,7 @@ class ApparatusService:
             apparatus.value_updated_at = datetime.now(timezone.utc)
 
         update_data = apparatus_data.model_dump(exclude_unset=True)
-        for field, value in update_data.items():
-            setattr(apparatus, field, value)
+        apply_updates(apparatus, update_data, skip={"id", "organization_id"})
 
         await self.db.commit()
 
@@ -1243,8 +1241,7 @@ class ApparatusService:
                 )
 
         update_data = type_data.model_dump(exclude_unset=True)
-        for field, value in update_data.items():
-            setattr(maintenance_type, field, value)
+        apply_updates(maintenance_type, update_data, skip={"id", "organization_id"})
 
         await self.db.commit()
         await self.db.refresh(maintenance_type)
@@ -1312,6 +1309,9 @@ class ApparatusService:
             allow_none=True,
             label="component",
         )
+        await self._assert_component_on_apparatus(
+            maintenance_data.component_id, apparatus.id, organization_id
+        )
         await assert_in_org(
             self.db,
             ApparatusServiceProvider,
@@ -1334,6 +1334,16 @@ class ApparatusService:
             created_by=created_by,
             **dump,
         )
+
+        # Current work recorded as already done is stamped the way completing
+        # it later would be. A historic entry is typed in after the fact, so
+        # whoever records it is not taken to be whoever did it (AP2-36).
+        if maintenance.is_completed and not maintenance.is_historic:
+            maintenance.completed_by = created_by
+            if not maintenance.completed_date:
+                maintenance.completed_date = await resolve_org_today(
+                    self.db, organization_id
+                )
 
         # For historic records that are already completed, don't flag as overdue
         if maintenance.is_historic and maintenance.is_completed:
@@ -1447,6 +1457,9 @@ class ApparatusService:
             allow_none=True,
             label="component",
         )
+        await self._assert_component_on_apparatus(
+            maintenance_data.component_id, maintenance.apparatus_id, organization_id
+        )
         await assert_in_org(
             self.db,
             ApparatusServiceProvider,
@@ -1457,6 +1470,7 @@ class ApparatusService:
         )
 
         update_data = maintenance_data.model_dump(exclude_unset=True)
+        was_completed = bool(maintenance.is_completed)
 
         # Handle completion
         if (
@@ -1473,6 +1487,12 @@ class ApparatusService:
         # schema but NOT NULL columns, so an explicit null has to be refused here
         # as a 400; a bare setattr let it reach the commit as an IntegrityError.
         apply_updates(maintenance, update_data)
+
+        # A reopened record was not completed by anyone, whatever the edit
+        # form sent back for the date it last showed (AP2-36).
+        if was_completed and not maintenance.is_completed:
+            maintenance.completed_by = None
+            maintenance.completed_date = None
 
         # Recheck overdue status
         if (
@@ -2547,6 +2567,10 @@ class ApparatusService:
             query = query.where(ApparatusServiceProvider.is_active == is_active)
         if is_preferred is not None:
             query = query.where(ApparatusServiceProvider.is_preferred == is_preferred)
+        if specialty:
+            query = query.where(
+                json_array_contains(ApparatusServiceProvider.specialties, specialty)
+            )
 
         query = (
             query.order_by(
@@ -2601,8 +2625,7 @@ class ApparatusService:
             return None
 
         update_data = provider_data.model_dump(exclude_unset=True)
-        for field, value in update_data.items():
-            setattr(provider, field, value)
+        apply_updates(provider, update_data, skip={"id", "organization_id"})
 
         await self.db.commit()
         await self.db.refresh(provider)
@@ -2678,6 +2701,25 @@ class ApparatusService:
         items = list(result.scalars().all())
         return items
 
+    async def _assert_component_on_apparatus(
+        self,
+        component_id: Optional[str],
+        apparatus_id: str,
+        organization_id: UUID | str,
+    ) -> None:
+        """Refuse a component that belongs to a different apparatus (AP2-34).
+
+        The service report reads notes and maintenance by apparatus, so a row
+        naming another vehicle's component is filed where nobody looks for it.
+        """
+        if not component_id:
+            return
+        component = await self.get_component(component_id, organization_id)
+        if component is None:
+            raise ValueError("Invalid component")
+        if str(component.apparatus_id) != str(apparatus_id):
+            raise ValueError("That component is not on this apparatus.")
+
     async def get_component(
         self, component_id: str, organization_id: UUID | str
     ) -> Optional[ApparatusComponent]:
@@ -2726,8 +2768,7 @@ class ApparatusService:
             return None
 
         update_data = component_data.model_dump(exclude_unset=True)
-        for field, value in update_data.items():
-            setattr(component, field, value)
+        apply_updates(component, update_data, skip={"id", "organization_id"})
 
         await self.db.commit()
         await self.db.refresh(component)
@@ -2749,6 +2790,25 @@ class ApparatusService:
         component.archived_by = str(archived_by) if archived_by is not None else None
         await self.db.commit()
         return True
+
+    async def restore_component(
+        self, component_id: str, organization_id: UUID | str
+    ) -> Optional[ApparatusComponent]:
+        """Restore an archived component back to active status.
+
+        The only way back once the component update stopped taking
+        ``is_active`` (AP2-48), and gated like archiving it.
+        """
+        component = await self.get_component(component_id, organization_id)
+        if not component:
+            return None
+
+        component.is_active = True
+        component.archived_at = None
+        component.archived_by = None
+        await self.db.commit()
+        await self.db.refresh(component)
+        return component
 
     # ========================================================================
     # Component Notes
@@ -2823,6 +2883,8 @@ class ApparatusService:
         component = await self.get_component(note_data.component_id, organization_id)
         if not component:
             raise ValueError("Component not found")
+        if str(component.apparatus_id) != str(note_data.apparatus_id):
+            raise ValueError("That component is not on this apparatus.")
 
         # AP2-2: service_provider_id is an integrity-only FK; validate it in-org so
         # a note can't record a foreign/garbage service provider.
@@ -2880,9 +2942,16 @@ class ApparatusService:
         if update_data.get("status") == "resolved" and note.status != "resolved":
             note.resolved_by = str(resolved_by) if resolved_by is not None else None
             note.resolved_at = datetime.now(timezone.utc)
+        elif (
+            "status" in update_data
+            and update_data["status"] != "resolved"
+            and note.status == "resolved"
+        ):
+            # Reopened: nobody has resolved it any more (AP2-36).
+            note.resolved_by = None
+            note.resolved_at = None
 
-        for field, value in update_data.items():
-            setattr(note, field, value)
+        apply_updates(note, update_data, skip={"id", "organization_id"})
 
         await self.db.commit()
         await self.db.refresh(note)

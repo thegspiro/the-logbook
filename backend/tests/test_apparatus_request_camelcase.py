@@ -167,6 +167,12 @@ _ATTACHMENT = {
     "file_name": "invoice.pdf",
     "mime_type": "application/pdf",
 }
+
+
+def _without(body: dict, *keys: str) -> dict:
+    return {k: v for k, v in body.items() if k not in keys}
+
+
 _RESTRICTION = {"type": "weather", "description": "No ice", "is_active": False}
 
 _TYPE = {
@@ -419,9 +425,11 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
     ApparatusReportConfigCreate: dict(_REPORT_CONFIG),
     ApparatusReportConfigUpdate: dict(_REPORT_CONFIG),
     ApparatusServiceProviderCreate: dict(_PROVIDER),
-    ApparatusServiceProviderUpdate: dict(_PROVIDER),
+    # AP2-48: archiving is its own manage-gated action, so the update refuses
+    # is_active; the create still takes it.
+    ApparatusServiceProviderUpdate: _without(_PROVIDER, "is_active"),
     ApparatusComponentCreate: {**_COMPONENT_FIELDS, "apparatus_id": "app-1"},
-    ApparatusComponentUpdate: dict(_COMPONENT_FIELDS),
+    ApparatusComponentUpdate: _without(_COMPONENT_FIELDS, "is_active"),
     ApparatusComponentNoteCreate: {
         **_NOTE_FIELDS,
         "component_id": "comp-1",

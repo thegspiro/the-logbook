@@ -18,7 +18,7 @@
  * who hold that permission.
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   AlertTriangle,
@@ -53,6 +53,7 @@ import { formatCalendarDate, formatDateTime } from '../../../utils/dateFormattin
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useOverlaySurface } from '../../../hooks/useOverlaySurface';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 /** One entry in the apparatus picker. */
 interface FleetOption {
@@ -99,6 +100,8 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   const [fleet, setFleet] = useState<FleetOption[]>([]);
   const [inventory, setInventory] = useState<ApparatusInventory | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const loadSeq = useRef(0);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   // Whether the most recent change failed to reach the server, for the status
   // line: every tap saves on its own, so "saved" is only true while the last
@@ -149,19 +152,29 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
 
   // Named `targetId` rather than `apparatusId` so it cannot be confused with
   // the prop of that name now that this page can be pinned to one rig.
+  //
+  // Sequenced: switching rigs while the first is still loading must not let
+  // its slower answer land under the rig picked after it. A failure is said
+  // in place of the list — before, the page simply went blank.
   const load = useCallback(async (targetId: string) => {
+    const seq = ++loadSeq.current;
+    setLoadError(null);
     if (!targetId) {
       setInventory(null);
+      setLoading(false);
       return;
     }
     setLoading(true);
     try {
-      setInventory(await equipmentCheckService.getApparatusInventory(targetId));
+      const next = await equipmentCheckService.getApparatusInventory(targetId);
+      if (seq !== loadSeq.current) return;
+      setInventory(next);
     } catch (err: unknown) {
+      if (seq !== loadSeq.current) return;
       setInventory(null);
-      toast.error(getErrorMessage(err, 'Failed to load apparatus inventory'));
+      setLoadError(getErrorMessage(err, 'Failed to load apparatus inventory'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, []);
 
@@ -541,6 +554,8 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
         </div>
       )}
+
+      {!loading && loadError && <LoadErrorAlert message={loadError} onRetry={() => void load(selectedId)} />}
 
       {!loading && selectedId && inventory && items.length === 0 && (
         <p className="text-theme-text-muted card p-6 text-center text-sm">

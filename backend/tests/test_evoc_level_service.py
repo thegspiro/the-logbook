@@ -115,8 +115,20 @@ class TestDeleteLevel:
 
         assert safe_error_detail(refusal.value) == str(refusal.value)
 
+    async def test_held_by_an_operator_protected(self):
+        """AP2-33: operator rows reference the level with ON DELETE SET NULL, so
+        deleting it erased the member's certification and with it their
+        eligibility to drive."""
+        db = _db([_one(_level(1)), _one(None), _one("op1")])
+        with pytest.raises(ValueError, match="members hold") as refusal:
+            await EvocLevelService(db).delete_level("l1", "o")
+
+        assert safe_error_detail(refusal.value) == str(refusal.value)
+        db.delete.assert_not_awaited()
+
     async def test_delete_succeeds(self):
-        db = _db([_one(_level(1)), _one(None)])
+        # get_level, apparatus_using, operators_holding
+        db = _db([_one(_level(1)), _one(None), _one(None)])
         assert await EvocLevelService(db).delete_level("l1", "o") is True
         db.delete.assert_awaited()
 

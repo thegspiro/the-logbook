@@ -168,3 +168,43 @@ class TestUpdateMaintenanceRecordNulls:
 
         await db_session.refresh(record)
         assert record.is_completed is False
+
+
+class TestCompletionStamps:
+    """AP2-36: who completed a record, and when, follows its state."""
+
+    async def test_a_record_created_completed_is_stamped(self, db_session):
+        service, org, actor, record, maint_type = await _record(db_session)
+
+        done = await service.create_maintenance_record(
+            ApparatusMaintenanceCreate(
+                apparatus_id=record.apparatus_id,
+                maintenance_type_id=maint_type.id,
+                is_completed=True,
+            ),
+            org.id,
+            created_by=actor,
+        )
+
+        assert done.completed_by == actor
+        assert done.completed_date is not None
+
+    async def test_reopening_clears_the_completion(self, db_session):
+        service, org, actor, record, _ = await _record(db_session)
+        await service.update_maintenance_record(
+            record.id,
+            ApparatusMaintenanceUpdate.model_validate({"isCompleted": True}),
+            org.id,
+            updated_by=actor,
+        )
+
+        reopened = await service.update_maintenance_record(
+            record.id,
+            ApparatusMaintenanceUpdate.model_validate({"isCompleted": False}),
+            org.id,
+            updated_by=actor,
+        )
+
+        assert reopened.is_completed is False
+        assert reopened.completed_by is None
+        assert reopened.completed_date is None

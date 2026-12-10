@@ -817,6 +817,10 @@ as it stands. The Website News limit is under the Public Website section above.
 - **A follow-up note cannot be edited.** Changing it means **Not followed up
   after all** (which deletes the note) and marking again. The API accepts a
   re-mark; the screen does not offer one.
+- **Fixed 2026-12-09.** **Edit** checks a changed street address or ZIP code
+  against the department's other visits (leaving out the activity being
+  edited, `exclude_activity_id`), and an event's **CRR activities** card shows
+  the **Repeat visit** badge. As recorded:
 - **Repeat visits are flagged only when an activity is first logged.** The
   **Edit** dialog does not run the check, and an event's **CRR activities**
   card shows no **Repeat visit** badge.
@@ -3019,10 +3023,11 @@ information. Boundaries drawn without a ruling:
   activity ids and never the address), and only when something matched.
 - **The form checks the address when it leaves the street-address or ZIP box**,
   and says so when the check could not be made rather than implying the
-  address is new. Only the logging form checks: **Edit** on an existing
-  activity does not, and an activity's card counts only the visits before it,
-  so the first visit to a home carries no badge. The event page's **CRR
-  activities** card does not show the badge.
+  address is new. **Edit** checks too _(2026-12-09)_, but only when the
+  address or ZIP code was changed, and it leaves the activity being edited
+  out of the count. An activity's card counts only the visits before it, so
+  the first visit to a home carries no badge; the event page's **CRR
+  activities** card shows the same badge.
 
 **Part 3 — Outreach Impact breakdowns (built 2026-11-23).** A Community risk
 reduction section on Outreach Impact, and on its print page. Owner decisions
@@ -12640,6 +12645,36 @@ control was used.
 a coordinator's changes to someone else's seat are, the release path should
 write the same row the assignment path does.
 
+## Apparatus — Decisions From App Review B2 Pass 9 (2026-12-09)
+
+Details in `docs/app-review/apparatus.md` → Pass 9.
+
+### AP2-49 — Apparatus report configs are stored and nothing reads them
+
+`/apparatus/report-configs` saves `is_scheduled`, `schedule_frequency` and
+`email_recipients`, and no task, sender or screen reads the table. A department
+that sets one up never receives a report (pitfall #19).
+
+**The decision:** build the scheduled sender, or retire the configs and their
+routes.
+
+### AP2-50 — Maintenance records and component notes are deleted with no trace
+
+Both are hard-deleted, and neither delete writes an audit row. Service history
+an NFPA review may ask for can vanish without a record of who removed it.
+
+**The decision:** soft-delete them, or write an audit row on delete.
+
+### AP2-51 — The label page pairs labels with ids by position
+
+`LabelPrintPage` takes preview item _i_ to belong to requested id _i_. The
+apparatus preview returns rows in database order and leaves out ids it cannot
+find. The apparatus list sends one id, so nothing is mislabelled today. A
+multi-select would mislabel a test print or drop a vehicle.
+
+**The decision:** have the preview return each item's id, a change to the
+shared label service and every module that prints labels.
+
 ## Facilities — Decisions From App Review B4 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/facilities.md` → Pass 7.
@@ -14074,3 +14109,79 @@ Storage pickers.
 
 **The decision:** whether facility changes should carry through to room
 Locations, and whether archiving should deactivate them.
+
+## Inventory — Decisions From App Review B3 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/inventory.md` → Pass 9.
+
+### INV2-61 — A required kit line with no item is skipped, and the kit reports success
+
+`issue_kit_to_member` skips any line whose `item_id` is null. That covers a
+category-only line, which the kit schema allows, and a line whose item was
+deleted, since the foreign key is `SET NULL`. The kit then reports "Kit issued
+successfully" with the line never issued, even when the line is required. A
+required line whose item is missing for another reason is refused, so the two
+cases already disagree.
+
+**The decision:** whether a required category-only line should be refused
+until the quartermaster picks an item for it, or be offered for a pick at
+issue time. Refusing it outright would make every kit built with such lines
+impossible to issue.
+
+### INV2-62 — The per-category allowance can be exceeded by two issues at once
+
+`issue_from_pool` locks only the item row. `check_allowance` totals the
+member's issuances across every item in the category with a plain read. So two
+issues to one member from different items in the category, such as two sizes
+of the same polo, can both pass a cap of 3 (pitfall #27).
+
+The usual fix is a lock on the member's row plus a locking read of the total.
+It was tried in app review B3 pass 9 and withdrawn because it deadlocks. The
+locking `SUM` takes gap locks on `item_issuances`, so concurrent issues to
+_different_ members block each other's inserts. On an empty ledger every
+capped issue collides.
+
+A deadlock-free fix keeps a counter row per member, allowance and period, and
+reads it with a primary-key lock. It needs a migration and a backfill from the
+existing issuances.
+
+**The decision:** whether the counter table is worth a migration. The cap is a
+soft one that a quartermaster can already override.
+
+### INV2-63 — The charges screen says a charge is final, and the backend does not enforce it
+
+`ChargeManagementPanel` says "A charge is final once applied".
+`update_issuance_charge` still lets an applied charge be set back to none,
+pending or waived, keeping its old amount. It also accepts "charged" with no
+amount on an item that has no recorded cost, which leaves the amount NULL.
+
+**The decision:** whether an applied charge may be reversed, and by whom; then
+make the screen or the backend say the same thing.
+
+### INV2-64 — Lint suppressions already in the tree
+
+CLAUDE.md counts neither an `eslint-disable` nor a `# noqa` as a fix. On
+2026-12-10, before this pass, the tree held:
+
+- **62 frontend files with 77 `eslint-disable` comments:**
+
+  | Count | Rule                                                      |
+  | ----- | --------------------------------------------------------- |
+  | 47    | `react-hooks/exhaustive-deps`, most with a written reason |
+  | 17    | `react-refresh/only-export-components`                    |
+  | 9     | `testing-library/no-node-access`                          |
+  | 2     | `no-control-regex`                                        |
+  | 1     | `@typescript-eslint/no-explicit-any`                      |
+  | 1     | `@typescript-eslint/no-unsafe-return`                     |
+
+- **44 backend `# noqa` comments other than `F401`** under `backend/app/`. The
+  `E712` ones in inventory are INV2-2.
+
+List them with `grep -rn "eslint-disable" frontend/src` and
+`grep -rn "# noqa" backend/app | grep -v "noqa: F401"`. Clearing them means
+restructuring effects and queries file by file, well past one module's review.
+The three in `InventoryItemsPage.tsx` each explain why the dependency is left
+out.
+
+**The decision:** whether to schedule a sweep, rule by rule, or to accept the
+documented `exhaustive-deps` cases as an exception in CLAUDE.md.
