@@ -9,7 +9,14 @@ from decimal import Decimal
 from enum import Enum
 from typing import List, Optional
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 from app.schemas.base import UTCResponseBase
@@ -378,6 +385,16 @@ class FacilityStatusListItem(BaseModel):
 # =============================================================================
 
 
+def _blank_facility_number(value: Optional[str]) -> Optional[str]:
+    """FAC2-34: a blank number is no number. The unique index on
+    (organization_id, facility_number) treats '' as a real value, so a second
+    blank collided with the first; NULL is what "unnumbered" means there."""
+    if value is None:
+        return None
+    stripped = value.strip()
+    return stripped or None
+
+
 class FacilityBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     facility_number: Optional[str] = Field(None, max_length=50)
@@ -428,6 +445,11 @@ class FacilityBase(BaseModel):
     description: Optional[str] = None
     notes: Optional[str] = None
 
+    @field_validator("facility_number")
+    @classmethod
+    def _facility_number_blank_is_none(cls, value: Optional[str]) -> Optional[str]:
+        return _blank_facility_number(value)
+
 
 class FacilityCreate(FacilityBase):
     pass
@@ -472,6 +494,11 @@ class FacilityUpdate(BaseModel):
 
     description: Optional[str] = None
     notes: Optional[str] = None
+
+    @field_validator("facility_number")
+    @classmethod
+    def _facility_number_blank_is_none(cls, value: Optional[str]) -> Optional[str]:
+        return _blank_facility_number(value)
 
 
 class FacilityResponse(FacilityBase):

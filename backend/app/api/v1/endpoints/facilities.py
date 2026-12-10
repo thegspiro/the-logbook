@@ -26,6 +26,7 @@ captain deliberately do NOT hold it (least privilege; the 2026-08 grant was
 revoked). Keep new endpoints on the correct side of this line.
 """
 
+from collections.abc import Mapping
 from datetime import date
 from typing import Literal, Optional
 from uuid import UUID
@@ -180,8 +181,15 @@ async def _validate_shared_document_reference(
     current_user: User,
     facility_id: str,
     sub_folder: str,
-) -> None:
+    *,
+    allowed_types: Optional[Mapping[str, str]] = None,
+) -> Document:
     """Reject forged/cross-organization references, and file the document.
+
+    Returns the locked document. FAC2-37: the caller takes the record's file
+    name and type from it rather than from the request body, and
+    ``allowed_types`` refuses a document of another kind -- checked before the
+    document is moved into the facility's folder.
 
     ``sub_folder`` names the facility sub-folder the file is filed into
     (FAC-13): a photo's file goes to Photos, open to any facilities access like
@@ -277,7 +285,7 @@ async def _validate_shared_document_reference(
     if facility is None:
         raise HTTPException(status_code=404, detail="Facility not found")
     facility_folder = await documents.ensure_facility_folder(
-        organization_id, str(facility.id), facility.name
+        organization_id, str(facility.id), facility.display_name
     )
     # Still folders before the document (FAC-35): the facility folder is held
     # locked, then its sub-folder.
@@ -299,6 +307,12 @@ async def _validate_shared_document_reference(
         # Deliberately indistinguishable from a missing same-org document.
         raise HTTPException(status_code=404, detail="Document not found")
 
+    if allowed_types is not None and document.file_type not in allowed_types:
+        raise HTTPException(
+            status_code=400,
+            detail="A photo must be a JPEG, PNG, GIF or WebP image",
+        )
+
     if document.folder_id is None or await _is_own_general_upload(
         documents, document, current_user, organization_id
     ):
@@ -310,6 +324,17 @@ async def _validate_shared_document_reference(
         # both this folder assignment and the reference insert are pending
         # in the same transaction.
         await db.flush()
+    return document
+
+
+def _file_identity(document: Document, sent_name: str) -> dict:
+    """The file name and type a facility record stores, read from the
+    referenced document (FAC2-37). The request's name is kept only for a
+    document that has none, cut to the record's column."""
+    return {
+        "file_name": (document.file_name or sent_name)[:200],
+        "mime_type": document.file_type,
+    }
 
 
 async def _store_facility_file(
@@ -345,7 +370,7 @@ async def _store_facility_file(
         raise HTTPException(status_code=404, detail="Facility not found")
     documents = DocumentsService(db)
     facility_folder = await documents.ensure_facility_folder(
-        organization_id, str(facility.id), facility.name
+        organization_id, str(facility.id), facility.display_name
     )
     folder = await documents.ensure_facility_sub_folder(
         organization_id, facility_folder, sub_folder
@@ -972,15 +997,18 @@ async def create_facility_photo(
     service = FacilitiesService(db)
 
     try:
-        await _validate_shared_document_reference(
+        document = await _validate_shared_document_reference(
             db,
             photo_data.file_path,
             current_user,
             str(photo_data.facility_id),
             FACILITY_PHOTOS_SUB_FOLDER,
+            allowed_types=IMAGE_FILE_RULES.allowed_types,
         )
         photo = await service.create_photo(
-            photo_data=photo_data,
+            photo_data=photo_data.model_copy(
+                update=_file_identity(document, photo_data.file_name)
+            ),
             organization_id=current_user.organization_id,
             uploaded_by=current_user.id,
         )
@@ -1196,7 +1224,7 @@ async def create_facility_document(
     service = FacilitiesService(db)
 
     try:
-        await _validate_shared_document_reference(
+        shared = await _validate_shared_document_reference(
             db,
             document_data.file_path,
             current_user,
@@ -1204,7 +1232,9 @@ async def create_facility_document(
             FACILITY_DOCUMENTS_SUB_FOLDER,
         )
         document = await service.create_document(
-            document_data=document_data,
+            document_data=document_data.model_copy(
+                update=_file_identity(shared, document_data.file_name)
+            ),
             organization_id=current_user.organization_id,
             uploaded_by=current_user.id,
         )

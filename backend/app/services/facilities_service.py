@@ -951,10 +951,28 @@ class FacilitiesService:
         )
 
         self.db.add(facility)
-        await self.db.commit()
+        await self._commit_facility_number(facility_data.facility_number)
         await self.db.refresh(facility)
 
         return facility
+
+    async def _commit_facility_number(self, facility_number: Optional[str]) -> None:
+        """Commit a facility write, reporting a number taken in the meantime.
+
+        FAC2-34: the uniqueness pre-check is a plain read, so two requests for
+        the same number can both pass it; the unique index is what decides,
+        and its rejection used to escape as a 500. Only that index's error is
+        translated -- any other integrity failure is not a duplicate number.
+        """
+        try:
+            await self.db.commit()
+        except IntegrityError as exc:
+            await self.db.rollback()
+            if "idx_facilities_org_number" in str(exc.orig):
+                raise ValueError(
+                    f"Facility with number '{facility_number}' already exists"
+                ) from exc
+            raise
 
     async def update_facility(
         self,
@@ -1006,7 +1024,7 @@ class FacilitiesService:
         update_data = facility_data.model_dump(exclude_unset=True)
         apply_updates(facility, update_data)
 
-        await self.db.commit()
+        await self._commit_facility_number(facility_data.facility_number)
         await self.db.refresh(facility)
 
         return facility
@@ -1808,6 +1826,10 @@ class FacilitiesService:
                 maintenance.completed_by = updated_by
                 if not update_data.get("completed_date"):
                     maintenance.completed_date = today
+                    # FAC2-36: an explicit null would otherwise reach
+                    # apply_updates below and erase the date just stamped,
+                    # leaving a completed record with no completion date.
+                    update_data.pop("completed_date", None)
                 maintenance.is_overdue = False
             elif not completing and maintenance.is_completed:
                 maintenance.completed_by = None
@@ -2662,6 +2684,43 @@ class FacilitiesService:
 
         return depth
 
+    async def _lock_facility_rooms(
+        self, facility_id: str, organization_id: str
+    ) -> None:
+        """Lock the facility row so room moves inside it are decided one at a
+        time (FAC2-35)."""
+        await self.db.execute(
+            select(Facility.id)
+            .where(Facility.id == str(facility_id))
+            .where(Facility.organization_id == str(organization_id))
+            .with_for_update()
+        )
+
+    async def _locked_ancestor_ids(self, room_id: str, organization_id: str) -> set:
+        """The room and every room above it, read with locking reads.
+
+        Walks up by primary key, so each read locks one existing row and no
+        range. Bounded like the other walks, for a cycle an older code path
+        may have written.
+        """
+        ancestors = {room_id}
+        current_id = room_id
+        for _ in range(MAX_ROOM_NESTING_DEPTH * 2):
+            result = await self.db.execute(
+                select(FacilityRoom.parent_room_id)
+                .where(
+                    FacilityRoom.id == current_id,
+                    FacilityRoom.organization_id == organization_id,
+                )
+                .with_for_update()
+            )
+            parent_id = result.scalar_one_or_none()
+            if not parent_id or parent_id in ancestors:
+                break
+            ancestors.add(parent_id)
+            current_id = parent_id
+        return ancestors
+
     async def _assert_parent_room_valid(
         self,
         parent_room_id: Optional[str],
@@ -2697,6 +2756,20 @@ class FacilitiesService:
                 room_id, organization_id
             )
             if parent_room_id in descendant_ids:
+                raise ValueError(
+                    "A room cannot be placed inside one of its own sub-rooms"
+                )
+            # FAC2-35 (pitfall #27): the walk above answers from this
+            # transaction's snapshot, so a move another request committed a
+            # moment ago -- the parent put under this room -- is invisible to
+            # it, and both moves pass. The facility row serializes moves in
+            # one building (a parent must be in the same facility), and the
+            # walk up from the parent is a locking read of primary keys, which
+            # sees the latest commit without taking range locks.
+            await self._lock_facility_rooms(facility_id, organization_id)
+            if room_id in await self._locked_ancestor_ids(
+                parent_room_id, organization_id
+            ):
                 raise ValueError(
                     "A room cannot be placed inside one of its own sub-rooms"
                 )

@@ -3,13 +3,84 @@
 **Prefix:** `FAC2` · **Iteration:** B4 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-11 (pass 5), 2026-11-23 (pass 6), 2026-11-30 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
 
 **Correction (security-review 12, 2026-08-26):** FAC-4 ("search wired but
 not exposed"), flagged as still-open in every pass below, is closed as of
 this correction: `GET /facilities` and `GET /facilities/page` both accept
 and forward a `search` query parameter, and `FacilitiesDashboard.tsx` calls
 it. See `docs/security-review/FAC-12-facilities.md`.
+
+---
+
+## Pass 9 (2026-12-10) — a fresh read, and pass 8's open list (15 fixed, 3 flagged)
+
+Since pass 8, the module had changed only in two frontend components. Separate
+backend and frontend reviewers read it again, and each finding below was
+checked against the code before it was fixed. Every fix has a test that failed
+on the unfixed code.
+
+### Fixed — backend
+
+| ID      | Sev | What it did                                                                                                                                                                                                                         | Now                                                                                                                                                                                              |
+| ------- | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FAC2-34 | LOW | A blank facility number reached the unique index as a real value, so a second blank answered 500. Two requests for one number could both pass the plain-read pre-check, and the index's rejection was a 500                         | A blank or spaces-only number is no number (NULL). The index's duplicate error becomes the same 400 the pre-check gives; any other integrity error still raises                                  |
+| FAC2-35 | LOW | Two moves at once (A under B, B under A) could each pass the cycle check, which read from the transaction's snapshot, and leave two rooms inside each other                                                                         | Moves in one facility serialize on the facility row, and the walk up from the new parent is a locking read by primary key, which sees the latest commit without taking range locks (pitfall #27) |
+| FAC2-36 | NIT | Completing a maintenance record with an explicit `completed_date: null` stamped today and then let `apply_updates` erase it, leaving a completed record with no date                                                                | The null is dropped when the transition stamps the date                                                                                                                                          |
+| FAC2-37 | LOW | The two-step `POST /facilities/photos` and `/documents` stored the client's `file_name` and `mime_type`, and never checked that a photo was an image. A zip labelled `image/png` was filed into Photos, which every viewer can read | Name and type are read from the referenced document, and a photo must be JPEG, PNG, GIF or WebP, checked before the document is moved. The app never calls these routes; the API does            |
+| FAC2-38 | NIT | The facility folder took its name from whichever route created it first: `name` from upload and link, `display_name` from the folder listing                                                                                        | Every route passes `display_name`                                                                                                                                                                |
+
+(`test_facility_pass9_guards.py`, `test_facility_two_step_file_types.py`.
+Three existing tests faked a facility without `display_name`; their fakes
+gained the attribute.)
+
+### Fixed — frontend (pass 8's open list, and two new items)
+
+| ID      | What it did                                                                                                                                                                                  | Now                                                                                                                       |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| FAC2-39 | Contacts had no discard guard. In Systems, Add and Edit on another row bypassed the one on Cancel                                                                                            | Cancel, Add and Edit ask before discarding, in both                                                                       |
+| FAC2-40 | A failed maintenance-types load read "No maintenance types are set up yet", and the Type field vanished. A record under a deactivated type showed a blank type                               | The dialog says the load failed, with Try again; the record's own type stays selectable, marked inactive                  |
+| FAC2-41 | The file dropzone capped at 25 MB, against the server's 20 MB for images and 50 MB for documents                                                                                             | Documents up to 50 MB; an image over 20 MB is refused before it is uploaded                                               |
+| FAC2-42 | `Decimal` money fields arrive as strings and were typed as numbers; a cost of 1250.50 read "$1,250.5". The detail header painted status text in the admin's colour, which fails on pale ones | Money fields typed `number \| string` and shown with `formatCurrency`; the status is a coloured dot beside theme text     |
+| FAC2-43 | The store had three loaders nothing called, and `createFacility` reloaded the unpaged list over the dashboard's page and total                                                               | The loaders and their state are removed; create no longer reloads the list                                                |
+| FAC2-44 | `filePath` was declared on the photo and document types, and the API never sends it                                                                                                          | Removed                                                                                                                   |
+| FAC2-45 | Maintenance and Inspections, on their list pages and on the facility page, showed a failed load in an older block (no `role="alert"`)                                                        | `LoadFailedNotice` with Try again                                                                                         |
+| FAC2-46 | Facility Settings showed a failed load as three empty tables, each with an Add button that invited duplicates                                                                                | `LoadFailedNotice` instead of the editors                                                                                 |
+| FAC2-47 | The facility page's filter pills and row icon buttons were about 28 to 32px on a phone, with Edit and Delete about 4px apart. The pills carried no pressed state                             | `touch-target-phone` on the icon buttons; `aria-pressed` and `touch:min-h-11` on the pills, as the list pages already had |
+| FAC2-48 | A contact's priority could be blanked on edit and the old value kept behind a success toast                                                                                                  | A blank or zero priority is a field error; a new contact starts at 1, the stored default                                  |
+
+25 new or changed frontend tests failed against the unfixed components.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **FAC2-49:** which facility actions are audited. Pass 8's note that only
+  uploads are audited was too broad: type and access-key writes are too.
+  Facility create, edit, archive and restore, file deletes, and every write to
+  the sensitive tier (utility accounts, insurance, capital projects, occupants)
+  are not.
+- **FAC2-50:** maintenance and inspection `attachments` accept any file
+  reference, unchecked, and return it to view-only users. Nothing reads the
+  field. Removing it, or validating it like a file reference, changes the API.
+- **FAC2-51:** `POST /access-keys` accepts `facilities.create`, so a role that
+  can only create can issue a physical key or code to a member, but cannot list
+  or revoke one.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8` (with `flake8-pytest-style`, as CI runs it), `black --check` and
+    `isort --check-only`: clean.
+  - Facilities, upload and room tests (`-k "facilit or upload_photo or
+room"`): 520 passed, 1 skipped, then the three faked-facility tests fixed
+    and re-run green.
+  - New tests: 15 failed on the unfixed code; all pass with the fixes.
+- **Frontend:**
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check` on changed files:
+    clean.
+  - `vitest run src/modules/facilities src/pages`: 396 files, 4,870 tests
+    passed.
+  - `npm run build` and `check-initial-bundle.mjs`: clean (404.3 of 407.0 KB).
 
 ---
 

@@ -489,7 +489,9 @@ async def test_shared_file_reference_files_an_unfiled_document_into_the_facility
     facility_id = str(uuid4())
     user = SimpleNamespace(organization_id=org_id)
     document = SimpleNamespace(id=str(uuid4()), folder_id=None)
-    facility = SimpleNamespace(id=facility_id, name="Station 1")
+    facility = SimpleNamespace(
+        id=facility_id, name="Station 1", display_name="Station 1"
+    )
     folder = SimpleNamespace(id="folder-1")
     sub_folder = SimpleNamespace(id="sub-folder-1")
     db = AsyncMock()
@@ -534,7 +536,9 @@ async def test_shared_file_reference_leaves_an_already_filed_document_alone():
     document = SimpleNamespace(
         id=str(uuid4()), folder_id="somewhere-else", uploaded_by=str(uuid4())
     )
-    facility = SimpleNamespace(id=str(uuid4()), name="Station 1")
+    facility = SimpleNamespace(
+        id=str(uuid4()), name="Station 1", display_name="Station 1"
+    )
 
     with patch(
         "app.api.v1.endpoints.facilities.FacilitiesService.get_facility",
@@ -561,7 +565,9 @@ async def test_shared_file_reference_leaves_an_already_filed_document_alone():
 async def test_shared_file_reference_rejects_cross_organization_document():
     """The org-scoped storage lookup must not allow attaching another org's ID."""
     user = SimpleNamespace(organization_id=str(uuid4()))
-    facility = SimpleNamespace(id=str(uuid4()), name="Station 1")
+    facility = SimpleNamespace(
+        id=str(uuid4()), name="Station 1", display_name="Station 1"
+    )
     with patch(
         "app.api.v1.endpoints.facilities.FacilitiesService.get_facility",
         new=AsyncMock(return_value=facility),

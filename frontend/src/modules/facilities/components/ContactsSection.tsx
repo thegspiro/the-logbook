@@ -19,6 +19,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 
 interface ContactForm {
   contact_type: string;
@@ -41,7 +42,16 @@ const EMPTY_FORM: ContactForm = {
   alt_phone: '',
   email: '',
   service_contract_number: '',
-  priority: '',
+  // The column is NOT NULL with a default of 1, so the form starts there
+  // rather than blank: a blank priority has nothing to be stored as.
+  priority: '1',
+};
+
+const PRIORITY_MESSAGE = 'Enter a priority of 1 or more.';
+
+const priorityProblem = (raw: string): string | undefined => {
+  const value = Number(raw.trim());
+  return raw.trim() === '' || !Number.isInteger(value) || value < 1 ? PRIORITY_MESSAGE : undefined;
 };
 
 /**
@@ -77,6 +87,9 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
   const [editingContact, setEditingContact] = useState<EmergencyContact | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState<ContactForm>(EMPTY_FORM);
+  // What the form held when it opened, so Cancel, Add and Edit ask before
+  // throwing typed changes away (forms review F-6).
+  const [baseline, setBaseline] = useState<ContactForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<Partial<Record<ContactField, string>>>({});
 
   const up = (k: ContactField, v: string) => {
@@ -109,14 +122,34 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
 
   const resetForm = () => {
     setFormData(EMPTY_FORM);
+    setBaseline(EMPTY_FORM);
     setErrors({});
     setEditingContact(null);
     setShowForm(false);
   };
 
-  const openEdit = (contact: EmergencyContact) => {
+  const isDirty = showForm && JSON.stringify(formData) !== JSON.stringify(baseline);
+  const requestCancel = useDiscardGuard({ isDirty, onClose: resetForm });
+
+  const askToDiscard = () =>
+    confirm({
+      title: 'Discard your changes?',
+      message: 'What you entered in this form has not been saved. Opening another record will lose it.',
+      confirmLabel: 'Discard changes',
+      cancelLabel: 'Keep editing',
+      variant: 'warning',
+    });
+
+  const openAdd = async () => {
+    if (isDirty && !(await askToDiscard())) return;
+    resetForm();
+    setShowForm(true);
+  };
+
+  const openEdit = async (contact: EmergencyContact) => {
+    if (isDirty && !(await askToDiscard())) return;
     setEditingContact(contact);
-    setFormData({
+    const seeded: ContactForm = {
       contact_type: contact.contactType || 'other',
       company_name: contact.companyName || '',
       contact_name: contact.contactName || '',
@@ -124,8 +157,10 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
       alt_phone: contact.altPhone || '',
       email: contact.email || '',
       service_contract_number: contact.serviceContractNumber || '',
-      priority: contact.priority != null ? String(contact.priority) : '',
-    });
+      priority: contact.priority != null ? String(contact.priority) : '1',
+    };
+    setFormData(seeded);
+    setBaseline(seeded);
     setErrors({});
     setShowForm(true);
   };
@@ -136,6 +171,8 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
     if (!formData.company_name.trim() && !formData.contact_name.trim()) {
       missing.company_name = 'Enter a company name or a contact name.';
     }
+    const priorityError = priorityProblem(formData.priority);
+    if (priorityError) missing.priority = priorityError;
     // A new contact is not added until it is fixed. An edit saves the rest
     // and keeps the stored names (below); the backend re-checks the rule
     // against the merged row.
@@ -158,7 +195,7 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
           email: blankToNull(formData.email),
           service_contract_number: blankToNull(formData.service_contract_number),
         };
-        if (formData.priority) payload.priority = Number(formData.priority);
+        payload.priority = Number(formData.priority);
         // Single-save rule (owner, 2026-11-05): a refused value's key is left
         // out, which the backend reads as "leave alone", so its stored value
         // is kept while the rest saves, and the field stays flagged.
@@ -208,7 +245,7 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
         if (formData.email.trim()) payload.email = formData.email.trim();
         if (formData.service_contract_number.trim())
           payload.service_contract_number = formData.service_contract_number.trim();
-        if (formData.priority) payload.priority = Number(formData.priority);
+        payload.priority = Number(formData.priority);
         await facilitiesService.createEmergencyContact(payload);
         toast.success('Contact added');
       }
@@ -256,10 +293,7 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
         </h2>
         {canCreate && (
           <button
-            onClick={() => {
-              resetForm();
-              setShowForm(true);
-            }}
+            onClick={() => void openAdd()}
             className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
           >
             <Plus className="h-3.5 w-3.5" /> Add Contact
@@ -361,7 +395,7 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
               </button>
               <button
                 type="button"
-                onClick={resetForm}
+                onClick={requestCancel}
                 className="text-theme-text-muted hover:text-theme-text-primary px-3 py-1.5 text-xs transition-colors"
               >
                 Cancel
@@ -420,8 +454,8 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
                   <div className="flex items-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
                     {canEdit && (
                       <button
-                        onClick={() => openEdit(contact)}
-                        className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover rounded-lg p-1.5 transition-colors"
+                        onClick={() => void openEdit(contact)}
+                        className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch-target-phone rounded-lg p-1.5 transition-colors"
                         aria-label={`Edit ${contact.companyName || contact.contactName || 'contact'}`}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -432,7 +466,7 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
                         onClick={() => {
                           void handleDelete(contact);
                         }}
-                        className="text-theme-text-muted rounded-lg p-1.5 transition-colors hover:bg-red-500/10 hover:text-red-500"
+                        className="text-theme-text-muted touch-target-phone rounded-lg p-1.5 transition-colors hover:bg-red-500/10 hover:text-red-500"
                         aria-label={`Delete ${contact.companyName || contact.contactName || 'contact'}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

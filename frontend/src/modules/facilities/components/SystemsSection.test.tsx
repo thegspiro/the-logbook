@@ -202,6 +202,38 @@ describe('SystemsSection refusals and discarding', () => {
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
     expect(screen.getByPlaceholderText('e.g., Main HVAC Unit')).toHaveValue('Panel');
   });
+
+  it('asks before Add System discards a half-typed system', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await screen.findByText('Main HVAC Unit');
+    await user.click(screen.getByRole('button', { name: /Add System/ }));
+    await user.type(screen.getByPlaceholderText('e.g., Main HVAC Unit'), 'Panel');
+    await user.click(screen.getByRole('button', { name: /Add System/ }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByPlaceholderText('e.g., Main HVAC Unit')).toHaveValue('Panel');
+  });
+
+  it('asks before Edit replaces a half-typed system, and opens the record once discarded', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await screen.findByText('Main HVAC Unit');
+    await user.click(screen.getByRole('button', { name: /Add System/ }));
+    await user.type(screen.getByPlaceholderText('e.g., Main HVAC Unit'), 'Panel');
+    await user.click(screen.getByRole('button', { name: 'Edit Main HVAC Unit' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByPlaceholderText('e.g., Main HVAC Unit')).toHaveValue('Panel');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Main HVAC Unit' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(screen.getByPlaceholderText('e.g., Main HVAC Unit')).toHaveValue('Main HVAC Unit');
+  });
+
+  it('gives the row icon buttons a phone-sized touch target', async () => {
+    renderSection();
+    expect(await screen.findByRole('button', { name: 'Edit Main HVAC Unit' })).toHaveClass('touch-target-phone');
+    expect(screen.getByRole('button', { name: 'Archive Main HVAC Unit' })).toHaveClass('touch-target-phone');
+  });
 });
 
 describe('SystemsSection when the load fails', () => {

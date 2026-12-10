@@ -42,7 +42,7 @@ from its open list.
 | B1  | medical-screening          | MS2    | ✅     |
 | B2  | apparatus                  | AP2    | ✅     |
 | B3  | inventory                  | INV2   | ⬜     |
-| B4  | facilities                 | FAC2   | ⬜     |
+| B4  | facilities                 | FAC2   | ✅     |
 | B5  | elections                  | ELEC2  | ⬜     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
 | B7  | equipment-check            | EC2    | ⬜     |
@@ -4523,6 +4523,24 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B4 facilities ✅ (pass 9).** Separate backend and frontend reviewers read
+  the module again; it had changed only in two components since pass 8. **15
+  fixed, 3 flagged:**
+  - FAC2-34: a blank facility number, or two requests for one number, answered 500.
+  - FAC2-35: two room moves at once could put two rooms inside each other.
+  - FAC2-36 and FAC2-38: an explicit null erased a completion date; the
+    facility folder's name depended on which route made it.
+  - FAC2-37: the two-step photo and document creates trusted the client's
+    file name and type, and filed any file as a photo.
+  - FAC2-39 to FAC2-48: pass 8's open frontend list (discard guards, the
+    types load, upload limits, money fields and the status colour, store
+    leftovers, `filePath`, the old error blocks) plus Facility Settings' failed
+    load and phone-sized touch targets.
+
+  Flagged: FAC2-49 (audit coverage), FAC2-50 (`attachments`), FAC2-51
+  (issuing access keys) in `KNOWN_LIMITATIONS.md`. Gate clean. See
+  facilities.md → Pass 9. Next: B5 elections.
 
 - **B2 apparatus ✅ (pass 9).** Separate backend and frontend reviewers read
   the module again. **18 fixed, 3 flagged:**
