@@ -19,6 +19,7 @@ import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
 import toast from 'react-hot-toast';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 const PERIOD_OPTIONS = [
   { value: 'annual', label: 'Per Year' },
@@ -71,8 +72,13 @@ const AllowancesPage: React.FC = () => {
   };
   const [deleteTarget, setDeleteTarget] = useState<IssuanceAllowance | null>(null);
 
+  // A failed load is said in place of the list: as an empty list it read as
+  // a department with nothing configured and offered to create the first.
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [allow, cats, roleList] = await Promise.all([
         inventoryService.getAllowances(),
@@ -83,7 +89,8 @@ const AllowancesPage: React.FC = () => {
       setCategories(cats);
       setRoles(roleList);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load allowances'));
+      setAllowances([]);
+      setLoadError(getErrorMessage(err, 'Failed to load allowances'));
     } finally {
       setLoading(false);
     }
@@ -235,6 +242,8 @@ const AllowancesPage: React.FC = () => {
           <div className="flex justify-center py-12" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
           </div>
+        ) : loadError ? (
+          <LoadErrorAlert message={loadError} onRetry={() => void load()} />
         ) : allowances.length === 0 ? (
           <div className="card-secondary p-8 text-center">
             <SlidersHorizontal className="text-theme-text-muted mx-auto mb-4 h-12 w-12" />

@@ -175,3 +175,38 @@ describe('ReceiveStockModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+// A line with a lot, an expiry or a quantity typed but no item picked was
+// dropped from the delivery without a word: "Receive 1 lot" sent the other
+// line, and the stock on this one was never recorded.
+/** The lot number field on the given line, counted from zero. */
+const lotField = (line: number): HTMLElement => {
+  const field = screen.getAllByLabelText('Lot #')[line];
+  if (!field) throw new Error(`no lot field on line ${String(line + 1)}`);
+  return field;
+};
+
+describe('ReceiveStockModal — a filled-in line with no item', () => {
+  beforeEach(() => {
+    mockAddLotsBulk.mockReset();
+    mockAddLotsBulk.mockResolvedValue([{ id: 'lot-1' }]);
+    mockGetItems.mockReset();
+    mockGetItems.mockResolvedValue({ items: [{ id: 'i-1', name: '4x4 Gauze' }], total: 1 });
+    mockGetItem.mockReset();
+    mockGetItem.mockResolvedValue({ id: 'i-1', name: '4x4 Gauze' });
+  });
+
+  it('refuses to receive and names the line, rather than dropping it', async () => {
+    const user = userEvent.setup();
+    render(<ReceiveStockModal isOpen onClose={vi.fn()} />);
+    await user.type(screen.getByPlaceholderText('Search inventory…'), 'gauze');
+    await user.click(await screen.findByText('4x4 Gauze'));
+    await user.click(screen.getByRole('button', { name: /Add line/ }));
+    await user.type(lotField(1), 'LOT-B');
+
+    await user.click(screen.getByRole('button', { name: /Receive 1 lot/ }));
+
+    expect(await screen.findByText('Pick an item for this line, or remove it.')).toBeInTheDocument();
+    expect(mockAddLotsBulk).not.toHaveBeenCalled();
+  });
+});

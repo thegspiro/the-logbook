@@ -41,7 +41,7 @@ from its open list.
 | --- | -------------------------- | ------ | ------ |
 | B1  | medical-screening          | MS2    | ✅     |
 | B2  | apparatus                  | AP2    | ✅     |
-| B3  | inventory                  | INV2   | ⬜     |
+| B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ⬜     |
 | B5  | elections                  | ELEC2  | ⬜     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
@@ -4523,6 +4523,29 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B3 inventory ✅ (pass 9).** Separate backend and frontend reviewers read
+  the module again, the equipment-check screens left to B7. **23 fixed, 4
+  flagged:**
+  - INV2-38: a kit that failed part-way left its earlier lines issued; it is
+    now issued whole or not at all.
+  - INV2-39 and INV2-40: Return to service freed gear a member still held,
+    and an open repair un-retired an item's status.
+  - INV2-41 and INV2-42: a storage area could be filed inside itself; the edit
+    route could hide a stocked area; a null answered 500.
+  - INV2-43: a request could be fulfilled with a past return date.
+  - INV2-44 to INV2-48: a received reorder could be deleted, pool items could
+    be checked out whole, a plan's description could not be cleared, a vendor
+    could be renamed blank, and a double pin answered 500.
+  - INV2-49 to INV2-60: twelve screens showed a failed load as empty or done,
+    or let a superseded answer land; the admin hub called every request
+    overdue; Receive Stock dropped a line with no item; the return notice kept
+    the last item's answers; Import's Remove file did not clear the input.
+
+  Flagged: INV2-61, INV2-62, INV2-63 and INV2-64 (`KNOWN_LIMITATIONS.md`).
+  INV2-62's lock was withdrawn after review found two deadlocks in it. Gate
+  clean. See
+  inventory.md → Pass 9. Next: B4 facilities.
 
 - **B2 apparatus ✅ (pass 9).** Separate backend and frontend reviewers read
   the module again. **18 fixed, 3 flagged:**

@@ -632,3 +632,27 @@ describe('StorageAreasPage', () => {
     });
   });
 });
+
+describe('StorageAreasPage — a failed load', () => {
+  beforeEach(() => {
+    mockGetLocations.mockReset();
+    mockGetLocations.mockResolvedValue([]);
+    mockGetFacilities.mockReset();
+    mockGetFacilities.mockResolvedValue([]);
+    mockGetStorageAreas.mockReset();
+    mockGetStorageAreas.mockResolvedValue([]);
+    setViewportWidth(1024);
+  });
+
+  it('says the storage areas failed to load instead of "No storage areas yet", and retries', async () => {
+    mockGetStorageAreas.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<StorageAreasPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText('No storage areas yet.')).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No storage areas yet.')).toBeInTheDocument();
+  });
+});

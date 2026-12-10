@@ -7,7 +7,7 @@
  * inline without leaving the page.
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link } from 'react-router';
 import {
   AlertTriangle,
@@ -31,6 +31,7 @@ import { useOverlaySurface } from '../../../hooks/useOverlaySurface';
 import { useAuthStore } from '../../../stores/authStore';
 import { DialogPanel } from '../../../components/ux/DialogPanel';
 import { ScrollCueRow } from '../../../components/ux/ScrollCueRow';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 const WINDOW_OPTIONS = [30, 60, 90];
 
@@ -81,15 +82,27 @@ const SupplyExpiringPage: React.FC = () => {
   const [lotForm, setLotForm] = useState<InventoryLotCreate>(emptyLotForm);
   const [saving, setSaving] = useState(false);
 
+  // A failed load is shown in place of the list: as an empty list it read
+  // "All stocked up", the one thing the officer must not be told on a failure.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Switching 30 → 90 days while the 30-day request is still out must not let
+  // the slower, older answer land under the 90-day button.
+  const loadSeq = useRef(0);
+
   const load = useCallback(async (window: number) => {
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const overview = await equipmentCheckService.getSupplyExpiringItems(window);
+      if (seq !== loadSeq.current) return;
       setItems(overview.items);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load expiring items'));
+      if (seq !== loadSeq.current) return;
+      setItems([]);
+      setLoadError(getErrorMessage(err, 'Failed to load expiring items'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, []);
 
@@ -419,6 +432,8 @@ const SupplyExpiringPage: React.FC = () => {
         <div className="flex items-center justify-center py-16" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-7 w-7 animate-spin" />
         </div>
+      ) : loadError ? (
+        <LoadErrorAlert message={loadError} onRetry={() => void load(daysAhead)} />
       ) : items.length === 0 ? (
         <div className="border-theme-surface-border rounded-lg border border-dashed p-10 text-center">
           <PackageCheck className="mx-auto mb-3 h-10 w-10 text-green-500" />

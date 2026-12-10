@@ -2,7 +2,7 @@
  * ReorderRequestsPage — Manage supply reorder requests with status workflow,
  * vendor tracking, and cost management.
  */
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import toast from 'react-hot-toast';
 import {
   RefreshCw,
@@ -40,6 +40,7 @@ import type {
   LowStockAlert,
 } from '../../../services/eventServices';
 import { StatGrid } from '@/components/ux/StatGrid';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 const STATUS_OPTIONS = ['pending', 'approved', 'ordered', 'partially_received', 'received', 'cancelled'] as const;
 const URGENCY_OPTIONS = ['low', 'normal', 'high', 'critical'] as const;
@@ -963,8 +964,16 @@ export const ReorderRequestsPage: React.FC = () => {
   const [workflowAction, setWorkflowAction] = useState<WorkflowAction | null>(null);
   const [prefillAlert, setPrefillAlert] = useState<LowStockAlert | null>(null);
 
+  // A failed load is said in place of the table: as an empty table it read
+  // "No reorder requests found" and offered to create the first one.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Each keystroke and filter change is a request; only the newest may land.
+  const loadSeq = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const [reqs, cats, lowStock, vendorList] = await Promise.all([
         inventoryService.getReorderRequests({
@@ -978,14 +987,17 @@ export const ReorderRequestsPage: React.FC = () => {
         // shows its name; the options below only offer the active ones.
         inventoryService.getVendors({ active_only: false }).catch(() => [] as InventoryVendor[]),
       ]);
+      if (seq !== loadSeq.current) return;
       setRequests(reqs);
       setCategories(cats);
       setLowStockAlerts(lowStock);
       setVendors(vendorList);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load reorder requests'));
+      if (seq !== loadSeq.current) return;
+      setRequests([]);
+      setLoadError(getErrorMessage(err, 'Failed to load reorder requests'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [search, statusFilter, urgencyFilter]);
 
@@ -1145,6 +1157,13 @@ export const ReorderRequestsPage: React.FC = () => {
         {/* Table */}
         {loading && requests.length === 0 ? (
           <div className="text-theme-text-muted py-12 text-center">Loading...</div>
+        ) : loadError ? (
+          <LoadErrorAlert message={loadError} onRetry={() => void load()} />
+        ) : requests.length === 0 && (search.trim() || statusFilter || urgencyFilter) ? (
+          <div className="card-secondary rounded-lg px-4 py-12 text-center">
+            <Search className="text-theme-text-muted mx-auto mb-3 h-12 w-12" aria-hidden="true" />
+            <p className="text-theme-text-muted">No reorder requests match these filters</p>
+          </div>
         ) : requests.length === 0 ? (
           <div className="card-secondary rounded-lg px-4 py-12 text-center">
             <Package className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />

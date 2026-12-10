@@ -2079,6 +2079,19 @@ class EquipmentRequestFulfill(BaseModel):
         description="Required justification when fulfilling with an item outside the requested item/category",
     )
 
+    # INV2-43: the same rule CheckOutCreate applies. Neither checkout_item nor
+    # assign_item_to_user checks the date, so a fulfilment dated yesterday made
+    # a loan that was overdue the moment it existed. Only the two methods that
+    # store the date check it: an issuance ignores it.
+    @model_validator(mode="after")
+    def _return_date_in_future(self) -> "EquipmentRequestFulfill":
+        if self.expected_return_at is not None and self.fulfillment_type in (
+            "checkout",
+            "assignment",
+        ):
+            _require_future_return(self.expected_return_at, "expected_return_at")
+        return self
+
 
 # ============================================
 # Storage Area Schemas

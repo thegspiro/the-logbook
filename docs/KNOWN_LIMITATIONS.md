@@ -14075,3 +14075,79 @@ Storage pickers.
 
 **The decision:** whether facility changes should carry through to room
 Locations, and whether archiving should deactivate them.
+
+## Inventory — Decisions From App Review B3 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/inventory.md` → Pass 9.
+
+### INV2-61 — A required kit line with no item is skipped, and the kit reports success
+
+`issue_kit_to_member` skips any line whose `item_id` is null. That covers a
+category-only line, which the kit schema allows, and a line whose item was
+deleted, since the foreign key is `SET NULL`. The kit then reports "Kit issued
+successfully" with the line never issued, even when the line is required. A
+required line whose item is missing for another reason is refused, so the two
+cases already disagree.
+
+**The decision:** whether a required category-only line should be refused
+until the quartermaster picks an item for it, or be offered for a pick at
+issue time. Refusing it outright would make every kit built with such lines
+impossible to issue.
+
+### INV2-62 — The per-category allowance can be exceeded by two issues at once
+
+`issue_from_pool` locks only the item row. `check_allowance` totals the
+member's issuances across every item in the category with a plain read. So two
+issues to one member from different items in the category, such as two sizes
+of the same polo, can both pass a cap of 3 (pitfall #27).
+
+The usual fix is a lock on the member's row plus a locking read of the total.
+It was tried in app review B3 pass 9 and withdrawn because it deadlocks. The
+locking `SUM` takes gap locks on `item_issuances`, so concurrent issues to
+_different_ members block each other's inserts. On an empty ledger every
+capped issue collides.
+
+A deadlock-free fix keeps a counter row per member, allowance and period, and
+reads it with a primary-key lock. It needs a migration and a backfill from the
+existing issuances.
+
+**The decision:** whether the counter table is worth a migration. The cap is a
+soft one that a quartermaster can already override.
+
+### INV2-63 — The charges screen says a charge is final, and the backend does not enforce it
+
+`ChargeManagementPanel` says "A charge is final once applied".
+`update_issuance_charge` still lets an applied charge be set back to none,
+pending or waived, keeping its old amount. It also accepts "charged" with no
+amount on an item that has no recorded cost, which leaves the amount NULL.
+
+**The decision:** whether an applied charge may be reversed, and by whom; then
+make the screen or the backend say the same thing.
+
+### INV2-64 — Lint suppressions already in the tree
+
+CLAUDE.md counts neither an `eslint-disable` nor a `# noqa` as a fix. On
+2026-12-10, before this pass, the tree held:
+
+- **62 frontend files with 77 `eslint-disable` comments:**
+
+  | Count | Rule                                                      |
+  | ----- | --------------------------------------------------------- |
+  | 47    | `react-hooks/exhaustive-deps`, most with a written reason |
+  | 17    | `react-refresh/only-export-components`                    |
+  | 9     | `testing-library/no-node-access`                          |
+  | 2     | `no-control-regex`                                        |
+  | 1     | `@typescript-eslint/no-explicit-any`                      |
+  | 1     | `@typescript-eslint/no-unsafe-return`                     |
+
+- **44 backend `# noqa` comments other than `F401`** under `backend/app/`. The
+  `E712` ones in inventory are INV2-2.
+
+List them with `grep -rn "eslint-disable" frontend/src` and
+`grep -rn "# noqa" backend/app | grep -v "noqa: F401"`. Clearing them means
+restructuring effects and queries file by file, well past one module's review.
+The three in `InventoryItemsPage.tsx` each explain why the dependency is left
+out.
+
+**The decision:** whether to schedule a sweep, rule by rule, or to accept the
+documented `exhaustive-deps` cases as an exception in CLAUDE.md.
