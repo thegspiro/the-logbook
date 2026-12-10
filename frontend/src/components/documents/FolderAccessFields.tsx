@@ -36,6 +36,8 @@ interface FolderAccessFieldsProps {
 
 export const FolderAccessFields: React.FC<FolderAccessFieldsProps> = ({ value, onChange, moduleRights, idPrefix }) => {
   const [roleOptions, setRoleOptions] = useState<FolderRoleOption[] | null>(null);
+  const [roleOptionsError, setRoleOptionsError] = useState<string | null>(null);
+  const [roleOptionsLoad, setRoleOptionsLoad] = useState(0);
   const [removedStale, setRemovedStale] = useState(0);
   const [categories, setCategories] = useState<PermissionCategory[] | null>(null);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
@@ -43,20 +45,25 @@ export const FolderAccessFields: React.FC<FolderAccessFieldsProps> = ({ value, o
   const [filter, setFilter] = useState('');
   const isSystem = moduleRights !== undefined;
 
+  // As with the permissions below: a failed load is not a department with no
+  // positions, and it stays null so the stale-position sweep never runs on it.
   useEffect(() => {
     let cancelled = false;
+    setRoleOptions(null);
+    setRoleOptionsError(null);
     documentsService
       .getFolderRoleOptions()
       .then((options) => {
         if (!cancelled) setRoleOptions(options);
       })
-      .catch(() => {
-        if (!cancelled) setRoleOptions([]);
+      .catch((err: unknown) => {
+        if (!cancelled) setRoleOptionsError(getLoadFailureMessage(err, 'the positions'));
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [roleOptionsLoad]);
+  const retryRoleOptions = useCallback(() => setRoleOptionsLoad((n) => n + 1), []);
 
   // A failed load is reported as such: an empty list here read "No permissions
   // match", which says the department has none rather than that none arrived.
@@ -149,10 +156,12 @@ export const FolderAccessFields: React.FC<FolderAccessFieldsProps> = ({ value, o
         ))}
         {value.access === 'roles' && (
           <div className="border-theme-surface-border rounded-md border p-3">
-            {roleOptions === null ? (
+            {roleOptionsError ? (
+              <LoadFailedNotice message={roleOptionsError} onRetry={retryRoleOptions} />
+            ) : roleOptions === null ? (
               <p className="text-theme-text-muted text-sm">Loading positions…</p>
             ) : roleOptions.length === 0 ? (
-              <p className="text-theme-text-muted text-sm">No positions could be loaded.</p>
+              <p className="text-theme-text-muted text-sm">This department has no positions yet.</p>
             ) : (
               <div className="grid gap-1 sm:grid-cols-2" role="group" aria-label="Positions">
                 {roleOptions.map((role) => (

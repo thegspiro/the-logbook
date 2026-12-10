@@ -13964,6 +13964,26 @@ still stands.
 finding stored chains, re-pointing them as an audited results revision, and
 superseding the filed minutes result without rewriting its snapshot.
 
+## Equipment Check — Decisions From App Review B7 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/equipment-check.md` → Pass 9.
+
+### EC2-49 (LOW) — A shared checklist prefills from whichever truck ran it last
+
+A type-level checklist (one checklist for every engine, say) has no apparatus
+of its own, so its "last check" prefill (counts, level readings and the seal
+shortcut) comes from whichever truck filed it last. The running quantity
+on each shared item is also one value for every truck, updated by whichever
+truck counted last, and the count prefill prefers it. A fix that scoped only
+the last check and seals to the shift's truck was withdrawn on review: it let
+a truck's own seal match while the count shown was another truck's, so
+confirming the seal would have filed that count without a recount.
+
+**The decision:** whether a shared checklist should track one running quantity
+per truck, in which case the prefill, the seal shortcut and the restock
+figures can all be per truck, or keep one shared figure, in which case the
+seal shortcut should not confirm a count on a shared checklist.
+
 ## Core Infrastructure — Decisions From App Review B24 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/core-infra.md` → Pass 8.
