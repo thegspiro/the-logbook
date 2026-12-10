@@ -1,7 +1,9 @@
-"""Remove the location and other metadata from a JPEG or PNG, losslessly.
+"""Remove the location and other metadata from a JPEG, PNG, WebP or GIF,
+losslessly.
 
-Owner decision of 2026-11-26: a JPEG or PNG photo filed with an attendance
-waiver request is stored without its metadata, so the GPS position a phone
+Owner decision of 2026-11-26, extended to every member upload path on
+2026-12-02 and to WebP and GIF on 2026-12-09: a photo a member files is
+stored without its metadata, so the GPS position a phone
 records is never kept. The member was told the photo is not re-compressed,
 so nothing here decodes a pixel: the file is rewritten from its own segments
 or chunks, minus the ones that carry metadata, and the compressed image data
@@ -35,6 +37,27 @@ including eXIf, the text chunks (XMP lives in iTXt), tIME and every private
 chunk. A kept chunk is copied verbatim, CRC included; a CRC that does not
 match its chunk is refused. Everything after IEND is discarded.
 
+**WebP.** The RIFF header is checked, then the chunks are walked. Kept: the
+image (VP8 or VP8L), its alpha (ALPH), the animation (ANIM, and each ANMF
+frame, whose own chunks are walked the same way and keep only ALPH, VP8 and
+VP8L) and the colour profile (ICCP). Dropped: EXIF, XMP and every other
+chunk. The VP8X header is kept with its EXIF and XMP flags cleared (the EXIF
+one set again when an orientation is written back). Everything after the
+RIFF's own length is discarded, and the length is rewritten.
+
+**GIF.** The header and the global colour table are kept, then the blocks
+are walked. Kept: each image with its local colour table and data, and the
+graphic controls before it (timing, transparency), each cut to its one
+4-byte sub-block. The loop extension (NETSCAPE2.0,
+ANIMEXTS1.0) is rebuilt from its loop count alone, and the colour profile
+(ICCRGBG1012) is kept only when it is one: its header's size and signature
+must match. Dropped: comments, XMP and every other application extension,
+unknown labels, and plain-text blocks. A plain-text block's graphic control
+is kept, in order, for the next image, which is where Pillow, ffmpeg and
+browsers apply it; dropping it would change that frame's delay or
+transparency. Everything
+after the trailer is discarded. A GIF carries no orientation.
+
 **Orientation is kept.** A phone often stores a photo sideways and records
 in EXIF how to turn it. When the dropped EXIF named an orientation other than
 1, a minimal EXIF holding only that tag is written back, so the photo still
@@ -54,18 +77,21 @@ and hundreds of MB for such files on the first version of this walk. So:
 
 * the entropy-coded data and runs of fill bytes are crossed by compiled
   regular expressions, in C, never byte by byte in Python;
-* a JPEG may hold ``MAX_JPEG_SEGMENTS`` markers and a PNG
-  ``MAX_PNG_CHUNKS`` chunks, far above what any camera, phone or editor
-  writes; more is refused with the same 400;
+* a JPEG may hold ``MAX_JPEG_SEGMENTS`` markers, a PNG ``MAX_PNG_CHUNKS``
+  chunks, a WebP ``MAX_WEBP_CHUNKS`` chunks and a GIF ``MAX_GIF_BLOCKS``
+  blocks and ``MAX_GIF_SUB_BLOCKS`` sub-blocks, far above what any camera,
+  phone or editor writes; more is refused with the same 400;
 * the output is joined once from views of the input, so the walk holds the
-  input and one output, never a copy per segment;
+  input and one output, never a copy per segment; a GIF's touching kept
+  blocks share one view, and an EXIF block is read through a view, never
+  copied to find its one tag;
 * the caller runs it on a worker thread, off the event loop.
 """
 
 import re
 import struct
 import zlib
-from typing import List, Optional, Union
+from typing import Iterator, List, Optional, Union
 
 from loguru import logger
 
@@ -146,7 +172,7 @@ def _segment(marker: int, payload: bytes) -> bytes:
     return b"\xff" + bytes([marker]) + struct.pack(">H", len(payload) + 2) + payload
 
 
-def _orientation_from_tiff(tiff: bytes) -> Optional[int]:
+def _orientation_from_tiff(tiff: Union[bytes, memoryview]) -> Optional[int]:
     """The Orientation in IFD0 of a TIFF-structured EXIF block, or None.
     Never raises: a damaged EXIF has no orientation."""
     if len(tiff) < 8:
@@ -390,7 +416,9 @@ def _strip_png(data: bytes) -> bytes:
         if kind in PNG_KEPT_CHUNKS:
             kept.append(view[pos : payload_end + 4])
         elif kind == b"eXIf" and orientation is None:
-            orientation = _orientation_from_tiff(bytes(view[pos + 8 : payload_end]))
+            # A view, not a copy: only one tag is read from a block that may
+            # be as large as the upload.
+            orientation = _orientation_from_tiff(view[pos + 8 : payload_end])
         pos = payload_end + 4
         if kind == b"IEND":
             break
@@ -401,22 +429,399 @@ def _strip_png(data: bytes) -> bytes:
 
 
 # --------------------------------------------------------------------------
+# WebP
+# --------------------------------------------------------------------------
+
+_RIFF = b"RIFF"
+_WEBP = b"WEBP"
+_VP8 = b"VP8 "
+_VP8L = b"VP8L"
+_VP8X = b"VP8X"
+_ANMF = b"ANMF"
+#: The chunks a stored WebP may carry at its top level: the image, its
+#: alpha, its animation and its colour profile.
+WEBP_KEPT_CHUNKS = frozenset({_VP8, _VP8L, b"ALPH", b"ANIM", b"ICCP"})
+_ANIM = b"ANIM"
+_ICCP = b"ICCP"
+#: An ANIM payload: background colour and loop count.
+_ANIM_LENGTH = 6
+_VP8X_ICC = 0x20
+#: The chunks an animation frame may carry after its 16-byte header.
+_WEBP_FRAME_CHUNKS = frozenset({_VP8, _VP8L, b"ALPH"})
+#: VP8X flags for EXIF and XMP.
+_VP8X_EXIF = 0x08
+_VP8X_XMP = 0x04
+#: The VP8X payload: flags, three reserved bytes, the canvas width and
+#: height less one in three bytes each.
+_VP8X_LENGTH = 10
+#: An ANMF header: position, size, duration and flags.
+_ANMF_HEADER = 16
+#: The most chunks a WebP may hold, its frames' chunks included. An
+#: animation has two or three per frame; this allows thousands of frames.
+MAX_WEBP_CHUNKS = 16384
+
+_RiffChunk = tuple[bytes, int, int, int, int]
+
+
+def _riff_chunks(
+    data: bytes, pos: int, end: int, budget: List[int]
+) -> List[_RiffChunk]:
+    """The chunks between *pos* and *end*, each as ``(kind, where it starts,
+    where its payload starts, where its payload ends, where it ends)``. A
+    chunk's payload is padded to an even length; the padding is part of the
+    chunk and must be there."""
+    chunks: List[_RiffChunk] = []
+    while pos < end:
+        budget[0] -= 1
+        if budget[0] < 0:
+            raise _Unreadable("webp-too-many-chunks")
+        if pos + 8 > end:
+            raise _Unreadable("webp-chunk-past-end")
+        (size,) = struct.unpack_from("<I", data, pos + 4)
+        payload = pos + 8
+        payload_end = payload + size
+        chunk_end = payload_end + (size & 1)
+        if chunk_end > end:
+            raise _Unreadable("webp-chunk-past-end")
+        chunks.append((data[pos : pos + 4], pos, payload, payload_end, chunk_end))
+        pos = chunk_end
+    return chunks
+
+
+def _riff_header(kind: bytes, size: int) -> bytes:
+    return kind + struct.pack("<I", size)
+
+
+def _webp_frame(data: bytes, view: memoryview, chunk: _RiffChunk, budget: List[int]):
+    """An ANMF chunk without what its frame carries beyond the image: its
+    parts, and their length."""
+    _, _, payload, payload_end, _ = chunk
+    if payload_end - payload < _ANMF_HEADER:
+        raise _Unreadable("webp-short-frame")
+    parts: List[Union[bytes, memoryview]] = [view[payload : payload + _ANMF_HEADER]]
+    has_image = False
+    for kind, start, _, _, end in _riff_chunks(
+        data, payload + _ANMF_HEADER, payload_end, budget
+    ):
+        if kind in _WEBP_FRAME_CHUNKS:
+            has_image = has_image or kind != b"ALPH"
+            parts.append(view[start:end])
+    if not has_image:
+        raise _Unreadable("webp-frame-without-image")
+    size = sum(len(part) for part in parts)
+    # The frame's chunks are each padded, so its payload is even.
+    return [_riff_header(_ANMF, size), *parts], size + 8
+
+
+def _strip_webp(data: bytes) -> bytes:
+    if len(data) < 12 or not data.startswith(_RIFF) or data[8:12] != _WEBP:
+        raise _Unreadable("webp-bad-signature")
+    (riff_size,) = struct.unpack_from("<I", data, 4)
+    end = 8 + riff_size
+    if riff_size < 4 or end > len(data):
+        raise _Unreadable("webp-riff-past-end")
+    if riff_size & 1:
+        raise _Unreadable("webp-odd-riff-size")
+    view = memoryview(data)
+    budget = [MAX_WEBP_CHUNKS]
+    chunks = _riff_chunks(data, 12, end, budget)
+    if not chunks or chunks[0][0] not in (_VP8, _VP8L, _VP8X):
+        raise _Unreadable("webp-image-not-first")
+    vp8x: Optional[_RiffChunk] = None
+    kept: List[Union[bytes, memoryview]] = []
+    size = 0
+    has_image = False
+    orientation: Optional[int] = None
+    seen_exif = False
+    seen_iccp = False
+    icc_kept = False
+    for index, chunk in enumerate(chunks):
+        kind, start, payload, payload_end, chunk_end = chunk
+        if kind == _VP8X:
+            if index:
+                raise _Unreadable("webp-misplaced-vp8x")
+            if payload_end - payload != _VP8X_LENGTH:
+                raise _Unreadable("webp-bad-vp8x")
+            vp8x = chunk
+        elif kind == _ANMF:
+            parts, length = _webp_frame(data, view, chunk, budget)
+            kept.extend(parts)
+            size += length
+            has_image = True
+        elif kind == _ANIM:
+            # Rebuilt from its six bytes, as a GIF's loop extension is from
+            # its loop count: nothing rides along under the name.
+            if payload_end - payload < _ANIM_LENGTH:
+                raise _Unreadable("webp-short-anim")
+            kept += [
+                _riff_header(_ANIM, _ANIM_LENGTH),
+                view[payload : payload + _ANIM_LENGTH],
+            ]
+            size += 8 + _ANIM_LENGTH
+        elif kind == _ICCP:
+            # libwebp reads the first ICCP only, and only when VP8X flags
+            # one. That chunk is kept when it is an ICC profile; every later
+            # one goes, so a malformed duplicate cannot disable it and a
+            # valid one cannot stand in for a first that failed.
+            if not seen_iccp:
+                seen_iccp = True
+                if (
+                    vp8x is not None
+                    and data[vp8x[2]] & _VP8X_ICC
+                    and _is_icc_header(data, payload, payload_end - payload)
+                ):
+                    kept.append(view[start:chunk_end])
+                    size += chunk_end - start
+                    icc_kept = True
+        elif kind in WEBP_KEPT_CHUNKS:
+            has_image = has_image or kind in (_VP8, _VP8L)
+            kept.append(view[start:chunk_end])
+            size += chunk_end - start
+        elif kind == b"EXIF" and not seen_exif:
+            seen_exif = True
+            # libwebp reads the first EXIF chunk only, and only when VP8X
+            # says one is there; a decoder that never applied an orientation
+            # must not be handed one now.
+            if vp8x is None or not data[vp8x[2]] & _VP8X_EXIF:
+                continue
+            # The container holds raw TIFF; some writers keep JPEG's prefix.
+            # Read through a view, not a copy, as for a PNG's eXIf.
+            if data.startswith(_EXIF, payload, payload_end):
+                payload += len(_EXIF)
+            orientation = _orientation_from_tiff(view[payload:payload_end])
+    if not has_image:
+        raise _Unreadable("webp-no-image")
+    head: List[Union[bytes, memoryview]] = []
+    tail: List[bytes] = []
+    if vp8x is not None:
+        payload = vp8x[2]
+        flags = data[payload] & ~(_VP8X_EXIF | _VP8X_XMP)
+        if not icc_kept:
+            flags &= ~_VP8X_ICC
+        # Only an extended file can carry EXIF: a simple one's orientation,
+        # which no decoder reads, is dropped with the rest.
+        if orientation is not None and orientation != 1:
+            flags |= _VP8X_EXIF
+            exif = _orientation_tiff(orientation)
+            # After the image data, where the specification puts it.
+            tail = [_riff_header(b"EXIF", len(exif)), exif + b"\x00" * (len(exif) & 1)]
+        head = [
+            _riff_header(_VP8X, _VP8X_LENGTH),
+            bytes([flags]),
+            view[payload + 1 : payload + _VP8X_LENGTH],
+        ]
+    total = 4 + sum(len(part) for part in head) + size + sum(len(p) for p in tail)
+    return b"".join([_RIFF, struct.pack("<I", total), _WEBP, *head, *kept, *tail])
+
+
+# --------------------------------------------------------------------------
+# GIF
+# --------------------------------------------------------------------------
+
+_GIF_SIGNATURES = (b"GIF87a", b"GIF89a")
+_GIF_IMAGE = 0x2C
+_GIF_EXTENSION = 0x21
+_GIF_TRAILER = 0x3B
+_GIF_GRAPHIC_CONTROL = 0xF9
+_GIF_PLAIN_TEXT = 0x01
+_GIF_APPLICATION = 0xFF
+#: Application extensions a stored GIF may carry, each rebuilt or checked
+#: rather than copied: how many times it loops, and its colour profile. XMP
+#: and every other one are dropped.
+_GIF_LOOPS = frozenset({b"NETSCAPE2.0", b"ANIMEXTS1.0"})
+_GIF_ICC = b"ICCRGBG1012"
+#: The most top-level blocks (frames, extensions) a GIF may hold. An
+#: animation has two or three per frame; this allows ten thousand frames. It
+#: also bounds the views the walk keeps of the input, a few MB at most.
+MAX_GIF_BLOCKS = 2**15
+#: The most data sub-blocks. An encoder fills each to 255 bytes, so 64 MB of
+#: image data is about 263,000; a flood of one-byte sub-blocks is refused.
+MAX_GIF_SUB_BLOCKS = 2**19
+#: Where an ICC profile header says "acsp", and its least possible size.
+_ICC_SIGNATURE_AT = 36
+_ICC_HEADER = 128
+
+
+def _colour_table_end(data: bytes, packed_at: int, after: int) -> int:
+    packed = data[packed_at]
+    return after + (3 * 2 ** ((packed & 7) + 1) if packed & 0x80 else 0)
+
+
+def _sub_blocks_end(data: bytes, pos: int, budget: List[int]) -> int:
+    """Where the sub-blocks starting at *pos* end, after their terminator."""
+    length = len(data)
+    while True:
+        if pos >= length:
+            raise _Unreadable("gif-block-past-end")
+        size = data[pos]
+        pos += 1
+        if size == 0:
+            return pos
+        budget[0] -= 1
+        if budget[0] < 0:
+            raise _Unreadable("gif-too-many-blocks")
+        pos += size
+
+
+def _sub_blocks(data: bytes, pos: int, end: int) -> Iterator[tuple[int, int]]:
+    """``(where its data starts, its size)`` for each sub-block between *pos*
+    and *end*, already walked by :func:`_sub_blocks_end`."""
+    while pos < end and data[pos]:
+        yield pos + 1, data[pos]
+        pos += data[pos] + 1
+
+
+def _gif_loop(data: bytes, identifier: bytes, pos: int, end: int) -> Optional[bytes]:
+    """The loop extension rebuilt from its loop sub-block alone, or None when
+    it has none. Anything else it carries is dropped with the rest."""
+    for start, size in _sub_blocks(data, pos, end):
+        if size == 3 and data[start] == 0x01:
+            return (
+                b"\x21\xff\x0b"
+                + identifier
+                + b"\x03\x01"
+                + data[start + 1 : start + 3]
+                + b"\x00"
+            )
+    return None
+
+
+def _is_icc_header(data: bytes, first: int, total: int) -> bool:
+    """Whether *total* bytes of ICC profile start at *first*: the header's
+    size is the whole and its signature is "acsp". Only the header is
+    checked; a profile that passes is kept verbatim, as in a JPEG or PNG."""
+    if total < _ICC_HEADER:
+        return False
+    (declared,) = struct.unpack_from(">I", data, first)
+    return declared == total and data.startswith(b"acsp", first + _ICC_SIGNATURE_AT)
+
+
+def _is_icc_profile(data: bytes, pos: int, end: int) -> bool:
+    """Whether the sub-blocks between *pos* and *end* hold an ICC profile:
+    its first sub-block carries the header, whose size is the whole of the
+    data and whose signature is "acsp". Anything else under the profile's
+    name is dropped."""
+    # Walked, never listed: a block of one-byte sub-blocks would otherwise
+    # cost a tuple per two bytes of input.
+    spans = _sub_blocks(data, pos, end)
+    first, total = next(spans, (0, 0))
+    if total < _ICC_SIGNATURE_AT + 4:
+        return False
+    total += sum(size for _, size in spans)
+    return _is_icc_header(data, first, total)
+
+
+def _strip_gif(data: bytes) -> bytes:
+    if len(data) < 13 or data[:6] not in _GIF_SIGNATURES:
+        raise _Unreadable("gif-bad-signature")
+    pos = _colour_table_end(data, 10, 13)
+    length = len(data)
+    if pos > length:
+        raise _Unreadable("gif-header-past-end")
+    view = memoryview(data)
+    # Kept ranges of the input, merged where they touch so a run of frames is
+    # one view, and the few blocks rebuilt here; joined once at the end.
+    kept: List[Union[List[int], bytes]] = [[0, pos]]
+
+    def keep(start: int, end: int) -> None:
+        last = kept[-1]
+        if isinstance(last, list) and last[1] == start:
+            last[1] = end
+        else:
+            kept.append([start, end])
+
+    blocks = MAX_GIF_BLOCKS
+    sub_blocks = [MAX_GIF_SUB_BLOCKS]
+    # Graphic controls wait, in order, for the image they apply to. Pillow,
+    # ffmpeg and browsers give a plain-text block's control to the next
+    # image, and Pillow carries an earlier control's transparency past a
+    # later one that sets none, so every control before an image is kept:
+    # a decoder then sees the sequence it saw, less the dropped blocks.
+    controls: List[Union[tuple[int, int], bytes]] = []
+    images = 0
+    while True:
+        if pos >= length:
+            raise _Unreadable("gif-no-trailer")
+        blocks -= 1
+        if blocks < 0:
+            raise _Unreadable("gif-too-many-blocks")
+        introducer = data[pos]
+        if introducer == _GIF_TRAILER:
+            kept.append(b";")
+            break
+        if introducer == _GIF_IMAGE:
+            if pos + 10 > length:
+                raise _Unreadable("gif-block-past-end")
+            # The descriptor, any local colour table, the LZW code size.
+            start = _colour_table_end(data, pos + 9, pos + 10) + 1
+            end = _sub_blocks_end(data, start, sub_blocks)
+            for control in controls:
+                if isinstance(control, tuple):
+                    keep(*control)
+                else:
+                    kept.append(control)
+            controls = []
+            keep(pos, end)
+            images += 1
+        elif introducer == _GIF_EXTENSION:
+            if pos + 2 > length:
+                raise _Unreadable("gif-block-past-end")
+            label = data[pos + 1]
+            end = _sub_blocks_end(data, pos + 2, sub_blocks)
+            if label == _GIF_GRAPHIC_CONTROL:
+                # One 4-byte sub-block: anything after its four bytes is
+                # dropped, so nothing rides along under its name. A longer
+                # first sub-block is cut to the four bytes Pillow reads from
+                # it; one too short to hold them is dropped.
+                if data[pos + 2] >= 4:
+                    if end == pos + 8:
+                        controls.append((pos, end))
+                    else:
+                        controls.append(
+                            b"\x21\xf9\x04" + bytes(view[pos + 3 : pos + 7]) + b"\x00"
+                        )
+            elif label == _GIF_APPLICATION and data[pos + 2] == 11:
+                identifier = data[pos + 3 : pos + 14]
+                if identifier in _GIF_LOOPS:
+                    loop = _gif_loop(data, identifier, pos + 14, end)
+                    if loop is not None:
+                        kept.append(loop)
+                elif identifier == _GIF_ICC and _is_icc_profile(data, pos + 14, end):
+                    keep(pos, end)
+            # Plain text, comments, XMP, every other application and unknown
+            # labels go.
+        else:
+            raise _Unreadable("gif-unknown-block")
+        pos = end
+    if not images:
+        raise _Unreadable("gif-no-image")
+    return b"".join(
+        view[part[0] : part[1]] if isinstance(part, list) else part for part in kept
+    )
+
+
+# --------------------------------------------------------------------------
 # Entry point
 # --------------------------------------------------------------------------
 
-_STRIPPERS = {"image/jpeg": _strip_jpeg, "image/png": _strip_png}
+_STRIPPERS = {
+    "image/jpeg": _strip_jpeg,
+    "image/png": _strip_png,
+    "image/webp": _strip_webp,
+    "image/gif": _strip_gif,
+}
 
 #: The detected types this module rewrites.
 STRIPPABLE_TYPES = frozenset(_STRIPPERS)
 
 
 def strip_photo_metadata(content: bytes, mime_type: str) -> bytes:
-    """*content*, a JPEG or PNG by its detected *mime_type*, without its
-    metadata and with its compressed image data unchanged; or a 400 when it
-    cannot be walked."""
+    """*content*, a JPEG, PNG, WebP or GIF by its detected *mime_type*,
+    without its metadata and with its compressed image data unchanged; or a
+    400 when it cannot be walked."""
     strip = _STRIPPERS.get(mime_type)
     if strip is None:
-        raise ValueError(f"Not a JPEG or PNG: {mime_type}")
+        raise ValueError(f"Not a JPEG, PNG, WebP or GIF: {mime_type}")
     try:
         return strip(content)
     except _Unreadable as unreadable:

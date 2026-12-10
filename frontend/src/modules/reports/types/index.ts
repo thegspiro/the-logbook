@@ -22,6 +22,7 @@ export type ReportCategory = (typeof ReportCategory)[keyof typeof ReportCategory
 
 export const ReportExportFormat = {
   CSV: 'csv',
+  XLSX: 'xlsx',
   PDF: 'pdf',
 } as const;
 export type ReportExportFormat = (typeof ReportExportFormat)[keyof typeof ReportExportFormat];

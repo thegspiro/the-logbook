@@ -48,7 +48,12 @@ from app.services.campaign_public_names import (
     review_status,
 )
 from app.services.public_site_fundraising import goal_view
-from tests.test_public_site_fundraising import _campaign, _department, _support
+from tests.test_public_site_fundraising import (
+    _campaign,
+    _campaign_page,
+    _department,
+    _support,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -164,10 +169,10 @@ class TestTheCampaignsChoice:
         campaign = await _campaign(db_session, org_id)
         gift = await _gift(db_session, org_id, campaign.id)
         await _approve(db_session, org_id, gift, "Margaret Okafor")
-        body = await _support(db_session)
-        assert "A new engine" in body
-        assert "Okafor" not in body
-        assert "gift" not in body
+        for body in (await _support(db_session), await _campaign_page(db_session)):
+            assert "A new engine" in body
+            assert "Okafor" not in body
+            assert "gift" not in body
 
     async def test_count_prints_completed_gifts_and_no_name(self, db_session):
         org_id = await _department(db_session)
@@ -181,9 +186,9 @@ class TestTheCampaignsChoice:
         await _gift(
             db_session, org_id, campaign.id, payment_status=PaymentStatus.REFUNDED
         )
-        body = await _support(db_session)
-        assert "2 gifts so far" in body
-        assert "Okafor" not in body
+        for body in (await _support(db_session), await _campaign_page(db_session)):
+            assert "2 gifts so far" in body
+            assert "Okafor" not in body
 
     async def test_one_gift_is_written_in_the_singular(self, db_session):
         org_id = await _department(db_session)
@@ -215,7 +220,7 @@ class TestANameShowsOnlyOnceApproved:
     async def test_an_unreviewed_name_is_not_printed(self, db_session):
         org_id, campaign = await self._names_campaign(db_session)
         await _gift(db_session, org_id, campaign.id)
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "Okafor" not in body
         assert "With thanks to" not in body
 
@@ -223,7 +228,7 @@ class TestANameShowsOnlyOnceApproved:
         org_id, campaign = await self._names_campaign(db_session)
         gift = await _gift(db_session, org_id, campaign.id, amount=Decimal("4321.00"))
         await _approve(db_session, org_id, gift, "Margaret Okafor")
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "With thanks to" in body
         assert "<li>Margaret Okafor</li>" in body
         assert "4321" not in body
@@ -235,7 +240,7 @@ class TestANameShowsOnlyOnceApproved:
         await decide_name(
             db_session, org_id, campaign.id, gift.id, "Seymour Butts", "declined"
         )
-        assert "Butts" not in await _support(db_session)
+        assert "Butts" not in await _campaign_page(db_session)
 
     async def test_a_name_edited_after_approval_leaves_the_page(self, db_session):
         org_id, campaign = await self._names_campaign(db_session)
@@ -243,7 +248,7 @@ class TestANameShowsOnlyOnceApproved:
         await _approve(db_session, org_id, gift, "Margaret Okafor")
         gift.donor_name = "Seymour Butts"
         await db_session.flush()
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "Butts" not in body
         assert "Okafor" not in body
 
@@ -255,7 +260,7 @@ class TestANameShowsOnlyOnceApproved:
         await _approve(db_session, org_id, gift, "Margaret Okafor")
         gift.is_anonymous = True
         await db_session.flush()
-        assert "Okafor" not in await _support(db_session)
+        assert "Okafor" not in await _campaign_page(db_session)
 
     async def test_a_donor_marked_anonymous_after_approval_leaves_the_page(
         self, db_session
@@ -268,11 +273,11 @@ class TestANameShowsOnlyOnceApproved:
             db_session, org_id, campaign.id, donor_id=donor.id, donor_name=None
         )
         await _approve(db_session, org_id, gift, "Luis Ferreira")
-        assert "Luis Ferreira" in await _support(db_session)
+        assert "Luis Ferreira" in await _campaign_page(db_session)
         donor.is_anonymous = True
         await db_session.flush()
         db_session.expire_all()
-        assert "Ferreira" not in await _support(db_session)
+        assert "Ferreira" not in await _campaign_page(db_session)
 
     async def test_a_refunded_gifts_approved_name_leaves_the_page(self, db_session):
         org_id, campaign = await self._names_campaign(db_session)
@@ -280,14 +285,14 @@ class TestANameShowsOnlyOnceApproved:
         await _approve(db_session, org_id, gift, "Margaret Okafor")
         gift.payment_status = PaymentStatus.REFUNDED
         await db_session.flush()
-        assert "Okafor" not in await _support(db_session)
+        assert "Okafor" not in await _campaign_page(db_session)
 
     async def test_a_name_is_escaped(self, db_session):
         org_id, campaign = await self._names_campaign(db_session)
         name = "<script>alert(1)</script>"
         gift = await _gift(db_session, org_id, campaign.id, donor_name=name)
         await _approve(db_session, org_id, gift, name)
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert name not in body
         assert "&lt;script&gt;alert(1)&lt;/script&gt;" in body
 
@@ -303,7 +308,7 @@ class TestANameShowsOnlyOnceApproved:
                 donation_date=now - timedelta(days=days),
             )
             await _approve(db_session, org_id, gift, name)
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert body.index("Ann Lee") < body.index("Bo Diaz") < body.index("Zoe Amos")
 
     async def test_a_busy_campaign_does_not_crowd_another_off_the_page(
@@ -334,9 +339,9 @@ class TestANameShowsOnlyOnceApproved:
             )
             await _approve(db_session, org_id, gift, f"Donor {n}")
         monkeypatch.setattr(names, "MAX_NAMES", 2)
-        body = await _support(db_session)
-        assert "<li>Zoe Amos</li>" in body
-        assert body.count("<li>Donor ") == 2
+        quiet_page = await _campaign_page(db_session, "memorial-garden")
+        assert "<li>Zoe Amos</li>" in quiet_page
+        assert (await _campaign_page(db_session)).count("<li>Donor ") == 2
 
     async def test_an_approved_name_on_a_count_campaign_is_not_printed(
         self, db_session
@@ -345,7 +350,7 @@ class TestANameShowsOnlyOnceApproved:
         campaign = await _campaign(db_session, org_id, public_donor_display="count")
         gift = await _gift(db_session, org_id, campaign.id)
         await _approve(db_session, org_id, gift, "Margaret Okafor")
-        assert "Okafor" not in await _support(db_session)
+        assert "Okafor" not in await _campaign_page(db_session)
 
 
 @pytest.mark.integration

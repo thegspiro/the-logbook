@@ -64,6 +64,7 @@ const DONATION = {
   isAnonymous: false,
   donorName: 'Sam Lee',
   donorEmail: 'sam@example.org',
+  publicNameRequested: 'The Lee Family',
   dedicationType: 'in_memory',
   dedicationName: 'Chief Ward',
   notes: 'Left at the station',
@@ -131,6 +132,7 @@ describe('Editing a donation (W69)', () => {
       pledgeId: null,
       donorName: 'Sam Lee',
       donorEmail: 'sam@example.org',
+      publicNameRequested: 'The Lee Family',
       isAnonymous: false,
       dedicationType: null,
       dedicationName: null,
@@ -138,6 +140,20 @@ describe('Editing a donation (W69)', () => {
       notes: null,
     });
     expect(createDonation).not.toHaveBeenCalled();
+  });
+
+  it('shows the name the donor asked for and sends null once it is emptied', async () => {
+    const user = userEvent.setup();
+    renderAt('/grants/donations/don-1/edit');
+
+    const wording = await screen.findByLabelText(/^Name to show publicly/);
+    expect(wording).toHaveValue('The Lee Family');
+    await user.clear(wording);
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(updateDonation).toHaveBeenCalledTimes(1));
+    const payload = updateDonation.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload.publicNameRequested).toBeNull();
   });
 
   // A Zeffy refund (or another officer's correction) can move the amount or

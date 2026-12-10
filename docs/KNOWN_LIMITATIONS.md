@@ -2,7 +2,7 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
-## Photo Location — Member JPEGs and PNGs Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02)
+## Photo Location — Member Photos Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02 and 2026-12-09)
 
 ✅ **Owner decision 2026-11-26: a JPEG or PNG photo filed with an attendance
 waiver request is stored without its location or other metadata.** The
@@ -57,11 +57,12 @@ Left open:
   feedback, take no uploads). Each now stores through
   `FileStorageService.store_upload(..., drop_photo_metadata=True)`, which
   calls `FileStorageService.without_photo_metadata`: the type is detected
-  from the bytes, never the browser's claim; a JPEG or PNG has its original
-  malware-scanned, is stripped on a worker thread, and the stripped file is
-  what is checked, scanned again, hashed, sized and written, so the ledger
-  and the record describe the file kept; anything else (PDF, Word, Excel,
-  text, CSV, GIF, WebP, BMP, SVG) is stored byte for byte.
+  from the bytes, never the browser's claim; a JPEG or PNG (and, since
+  2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
+  on a worker thread, and the stripped file is what is checked, scanned
+  again, hashed, sized and written, so the ledger and the record describe
+  the file kept; any other allowed file (PDF, Word, Excel, PowerPoint, text,
+  CSV, a calendar file, ZIP, BMP, SVG) is stored byte for byte.
 
   | Upload                                                                     | Where it is stored                                           |
   | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -81,7 +82,11 @@ Left open:
   Save it again and retry.") and nothing is stored. Until 2026-12-02 they
   accepted any file libmagic called a JPEG or PNG; a truncated or damaged one
   was stored as filed. The same caps apply (`MAX_JPEG_SEGMENTS`,
-  `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above.
+  `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above. **Since 2026-12-09
+  the same holds for a WebP or GIF**: one that cannot be walked (a RIFF or
+  chunk running past the end, a GIF without its trailer, no image, more than
+  `MAX_WEBP_CHUNKS` chunks, `MAX_GIF_BLOCKS` blocks or `MAX_GIF_SUB_BLOCKS`
+  sub-blocks) gets the same 400, where it used to be stored as filed.
 
   **Deliberately not stripped:**
   - **History keeps each photo's and scan's original as received**, on
@@ -110,14 +115,49 @@ Left open:
   its reason. It cannot see a file kept in a JSON or text column (a data
   URI), as the equipment-check submission was.
 
-- **A WebP or GIF uploaded through the paths above is stored byte for byte.**
-  Documents, training record attachments, minutes attachments, finance
-  receipts and apparatus and facility photos and documents accept WebP, and
-  every path but training self-reports accepts GIF. A WebP can carry EXIF, GPS included, and XMP; a GIF can
-  carry XMP. The 2026-12-02 decision names JPEG and PNG only, and the
-  stripper walks only those two formats. Open for an owner decision. Office
-  files and PDFs carrying photos of their own are likewise stored as filed,
-  as the 2026-11-30 waiver decision accepted for PDFs.
+- ~~**A WebP or GIF uploaded through the paths above is stored byte for
+  byte.**~~ ✅ **Owner decision 2026-12-09: stripped too, losslessly, on
+  every path above whose allowlist takes them.** Documents, training record
+  attachments, minutes attachments, finance receipts and apparatus and
+  facility photos and documents take WebP; every path but training
+  self-reports takes GIF. `app/utils/photo_metadata.py` walks each format
+  as it does a PNG:
+  - **WebP:** the image (VP8 or VP8L), its alpha, the animation (ANIM, and
+    each ANMF frame, whose own chunks are walked too) and the ICC profile
+    are kept; EXIF, XMP, every other chunk and anything after the RIFF go.
+    ANIM is rebuilt from its six bytes. Only the first ICCP is read, as
+    libwebp reads it: it is kept when VP8X flags it and it is an ICC
+    profile, every later one goes, and the flag follows what was kept. The VP8X header's EXIF and XMP flags
+    are cleared, and an orientation other than upright is written back as a
+    minimal EXIF holding that tag alone, as for a JPEG or PNG. It is read
+    where libwebp reads it, from the first EXIF chunk and only when VP8X
+    flags one, so a photo no decoder turned is not turned now.
+  - **GIF:** every frame, its colour tables and the graphic controls before
+    it (timing, transparency) are kept. The loop extension is rebuilt from
+    its loop count alone and each graphic control is cut to its four bytes,
+    so neither can carry anything else. An ICC profile is kept only when its
+    header checks out, so a block that is not a profile cannot ride under
+    its name; a profile that passes is kept verbatim, as a JPEG, PNG or WebP
+    profile is, and can carry bytes of its own. Comments, XMP and other
+    application extensions, plain-text blocks and anything after the
+    trailer go. A plain-text block's graphic control is kept, in order, for
+    the next frame, where every common decoder applies it, so no frame's
+    delay or transparency changes.
+  - The image data is copied byte for byte, so nothing is re-compressed
+    and every frame decodes to the same pixels.
+
+  Office files and PDFs carrying photos of their own are still stored as
+  filed, as the 2026-11-30 waiver decision accepted for PDFs. A BMP (email
+  template attachments only) is stored as filed; its format has no place for
+  EXIF or GPS.
+
+- **An SVG email template attachment is stored as filed, and can carry a
+  photo with its location.** SVG is markup, and it may embed a JPEG or PNG
+  as a `data:` URI, EXIF and GPS included. Only someone with
+  `settings.manage` or `organization.update_settings` can upload one, and
+  only to an email template. The 2026-12-09 decision named WebP and GIF;
+  nothing parses SVG. Open for an owner decision.
+
 - **An equipment-check signature is stored as the client sent it.**
   `signature_data` on a check submission is the PNG data URI the form's
   signature pad draws, kept verbatim. The pad writes no metadata, but a direct
@@ -194,14 +234,30 @@ An installation can now publish a website for its department's community
   one email a day with a count per campaign and no name in it. A member is
   emailed only when something is waiting that no earlier notice to them
   covered, so an unworked backlog is not repeated; a completed or cancelled
-  campaign brings no notice. Not built: choosing reviewers per campaign, a
-  notice the moment a gift arrives, editing how a name reads for the public
-  without editing the gift. On a small campaign the amount raised beside a
+  campaign brings no notice. A gift can carry the wording its donor asked for
+  (**Name to show publicly**, 2026-12-09, owner decision): whoever records the
+  gift types it, it is offered for review in place of the gift's own name, and
+  it is approved like any other. A gift imported from Zeffy starts without
+  one. Not built: choosing reviewers per campaign, a notice the moment a gift
+  arrives, and the donor typing the wording themselves, which waits on
+  donations taken on the website. On a small campaign the amount raised beside a
   count or a short list of names can show what one person gave; the dialog
   warns and the department decides (owner decision, 2026-12-09: the warning
   stays and nothing blocks it). At most 2,000 gifts per campaign, the newest,
   are read for the review list and for the page (raised from 500 on
-  2026-12-09), and each campaign has its own 2,000.
+  2026-12-09), and each campaign has its own 2,000. A campaign's own page
+  (2026-12-09) exists only while the campaign is listed: a completed campaign
+  has no page to look back on (owner decision). Its address cannot be chosen
+  or changed; it is cut from the name the campaign was first given.
+- **Open, for the owner: a named gift from an anonymous donor still shows its
+  `donor_name` to view-only members** (found in review, 2026-12-09; older
+  than that review). `present_donation` hides a gift's identity from a
+  `fundraising.view` caller when the gift itself is marked anonymous, and does
+  not look at whether the linked donor asked to be. The wording a donor asked
+  to be shown under (`public_name_requested`) does not share the gap: no
+  view-only caller is sent it at all. Closing it for `donor_name` means
+  loading each gift's donor wherever gifts are listed; the decision is whether
+  a donor's flag should hide every gift of theirs from view-only members.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
   formatting, no publishing at a set future time, and no RSS feed.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
@@ -726,6 +782,10 @@ as it stands. The Website News limit is under the Public Website section above.
   cannot tell whether the session counts (it fails open by design, #4788) all
   bypass it. **The decision:** enforce it on the server, or accept a
   browser-only rule.
+- **Decided and fixed 2026-12-09.** Owner decision: open low ratings first in
+  the query. `list_responses` orders by open low, followed-up low, then the
+  rest (newest first in each) before taking 500, so the limit drops only the
+  oldest responses that need nothing. As recorded:
 - **The Outreach Requests Feedback list keeps the 500 newest responses, then
   puts low ratings first.** Over 500 responses in the chosen period (likely
   only under **All time**), an older low rating that was never followed up
@@ -737,11 +797,6 @@ as it stands. The Website News limit is under the Public Website section above.
 - **Repeat visits are flagged only when an activity is first logged.** The
   **Edit** dialog does not run the check, and an event's **CRR activities**
   card shows no **Repeat visit** badge.
-- **A youth firesetter case's age is stored unencrypted.** The name, guardian
-  contact and notes are encrypted; `child_age` is a plain integer kept with
-  the referral date. The IT Manager (`*`) can also open these records, which
-  the page's privacy line does not mention. **The decision:** whether either
-  is acceptable.
 - **Fixed 2026-12-10.** A department save is checked against every profile
   that inherits half its pair (active or not), and an inversion is refused
   with a reason naming the profile (`_check_profiles_against_department` in
@@ -3061,6 +3116,16 @@ ruling:
 - **Outreach Impact shows the counts only when there are any** in the period
   or the one before it, so a department that does not run the programme is
   not shown a row of zeros.
+- **Every identifying detail is encrypted** _(owner decision, 2026-12-09)_:
+  the child's first name and age, the guardian's name, phone and email, and
+  the notes. The age moved from a plain integer to an encrypted one (migration
+  `585c20727398`, column type `EncryptedInteger`), so the database can no
+  longer check its 0-to-17 bound; the request schema and the service do. The
+  age is not used in any count.
+- **System administrators can open these records** _(owner decision,
+  2026-12-09)_. `*` holders keep the permission, as decided for resident
+  details on 2026-11-26, and the page's privacy line names them alongside the
+  caseworkers and the Chief.
 - **Its own module.** `youth_firesetter.manage` is not under `events.` or
   `crr.`, so `events.*` and the CRR grants do not reach it; only `*` does. An
   events manager who is not an interventionist or the Chief sees the counts on
@@ -10358,7 +10423,7 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     conversion per worker at once** _(open, app review B24 pass 6, CI2-5)_.
     The backend image's default command (`backend/Dockerfile`, `--workers 4`)
     and the combined image (`WEB_CONCURRENCY`, default 4) can therefore run
-    four children of about 193 MB each at 24 MP, beside four server
+    four children of 189.8 MiB each at 24 MP, beside four server
     processes, against the 768 MB limit the 25 MP cap was sized for. The
     kernel then kills a child (it raised its own OOM score) and that member
     gets the "couldn't read this photo" 400 for a good photo.
@@ -10385,13 +10450,28 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     photo is too large to accept. Save a smaller copy as a JPEG and try
     again." The cap is checked before decoding, on the larger of the size
     libheif reports and the coded size a `clap` crop is taken from.
-    The child's peak was measured at about 193 MB for an iPhone's default
-    24 MP photo and 360 MB for its optional 48 MP one; the backend container
+    The child's resident peak was measured at 189.8 MiB for an iPhone's
+    default 24 MP photo and 352.3 MiB for its optional 48 MP one (virtual
+    peaks 319.6 MiB and 482.4 MiB, inside the 640 MiB address-space cap);
+    see "How the decoder's memory was measured" below. The backend container
     is limited to 768 MB (384 MB in `docker-compose.minimal.yml`) and the
     child counts against it. So the default photo converts and a 48 MP one
     does not. On the minimal compose file even a 24 MP photo may not fit
     beside the server; if so the kernel kills the child, the member gets the
     "couldn't read this photo" 400, and the server keeps running.
+    - **How the decoder's memory was measured** _(2026-12-09, pillow-heif
+      1.9.0)_. The real worker decoded smooth-gradient 512-pixel-tile grid
+      photos (5712 × 4284 and 8064 × 6048, the layout an iPhone writes)
+      under the server's limits, three runs each; the figures are the
+      largest `VmHWM` (resident) and `VmPeak` (virtual) the kernel reported
+      in the worker's `/proc/self/status`, and agreed with
+      `RUSAGE_CHILDREN` from a parent that held only the file's bytes.
+      pi-heif 1.4.0, measured the same way, peaked at 187.7 MiB and
+      350.7 MiB resident (298.3 MiB and 461.1 MiB virtual), consistent with
+      the "about 193 MB" and "360 MB" this entry gave before. Do not measure
+      from a parent that has just built the photo in memory: a child's
+      maximum resident size counts what it inherits from the parent at
+      `fork`, which once reported 258 MiB and 490 MiB for these same photos.
     - ~~**That size is the size after any crop**~~ ✅ **Fixed 2026-12-02:
       the cap counts the coded size.** A HEIC can code a large image and
       crop it (`clap`) to a small one; the size libheif reports is the
@@ -10450,7 +10530,7 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     over is a 400.
   - ~~**JPEG and PNG waiver documents still keep their own EXIF**, GPS
     included.~~ ✅ **Owner decision 2026-11-26: stored without their
-    metadata, losslessly**; see "Photo Location — Member JPEGs and PNGs Lose
+    metadata, losslessly**; see "Photo Location — Member Photos Lose
     Their Metadata" at the top of this file.
 - ~~**There is no preview of a document in the page.**~~ ✅ Resolved
   2026-11-23 (owner decision): a JPEG or PNG opens in a dialog on the request
