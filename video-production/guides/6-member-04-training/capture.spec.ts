@@ -309,7 +309,7 @@ test('capture 6-member-04-training', async ({ page }) => {
       await page.waitForTimeout(600);
       await tap(page, nav.getByRole('button', { name: 'Training', exact: true }));
       await page.waitForTimeout(400);
-      await tap(page, nav.getByRole('link', { name: 'My Training', exact: true }));
+      await tap(page, nav.getByRole('button', { name: 'My Training', exact: true }));
       await page.waitForURL('**/training/my-training');
       await settle(page);
     });
@@ -380,7 +380,7 @@ test('capture 6-member-04-training', async ({ page }) => {
       await settle(page);
     });
     await shot('pending', async () => {
-      await tap(page, nav.getByRole('link', { name: 'My Training', exact: true }));
+      await tap(page, nav.getByRole('button', { name: 'My Training', exact: true }));
       await page.waitForURL('**/training/my-training');
       await settle(page);
       const self = section('Self-Reported Training');
@@ -393,7 +393,7 @@ test('capture 6-member-04-training', async ({ page }) => {
       await centre(page, main.getByText('Firefighter I Pipeline').first());
     });
     await shot('library', async () => {
-      await tap(page, nav.getByRole('link', { name: 'Course Library', exact: true }));
+      await tap(page, nav.getByRole('button', { name: 'Course Library', exact: true }));
       await page.waitForURL('**/training/courses');
       await settle(page);
     });

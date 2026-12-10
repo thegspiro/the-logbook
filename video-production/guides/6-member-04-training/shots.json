@@ -40,7 +40,7 @@
     {
       "id": "hours",
       "section": "Your requirements",
-      "say": "Training Requirements shows each one you're held to. An hours requirement compares your monthly average with what's needed."
+      "say": "Training Requirements shows each one you're held to. For an hours requirement, it compares your monthly average with what's needed."
     },
     {
       "id": "leave",
