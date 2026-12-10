@@ -13979,6 +13979,26 @@ until the quartermaster picks an item for it, or be offered for a pick at
 issue time. Refusing it outright would make every kit built with such lines
 impossible to issue.
 
+### INV2-62 — The per-category allowance can be exceeded by two issues at once
+
+`issue_from_pool` locks only the item row. `check_allowance` totals the
+member's issuances across every item in the category with a plain read. So two
+issues to one member from different items in the category, such as two sizes
+of the same polo, can both pass a cap of 3 (pitfall #27).
+
+The usual fix is a lock on the member's row plus a locking read of the total.
+It was tried in app review B3 pass 9 and withdrawn because it deadlocks. The
+locking `SUM` takes gap locks on `item_issuances`, so concurrent issues to
+_different_ members block each other's inserts. On an empty ledger every
+capped issue collides.
+
+A deadlock-free fix keeps a counter row per member, allowance and period, and
+reads it with a primary-key lock. It needs a migration and a backfill from the
+existing issuances.
+
+**The decision:** whether the counter table is worth a migration. The cap is a
+soft one that a quartermaster can already override.
+
 ### INV2-63 — The charges screen says a charge is final, and the backend does not enforce it
 
 `ChargeManagementPanel` says "A charge is final once applied".

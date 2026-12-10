@@ -8,7 +8,7 @@
 
 ---
 
-## Pass 9 (2026-12-10) — a fresh read of the module (24 fixed, 3 flagged)
+## Pass 9 (2026-12-10) — a fresh read of the module (23 fixed, 4 flagged)
 
 ### Scope
 
@@ -90,22 +90,32 @@ form's state, hidden, after the method was switched to issuance, and was sent
 anyway. The form now sends the date for a checkout only.
 (`test_equipment_request_fulfil_return_date.py`)
 
-#### INV2-62 — MED — The per-category allowance could be exceeded by two issues at once — ✅ FIXED
+#### INV2-62 — MED — The per-category allowance can be exceeded by two issues at once — ⚠️ FLAGGED
 
-First flagged by this pass. Devin's review of the pull request then showed that
-INV2-38 had widened it, so it was fixed in the same change. A member's allowance
-("3 polos a year") covers every item in the category, and `issue_from_pool`
-locked only the item it issued. So two issues of different sizes both passed,
-and the issued total was a plain read (pitfall #27).
+A member's allowance ("3 polos a year") covers every item in the category, and
+`issue_from_pool` locks only the item it issues. Two issues of different sizes
+can therefore both pass. The issued total is also a plain read, which answers
+from the transaction's snapshot (pitfall #27). INV2-38 widened the window a
+little. A kit's lines used to commit one by one, and each commit refreshed the
+snapshot. They now share one transaction.
 
-The kit made it worse. Its lines used to commit one by one, and each commit
-refreshed the snapshot. Now that they share one transaction, the total read the
-snapshot taken when the kit loaded, so an issue committed between two lines did
-not count against the second.
+A fix went into this pull request and was taken out again. It locked the
+member's row and made the total a locking read. Devin's second review found two
+deadlocks in that fix, and both hold:
 
-`_enforce_issuance_allowance` now locks the member's row before totalling, and
-`check_allowance(locking=True)` makes the total a locking read. The read-only
-allowance display keeps the plain read. Asserted in `test_capacity_locking.py`.
+- **Lock order.** A kit took the member lock on its first line and then locked
+  each later line's item. A single issue locked its item and then the member.
+  So a kit and a single issue for the same member could each hold the lock the
+  other wanted.
+- **Gap locks.** A locking `SUM` over `item_issuances` takes next-key locks on
+  the range it scans. These cover the gap before the next member's rows, or the
+  whole empty table on a new install. Two issues to _different_ members could
+  then each block the other's insert. Reordering the locks does not cure this.
+
+A deadlock in the issue path, between unrelated members, is a worse failure than
+the cap this was meant to protect. The quartermaster can already override that
+cap. A current total without gap locks needs a counter row per member and
+allowance, which means a migration. It is in `KNOWN_LIMITATIONS.md`.
 
 #### INV2-44 to INV2-48 — LOW/NIT — Five smaller guards — ✅ FIXED
 
@@ -146,6 +156,8 @@ assert the alert.
 
 - **INV2-61:** a required kit line with no item (a category-only line, or one
   whose item was deleted) is skipped, and the kit reports success.
+- **INV2-62:** two issues at once can pass a member's category allowance. The
+  fix needs a counter row and a migration (see above).
 - **INV2-63:** the charges screen says "A charge is final once applied", and the
   backend still lets an applied charge be changed back.
 - **INV2-64:** 62 frontend `eslint-disable` comments and 44 backend `# noqa`

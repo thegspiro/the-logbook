@@ -8193,15 +8193,8 @@ class InventoryService:
         category_id: UUID,
         organization_id: UUID | str,
         role_id: Optional[UUID] = None,
-        *,
-        locking: bool = False,
     ) -> Dict[str, Any]:
-        """Check how many more units a member can receive for a category.
-
-        ``locking=True`` makes the issued total a locking read, for the issue
-        path that decides on it (``_enforce_issuance_allowance``, which locks
-        the member first). The read-only allowance display leaves it off.
-        """
+        """Check how many more units a member can receive for a category."""
         # Find applicable allowance — role-specific first, then org-wide
         q = (
             select(IssuanceAllowance)
@@ -8273,11 +8266,6 @@ class InventoryService:
         )
         if period_start:
             issued_q = issued_q.where(ItemIssuance.issued_at >= period_start)
-        if locking:
-            # Current, not the transaction's snapshot: a kit's lines share one
-            # transaction, and an issue committed between two of them must
-            # count against the second (CLAUDE.md pitfall #27).
-            issued_q = issued_q.with_for_update()
 
         issued_result = await self.db.execute(issued_q)
         issued_count = int(issued_result.scalar() or 0)
@@ -8320,20 +8308,9 @@ class InventoryService:
         """
         if not category_id:
             return None
-        # INV2-62: the cap spans every item in the category, and the item lock
-        # taken by the caller covers only one of them. Two issues of different
-        # sizes to the same member serialize on the member's row instead.
-        await self.db.execute(
-            select(User.id)
-            .where(
-                User.id == str(user_id),
-                User.organization_id == str(organization_id),
-            )
-            .with_for_update()
-        )
         role_id = await self._get_primary_role_id(user_id, organization_id)
         info = await self.check_allowance(
-            user_id, category_id, organization_id, role_id, locking=True
+            user_id, category_id, organization_id, role_id
         )
         if info["max_quantity"] == -1:
             return None
