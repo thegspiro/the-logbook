@@ -47,7 +47,7 @@ from its open list.
 | B6  | meetings & minutes         | MM2    | ✅     |
 | B7  | equipment-check            | EC2    | ✅     |
 | B8  | documents                  | DOC2   | ✅     |
-| B9  | membership pipeline        | MP2    | ⬜     |
+| B9  | membership pipeline        | MP2    | ✅     |
 | B10 | messaging & communications | MSG2   | ⬜     |
 | B11 | notifications              | NOTIF2 | ⬜     |
 | B12 | integrations               | INT2   | ⬜     |
@@ -4523,6 +4523,28 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B9 membership pipeline ✅ (pass 9).** Little had changed since pass 8, so
+  this pass read the delta and took up pass 8's open list. The delta was HEIC
+  for applicant documents, the closed-mode honeypot answer, and `b248e33e1`,
+  which reminds applicants of a medical screening. It also checked the gate
+  and organization scoping of all 67 routes and the public paths that create
+  applicants. **4 fixed, 0 flagged:**
+  - MP2-49: a pause past its re-open time could not be edited until the hourly
+    task re-opened it, and its banner named the past time as upcoming.
+  - MP2-50 (LOW-MED): Convert and Back were judged against the board's
+    pipeline for an applicant from another one, so Advance could carry their
+    convert stage past the Convert dialog. My Applicants used the previous
+    applicant's stages until the next pipeline loaded.
+  - MP2-51: a stage save overwrote a pipeline refresh that arrived during it.
+  - MP2-52: the stage editor showed the field check for a form no longer
+    chosen.
+
+  The screening reminder reaches only applicants still in the pipeline,
+  scoped to the department, and is safe to run twice. MP2-46 to MP2-48 still
+  match their flags. Still open (LOW): the form check's gate is narrower than
+  the stage editor's. Gate clean. See membership-pipeline.md → Pass 9. Next:
+  B10 messaging & communications.
 
 - **B6 meetings & minutes ✅ (pass 9).** Little had changed since pass 8 (two
   display tweaks and the untitled-contest label), so the pass enumerated the

@@ -11,19 +11,19 @@
  * assignment email carries.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { MessageSquare, UserCheck } from 'lucide-react';
 import { Breadcrumbs, EmptyState, SkeletonCard } from '../../../components/ux';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { applicantService, pipelineService } from '../services/api';
-import type { Applicant, ApplicantListItem, Pipeline } from '../types';
+import { applicantService } from '../services/api';
+import type { Applicant, ApplicantListItem } from '../types';
 import { ASSIGNMENT_ROLE_LABELS } from '../constants';
-import { isConvertStage } from '../utils';
 import { useProspectiveMembersStore } from '../store/prospectiveMembersStore';
 import { ApplicantDetailDialog } from '../components/ApplicantDetailDialog';
 import { ConversionModal } from '../components/ConversionModal';
 import { useAssignedApplicantsStore } from '../hooks/useHasAssignedApplicants';
+import { useApplicantStagePosition } from '../hooks/useApplicantStagePosition';
 import { useAuthStore } from '../../../stores/authStore';
 
 const MyApplicantsPage: React.FC = () => {
@@ -32,7 +32,6 @@ const MyApplicantsPage: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [pipeline, setPipeline] = useState<Pipeline | null>(null);
   const [converting, setConverting] = useState<Applicant | null>(null);
   const currentApplicant = useProspectiveMembersStore((s) => s.currentApplicant);
   const fetchApplicant = useProspectiveMembersStore((s) => s.fetchApplicant);
@@ -76,29 +75,7 @@ const MyApplicantsPage: React.FC = () => {
 
   // The dialog needs the applicant's pipeline to tell its first and last
   // stages apart; the pipeline is readable to anyone assigned to an applicant.
-  const pipelineId = dialogOpen ? currentApplicant?.pipeline_id : undefined;
-  useEffect(() => {
-    if (!pipelineId) return undefined;
-    let cancelled = false;
-    pipelineService
-      .getPipeline(pipelineId)
-      .then((result) => {
-        if (!cancelled) setPipeline(result);
-      })
-      .catch(() => {
-        if (!cancelled) setPipeline(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [pipelineId]);
-
-  const stages = useMemo(
-    () => (pipeline ? [...pipeline.stages].sort((a, b) => a.sort_order - b.sort_order) : []),
-    [pipeline]
-  );
-  const isLastStage = !!currentApplicant && isConvertStage(stages, currentApplicant.current_stage_id);
-  const isFirstStage = !currentApplicant || stages[0]?.id === currentApplicant.current_stage_id;
+  const stagePosition = useApplicantStagePosition(currentApplicant, null, dialogOpen);
 
   const close = () => {
     setDialogOpen(false);
@@ -172,8 +149,9 @@ const MyApplicantsPage: React.FC = () => {
         isOpen={dialogOpen}
         onClose={close}
         onConvert={(applicant) => setConverting(applicant)}
-        isLastStage={isLastStage}
-        isFirstStage={isFirstStage}
+        isLastStage={stagePosition.isLastStage}
+        isFirstStage={stagePosition.isFirstStage}
+        stagesKnown={stagePosition.stagesKnown}
       />
       <ConversionModal isOpen={!!converting} onClose={() => setConverting(null)} applicant={converting} />
     </div>

@@ -2,7 +2,6 @@ import React from 'react';
 import { Loader2, AlertCircle, CheckCircle } from 'lucide-react';
 import type { FormStageConfig, StageConfig, FormPipelineValidation } from '../../types';
 import type { FormDef } from '@/services/formTypes';
-import { pipelineService } from '../../services/api';
 
 interface FormSubmissionConfigProps {
   config: StageConfig;
@@ -15,8 +14,8 @@ interface FormSubmissionConfigProps {
   retryLoadForms: () => void;
   formValidation: FormPipelineValidation | null;
   formValidationLoading: boolean;
-  setFormValidation: React.Dispatch<React.SetStateAction<FormPipelineValidation | null>>;
-  setFormValidationLoading: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Starts the field check for a chosen form; a blank id clears it. */
+  checkForm: (formId: string) => void;
 }
 
 const FormSubmissionConfig: React.FC<FormSubmissionConfigProps> = ({
@@ -30,8 +29,7 @@ const FormSubmissionConfig: React.FC<FormSubmissionConfigProps> = ({
   retryLoadForms,
   formValidation,
   formValidationLoading,
-  setFormValidation,
-  setFormValidationLoading,
+  checkForm,
 }) => {
   return (
     <div>
@@ -69,19 +67,7 @@ const FormSubmissionConfig: React.FC<FormSubmissionConfigProps> = ({
                 form_name: selectedForm?.name ?? '',
               });
               setErrors((prev) => ({ ...prev, form_id: '' }));
-              setFormValidation(null);
-              if (formId) {
-                setFormValidationLoading(true);
-                void pipelineService.validateFormForPipeline(formId).then(
-                  (result) => {
-                    setFormValidation(result);
-                    setFormValidationLoading(false);
-                  },
-                  () => {
-                    setFormValidationLoading(false);
-                  }
-                );
-              }
+              checkForm(formId);
             }}
             className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary focus:ring-theme-focus-ring w-full rounded-lg border px-4 py-2.5 focus:ring-2 focus:outline-hidden"
           >
