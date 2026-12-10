@@ -159,10 +159,11 @@ def _name(member: Any) -> str:
 
 
 def _given_name(member: Any) -> str:
-    preferred = getattr(member, "preferred_name", None)
+    preferred: Optional[str] = getattr(member, "preferred_name", None)
     if preferred and preferred.strip():
         return preferred.strip()
-    return (getattr(member, "first_name", None) or "").strip()
+    first: Optional[str] = getattr(member, "first_name", None)
+    return (first or "").strip()
 
 
 def _sort_key(member: Any) -> tuple[str, str]:

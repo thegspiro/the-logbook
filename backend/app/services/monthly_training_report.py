@@ -28,7 +28,7 @@ from __future__ import annotations
 import calendar
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
-from typing import Optional
+from typing import Any, Optional
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -63,6 +63,10 @@ _COMPLETED = TrainingStatus.COMPLETED.value
 _EXPIRED = "expired"
 # Statuses of a periodic requirement still short inside its window.
 _OPEN_STATUSES = frozenset({"not_started", "in_progress"})
+
+
+# One requirement as graded for one member: (requirement, evaluation, member).
+_Graded = tuple[TrainingRequirement, RequirementEvaluation, Any]
 
 
 @dataclass(frozen=True)
@@ -196,7 +200,7 @@ def lapse_since(
     if is_rolling(req) and last_met is not None and last_met < as_of:
         return last_met + timedelta(days=1)
     cutoff = getattr(req, "new_member_cutoff_date", None)
-    deadline = getattr(req, "existing_member_deadline", None)
+    deadline: Optional[date] = getattr(req, "existing_member_deadline", None)
     joined = member_join_date(member)
     window_start = _iso(ev.window_start)
     if (
@@ -373,7 +377,7 @@ async def _settle_forecasts(
     )
     if not days:
         return months
-    on_day: dict[date, dict[tuple[str, str], tuple]] = {}
+    on_day: dict[date, dict[tuple[str, str], _Graded]] = {}
     for day in days:
         on_day[day] = {
             (str(g.member.id), str(req.id)): (req, ev, g.member)
@@ -397,7 +401,7 @@ async def _settle_forecasts(
     return settled
 
 
-def _still_out(lapse: Lapse, found: Optional[tuple], on: date, as_of: date) -> bool:
+def _still_out(lapse: Lapse, found: Optional[_Graded], on: date, as_of: date) -> bool:
     """Whether *lapse* is still the lapse the grader reads on *on*.
 
     A lapse from a short window that had already closed (dated from a
