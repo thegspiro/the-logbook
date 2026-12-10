@@ -179,3 +179,85 @@ class TestSummaryDispatch:
             )
             is False
         )
+
+
+class TestChatTimesReadInTheDepartmentsZone:
+    """A chat message is read by people, with no browser to localize it.
+
+    The callers hand over stored UTC timestamps as ISO text, which is right for
+    the generic webhook (a machine) and was printed as-is to Slack, Discord and
+    Teams, so a 7 PM drill in Chicago read "2026-01-16T01:00:00+00:00".
+    """
+
+    @staticmethod
+    def _db(integrations, timezone_name):
+        db = _db_returning(integrations)
+        organization = MagicMock()
+        organization.timezone = timezone_name
+        db.get = AsyncMock(return_value=organization)
+        return db
+
+    async def test_event_start_is_printed_in_the_departments_zone(self, monkeypatch):
+        sender = AsyncMock(return_value=True)
+        monkeypatch.setattr(
+            "app.services.integration_services.slack_service.send_slack_notification",
+            sender,
+        )
+        db = self._db([_integration("slack")], "America/Chicago")
+        payload = {"title": "Drill", "start_time": "2026-01-16T01:00:00+00:00"}
+
+        assert await nd.dispatch_chat_notifications(db, "org1", "event", payload) == 1
+
+        blocks = sender.call_args.args[2]
+        fields = [f["text"] for f in blocks[1]["fields"]]
+        assert "*When:* January 15, 2026 at 07:00 PM CST" in fields
+
+    async def test_shift_times_naive_values_are_read_as_utc(self, monkeypatch):
+        seen = {}
+
+        async def capture(_integration_obj, _kind, payload):
+            seen.update(payload)
+            return True
+
+        monkeypatch.setattr(nd, "send_integration_notification", capture)
+        db = self._db([_integration("discord")], "America/Los_Angeles")
+        payload = {
+            "type": "Shift",
+            "start_time": "2026-07-01T14:00:00",
+            "end_time": "2026-07-02T14:00:00",
+            "crew": [],
+        }
+
+        await nd.dispatch_chat_notifications(db, "org1", "shift", payload)
+
+        assert seen["start_time"] == "July 01, 2026 at 07:00 AM PDT"
+        assert seen["end_time"] == "July 02, 2026 at 07:00 AM PDT"
+
+    async def test_the_callers_payload_keeps_its_iso_text(self, monkeypatch):
+        # notify_entity_created hands the same dict to the generic webhook
+        # afterwards, which must still receive machine-readable ISO text.
+        monkeypatch.setattr(
+            nd, "send_integration_notification", AsyncMock(return_value=True)
+        )
+        db = self._db([_integration("microsoft-teams")], "America/Chicago")
+        payload = {"title": "Drill", "start_time": "2026-01-16T01:00:00+00:00"}
+
+        await nd.dispatch_chat_notifications(db, "org1", "event", payload)
+
+        assert payload["start_time"] == "2026-01-16T01:00:00+00:00"
+
+    async def test_a_value_that_is_not_a_timestamp_is_left_alone(self, monkeypatch):
+        seen = {}
+
+        async def capture(_integration_obj, _kind, payload):
+            seen.update(payload)
+            return True
+
+        monkeypatch.setattr(nd, "send_integration_notification", capture)
+        db = self._db([_integration("slack")], "America/Chicago")
+
+        await nd.dispatch_chat_notifications(
+            db, "org1", "event", {"title": "Drill", "start_time": "TBD"}
+        )
+
+        assert seen["start_time"] == "TBD"

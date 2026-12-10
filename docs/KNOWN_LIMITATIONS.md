@@ -13568,6 +13568,23 @@ scheduled emails and history all accept `settings.manage` or
 **The decision:** open the screen to `organization.update_settings` as well,
 in the route, the navigation and the three route registries.
 
+## Integrations — Decisions From App Review B12 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/integrations.md` → Pass 9.
+
+### INT2-43 — A generic webhook's URL is shown back; a chat webhook's is not
+
+A Slack, Discord or Teams webhook URL is stored encrypted and never returned.
+A generic webhook's `url` is stored in public config, so the integrations list
+and detail responses return it in full to everyone holding
+`integrations.manage`. Such URLs often carry a token in the path, which is why
+pass 7 stopped logging them (INT2-23). Moving `url` into the encrypted keys
+needs a migration of the stored rows, and the settings form would then have to
+treat a blank URL as "keep the saved one", as it does for the chat webhooks.
+
+**The decision:** encrypt the generic webhook URL (a migration and a settings
+change), or keep showing it to the administrators who can already change it.
+
 ## Integrations — Decisions From App Review B12 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/integrations.md` → Pass 8.
