@@ -703,8 +703,24 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
     });
     await shot('giveone', async () => {
       const second = seriesDays()[1] ?? OPEN_DAY + 7;
+      await page
+        .getByText(/Standing shift saved/)
+        .first()
+        .waitFor({ state: 'hidden', timeout: 10_000 });
       await openDay(second);
-      await tap(page, main.getByRole('button', { name: 'Give up this shift' }).locator('visible=true').first());
+      const giveUp = main.getByRole('button', { name: 'Give up this shift' }).locator('visible=true').first();
+      await centre(page, giveUp);
+      if (process.env.VIDEO_DEBUG) {
+        console.log(
+          'COVER',
+          await giveUp.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return hit ? `${hit.tagName}.${hit.className} ${hit.textContent?.slice(0, 60)}` : 'none';
+          })
+        );
+      }
+      await tap(page, giveUp);
       await dialog.waitFor();
       // The series question is asked on the release step, and only when there is a series.
       await tap(page, dialog.getByRole('button', { name: 'Continue' }));
