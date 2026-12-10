@@ -742,6 +742,10 @@ as it stands. The Website News limit is under the Public Website section above.
   cannot tell whether the session counts (it fails open by design, #4788) all
   bypass it. **The decision:** enforce it on the server, or accept a
   browser-only rule.
+- **Decided and fixed 2026-12-09.** Owner decision: open low ratings first in
+  the query. `list_responses` orders by open low, followed-up low, then the
+  rest (newest first in each) before taking 500, so the limit drops only the
+  oldest responses that need nothing. As recorded:
 - **The Outreach Requests Feedback list keeps the 500 newest responses, then
   puts low ratings first.** Over 500 responses in the chosen period (likely
   only under **All time**), an older low rating that was never followed up
