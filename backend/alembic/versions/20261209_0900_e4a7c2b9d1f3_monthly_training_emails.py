@@ -20,7 +20,7 @@ Downgrade drops both columns and both tables, losing every escalation limit,
 the monthly email settings, the stored lapse dates and the send history.
 
 Revision ID: e4a7c2b9d1f3
-Revises: af6e88cf0190
+Revises: e69886a3794d
 Create Date: 2026-12-09 09:00:00.000000
 
 """
@@ -31,7 +31,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "e4a7c2b9d1f3"
-down_revision: Union[str, None] = "af6e88cf0190"
+down_revision: Union[str, None] = "e69886a3794d"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
