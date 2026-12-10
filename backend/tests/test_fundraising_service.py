@@ -663,6 +663,34 @@ class TestPublicWebsiteChoicesAreAudited:
 
         audit.assert_not_awaited()
 
+    async def test_what_is_said_about_donors_is_recorded(self, audit):
+        """GF2-45: choosing to print donors' names (or their count) on the
+        public website publishes more than any figure does, so it is
+        recorded like the other public choices."""
+        campaign = self._campaign(public_page_enabled=True, public_donor_display="off")
+        db = _db([_one(campaign)])
+
+        await FundraisingService(db).update_campaign(
+            "c1", "org-1", {"public_donor_display": "names"}, user_id="u1"
+        )
+
+        audit.assert_awaited_once()
+        assert audit.await_args.kwargs["event_data"]["changed"] == {
+            "public_donor_display": {"from": "off", "to": "names"}
+        }
+
+    async def test_an_unchanged_donor_choice_records_nothing(self, audit):
+        campaign = self._campaign(
+            public_page_enabled=True, public_donor_display="count"
+        )
+        db = _db([_one(campaign)])
+
+        await FundraisingService(db).update_campaign(
+            "c1", "org-1", {"public_donor_display": "count"}, user_id="u1"
+        )
+
+        audit.assert_not_awaited()
+
     async def test_the_endpoint_names_who_made_the_change(self, monkeypatch):
         from uuid import uuid4
 

@@ -13408,6 +13408,35 @@ The historical import already truncates to 5,000 characters.
 
 **The decision:** the limit. A limit refuses input that is accepted today.
 
+## Grants & Fundraising — Decisions From App Review B14 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/grants-fundraising.md` → Pass 9.
+
+### GF2-48 (LOW) — An approved donor name outlives a campaign move, and an anonymity round trip
+
+A name approved for the public website is stored against the exact text
+reviewed. Moving the gift to another donor sends it back to review. Moving it
+to another campaign does not, so the name appears on the second campaign's
+page without anybody reviewing it there. And a gift (or donor) marked
+anonymous and later un-marked shows its approved name again without a fresh
+review, although whatever prompted the anonymity may still apply.
+
+**The decision:** reset the review on a campaign move, on any change to
+anonymity, on both, or keep the approval as an approval of the text alone.
+Resetting means some names drop off a live page until approved again.
+
+### GF2-49 (LOW) — A campaign's public address keeps the name it was created under
+
+`public_slug` is cut from the campaign's name when it is made and never
+changes, so a printed link keeps working after a rename. A campaign created
+under a working title and renamed before it is listed publishes the old title
+in its address and in the sitemap, and nothing in the application can change
+it.
+
+**The decision:** let a `fundraising.manage` holder change the address while
+the campaign has never been listed (or at any time, accepting broken links),
+or keep it fixed.
+
 ## Grants & Fundraising — Decisions From App Review B14 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/grants-fundraising.md` → Pass 8.
@@ -13421,6 +13450,10 @@ to end". The dashboard widget does respect the dates, so the two disagree.
 
 **The decision:** hide campaigns outside their dates on the public page, close
 them automatically at their end date, or keep "while it is Active" as the rule.
+
+_Pass 9 (2026-12-10):_ each listed campaign now also has a page of its own
+(`/support/<public_slug>`) and a sitemap entry, under the same rule, so an
+ended campaign keeps those too.
 
 ### GF2-33 — A pledge's donor can change under linked gifts
 
