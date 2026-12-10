@@ -33,6 +33,7 @@ import { formCoercions } from '../../../utils/formValues';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { placeApiError } from '../../../hooks/useFieldErrors';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 interface LineItemFormData {
   item_id: string;
@@ -132,13 +133,19 @@ const EquipmentKitsPage: React.FC = () => {
   const [isIssuing, setIsIssuing] = useState(false);
   const [categories, setCategories] = useState<InventoryCategory[]>([]);
 
+  // A failed load is said in place of the list: as an empty list it read as
+  // a department with nothing configured and offered to create the first.
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const loadKits = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await inventoryService.getEquipmentKits(!showInactive);
       setKits(data);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load equipment kits'));
+      setKits([]);
+      setLoadError(getErrorMessage(err, 'Failed to load equipment kits'));
     } finally {
       setIsLoading(false);
     }
@@ -464,6 +471,8 @@ const EquipmentKitsPage: React.FC = () => {
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
+      ) : loadError ? (
+        <LoadErrorAlert message={loadError} onRetry={() => void loadKits()} />
       ) : kits.length === 0 ? (
         <div className="card-secondary px-4 py-16 text-center">
           <BoxSelect className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />

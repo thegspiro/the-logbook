@@ -132,6 +132,10 @@ const ReceiveStockModal: React.FC<ReceiveStockModalProps> = ({ isOpen, onClose, 
 
   const filledLines = lines.filter((l) => l.itemId);
 
+  /** Something was typed on a line that has no item to receive it against. */
+  const isOrphanLine = (l: LineState) =>
+    !l.itemId && (l.lotNumber.trim() !== '' || l.expirationDate !== '' || l.quantity !== '1');
+
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     // A create: nothing is received until every flagged field is fixed.
@@ -140,6 +144,11 @@ const ReceiveStockModal: React.FC<ReceiveStockModalProps> = ({ isOpen, onClose, 
     if (filledLines.length === 0 && firstLine) found[errorKey(firstLine.key, 'item')] = 'Pick an item for this line.';
     for (const l of filledLines) {
       if (!(Number(l.quantity) >= 1)) found[errorKey(l.key, 'quantity')] = 'Enter a quantity of at least 1.';
+    }
+    // Only the lines with an item are sent, so one with a lot, expiry or
+    // quantity typed and no item would vanish from the delivery unrecorded.
+    for (const l of lines) {
+      if (isOrphanLine(l)) found[errorKey(l.key, 'item')] = 'Pick an item for this line, or remove it.';
     }
     if (Object.keys(found).length > 0) {
       showErrors(found);

@@ -49,6 +49,7 @@ import { ContentsCheckPanel } from '../components/ContentsCheckPanel';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { placeApiError } from '../../../hooks/useFieldErrors';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 const inputClass = 'form-input w-full';
 const selectClass = 'form-input w-full';
@@ -589,14 +590,20 @@ const StorageAreasPage: React.FC = () => {
     }
   }, []);
 
+  // A failed load is said in place of the tree: as an empty tree it read
+  // "No storage areas yet" and offered to add the first one.
+  const [areasLoadError, setAreasLoadError] = useState<string | null>(null);
+
   const loadStorageAreas = useCallback(async () => {
     setIsLoadingAreas(true);
+    setAreasLoadError(null);
     try {
       // The whole set, filtered in the browser: the tree needs children whose
       // own room is unset, and search spans rooms the picker isn't showing.
       setStorageAreas(await inventoryService.getStorageAreas({ flat: true }));
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load storage areas'));
+      setStorageAreas([]);
+      setAreasLoadError(getErrorMessage(err, 'Failed to load storage areas'));
     } finally {
       setIsLoadingAreas(false);
     }
@@ -1038,6 +1045,8 @@ const StorageAreasPage: React.FC = () => {
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
+      ) : areasLoadError ? (
+        <LoadErrorAlert message={areasLoadError} onRetry={() => void loadStorageAreas()} />
       ) : displayTree.length === 0 ? (
         <div className="card-secondary px-4 py-16 text-center">
           {isShowingSearch ? (

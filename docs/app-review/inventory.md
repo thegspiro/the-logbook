@@ -3,7 +3,147 @@
 **Prefix:** `INV2` · **Iteration:** B3 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-08-11 (follow-up), 2026-10-06 (pass 5),
-2026-11-21 (pass 6), 2026-11-30 (pass 7)
+2026-11-21 (pass 6), 2026-11-30 (pass 7), 2026-12-04 (pass 8),
+2026-12-10 (pass 9)
+
+---
+
+## Pass 9 (2026-12-10) — a fresh read of the module (23 fixed, 4 flagged)
+
+### Scope
+
+Pass 8 took up only what pass 7 left open. This pass read the module again:
+separate backend and frontend reviews over the endpoints, services, schemas and
+screens, leaving out the equipment-check screens, which B7 covers. Each finding
+was checked against the code before it was fixed. Every fix has a test that was
+seen to fail on the unfixed code: the backend tests and the frontend tests were
+each run against the unfixed source with the tests in place: 16 backend tests
+and 40 frontend tests failed.
+
+### Fixed — backend
+
+#### INV2-38 — HIGH — A kit that failed part-way left its earlier lines issued — ✅ FIXED
+
+`issue_kit_to_member` issued each line through `issue_from_pool` or
+`assign_item_to_user`, and each of those committed on its own. When a required
+line failed (out of stock, say), the endpoint answered 400 and skipped the
+`kit_issued` audit event, but the lines before it stayed issued, with stock
+taken and allowance used. A retry after restocking issued them a second time.
+An individual line made the retry fail for good instead ("Item is not
+available (status: assigned)").
+
+Both methods now take `commit=False`, which flushes and re-raises instead of
+committing and rolling back (the shape `unassign_item` already has). The kit
+runs each line in a savepoint and commits once at the end. An optional line
+that fails is rolled back to its savepoint and skipped. A required line that
+fails rolls back the whole kit.
+(`test_equipment_kit_issue_atomic.py`. Its kit draws two lines from one pool,
+because the kit's lines load in no fixed order.)
+
+#### INV2-39 — MED/HIGH — "Return to service" freed gear a member still held — ✅ FIXED
+
+An open repair, or a failed inspection, moves an item to `in_maintenance`
+whoever holds it. The maintenance screen's Return to service then PATCHed it to
+`available` with the assignment or checkout still open, and assign and checkout
+(which go by status alone) would hand it to a second member. That left two open
+holdings, and only one of them would ever be closed.
+
+`update_item` now refuses to move a held item to `available`: "This item is
+still with a member. Check it in or unassign it before returning it to
+service." "Held" means a set `assigned_to_user_id`, an active assignment, or
+an open checkout. (`test_inventory_held_item_maintenance.py`)
+
+#### INV2-40 — LOW — An open repair un-retired an item's status — ✅ FIXED
+
+The open-repair branch of `create_maintenance_record` set `in_maintenance` with
+no retirement guard. The completion path got one in 428fa9969. It now leaves a
+retired item's status alone. (same file)
+
+#### INV2-41 — MED — A storage area could be filed inside itself — ✅ FIXED
+
+`PUT /storage-areas/{id}` checked that the new parent was in the org, but not
+whether the parent was the area itself or one of the areas under it. Both
+tree builders treat only parentless areas as roots. So the loop, and
+everything under it, disappeared from the page with no way to reach it to
+undo the change. The route now walks up from the new parent and refuses a
+loop with a 400, as categories already do.
+(`test_inventory_storage_area_update_guards.py`)
+
+#### INV2-42 — LOW/MED — The edit route could hide a stocked area, and a null was a 500 — ✅ FIXED
+
+`is_active: false` on the edit route skipped the emptiness check that DELETE
+makes, so an area holding items could be deactivated. It now goes through
+`deactivate_storage_area`, and a stocked area gets the same 409 as DELETE. A
+null `name`, `storage_type` or `is_active` used to reach the database and
+answer 500. It is now refused with a 400. (same file)
+
+#### INV2-43 — LOW/MED — Fulfilling a request accepted a return date in the past — ✅ FIXED
+
+892d5afbd added the future-date rule to `CheckOutCreate` only. A request
+fulfilled as a checkout or a temporary assignment went through
+`EquipmentRequestFulfill`, which had no such rule, so the loan was overdue the
+moment it existed. The fulfil schema now applies the same validator.
+(`test_equipment_request_fulfil_return_date.py`)
+
+#### INV2-44 to INV2-48 — LOW/NIT — Five smaller guards — ✅ FIXED
+
+| ID      | What it did                                                                                                                               | Now                                                                    |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| INV2-44 | A received reorder corrected back to Pending could be deleted. The delete cascaded its receipts away, and its lots then read as deletable | Refused while anything has been received; cancel it instead            |
+| INV2-45 | `POST /checkout` and `POST /items/{id}/assign` accepted a pool item, and marked the whole pool row checked out or assigned                | Refused with "Use Issue for pool items"                                |
+| INV2-46 | An impact plan's description could not be cleared: an explicit null was dropped (pitfall #1)                                              | `apply_updates`; a null name is a 400                                  |
+| INV2-47 | Renaming a vendor to spaces saved an empty name                                                                                           | "Vendor name cannot be blank"                                          |
+| INV2-48 | Two tabs pinning one item together hit `uq_item_pin_user_item` as a 500, despite the method's promise to be idempotent                    | The pin is looked up again, with a locking read, under the member lock |
+
+(`test_inventory_pass9_guards.py`)
+
+### Fixed — frontend
+
+All the load-error sites below share the new `LoadErrorAlert`, the markup pass 8
+gave `NfcTagsCard` (an alert with Try again). The sequence guards use a counter
+in a ref: an answer from a superseded load is dropped. For a failed list load,
+the alert replaces the toast. Five existing tests that asserted that toast now
+assert the alert.
+
+| ID      | Where                                                                                                                           | What the user saw                                                                                                                                                                                                                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| INV2-49 | `SupplyExpiringPage`                                                                                                            | A failed load read "All stocked up". An earlier window's slower answer could land under the new one                                                                                                                                                                                                          |
+| INV2-50 | `MyEquipmentPage`                                                                                                               | A failed load told the member "Nothing has been issued to you yet", with zero tiles                                                                                                                                                                                                                          |
+| INV2-51 | `WriteOffsPage`, `EquipmentRequestsPage`                                                                                        | A failed load read as an empty queue. A failure after a filter change kept the previous filter's rows (and count); a slow earlier filter overwrote the newer one                                                                                                                                             |
+| INV2-52 | `useInventoryAdminData`, `InventoryMaintenancePage`                                                                             | Every pending request read "Nd overdue", counted from when it was filed. Date-only deadlines were compared as UTC midnight, so a delivery due today was overdue from about 19:00 Eastern the day before. Requests now read "Filed 3d ago", and date-only deadlines are compared in the department's timezone |
+| INV2-53 | `ReceiveStockModal`                                                                                                             | A line with a lot or quantity but no item picked was dropped from the save without a word. It now says "Pick an item for this line, or remove it."                                                                                                                                                           |
+| INV2-54 | `MyEquipmentPage` return notice                                                                                                 | Reopened with the previous item's condition and note after Cancel. It now resets on open and asks before discarding                                                                                                                                                                                          |
+| INV2-55 | `ApparatusInventoryPage`                                                                                                        | A quick switch could show the first rig's stock under the second. A failed load showed nothing at all                                                                                                                                                                                                        |
+| INV2-56 | `InventoryMembersPage`                                                                                                          | One member's gear could appear in another member's expanded panel                                                                                                                                                                                                                                            |
+| INV2-57 | `InventoryItemsPage`                                                                                                            | A slower load, or a Load More page, for the filters before a change replaced or extended the new list                                                                                                                                                                                                        |
+| INV2-58 | `VendorsPage`, `ReorderRequestsPage`                                                                                            | A failed load read "No vendors yet" / "No reorder requests found". A search matching nothing offered Add First Vendor. Slower answers for earlier keystrokes could land last                                                                                                                                 |
+| INV2-59 | `AllowancesPage`, `InventoryCategoriesPage`, `VariantGroupsPage`, `EquipmentKitsPage`, `StorageAreasPage`, `InventorySetupPage` | A failed load showed the empty state and a create-first prompt, which invited duplicates                                                                                                                                                                                                                     |
+| INV2-60 | `ImportInventory`                                                                                                               | After Remove file or Import More, choosing the same file again did nothing                                                                                                                                                                                                                                   |
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **INV2-61:** a required kit line with no item (a category-only line, or one
+  whose item was deleted) is skipped, and the kit reports success.
+- **INV2-62:** the per-category allowance can be exceeded by two issues at once
+  from different items in the category (pitfall #27).
+- **INV2-63:** the charges screen says "A charge is final once applied", and the
+  backend still lets an applied charge be changed back.
+- **INV2-64:** 62 frontend `eslint-disable` comments and 44 backend `# noqa`
+  comments other than `F401` are in the tree. They predate this pass, and
+  CLAUDE.md does not count either as a fix.
+
+### Completion gate
+
+- **Backend:**
+  - flake8, black and isort clean on the changed files.
+  - `check_endpoint_permissions --strict`: 0 warnings.
+  - `mypy_ratchet`: 0 errors, matching the baseline.
+  - pytest over inventory, kit, storage area, reorder, vendor, impact, pin, equipment request, checkout, maintenance, endpoint and route: 4889 passed, 1 skipped.
+- **Frontend:**
+  - `npm run typecheck` and `npm run typecheck:tests` clean.
+  - eslint clean.
+  - prettier clean on the changed files.
+  - Vitest over `src/modules/inventory` and `ImportInventory`: 138 files, 2112 tests passed.
 
 ---
 

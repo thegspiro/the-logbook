@@ -53,6 +53,19 @@ const ImportInventory: React.FC = () => {
   // the new file's preview.
   const checkedFile = useRef<File | null>(null);
 
+  const clearFile = () => {
+    setFile(null);
+    setPreviewData([]);
+    setTotalRows(0);
+    setImportResult(null);
+    setRowCheck(null);
+    setRowCheckState('idle');
+    checkedFile.current = null;
+    // A file input fires no change event for the file it already holds, so
+    // left holding the removed sheet, choosing that sheet again did nothing.
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
@@ -247,13 +260,7 @@ const ImportInventory: React.FC = () => {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      setFile(null);
-                      setPreviewData([]);
-                      setTotalRows(0);
-                      setImportResult(null);
-                      setRowCheck(null);
-                      setRowCheckState('idle');
-                      checkedFile.current = null;
+                      clearFile();
                     }}
                     className="mt-3 text-sm text-red-700 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
                   >
@@ -470,15 +477,7 @@ const ImportInventory: React.FC = () => {
 
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
-                onClick={() => {
-                  setFile(null);
-                  setPreviewData([]);
-                  setTotalRows(0);
-                  setImportResult(null);
-                  setRowCheck(null);
-                  setRowCheckState('idle');
-                  checkedFile.current = null;
-                }}
+                onClick={clearFile}
                 className="border-theme-input-border text-theme-text-secondary hover:text-theme-text-primary flex items-center space-x-2 rounded-lg border px-6 py-3 transition-colors"
               >
                 <Upload className="h-4 w-4" />

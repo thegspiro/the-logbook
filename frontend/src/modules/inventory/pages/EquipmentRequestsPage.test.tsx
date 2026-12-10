@@ -889,3 +889,62 @@ describe('EquipmentRequestsPage — opened from the attention queue', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
+
+describe('EquipmentRequestsPage — failed and overtaken loads', () => {
+  beforeEach(() => {
+    mockGetEquipmentRequests.mockReset();
+    mockGetEquipmentRequests.mockResolvedValue({ requests: [makeRequest()], total: 1, skip: 0, limit: 25 });
+  });
+
+  it('says the list failed rather than "No Requests", and retries', async () => {
+    mockGetEquipmentRequests.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<EquipmentRequestsPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText('No Requests')).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Radio XTS 5000')).toBeInTheDocument();
+  });
+
+  it("clears the previous filter's rows and count when the next filter fails", async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<EquipmentRequestsPage />);
+    await screen.findByText('Radio XTS 5000');
+    expect(screen.getByText(/Showing 1–1 of 1/)).toBeInTheDocument();
+
+    mockGetEquipmentRequests.mockRejectedValueOnce(new Error('boom'));
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'denied');
+    await screen.findByRole('alert');
+    expect(screen.queryByText('Radio XTS 5000')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Showing 1–1 of 1/)).not.toBeInTheDocument();
+  });
+
+  it('drops a slower response for an earlier filter', async () => {
+    let releasePending: (v: unknown) => void = () => {};
+    mockGetEquipmentRequests.mockImplementation((params: { status?: string }) =>
+      params.status === 'pending'
+        ? new Promise((resolve) => {
+            releasePending = resolve;
+          })
+        : Promise.resolve({
+            requests: [makeRequest({ id: 'req-2', item_name: 'Declined Helmet', status: 'denied' })],
+            total: 1,
+            skip: 0,
+            limit: 25,
+          })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<EquipmentRequestsPage />);
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'denied');
+    expect(await screen.findByText('Declined Helmet')).toBeInTheDocument();
+
+    await act(async () => {
+      releasePending({ requests: [makeRequest()], total: 1, skip: 0, limit: 25 });
+      await Promise.resolve();
+    });
+    expect(screen.queryByText('Radio XTS 5000')).not.toBeInTheDocument();
+    expect(screen.getByText('Declined Helmet')).toBeInTheDocument();
+  });
+});
