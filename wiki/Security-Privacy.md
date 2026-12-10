@@ -475,11 +475,11 @@ file from its own segments or chunks and copies the compressed image data
 byte for byte, keeping only the colour profile and, when it is not upright,
 the EXIF orientation.
 
-| Path                                                                                                                                                                       | How                                                                                          |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Training self-reports and record attachments, Documents, event, minutes and email-template attachments, prospect documents, apparatus and facility files, finance receipts | `FileStorageService.store_upload(..., drop_photo_metadata=True)`                             |
-| Training waiver documents                                                                                                                                                  | `attendance_waiver_attachments._as_stored`, which also converts HEIC to a metadata-free JPEG |
-| Profile photos, equipment-check photos, storefront images, suggestion screenshots, the logo                                                                                | Already re-encoded without EXIF                                                              |
+| Path                                                                                                                                                                       | How                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Training self-reports and record attachments, Documents, event, minutes and email-template attachments, prospect documents, apparatus and facility files, finance receipts | `FileStorageService.photo_for_storage`, through `store_upload(..., drop_photo_metadata=True)` or `prepare_upload` and later `store_prepared` where the file is stored after a lock is taken, or the stored name is needed first (Documents); since 2026-12-09 it also converts HEIC to a metadata-free JPEG named `.jpg` |
+| Training waiver documents                                                                                                                                                  | `attendance_waiver_attachments._as_stored`, which also converts HEIC to a metadata-free JPEG                                                                                                                                                                                                                             |
+| Profile photos, equipment-check photos, storefront images, suggestion screenshots, the logo                                                                                | Already re-encoded without EXIF                                                                                                                                                                                                                                                                                          |
 
 - The type is the one detected from the bytes, never the browser's claim.
   The original is malware-scanned before it is stripped, and the stripped
@@ -495,6 +495,12 @@ the EXIF orientation.
 - An equipment-check submission's own `photo_urls` is no longer stored: those
   photos arrive only through the photo endpoint, which scans and re-encodes
   them.
+- **A HEIC is converted on every one of these paths** _(owner decision
+  2026-12-09)_ by `app/utils/heic_to_jpeg.py`, within the path's own size
+  limit, and stored as `image/jpeg` under the uploader's name with `.jpg`.
+  Each path stores under its rules less HEIC, so a HEIC that skipped
+  conversion is refused, not kept. The paths that re-encode their images
+  refuse HEIC as a type not allowed.
 - Files stored before each date are unchanged.
 - `tests/test_upload_photo_metadata.py` drives each path and fails on a new
   `store_upload` call that does not drop metadata, and on any new

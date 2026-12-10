@@ -44,7 +44,7 @@ from its open list.
 | B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ✅     |
 | B5  | elections                  | ELEC2  | ✅     |
-| B6  | meetings & minutes         | MM2    | ⬜     |
+| B6  | meetings & minutes         | MM2    | ✅     |
 | B7  | equipment-check            | EC2    | ✅     |
 | B8  | documents                  | DOC2   | ⬜     |
 | B9  | membership pipeline        | MP2    | ⬜     |
@@ -4523,6 +4523,24 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B6 meetings & minutes ✅ (pass 9).** Little had changed since pass 8 (two
+  display tweaks and the untitled-contest label), so the pass enumerated the
+  routes again and took up pass 6's open LOW list, which passes 7 and 8 had
+  not reached. **7 fixed, 0 flagged:**
+  - MM9-1: re-saving a done action item's notes re-stamped its completion date.
+  - MM9-2: motion and action-item edits checked the minutes' status without
+    the row lock the status changes take.
+  - MM9-3: "majority of those present" with no roll recorded suggested
+    "passed" for any yes vote.
+  - MM9-4: clearing an item's assignee id kept the old name.
+  - MM9-5: retyping the default outline left two defaults for the new type.
+  - MM9-6: a failed reload after "Mark done" emptied "Assigned to me".
+  - MM9-7: the detail page's Delete and Unlink links were red-500 and unnamed.
+
+  Still open (LOW): the minutes list page loads `/minutes` beside `/meetings`
+  in one `Promise.all`, and the rest of pass 6's list. Gate clean. See
+  meetings-minutes.md → Pass 9. Next: B7 equipment-check.
 
 - **B7 equipment-check ✅ (pass 9).** Since pass 8 only a serial-number wrap
   and a notes line touched the check screens, so this pass took pass 8's open

@@ -54,9 +54,16 @@ Left open:
   upload path strips it too, exactly as waiver photos are.** Re-swept on
   2026-12-02 against `main`; the paths are the ones inventoried on
   2026-11-26 (the newer modules, such as youth firesetter cases and outreach
-  feedback, take no uploads). Each now stores through
-  `FileStorageService.store_upload(..., drop_photo_metadata=True)`, which
-  calls `FileStorageService.without_photo_metadata`: the type is detected
+  feedback, take no uploads). Each now goes through
+  `FileStorageService.photo_for_storage`: training self-reports and record
+  attachments, event and email-template attachments and prospect documents
+  by `store_upload(..., drop_photo_metadata=True)`; minutes, Documents,
+  apparatus and facility files and finance receipts by `prepare_upload` (or
+  `module_documents.prepare_document_upload`) before any folder or record
+  lock, then `store_prepared`. (What is held through it is the caller's
+  own: the session row, which authentication updates on each foreground
+  request, and on the one request that stamps a password-expiry or MFA
+  notice, the member's `users` row, as during a waiver upload.) The type is detected
   from the bytes, never the browser's claim; a JPEG or PNG (and, since
   2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
   on a worker thread, and the stripped file is what is checked, scanned
@@ -164,12 +171,37 @@ Left open:
   API call could send a PNG carrying text or EXIF chunks of its own. It is a
   signature rather than a photo upload, so it was left out of the 2026-12-02
   change. Open for an owner decision.
-- **HEIC: no gap on these paths today.** None of them accepts HEIC (a HEIC is
-  refused as a type not allowed), so none stores one with its location. Only
-  the waiver path converts HEIC. Open for an owner decision: should these
-  paths accept HEIC too, converted to a metadata-free JPEG as waiver photos
-  are? Nothing here converts HEIC; the decoder change for the waiver path
-  (pi-heif replaced by pillow-heif) is a separate change.
+- ~~**HEIC: no gap on these paths today.**~~ ✅ **Owner decision 2026-12-09:
+  every path above takes HEIC and converts it, as waiver photos are.** A
+  HEIC or HEIF photo (by detected type) has its original malware-scanned,
+  is converted by `app/utils/heic_to_jpeg.py` to a JPEG with no EXIF or XMP
+  within that path's own size limit, and is stored as the JPEG: checked,
+  scanned, hashed and sized as the file kept, under the uploader's name with
+  its extension turned to `.jpg` (`IMG_1234.HEIC` is recorded as
+  `IMG_1234.jpg`) and the type `image/jpeg`, so whatever name a path gives a
+  download, it ends in `.jpg`. The converter's refusals pass
+  through unchanged: a photo it cannot read or that is over 25 megapixels
+  is a 400, a missing decoder or a busy slot a 503. Each path stores under
+  its rules less HEIC, as the waiver path does, so a HEIC that somehow
+  skipped conversion is refused rather than kept. The photo is converted
+  before the path takes any folder or record lock (the minutes, a finance
+  request, an apparatus or facility folder, the system folders created by
+  the first upload with no folder yet or the first minutes publish), so a
+  25-second conversion never holds up other writers to that record. What is
+  held through it is the caller's own: the session row, which
+  authentication updates, and on the one request that stamps a
+  password-expiry or MFA notice, the member's `users` row. Other requests on
+  the same browser session, a token refresh among them, wait for the
+  upload, as they already do for a waiver upload. Each upload form offers
+  HEIC in its file picker. The paths that re-encode their images (profile
+  photos, equipment-check photos, storefront images, suggestion screenshots,
+  the organization logo) still refuse HEIC as a type not allowed; they were
+  not changed. On the two paths that check a name's extension against the
+  contents (events and email templates), a HEIC renamed `.jpg` or with no
+  extension is refused, as any file whose name and contents disagree is
+  there; the other paths convert it. History keeps its originals. The one conversion slot per
+  worker is now shared by all these paths; see the HEIC entry under
+  "Training — Waiver Request Documents".
 
 ## Public Website — Owner Decisions and What the First Version Leaves Out (2026-11-26)
 
@@ -259,7 +291,9 @@ An installation can now publish a website for its department's community
   loading each gift's donor wherever gifts are listed; the decision is whether
   a donor's flag should hide every gift of theirs from view-only members.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
-  formatting, no publishing at a set future time, and no RSS feed.
+  formatting and no RSS feed. A published post can be given a time to appear
+  (2026-12-09); one that has already been on the website keeps its date and
+  cannot be re-timed, and a post cannot be taken down at a set time.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
   permission for a public information officer who should write news without
   being able to change the organization's settings; adding one means a new
@@ -801,6 +835,12 @@ as it stands. The Website News limit is under the Public Website section above.
 - **Repeat visits are flagged only when an activity is first logged.** The
   **Edit** dialog does not run the check, and an event's **CRR activities**
   card shows no **Repeat visit** badge.
+- **Fixed 2026-12-10.** A department save is checked against every profile
+  that inherits half its pair (active or not), and an inversion is refused
+  with a reason naming the profile (`_check_profiles_against_department` in
+  `compliance_config_service.py`). Only an inversion the save causes is
+  refused, so a profile already stored inverted blocks no other save; it is
+  caught when that profile is edited. As recorded:
 - **A department-level threshold save checks only the department's own pair.**
   CS6-7 (#4792) refuses an inverted compliant / at-risk pair on a partial
   update and on a profile override, but lowering the department's
@@ -1118,10 +1158,28 @@ the coordinator picks the template each time (no default per outreach type).
   not checked again. **Moving an apparatus night from its own event page is
   not re-checked** — the owner chose requests only; Edit event and the
   event's own Postpone move the crew without asking.
-- **A postponement to a date TBD leaves the crew on the cancelled event.**
-  Rescheduling opens a new calendar event without a crew, and the
-  coordinator adds it again. Carrying it over automatically would seat members
-  on a date they never agreed to.
+- **A crew postponed to a date TBD comes back when the request is
+  re-scheduled** _(owner decisions of 2026-12-10)_. The postponement cancels
+  the request's calendar event with the crew on it; scheduling the request
+  again creates a new event and copies the crew onto it automatically. The
+  copy is of the night as it was, so seats, notes, the EVOC rule, sign-up
+  approval and the hours category changed with **Edit this night** come back
+  too. **Every seat comes back open**: the members held seats on a date that
+  no longer exists, so they sign up again (**Email members** can ask them).
+  The new date is checked for apparatus conflicts first, as any move is. The
+  cancelled night keeps its own crew as a record of who was on it. Choices
+  made without a ruling:
+  - **Only when Schedule creates a calendar entry.** Scheduling with no
+    calendar entry leaves nothing to put the crew on, so it stays on the
+    cancelled night and the coordinator adds one later from the request.
+  - **Members are not emailed** that their seat lapsed. The cancellation of
+    the original event already reached everyone marked going.
+  - **Only someone who can manage apparatus events brings it back.** Adding
+    a crew needs `apparatus_events.manage` as well as `events.manage`, so
+    copying one does too. When a coordinator without it schedules the
+    request, the crew stays on the cancelled night and the request's
+    activity log says so; someone with the permission adds the crew from the
+    request.
 
 ## Sign-In Email — An SSO-Only Member Cannot Change Their Own (ADV2-2, 2026-11-17)
 
@@ -2958,8 +3016,8 @@ Boundaries drawn without a ruling:
 - **Notes are treated as resident details.** They are encrypted, shown only
   with `crr.view_contact`, and cleared with the details, because free text is
   where a resident's name or condition turns up.
-- **Clearing is a daily task** (03:55 UTC when run from cron; every 24 hours
-  from startup under the built-in scheduler). It clears address, name, phone,
+- **Clearing is a daily task** (03:55 UTC when run from cron; 03:55 on the
+  department's clock under the built-in scheduler). It clears address, name, phone,
   email and notes on activities older than the period, keeps ZIP, city, state,
   county and counts, and stamps the activity so the page says the details were
   cleared. An activity that never held details is left unstamped. Neither
@@ -3146,8 +3204,8 @@ ruling:
 - **Small counts can still point at a child** in a small department ("one
   referral this month"). The counts are shown to events managers as decided;
   the department should bear that in mind when sharing the print summary.
-- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron; every
-  24 hours from startup under the built-in scheduler) commits each department's
+- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron;
+  04:05 on the department's clock under the built-in scheduler) commits each department's
   clearing with its audit row, and one department's failure does not stop the
   others.
 
@@ -4306,7 +4364,8 @@ that wants its membership committee to read these answers grants it by hand.
 
 ## Self-Report Attachments — What Happens to the File (2026-08-23)
 
-A member can attach a certificate (PDF/JPG/PNG, 10 MB) to a self-reported
+A member can attach a certificate (PDF/JPG/PNG/HEIC, 10 MB; a HEIC is kept as
+a JPEG) to a self-reported
 training. Where the bytes end up, and when they are removed, is deliberate —
 and partly still open.
 
@@ -10345,7 +10404,10 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
   so the storage ledger and the attachment row describe the file kept; the
   page shows it like any other. A photo that cannot be decoded is a 400
   asking the member to save it as JPEG; it is never stored as filed, and
-  there is no fallback when the dependency is missing.
+  there is no fallback when the dependency is missing. **Since 2026-12-09
+  (owner decision) every other member upload path converts HEIC the same
+  way**; see "Photo Location — Member Photos Lose Their Metadata" at the top
+  of this file.
   - **The decoder runs in a child process** (`heic_decode_worker.py`, under
     `python -I`, with no application code and none of the server's
     environment). An independent review found that a one-byte change to a
@@ -10418,6 +10480,13 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     10-second timeout, and an unbounded queue behind three of them ran past
     nginx's 60-second read timeout: the member saw a 504 while the request
     was still filed. A request with several photos waits for each in turn.
+  - **Since 2026-12-09 that one slot serves every upload path that takes
+    HEIC** _(consequence of the owner decision, limits not changed)_: a
+    training certificate, a document, an event or minutes attachment, a
+    prospect's document, an email-template attachment, an apparatus or
+    facility file and a receipt now queue for the same conversion as a
+    waiver photo. Under load the 15-second wait runs out more often, and the
+    member gets the 503 above and tries again.
   - **"Per process" is per uvicorn worker, so a multi-worker image runs one
     conversion per worker at once** _(open, app review B24 pass 6, CI2-5)_.
     The backend image's default command (`backend/Dockerfile`, `--workers 4`)

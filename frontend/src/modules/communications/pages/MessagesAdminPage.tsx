@@ -105,8 +105,14 @@ const MessagesAdminPage: React.FC = () => {
   // Any filter change resets to the first page so results aren't hidden on a
   // now-out-of-range page — in the same update as the filter, so the change
   // asks once instead of once for the filter and again for the page.
+  // Only a search that changed since it was last applied: on mount, or when
+  // the box is typed back to what it held, there is nothing to apply, and the
+  // timer's page reset would bounce a member who had already paged forward.
+  const appliedSearchRef = useRef(search);
   useEffect(() => {
+    if (search === appliedSearchRef.current) return undefined;
     const t = setTimeout(() => {
+      appliedSearchRef.current = search;
       setDebouncedSearch(search);
       setPage(1);
     }, 300);

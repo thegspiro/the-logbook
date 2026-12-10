@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMockApiError, renderWithRouter } from '../../../test/utils';
 import type { PublicSitePost } from '../types/publicSite';
@@ -27,6 +27,7 @@ const published: PublicSitePost = {
   body: 'Free smoke alarms for residents.',
   status: 'published',
   published_at: '2026-11-20T15:00:00Z',
+  scheduled: false,
   created_at: '2026-11-19T12:00:00Z',
   updated_at: '2026-11-20T15:00:00Z',
 };
@@ -38,8 +39,21 @@ const draft: PublicSitePost = {
   body: 'Slow down.',
   status: 'draft',
   published_at: null,
+  scheduled: false,
   created_at: '2026-09-28T12:00:00Z',
   updated_at: '2026-09-28T12:00:00Z',
+};
+
+const waiting: PublicSitePost = {
+  id: 'post-3',
+  title: 'Santa visit',
+  slug: 'santa-visit',
+  body: 'He is coming on the engine.',
+  status: 'published',
+  published_at: '2099-12-20T15:00:00Z',
+  scheduled: true,
+  created_at: '2026-12-01T12:00:00Z',
+  updated_at: '2026-12-01T12:00:00Z',
 };
 
 const listOf = (posts: PublicSitePost[], total = posts.length) => ({ posts, total, skip: 0, limit: 50 });
@@ -144,6 +158,7 @@ describe('PublicWebsiteNewsPage', () => {
         title: 'Winter driving reminders',
         body: 'Slow down.',
         status: 'published',
+        publish_at: null,
       })
     );
   });
@@ -172,6 +187,124 @@ describe('PublicWebsiteNewsPage', () => {
 
     await user.click(card('Smoke alarm giveaway').getByRole('button', { name: /^Take back to draft/ }));
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('post-2', { status: 'draft' }));
+  });
+
+  describe('a time to appear', () => {
+    it('sends a time still to come with a new published post', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'New post' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).queryByLabelText(/^Appears on the website/)).not.toBeInTheDocument();
+      await user.type(within(dialog).getByLabelText(/^Title/), 'Santa visit');
+      await user.type(within(dialog).getByLabelText(/^Text/), 'He is coming.');
+      await user.selectOptions(within(dialog).getByLabelText(/^Status/), 'Published');
+      fireEvent.change(within(dialog).getByLabelText(/^Appears on the website/), {
+        target: { value: '2099-12-20T10:00' },
+      });
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+      const payload = mockCreate.mock.calls[0]?.[0] as { status: string; publish_at: string };
+      expect(payload.status).toBe('published');
+      expect(payload.publish_at).toMatch(/^2099-12-2\dT\d\d:00:00\.000Z$/);
+    });
+
+    it('sends null, which publishes now, when the time is left empty', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'New post' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText(/^Title/), 'Open house');
+      await user.type(within(dialog).getByLabelText(/^Text/), 'Come along.');
+      await user.selectOptions(within(dialog).getByLabelText(/^Status/), 'Published');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(mockCreate).toHaveBeenCalledWith({
+          title: 'Open house',
+          body: 'Come along.',
+          status: 'published',
+          publish_at: null,
+        })
+      );
+    });
+
+    it('flags a time already past and saves nothing', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'New post' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText(/^Title/), 'Open house');
+      await user.type(within(dialog).getByLabelText(/^Text/), 'Come along.');
+      await user.selectOptions(within(dialog).getByLabelText(/^Status/), 'Published');
+      const when = within(dialog).getByLabelText(/^Appears on the website/);
+      fireEvent.change(when, { target: { value: '2001-01-01T10:00' } });
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(when).toHaveAccessibleDescription(/Choose a time that is still to come/));
+      expect(when).toHaveAttribute('aria-invalid', 'true');
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
+    it('is not offered for a post that has already been on the website', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(card('Smoke alarm giveaway').getByRole('button', { name: /^Edit/ }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByLabelText(/^Status/)).toHaveValue('published');
+      expect(within(dialog).queryByLabelText(/^Appears on the website/)).not.toBeInTheDocument();
+    });
+
+    describe('a post still waiting', () => {
+      beforeEach(() => {
+        mockList.mockReset();
+        mockList.mockResolvedValue(listOf([waiting, draft]));
+      });
+
+      it('says when it will appear and that it is not on the website yet', async () => {
+        await renderPage();
+        expect(
+          card('Santa visit').getByText(/^Scheduled for .*2099.*Not on the website until then\.$/)
+        ).toBeInTheDocument();
+      });
+
+      it('opens with its time filled in and keeps it when only the text changes', async () => {
+        const user = userEvent.setup();
+        await renderPage();
+
+        await user.click(card('Santa visit').getByRole('button', { name: /^Edit/ }));
+        const dialog = await screen.findByRole('dialog');
+        const when = within(dialog).getByLabelText(/^Appears on the website/);
+        expect((when as HTMLInputElement).value).toMatch(/^2099-12-2\dT\d\d:00$/);
+        await user.type(within(dialog).getByLabelText(/^Text/), ' Bring the kids.');
+        await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+        await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+        const payload = mockUpdate.mock.calls[0]?.[1] as { publish_at: string };
+        expect(new Date(payload.publish_at).toISOString()).toBe('2099-12-20T15:00:00.000Z');
+      });
+
+      it('publishes it now from the list by taking its time off', async () => {
+        const user = userEvent.setup();
+        await renderPage();
+
+        await user.click(card('Santa visit').getByRole('button', { name: /^Publish now/ }));
+        await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('post-3', { publish_at: null }));
+      });
+
+      it('takes it back to draft from the list', async () => {
+        const user = userEvent.setup();
+        await renderPage();
+
+        await user.click(card('Santa visit').getByRole('button', { name: /^Take back to draft/ }));
+        await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('post-3', { status: 'draft' }));
+      });
+    });
   });
 
   it('asks before deleting, and deletes nothing when the answer is keep it', async () => {

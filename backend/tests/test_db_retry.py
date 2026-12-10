@@ -9,7 +9,12 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from sqlalchemy.exc import OperationalError
 
-from app.utils.db_retry import is_transient_db_error, retry_on_db_error, with_db_retry
+from app.utils.db_retry import (
+    is_deadlock_error,
+    is_transient_db_error,
+    retry_on_db_error,
+    with_db_retry,
+)
 
 # ---------------------------------------------------------------------------
 # is_transient_db_error
@@ -62,6 +67,21 @@ class TestIsTransientDbError:
 
     def test_generic_runtime_error(self):
         assert is_transient_db_error(RuntimeError("something")) is False
+
+
+class TestIsDeadlockError:
+    def test_innodb_deadlock(self):
+        exc = _make_operational_error(1213, "Deadlock found when trying to get lock")
+        assert is_deadlock_error(exc) is True
+
+    def test_lock_wait_timeout_is_not_a_deadlock(self):
+        # 1205 rolls back only the statement, not the transaction, so running
+        # the whole transaction again is not what it calls for.
+        exc = _make_operational_error(1205, "Lock wait timeout exceeded")
+        assert is_deadlock_error(exc) is False
+
+    def test_not_an_operational_error(self):
+        assert is_deadlock_error(RuntimeError("Deadlock found")) is False
 
 
 # ---------------------------------------------------------------------------

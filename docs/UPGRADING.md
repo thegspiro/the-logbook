@@ -148,6 +148,28 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### The built-in scheduler runs daily jobs at their set times (2026-12-09)
+
+Nothing blocks a restart, and nothing changes for a deployment that drives
+scheduled tasks from its own crontab.
+
+Without one, each daily, weekly and monthly task used to run when the backend
+started and then every 24 hours (7 or 30 days) from that moment, so its hour
+followed the last restart. Each now runs at the time listed for it in
+`GET /api/v1/scheduled/tasks` (the `SCHEDULE` cron entries) on the
+department's timezone from organization settings. Changing that timezone moves
+the times without a restart.
+
+- **Emails arrive at their set hour.** Reminders and digests that used to land
+  at whatever hour the backend last restarted now arrive in the morning, for
+  example the medical screening due-date reminder at 06:15.
+- **A restart runs fewer tasks at once.** At startup, a task whose time has
+  already passed today runs once, in case the backend was down when it was
+  due; the rest wait for their time. A weekly task restarted on any other day
+  waits for its next weekday, so one that was due while the backend was down
+  for the whole of that day is skipped until the following week. Tasks that
+  repeat every few minutes or hours are unchanged.
+
 ### Youth firesetter cases: a child's age is encrypted (2026-12-09)
 
 Migration `585c20727398` encrypts `youth_firesetter_cases.child_age`, which the

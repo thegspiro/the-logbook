@@ -1016,6 +1016,8 @@ EMAIL_ATTACHMENT_RULES = FileRules(
         "image/gif": ".gif",
         "image/bmp": ".bmp",
         "image/svg+xml": ".svg",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
         "application/zip": ".zip",
         "application/x-zip-compressed": ".zip",
     },
@@ -1039,6 +1041,8 @@ EMAIL_ATTACHMENT_RULES = FileRules(
             ".gif",
             ".bmp",
             ".svg",
+            ".heic",
+            ".heif",
             ".zip",
             ".ics",
         }

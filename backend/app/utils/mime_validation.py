@@ -45,6 +45,10 @@ _EXTENSIONS_FOR_MIME: dict[str, frozenset[str]] = {
     "image/gif": frozenset({".gif"}),
     "image/bmp": frozenset({".bmp"}),
     "image/webp": frozenset({".webp"}),
+    # A phone names either kind of HEIF file .heic; it is converted to JPEG
+    # before it is stored, so this pairing is only ever checked on upload.
+    "image/heic": frozenset({".heic", ".heif"}),
+    "image/heif": frozenset({".heic", ".heif"}),
     "image/svg+xml": frozenset({".svg"}),
     # History photos and media. Only the History media upload allows these
     # types, so listing them here opens nothing anywhere else.

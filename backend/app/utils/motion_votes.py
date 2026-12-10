@@ -57,9 +57,10 @@ def suggested_status(
 ) -> Optional[str]:
     """``passed`` or ``failed`` when the counts decide it, else None.
 
-    None when no for-count was recorded: a motion carried by voice or consent
-    has nothing to compute, and guessing would put a number's authority behind
-    the secretary's own judgement. ``present`` is the number of members in the
+    None when no for-count was recorded, or when ``majority_present`` has no
+    one recorded present: a motion carried by voice or consent has nothing to
+    compute, and guessing would put a number's authority behind the
+    secretary's own judgement. ``present`` is the number of members in the
     room, used only by ``majority_present``.
     """
     if votes_for is None:
@@ -67,6 +68,10 @@ def suggested_status(
     against = votes_against or 0
     kind = threshold if threshold in THRESHOLDS else DEFAULT_THRESHOLD
     if kind == "majority_present":
+        # With no one recorded in the room there is nothing to count against:
+        # any yes vote would beat zero (MM9-3).
+        if present <= 0:
+            return None
         return "passed" if votes_for * 2 > present else "failed"
     if kind == "two_thirds":
         cast = votes_for + against

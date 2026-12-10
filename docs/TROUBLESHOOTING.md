@@ -1711,7 +1711,7 @@ Login passwords must be at least **8 characters** (schema validation). New passw
 
 **Cause**: Document uploads are now validated using magic-byte detection (inspecting actual file content) rather than trusting the HTTP `Content-Type` header. The detected MIME type is not in the allowed list.
 
-**Allowed types**: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), PowerPoint (.ppt/.pptx), text, CSV, images (JPEG, PNG, GIF, WebP), ZIP archives.
+**Allowed types**: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), PowerPoint (.ppt/.pptx), text, CSV, images (JPEG, PNG, GIF, WebP, HEIC; a HEIC is kept as a JPEG), ZIP archives.
 
 **Solutions**:
 
@@ -2618,6 +2618,14 @@ Since 2026-09-28 each decision sends the member a bell entry linking to **My Iss
 > scheduler already runs it every 15 minutes; the crontab entry is only needed if
 > you drive scheduled tasks externally.
 
+> **Without a crontab** _(2026-12-09)_: the built-in scheduler runs each daily,
+> weekly and monthly task at the time in its `SCHEDULE` entry (the times
+> above), on the department's timezone from organization settings, not the
+> server's. At startup a task whose time has already passed that day runs once;
+> one whose time is still to come waits for it, and a weekly or monthly task
+> waits for its day. Before 2026-12-09 every task ran at startup and then every
+> 24 hours (7 or 30 days) from then, so its hour followed the last restart.
+
 **Manual trigger**: Any task can be run on-demand via the same endpoint.
 
 **View tasks**: `GET /api/v1/scheduled/tasks` lists all tasks with their schedules.
@@ -2901,7 +2909,7 @@ compliance matrix.
 
 **Causes**:
 
-1. The daily `property_return_reminders` task has not run since the member crossed the threshold. It runs once a day, and once at server start, in the built-in scheduler. Before 2026-09-24 nothing ran it at all, and reminders went out only when the process endpoint was called
+1. The daily `property_return_reminders` task has not run since the member crossed the threshold. It runs once a day at 07:45 on the department's clock in the built-in scheduler, and at server start if that time has already passed that day. Before 2026-09-24 nothing ran it at all, and reminders went out only when the process endpoint was called
 2. The member has no outstanding items (all were returned)
 3. The reminder was already sent previously (duplicate prevention)
 4. The 30-day reminder was **superseded**: each run sends a member only the latest threshold they have passed, so a member first picked up after day 90 gets the 90-day reminder and never the 30-day one
@@ -8653,7 +8661,7 @@ rate-limit or availability issue and run the pull again.
 
 ### Problem: A training attachment is rejected
 
-**Status (Configuration):** Maximum 25 MB, and the true MIME type is detected from the file's magic bytes rather than its extension. Allowed: PDF, JPEG, PNG, GIF, WEBP, DOC and DOCX (`ALLOWED_ATTACHMENT_MIME` in `endpoints/training_enhancements.py`). A renamed file is still rejected on its real type.
+**Status (Configuration):** Maximum 25 MB, and the true MIME type is detected from the file's magic bytes rather than its extension. Allowed: PDF, JPEG, PNG, GIF, WEBP, HEIC (kept as a JPEG), DOC and DOCX (`RECORD_ATTACHMENT_RULES` in `endpoints/training_enhancements.py`). A renamed file is still rejected on its real type.
 
 ### Problem: A training session cannot be finalized
 

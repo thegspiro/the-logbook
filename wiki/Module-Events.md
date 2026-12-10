@@ -1405,7 +1405,10 @@ Administration → Community Outreach → Apparatus Events**
   stands it down. Volunteer signups stay available alongside it. Schedule and
   Postpone re-check the crew's apparatus at the new date and answer 409 with
   the conflicts until `acknowledge_conflicts` is sent; an accepted conflict
-  is noted in the request's activity log.
+  is noted in the request's activity log. Re-scheduling a request postponed
+  to a date TBD copies the cancelled night's crew onto the new calendar event
+  (`ApparatusEventService.carry_over_plan`), every seat open, after the same
+  conflict check; the activity log records `apparatus_crew_carried_over`.
 
 API under `/api/v1/apparatus-events/` (uncacheable — crew boards name
 members).

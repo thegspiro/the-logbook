@@ -18,8 +18,13 @@ export const DEFAULT_DURATION_MINUTES = 240;
 export const UNCONFIGURED_MAX_HOURS = 24;
 export const QUICK_DURATIONS = [60, 120, 240, 480];
 
-/** A photo of a paper certificate is the expected case, so images count. */
-export const ATTACHMENT_ACCEPT = 'application/pdf,image/jpeg,image/png';
+/**
+ * A photo of a paper certificate is the expected case, so images count. HEIC
+ * is listed by type and by extension: a phone's picker hands the original over
+ * only when HEIC is accepted, and the server converts it to a JPEG without its
+ * location (owner decision 2026-12-09).
+ */
+export const ATTACHMENT_ACCEPT = 'application/pdf,image/jpeg,image/png,image/heic,image/heif,.heic,.heif';
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 /** "4h", "2h 30m", "45m" — the duration readout and the rail's hours figure. */
@@ -59,7 +64,7 @@ export function attachmentRejection(file: File): string | null {
   // endpoint reads the magic bytes and does not trust this value anyway, so
   // only a type we positively recognise as wrong is turned away here.
   if (file.type && !ATTACHMENT_ACCEPT.split(',').includes(file.type)) {
-    return 'Attach a PDF, JPG, or PNG.';
+    return 'Attach a PDF, JPG, PNG, or HEIC.';
   }
   return null;
 }
