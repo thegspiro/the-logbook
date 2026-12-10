@@ -100,7 +100,11 @@ export const MaintenanceTab: React.FC<MaintenanceTabProps> = ({
                     <p className="text-theme-text-muted text-sm">
                       {record.isCompleted
                         ? `Completed ${formatDate(record.completedDate, timezone)}`
-                        : `Due ${formatDate(record.dueDate, timezone)}`}
+                        : record.dueDate
+                          ? `Due ${formatDate(record.dueDate, timezone)}`
+                          : record.scheduledDate
+                            ? `Scheduled ${formatDate(record.scheduledDate, timezone)}`
+                            : 'No due date'}
                     </p>
                     {record.description && (
                       <p className="text-theme-text-secondary mt-1 truncate text-sm">{record.description}</p>
@@ -126,7 +130,7 @@ export const MaintenanceTab: React.FC<MaintenanceTabProps> = ({
                       {canRecord && (
                         <button
                           onClick={() => handleEdit(record)}
-                          className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-secondary rounded-md p-1.5 transition-colors"
+                          className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-secondary touch-target-phone rounded-md p-1.5 transition-colors"
                           title="Edit record"
                         >
                           <Pencil className="h-4 w-4" />
@@ -135,7 +139,7 @@ export const MaintenanceTab: React.FC<MaintenanceTabProps> = ({
                       {canRemove && (
                         <button
                           onClick={() => setDeleteTarget(record)}
-                          className="text-theme-text-muted hover:bg-theme-surface-secondary rounded-md p-1.5 transition-colors hover:text-red-600"
+                          className="text-theme-text-muted hover:bg-theme-surface-secondary touch-target-phone rounded-md p-1.5 transition-colors hover:text-red-600"
                           title="Delete record"
                         >
                           <Trash2 className="h-4 w-4" />
