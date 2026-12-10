@@ -137,3 +137,6 @@ jobs:
           curl -fsS -o /dev/null http://127.0.0.1:8080/docs/training/
           curl -fsS -o /dev/null http://127.0.0.1:8080/search/search_index.json
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/no-such-page/)" = 404
+          # The address on every video's end card.
+          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://127.0.0.1:8080/help)" = "302 http://127.0.0.1:8080/videos/"
+          curl -fsSL -o /dev/null http://127.0.0.1:8080/help/
