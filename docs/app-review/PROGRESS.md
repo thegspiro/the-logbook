@@ -45,7 +45,7 @@ from its open list.
 | B4  | facilities                 | FAC2   | ✅     |
 | B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ✅     |
-| B7  | equipment-check            | EC2    | ⬜     |
+| B7  | equipment-check            | EC2    | ✅     |
 | B8  | documents                  | DOC2   | ⬜     |
 | B9  | membership pipeline        | MP2    | ⬜     |
 | B10 | messaging & communications | MSG2   | ⬜     |
@@ -4541,6 +4541,23 @@ secrets redacted for non-admins. See
   Still open (LOW): the minutes list page loads `/minutes` beside `/meetings`
   in one `Promise.all`, and the rest of pass 6's list. Gate clean. See
   meetings-minutes.md → Pass 9. Next: B7 equipment-check.
+
+- **B7 equipment-check ✅ (pass 9).** Since pass 8 only a serial-number wrap
+  and a notes line touched the check screens, so this pass took pass 8's open
+  list and re-read the write paths, the member page and the prefill. **3
+  fixed, 1 flagged:**
+  - EC2-48: Move tag sent the earlier choice while a new search was loading.
+  - EC2-50: a failed history load on My Checklists read "No check history
+    found."
+  - EC2-51: finishing a draft raised restock reports that named nobody.
+
+  Pass 8's note that post-shift validation and the end-of-shift summary
+  commit once per organization was stale: both commit per shift. Flagged
+  EC2-49: a type-level checklist prefills from whichever truck ran it last,
+  and a shared item's running quantity is one value for every truck, so a
+  per-truck prefill needs an owner decision. EC2-21
+  (completing a check twice at once) stays flagged. Gate clean. See
+  equipment-check.md → Pass 9. Next: B8 documents.
 
 - **B4 facilities ✅ (pass 9).** Separate backend and frontend reviewers read
   the module again; it had changed only in two components since pass 8. **15
