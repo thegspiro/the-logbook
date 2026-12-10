@@ -41,12 +41,27 @@ MIGRATION = (
 @pytest.fixture(autouse=True)
 def _no_apparatus_crew():
     """The endpoints here run on a mocked session with every collaborator
-    stubbed. The apparatus-crew conflict check on a moved request queries
-    the real crew tables; its own database-backed tests are in
-    test_apparatus_event_request_crews.py, so here it reports no conflicts."""
-    with patch(
-        "app.api.v1.endpoints.event_requests._crew_move_conflicts",
-        AsyncMock(return_value=[]),
+    stubbed. The apparatus-crew conflict check on a moved request, and the
+    copy of a stood-down crew onto a re-scheduled request's new entry, query
+    the real crew tables; their database-backed tests are in
+    test_apparatus_event_request_crews.py, so here there are no conflicts,
+    no crew to copy, and permission to copy one."""
+    with (
+        patch(
+            "app.api.v1.endpoints.event_requests._crew_move_conflicts",
+            AsyncMock(return_value=[]),
+        ),
+        patch(
+            "app.services.apparatus_event_service.ApparatusEventService"
+            ".carry_over_plan",
+            AsyncMock(return_value=None),
+        ),
+        # The stand-in user carries no positions to read a permission from;
+        # granting it sends a re-scheduled request on to the stubbed copy.
+        patch(
+            "app.api.v1.endpoints.event_requests.user_has_permission",
+            return_value=True,
+        ),
     ):
         yield
 
