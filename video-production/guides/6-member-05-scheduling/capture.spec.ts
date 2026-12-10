@@ -667,9 +667,15 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
         .getByRole('button', { name: /^Make this every \w+ day/ })
         .locator('visible=true')
         .first();
-      await centre(page, make);
-      await tap(page, make);
-      await dialog.getByRole('heading', { name: 'Add a standing shift' }).waitFor();
+      const heading = dialog.getByRole('heading', { name: 'Add a standing shift' });
+      // The panel can still be settling after the day changes, and a tap goes to
+      // coordinates, so tap again if the first one landed beside the button.
+      for (let attempt = 0; attempt < 3 && !(await heading.isVisible()); attempt += 1) {
+        await centre(page, make);
+        await tap(page, make);
+        await heading.waitFor({ timeout: 3000 }).catch(() => undefined);
+      }
+      await heading.waitFor({ timeout: 1000 });
       await page.waitForTimeout(500);
     });
     await shot('pattern', async () => {
