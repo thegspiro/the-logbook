@@ -29,7 +29,13 @@ MANAGE_PERMISSION = "fundraising.manage"
 
 # Cleared on an anonymous donation for a view-only caller.
 # The pledge names its donor, so the link is identity too.
-DONATION_IDENTITY_FIELDS = ("donor_name", "donor_email", "donor_id", "pledge_id")
+DONATION_IDENTITY_FIELDS = (
+    "donor_name",
+    "donor_email",
+    "public_name_requested",
+    "donor_id",
+    "pledge_id",
+)
 
 # Cleared on an anonymous donor's record for a view-only caller. first_name/
 # last_name are Optional on the response (W69-6: an organization donor may
@@ -72,8 +78,11 @@ def present_donation(donation: Any, can_see_identity: bool) -> DonationResponse:
     if can_see_identity:
         return response
     # A named donor's address is contact detail even when the gift is not
-    # anonymous; the name stays, as the donor list shows it.
-    update: dict[str, Any] = {"donor_email": None}
+    # anonymous; the name stays, as the donor list shows it. The wording asked
+    # for on the website goes too: a gift that is not itself anonymous may
+    # belong to a donor who is, which this record does not say, and only the
+    # people who record gifts and review names have a use for it.
+    update: dict[str, Any] = {"donor_email": None, "public_name_requested": None}
     if response.is_anonymous:
         update = {field: None for field in DONATION_IDENTITY_FIELDS}
     masked: DonationResponse = response.model_copy(update=update)

@@ -1,6 +1,276 @@
 # Security Review 06 — Elections & Ballots
 
-**Prefix:** `ELEC` · **Iteration:** 06 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-11-01 (pass 14), 2026-11-05 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19), 2026-12-04 (pass 20) · **PR:** [#1810](https://github.com/thegspiro/the-logbook/pull/1810) (pass 1), [#1948](https://github.com/thegspiro/the-logbook/pull/1948) (pass 2), [#2162](https://github.com/thegspiro/the-logbook/pull/2162) (pass 3, rounds 1-6, merged before round 7's fix was ready — see [#2173](https://github.com/thegspiro/the-logbook/pull/2173)), [#2173](https://github.com/thegspiro/the-logbook/pull/2173) (pass 3, round 7), [#2400](https://github.com/thegspiro/the-logbook/pull/2400) (pass 4), [#2546](https://github.com/thegspiro/the-logbook/pull/2546) (pass 5), [#2600](https://github.com/thegspiro/the-logbook/pull/2600) (pass 6 — corrected here from the "(this PR)" placeholder pass 6's own write-up left unresolved after merge), [#2947](https://github.com/thegspiro/the-logbook/pull/2947) (pass 7), [#3142](https://github.com/thegspiro/the-logbook/pull/3142) (pass 8), [#3248](https://github.com/thegspiro/the-logbook/pull/3248) (pass 9), pass 10 ([#3404](https://github.com/thegspiro/the-logbook/pull/3404)), pass 11 ([#3564](https://github.com/thegspiro/the-logbook/pull/3564)), pass 12 ([#3691](https://github.com/thegspiro/the-logbook/pull/3691)), pass 13 ([#3809](https://github.com/thegspiro/the-logbook/pull/3809)), pass 14 ([#3904](https://github.com/thegspiro/the-logbook/pull/3904)), pass 15 ([#4052](https://github.com/thegspiro/the-logbook/pull/4052)), pass 16 ([#4435](https://github.com/thegspiro/the-logbook/pull/4435)), pass 17 ([#4659](https://github.com/thegspiro/the-logbook/pull/4659)), pass 18 ([#4730](https://github.com/thegspiro/the-logbook/pull/4730)), pass 19 ([#4870](https://github.com/thegspiro/the-logbook/pull/4870)), pass 20 (this PR)
+**Prefix:** `ELEC` · **Iteration:** 06 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-11-01 (pass 14), 2026-11-05 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19), 2026-12-04 (pass 20), 2026-12-10 (pass 21) · **PR:** [#1810](https://github.com/thegspiro/the-logbook/pull/1810) (pass 1), [#1948](https://github.com/thegspiro/the-logbook/pull/1948) (pass 2), [#2162](https://github.com/thegspiro/the-logbook/pull/2162) (pass 3, rounds 1-6, merged before round 7's fix was ready — see [#2173](https://github.com/thegspiro/the-logbook/pull/2173)), [#2173](https://github.com/thegspiro/the-logbook/pull/2173) (pass 3, round 7), [#2400](https://github.com/thegspiro/the-logbook/pull/2400) (pass 4), [#2546](https://github.com/thegspiro/the-logbook/pull/2546) (pass 5), [#2600](https://github.com/thegspiro/the-logbook/pull/2600) (pass 6 — corrected here from the "(this PR)" placeholder pass 6's own write-up left unresolved after merge), [#2947](https://github.com/thegspiro/the-logbook/pull/2947) (pass 7), [#3142](https://github.com/thegspiro/the-logbook/pull/3142) (pass 8), [#3248](https://github.com/thegspiro/the-logbook/pull/3248) (pass 9), pass 10 ([#3404](https://github.com/thegspiro/the-logbook/pull/3404)), pass 11 ([#3564](https://github.com/thegspiro/the-logbook/pull/3564)), pass 12 ([#3691](https://github.com/thegspiro/the-logbook/pull/3691)), pass 13 ([#3809](https://github.com/thegspiro/the-logbook/pull/3809)), pass 14 ([#3904](https://github.com/thegspiro/the-logbook/pull/3904)), pass 15 ([#4052](https://github.com/thegspiro/the-logbook/pull/4052)), pass 16 ([#4435](https://github.com/thegspiro/the-logbook/pull/4435)), pass 17 ([#4659](https://github.com/thegspiro/the-logbook/pull/4659)), pass 18 ([#4730](https://github.com/thegspiro/the-logbook/pull/4730)), pass 19 ([#4870](https://github.com/thegspiro/the-logbook/pull/4870)), pass 20 ([#4926](https://github.com/thegspiro/the-logbook/pull/4926) — corrected here from the "(this PR)" placeholder pass 20's own write-up left unresolved after merge), pass 21 (this PR)
+
+---
+
+## Pass 21 (2026-12-10) — anonymous-ballot timing-linkability reduction and vote-void-by-receipt, both already landed and tested outside this rotation: 0 fixed, 0 new findings
+
+**Baseline:** `b45741cca` (PR #4923's merge, pass 20's own head). **Head:**
+`2489ebd0b` (`origin/main` at the start of this iteration — PR #5091's
+merge, Feature 05 Finance & approvals pass 21). 1287 commits between
+baseline and head.
+
+**A real delta.** `git diff --stat` against the declared/absorbed scope
+file list found changes in exactly three backend files: `elections.py`
+(+60/−3), `election_service.py` (+332/−118), and the shared PDF layout
+helper `election_pdf_style.py` (+28/−7, shared with Feature 29's
+evaluation PDFs — its own hunks are pagination/`splitInRow` plumbing with
+no election-specific content, confirmed by direct read, and out of this
+feature's remit). A second sweep (`git log` on the three files) found six
+commits, none previously reviewed by this rotation or by
+`docs/app-review/elections.md` (whose own most recent pass, 9, is dated
+2026-12-05 and only covers the first of the six):
+
+| Commit    | What                                                                                                                                                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `688a259` | ELEC2-33/34 (app-review pass 9): one per-item voting-method check shared by the in-app, proxy and token routes; "Winner"/"Motion passed/failed" wording in the results email                                                                                  |
+| `41119ac` | Reduce timing linkability of anonymous ballots — buckets `voted_at`/`first_accessed_at`/`used_at` to the UTC hour, drops uvicorn access-log lines for ballot-submission paths, conditions audit payloads and the one `logger.info` call on `anonymous_voting` |
+| `be2c4ca` | Follow-up to the above: floors the bucket to the **start** of the hour rather than its end, and reworks `_vote_key_cutover` to take the min of any precise votes' exact timestamps and any bucketed votes' hour-end upper bound                               |
+| `586cf0b` | Adds `POST /{election_id}/votes/void-by-receipt` — an officer voids a vote using the 64-hex-char receipt the voter holds, never learning the voter's identity or choice                                                                                       |
+| `f16bd36` | Follow-up to the above: blocks a receipt void once `election.status != OPEN or election.results_visible_immediately`, serialized by locking the `Election` row first                                                                                          |
+| `288a747` | Repo-wide `secrets.compare_digest` → `text_equals` sweep (33 call sites); touches `election_service.py` at the voter-hash and both vote-signature comparisons                                                                                                 |
+
+Every one of the six is already shipped with its own tests (the three
+Devin-authored commits add `test_election_voting_flow.py`,
+`test_signing_key_cutover.py`, and 95 new/changed lines in
+`test_election_token_ballot.py` between them; `288a747`'s sweep is covered
+by `test_constant_time_text_equals.py` and `test_security_middleware.py`),
+so this pass's job is the same one pass 20 did for app-review's fixes:
+confirm each against the checklist's seven dimensions rather than
+re-deriving it, and look specifically for a regression the authors, who
+were not working from this rotation's own checklist, might not have
+checked.
+
+### Re-enumeration (AST), not inherited
+
+`elections.py`: **77 routes — up from 76 at pass 20**, the one new route
+being `void_vote_by_receipt`. AST walk over every route decorator's
+function: 0 routes without a `Depends(` reference anywhere in the
+signature. The same 5 public, token-scoped routes (`POST /ballot/lookup`,
+`POST /ballot/vote`, `POST /ballot/vote/bulk`, `POST
+/{election_id}/verify-receipt`, the deprecated `GET` twin — all five
+gated by `_ballot_read_rate_limit`/`_ballot_vote_rate_limit`) and the same
+7 self-scoped sign-in-only routes
+(`tests/permissionless_route_baseline.txt`: `cast_bulk_votes`,
+`cast_proxy_vote`, `cast_vote`, `check_eligibility`, `get_member_ballot`,
+`list_my_proxy_authorizations`, `submit_member_ballot`) are unchanged from
+pass 20, each handler read directly. `void_vote_by_receipt` carries
+`Depends(require_permission("elections.manage"))`, the same gate as the
+pre-existing by-id `soft_delete_vote` it shares an implementation with.
+`check_route_permissions.py --strict` (frontend route registry, a
+different count from the backend AST above): 355 routes app-wide, 0
+errors, 0 warnings — unchanged from Finance pass 21's own figure, because
+the void-by-receipt input is a new field on the existing Void a Vote form
+in `ElectionDetailPage.tsx`, not a new frontend route.
+
+### The delta against each checklist dimension
+
+**1. Auth coverage** — the one new route (`void_vote_by_receipt`) carries
+`Depends(require_permission(...))`; its Pydantic request model
+(`VoidVoteByReceiptRequest`) validates the receipt's shape
+(`^[0-9a-fA-F]{64}$`) before any handler code runs, so a malformed receipt
+fails closed at the FastAPI validation layer rather than reaching the
+service. The access-log suppression in `41119ac` (`is_unlogged_access_path`)
+does not touch any `Depends` chain — it is a logging filter applied after
+the response is already built, confirmed by reading
+`IPLoggingMiddleware.__call__` directly; the request is still served and
+still carries its own request-id for correlation (asserted by
+`test_unlogged_paths.py::TestIPLoggingMiddlewareSkipsUnloggedPaths`).
+
+**2. Authorization** — `void_vote_by_receipt` requires `elections.manage`,
+the same permission as the pre-existing by-id void, matching XC-2 (a
+`.manage`-level action is not gated at `.view`). No permission string
+changed on any of the 76 pre-existing routes.
+
+**3. Tenant isolation (XC-1/XC-3)** — the new receipt-void path in
+`ElectionService.soft_delete_vote` resolves the `Election` through
+`get_election(election_id, organization_id, for_update=True)` before
+doing anything else, so the org filter is applied first and the row is
+locked for the duration of the status check (closing XC-3's "resolve
+through an org-scoped parent" requirement and, separately, the
+close-of-polls race below). The `Vote` query itself still carries both
+`Election.organization_id == str(organization_id)` and
+`Vote.election_id == str(election_id)` regardless of whether `vote_id` or
+`receipt` supplied the reference — read the full `soft_delete_vote` body
+directly (`backend/app/services/election_service.py:3149-3243`) rather
+than trusting the diff's context lines, and confirmed no code path can
+reach the `Vote` row without both filters applied. A receipt is a
+256-bit, server-generated SHA-256 digest of `vote_id + vote_signature +
+random_nonce` (`_compute_receipt_hash`), not client-influenceable, so it
+cannot be steered to collide with a vote in a different org or election;
+the election/org filters are enforced regardless, not relied on as the
+only defense.
+
+**4. Injection** — no new raw SQL. The `Vote.receipt_hash == receipt`
+comparison is a parameterized SQLAlchemy equality, not a pattern — no
+`escape=LIKE_ESCAPE_CHAR` concern applies, and `elections.py`/
+`election_service.py` still carry no `.like()`/`.ilike()` at all
+(unchanged from pass 20). The 64-character hex pattern on
+`VoidVoteByReceiptRequest.receipt` rejects anything else at the schema
+layer before it reaches a query.
+
+**5. Data exposure / ballot secrecy — this pass's own named focus, given
+the two features in this delta are both privacy-motivated** —
+
+- `void_vote_by_receipt`'s response (`SoftDeleteVoteResponse`) carries
+  only `message` and `vote_id`; no candidate, position, or voter
+  information. `_void_vote`'s only `logger.warning` call and the
+  `_audit("vote_soft_deleted", ...)` payload both carry `vote_id`,
+  `election_id` and the officer's own `reason` — never the candidate
+  choice or the receipt itself (grepped every write to those two
+  sinks in the function; neither var crosses into either call).
+  `_record_results_revision`, also called from this path, only stamps a
+  revision when `election.status == ElectionStatus.CLOSED`
+  (`election_service.py:4785`), which the receipt path's own gate
+  (`status != OPEN` → reject) makes unreachable for a receipt void — so
+  the one sink that _does_ read `election.results_revisions` (itself
+  `copy.deepcopy`'d per Pitfall #12, confirmed unchanged) never fires for
+  this new path.
+- The receipt-void's visibility gate (`status != OPEN or
+results_visible_immediately` → reject) is the logical complement of
+  `get_election_results`'s own `can_view` test (`status == CLOSED or
+results_visible_immediately or _internal_bypass_visibility`,
+  `election_service.py:3884-3888`) — void is permitted exactly when
+  results cannot yet be viewed, and rejected in every state where they
+  can (`CLOSED`, or `OPEN` with `results_visible_immediately=True`, which
+  the `PATCH /{election_id}` handler's own
+  `allowed_fields = {"end_date"}` block for `OPEN` elections,
+  `elections.py:1932-1945`, confirms cannot be flipped on mid-vote — it
+  can only ever be `True` from election creation). Compared both
+  conditions line by line rather than trusting that they were written to
+  agree.
+- The timing-linkability reduction bucket-floors three columns
+  (`Vote.voted_at`, `VotingToken.first_accessed_at`,
+  `VotingToken.used_at`) to the UTC hour **only when
+  `election.anonymous_voting` is true**, confirmed at all four mutation
+  sites (`_apply_vote_signature`, the two `voting_token.used_at` writers
+  in `submit_ballot_with_token`/the bulk-submit path, and
+  `get_ballot_by_token`'s `first_accessed_at` write) — a named election's
+  timestamps are untouched, which is correct: bucketing exists to defeat
+  "only one person voted in this narrow window" correlation, a risk that
+  does not exist once the vote is already attributed by name.
+- The vote's HMAC signature now authenticates whether it was bucketed
+  (the `"hour:"` prefix is part of the signed message, not appended
+  after), so stripping the stored sentinel cannot make a bucketed ballot
+  verify as a precise historical one — read `_sign_vote`'s prefix
+  handling directly rather than trusting the comment that describes it.
+  `verify_vote_integrity`'s signing-key-cutover comparison correctly
+  takes the bucket's **lower** bound (hour start) when checking whether a
+  vote could have been signed by the legacy key, which is the
+  conservative direction (a vote that might have been cast anywhere in
+  that hour is treated as possibly-earlier, never forced later than it
+  could have been) — traced the `be2c4ca` follow-up's rework of
+  `_vote_key_cutover` against `verify_vote_integrity`'s read site and
+  confirmed they use the same `_ballot_hour_start` helper, not two
+  independent roundings that could disagree.
+- `get_election_forensics`'s per-token timestamps
+  (`first_accessed_at`/`used_at`/`access_count`) now report the bucketed
+  values for an anonymous election's tokens — re-read the forensics
+  report assembly (`election_service.py:3310-3354`) to confirm it has no
+  separate code path that would re-derive or bypass the stored bucketed
+  value, and it does not; the officer-facing report sees exactly what the
+  signature/audit layer sees, so bucketing cannot be defeated by reading
+  a different field.
+
+**6. Abuse resistance / the close-of-polls race — this feature's own
+standing focus** — `soft_delete_vote`'s receipt branch takes
+`.with_for_update()` on the `Election` row before the status check and
+`.with_for_update().execution_options(populate_existing=True)` on the
+matched `Vote` row, the same two-lock shape pass 20 verified for the
+eight sites it reviewed (lock the parent, then make the count/read a
+locking read, per Pitfall #27's own two-part rule). Traced the lock order
+directly: `Election` first, then `Vote` scoped to that same election —
+consistent with every other site in this file, no reversal. The
+by-id (`vote_id`) branch deliberately carries **no** such lock or OPEN-
+and-hidden-results restriction — confirmed intentional, not an
+inconsistency: `_record_results_revision`'s own docstring
+(`election_service.py:4774-4784`) documents that voiding by id stays
+allowed after close as the mechanism for correcting a certified result,
+stamped as a revision; only the new receipt path (aimed at the
+narrower, privacy-sensitive window while voting is still open) needed
+the extra gate, and it has it.
+
+**7. Schema/migration integrity** — no model or schema change in this
+delta (`models/election.py`, `schemas/election.py` both byte-identical to
+pass 20, confirmed by `git diff --stat`). `generate_schema_docs.py --check`
+confirms `DATABASE_SCHEMA.md` needs no update. `validate_migrations.py
+--strict`: single head, 873 revisions (unchanged from this pass's own
+completion-gate run below — no migration in the window touches
+`elect|ballot|voter|candidate`).
+
+### Verified good ✅
+
+- **No existence- or content-disclosure oracle added.** `void_vote_by_receipt`
+  returns the same 404 (`"Vote not found or already deleted"`) whether the
+  receipt is well-formed-but-unknown, belongs to a different election, or
+  was already voided — confirmed by reading the single `if not vote: return
+None` branch feeding the endpoint's one 404 path; there is no second
+  branch that could leak which case applied.
+- **The receipt itself never appears in a log line.** Grepped every
+  `logger.*`/`_audit(...)` call reachable from `_void_vote`/
+  `soft_delete_vote`'s receipt branch: none references the `receipt`
+  parameter.
+- **`text_equals` sweep is complete inside this file.** `grep -n
+"compare_digest" backend/app/services/election_service.py`: 0 hits — the
+  two signature comparisons and the voter-hash comparison all route
+  through `text_equals`, confirmed by direct read of all three call sites.
+
+### Standing findings re-confirmed unchanged by direct re-read
+
+ELEC-12 (fixed, cap untouched), ELEC-14 (fixed, untouched), ELEC-16
+(accepted as-is, untouched), ELEC-40 (FLAGGED, P1 — outside every hunk this
+window's diff touches), ELEC-43 (resolved by owner decision, untouched),
+ELEC-48 (resolved, re-confirmed absent from this pass's fresh AST route
+enumeration above), ELEC-49 (CLOSED, untouched), ELEC-50/ELEC-51 (fixed,
+untouched). App-review's own open items (ELEC2-30 eligibility-at-send-time,
+ELEC2-31 paper-ballot idempotency, ELEC2-32 pre-frozen-roll quorum,
+ELEC2-40/41 tie/quorum wording owner decisions, and pass 9's four Open
+items: the proxy form's raw user-id inputs, a silent rank-gap renumber, a
+link-route rank error ordered after other checks, and ELEC2-30/31/32
+restated) remain correctly outside this review's remit — confirmed present
+in `docs/KNOWN_LIMITATIONS.md`, none touched by this delta.
+
+### 0 fixed, 0 new findings (this review's own)
+
+Every change in this delta was already landed, tested, and — for the
+timing-linkability feature — iteratively corrected by its own authors
+(`be2c4ca` fixing `41119ac`'s rounding direction; `f16bd36` fixing
+`586cf0b`'s missing results-visibility gate) before this review ran. This
+pass's contribution is the same kind pass 20 made: confirming, from the
+security checklist's seven dimensions, that (a) the new route is
+authenticated and permissioned at the right level, (b) the new receipt-void
+path is org-scoped and lock-ordered consistently with every other site in
+this file, (c) the privacy mechanism actually achieves what its commit
+messages claim — bucketing applies only to anonymous elections, is
+authenticated inside the signature, and cannot be read around through the
+forensics report — and (d) nothing in the six commits touches a
+previously-flagged standing item's disposition.
+
+### Completion gate (pass 21)
+
+| Check                                                                                                                                                                                                                | Result                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI pin 7.4.1, `/root/.local/bin/flake8`)                                                                                                                                              | ✅ 0 violations                                                     |
+| `black --check app/ tests/ alembic/` (CI pin 26.10.1, `/usr/local/bin/black`)                                                                                                                                        | ✅ 3784 files unchanged                                             |
+| `isort --check-only app/ tests/ alembic/` (CI pin 9.0.2, `/usr/local/bin/isort`)                                                                                                                                     | ✅ clean                                                            |
+| `validate_migrations.py --strict`                                                                                                                                                                                    | ✅ single head `bb4e71b335a0`, 873 revisions                        |
+| `generate_schema_docs.py --check`                                                                                                                                                                                    | ✅ `DATABASE_SCHEMA.md` up to date                                  |
+| `check_route_permissions.py --strict` (repo root)                                                                                                                                                                    | ✅ 355 routes, 0 errors, 0 warnings                                 |
+| `pytest tests/ -q -k "election or ballot or voter or voting or candidate"`                                                                                                                                           | ✅ 1662 passed, 1 pre-existing env-only skip (`py_vapid`), 0 failed |
+| `npm run typecheck`                                                                                                                                                                                                  | ✅ 0 errors                                                         |
+| `npm run lint`                                                                                                                                                                                                       | ✅ 0 errors, 0 warnings (`--max-warnings 10`)                       |
+| `vitest run` on the elections/ballot frontend surface (modules/elections, ElectionBallot/ElectionResults/ProxyVotingManagement/BallotVotingPage/ElectionDetailPage/ElectionResultsPanel + `electionService.test.ts`) | ✅ 63 files, 309 tests passed                                       |
+
+The frontend `node_modules` were absent from this session's git worktree
+(a worktree does not inherit the main checkout's `node_modules`, and
+`frontend/node_modules/react-hot-toast` in particular is not reachable by
+Node's directory-walk-up resolution from a worktree path, unlike packages
+hoisted to the repo-root `node_modules` that the worktree does happen to
+sit under) — `npm ci` from the repo root (never `npm install`, per this
+repo's lockfile convention) restored it with no lockfile change before any
+frontend check ran; recorded here since CLAUDE.md requires saying so rather
+than silently working around an environment gap.
 
 ---
 

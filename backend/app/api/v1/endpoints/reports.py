@@ -30,9 +30,11 @@ from app.schemas.reports import (
 )
 from app.services.document_provenance import preparer_label
 from app.services.report_export import (
+    XLSX_MEDIA_TYPE,
     export_filename,
     render_report_csv,
     render_report_pdf,
+    render_report_xlsx,
 )
 from app.services.report_tables import build_export_table, export_spec, report_title
 from app.services.reports_service import ReportsService
@@ -191,7 +193,7 @@ async def export_report(
     current_user: User = Depends(require_permission("reports.view")),
     hidden_prospect_ids: set[str] = Depends(get_hidden_prospect_ids),
 ):
-    """Download a report as PDF or CSV.
+    """Download a report as PDF, CSV or an Excel workbook (``xlsx``).
 
     The report is run again here, under the same gates as Generate and Run,
     rather than printed from rows the browser holds: the file is what the
@@ -264,6 +266,9 @@ async def export_report(
             signature_lines=request.signature_lines,
         )
         media_type = "application/pdf"
+    elif request.format == "xlsx":
+        content = await asyncio.to_thread(render_report_xlsx, table)
+        media_type = XLSX_MEDIA_TYPE
     else:
         content = render_report_csv(table)
         media_type = "text/csv; charset=utf-8"

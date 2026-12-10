@@ -7,17 +7,23 @@
  * (which removes those hours) and recording it again. A retired count is
  * shown as recorded and kept; a retired tag still on the activity can be
  * removed but not added back (owner decision, 2026-11-26).
+ *
+ * Changing the street address or ZIP code checks the new address against the
+ * department's other visits, as the log form does, for those who can see
+ * resident details (owner decisions, 2026-11-29). This activity is left out of
+ * the count, and an address left as it was is not looked up.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../components/Modal';
 import { crrService } from '../../services/crrServices';
-import type { CrrActivity, CrrFormOptions } from '../../types/crr';
+import type { CrrActivity, CrrFormOptions, CrrRepeatVisits } from '../../types/crr';
 import { CrrTagKind } from '../../types/crr';
 import { formatDateTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { buildUpdatePayload, editValues, minutesText, type CrrActivityEditValues } from './crrActivityForm';
+import { CrrRepeatVisitNotice } from './CrrRepeatVisits';
 
 interface CrrActivityEditDialogProps {
   /** The activity being changed; the dialog is closed while this is null. */
@@ -62,6 +68,9 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
   const [values, setValues] = useState<CrrActivityEditValues>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Only the latest check's answer is shown.
+  const [repeat, setRepeat] = useState<CrrRepeatVisits | 'failed' | null>(null);
+  const latestCheck = useRef(0);
 
   // Seeded afresh from each activity opened, so one activity's details never
   // carry into the next.
@@ -69,6 +78,8 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
     if (activity) {
       setValues(editValues(activity, activeMeasureIds));
       setError(null);
+      setRepeat(null);
+      latestCheck.current += 1;
     }
   }, [activity, activeMeasureIds]);
 
@@ -104,6 +115,25 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
       }));
     } catch {
       // Not in the data: the recorder types the city.
+    }
+  };
+
+  const checkRepeat = async () => {
+    const ticket = ++latestCheck.current;
+    const street = values.streetAddress.trim();
+    const zip = values.zipCode.trim();
+    const unchanged = street === (activity.street_address ?? '').trim() && zip === (activity.zip_code ?? '').trim();
+    if (!canEditDetails || detailsCleared || unchanged || !street || !/^\d{5}(-\d{4})?$/.test(zip)) {
+      setRepeat(null);
+      return;
+    }
+    try {
+      const found = await crrService.findRepeatVisits(street, zip, activity.id);
+      if (ticket === latestCheck.current) setRepeat(found.earlier_visits > 0 ? found : null);
+    } catch {
+      // Advisory only: say the check could not be made rather than imply
+      // the address is new.
+      if (ticket === latestCheck.current) setRepeat('failed');
     }
   };
 
@@ -275,7 +305,10 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
                 maxLength={10}
                 value={values.zipCode}
                 onChange={(e) => set('zipCode', e.target.value)}
-                onBlur={() => void lookUpZip()}
+                onBlur={() => {
+                  void lookUpZip();
+                  void checkRepeat();
+                }}
               />
             </div>
             <div>
@@ -342,11 +375,13 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
                       maxLength={key === 'residentPhone' ? 40 : 255}
                       value={values[key]}
                       onChange={(e) => set(key, e.target.value)}
+                      onBlur={key === 'streetAddress' ? () => void checkRepeat() : undefined}
                       aria-describedby="crr-edit-details-hint"
                     />
                   </div>
                 ))}
               </div>
+              <CrrRepeatVisitNotice repeat={repeat} timezone={timezone} editing />
             </fieldset>
             <div>
               <label htmlFor="crr-edit-notes" className="form-label">
