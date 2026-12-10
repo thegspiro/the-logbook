@@ -101,7 +101,11 @@ audited (which fields changed, not the text).
 - **Text is plain.** A blank line starts a new paragraph.
 - **One department only.** On an installation holding more than one
   department, the website is not served and the page says so.
-- **No preview in the app.** Check the pages at the public address.
+- **Preview website** on the settings screen opens the website in its own tab,
+  published or not, as it was last saved. A band across the top says it is a
+  preview. A draft or scheduled news post has its own **Preview** button on
+  the News posts screen. If a preview tab says "Could not validate credentials", open the
+  preview again from the settings screen.
 - **Linked forms.** The two form pickers offer only published, public forms
   (Forms module). A public form opens at the members' address, so linking one
   makes that address public. The button disappears by itself if the form is

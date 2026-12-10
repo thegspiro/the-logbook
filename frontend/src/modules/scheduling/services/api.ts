@@ -106,6 +106,21 @@ export interface OutreachRoleSlot {
   essential?: boolean;
 }
 
+/**
+ * One training seat on a training shift: an extra seat beside one of the
+ * crew's, for a member still in the program that leads to it.
+ */
+export interface TrainingSeat {
+  /** The seat it trains for, e.g. `driver`. */
+  position: string;
+  /**
+   * The seat a member in it is assigned under, e.g. `training:driver` — what
+   * to send to sign up for it or assign somebody to it. Built by the server,
+   * so no screen composes it.
+   */
+  seat: string;
+}
+
 export interface ShiftRecord {
   id: string;
   organization_id: string;
@@ -119,6 +134,8 @@ export interface ShiftRecord {
   platoon?: string | null;
   positions?: PositionSlot[] | null;
   apparatus_positions?: PositionSlot[] | null;
+  /** The extra seats that make this a training shift. Absent or empty otherwise. */
+  training_positions?: TrainingSeat[];
   min_staffing?: number | null;
   station_id?: string;
   shift_officer_id?: string;
@@ -1558,6 +1575,26 @@ export const schedulingService = {
   /** Withdraw a late-signup window, returning the shift to the org rule. */
   async closeLateSignup(shiftId: string): Promise<ShiftRecord> {
     const response = await api.delete<ShiftRecord>(`/scheduling/shifts/${shiftId}/late-signup`);
+    return response.data;
+  },
+
+  /**
+   * Set the training seats a shift carries — the whole list, one entry per
+   * seat, each naming the seat it trains for. An empty list makes the shift an
+   * ordinary one again.
+   */
+  async setTrainingSeats(shiftId: string, positions: string[]): Promise<ShiftRecord> {
+    const response = await api.put<ShiftRecord>(`/scheduling/shifts/${shiftId}/training-seats`, { positions });
+    return normalizeShift(response.data);
+  },
+  /**
+   * Move a member already on a shift into the training seat for `position`,
+   * adding that seat if the shift has no free one. The seat they held opens.
+   */
+  async moveToTrainingSeat(assignmentId: string, position: string): Promise<Assignment> {
+    const response = await api.post<Assignment>(`/scheduling/assignments/${assignmentId}/move-to-training`, {
+      position,
+    });
     return response.data;
   },
 

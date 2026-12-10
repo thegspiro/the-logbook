@@ -245,6 +245,44 @@ describe('shiftStatusInfo', () => {
 });
 
 describe('buildSeats', () => {
+  const trainingShift = (roster: NonNullable<ShiftRecord['roster']>) =>
+    shift({
+      positions: [
+        { position: 'driver', required: true },
+        { position: 'firefighter', required: true },
+      ],
+      training_positions: [{ position: 'driver', seat: 'training:driver' }],
+      roster,
+    });
+
+  it('lists a training seat after the crew, without using up a crew seat', () => {
+    const seats = buildSeats(
+      trainingShift([seat('u1', 'firefighter', 'Fern Ito'), seat('u2', 'training:driver', 'Cody Park')])
+    );
+
+    expect(seats.map((s) => [s.position, s.member?.user_id ?? null, s.isTraining ?? false])).toEqual([
+      ['driver', null, false],
+      ['firefighter', 'u1', false],
+      ['training:driver', 'u2', true],
+    ]);
+  });
+
+  it('does not count a trainee towards the crew', () => {
+    const info = shiftStatusInfo(
+      trainingShift([seat('u1', 'firefighter', 'Fern Ito'), seat('u2', 'training:driver', 'Cody Park')])
+    );
+
+    expect(info.filled).toBe(1);
+    expect(info.openSeats).toBe(1);
+  });
+
+  it('offers an open training seat to a member in the program when the crew is full', () => {
+    const full = trainingShift([seat('u1', 'driver', 'Dana Ruiz'), seat('u2', 'firefighter', 'Fern Ito')]);
+
+    expect(firstClaimableSeat(full, ['training:driver'], ME)?.position).toBe('training:driver');
+    expect(firstClaimableSeat(full, ['firefighter'], ME)).toBeNull();
+  });
+
   it('gives each seat on an outreach sheet its role: the holder’s own, or one still needed', () => {
     const seats = buildSeats(
       shift({

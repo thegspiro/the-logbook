@@ -157,6 +157,18 @@ a:focus-visible {
   text-align: center;
 }
 
+/* Shown only in a member's preview, above everything the public would see.
+   The page's own pair the other way round: it has the body text's contrast
+   on every theme and reads as no part of the site. */
+.preview-band {
+  margin: 0;
+  padding: 0.5rem 1.25rem;
+  background: var(--page-text);
+  color: var(--page-bg);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
 .site-header {
   background: var(--header-bg);
   color: var(--header-text);
