@@ -20,6 +20,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -171,6 +172,14 @@ class ComplianceConfig(Base):
         nullable=True,
         default=lambda: [30, 14, 7],
         comment="Days before deadline to send reminders",
+    )
+
+    # -- Monthly training emails --
+    # One canonical shape, settled on write by
+    # ``monthly_training_settings.normalize_monthly_emails``. NULL means all
+    # three emails are off.
+    monthly_emails: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True
     )
 
     # -- Metadata --
@@ -380,4 +389,50 @@ class ComplianceReport(Base):
             "period_month",
         ),
         Index("idx_compliance_reports_status", "status"),
+    )
+
+
+class MonthlyTrainingEmailSend(Base):
+    """One monthly training email to one recipient for one period.
+
+    The row is the idempotency key: the sender inserts and commits it before
+    sending, so a second worker or a rerun finds it and sends nothing (at most
+    once, pitfall #36). The officer report also writes a department-level row
+    (``kind="officer_snapshot"``, ``recipient_key="org"``) whose ``summary``
+    holds the ids out of compliance, for next month's "back in compliance".
+    """
+
+    __tablename__ = "monthly_training_email_sends"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    period: Mapped[str] = mapped_column(String(7), nullable=False)
+    # The recipient's user id, or "org". Deliberately not a foreign key: a SET
+    # NULL key would let a deleted member's rows escape the unique index (MySQL
+    # admits many NULLs), and a CASCADE key would forget a send was made.
+    recipient_key: Mapped[str] = mapped_column(String(36), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="claimed", server_default="claimed"
+    )
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    summary: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "kind",
+            "period",
+            "recipient_key",
+            name="uq_monthly_training_email_send",
+        ),
     )

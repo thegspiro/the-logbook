@@ -59,6 +59,11 @@ lapse shares the key, so the member is told once, and a lapse after a recovery
 has a later date, so they are told again, once. A member with no recorded date
 keeps the bare-id key used from 2026-11-21, so nobody already told is told
 again by the upgrade.
+
+**The date is recorded even when both settings are off** (2026-12-09). The
+monthly training emails count a rolling lapse from the day after it, so every
+department with a compliance configuration is graded daily for it and only
+then does the task stop for want of anything to send.
 """
 
 from __future__ import annotations
@@ -146,7 +151,7 @@ def due_offset(deadline: date, today: date, offsets: Sequence[int]) -> Optional[
     return min(due) if due else None
 
 
-def _is_rolling(req: TrainingRequirement) -> bool:
+def is_rolling(req: TrainingRequirement) -> bool:
     """Graded over a window ending on the grading day (``rolling_window``)."""
     return bool(get_rolling_period_months(req))
 
@@ -159,7 +164,7 @@ def requirement_deadline(
         return None
     if ev.status == CATCH_UP_STATUS and ev.catch_up_deadline:
         return date.fromisoformat(ev.catch_up_deadline)
-    if _is_rolling(req):
+    if is_rolling(req):
         # Its window_end is the grading day, not a deadline (module docstring).
         return None
     if ev.status in _OPEN_STATUSES and ev.window_end:
@@ -176,7 +181,7 @@ def _unmet_key(
     # A rolling requirement has no period to key on: its window_end is the
     # grading day, which made a new key on every run. The last day it was met
     # stands in for the period: fixed for one lapse, later for the next.
-    if _is_rolling(req):
+    if is_rolling(req):
         if last_met_on is None:
             return str(req.id)
         return f"{req.id}|met:{last_met_on.isoformat()}"
@@ -284,7 +289,7 @@ def _noticed(logs: Iterable[NotificationLog]) -> set[str]:
     return told
 
 
-async def _record_rolling_met(
+async def record_rolling_met(
     db: AsyncSession,
     org_id: str,
     graded_members: Sequence[MemberCompliance],
@@ -303,7 +308,7 @@ async def _record_rolling_met(
         (str(g.member.id), str(req.id))
         for g in graded_members
         for req, ev in g.evaluations
-        if _is_rolling(req) and ev.status == TrainingStatus.COMPLETED.value
+        if is_rolling(req) and ev.status == TrainingStatus.COMPLETED.value
     }
     rows = (
         (
@@ -539,14 +544,18 @@ async def send_member_compliance_notices(db: AsyncSession, org: Organization) ->
         return 0
     offsets = reminder_offsets(config.notify_days_before_deadline)
     notify_non_compliant = bool(config.notify_non_compliant_members)
-    if not offsets and not notify_non_compliant:
-        return 0
 
     today = org_today(org)
     graded_members = await grade_org_members(db, org_id, today, config)
     if not graded_members:
         return 0
-    last_met = await _record_rolling_met(db, org_id, graded_members, today)
+    # Recorded before the department's own notice settings are consulted: the
+    # monthly training emails date a rolling lapse from it, whether or not
+    # the department sends these notices.
+    last_met = await record_rolling_met(db, org_id, graded_members, today)
+    if not offsets and not notify_non_compliant:
+        await db.commit()
+        return 0
     required_kinds = department_required_kinds(org)
     recipients = [
         g

@@ -532,6 +532,12 @@ class MemberEmailPolicyUpdate(BaseModel):
     required_kinds: List[str] = Field(default_factory=list, max_length=50)
 
 
+class EmailKindRequiredUpdate(BaseModel):
+    """Whether one kind is required by the department, leaving the rest alone."""
+
+    required: bool
+
+
 class MemberEmailOptOutRow(BaseModel):
     """One current member and the optional emails they have turned off.
 
