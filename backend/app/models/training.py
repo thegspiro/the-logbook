@@ -4156,6 +4156,19 @@ class Shift(Base):
     positions: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSON)
     min_staffing: Mapped[Optional[int]] = mapped_column(Integer)
 
+    # Training seats — the extra seats that make this a training shift (owner
+    # decision, 2026-12-10). One entry per seat, ``[{"position": "driver"}]``,
+    # naming the seat it trains for; the member in it is assigned under
+    # ``training_seat_token`` ("training:driver"). Kept out of ``positions`` on
+    # purpose: that list is the crew the shift needs, and every reader of it
+    # (required coverage, min staffing, a shift with no named seats) would
+    # count a seat added there. NULL on every shift that is not a training
+    # shift. Written only through ``normalize_training_positions`` (Pitfall
+    # #20), always as a fresh list (Pitfall #12).
+    training_positions: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
+        JSON, nullable=True
+    )
+
     # Notes
     notes: Mapped[Optional[str]] = mapped_column(Text)
     activities: Mapped[Optional[dict[str, Any]]] = mapped_column(

@@ -2028,6 +2028,37 @@ rider)**. They can then pick:
 When the shift is closed out, a draft report is made for that member against
 the chosen program, ready for the evaluator to finish.
 
+#### Training shifts: a training seat for the driver or officer
+
+A member working towards the driver or officer seat cannot hold that seat
+until they finish their program. A **training shift** gives them a seat of
+their own beside it. The qualified driver or officer still holds the real
+seat, and the trainee rides in the **Driver/Operator (training)** or
+**Officer (training)** seat.
+
+**To make a shift a training shift**, open the shift and find **Training
+seats** under the crew. Tick **Driver/Operator**, **Officer**, or both. This is
+for scheduling officers and the shift's officer. Untick a seat to remove it;
+a seat with a trainee in it cannot be removed until the trainee is moved or
+removed.
+
+**Who can take a training seat.** Only a member with an active enrollment in
+a training program for that seat, such as a driver candidate for the driver's
+training seat. Such a member sees a **Sign up** button on the open training
+seat. An officer can also assign them with **Assign**. A member who is not
+enrolled is refused, and an officer's override does not change that.
+
+**To convert a shift that is already filled**, use **Move a crew member into
+a training seat**, in the same section. Pick the member and the seat, then
+**Move**. The member moves into the training seat, which is added if the shift
+does not have one free, and the seat they left shows as open again for a
+qualified member.
+
+A trainee in a training seat does not count towards the shift's minimum
+staffing or its crew total, and is not counted as the shift's driver or
+officer. The trainee's training program is recorded on the assignment, so the
+draft report at close-out is made against it.
+
 ### Close-Out Rules and Other Shift Settings
 
 These settings are under **Scheduling Settings → General**, for administrators

@@ -265,7 +265,10 @@ class TestShiftSeatCapacity:
     def test_both_seat_counts_are_locking_reads(self):
         _assert_every_count_locks(
             scheduling_service.SchedulingService._validate_assignment_candidate,
-            expected=3,
+            # The fourth is the training seat's own count: a training seat
+            # has its own capacity, so two trainees racing for one seat need
+            # the same locking read the crew seats have.
+            expected=4,
         )
 
 

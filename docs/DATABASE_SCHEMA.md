@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**446 tables · 6828 columns · 1472 foreign keys**
+**446 tables · 6829 columns · 1472 foreign keys**
 
 ---
 
@@ -923,7 +923,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`shift_template_equipment_checks`](#shift_template_equipment_checks) | `ShiftTemplateEquipmentCheck` | 7 | One equipment checklist a shift template puts on the shifts it creates. |
 | [`shift_templates`](#shift_templates) | `ShiftTemplate` | 19 | Reusable shift template for quick shift creation. |
 | [`shift_time_off`](#shift_time_off) | `ShiftTimeOff` | 12 | Member request for time off / unavailability. |
-| [`shifts`](#shifts) | `Shift` | 34 | Shift model (Framework) |
+| [`shifts`](#shifts) | `Shift` | 35 | Shift model (Framework) |
 | [`skill_checkoffs`](#skill_checkoffs) | `SkillCheckoff` | 14 | Skill Checkoff model |
 | [`skill_evaluations`](#skill_evaluations) | `SkillEvaluation` | 13 | Skill Evaluation model |
 | [`standing_shift_claims`](#standing_shift_claims) | `StandingShiftClaim` | 14 | A member's recurring claim on a shift — "every Tuesday night". |
@@ -13667,6 +13667,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `color` | VARCHAR(7) | yes |  |  |  |
 | `positions` | JSON | yes |  |  |  |
 | `min_staffing` | INTEGER | yes |  |  |  |
+| `training_positions` | JSON | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
 | `activities` | JSON | yes |  |  |  |
 | `pass_down_notes` | TEXT | yes |  |  |  |

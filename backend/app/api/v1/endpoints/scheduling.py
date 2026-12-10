@@ -70,6 +70,7 @@ from app.schemas.scheduling import (
     LateSignupOpenRequest,
     MemberHoursHistoryResponse,
     MemberShiftHistoryResponse,
+    MoveToTrainingSeatRequest,
     OpenSwapPickupResponse,
     OutreachCreditSummary,
     PlatoonBulkAssign,
@@ -123,6 +124,7 @@ from app.schemas.scheduling import (
     ShiftTimeOffRequestsPage,
     ShiftTimeOffResponse,
     ShiftTimeOffReview,
+    ShiftTrainingSeatsUpdate,
     ShiftUpdate,
     StandingShiftCreate,
     StandingShiftCreateResult,
@@ -1446,6 +1448,66 @@ async def open_late_signup(
             "late_signup_until": (
                 shift.late_signup_until.isoformat() if shift.late_signup_until else None
             ),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    enriched = await _enrich_shifts(service, current_user.organization_id, [shift])
+    return enriched[0]
+
+
+@router.put("/shifts/{shift_id}/training-seats", response_model=ShiftResponse)
+async def set_shift_training_seats(
+    shift_id: UUID,
+    body: ShiftTrainingSeatsUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Set the training seats on a shift, which is what makes it a training shift.
+
+    A training seat is an extra seat beside one of the crew's — a driver's or
+    an officer's — for a member still in the program that leads to it. The
+    qualified member keeps the real seat, and the trainee is not counted
+    toward the crew or its minimum staffing. Only a member with an active
+    enrollment in a program for that seat can take it, by signing up or by
+    being assigned.
+
+    The body is the whole list, one entry per seat; an empty list makes the
+    shift an ordinary one again. A training seat somebody holds cannot be
+    removed until they are moved or taken off the shift.
+
+    **Permissions required:** scheduling.assign, or being the shift's officer.
+    """
+    service = SchedulingService(db)
+    await _authorize_shift_management(
+        service, current_user, shift_id, "scheduling.assign"
+    )
+    try:
+        shift, error = await service.set_training_seats(
+            shift_id,
+            current_user.organization_id,
+            list(body.positions),
+            actor=_roster_actor(current_user),
+        )
+    except CodedValueError as e:
+        raise _curated_refusal(e)
+    if not shift:
+        raise HTTPException(
+            status_code=400,
+            detail=_safe_detail("Unable to change the training seats.", error),
+        )
+    await log_audit_event(
+        db=db,
+        event_type="shift_training_seats_changed",
+        event_category="scheduling",
+        severity="INFO",
+        event_data={
+            "organization_id": str(current_user.organization_id),
+            "shift_id": str(shift_id),
+            "training_positions": [
+                seat.get("position") for seat in shift.training_positions or []
+            ],
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -2977,6 +3039,66 @@ async def update_assignment(
     if service.last_assignment_warnings:
         response["evoc_warnings"] = service.last_assignment_warnings
     return response
+
+
+@router.post(
+    "/assignments/{assignment_id}/move-to-training",
+    response_model=ShiftAssignmentResponse,
+)
+async def move_assignment_to_training_seat(
+    assignment_id: UUID,
+    body: MoveToTrainingSeatRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Move a member already on a shift into a training seat.
+
+    Converts a filled shift in one step: the shift gains a training seat for
+    ``position`` if it has no free one, the member's assignment moves into
+    it, and the crew seat they held is open again. The member must have an
+    active enrollment in a program for that seat; when they do not, nothing
+    changes, the added seat included.
+
+    **Permissions required:** scheduling.assign, or being the shift's officer.
+    """
+    service = SchedulingService(db)
+    before = await _authorize_assignment_management(
+        service, current_user, assignment_id
+    )
+    previous_position = str(getattr(before.position, "value", before.position))
+    try:
+        result, error = await service.move_to_training_seat(
+            assignment_id,
+            current_user.organization_id,
+            body.position,
+            actor=_roster_actor(current_user),
+        )
+    except CodedValueError as e:
+        raise _curated_refusal(e)
+    if error or result is None:
+        raise HTTPException(
+            status_code=400,
+            detail=_safe_detail("Unable to move the member.", error),
+        )
+    await log_audit_event(
+        db=db,
+        event_type="shift_assignment_moved_to_training_seat",
+        event_category="scheduling",
+        severity="INFO",
+        event_data={
+            "organization_id": str(current_user.organization_id),
+            "assignment_id": str(result.id),
+            "shift_id": str(result.shift_id),
+            "member_id": str(result.user_id),
+            "from_position": previous_position,
+            "position": str(getattr(result.position, "value", result.position)),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    enriched = await service.enrich_assignments([result])
+    return enriched[0]
 
 
 @router.delete("/assignments/{assignment_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -4541,18 +4663,32 @@ async def get_eligible_positions(
                     current_user.organization_id, [shift]
                 )
             ).get(str(shift.id))
+            # A training seat is open or taken on its own count, whatever
+            # shape the crew's seats take, so it is answered apart from them.
+            crew_positions = [
+                position
+                for position in positions
+                if scheduling_service.training_seat_on_shift(shift, position) is None
+            ]
             if seats is None or not seats.has_named_seats:
                 # A shift that names no seats caps by headcount, not by
                 # position, so every eligible position stays on offer while the
                 # crew is short — and an unsized shift is capped at nothing.
                 if seats is None or seats.unnamed_headroom is not False:
-                    open_positions = list(positions)
+                    open_positions = list(crew_positions)
             else:
                 open_positions = [
                     position
-                    for position in positions
+                    for position in crew_positions
                     if str(position).lower() in seats.positions
                 ]
+            if seats is not None:
+                open_positions.extend(
+                    position
+                    for position in positions
+                    if position not in crew_positions
+                    and str(position).casefold() in seats.training
+                )
 
     return EligiblePositionsResponse(
         positions=positions,
