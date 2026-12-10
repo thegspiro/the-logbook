@@ -484,13 +484,14 @@ the EXIF orientation.
 - The type is the one detected from the bytes, never the browser's claim.
   The original is malware-scanned before it is stripped, and the stripped
   file is what is checked, scanned again, hashed and stored.
-- **A JPEG or PNG that cannot be walked is refused** with a 400, "We couldn't
-  read this photo. Save it again and retry.", and nothing is stored. Those
-  paths used to accept a damaged file as filed.
+- **A JPEG, PNG, WebP or GIF that cannot be walked is refused** with a 400,
+  "We couldn't read this photo. Save it again and retry.", and nothing is
+  stored. Those paths used to accept a damaged file as filed.
 - **Not stripped:** History keeps each original as received on purpose
   (downloadable with `history.manage` only; everyone else gets a re-encoded
-  copy). WebP and GIF (which can carry EXIF or XMP), PDFs and Office files are
-  stored as filed; WebP and GIF are open for an owner decision.
+  copy). PDFs and Office files are stored as filed. WebP and GIF have been
+  stripped too since 2026-12-09 (EXIF, XMP, comments and private chunks or
+  extensions go; frames, timing, loop and colour profile stay).
 - An equipment-check submission's own `photo_urls` is no longer stored: those
   photos arrive only through the photo endpoint, which scans and re-encodes
   them.
@@ -500,7 +501,7 @@ the EXIF orientation.
   `store_bytes` or `write_file` call not named there with its reason.
 
 Details and the open items: `docs/KNOWN_LIMITATIONS.md`, "Photo Location —
-Member JPEGs and PNGs Lose Their Metadata".
+Member Photos Lose Their Metadata".
 
 ---
 

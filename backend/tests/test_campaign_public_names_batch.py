@@ -25,7 +25,7 @@ from app.schemas.grant import CampaignPublicNamesDecision
 from app.services import branding_service
 from app.services.campaign_public_names import MAX_NAMES, decide_names, list_names
 from tests.test_public_site_donors import _gift
-from tests.test_public_site_fundraising import _campaign, _department, _support
+from tests.test_public_site_fundraising import _campaign, _campaign_page, _department
 
 
 @pytest.fixture(autouse=True)
@@ -82,7 +82,7 @@ class TestABatch:
             "approved",
         )
         assert _state(bo) == (None, None)
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "<li>Ann Lee</li>" in body
         assert "<li>Zoe Amos</li>" in body
         assert "Bo Diaz" not in body
@@ -103,7 +103,7 @@ class TestABatch:
         assert skipped == [bo.id]
         assert len(decided) == 2
         assert _state(bo) == (None, None)
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "Butts" not in body
         assert "Bo Diaz" not in body
 
@@ -200,9 +200,9 @@ class TestABatch:
         org_id, campaign, gifts = await _three(db_session, public_donor_display="names")
         batch = {gift.id: gift.donor_name for gift in gifts}
         await decide_names(db_session, org_id, campaign.id, batch, "approved")
-        assert "With thanks to" in await _support(db_session)
+        assert "With thanks to" in await _campaign_page(db_session)
         await decide_names(db_session, org_id, campaign.id, batch, "declined")
-        assert "With thanks to" not in await _support(db_session)
+        assert "With thanks to" not in await _campaign_page(db_session)
 
     async def test_an_empty_batch_does_nothing(self, db_session):
         org_id, campaign, _gifts = await _three(db_session)
