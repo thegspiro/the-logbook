@@ -794,6 +794,10 @@ as it stands. The Website News limit is under the Public Website section above.
 - **A follow-up note cannot be edited.** Changing it means **Not followed up
   after all** (which deletes the note) and marking again. The API accepts a
   re-mark; the screen does not offer one.
+- **Fixed 2026-12-09.** **Edit** checks a changed street address or ZIP code
+  against the department's other visits (leaving out the activity being
+  edited, `exclude_activity_id`), and an event's **CRR activities** card shows
+  the **Repeat visit** badge. As recorded:
 - **Repeat visits are flagged only when an activity is first logged.** The
   **Edit** dialog does not run the check, and an event's **CRR activities**
   card shows no **Repeat visit** badge.
@@ -3002,10 +3006,11 @@ information. Boundaries drawn without a ruling:
   activity ids and never the address), and only when something matched.
 - **The form checks the address when it leaves the street-address or ZIP box**,
   and says so when the check could not be made rather than implying the
-  address is new. Only the logging form checks: **Edit** on an existing
-  activity does not, and an activity's card counts only the visits before it,
-  so the first visit to a home carries no badge. The event page's **CRR
-  activities** card does not show the badge.
+  address is new. **Edit** checks too _(2026-12-09)_, but only when the
+  address or ZIP code was changed, and it leaves the activity being edited
+  out of the count. An activity's card counts only the visits before it, so
+  the first visit to a home carries no badge; the event page's **CRR
+  activities** card shows the same badge.
 
 **Part 3 — Outreach Impact breakdowns (built 2026-11-23).** A Community risk
 reduction section on Outreach Impact, and on its print page. Owner decisions
@@ -12611,6 +12616,36 @@ control was used.
 **The decision:** whether self sign-ups and releases are audit-worthy. If only
 a coordinator's changes to someone else's seat are, the release path should
 write the same row the assignment path does.
+
+## Apparatus — Decisions From App Review B2 Pass 9 (2026-12-09)
+
+Details in `docs/app-review/apparatus.md` → Pass 9.
+
+### AP2-49 — Apparatus report configs are stored and nothing reads them
+
+`/apparatus/report-configs` saves `is_scheduled`, `schedule_frequency` and
+`email_recipients`, and no task, sender or screen reads the table. A department
+that sets one up never receives a report (pitfall #19).
+
+**The decision:** build the scheduled sender, or retire the configs and their
+routes.
+
+### AP2-50 — Maintenance records and component notes are deleted with no trace
+
+Both are hard-deleted, and neither delete writes an audit row. Service history
+an NFPA review may ask for can vanish without a record of who removed it.
+
+**The decision:** soft-delete them, or write an audit row on delete.
+
+### AP2-51 — The label page pairs labels with ids by position
+
+`LabelPrintPage` takes preview item _i_ to belong to requested id _i_. The
+apparatus preview returns rows in database order and leaves out ids it cannot
+find. The apparatus list sends one id, so nothing is mislabelled today. A
+multi-select would mislabel a test print or drop a vehicle.
+
+**The decision:** have the preview return each item's id, a change to the
+shared label service and every module that prints labels.
 
 ## Facilities — Decisions From App Review B4 Pass 7 (2026-11-30)
 

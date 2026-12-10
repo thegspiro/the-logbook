@@ -22,6 +22,7 @@ import {
   type DriverExceptionCreate,
 } from '../../modules/apparatus/types';
 import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
+import { schedulingService, type ApparatusOption } from '../../modules/scheduling/services/api';
 import { useAuthStore } from '../../stores/authStore';
 import { formatCalendarDate } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
@@ -54,10 +55,19 @@ const DriverExceptionsPanel: React.FC = () => {
   const currentUserId = useAuthStore((state) => state.user?.id);
   const canApprove = checkPermission('apparatus.approve_driver_exception');
 
-  const { members, apparatus, loadMembers, loadApparatus } = useSchedulingStore();
+  const { members, loadMembers } = useSchedulingStore();
+  // Fetched when the form opens rather than read from the scheduling store's
+  // session cache, which would miss a vehicle added since Scheduling first
+  // opened. Only the Apparatus module's vehicles: the backend validates an
+  // exception's apparatus against that table, so the lightweight scheduling
+  // rigs cannot be named (AP2-37), and a department without the module asks
+  // for "Any apparatus".
+  const [apparatus, setApparatus] = useState<ApparatusOption[]>([]);
+  const [apparatusFailed, setApparatusFailed] = useState(false);
 
   const [exceptions, setExceptions] = useState<DriverException[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showExpired, setShowExpired] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -82,7 +92,10 @@ const DriverExceptionsPanel: React.FC = () => {
     setLoading(true);
     try {
       setExceptions(await driverExceptionService.list({ includeExpired: showExpired }));
+      setLoadFailed(false);
     } catch (err) {
+      // An empty list here would say everyone is driving on a current card.
+      setLoadFailed(true);
       toast.error(getErrorMessage(err, 'Failed to load driver exceptions'));
     } finally {
       setLoading(false);
@@ -95,8 +108,24 @@ const DriverExceptionsPanel: React.FC = () => {
 
   useEffect(() => {
     void loadMembers();
-    void loadApparatus();
-  }, [loadMembers, loadApparatus]);
+  }, [loadMembers]);
+
+  useEffect(() => {
+    if (!requesting) return;
+    let current = true;
+    setApparatusFailed(false);
+    schedulingService
+      .getApparatusOptions()
+      .then(({ options }) => {
+        if (current) setApparatus(options.filter((option) => option.source === 'apparatus' && Boolean(option.id)));
+      })
+      .catch(() => {
+        if (current) setApparatusFailed(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [requesting]);
 
   const pending = exceptions.filter((e) => e.status === 'pending');
 
@@ -253,6 +282,12 @@ const DriverExceptionsPanel: React.FC = () => {
                   </option>
                 ))}
               </select>
+              {apparatusFailed && (
+                <p className="mt-1 text-xs text-red-700 dark:text-red-400" role="alert">
+                  The vehicles could not be loaded, so only &ldquo;Any apparatus&rdquo; is offered. Close and reopen the
+                  form to try again.
+                </p>
+              )}
             </div>
           </div>
 
@@ -388,6 +423,14 @@ const DriverExceptionsPanel: React.FC = () => {
       {loading ? (
         <div className="flex justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-hidden="true" />
+        </div>
+      ) : loadFailed ? (
+        <div className="alert-danger flex flex-wrap items-center gap-3" role="alert">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <p className="flex-1">Driver exceptions could not be loaded.</p>
+          <button type="button" onClick={() => void load()} className="btn-secondary touch-target-phone">
+            Try again
+          </button>
         </div>
       ) : exceptions.length === 0 ? (
         <EmptyState
