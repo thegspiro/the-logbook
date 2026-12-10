@@ -107,7 +107,8 @@ caveat as every recent pass); `npx vitest run src/modules/medical-screening`
 
 **Next feature:** 10 (Documents & legal) — ⬜, once this PR merges.
 
-**PR (this pass, pass 21)** — opened below once pushed. Subscribed to PR
+**PR (this pass, pass 21):** [#5121](https://github.com/thegspiro/the-logbook/pull/5121),
+branch `claude/security-review-medical-screening-p21`. Subscribed to PR
 activity on push; awaiting CI and merge.
 
 <details>
@@ -2251,7 +2252,7 @@ gate green across flake8/black/isort, `validate_migrations.py --strict`
 `check_route_permissions.py --strict` (355 routes), scoped backend tests
 (435 passed), frontend typecheck/lint, and the module's own Vitest suite
 (165 passed). See `MS-09-medical-screening.md`'s **Pass 21** section and
-PR #TBD.
+PR #5121.
 
 ### 2026-12-10 — Feature 07 (Users & organizations, pass 21) merged (PR #5105); Feature 08 (Membership pipeline, pass 22): watchdog pickup, 0 fixed, 0 new findings
 
