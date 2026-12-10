@@ -505,7 +505,15 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   mutated, so integrity verification still passes. _(2026-11-24, ELEC2-12)_
   The merged copy keeps every field the count reads, including
   `paper_ballot_id`, so a ranked paper sheet carrying a merged write-in stays
-  one ballot. Checking "Write-in
+  one ballot. _(2026-12-10, ELEC2-42/43)_ A merge re-points the source's own
+  variants to the new target in the same step (and the same results
+  revision on a closed election), so no chain is left: merging "bob" into
+  "Bob B" and then "Bob B" into "Bob Baker" counts all three for "Bob
+  Baker". The tally still follows one link, so a chain stored before this
+  fix still loses the first variant's votes (ELEC2-50, open; recounting
+  would change a filed result). The merge takes the election lock and
+  refuses a target in another contest ("… can only be merged into a
+  candidate in the same contest"). Checking "Write-in
   candidate" on the candidate form auto-fills the name and clears the linked
   member.
 - **Candidate edits after votes** — Changing the name, position or acceptance
@@ -742,6 +750,18 @@ pending (unaccepted) nominations only while the election is in its
 nominations phase, so nominees can see and respond. In every other phase,
 members see accepted candidates only; callers holding `elections.manage`
 always see the full list.
+
+_(2026-12-10, app review B5 pass 9)_ `create_nomination`,
+`respond_to_nomination`, election update and delete, and candidate create,
+update and delete now read the election with a locking read by primary key,
+the lock Open, Close and Close Nominations take, so a nomination or decline
+cannot land after Close Nominations has frozen the slate (ELEC2-44). A failed
+nominations load shows "We couldn't load the nominations." with **Try again**
+instead of "No nominations yet."; a failed member-directory load shows its own
+alert beside the nominee picker, which then offers only **Myself**, and leaves
+the rest of the panel usable (ELEC2-46). The election page's busy dialogs
+(send ballots, remind non-voters, delete, clone, rollback, merge write-ins,
+pre-meeting package) no longer close on Escape mid-request (ELEC2-45).
 
 ---
 
@@ -1203,11 +1223,18 @@ no meeting, and prints the time zone. An edited template keeps its own text.
   decision; so is whether a motion under a failed quorum reads "Motion
   failed" or "No valid vote" (ELEC2-41). Both are in
   `docs/KNOWN_LIMITATIONS.md` under "Elections — Decisions From App Review B5
-  Pass 9".
+  Pass 9 (2026-12-05)".
 - **An older election's quorum count ignores tier attendance** (ELEC2-32).
   With no frozen roll and no election rules, `_count_eligible_voters` leaves
   out a tier's attendance threshold, which the vote check enforces. Elections
   opened normally use the frozen roll and agree.
+- **Races left open by app review B5 pass 9** (2026-12-10): two officers
+  attesting one paper batch at once can leave it pending with both
+  attestations on file (ELEC2-47); two concurrent nominations of the same
+  member can both be stored (ELEC2-48); **Add Candidate** ignores the frozen
+  slate and an open ballot (ELEC2-49); a merge chain stored before ELEC2-42
+  still loses votes (ELEC2-50). All four are in `docs/KNOWN_LIMITATIONS.md`
+  under "Elections — Decisions From App Review B5 Pass 9 (2026-12-10)".
 - Owner decisions still open are tabled in `docs/KNOWN_LIMITATIONS.md` under
   "Elections — Owner Decisions From the W50 Drive".
 

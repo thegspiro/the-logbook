@@ -121,7 +121,13 @@ batch scanner is titled **Distribute Items**.
   operation with per-component tracking. A component can be flagged
   **optional** (`equipment_kit_items.optional`), and an optional component
   that is out of stock does not block issuing the rest of the kit. Issuing a
-  kit asks for confirmation, naming the member
+  kit asks for confirmation, naming the member. _(2026-12-10, INV2-38)_ A kit
+  is issued whole or not at all: each line runs in a savepoint and the kit
+  commits once, so a required line that fails rolls back the lines before it
+  (before, they stayed issued, and a retry issued them again). An optional
+  line that fails is rolled back alone and skipped. A required line with no
+  item (category-only, or its item deleted) is still skipped silently
+  (INV2-61, open)
 - **Bulk issuance** — one pool item issued to several members at once
   (`POST /items/{id}/bulk-issue`)
 - **Issuance Allowances** — `/inventory/admin/allowances` configures
@@ -262,7 +268,34 @@ batch scanner is titled **Distribute Items**.
   and starts the schedule. They are not counted as due on the dashboard.
   The tab shows a spinner while it loads and, if the load fails, "Could not
   load the items never inspected, so this list may be incomplete." with
-  **Try again** _(2026-11-30)_ — never the all-inspected message
+  **Try again** _(2026-11-30)_ — never the all-inspected message.
+  _(2026-12-10, INV2-39)_ **Return to service** is refused for an item a
+  member still holds (a set assignee, an active assignment or an open
+  checkout): "This item is still with a member. Check it in or unassign it
+  before returning it to service." A repair or failed inspection quarantines
+  held gear without closing the holding, so returning it to **Available**
+  let a second member take it. An open repair no longer moves a **Retired**
+  item to **In Maintenance** (INV2-40). Date-only due dates are compared on
+  the department's calendar (INV2-52)
+- **Guards added in app review B3 pass 9** _(2026-12-10)_ — a storage area
+  cannot be moved inside itself or one of its own descendants (a loop hid
+  the whole branch); `is_active: false` on the storage-area edit route gets
+  the same 409 as **Delete** while the area holds items, and a null required
+  field is a 400 rather than a 500; a reorder with stock received cannot be
+  deleted ("… Cancel it instead."); checkout and assign refuse a pool item
+  ("Use Issue for pool items."); a vendor cannot be renamed to blank; a
+  request fulfilled as a checkout or assignment refuses a past
+  `expected_return_at`; Receive Stock refuses a line with no item ("Pick an
+  item for this line, or remove it.") instead of dropping it
+- **Failed loads are not empty states (inventory screens)** _(2026-12-10,
+  INV2-49 to INV2-59)_ — My Issued Gear, Expiring on Apparatus, Write-Offs,
+  Gear Requests, Apparatus Inventory, Vendors, Reorder Requests, Allowances,
+  Categories, Variant Groups, Gear Kits, Storage Areas and the Setup Guide
+  show the shared `LoadErrorAlert` (the reason with **Try again**) in place of
+  the empty state and its create-first button. Those screens and Members and
+  the item list also drop an answer from a superseded filter, search or
+  selection. The admin hub's **Waiting for action** says "Filed 3d ago" for
+  requests, return notices and write-offs instead of "3d overdue"
 
 ---
 
@@ -367,7 +400,10 @@ Review and fulfilment:
   real issuance, temporary loan or assignment (routed by tracking type) and
   records `fulfilled_by` / `fulfilled_at` / `fulfillment_type` /
   `fulfillment_reference_id`. Only `approved` requests can be fulfilled; the
-  call is not idempotent.
+  call is not idempotent. _(2026-12-10, INV2-43)_ A checkout or assignment
+  fulfilment refuses an `expected_return_at` that is not in the future, as a
+  direct checkout does; the form shows **Expected Return** and sends the date
+  for a checkout only.
 - **Fulfilment resolves the request to its variant.** The catalog sums
   availability across rows that share a product and size/colour/style, so
   `GET /inventory/requests/{id}/fulfillment-options` offers every sibling row
@@ -796,8 +832,11 @@ somebody signed for, and its condition, is quartermaster business.
 | `inventory_audit_digest`     | daily check, weekly send  | Emails overdue shelf audits (see [NFC Tags](Module-Inventory-Developer#nfc-tags))                                                                                         |
 | `property_return_reminders`  | daily (cron `45 7 * * *`) | Emails dropped members still holding property a 30-day and then a 90-day reminder, copying the notify roles; one reminder per member per run, the latest threshold passed |
 
-All four run in the in-process scheduler (86400 s) per organization through
-`_for_each_org`; the cron expressions serve an external scheduler. Property
+All four run in the in-process scheduler per organization through
+`_for_each_org`. Since 2026-12-09 (#5092) the built-in scheduler runs each at
+its cron time on the department's clock (low stock 07:00, overdue loans 07:30,
+property returns 07:45, audit digest 08:00), not 24 hours after the last
+restart; an external crontab can drive the same lines instead. Property
 return reminders can also be run on demand with
 `POST /users/property-return-reminders/process`.
 
@@ -847,6 +886,12 @@ Open items, each tracked in
   existed.
 - A department on basic apparatus cannot pin a checklist to one unit.
 - The generic scan lookup does not resolve storage-area `SA-` codes (INV-8).
+- A required kit line with no item is skipped and the kit reports success
+  (INV2-61).
+- Two issues at once to one member, from different items in a category, can
+  both pass the category allowance (INV2-62).
+- The charges screen says a charge is final once applied, and the backend
+  still lets it be changed back (INV2-63).
 
 ---
 

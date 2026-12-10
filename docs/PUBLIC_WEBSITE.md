@@ -403,6 +403,11 @@ make it required. It is sent by the daily `grant_reminders` scheduled task.
 - Names are printed alphabetically, each once, with no amount and no date, so
   the order says nothing about who gave what or when.
 - A refunded or pending gift is neither counted nor named.
+- _(2026-12-09)_ The newest 2,000 gifts of each campaign are read, for the
+  review list and for the page alike (500 before), and one batch decision
+  takes up to 2,000 names. Each campaign is read on its own, so a campaign
+  with many recent gifts cannot push another campaign's approved names off.
+  Older gifts beyond the 2,000 are not read.
 - While a campaign has only a few gifts, the amount raised beside a count or a
   short list of names can tell a reader what one person gave. The dialog says
   so when both are chosen; the department decides.

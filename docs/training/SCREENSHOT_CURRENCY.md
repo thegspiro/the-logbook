@@ -1,5 +1,42 @@
 # Screenshot currency
 
+## Queued by the December 9 – 10 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-9--10-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; the ids were checked against `images/`,
+every guide and this file, and none collide. The HEIC, WebP and GIF changes
+(#5104, #5094) need no capture: no visible type hint changed.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 12 | A campaign's own public page, `/support/<address>`: figures, Give buttons, **With thanks to** (#5083) | Create `12-25-campaign-public-page` |
+| 12 | **Record Donation** with **Name to show publicly (optional)** filled in (#5080) | Create `12-26-donation-public-name` |
+| 08 | Website News with a **Scheduled for …** post and **Publish now**, and the editor's **Appears on the website (optional)** (#5081) | Create `08-176-public-website-news-scheduled` |
+| 08 | An open report with **CSV / Excel / PDF**, and the workbook open in a spreadsheet (#5090) | Create `08-177-report-excel-workbook` |
+| 08 | Compliance **Thresholds** with a save refused, naming the profile (#5100) | Create `08-178-compliance-threshold-profile-refusal` |
+| 04 | CRR **Edit** with "This address has 2 other visits on record…" (#5098) | Create `04-164-crr-edit-repeat-visit` |
+| 04 | A request re-scheduled after a TBD postponement: crew back, activity entry (#5101) | Create `04-165-request-crew-carried-over` |
+| 13 | The Physicals page after a failed load, **Your physicals** above the error (#5093) | Create `13-43-physicals-page-load-failed` |
+| 06 | A vehicle's **Maintenance** tab after a failed load: "These records could not be loaded." with **Try again** (#5096) | Create `06-45-apparatus-tab-load-failed` |
+| 06 | **Emergency Contacts** form with "Enter a priority of 1 or more." (#5107) | Create `06-46-facility-contact-priority-error` |
+| 03 | The driver exception request form with the **Apparatus** list open (#5096) | Create `03-630-driver-exception-request-apparatus` |
+| 05 | **My Issued Gear** after a failed load: alert with **Try again**, no tiles (#5102) | Create `05-162-my-equipment-load-failed` |
+| 14 | Nominations after a failed load: "We couldn't load the nominations." (#5108) | Create `14-37-nominations-load-failed` |
+| 08 | `08-164-public-website-fundraising-goals`: campaign names are now links, **More about …** added, no names list (#5083) | Replace |
+| 08 | `08-130-report-signature-lines`: **Excel** now sits between **CSV** and **PDF** (#5090) | Replace |
+| 04 | `04-125-youth-firesetter-cases`: the privacy line now names system administrators (#5089) | Replace |
+| 05 | `05-97-needs-attention-pending-return`: the row reads "Filed 3d ago · date", not "3d overdue" (#5102) | Replace |
+| 08 | `08-144-public-website-support`: goal cards, if any are shown (#5083) | Check |
+| 08 | `08-136-public-website-news-list`, `08-137-public-website-news-editor`: change only if a post is timed (#5081) | Check |
+| 12 | `12-09-campaign-detail`: a marked campaign now shows the `/support/…` line (#5083) | Check |
+| 04 | `04-132-youth-firesetter-open-case`, `04-133-youth-firesetter-case-sessions`: the privacy line may show behind the dialog (#5089) | Check |
+| 06 | `06-11-facility-detail`: status is now a dot beside normal text; Replace if coloured status text shows (#5107) | Check |
+| 06 | `06-04-apparatus-maintenance-tab`: an open record with no due date read "Due N/A" (#5096) | Check |
+| 06 | `06-13-facility-maintenance` (#5107) | Check |
+| 05 | `05-25-admin-hub`, if Waiting for action rows are visible; `05-95-kit-issue-confirm` (#5102) | Check |
+| 04 | `04-76-minutes-prepared-acceptance-motion`: the **Delete** link colour changed; `04-14-meeting-minutes`: **Assigned to me** may show (#5109) | Check |
+
 ## Queued by the December 8 – 9 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-8--9-2026).

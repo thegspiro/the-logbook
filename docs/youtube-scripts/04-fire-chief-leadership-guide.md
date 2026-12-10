@@ -1192,8 +1192,8 @@ table with its Days Left column.]**
 > expired and expiring ones. For whether members meet your training
 > requirements, the card beside it is **Compliance Status**."
 
-> "Download it as a PDF for your officer meeting, or as a CSV for further
-> analysis in a spreadsheet."
+> "Download it as a PDF for your officer meeting, or as an Excel workbook or a
+> CSV for further analysis in a spreadsheet."
 
 **[SCREEN: Show the export options]**
 
@@ -1202,6 +1202,13 @@ Since 2026-11-15 the buttons read **CSV** and **PDF** (was **Print / PDF**),
 and **PDF** downloads a server-built file with page numbers and a header on
 every page instead of opening the print window. Narration changed from "Print
 it to PDF".]**
+
+**[PRODUCTION NOTE — 2026-12-10. RE-RECORD the export shot and the line above
+again. Since 2026-12-09 (#5090) there are three buttons, **CSV**, **Excel**
+and **PDF**, so the 2026-11-17 note's "the buttons read **CSV** and **PDF**"
+no longer matches the screen. **Excel** downloads an `.xlsx` with the same
+columns as the CSV, typed number and date cells and a frozen, filterable
+header. Narration now names the Excel workbook; about 2 seconds longer.]**
 
 ### SHIFT REPORTS (23:45 – 24:15)
 

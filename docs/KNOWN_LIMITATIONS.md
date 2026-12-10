@@ -12712,6 +12712,8 @@ shared label service and every module that prints labels.
 
 ## Facilities — Decisions From App Review B4 Pass 9 (2026-12-10)
 
+Details in `docs/app-review/facilities.md` → Pass 9.
+
 ### FAC2-49 — Most facility writes are not audited
 
 Facility type and access-key writes are audited, and so are uploads. Facility

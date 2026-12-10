@@ -364,6 +364,23 @@ configuration save and the profile save now show that reason. Every field on the
 four tabs is labelled for screen readers, and the tab buttons report which is
 open.
 
+**A department save is checked against every profile** _(2026-12-10, #5100)_.
+A profile that overrides only one threshold inherits the other from the
+department, so lowering the department's Compliant under a profile's own
+At-Risk override, or raising the department's At-Risk above a profile's own
+Compliant override, used to leave that profile's at-risk band empty: a member
+below compliant went straight to non-compliant with no warning period.
+`ComplianceConfigService._check_profiles_against_department` now works out
+each profile's effective pair (its override where set, an override of 0
+included; the department value about to be saved where null) and refuses the
+save with a 400: "at_risk_threshold must be less than or equal to
+compliant_threshold: the _name_ profile would grade at-risk from 90% but
+compliant from 85%. Change that profile's override first." Inactive profiles
+are checked too, since reactivating one does not re-check it. The check runs
+only when the save names a threshold, and refuses only an inversion this save
+causes: a profile already stored inverted blocks no other save and is caught
+when it is next edited.
+
 **On a phone** _(2026-10-03)_ the tabs, **Save Configuration**, **Save
 Schedule** and its icon buttons meet the 44px touch minimum, and the status words
 pass AA contrast. A configuration response that is not the expected shape (a

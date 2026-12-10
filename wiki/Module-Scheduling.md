@@ -926,8 +926,15 @@ and bulk assignment is org-scoped and audited as `platoon_bulk_assigned`.
 Scheduled tasks run in the backend's built-in asyncio task runner; no external
 cron is required.
 
-Every task runs on the loop's first pass after the backend starts, then on its
-interval _(2026-12-06, #5007)_. Before, the loop seeded each task's last run
+A task that repeats every few minutes or hours runs on the loop's first pass
+after the backend starts, then on its interval _(2026-12-06, #5007)_. A daily,
+weekly or monthly task runs at the time in its `SCHEDULE` cron entry, read on
+the department's timezone _(2026-12-09, #5092,
+`app/services/scheduled_task_timetable.py`)_: at startup it catches up once if
+that time has already passed today, and otherwise waits for it, so
+`trainee_report_escalation` sends at 08:00 department time rather than at
+whatever hour the backend last restarted. The paragraph below describes the
+2026-12-06 fix, which still applies to the short-interval tasks. Before, the loop seeded each task's last run
 at `0.0` against `time.monotonic()`, so on a host booted less than a task's
 interval ago (a fresh VM or container host) every task waited out its whole
 interval first: an overdue election close, the calendar scan and the daily

@@ -200,6 +200,11 @@ printer (Dymo, Rollo, or a custom size), then download a PDF or print.
 
 ![Apparatus label print page with size presets and a barcode preview](./images/06-02-apparatus-label-print.png)
 
+_(2026-12-09)_ A saved or bookmarked label link to a vehicle that has since
+been deleted says "These records no longer exist. Go back and select the
+records you want labels for." Before, it opened a blank page with every button
+greyed out.
+
 ---
 
 ## Viewing Apparatus Details
@@ -231,6 +236,17 @@ another photo or document entry still links the same file. An entry that
 points at a document from the department's **Documents** library only loses
 the link: the library document stays, because deleting it is a decision for
 whoever manages that folder _(2026-11-20)_.
+
+**A tab that cannot load says so** _(2026-12-09)_. If the records on the
+**Maintenance**, **Fuel Logs**, **Operators** or **Equipment** tab cannot be
+loaded, the tab says "These records could not be loaded." with **Try again**.
+Before, it showed the tab's empty message ("no records"), which invited you to
+enter the same record twice.
+
+> **Screenshot needed** (`06-45-apparatus-tab-load-failed.png`): a vehicle's
+> **Maintenance** tab after a failed load, showing the red "These records could
+> not be loaded." notice with **Try again**, and no empty-list message or
+> record rows beneath it.
 
 **The edit page always edits the vehicle you opened** _(2026-11-20)_. If a
 vehicle cannot be loaded, its edit page waits or shows the error rather than
@@ -269,7 +285,9 @@ Each vehicle's **Maintenance** tab tracks service done and service coming up.
 The tab lists every record with its maintenance type, its date and a badge:
 
 - **Completed**, with the date it was done
-- **Pending**, with its due date
+- **Pending**, with its due date. An open record with no due date shows its
+  scheduled date ("Scheduled _date_"), or **No due date** when it has neither
+  _(2026-12-09; before, it read "Due N/A")_
 - **Overdue**, when the due date has passed
 
 The fleet list's **Maintenance Due** tile counts open records whose due date
@@ -287,7 +305,9 @@ Deleting a record needs full apparatus management.
 2. Select the **Maintenance** tab.
 3. Select **Add Record**.
 4. Choose the **Maintenance Type**, such as Oil Change, Pump Test or Brake
-   Inspection. Your department can add its own types.
+   Inspection. Your department can add its own types. _(2026-12-09)_ If the
+   types cannot be loaded, the form says "The maintenance types could not be
+   loaded." with **Load the types again**, instead of an empty list.
 5. Fill in the dates and details: description, work performed, findings,
    performed by, vendor, cost, invoice number, and mileage and engine hours at
    service.
@@ -296,7 +316,10 @@ Deleting a record needs full apparatus management.
 **Which date to use.** The form explains it:
 
 - For work already done, tick **Mark as completed** and set the **Completed
-  Date**.
+  Date**. _(2026-12-09)_ A new record ticked as completed with no Completed
+  Date takes today's date (in your department's timezone), and you are
+  recorded as the person who completed it. Unticking **Mark as completed**
+  later clears the completed date and who completed it.
 - For upcoming work, leave it unticked and set a **Due Date**. It then counts
   toward **Maintenance Due** on the fleet page as the date gets close.
 - The **Next Due** fields (date, mileage, hours) are kept on the record only.
@@ -431,6 +454,19 @@ Settings → EVOC Levels**.
 
 A member's level is not on their profile. It is on their **operator record for
 each vehicle**, on that vehicle's Operators tab.
+
+**Deleting a level** _(2026-12-09)_. A level that any member holds on an
+operator record cannot be deleted: the refusal reads "Cannot delete an EVOC
+level that members hold. Deactivate it instead, so their records keep it."
+Select **Deactivate** instead; a deactivated level still counts for the
+members who hold it. Before, deleting a level wiped it from those members'
+operator records, and they were then refused as drivers. A level a vehicle
+requires cannot be deleted either. The delete confirmation now says this; it
+used to promise that members kept their records.
+
+If a level saves but the list fails to refresh afterwards, the message is
+"Saved, but the list could not be refreshed. Reload the page." Before, the
+save itself was reported as failed.
 
 ### Required EVOC Level on a Vehicle
 
@@ -827,6 +863,11 @@ when the facility really is gone.
 > facility's **Building Systems** section after a failed load, with the error
 > and **Try again** in place of the list and no count on the heading.
 
+_(2026-12-09)_ The **Maintenance** and **Inspections** sections now use the
+same notice ("Failed to load maintenance records." / "Failed to load
+inspections.", with **Try again**), replacing their older error block and its
+**Retry** button.
+
 ![Facility detail page with its sidebar navigation and content area](./images/06-11-facility-detail.png)
 
 **Sensitive sections.** **Utilities**, **Access Keys**, **Capital Projects**,
@@ -845,6 +886,18 @@ management** (or **Create new facility records** to add one).
 **Email addresses are checked.** The add-facility form and the Overview edit
 form refuse an email that is not one: "Enter an email address like
 office@example.org."
+
+**Facility number** _(2026-12-09)_. A blank number, or one of only spaces, is
+saved as no number, so any number of facilities can be left without one, and
+clearing the box removes the number. A number another facility already uses
+is refused with "Facility with number '…' already exists", even when two
+people save the same number at the same moment (before, the second one got a
+general error).
+
+**Status in the header** _(2026-12-09)_. The facility page's header shows the
+status as a small dot in the status's colour beside the status name in normal
+text. Before, the name was written in the status colour itself, which a pale
+colour made hard to read.
 
 **Editing saves what it can** _(2026-11-20)_. On the **Overview** edit, and in
 the **Utilities** (and their readings), **Access Keys**, **Shutoff
@@ -942,7 +995,11 @@ it still shows the full path.
 A facility's **Files** section keeps its photos and documents. They are stored
 in the **Documents** area of The Logbook, in a folder for each facility.
 
-**Uploading.** Select **Upload a photo or document** (up to 25 MB). A photo is
+**Uploading.** Select **Upload a photo or document**. A document can be up to
+50 MB and a photo (any image) up to 20 MB _(2026-12-09; before, the box said
+25 MB for both, which turned away documents the server accepts and let through
+photos it then refused)_. An image over 20 MB is refused before it is sent:
+"_name_ is over the 20 MB limit for photos." A photo is
 filed into the facility's **Photos** folder. Any other document is filed into
 its **Facility Documents** folder. Uploading also needs **Manage documents and
 folders**; without it, the upload is refused.
@@ -1015,6 +1072,13 @@ the filter or the search starts again at page 1.
 
 The maintenance types offered are your department's own list, set up in
 [Facility Settings](#facility-settings).
+
+- _(2026-12-09)_ If the types cannot be loaded, the record dialog says
+  "Failed to load maintenance types." with **Try again**. Before, it said no
+  maintenance types were set up and hid the **Maintenance Type** field.
+- _(2026-12-09)_ Editing a record whose type has since been deactivated keeps
+  that type selected, marked **(inactive)**, so saving does not lose it.
+  Before, the field read blank.
 
 ### Creating a Maintenance Record
 
@@ -1091,6 +1155,22 @@ or cancelling one of these forms after typing in it asks _"Discard your
 changes?"_: **Keep editing** returns to the form, **Discard changes** closes
 it.
 
+**Emergency Contacts and Building Systems** _(2026-12-09)_ ask the same
+question on **Cancel**, and also when you select **Add** or another record's
+**Edit** while a form you have typed in is still open ("What you entered in
+this form has not been saved. Opening another record will lose it.").
+Before, those two sections dropped what you had typed without asking.
+
+**Contact priority** _(2026-12-09)_. A new emergency contact starts at
+priority **1**. A blank priority, or one below 1, is refused under the field:
+"Enter a priority of 1 or more." Before, a blank box was skipped, so clearing
+it on an edit silently kept the old priority.
+
+> **Screenshot needed** (`06-46-facility-contact-priority-error.png`): the
+> **Emergency Contacts** add form with a contact name filled in and the
+> **Priority (1 = highest)** box emptied, flagged "Enter a priority of 1 or more." under
+> the field, above **Cancel** and **Save Contact**.
+
 ![Facility inspections table with type, date, inspector, and result](./images/06-14-facility-inspections.png)
 
 > **Important.** The Logbook does not send reminders for facility inspections.
@@ -1159,6 +1239,10 @@ maintenance record forms." It has three lists:
 - **Facility Types**, offered when creating or editing a facility
 - **Facility Statuses**, offered when creating or editing a facility
 - **Maintenance Types**, offered when logging a maintenance record
+
+_(2026-12-09)_ If the lists cannot be loaded, the page says "Failed to load
+facility settings." with **Try again**. Before, a passing pop-up was followed
+by three empty lists, each offering **Add**, as if nothing were set up.
 
 ![Facility Settings at laptop width: the Facility Types lookup list with order, name, state, owner and usage columns, and the further lookup categories below it](./images/06-28-facility-settings.png)
 
@@ -1470,6 +1554,7 @@ month to month helps spot problems: a jump in water use could mean a leak.
 | A photo will not upload on an equipment check          | Photos must be JPEG, PNG or WebP, 5 MB or smaller, and at most 3 per item                                                                                                                      |
 | **Required EVOC Level** is missing from the form       | Your department has no EVOC levels yet. Set them up under **Members Settings → EVOC Levels**                                                                                                   |
 | A driver cannot be assigned                            | Their EVOC level is below the vehicle's requirement on the shift date. See [Operators and EVOC Levels](#operators-and-evoc-levels)                                                             |
+| An EVOC level cannot be deleted                        | Members hold it on their operator records, or a vehicle requires it. Select **Deactivate** instead; members who hold it keep it _(2026-12-09)_                                                 |
 | There is no **NFPA** tab on a vehicle                  | Your department's NFPA switch is off, or **Enable NFPA compliance tracking** is not ticked on that vehicle                                                                                     |
 | I cannot see **Facilities** in the menu                | You need **View facilities and buildings**. If your department does not use the module, an administrator turns it on in **Organization Settings → Modules**. You may see **Locations** instead |
 | A facility's Utilities or Insurance section is missing | Those are sensitive sections. You need permission to view sensitive facility data, edit facility records or manage facilities                                                                  |
@@ -1478,7 +1563,7 @@ month to month helps spot problems: a jump in water use could mean a leak.
 | I cannot pick a room as **Located Inside**             | The picker leaves out the room's own sub-rooms, rooms in other facilities, and any choice that would go past five levels                                                                       |
 | I deleted a room and its sub-rooms "moved"             | That is how it works. Sub-rooms move up a level instead of being deleted, and keep their kiosk codes and stored inventory                                                                      |
 | I cannot delete a room                                 | Events may be booked in it. Move those events to another location first                                                                                                                        |
-| A facility file upload is refused                      | Uploading also needs **Manage documents and folders**                                                                                                                                          |
+| A facility file upload is refused                      | Uploading also needs **Manage documents and folders**. An image over 20 MB or a document over 50 MB is refused for its size _(2026-12-09)_                                                     |
 | A room's QR code is not on the Check-In QR Codes page  | Room codes are shown only to people who can manage or edit locations, or manage facilities                                                                                                     |
 | There is no **Write NFC tag** button                   | It appears only in Chrome on Android over a secure connection, and only for people with the matching tag-writing permission                                                                    |
 
@@ -1530,6 +1615,11 @@ have moved, been renamed or work differently.
   facilities and buildings** to their position.
 - **Facility maintenance** has no priority, and inspections have no
   "Conditional Pass" result.
+- **An EVOC level members hold cannot be deleted** _(2026-12-09)_.
+  Deactivate it instead. Deleting one used to wipe it from their operator
+  records.
+- **Facility documents can be up to 50 MB, photos up to 20 MB**
+  _(2026-12-09)_. The upload box used to say 25 MB for both.
 
 ### Things to check if your department has used The Logbook for a while
 

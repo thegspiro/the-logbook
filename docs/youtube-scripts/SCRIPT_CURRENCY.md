@@ -1,5 +1,33 @@
 # Script currency
 
+## 2026-12-10 pass
+
+**Edited:**
+
+- **04 Fire Chief, report export (about lines 1195 – 1206).** The narration now
+  names the Excel workbook (#5090), and a dated production note replaces the
+  2026-11-17 note's "buttons read CSV and PDF". Re-record the export shot.
+
+**Flagged, not edited:**
+
+- **03 IT manager, reports (about line 2334).** "Export as PDF or CSV" is
+  incomplete since #5090, not wrong.
+- **03 IT manager.** No beat covers when automatic jobs run. Since #5092 daily,
+  weekly and monthly tasks run at set times on the department's timezone, not
+  at restart; worth a short beat at the next re-record.
+- **04 Fire Chief, youth firesetter cases (about line 336).** Footage shows the
+  old privacy line; it now names system administrators (#5089).
+- **06 Member, photographing a paper certificate (about line 561).** Optional:
+  iPhone photos are accepted on that path and their location is removed (#5104).
+- **07 Secretary, Public Website (about line 920).** Still accurate; could
+  mention campaign pages (#5083) and scheduled news posts (#5081).
+- **12 Elections, nominations (about line 820).** "Duplicates are rejected"
+  holds in normal use; two simultaneous nominations can still both land
+  (ELEC2-48, open).
+- **12 Elections, write-in merges (about lines 944 and 1474).** Accurate for new
+  merges; a two-step merge made before 2026-12-10 keeps its old count
+  (ELEC2-50, open).
+
 ## 2026-12-09 pass
 
 **Edited:** none.
