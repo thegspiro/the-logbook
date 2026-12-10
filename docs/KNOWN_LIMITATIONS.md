@@ -12530,17 +12530,6 @@ write the same row the assignment path does.
 
 Details in `docs/app-review/apparatus.md` → Pass 9.
 
-### AP2-48 — Edit permission can archive and restore providers and components
-
-The provider and component PATCH routes take `apparatus.edit`, and their update
-schemas accept `isActive`. The archive, restore and delete routes need
-`apparatus.manage`. So an edit-only holder can hide a provider or component
-from the default lists, or bring one back, and `archived_at` / `archived_by`
-stay empty, so nothing records who did it.
-
-**The decision:** take `isActive` off both update schemas so archiving goes
-through the manage-only routes. That narrows the API; no screen sends it.
-
 ### AP2-49 — Apparatus report configs are stored and nothing reads them
 
 `/apparatus/report-configs` saves `is_scheduled`, `schedule_frequency` and

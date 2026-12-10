@@ -275,18 +275,19 @@ moved on:
 
 ### Components and notes
 
-| Method   | Path                         | Permission                                    | Description                |
-| -------- | ---------------------------- | --------------------------------------------- | -------------------------- |
-| `GET`    | `/components`                | `apparatus.view` / `.manage`                  | List components            |
-| `GET`    | `/components/{component_id}` | `apparatus.view` / `.manage`                  | Get one component          |
-| `POST`   | `/components`                | `apparatus.edit` / `.manage`                  | Create a component         |
-| `PATCH`  | `/components/{component_id}` | `apparatus.edit` / `.manage`                  | Update a component         |
-| `DELETE` | `/components/{component_id}` | `apparatus.manage`                            | **Archive** (soft-delete)  |
-| `GET`    | `/component-notes`           | `apparatus.view` / `.manage`                  | List notes, with filtering |
-| `GET`    | `/component-notes/{note_id}` | `apparatus.view` / `.manage`                  | Get one note               |
-| `POST`   | `/component-notes`           | `apparatus.maintenance` / `.edit` / `.manage` | Create a note              |
-| `PATCH`  | `/component-notes/{note_id}` | `apparatus.maintenance` / `.edit` / `.manage` | Update a note              |
-| `DELETE` | `/component-notes/{note_id}` | `apparatus.manage`                            | Delete a note              |
+| Method   | Path                                 | Permission                                    | Description                                                                       |
+| -------- | ------------------------------------ | --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `GET`    | `/components`                        | `apparatus.view` / `.manage`                  | List components                                                                   |
+| `GET`    | `/components/{component_id}`         | `apparatus.view` / `.manage`                  | Get one component                                                                 |
+| `POST`   | `/components`                        | `apparatus.edit` / `.manage`                  | Create a component                                                                |
+| `PATCH`  | `/components/{component_id}`         | `apparatus.edit` / `.manage`                  | Update a component. Refuses `isActive`: archive and restore are their own actions |
+| `DELETE` | `/components/{component_id}`         | `apparatus.manage`                            | **Archive** (soft-delete)                                                         |
+| `POST`   | `/components/{component_id}/restore` | `apparatus.manage`                            | Restore an archived component                                                     |
+| `GET`    | `/component-notes`                   | `apparatus.view` / `.manage`                  | List notes, with filtering                                                        |
+| `GET`    | `/component-notes/{note_id}`         | `apparatus.view` / `.manage`                  | Get one note                                                                      |
+| `POST`   | `/component-notes`                   | `apparatus.maintenance` / `.edit` / `.manage` | Create a note                                                                     |
+| `PATCH`  | `/component-notes/{note_id}`         | `apparatus.maintenance` / `.edit` / `.manage` | Update a note                                                                     |
+| `DELETE` | `/component-notes/{note_id}`         | `apparatus.manage`                            | Delete a note                                                                     |
 
 ### Equipment, fuel, photos and documents
 
@@ -342,18 +343,18 @@ moved on:
 
 ### Service providers and report configs
 
-| Method             | Path                                       | Permission                   | Description                     |
-| ------------------ | ------------------------------------------ | ---------------------------- | ------------------------------- |
-| `GET`              | `/service-providers`                       | `apparatus.view` / `.manage` | List providers                  |
-| `GET`              | `/service-providers/{provider_id}`         | `apparatus.view` / `.manage` | Get one provider                |
-| `POST`             | `/service-providers`                       | `apparatus.edit` / `.manage` | Create a provider               |
-| `PATCH`            | `/service-providers/{provider_id}`         | `apparatus.edit` / `.manage` | Update a provider               |
-| `POST`             | `/service-providers/{provider_id}/archive` | `apparatus.manage`           | Archive (soft-delete)           |
-| `POST`             | `/service-providers/{provider_id}/restore` | `apparatus.manage`           | Restore an archived provider    |
-| `GET`              | `/report-configs`                          | `apparatus.view` / `.manage` | List report configurations      |
-| `GET`              | `/report-configs/{config_id}`              | `apparatus.view` / `.manage` | Get one configuration           |
-| `POST`             | `/report-configs`                          | `apparatus.manage`           | Create a configuration          |
-| `PATCH` / `DELETE` | `/report-configs/{config_id}`              | `apparatus.manage`           | Update / delete a configuration |
+| Method             | Path                                       | Permission                   | Description                                                                      |
+| ------------------ | ------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------- |
+| `GET`              | `/service-providers`                       | `apparatus.view` / `.manage` | List providers                                                                   |
+| `GET`              | `/service-providers/{provider_id}`         | `apparatus.view` / `.manage` | Get one provider                                                                 |
+| `POST`             | `/service-providers`                       | `apparatus.edit` / `.manage` | Create a provider                                                                |
+| `PATCH`            | `/service-providers/{provider_id}`         | `apparatus.edit` / `.manage` | Update a provider. Refuses `isActive`: archive and restore are their own actions |
+| `POST`             | `/service-providers/{provider_id}/archive` | `apparatus.manage`           | Archive (soft-delete)                                                            |
+| `POST`             | `/service-providers/{provider_id}/restore` | `apparatus.manage`           | Restore an archived provider                                                     |
+| `GET`              | `/report-configs`                          | `apparatus.view` / `.manage` | List report configurations                                                       |
+| `GET`              | `/report-configs/{config_id}`              | `apparatus.view` / `.manage` | Get one configuration                                                            |
+| `POST`             | `/report-configs`                          | `apparatus.manage`           | Create a configuration                                                           |
+| `PATCH` / `DELETE` | `/report-configs/{config_id}`              | `apparatus.manage`           | Update / delete a configuration                                                  |
 
 ---
 

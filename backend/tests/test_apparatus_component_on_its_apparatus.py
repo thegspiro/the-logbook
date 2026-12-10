@@ -231,3 +231,34 @@ class TestNoteResolutionStamps:
 
         assert reopened.resolved_at is None
         assert reopened.resolved_by is None
+
+
+class TestComponentRestore:
+    """AP2-48: with isActive gone from the component update, restoring an
+    archived component needs its own manage-gated action, as a provider has."""
+
+    async def test_an_archived_component_is_restored_and_unstamped(self, db_session):
+        org, _engine, _ladder, pump, _ = await _scene(db_session)
+        service = ApparatusService(db_session)
+        await service.delete_component(pump.id, org.id)
+        assert pump.is_active is False and pump.archived_at is not None
+
+        restored = await service.restore_component(pump.id, org.id)
+
+        assert restored is not None
+        assert restored.is_active is True
+        assert restored.archived_at is None
+        assert restored.archived_by is None
+
+    async def test_another_departments_component_is_not_found(self, db_session):
+        _org, *_rest, pump, _ = await _scene(db_session)
+        other = Organization(
+            id=str(uuid.uuid4()), name="Other", slug=f"other-{uuid.uuid4().hex[:8]}"
+        )
+        db_session.add(other)
+        await db_session.flush()
+
+        assert (
+            await ApparatusService(db_session).restore_component(pump.id, other.id)
+            is None
+        )

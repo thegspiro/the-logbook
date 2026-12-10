@@ -2778,6 +2778,25 @@ class ApparatusService:
         await self.db.commit()
         return True
 
+    async def restore_component(
+        self, component_id: str, organization_id: UUID | str
+    ) -> Optional[ApparatusComponent]:
+        """Restore an archived component back to active status.
+
+        The only way back once the component update stopped taking
+        ``is_active`` (AP2-48), and gated like archiving it.
+        """
+        component = await self.get_component(component_id, organization_id)
+        if not component:
+            return None
+
+        component.is_active = True
+        component.archived_at = None
+        component.archived_by = None
+        await self.db.commit()
+        await self.db.refresh(component)
+        return component
+
     # ========================================================================
     # Component Notes
     # ========================================================================

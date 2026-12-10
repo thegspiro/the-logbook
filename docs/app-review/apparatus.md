@@ -7,7 +7,7 @@
 
 ---
 
-## Pass 9 (2026-12-09) — the sub-resources no pass had read in full, and the screens around them (17 fixed, 4 flagged)
+## Pass 9 (2026-12-09) — the sub-resources no pass had read in full, and the screens around them (18 fixed, 3 flagged)
 
 ### Scope
 
@@ -158,11 +158,26 @@ The preview leaves out ids it cannot find, so the page showed "0 records · 0
 labels" with every button disabled. It now says the records no longer exist.
 Tests for both: `LabelPrintPage.test.tsx`.
 
+#### AP2-48 — LOW/MED — Edit permission could archive providers and components — ✅ FIXED (owner, 2026-12-10)
+
+The provider and component PATCH routes take `apparatus.edit`, and both update
+schemas accepted `isActive`, so an edit-only holder could archive or restore
+either with no archive stamp, though archiving needs `apparatus.manage`. Flagged
+first; the owner decided to remove the field. Both update schemas now refuse
+`isActive` with a 422 that names the archive and restore actions, rather than
+dropping it, which would have been a 200 that changed nothing.
+
+Components had no restore route: the PATCH was the only way back. So this adds
+`POST /apparatus/components/{id}/restore`, gated on `apparatus.manage` like the
+provider's, which re-activates the component and clears its archive stamps.
+
+Tests: `test_apparatus_provider_update_schema.py` (the refusal, and the route's
+gate), `test_apparatus_component_on_its_apparatus.py::TestComponentRestore`.
+`test_apparatus_request_camelcase.py` no longer sends `is_active` to the two
+update schemas; their create schemas still take it.
+
 ### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
 
-- **AP2-48 — LOW/MED —** `apparatus.edit` can archive and restore providers
-  and components through `isActive` on PATCH, though the archive routes need
-  `apparatus.manage`, and no archive stamp is written.
 - **AP2-49 — LOW —** Report configs are stored and nothing reads them
   (pitfall #19), so a scheduled report never runs.
 - **AP2-50 — LOW —** Maintenance records and component notes are hard-deleted
