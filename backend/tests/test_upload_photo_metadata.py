@@ -1138,17 +1138,30 @@ def _names_class(node: ast.AST | None) -> bool:
     )
 
 
+def _holds_class(node: ast.AST | None) -> bool:
+    """*node* is the class, or a tuple or list with the class in it."""
+    if isinstance(node, (ast.Tuple, ast.List)):
+        return any(_holds_class(element) for element in node.elts)
+    return _names_class(node)
+
+
 def test_only_prepare_upload_makes_a_prepared_upload():
     """store_prepared trusts that the photo in a PreparedUpload has been
     converted or stripped and its rules no longer take HEIC. One built by hand
     would store a raw HEIC, location and all, past every sweep above.
 
-    This sees a direct construction, by its own name or through a module
-    (``file_storage.PreparedUpload(...)``), and refuses the ways of giving the
-    class another name it can see: an import that renames it, an assignment
-    (``_Maker = PreparedUpload``) and a subclass. It cannot see
-    ``type(prepared)(...)``, ``getattr(module, "PreparedUpload")``, a
-    ``functools.partial`` of it, or the class passed around as a value; and
+    This sees a construction by the class's own name or through a module
+    (``file_storage.PreparedUpload(...)``), and a call of one of its
+    attributes (``PreparedUpload.__new__(...)``). It refuses these ways of
+    giving the class another name: an import that renames it, an assignment
+    or walrus whose value is the class or a tuple holding it
+    (``_Maker = PreparedUpload``, ``a, b = PreparedUpload, None``), and a
+    subclass.
+
+    It cannot see the class handed on as a value any other way, which is how
+    a hand-built one could still get through: ``type(prepared)(...)``,
+    ``getattr(module, "PreparedUpload")``, a ``functools.partial``, a default
+    argument, a ``for`` target, a function argument or return value. And
     ``dataclasses.replace`` or ``copy.replace`` on a PreparedUpload must never
     change ``content`` or ``rules``."""
     makers = set()
@@ -1170,7 +1183,9 @@ def test_only_prepare_upload_makes_a_prepared_upload():
                     if isinstance(func, ast.Attribute)
                     else func.id if isinstance(func, ast.Name) else None
                 )
-                if name == "PreparedUpload":
+                if name == "PreparedUpload" or (
+                    isinstance(func, ast.Attribute) and _names_class(func.value)
+                ):
                     makers.add((where, owner))
             elif isinstance(node, (ast.Import, ast.ImportFrom)):
                 renamed.extend(
@@ -1179,9 +1194,9 @@ def test_only_prepare_upload_makes_a_prepared_upload():
                     if alias.name.rsplit(".", 1)[-1] == "PreparedUpload"
                     and alias.asname not in (None, "PreparedUpload")
                 )
-            elif isinstance(node, (ast.Assign, ast.AnnAssign)) and _names_class(
-                node.value
-            ):
+            elif isinstance(
+                node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)
+            ) and _holds_class(node.value):
                 renamed.append(f"{where}:{node.lineno}")
             elif isinstance(node, ast.ClassDef) and any(
                 _names_class(base) for base in node.bases
