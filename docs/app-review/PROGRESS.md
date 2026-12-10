@@ -46,7 +46,7 @@ from its open list.
 | B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ✅     |
 | B7  | equipment-check            | EC2    | ✅     |
-| B8  | documents                  | DOC2   | ⬜     |
+| B8  | documents                  | DOC2   | ✅     |
 | B9  | membership pipeline        | MP2    | ✅     |
 | B10 | messaging & communications | MSG2   | ⬜     |
 | B11 | notifications              | NOTIF2 | ⬜     |
@@ -4580,6 +4580,19 @@ secrets redacted for non-admins. See
   per-truck prefill needs an owner decision. EC2-21
   (completing a check twice at once) stays flagged. Gate clean. See
   equipment-check.md → Pass 9. Next: B8 documents.
+
+- **B8 documents ✅ (pass 9).** Read the seven commits since pass 8 (filed
+  minutes viewable in Documents, the sandboxed preview, generated HTML in the
+  total size, queued backing-file cleanup) and every route in
+  `documents.py` for its permission and organization scoping; all were
+  correct. Then took up pass 8's open list. **2 fixed, 0 flagged:**
+  - DOC2-35: a failed positions load read as a department with no positions,
+    with no Try again.
+  - DOC2-36: the list table was wider than its card on tablets; it now
+    reflows on its card's width (`rwd-table-narrow`), with a table-fit spec.
+
+  DOC2-24, DOC2-25 and DOC2-28 re-verified and stay flagged. Gate clean. See
+  documents.md → Pass 9. Next: B9 membership pipeline.
 
 - **B4 facilities ✅ (pass 9).** Separate backend and frontend reviewers read
   the module again; it had changed only in two components since pass 8. **15
