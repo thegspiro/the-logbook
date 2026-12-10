@@ -39,6 +39,18 @@ describe('ExportControls', () => {
     expect(saved?.filename).toBe('event_attendance_2026-11-15.csv');
   });
 
+  it('asks the server for an Excel workbook and saves it under the name the server gives', async () => {
+    const user = userEvent.setup();
+    mockExportReport.mockResolvedValue({ blob: new Blob(['x']), filename: 'event_attendance_2026-11-15.xlsx' });
+    render(<ExportControls reportTitle="Event Attendance" source={SOURCE} />);
+
+    await user.click(screen.getByRole('button', { name: 'Excel' }));
+
+    expect(mockExportReport).toHaveBeenCalledWith(SOURCE, 'xlsx', 'event_attendance.xlsx');
+    const saved = mockSaveFile.mock.calls[0]?.[0] as { filename: string } | undefined;
+    expect(saved?.filename).toBe('event_attendance_2026-11-15.xlsx');
+  });
+
   it('asks for signature lines on the PDF only when the box is ticked', async () => {
     const user = userEvent.setup();
     render(<ExportControls reportTitle="Event Attendance" source={SOURCE} />);
@@ -57,6 +69,8 @@ describe('ExportControls', () => {
     // A CSV has no page to sign.
     await user.click(screen.getByRole('button', { name: 'CSV' }));
     expect(mockExportReport).toHaveBeenLastCalledWith(SOURCE, 'csv', 'event_attendance.csv');
+    await user.click(screen.getByRole('button', { name: 'Excel' }));
+    expect(mockExportReport).toHaveBeenLastCalledWith(SOURCE, 'xlsx', 'event_attendance.xlsx');
   });
 
   it('says why when the server refuses, and saves nothing', async () => {
@@ -71,7 +85,7 @@ describe('ExportControls', () => {
     expect(screen.getByRole('button', { name: 'PDF' })).toBeEnabled();
   });
 
-  it('holds both buttons while one download is in flight', async () => {
+  it('holds every button while one download is in flight', async () => {
     const user = userEvent.setup();
     let finish: (value: unknown) => void = () => undefined;
     mockExportReport.mockReturnValue(
@@ -86,6 +100,7 @@ describe('ExportControls', () => {
     expect(screen.getByRole('button', { name: 'PDF' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'PDF' })).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('button', { name: 'CSV' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Excel' })).toBeDisabled();
     finish({ blob: new Blob(['x']), filename: 'x.pdf' });
     expect(await screen.findByRole('button', { name: 'CSV' })).toBeEnabled();
   });
@@ -93,10 +108,12 @@ describe('ExportControls', () => {
   it('offers nothing when there is nothing to export or nothing to re-run', () => {
     const { rerender } = render(<ExportControls reportTitle="Event Attendance" source={SOURCE} disabled />);
     expect(screen.getByRole('button', { name: 'CSV' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Excel' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'PDF' })).toBeDisabled();
 
     rerender(<ExportControls reportTitle="Event Attendance" source={null} />);
     expect(screen.getByRole('button', { name: 'CSV' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Excel' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'PDF' })).toBeDisabled();
   });
 });

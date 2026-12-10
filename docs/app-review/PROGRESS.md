@@ -40,34 +40,46 @@ from its open list.
 | #   | Feature                    | Prefix | Status |
 | --- | -------------------------- | ------ | ------ |
 | B1  | medical-screening          | MS2    | ✅     |
-| B2  | apparatus                  | AP2    | ✅     |
-| B3  | inventory                  | INV2   | ✅     |
-| B4  | facilities                 | FAC2   | ✅     |
-| B5  | elections                  | ELEC2  | ✅     |
-| B6  | meetings & minutes         | MM2    | ✅     |
-| B7  | equipment-check            | EC2    | ✅     |
-| B8  | documents                  | DOC2   | ✅     |
-| B9  | membership pipeline        | MP2    | ✅     |
-| B10 | messaging & communications | MSG2   | ✅     |
-| B11 | notifications              | NOTIF2 | ✅     |
-| B12 | integrations               | INT2   | ✅     |
-| B13 | forms                      | FORM2  | ✅     |
-| B14 | grants & fundraising       | GF2    | ✅     |
-| B15 | admin-hours                | AH2    | ✅     |
-| B16 | reports & analytics        | RPT2   | ✅     |
-| B17 | events                     | EV2    | ✅     |
-| B18 | training                   | TR2    | ✅     |
-| B19 | scheduling                 | SCH2   | ✅     |
-| B20 | finance                    | FIN2   | ✅     |
-| B21 | orgs, roles & users        | ORU2   | ✅     |
-| B22 | compliance & skills        | CS2    | ✅     |
-| B23 | security, audit & IP       | SEC2   | ✅     |
-| B24 | core infra                 | CI2    | ✅     |
-| B25 | onboarding                 | ONB2   | ✅     |
-| B26 | public-portal              | PP2    | ✅     |
-| B27 | frontend shared            | FE2    | ✅     |
+| B2  | apparatus                  | AP2    | ⬜     |
+| B3  | inventory                  | INV2   | ⬜     |
+| B4  | facilities                 | FAC2   | ⬜     |
+| B5  | elections                  | ELEC2  | ⬜     |
+| B6  | meetings & minutes         | MM2    | ⬜     |
+| B7  | equipment-check            | EC2    | ⬜     |
+| B8  | documents                  | DOC2   | ⬜     |
+| B9  | membership pipeline        | MP2    | ⬜     |
+| B10 | messaging & communications | MSG2   | ⬜     |
+| B11 | notifications              | NOTIF2 | ⬜     |
+| B12 | integrations               | INT2   | ⬜     |
+| B13 | forms                      | FORM2  | ⬜     |
+| B14 | grants & fundraising       | GF2    | ⬜     |
+| B15 | admin-hours                | AH2    | ⬜     |
+| B16 | reports & analytics        | RPT2   | ⬜     |
+| B17 | events                     | EV2    | ⬜     |
+| B18 | training                   | TR2    | ⬜     |
+| B19 | scheduling                 | SCH2   | ⬜     |
+| B20 | finance                    | FIN2   | ⬜     |
+| B21 | orgs, roles & users        | ORU2   | ⬜     |
+| B22 | compliance & skills        | CS2    | ⬜     |
+| B23 | security, audit & IP       | SEC2   | ⬜     |
+| B24 | core infra                 | CI2    | ⬜     |
+| B25 | onboarding                 | ONB2   | ⬜     |
+| B26 | public-portal              | PP2    | ⬜     |
+| B27 | frontend shared            | FE2    | ⬜     |
 
 **36 features total.** After B27 the rotation wraps to A1.
+
+**Pass 9 (opened 2026-12-09).** Tier B reset to ⬜ once all 27 read ✅ for pass 8 on
+`main` (B18, the last, merged 2026-12-08), at the owner's direction to start a ninth
+pass. Tier A is not part of it. As before, the pass runs one feature per branch and
+per pull request, each set to auto-merge, but **serially**: no more than two
+pass-9 pull requests are open at once. Pass 8 opened one for every feature within a
+day, so each merge left all the others conflicting on this file, and re-merging
+`main` into each re-ran its full CI. An iteration starts from:
+
+- the delta since the feature's pass 8;
+- anything pass 8 recorded as not done or flagged;
+- the same defect class in neighbouring code.
 
 **Pass 8 (opened 2026-12-04).** Tier B reset to ⬜ once all 27 read ✅ for pass 7 on
 `main`. This was done at the owner's direction that the hourly pass resume once
@@ -4509,6 +4521,27 @@ secrets redacted for non-admins. See
   seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
+
+### Pass 9 log
+
+- **B1 medical-screening ✅ (pass 9).** This opened pass 9. Separate backend
+  and frontend reviewers read the delta since pass 8 (members' own physicals and
+  admin hours, appointment times and invites, the reminders, the formatted page,
+  the applicants' link). **7 fixed:**
+  - MS2-27: a move made without the email left the old confirmation, so a move
+    back to that date sent nothing.
+  - MS2-28: the day-of reminder went out at whatever hour the backend started;
+    it is now checked hourly and sent 06:00–12:00 department time.
+  - MS2-29: a failed page read hid "Your physicals".
+  - MS2-30: the admin-hours picker read "Don't offer admin hours" while a
+    category was saved.
+  - MS2-31: a formatted field's hint and error were not tied to its editor.
+  - MS2-32: a failed 30-day check showed no banner (pass 8's "not done").
+  - MS2-33: claimed hours could be for any past day. Flagged, then decided by
+    the owner (2026-12-09): they must fall on the completion date, department
+    time.
+
+  Gate clean. See medical-screening.md → Pass 9. Next: B2 apparatus.
 
 - **B8 documents ✅ (pass 8).** Took up pass 7's open list and checked the
   physicals page's new folder. **8 fixed, 1 flagged:**

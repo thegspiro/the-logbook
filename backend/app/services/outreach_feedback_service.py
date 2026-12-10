@@ -30,7 +30,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from loguru import logger
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -61,13 +61,15 @@ from app.services.forms_service import FormsService, as_plain_number
 from app.services.outreach_feedback_notice_service import (
     OutreachFeedbackNoticeService,
     is_low_rating,
+    low_rating_clause,
 )
 
 FORM_SETTING = "feedback_form_id"
 
 # The officers' list shows at most this many responses per period. One per
 # completed request, so a department reaches it only over several years on
-# "All time", and the newest are the ones kept.
+# "All time". The list is ordered in the query, so what the limit cuts is the
+# oldest of the ratings that need nothing, never a low one still open.
 LIST_LIMIT = 500
 
 # A request entered without an outreach type, in the by-type breakdown.
@@ -648,6 +650,16 @@ class OutreachFeedbackService:
         start, end, _previous = report_bounds(
             period, datetime.now(timezone.utc), scheduling_timezone(organization)
         )
+        scale = await self._scale(organization)
+        low = low_rating_clause(EventRequestFeedback.rating, scale)
+        # Open low ratings, then low ones followed up, then the rest; newest
+        # first in each. Ordered here rather than after the fetch so LIST_LIMIT
+        # cannot drop an open low rating behind newer good ones.
+        group = case(
+            (low & EventRequestFeedback.followed_up_at.is_(None), 0),
+            (low, 1),
+            else_=2,
+        )
         conditions = [
             EventRequestFeedback.organization_id == str(organization.id),
             EventRequestFeedback.submitted_at < end,
@@ -662,12 +674,11 @@ class OutreachFeedbackService:
                     *conditions,
                     EventRequest.organization_id == str(organization.id),
                 )
-                .order_by(EventRequestFeedback.submitted_at.desc())
+                .order_by(group, EventRequestFeedback.submitted_at.desc())
                 .limit(LIST_LIMIT)
             )
         ).all()
 
-        scale = await self._scale(organization)
         names = await user_names_by_id(
             self.db,
             str(organization.id),
@@ -689,10 +700,6 @@ class OutreachFeedbackService:
             }
             for feedback, req in rows
         ]
-        # Low ratings still waiting on a follow-up first, then the low ones
-        # already followed up, then the rest. Stable, so within each group the
-        # newest-first order from the query holds.
-        responses.sort(key=lambda r: (not r["low_rating"], r["follow_up"] is not None))
         return {"rating_scale_max": scale, "responses": responses}
 
     async def rating_by_type(

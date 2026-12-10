@@ -241,7 +241,8 @@ positions hold it.
 
 _(2026-12-02)_ A phone records where a photo was taken, and the time and the
 phone's make, inside the photo file. The Logbook removes that hidden
-information from every JPEG or PNG photo you upload, before it is kept:
+information from every JPEG or PNG photo you upload, and (since 2026-12-09)
+every WebP or GIF picture, before it is kept:
 
 - documents you add in **Documents**, and attachments on events, meeting
   minutes, email templates, training submissions and training records;
@@ -256,14 +257,14 @@ photos, Department Store product pictures and suggestion screenshots were
 already saved without it.
 
 **What is not changed:** PDFs, Word and Excel files are kept as you upload
-them, and so are WebP and GIF pictures, which can also carry a location. If
-the location matters, save the picture as a JPEG or PNG first. The History
-module keeps the original of each archive photo on purpose; members other
-than the historians see a copy without the hidden information.
+them. The History module keeps the original of each archive photo on
+purpose; members other than the historians see a copy without the hidden
+information.
 
-**A damaged photo is refused.** A JPEG or PNG whose file cannot be read is
-turned away with "We couldn't read this photo. Save it again and retry."
-Open the photo, save it again (or take a screenshot of it) and upload that.
+**A damaged photo is refused.** A JPEG, PNG, WebP or GIF whose file cannot
+be read is turned away with "We couldn't read this photo. Save it again and
+retry." Open the photo, save it again (or take a screenshot of it) and
+upload that.
 
 ---
 

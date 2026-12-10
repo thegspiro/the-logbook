@@ -78,6 +78,7 @@ export const MedicalScreeningPage: React.FC = () => {
     recordsLoading,
     requirementsError,
     recordsError,
+    expiringError,
     fetchRequirements,
     createRequirement,
     updateRequirement,
@@ -231,6 +232,20 @@ export const MedicalScreeningPage: React.FC = () => {
               {expiringWithin30.length} screening{expiringWithin30.length === 1 ? '' : 's'} expiring in the next 30 days
             </span>
           </div>
+        </div>
+      )}
+
+      {/* No banner reads as "nothing expires in 30 days", which a failed check
+          has not shown. The Compliance tab's 60-day read shares this list and
+          its error, so the retry asks for 60 days: the banner counts only its
+          30 from the rows, and a 30-day retry would drop days 31-60 from the
+          Compliance list. */}
+      {expiringError && (
+        <div className="alert-warning mb-4 flex flex-wrap items-center justify-between gap-3" role="alert">
+          <span className="text-sm">Screenings expiring in the next 30 days could not be checked.</span>
+          <button type="button" onClick={() => void fetchExpiringScreenings(60)} className="btn-secondary text-sm">
+            Check again
+          </button>
         </div>
       )}
 

@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { ScreeningInfoPage, ScreeningInfoPageUpdate } from '../types';
@@ -199,6 +199,25 @@ describe('ScreeningInfoPageForm', () => {
     expect(within(faq).getByRole('alert')).toHaveTextContent('Question 2 needs both a question and an answer.');
   });
 
+  it('ties a formatted field\u2019s hint and refusal to its editor', async () => {
+    const user = userEvent.setup();
+    updateInfoPage.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        status: 422,
+        data: { detail: [{ loc: ['body', 'scheduling_instructions'], msg: 'Value error, Too long' }] },
+      },
+    });
+    renderForm();
+
+    const editor = await screen.findByRole('textbox', { name: 'How to schedule' });
+    expect(editor).toHaveAccessibleDescription(/How a member books/);
+    await user.click(screen.getByRole('button', { name: 'Save page' }));
+
+    await waitFor(() => expect(editor).toHaveAttribute('aria-invalid', 'true'));
+    expect(editor).toHaveAccessibleDescription(/Too long/);
+  });
+
   it('puts a refused field back on the field the server named', async () => {
     const user = userEvent.setup();
     updateInfoPage.mockRejectedValueOnce({
@@ -265,6 +284,26 @@ describe('ScreeningInfoPageForm', () => {
       await user.click(screen.getByRole('button', { name: 'Save page' }));
 
       expect(sentPayload().admin_hours_category_id).toBe('cat-2');
+    });
+
+    it('does not read as "no admin hours" when the list fails and a category is saved', async () => {
+      listCategories.mockRejectedValue(new Error('offline'));
+      getInfoPage.mockResolvedValue({ ...SAVED, admin_hours_category_id: 'cat-2' });
+      renderForm();
+
+      await screen.findByText('The admin hours categories could not be loaded.');
+      const picker = screen.getByLabelText<HTMLSelectElement>('Credit physicals to');
+      expect(picker.selectedOptions[0]?.textContent).toBe('The saved category (the list could not be loaded)');
+    });
+
+    it('says the list failed only once it has, not while it loads', async () => {
+      listCategories.mockReturnValue(new Promise(() => undefined));
+      getInfoPage.mockResolvedValue({ ...SAVED, admin_hours_category_id: 'cat-2' });
+      renderForm();
+
+      const picker = await screen.findByLabelText<HTMLSelectElement>('Credit physicals to');
+      expect(picker.selectedOptions[0]?.textContent).toBe('The saved category (loading the list)');
+      expect(screen.queryByText('The admin hours categories could not be loaded.')).not.toBeInTheDocument();
     });
   });
 });
