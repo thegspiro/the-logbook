@@ -111,9 +111,11 @@ function dayShift(n: number) {
   if (MY_DAYS.includes(n)) return shift(n, false, [smith, patel, ME_SEAT, ortiz]);
   let crew: Seat[] = CREW;
   if (n === OPEN_DAY || n % 9 === 4) crew = [smith, patel];
-  else if (n % 5 === 1) crew = [smith, patel, lee];
-  // A claimed seat is the open firefighter seat, so the rest of the crew stays.
-  if (claimedDays.has(n)) crew = crew.length === 4 ? [smith, patel, lee, ME_SEAT] : [...crew, ME_SEAT];
+  // Each later date of the standing series has a firefighter seat open, so the
+  // series has somewhere to seat the member: the server skips a full shift.
+  else if (n % 5 === 1 || (n > OPEN_DAY && (n - OPEN_DAY) % 7 === 0)) crew = [smith, patel, lee];
+  // A claim takes an open seat; nobody already on the crew is moved.
+  if (claimedDays.has(n) && crew.length < POSITIONS.length) crew = [...crew, ME_SEAT];
   return shift(n, false, crew);
 }
 
@@ -154,6 +156,7 @@ function preview(params: URLSearchParams) {
         ? {
             date: dayKey(d),
             shift_id: shiftId(n, false),
+            // As on the server, capacity is not checked until the save.
             status: claimedDays.has(n) ? 'already_yours' : 'available',
           }
         : { date: dayKey(d), shift_id: null, status: 'no_shift' }
@@ -259,7 +262,10 @@ async function mockScheduling(page: Page) {
       if (route.request().method() !== 'POST') return json(route, standingClaim ? [standingClaim] : []);
       const body = route.request().postDataJSON() as Record<string, unknown>;
       const before = claimedDays.size;
-      for (const n of seriesDays()) claimedDays.add(n);
+      // Like the server, seat the member only where a seat is open.
+      const seatable = seriesDays().filter((n) => !claimedDays.has(n) && dayShift(n).roster.length < POSITIONS.length);
+      const skipped = seriesDays().length - seatable.length - seriesDays().filter((n) => claimedDays.has(n)).length;
+      for (const n of seatable) claimedDays.add(n);
       standingClaim = {
         id: 'standing-1',
         organization_id: 'org-1',
@@ -272,7 +278,7 @@ async function mockScheduling(page: Page) {
         ...body,
       };
       const claimed = claimedDays.size - before;
-      return json(route, { claim: standingClaim, claimed, skipped: 0, no_shift: 0 }, 201);
+      return json(route, { claim: standingClaim, claimed, skipped, no_shift: 0 }, 201);
     }
   );
   await page.route('**/api/v1/scheduling/shifts/*/trade-candidates', (route) => json(route, TRADE_CANDIDATES));
