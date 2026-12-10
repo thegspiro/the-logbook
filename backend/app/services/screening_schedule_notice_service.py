@@ -275,8 +275,12 @@ class ScreeningScheduleNotices:
         try:
             return await self._notify(record, before)
         except Exception as exc:
+            # The type, not the text: a refused recipient's exception text is
+            # the address (pitfall #33).
             logger.error(
-                "Screening schedule notice failed for record {}: {}", record_id, exc
+                "Screening schedule notice failed for record {}: {}",
+                record_id,
+                type(exc).__name__,
             )
             # Undo whatever this call left uncommitted. A claim it made was
             # already released where the send failed; one an earlier save
@@ -290,7 +294,7 @@ class ScreeningScheduleNotices:
                     "record {} in org {}: {}",
                     record_id,
                     organization_id,
-                    cleanup_exc,
+                    type(cleanup_exc).__name__,
                 )
             return NoticeOutcome.FAILED
 
@@ -327,7 +331,7 @@ class ScreeningScheduleNotices:
             logger.error(
                 "Could not forget the schedule notices of record {}: {}",
                 record_id,
-                exc,
+                type(exc).__name__,
             )
             try:
                 await self.db.rollback()
@@ -337,7 +341,7 @@ class ScreeningScheduleNotices:
                     "Could not reset the session after forgetting the notices "
                     "of record {}: {}",
                     record_id,
-                    cleanup_exc,
+                    type(cleanup_exc).__name__,
                 )
 
     async def _recipient(

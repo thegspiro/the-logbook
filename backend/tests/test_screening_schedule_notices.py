@@ -10,12 +10,14 @@ written to message history, and naming no result.
 import json
 import os
 import uuid
+from contextlib import contextmanager
 from datetime import date, time, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import HTTPException
+from loguru import logger
 from sqlalchemy import func, select, text
 
 from app.api.v1.endpoints import medical_screening as ep
@@ -443,6 +445,49 @@ class TestTheConfirmation:
 
         assert result is NoticeOutcome.FAILED
         assert await _notices(db_session, record.id) == 0
+
+    async def test_an_error_while_sending_is_logged_by_record_not_by_its_text(
+        self, db_session, mailer
+    ):
+        """Pitfall #33: an exception's text can carry the address it refused."""
+        record = await _scene(db_session)
+        mailer.side_effect = RuntimeError("refused <jordan.avery@test.com>")
+
+        with _error_lines() as lines:
+            await ScreeningScheduleNotices(db_session).notify(record)
+
+        logged = "".join(lines)
+        assert str(record.id) in logged
+        assert "RuntimeError" in logged
+        assert "jordan.avery@test.com" not in logged
+
+    async def test_a_failed_forget_is_logged_by_record_not_by_its_text(
+        self, db_session, mailer
+    ):
+        record = await _scene(db_session)
+        record.status = ScreeningStatus.WAIVED
+        notices = ScreeningScheduleNotices(db_session)
+        notices._forget = AsyncMock(
+            side_effect=RuntimeError("row for <jordan.avery@test.com>")
+        )
+
+        with _error_lines() as lines:
+            await notices.withheld(record)
+
+        logged = "".join(lines)
+        assert str(record.id) in logged
+        assert "RuntimeError" in logged
+        assert "jordan.avery@test.com" not in logged
+
+
+@contextmanager
+def _error_lines():
+    lines: list[str] = []
+    sink = logger.add(lambda m: lines.append(str(m)), level="ERROR")
+    try:
+        yield lines
+    finally:
+        logger.remove(sink)
 
 
 def _officer(org_id, user_id):

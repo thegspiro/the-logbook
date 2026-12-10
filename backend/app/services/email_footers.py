@@ -164,13 +164,17 @@ def read_library(organization: Optional[Any]) -> Dict[str, Any]:
     if not isinstance(stored, dict):
         return default_library()
 
-    footers = [with_contact_flags(f) for f in stored.get("footers", []) if _is_valid(f)]
+    raw_footers = stored.get("footers")
+    if not isinstance(raw_footers, list):
+        return default_library()
+    footers = [with_contact_flags(f) for f in raw_footers if _is_valid(f)]
     if not footers:
         return default_library()
 
     keys = {f["key"] for f in footers}
     default_key = stored.get("default_key")
-    if default_key not in keys:
+    # A list or dict here is unhashable, and testing it against the set raised.
+    if not isinstance(default_key, str) or default_key not in keys:
         default_key = footers[0]["key"]
     return {"default_key": default_key, "footers": footers}
 
