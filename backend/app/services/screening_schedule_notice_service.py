@@ -294,6 +294,52 @@ class ScreeningScheduleNotices:
                 )
             return NoticeOutcome.FAILED
 
+    async def withheld(
+        self,
+        record: ScreeningRecord,
+        before: Optional[ScheduleState] = None,
+    ) -> None:
+        """Forget the record's confirmations after a save that sent no email.
+
+        For a save that skipped ``notify`` (an officer's notify box unticked, a
+        member's own booking with the email turned off, a member marking it
+        done). A row says "the member was emailed about this appointment";
+        once the appointment moves or ends without an email, no row is true,
+        and a stale one would make a later move back to that date report
+        already-sent (the MS2-23 class). A save that left the appointment as it
+        was keeps its row. Called after the record's own commit; never raises.
+        """
+        moved = _status(record.status) != ScreeningStatus.SCHEDULED.value or (
+            before is not None
+            and (
+                before.status != ScreeningStatus.SCHEDULED.value
+                or before.scheduled_date != record.scheduled_date
+                or before.scheduled_time != record.scheduled_time
+            )
+        )
+        if not moved:
+            return
+        record_id = str(record.id)
+        try:
+            await self._forget(record_id)
+            await self.db.commit()
+        except Exception as exc:
+            logger.error(
+                "Could not forget the schedule notices of record {}: {}",
+                record_id,
+                exc,
+            )
+            try:
+                await self.db.rollback()
+                await self.db.refresh(record)
+            except Exception as cleanup_exc:
+                logger.error(
+                    "Could not reset the session after forgetting the notices "
+                    "of record {}: {}",
+                    record_id,
+                    cleanup_exc,
+                )
+
     async def _recipient(
         self, org: Organization, record: ScreeningRecord
     ) -> "NoticeOutcome | Tuple[str, str, str]":

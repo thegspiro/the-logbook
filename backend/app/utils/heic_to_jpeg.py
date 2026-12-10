@@ -30,10 +30,11 @@ long) the member gets a 400 and the server carries on.
   unreadable before decoding.
   ``Image.MAX_IMAGE_PIXELS`` (about 89 MP, and doubled by the logo validator
   in the same process) let a 20 KB solid-colour photo take over 1.3 GB. The
-  child's peak was measured at about 193 MB for an iPhone's default 24 MP
-  photo and 360 MB at 48 MP; the backend container is limited to 768 MB
-  (384 MB in the minimal compose file), and the child counts against the same
-  limit. So 24 MP is taken and 48 MP is refused.
+  child's resident peak was measured at 189.8 MiB for an iPhone's default
+  24 MP photo and 352.3 MiB at 48 MP (pillow-heif 1.9.0, 2026-12-09); the
+  backend container is limited to 768 MB (384 MB in the minimal compose
+  file), and the child counts against the same limit. So 24 MP is taken and
+  48 MP is refused.
 * **The child is the one to go.** It raises its own OOM score, so if memory
   runs out the kernel kills the conversion rather than the server, and caps
   its address space as a backstop.
@@ -77,8 +78,8 @@ WORKER = str(Path(__file__).with_name("heic_decode_worker.py"))
 #: 48 MP one (8064 x 6048) does not. See the module docstring for the
 #: measurement behind it.
 MAX_PIXELS = 25_000_000
-#: The child's address-space backstop: about twice its measured virtual peak
-#: (300 MB) at the pixel cap.
+#: The child's address-space backstop: twice its measured virtual peak
+#: (319.6 MiB for a 24 MP photo); a 48 MP photo peaked at 482.4 MiB.
 MAX_ADDRESS_SPACE = 640 * 1024 * 1024
 #: A 24 MP photo was measured at about 0.6 s, so this is over fifteen times
 #: that, for a slow NAS CPU. It is also how long a crafted file that keeps the

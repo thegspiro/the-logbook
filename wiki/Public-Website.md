@@ -63,7 +63,11 @@ hero photographs: the owner chose fixed sections with switches.
   raised, progress bar). _(2026-12-06)_ Each campaign also chooses what is
   said about donors: nothing (the default), "42 gifts so far", or **With
   thanks to** and the names a `fundraising.manage` holder approved one by one,
-  alphabetically and never with an amount or a gift marked anonymous. Needs the Grants &
+  alphabetically and never with an amount or a gift marked anonymous.
+  _(2026-12-09)_ Each listed campaign has a page of its own
+  (`/support/<address>`, cut from its name once and never changed), linked
+  from its card; the approved names are printed there and no longer on the
+  Support page. The page is gone the moment the campaign stops being listed. Needs the Grants &
   Fundraising module on. See
   [PUBLIC_WEBSITE.md](https://github.com/thegspiro/the-logbook/blob/main/docs/PUBLIC_WEBSITE.md#fundraising-goals).
 

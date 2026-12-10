@@ -76,7 +76,11 @@ from app.services.minutes_publishing_service import (
 )
 from app.services.organization_service import OrganizationService
 from app.services.public_events import upcoming_public_events
-from app.services.public_site_fundraising import website_goals
+from app.services.public_site_fundraising import (
+    website_goal,
+    website_goal_paths,
+    website_goals,
+)
 from app.services.public_site_news_service import PublicSiteNewsService
 from app.services.public_site_service import (
     FORMS_MODULE,
@@ -1033,6 +1037,30 @@ async def support(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     )
 
 
+@_page("/support/{slug}")
+async def support_campaign(
+    slug: str, request: Request, db: AsyncSession = Depends(get_db)
+) -> Response:
+    """One campaign's own page, under the rule that lists it on the Support
+    page: both switches on, and the campaign marked for the website and
+    Active. Otherwise it is the website's Not Found."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    goal = (
+        await website_goal(db, str(site.org.id), site.modules, slug)
+        if site.row.show_support and site.row.show_fundraising
+        else None
+    )
+    if goal is None:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, "support", path=goal["path"])
+    return _html(
+        "support_campaign.html",
+        {**context, "goal": goal, "donation_links": donation_links(site.row)},
+    )
+
+
 @_page("/join")
 async def join(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
     """The Join page, while the department has it switched on."""
@@ -1433,6 +1461,8 @@ async def sitemap(db: AsyncSession = Depends(get_db)) -> Response:
     if site.row.show_news:
         posts, _ = await _posts(db, site, limit=_SITEMAP_POSTS)
         paths.extend(post.path for post in posts)
+    if site.row.show_support and site.row.show_fundraising:
+        paths.extend(await website_goal_paths(db, str(site.org.id), site.modules))
     if _minutes_on(site):
         copies, _ = await MinutesPublishingService(db).list_public(
             site.org.id, limit=PUBLIC_LIST_LIMIT

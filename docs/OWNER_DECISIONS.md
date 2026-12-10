@@ -4,6 +4,7 @@ The decisions still waiting on the owner, one line per entry in [KNOWN_LIMITATIO
 
 When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove its line here.
 
+- [Photo Location — Member Photos Lose Their Metadata; What Is Left Open](KNOWN_LIMITATIONS.md#photo-location--member-photos-lose-their-metadata-what-is-left-open-2026-11-26-extended-2026-12-02-and-2026-12-09) (an SVG email-template attachment can carry a photo's location; an equipment-check signature is stored as sent)
 - [Public Website — Owner Decisions and What the First Version Leaves Out](KNOWN_LIMITATIONS.md#public-website--owner-decisions-and-what-the-first-version-leaves-out-2026-11-26)
 - [Found by the December 3 – 4 Documentation Pass](KNOWN_LIMITATIONS.md#found-by-the-december-3--4-documentation-pass-2026-12-04)
 - [Found by the November 29 – 30 Documentation Pass](KNOWN_LIMITATIONS.md#found-by-the-november-29--30-documentation-pass-2026-11-30)

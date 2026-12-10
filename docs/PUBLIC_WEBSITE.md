@@ -344,6 +344,22 @@ percentage is the true one. A campaign with no goal has no goal line and no
 bar. Amounts are written in whole dollars where there are no cents. Campaigns
 are listed soonest to end first, at most twenty-four.
 
+_(2026-12-09)_ **Each listed campaign also has a page of its own**, at
+`/support/<address>`, linked from its card on the Support page. It prints the
+same name, description and chosen figures, the donation buttons, and the
+approved donor names. The rule is the Support page's, with nothing added: the
+page is there while the campaign is listed and answers "Page not found" the
+moment it is not (completed, paused, unmarked, deleted, or either switch
+off), and the sitemap names it only while it is there.
+
+The address is cut from the campaign's name when the campaign is made
+("A New Engine" becomes `/support/a-new-engine`) and **never changes**, so a
+link on a flyer keeps working when the campaign is renamed. Two campaigns
+with one name get `-2`, `-3`. A deleted campaign keeps its address, so the
+address can never come to show a different campaign. The campaign's **Public
+website** control shows the address once the campaign is marked. Campaigns
+made before this was built were given theirs by the upgrade, oldest first.
+
 What is said about donors is a fourth choice on the same dialog, and it starts
 at nothing:
 
@@ -353,12 +369,20 @@ at nothing:
 | **Show the number of gifts**         | "42 gifts so far": completed gifts, anonymous ones included |
 | **Show the names you have approved** | **With thanks to** and the approved names                   |
 
+The number of gifts is printed on the Support page and on the campaign's own
+page. The names are printed on the campaign's own page only (owner decision,
+2026-12-09), so the Support page stays short however many people gave.
+
 A name is shown only after somebody with `fundraising.manage` approves it, in
 **Names to review** on the same dialog. A donor's name is free text, typed by
 whoever recorded the gift or by the donor at a payment provider, so nothing
 reaches the public unread. The list offers each completed gift that carries a
 name: the name typed on the gift, or the linked donor's where the gift has
-none. Each can be approved or declined, and an approved one can be taken down
+none. Where the donor asked to be named differently ("The Smith Family"), type
+that under **Name to show publicly** on the gift; it is then the name offered
+instead, and it waits for approval like any other. Changing or clearing it
+after approval sends the gift back to review, and so does moving the gift to
+a different donor, whatever name it then offers. Each can be approved or declined, and an approved one can be taken down
 again with **Stop showing**. A decision is saved as it is made.
 
 Several names can be decided together: tick them, or tick **Select all
@@ -481,7 +505,7 @@ last.
 
 Not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a
-per-event "show on the website" switch, pictures in a news post, a permission of its own for writing posts, a page for each campaign,
+per-event "show on the website" switch, pictures in a news post, a permission of its own for writing posts,
 donations taken on the website itself, forms shown on the website itself
 rather than linked, and a preview of the website from inside the members'
 application.

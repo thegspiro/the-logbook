@@ -490,6 +490,48 @@ async def _applicant_scene(
     )
 
 
+class TestRunsInTheDepartmentsMorning:
+    """The built-in loop starts a task when the backend starts, then every
+    interval after; a once-a-day run fired at whatever hour the container came
+    up, so the day-of reminder reached a morning appointment only if the
+    backend happened to start before it. The task checks hourly and sends only
+    in the department's morning."""
+
+    async def test_an_afternoon_run_sends_nothing(
+        self, db_session, mailer, monkeypatch
+    ):
+        scene = await _scene(db_session, on=TODAY)
+        monkeypatch.setattr(
+            "app.services.screening_appointment_reminder_service._org_now",
+            lambda org: datetime.combine(TODAY, time(15, 0), tzinfo=timezone.utc),
+        )
+
+        counts = await ScreeningAppointmentReminderService(
+            db_session
+        ).process_reminders(scene.org_id)
+
+        assert counts["reminders_sent"] == 0
+        mailer.assert_not_awaited()
+
+    async def test_the_first_morning_run_sends_it(
+        self, db_session, mailer, monkeypatch
+    ):
+        scene = await _scene(db_session, on=TODAY)
+        monkeypatch.setattr(
+            "app.services.screening_appointment_reminder_service._org_now",
+            lambda org: datetime.combine(TODAY, time(6, 0), tzinfo=timezone.utc),
+        )
+
+        counts = await ScreeningAppointmentReminderService(
+            db_session
+        ).process_reminders(scene.org_id)
+
+        assert counts["day_of_sent"] == 1
+
+    def test_it_is_checked_every_hour(self):
+        assert TASK_INTERVALS_SECONDS["medical_screening_appointment_reminders"] == 3600
+
+
 class TestApplicants:
     async def test_an_applicant_is_reminded_with_their_private_link(
         self, db_session, mailer
@@ -619,6 +661,5 @@ def _template(org_id: str, **fields) -> EmailTemplate:
     return EmailTemplate(**values)
 
 
-def test_the_task_is_registered_and_runs_daily():
+def test_the_task_is_registered():
     assert "medical_screening_appointment_reminders" in TASK_RUNNERS
-    assert TASK_INTERVALS_SECONDS["medical_screening_appointment_reminders"] == 86400

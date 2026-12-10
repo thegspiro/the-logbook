@@ -57,6 +57,7 @@ type DonationField =
   | 'pledgeId'
   | 'donorName'
   | 'donorEmail'
+  | 'publicNameRequested'
   | 'isAnonymous'
   | 'dedicationType'
   | 'dedicationName'
@@ -78,6 +79,7 @@ const SERVER_FIELDS: Record<DonationField, ServerFieldSpec> = {
   pledgeId: { label: 'Pays toward a pledge' },
   donorName: { label: 'Donor name', maxLength: MAX_TEXT },
   donorEmail: { label: 'Donor email', maxLength: MAX_TEXT },
+  publicNameRequested: { label: 'Name to show publicly', maxLength: MAX_TEXT },
   isAnonymous: { label: 'Anonymous' },
   dedicationType: { label: 'Dedication' },
   dedicationName: { label: 'Honoring', maxLength: MAX_TEXT },
@@ -95,6 +97,7 @@ const FIELD_IDS: Record<DonationField, string> = {
   pledgeId: 'donation-pledge',
   donorName: 'donation-donor-name',
   donorEmail: 'donation-donor-email',
+  publicNameRequested: 'donation-public-name',
   isAnonymous: 'donation-anonymous',
   dedicationType: 'donation-dedication',
   dedicationName: 'donation-dedication-name',
@@ -138,6 +141,7 @@ const DonationFormPage: React.FC = () => {
   const [paymentStatus, setPaymentStatus] = useState('completed');
   const [donorName, setDonorName] = useState('');
   const [donorEmail, setDonorEmail] = useState('');
+  const [publicNameRequested, setPublicNameRequested] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [dedicationType, setDedicationType] = useState('');
   const [dedicationName, setDedicationName] = useState('');
@@ -185,6 +189,7 @@ const DonationFormPage: React.FC = () => {
       setPaymentStatus(d.paymentStatus);
       setDonorName(d.donorName ?? '');
       setDonorEmail(d.donorEmail ?? '');
+      setPublicNameRequested(d.publicNameRequested ?? '');
       setIsAnonymous(d.isAnonymous);
       setDedicationType(d.dedicationType ?? '');
       setDedicationName(d.dedicationName ?? '');
@@ -270,6 +275,7 @@ const DonationFormPage: React.FC = () => {
       // A linked donor already carries the name and email.
       donorName: (!donorId && donorName.trim()) || undefined,
       donorEmail: (!donorId && donorEmail.trim()) || undefined,
+      publicNameRequested: publicNameRequested.trim() || undefined,
       isAnonymous,
       dedicationType: (dedicationType || undefined) as DonationCreatePayload['dedicationType'],
       dedicationName: (dedicationType && dedicationName.trim()) || undefined,
@@ -315,6 +321,7 @@ const DonationFormPage: React.FC = () => {
         // A linked donor carries the name and email, as on create.
         donorName: donorId ? null : blankToNull(donorName),
         donorEmail: donorId ? null : blankToNull(donorEmail),
+        publicNameRequested: blankToNull(publicNameRequested),
         isAnonymous,
         dedicationType: blankToNull(dedicationType),
         dedicationName: dedicationType ? blankToNull(dedicationName) : null,
@@ -625,6 +632,28 @@ const DonationFormPage: React.FC = () => {
                 {errors.isAnonymous}
               </p>
             )}
+            <FormField
+              id={FIELD_IDS.publicNameRequested}
+              label={<>Name to show publicly {optional}</>}
+              hint="How the donor asked to be named on the public website, such as “The Smith Family”. Leave it blank to offer the donor's own name. Either way a name appears only after it is approved, and an anonymous gift is never named."
+              error={errors.publicNameRequested}
+              maxLength={MAX_TEXT}
+              count={publicNameRequested.length}
+            >
+              {(field) => (
+                <input
+                  {...field}
+                  type="text"
+                  autoComplete="off"
+                  className="form-input"
+                  value={publicNameRequested}
+                  onChange={(e) => {
+                    setPublicNameRequested(e.target.value);
+                    clearError('publicNameRequested');
+                  }}
+                />
+              )}
+            </FormField>
           </section>
 
           <section className="card space-y-4 p-6" aria-labelledby="donation-details-heading">

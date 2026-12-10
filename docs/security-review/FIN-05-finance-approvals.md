@@ -1,6 +1,120 @@
 # Security Review 05 — Finance & Approvals
 
-**Prefix:** `FIN` · **Iteration:** 05 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, [#3225](https://github.com/thegspiro/the-logbook/pull/3225)), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-18 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19), 2026-12-04 (pass 20) · **PR:** [#1809](https://github.com/thegspiro/the-logbook/pull/1809) (pass 1)
+**Prefix:** `FIN` · **Iteration:** 05 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, [#3225](https://github.com/thegspiro/the-logbook/pull/3225)), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-18 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19), 2026-12-04 (pass 20), 2026-12-09 (pass 21) · **PR:** [#1809](https://github.com/thegspiro/the-logbook/pull/1809) (pass 1)
+
+---
+
+## Pass 21 (2026-12-09, watchdog pickup) — real delta: three app-review race/locking fixes (FIN2-38/39/40, FIN2-48/50/51) already landed and verified sound — 0 fixed, 0 new findings
+
+**Watchdog pickup.** `ListAgents` found no other Claude session reachable;
+a fresh `gh api repos/thegspiro/the-logbook/pulls?state=open` returned zero
+`claude/security-review-*` heads, re-checked immediately before opening this
+pass's own PR. Row 04 (Storefront & payments) had merged as PR #5077; row
+05 (Finance & approvals) was confirmed the next `⬜` row and flipped to
+`🔄`.
+
+**Baseline:** `b45741cca` (pass 20's own head, PR #4923's merge) —
+confirmed an ancestor of `HEAD` via `git merge-base --is-ancestor`. **Head:**
+`dad5de387`. 1367 commits landed on `main` since baseline.
+
+**Real delta, scope-file diff only** (`git diff --stat b45741cca..HEAD --
+<14 declared files> frontend/src/modules/finance/`): `finance_service.py`
+(+11), `quickbooks_sync_service.py` (+46/−11), and 7 frontend files
+(+5 test files, +~140/−16 across 5 source files). A sweep for any
+unclaimed new finance/quickbooks/budget/dues/advance/expense/approval-named
+file anywhere under `backend/app/` or `frontend/src/` in the 1367
+intervening commits found no files outside the declared scope. Route count
+re-enumerated by AST, fresh: **150** routes in `finance.py` (unchanged), **8**
+in `quickbooks_online.py` (unchanged), **3** in `public/finance_approvals.py`
+(unchanged, none of these three files has a diff this pass);
+`check_route_permissions.py --strict`: 355 total application routes
+(up from 347 at pass 19/348 at pass 20 era SEC-00 counts — tracks the
+whole-app growth other features' passes already recorded, not a finance
+route), 0 errors, 0 warnings.
+
+**All six diffed files read in full against the checklist, not trusted from
+their own commit messages** — each cites an app-review finding id
+(`FIN2-38`/`39`/`40`/`48`/`50`/`51`), so each was re-checked for whether the
+_fix_ itself introduces anything, per this rotation's standing rule that
+app-review and this rotation score different dimensions:
+
+- **FIN2-38/39 (stale-after-lock reads)** add
+  `.execution_options(populate_existing=True)` to three `with_for_update()`
+  reads in `finance_service.py` (`approve_step`/`deny_step`'s
+  `ApprovalStepRecord` lookup ×2, and a `Budget` lookup at what is now
+  `:10054`) — checklist §27's second half, exactly the shape Pitfall #27 and
+  pass 19's FIN2-14 already established: a row already in the session's
+  identity map keeps its pre-lock values without this option, so a second
+  request's decision would be made against stale data even though it
+  correctly took the row lock first. Confirmed `.with_for_update()` itself
+  is unchanged and still present immediately before each new option.
+- **FIN2-40 (QuickBooks token/company mismatch under a reconnect race)** is
+  the one finding-shaped fix this pass, and the most consequential: a
+  caller could be handed, or write back, a different QuickBooks company's
+  access/refresh token than the one it believed it was operating on, if a
+  disconnect-and-reconnect to a different company landed between the
+  caller reading the connection and `_access_token` finishing its refresh.
+  `_access_token` now takes the `realm` the caller is about to send the
+  token to, reads the connection's `realm_id` under the same lock, and
+  raises a new `_GrantChanged` (refuses, does not mark for reconnect — the
+  new connection is valid, just not the one the caller expected) if they
+  differ, both on the initial read and again after the token-refresh
+  round-trip to Intuit (which necessarily drops the lock for the HTTP
+  call). `load_connection(..., lock=True)` also gained
+  `populate_existing=True` for the same stale-identity-map reason as
+  FIN2-38/39. Verified the two call sites (`_send_due`'s initial and
+  forced-refresh calls) were updated to pass `realm=realm` — an easy half
+  of this fix to drop, since the function compiles and runs with the
+  parameter omitted (it defaults to `None`, which skips the check
+  entirely); confirmed both call sites pass it. Also verified this pass:
+  `secrets.compare_digest` → `text_equals` (`app/utils/constant_time.py`,
+  the repo-wide fix documented in CLAUDE.md's "Pitfall" preamble as PR
+  #5041) on both of `complete_connect`'s nonce comparisons — reads the
+  helper's own docstring and implementation: UTF-8-encodes with
+  `surrogatepass` before `hmac.compare_digest`, so a non-ASCII nonce or
+  cookie is answered `False` rather than raising `TypeError` into a 500.
+- **FIN2-48/50/51 (frontend stale-response races)** are the same
+  request-ordering/UI-correctness shape pass 19 reviewed for FIN2-18/21 —
+  a sequence counter (`ChartOfAccountsSection`'s `changes` ref,
+  `QuickBooksExportSettingsPage`'s `latestLoad` ref) or a captured-id guard
+  (`PurchaseRequestFormPage`'s `loadedYear` ref, mirroring the check-request
+  form's existing FIN2-28 guard) drops an answer that is older than what the
+  user's own later action already put on screen. None substitutes another
+  user's or another org's data — each guard only ever keeps or drops the
+  _same_ caller's own most recent write/load, so checklist §5's "a response
+  cannot leak into the wrong viewer's screen" is unaffected either way.
+  `ApprovalChainsSettingsPage`'s new `StepRenumberError` (financeStore.ts)
+  is a UI-wording fix only (tells the officer the delete itself succeeded
+  even if the renumber after it failed) — re-read `deleteChainStep`: the
+  `deleteStep` call and the renumber are still two separate awaited calls,
+  not combined into one transaction, so this is honest reporting of an
+  existing two-step shape rather than a new correctness gap.
+
+**Standing items — re-confirmed, not re-asserted.** FIN-30 (LOW,
+`list_dues_payments` unbounded) remains the owner's 2026-10-05 decision
+(`KNOWN_LIMITATIONS.md`); its call site (previously `finance_service.py:8144-8162`)
+is untouched by this pass's three additions, which land at different line
+ranges. FIN8-05-1 (budget-request decide separation-of-duties) remains
+resolved (`KNOWN_LIMITATIONS.md`, 2026-10-26); `finance_budget_request_service.py`
+has zero diff this pass. FIN2-9 (a `finance.view` holder sees department-wide
+dues totals) remains an open owner decision, not a security finding under
+this checklist's seven dimensions; unchanged.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 21)
+
+| Check                                                             | Result                                                                   |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `python3 -m flake8 app/ tests/ alembic/`                          | ✅ 0 violations                                                          |
+| `python3 -m black --check app/ tests/ alembic/`                   | ✅ 3784 files unchanged                                                  |
+| `python3 -m isort --check-only app/ tests/ alembic/`              | ✅ clean                                                                 |
+| `python3 scripts/validate_migrations.py --strict`                 | ✅ 873 revisions, single head `bb4e71b335a0`                             |
+| `python3 scripts/check_route_permissions.py --strict`             | ✅ 355 routes, 0 errors, 0 warnings                                      |
+| `pytest tests/ -q -k "finance or quickbooks or finance_approval"` | ✅ 1775 passed, 2 pre-existing env-only skips (`py_vapid`, no-tz-tables) |
+| `cd frontend && npm run typecheck`                                | ✅ 0 errors                                                              |
+| `cd frontend && npm run lint`                                     | ✅ 0 errors, 0 warnings                                                  |
+| `cd frontend && npx vitest run src/modules/finance`               | ✅ 76 files, 915 passed                                                  |
 
 ---
 

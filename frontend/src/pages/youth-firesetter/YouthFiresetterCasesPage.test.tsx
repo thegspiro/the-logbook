@@ -107,7 +107,9 @@ describe('YouthFiresetterCasesPage', () => {
     const card = await screen.findByRole('listitem', { name: 'Sam, 9' });
     expect(card).toHaveTextContent('Referred Nov 1, 2026 by school · 0 sessions');
     expect(listCases).toHaveBeenCalledWith({ status: 'open', limit: 50, offset: 0 });
-    expect(screen.getByText(/These records concern children/)).toBeInTheDocument();
+    expect(screen.getByText(/These records concern children/)).toHaveTextContent(
+      'Only those who work these cases, the Chief and system administrators can see this page'
+    );
   });
 
   it('shows closed cases, or all, when asked', async () => {

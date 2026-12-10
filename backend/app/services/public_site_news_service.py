@@ -34,14 +34,15 @@ SLUG_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _EDITABLE = ("title", "body", "status")
 
 
-def slugify(title: str) -> str:
+def slugify(title: str, fallback: str = "post") -> str:
     """A title as the last part of an address: lower-case ASCII letters and
-    digits joined by single hyphens. A title with none of those is "post"."""
+    digits joined by single hyphens. A title with none of those is
+    ``fallback``."""
     ascii_title = (
         unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
     )
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_title.lower()).strip("-")
-    return slug[:_SLUG_BASE_MAX_LENGTH].strip("-") or "post"
+    return slug[:_SLUG_BASE_MAX_LENGTH].strip("-") or fallback
 
 
 def is_slug(value: str) -> bool:

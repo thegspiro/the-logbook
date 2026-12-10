@@ -214,11 +214,11 @@ The router's module gate applies to both.
 
 ### Member self-service _(2026-12-07)_
 
-| Method | Path                                                                   | Permission    | Description                                                                                                                                                                                                        |
-| ------ | ---------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/v1/medical-screening/my/screenings`                              | Authenticated | The caller's own applicable requirements, each with its grade, last done date and open appointment, plus `claims_admin_hours`. No result, provider or notes                                                        |
-| `PUT`  | `/api/v1/medical-screening/my/screenings/{requirement_id}/appointment` | Authenticated | Book or move the caller's own appointment (`scheduled_date`, optional `scheduled_time`, `notify`). 400 for a past date; 404 for a requirement that does not apply to the caller. Audited as a record create/update |
-| `POST` | `/api/v1/medical-screening/my/screenings/{requirement_id}/complete`    | Authenticated | Mark it done (`completed_date`, optional `hours_start` + `hours_end`, both or neither). 400 for a future date, a repeat on the same date, hours with no category set, or hours the admin-hours rules refuse        |
+| Method | Path                                                                   | Permission    | Description                                                                                                                                                                                                                                                     |
+| ------ | ---------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/medical-screening/my/screenings`                              | Authenticated | The caller's own applicable requirements, each with its grade, last done date and open appointment, plus `claims_admin_hours`. No result, provider or notes                                                                                                     |
+| `PUT`  | `/api/v1/medical-screening/my/screenings/{requirement_id}/appointment` | Authenticated | Book or move the caller's own appointment (`scheduled_date`, optional `scheduled_time`, `notify`). 400 for a past date; 404 for a requirement that does not apply to the caller. Audited as a record create/update                                              |
+| `POST` | `/api/v1/medical-screening/my/screenings/{requirement_id}/complete`    | Authenticated | Mark it done (`completed_date`, optional `hours_start` + `hours_end`, both or neither). 400 for a future date, a repeat on the same date, hours with no category set, hours not on the completion date (department time), or hours the admin-hours rules refuse |
 
 Both writes act only on the caller's own records and set `self_recorded`.
 The router's module gate applies to all three.
@@ -467,8 +467,12 @@ offers it, with **Clear time**, once a scheduled date is set.
 
 ### Day-before and day-of appointment reminders _(2026-12-05, day-of 2026-12-07)_
 
-`screening_appointment_reminder_service.py`, run daily by the scheduled task
-`medical_screening_appointment_reminders` (06:20). A member whose screening is
+`screening_appointment_reminder_service.py`, run by the scheduled task
+`medical_screening_appointment_reminders`. Since 2026-12-09 it is checked hourly
+and sends only between 06:00 and 12:00 on the organization's clock
+(`SEND_FROM_HOUR` / `SEND_UNTIL_HOUR`); repeat runs are no-ops through the
+`(record, date)` claim. Before, the in-process scheduler ran it every 24 hours
+from whenever the backend started, so the day-of reminder fired at that hour. A member whose screening is
 `scheduled` for tomorrow, in the organization's timezone, is emailed once.
 Since 2026-12-07 an applicant is too, at the address on their application,
 with their private physicals link (below) as `{{info_url}}` in place of the

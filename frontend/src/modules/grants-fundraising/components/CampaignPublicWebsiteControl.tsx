@@ -126,6 +126,11 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
           {campaign.status !== 'active' && (
             <p className="text-theme-text-secondary mt-1 text-sm">Listed there only while the campaign is Active.</p>
           )}
+          {campaign.publicSlug && (
+            <p className="text-theme-text-secondary mt-1 text-sm">
+              Its own page on the website: <span className="break-all">/support/{campaign.publicSlug}</span>
+            </p>
+          )}
         </div>
       )}
       {canManage && (
@@ -167,9 +172,10 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
       >
         <div className="space-y-4">
           <p className="text-theme-text-secondary text-sm">
-            A marked campaign is listed on the website&rsquo;s Support page with its name and description, while it is
-            Active and the website lists fundraising goals. Each figure below is a separate choice, and so is what is
-            said about donors.
+            A marked campaign is listed on the website&rsquo;s Support page with its name and description, and has a
+            page of its own there, while it is Active and the website lists fundraising goals. Each figure below is a
+            separate choice, and so is what is said about donors. Approved names are printed on the campaign&rsquo;s own
+            page.
           </p>
           <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm font-medium">
             <input
