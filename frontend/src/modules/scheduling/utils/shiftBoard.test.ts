@@ -245,7 +245,7 @@ describe('shiftStatusInfo', () => {
 });
 
 describe('buildSeats', () => {
-  const trainingShift = (roster: ShiftRecord['roster']) =>
+  const trainingShift = (roster: NonNullable<ShiftRecord['roster']>) =>
     shift({
       positions: [
         { position: 'driver', required: true },
