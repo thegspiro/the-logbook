@@ -1,0 +1,88 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/06-member-guide.md — CHAPTER 4",
+  "series": "Member Guide",
+  "chapter": "Chapter 4",
+  "title": "Training & Certifications",
+  "callout": "Know where you stand, before it lapses",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Your training record",
+      "say": "Your whole training record lives in one place. Open Training in the side menu, then My Training."
+    },
+    {
+      "id": "overview",
+      "say": "At the top are the courses and hours you've completed this year, and how you're doing on your required training."
+    },
+    {
+      "id": "required",
+      "say": "The Required Training figure is your average progress across every requirement, with how many you've fully met just below it."
+    },
+    {
+      "id": "upcoming",
+      "section": "Certifications",
+      "say": "Upcoming Expirations and Due Dates lists everything due in the next six months, soonest first."
+    },
+    {
+      "id": "certs",
+      "say": "Open Certifications to see each one. Green means valid. Yellow means it expires within ninety days. Red means it has expired."
+    },
+    {
+      "id": "hours",
+      "section": "Your requirements",
+      "say": "Training Requirements shows each one you're held to. An hours requirement compares your monthly average with what's needed."
+    },
+    {
+      "id": "leave",
+      "say": "If you were on leave, the requirement is adjusted for the months you were away, and the card says by how much."
+    },
+    {
+      "id": "certreq",
+      "say": "A certification requirement shows whether one is on file. Optional ones are listed separately, and don't count toward your compliance."
+    },
+    {
+      "id": "open",
+      "section": "Submitting outside training",
+      "say": "Took a class somewhere else? Press Submit Training."
+    },
+    {
+      "id": "form",
+      "say": "Type the course name, pick the type, and enter the date, the start time, and how long it ran."
+    },
+    {
+      "id": "cert",
+      "say": "If it earned a certification, tick the box, and add the certificate number, the agency, and when it expires. You can attach a photo of the certificate too."
+    },
+    {
+      "id": "submit",
+      "say": "Press Submit. A training officer reviews it, and you'll be told if it's sent back or changed."
+    },
+    {
+      "id": "pending",
+      "say": "Until then, it shows on My Training as pending review. Once it's approved, the hours count toward your requirements."
+    },
+    {
+      "id": "pipeline",
+      "section": "Programs and courses",
+      "say": "If you're enrolled in a training program, Pipeline Progress shows how far along you are."
+    },
+    {
+      "id": "library",
+      "say": "The Course Library lists the courses your department runs or recognizes, with their hours, and how long each certification lasts."
+    },
+    {
+      "id": "outro",
+      "say": "That's your training. Next, scheduling, shifts and your gear."
+    }
+  ]
+}
