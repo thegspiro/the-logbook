@@ -183,3 +183,44 @@ class TestWebhookAutoApplyReader:
 
         assert PayPalConfig().auto_apply_payments is PAYPAL_AUTO_APPLY_DEFAULT
         assert paypal_auto_apply({}) is PAYPAL_AUTO_APPLY_DEFAULT
+
+
+class TestSignatureCheckFailureLog:
+    """A transport failure's text can carry PayPal's URL and whatever the
+    library put in it; the log names the failure's type and the integration,
+    which is what an administrator needs to find it (pitfall #33)."""
+
+    async def test_logs_the_type_and_integration_not_the_exception_text(
+        self, monkeypatch
+    ):
+        import httpx
+        from loguru import logger
+
+        from app.services.integration_services import paypal_service
+
+        class _Integration:
+            id = "integ-7"
+            config = {"environment": "sandbox", "webhook_id": "WH-1"}
+
+            def get_secret(self, key):
+                return {"client_id": "cid", "client_secret": "csec"}.get(key)
+
+        async def unreachable(*_args):
+            raise httpx.ConnectError("https://api-m.paypal.com/x?token=LEAKED-TEXT")
+
+        monkeypatch.setattr(paypal_service, "get_access_token", unreachable)
+        headers = {name: "value" for name in paypal_service._SIGNATURE_HEADERS}
+        messages: list[str] = []
+        sink_id = logger.add(lambda m: messages.append(str(m)), level="ERROR")
+        try:
+            verified = await paypal_service.verify_webhook_signature(
+                _Integration(), headers, {"id": "WH-EVENT"}
+            )
+        finally:
+            logger.remove(sink_id)
+
+        assert verified is False
+        logged = "".join(messages)
+        assert "LEAKED-TEXT" not in logged
+        assert "ConnectError" in logged
+        assert "integ-7" in logged
