@@ -939,6 +939,7 @@ export default function ComplianceRequirementsConfigPage() {
               value={monthlyEmails}
               onChange={setMonthlyEmails}
               canEditRequired={canEditRequiredEmails}
+              canPreviewNamedReports={canGenerateReports}
               requiredKinds={requiredEmailKinds}
               onToggleRequired={handleToggleRequiredEmail}
               positions={positions

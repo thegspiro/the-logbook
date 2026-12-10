@@ -163,7 +163,9 @@ required.
 
 **Send me a preview** emails you this month's version of that email, marked
 "[Preview]", from the saved settings. It records nothing, so the real send
-still goes out.
+still goes out. The officer report and chief's escalation list members'
+compliance by name, so previewing either also needs training management
+access, the same as the compliance matrix.
 
 ---
 

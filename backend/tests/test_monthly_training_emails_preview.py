@@ -182,3 +182,70 @@ class TestTheRoute:
 
 def test_preview_period_matches_the_real_send():
     assert monthly.period_for(FIRST)[1] == FIRST - timedelta(days=1)
+
+
+def _caller(*permissions):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        id="user-1",
+        username="admin",
+        organization_id="org-1",
+        positions=[SimpleNamespace(permissions=list(permissions))],
+        rank=None,
+    )
+
+
+@pytest.mark.unit
+class TestWhoMayPreviewTheNamedReports:
+    """The officer report and chief's escalation name members and their
+    compliance, which the compliance matrix shows only with training.manage.
+    A settings editor without it may preview their own summary, not those
+    (owner decision 2026-12-10)."""
+
+    @pytest.mark.parametrize("kind", ["officer_report", "chief_escalation"])
+    async def test_a_settings_editor_without_training_manage_is_refused(
+        self, monkeypatch, kind
+    ):
+        from unittest.mock import AsyncMock
+
+        from fastapi import HTTPException
+
+        send = AsyncMock(return_value=(True, "sent"))
+        monkeypatch.setattr(endpoints, "send_preview", send)
+        with pytest.raises(HTTPException) as caught:
+            await endpoints.preview_monthly_training_email(
+                MonthlyEmailPreviewRequest(kind=kind),
+                db=AsyncMock(),
+                current_user=_caller("settings.manage"),
+            )
+        assert caught.value.status_code == 403
+        assert "training.manage" in caught.value.detail
+        send.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        ("kind", "permissions"),
+        [
+            ("member_summary", ("settings.manage",)),
+            ("officer_report", ("compliance.manage", "training.manage")),
+            ("chief_escalation", ("settings.manage", "training.*")),
+        ],
+    )
+    async def test_the_rest_reach_the_preview(self, monkeypatch, kind, permissions):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock, MagicMock
+
+        send = AsyncMock(return_value=(True, "sent"))
+        monkeypatch.setattr(endpoints, "send_preview", send)
+        monkeypatch.setattr(endpoints, "log_audit_event", AsyncMock())
+        org_service = MagicMock()
+        org_service.get_organization = AsyncMock(return_value=SimpleNamespace(id="o"))
+        monkeypatch.setattr(endpoints, "OrganizationService", lambda _db: org_service)
+
+        response = await endpoints.preview_monthly_training_email(
+            MonthlyEmailPreviewRequest(kind=kind),
+            db=AsyncMock(),
+            current_user=_caller(*permissions),
+        )
+        assert response.sent is True
+        send.assert_awaited_once()

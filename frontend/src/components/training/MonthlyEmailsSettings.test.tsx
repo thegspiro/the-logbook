@@ -41,6 +41,7 @@ const positions = [
 interface Overrides {
   value?: Settings;
   canEditRequired?: boolean;
+  canPreviewNamedReports?: boolean;
   requiredKinds?: string[];
   escalatingRequirements?: { name: string; days: number }[];
 }
@@ -53,6 +54,7 @@ function setup(overrides: Overrides = {}) {
       value={overrides.value ?? DEFAULT_MONTHLY_EMAILS}
       onChange={onChange}
       canEditRequired={overrides.canEditRequired ?? true}
+      canPreviewNamedReports={overrides.canPreviewNamedReports ?? true}
       requiredKinds={overrides.requiredKinds ?? []}
       onToggleRequired={onToggleRequired}
       positions={positions}
@@ -177,5 +179,17 @@ describe('MonthlyEmailsSettings', () => {
       ...DEFAULT_MONTHLY_EMAILS,
       memberSummary: { ...DEFAULT_MONTHLY_EMAILS.memberSummary, expiringWithinDays: 60 },
     });
+  });
+
+  it('offers only the member summary preview without training.manage', async () => {
+    // The officer and chief emails name members' compliance, which needs
+    // training.manage (owner decision 2026-12-10).
+    setup({ canPreviewNamedReports: false });
+    const buttons = screen.getAllByRole('button', { name: 'Send me a preview' });
+    expect(buttons.map((b) => (b as HTMLButtonElement).disabled)).toEqual([false, true, true]);
+    expect(screen.getAllByText('Previewing this email needs training management access')).toHaveLength(2);
+
+    await userEvent.click(buttons[0] as HTMLElement);
+    expect(mockPreview).toHaveBeenCalledWith('member_summary');
   });
 });

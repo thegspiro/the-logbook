@@ -21,6 +21,7 @@ import { getErrorMessage } from '../../utils/errorHandling';
 const EXPIRING_MIN_DAYS = 1;
 const EXPIRING_MAX_DAYS = 365;
 const NOT_YOURS_TO_CHANGE = 'Changed on Member Emails & Texts by an administrator';
+const NEEDS_TRAINING_MANAGE = 'Previewing this email needs training management access';
 
 type CardKey = 'memberSummary' | 'officerReport' | 'chiefEscalation';
 
@@ -32,6 +33,8 @@ interface CardSpec {
   emailKind: string;
   /** What the preview endpoint calls this email. */
   previewKind: 'member_summary' | 'officer_report' | 'chief_escalation';
+  /** Lists members' compliance by name, so its preview needs training.manage. */
+  namesMembers: boolean;
 }
 
 const CARDS: CardSpec[] = [
@@ -41,6 +44,7 @@ const CARDS: CardSpec[] = [
     description: 'Every member: their own requirements, progress, and anything lapsed or expiring soon.',
     emailKind: 'monthly_training_summary',
     previewKind: 'member_summary',
+    namesMembers: false,
   },
   {
     key: 'officerReport',
@@ -49,6 +53,7 @@ const CARDS: CardSpec[] = [
       'Every member out of compliance at month end, how long they have been out, what expires before the next report, and who came back into compliance.',
     emailKind: 'training_officer_monthly_report',
     previewKind: 'officer_report',
+    namesMembers: true,
   },
   {
     key: 'chiefEscalation',
@@ -57,6 +62,7 @@ const CARDS: CardSpec[] = [
       "Members out of compliance on a requirement longer than that requirement's limit, and those who will pass it before the next email. Not sent in a month where nobody qualifies.",
     emailKind: 'chief_training_escalation',
     previewKind: 'chief_escalation',
+    namesMembers: true,
   },
 ];
 
@@ -71,6 +77,8 @@ interface MonthlyEmailsSettingsProps {
   value: Settings;
   onChange: (next: Settings) => void;
   canEditRequired: boolean;
+  /** training.manage: the backend refuses the officer and chief previews without it. */
+  canPreviewNamedReports: boolean;
   requiredKinds: string[];
   onToggleRequired: (kind: string, required: boolean) => Promise<void>;
   positions: PositionOption[];
@@ -130,6 +138,7 @@ const MonthlyEmailsSettings: React.FC<MonthlyEmailsSettingsProps> = ({
   value,
   onChange,
   canEditRequired,
+  canPreviewNamedReports,
   requiredKinds,
   onToggleRequired,
   positions,
@@ -295,16 +304,19 @@ const MonthlyEmailsSettings: React.FC<MonthlyEmailsSettingsProps> = ({
               </div>
             )}
 
-            <div className="mt-3 flex justify-end">
+            <div className="mt-3 flex flex-col items-end gap-1">
               <button
                 type="button"
                 className="btn-secondary flex items-center gap-2 text-sm"
-                disabled={previewing !== null}
+                disabled={previewing !== null || (card.namesMembers && !canPreviewNamedReports)}
                 onClick={() => void sendPreview(card.previewKind)}
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
                 Send me a preview
               </button>
+              {card.namesMembers && !canPreviewNamedReports && (
+                <p className="text-theme-text-secondary text-xs">{NEEDS_TRAINING_MANAGE}</p>
+              )}
             </div>
           </section>
         );

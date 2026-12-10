@@ -7,10 +7,10 @@ and compliance report generation/retrieval.
 
 from typing import Any, List, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission
+from app.api.dependencies import require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, handle_service_errors
@@ -127,6 +127,10 @@ async def update_compliance_config(
         return ComplianceConfigResponse.model_validate(config)
 
 
+# The previews that list members by name; see preview_monthly_training_email.
+NAMED_REPORT_KINDS = frozenset({"officer_report", "chief_escalation"})
+
+
 @router.post("/monthly-emails/preview", response_model=MonthlyEmailPreviewResponse)
 async def preview_monthly_training_email(
     data: MonthlyEmailPreviewRequest,
@@ -136,11 +140,24 @@ async def preview_monthly_training_email(
     """Send the caller this month's monthly training email of one kind.
 
     The same people who can save the monthly email settings can preview
-    them. The preview goes to the caller alone and records nothing that the
-    real send reads.
+    them. The officer report and chief's escalation also need
+    ``training.manage``: they name members and their compliance, which the
+    compliance matrix shows only with that permission (owner decision
+    2026-12-10). The preview goes to the caller alone and records nothing
+    that the real send reads.
 
     **Requires permission: settings.manage or compliance.manage**
     """
+    if data.kind in NAMED_REPORT_KINDS and not user_has_permission(
+        current_user, "training.manage"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Previewing this email needs training.manage: it lists "
+                "members' compliance by name"
+            ),
+        )
     async with handle_service_errors("Failed to send the preview"):
         org = ensure_found(
             await OrganizationService(db).get_organization(
