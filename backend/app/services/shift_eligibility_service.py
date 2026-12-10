@@ -1184,11 +1184,27 @@ class ShiftEligibilityService:
         )
         if not in_training:
             return {}
+        # A department may have named one of its own crew seats
+        # "training:something". On a shift carrying that seat the token means
+        # the crew seat, with the crew seat's qualifications, so an enrollment
+        # must not grant it.
+        crew_seats = {
+            str(shift.id): {
+                str(slot.get("position") or "").strip().casefold()
+                for slot in (shift.positions or [])
+                if isinstance(slot, dict)
+            }
+            for shift in shifts
+        }
         return {
             shift_id: {
-                training_seat_token(seat["position"])
-                for seat in seats
-                if seat["position"].casefold() in in_training
+                token
+                for token in (
+                    training_seat_token(seat["position"])
+                    for seat in seats
+                    if seat["position"].casefold() in in_training
+                )
+                if token.casefold() not in crew_seats.get(shift_id, set())
             }
             for shift_id, seats in seats_by_shift.items()
             if seats

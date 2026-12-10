@@ -497,6 +497,104 @@ class TestATraineeIsNotCountedInTheCrew:
 
 
 @pytest.mark.integration
+class TestWhatTheReviewFound:
+    """Each of these was a hole in the first version, found in review."""
+
+    async def test_the_report_is_filed_against_the_seats_own_program(
+        self, db_session, dept
+    ):
+        # Cody is enrolled in both programs. Picking the officer program on the
+        # form for a driver training seat must not file the shift against it.
+        db_session.add(
+            ProgramEnrollment(
+                id=_uid(),
+                organization_id=dept.org,
+                user_id=dept.users["cody"],
+                program_id=dept.programs["officer"],
+                status=EnrollmentStatus.ACTIVE,
+            )
+        )
+        await db_session.flush()
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        seated, err = await svc.create_assignment(
+            uuid.UUID(dept.org),
+            uuid.UUID(shift.id),
+            {
+                "user_id": dept.users["cody"],
+                "position": "training:driver",
+                "training_program_id": dept.programs["officer"],
+            },
+            uuid.UUID(dept.users["chief"]),
+            actor=SignupActor.MANAGER,
+        )
+
+        assert err is None, err
+        assert seated.training_program_id == dept.programs["driver"]
+
+    async def test_a_waived_qualification_does_not_waive_enrollment(
+        self, db_session, dept
+    ):
+        # An exchange a reviewer approved over a qualification problem skips
+        # the eligibility branch. The training seat still needs the program.
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        refused = await svc._validate_assignment_candidate(
+            dept.org,
+            shift,
+            dept.users["fern"],
+            "training:driver",
+            enforce_position_eligibility=False,
+        )
+        allowed = await svc._validate_assignment_candidate(
+            dept.org,
+            shift,
+            dept.users["cody"],
+            "training:driver",
+            enforce_position_eligibility=False,
+        )
+
+        assert refused is not None
+        assert "not enrolled" in refused
+        assert allowed is None
+
+    async def test_a_crew_seat_named_like_a_training_seat_is_not_granted(
+        self, db_session, dept
+    ):
+        # The department named a crew seat "training:driver". On this shift
+        # the token is that crew seat, so an enrollment must not open it.
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(
+            svc, dept, positions=["training:driver", "firefighter"]
+        )
+
+        assert "training:driver" not in await _eligible(db_session, dept, "cody", shift)
+
+    async def test_the_shift_list_counts_the_crew_not_the_trainee(
+        self, db_session, dept
+    ):
+        from app.api.v1.endpoints.scheduling import _enrich_shifts
+
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=["driver", "firefighter"])
+        _, err = await _sign_up(svc, dept, shift, "fern", "firefighter")
+        assert err is None, err
+        _, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+
+        (listed,) = await _enrich_shifts(svc, dept.org, [shift])
+
+        # One of two crew seats is filled; the trainee is listed, not counted.
+        assert listed["attendee_count"] == 1
+        assert sorted(seat["position"] for seat in listed["roster"]) == [
+            "firefighter",
+            "training:driver",
+        ]
+
+
+@pytest.mark.integration
 class TestConvertingAFilledShift:
     async def test_the_member_moves_and_the_seat_they_held_is_open_again(
         self, db_session, dept

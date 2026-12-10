@@ -5728,6 +5728,22 @@ class SchedulingService:
             training_capacity = self._training_seat_capacity(shift, training_base)
             if not training_capacity:
                 return f"Position is no longer available on the {context}"
+            # Asked here as well as in the eligibility branch below, because
+            # that branch is skipped when a reviewer waives qualifications on
+            # an exchange (``enforce_position_eligibility=False``). A waiver
+            # covers the crew's qualifications; it never puts a member who is
+            # not in the program into the program's seat.
+            from app.services.shift_eligibility_service import (
+                ShiftEligibilityService,
+            )
+
+            in_training = await ShiftEligibilityService(
+                self.db
+            ).get_training_seat_programs(str(user_id), str(organization_id))
+            if training_base.casefold() not in in_training:
+                return await self._not_in_training_refusal(
+                    organization_id, training_base
+                )
             trainees_query = (
                 select(func.count())
                 .select_from(ShiftAssignment)
@@ -5843,13 +5859,8 @@ class SchedulingService:
                 # Never overridable (owner decision, 2026-12-10): the seat
                 # exists for members in the program, and the report and
                 # evaluation a training seat draws are filed against it.
-                seat = position_label(
-                    training_base,
-                    await department_seat_labels(self.db, organization_id),
-                )
-                return (
-                    f"Member is not enrolled in an active training program "
-                    f"for the {seat} seat, so they cannot take its training seat"
+                return await self._not_in_training_refusal(
+                    organization_id, training_base
                 )
             if refusal:
                 overridable = (
@@ -6439,6 +6450,19 @@ class SchedulingService:
         if error:
             raise ValueError(error)
 
+    async def _not_in_training_refusal(
+        self, organization_id: UUID | str, training_base: str
+    ) -> str:
+        """Why a member outside the program cannot take its training seat."""
+        seat = position_label(
+            training_base,
+            await department_seat_labels(self.db, organization_id),
+        )
+        return (
+            f"Member is not enrolled in an active training program "
+            f"for the {seat} seat, so they cannot take its training seat"
+        )
+
     async def _settle_training_seat(
         self,
         shift: Shift,
@@ -6453,8 +6477,11 @@ class SchedulingService:
         ``is_training`` is set here rather than left to each caller: the
         trainee-report requirement at closeout, and the swap and trade rules,
         all read that flag. The program is filled in from the member's own
-        active enrollment when the caller named none, so finalization drafts
-        the report against the right program without the officer picking it.
+        active enrollment in the program for this seat, whatever program the
+        caller named: finalization drafts the trainee's report against the
+        stored program, and a member enrolled in two programs would otherwise
+        have a driver-training shift filed against their officer enrollment
+        because the wrong one was picked on the form.
 
         Leaving a training seat for one of the crew's ends the training slot,
         unless the same edit says otherwise.
@@ -6474,7 +6501,7 @@ class SchedulingService:
                 data.setdefault("training_evaluator_id", None)
             return
         data["is_training"] = True
-        if not data.get("training_program_id") and user_id:
+        if user_id:
             # Imported here: the eligibility service imports this module.
             from app.services.shift_eligibility_service import (
                 ShiftEligibilityService,

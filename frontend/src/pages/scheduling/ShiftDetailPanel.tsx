@@ -2655,7 +2655,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   trainees={traineeAssignments}
                   crew={crewAssignments}
                   canManageSeats={canAssignNow && !isPast && !isRosterLocked && !isCancelled}
-                  canSelfSignUp={!isPast && !isRosterLocked && !isCancelled && !isUserAssigned}
+                  // The server's own verdict for this viewer: once the member
+                  // signup window has closed the API refuses, so no button.
+                  canSelfSignUp={!isPast && !isRosterLocked && !isCancelled && !isUserAssigned && !viewerSignupClosed}
                   canSignUpFor={canSignUpFor}
                   signingUp={pending.signingUp}
                   onSignup={(seat) => {

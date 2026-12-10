@@ -2045,7 +2045,9 @@ removed.
 **Who can take a training seat.** Only a member with an active enrollment in
 a training program for that seat, such as a driver candidate for the driver's
 training seat. Such a member sees a **Sign up** button on the open training
-seat. An officer can also assign them with **Assign**. A member who is not
+seat, and can claim it from the calendar as well, where it is listed after the
+crew. An officer can also assign them with **Assign**. The program recorded is
+always the member's own program for that seat. A member who is not
 enrolled is refused, and an officer's override does not change that.
 
 **To convert a shift that is already filled**, use **Move a crew member into

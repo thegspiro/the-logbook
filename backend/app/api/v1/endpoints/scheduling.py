@@ -564,9 +564,14 @@ async def _enrich_shifts(
         seat_name_map = await service._get_user_name_map(
             list({s.user_id for s in seats if s.user_id})
         )
+        shifts_by_id = {str(s.id): s for s in shifts}
         for seat in seats:
             key = str(seat.shift_id)
-            attendee_counts[key] = attendee_counts.get(key, 0) + 1
+            # attendee_count is the crew's strength: the calendar and the
+            # staffing-gap list measure it against the crew size. A trainee in
+            # a training seat is on the roster below but is not crew.
+            if service.training_seat_on_shift(shifts_by_id[key], seat.position) is None:
+                attendee_counts[key] = attendee_counts.get(key, 0) + 1
             rosters.setdefault(key, []).append(
                 {
                     "assignment_id": str(seat.id),
