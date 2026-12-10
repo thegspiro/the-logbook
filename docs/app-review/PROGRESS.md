@@ -40,7 +40,7 @@ from its open list.
 | #   | Feature                    | Prefix | Status |
 | --- | -------------------------- | ------ | ------ |
 | B1  | medical-screening          | MS2    | ✅     |
-| B2  | apparatus                  | AP2    | ⬜     |
+| B2  | apparatus                  | AP2    | ✅     |
 | B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ⬜     |
 | B5  | elections                  | ELEC2  | ⬜     |
@@ -4546,6 +4546,26 @@ secrets redacted for non-admins. See
   INV2-62's lock was withdrawn after review found two deadlocks in it. Gate
   clean. See
   inventory.md → Pass 9. Next: B4 facilities.
+
+- **B2 apparatus ✅ (pass 9).** Separate backend and frontend reviewers read
+  the module again. **18 fixed, 3 flagged:**
+  - AP2-31: seven update paths dropped explicit nulls; they use
+    `apply_updates`.
+  - AP2-32: the provider update skipped the email and website checks.
+  - AP2-33: an EVOC level members hold could be deleted.
+  - AP2-34: maintenance and component notes could name another apparatus's
+    component.
+  - AP2-35: the specialty filter matched substrings.
+  - AP2-36: completion and reopening left stale stamps.
+  - AP2-37 to AP2-47: failed loads read as empty on the driver exceptions,
+    detail tabs, maintenance types and approvers; maintenance dates, touch
+    targets, an unsaved request dialog, EVOC refreshes and the label page.
+  - AP2-48: edit-only users could archive providers and components through
+    PATCH. Decided by the owner (2026-12-10): both update schemas refuse
+    `isActive`, and components gained a manage-gated restore route.
+
+  Flagged: AP2-49 to AP2-51 (`KNOWN_LIMITATIONS.md`). Gate clean. See
+  apparatus.md → Pass 9. Next: B3 inventory.
 
 - **B1 medical-screening ✅ (pass 9).** This opened pass 9. Separate backend
   and frontend reviewers read the delta since pass 8 (members' own physicals and
