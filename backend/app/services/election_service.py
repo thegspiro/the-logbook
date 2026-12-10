@@ -6494,7 +6494,15 @@ class ElectionService:
         would break integrity verification. Only write-in candidates can
         be merge sources (real nominees are never silently folded away).
         """
-        election = await self.get_election(election_id, organization_id)
+        # Locked, and the candidate reads below are locking reads: two merges
+        # at once (bob -> Bob B while Bob B -> Bob Baker) could otherwise each
+        # validate against the state before the other committed and leave a
+        # chain the tally does not follow. The lock serializes them; a locking
+        # read sees what the first one committed, which a plain read under
+        # REPEATABLE READ would not.
+        election = await self.get_election(
+            election_id, organization_id, for_update=True
+        )
         if not election:
             return 0, "Election not found"
 
@@ -6503,6 +6511,8 @@ class ElectionService:
             select(Candidate)
             .where(Candidate.election_id == str(election_id))
             .where(Candidate.id.in_(list(wanted)))
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         by_id = {c.id: c for c in cand_result.scalars().all()}
         missing = wanted - set(by_id)
@@ -6539,6 +6549,8 @@ class ElectionService:
             select(Candidate)
             .where(Candidate.election_id == str(election_id))
             .where(Candidate.merged_into_candidate_id.in_(source_candidate_ids))
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         repointed = list(variant_result.scalars().all())
         for cand in [*sources, *repointed]:

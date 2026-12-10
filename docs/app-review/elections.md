@@ -58,7 +58,11 @@ left. The tally still follows one link. An earlier draft of this fix followed
 stored chains when reading results instead. Devin pointed out on the pull
 request that this would change a closed election's winner at deploy, with no
 revision and against the result filed with the minutes. Chains stored before
-this change are ELEC2-50, flagged below. Tests:
+this change are ELEC2-50, flagged below. Devin also found that two merges
+at once could each validate before the other committed and still leave a
+chain. The merge now takes the election lock, and its candidate reads are
+locking reads. The variant read scans one election's candidates, behind a lock
+every candidate writer takes first, so it cannot deadlock with them. Tests:
 `test_election_write_in_merge_chain.py` (integration), including a stored
 chain whose count must not change.
 

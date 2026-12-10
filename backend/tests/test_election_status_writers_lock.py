@@ -148,3 +148,68 @@ async def test_a_nominee_response_reads_the_election_locked(accept):
     assert not ok
     assert error == "Election not found"
     assert _first_election_read(db)._for_update_arg is not None
+
+
+class _MergeSession(_RecordingSession):
+    """Answers the election read with an open election and the candidate
+    reads with a write-in variant and its target."""
+
+    def __init__(self, election, candidates):
+        super().__init__()
+        self._election = election
+        self._candidates = candidates
+
+    async def execute(self, statement, *args, **kwargs):
+        result = await super().execute(statement, *args, **kwargs)
+        tables = {t.name for t in statement.get_final_froms()}
+        if "elections" in tables:
+            result.scalar_one_or_none.return_value = self._election
+        elif "candidates" in tables and len(self.statements) == 2:
+            result.scalars.return_value.all.return_value = self._candidates
+        return result
+
+    async def commit(self):
+        return None
+
+
+async def test_a_write_in_merge_reads_everything_it_decides_on_locked():
+    # Devin, on this pull request: two merges at once (bob -> Bob B while Bob B
+    # -> Bob Baker) could each validate against the state before the other
+    # committed, leaving bob merged into a write-in that was itself merged,
+    # whose votes then count for no one. Every read the merge decides on must
+    # wait for the other: the election lock serializes them, and the candidate
+    # reads are locking reads so they see what the first merge committed.
+    election = SimpleNamespace(
+        id=str(ELECTION_ID), organization_id=ORG_ID, status="open"
+    )
+    variant = SimpleNamespace(
+        id="v",
+        name="bob",
+        is_write_in=True,
+        merged_into_candidate_id=None,
+        position="Chief",
+    )
+    target = SimpleNamespace(
+        id="t",
+        name="Bob B",
+        is_write_in=True,
+        merged_into_candidate_id=None,
+        position="Chief",
+    )
+    db = _MergeSession(election, [variant, target])
+    service = ElectionService(db)
+    service._audit = MagicMock(side_effect=lambda *a, **k: _done())
+
+    merged, err = await service.merge_write_in_candidates(
+        ELECTION_ID, ORG_ID, ["v"], "t", USER_ID
+    )
+
+    assert err is None
+    assert merged == 1
+    assert len(db.statements) == 3
+    unlocked = [s for s in db.statements if s._for_update_arg is None]
+    assert unlocked == []
+
+
+async def _done():
+    return None
