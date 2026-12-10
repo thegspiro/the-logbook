@@ -49,7 +49,7 @@ from its open list.
 | B8  | documents                  | DOC2   | ✅     |
 | B9  | membership pipeline        | MP2    | ⬜     |
 | B10 | messaging & communications | MSG2   | ⬜     |
-| B11 | notifications              | NOTIF2 | ⬜     |
+| B11 | notifications              | NOTIF2 | ✅     |
 | B12 | integrations               | INT2   | ⬜     |
 | B13 | forms                      | FORM2  | ⬜     |
 | B14 | grants & fundraising       | GF2    | ⬜     |
@@ -4523,6 +4523,24 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B11 notifications ✅ (pass 9).** The module itself did not change since
+  pass 8. Re-verified security review pass 18's two commits (the push worker
+  logs an id and an exception type, and a scheduled email cannot copy a
+  never-copied template). Read the senders that changed since: the new
+  monthly training emails, the donor-names-waiting notice, the per-event and
+  per-shift commits, and outreach reminders. Each is email-first, org-scoped,
+  safe to run twice and limited to current members. Swept all 20
+  notifications routes plus the preference and CC writers. **1 fixed, 0
+  flagged:**
+  - NOTIF2-39 (LOW): the CC box lost focus each time an address was saved.
+    It gets its focus back when the save ends.
+
+  NOTIF2-37 is still open. NOTIF2-38 and NOTIF2-27 were resolved upstream by
+  1d9ac67f7, and their `KNOWN_LIMITATIONS.md` entries now say so. Still open
+  (LOW): the departed member's enrollment-expired notice, which waits on
+  NOTIF2-37. Gate clean. See notifications.md → Pass 9. Next: B12
+  integrations.
 
 - **B6 meetings & minutes ✅ (pass 9).** Little had changed since pass 8 (two
   display tweaks and the untitled-contest label), so the pass enumerated the
