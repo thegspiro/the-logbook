@@ -989,6 +989,15 @@ class ApparatusService:
         )
         if not apparatus:
             return False
+        # The row before its photos: the delete cascades to the photos first
+        # and reaches this row last, the reverse of create_photo's apparatus
+        # then photos, so a delete racing a primary upload deadlocked.
+        await self.db.execute(
+            select(Apparatus.id)
+            .where(Apparatus.id == str(apparatus.id))
+            .where(Apparatus.organization_id == str(organization_id))
+            .with_for_update()
+        )
 
         # Archiving keeps the row, so the records that name it still resolve.
         if await apparatus_in_use(self.db, str(apparatus.id), organization_id):
@@ -1976,13 +1985,26 @@ class ApparatusService:
             organization_id,
             label="apparatus",
         )
-        # If setting as primary, unset other primary photos for this apparatus
+        # Pitfall #27, as FacilitiesService._clear_primary_photo: the
+        # apparatus row is locked to serialize two uploads choosing a primary,
+        # and the primary read is itself a locking read. The upload prepares
+        # its file (a HEIC conversion can take 25 seconds) before this point,
+        # and a plain SELECT would answer from the request's opening snapshot,
+        # still finding a primary deleted since and failing the flush with
+        # StaleDataError.
         if photo_data.is_primary:
+            await self.db.execute(
+                select(Apparatus.id)
+                .where(Apparatus.id == str(photo_data.apparatus_id))
+                .where(Apparatus.organization_id == str(organization_id))
+                .with_for_update()
+            )
             result = await self.db.execute(
                 select(ApparatusPhoto)
                 .where(ApparatusPhoto.apparatus_id == photo_data.apparatus_id)
                 .where(ApparatusPhoto.organization_id == str(organization_id))
                 .where(ApparatusPhoto.is_primary.is_(True))
+                .with_for_update()
             )
             for photo in result.scalars().all():
                 photo.is_primary = False

@@ -792,6 +792,8 @@ RECORD_ATTACHMENT_RULES = FileRules(
         "image/png": ".png",
         "image/gif": ".gif",
         "image/webp": ".webp",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
         "application/msword": ".doc",
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": (
             ".docx"

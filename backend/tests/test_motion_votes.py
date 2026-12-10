@@ -70,6 +70,12 @@ class TestSuggestedStatus:
         assert suggested_status("majority_present", 6, 4, 10) == "passed"
         assert suggested_status("majority_present", 5, 0, 9) == "passed"
 
+    def test_a_majority_of_those_present_with_no_roll_suggests_nothing(self):
+        # MM9-3: with no one recorded present, any yes vote beat a room of
+        # zero, so a motion recorded failed 1-10 was offered "Change it to
+        # passed". Nobody present means the count cannot decide it.
+        assert suggested_status("majority_present", 1, 10, 0) is None
+
     def test_two_thirds_of_the_votes_cast(self):
         assert suggested_status("two_thirds", 6, 3, 20) == "passed"
         assert suggested_status("two_thirds", 5, 3, 20) == "failed"

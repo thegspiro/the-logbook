@@ -91,6 +91,15 @@ describe('FilesSection upload', () => {
     expect(facilitiesService.uploadFacilityDocument).not.toHaveBeenCalled();
   });
 
+  // A desktop browser often reports no type for a HEIC; its name still says
+  // photo (owner decision 2026-12-09: the server converts it to a JPEG).
+  it('uploads a HEIC with no reported type through the facility photo endpoint', async () => {
+    const file = new File(['heic'], 'IMG_1234.HEIC', { type: '' });
+    await choose(file);
+    await waitFor(() => expect(facilitiesService.uploadPhoto).toHaveBeenCalledWith('f1', file));
+    expect(facilitiesService.uploadFacilityDocument).not.toHaveBeenCalled();
+  });
+
   it('uploads anything else through the facility document endpoint', async () => {
     const file = new File(['%PDF'], 'lease.pdf', { type: 'application/pdf' });
     await choose(file);
@@ -121,6 +130,16 @@ describe('FilesSection upload', () => {
     const file = sized(new File(['png'], 'aerial.png', { type: 'image/png' }), 21);
     await choose(file);
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('aerial.png is over the 20 MB limit for photos.'));
+    expect(facilitiesService.uploadPhoto).not.toHaveBeenCalled();
+    expect(facilitiesService.uploadFacilityDocument).not.toHaveBeenCalled();
+  });
+
+  // A HEIC with no reported type is filed as a photo, so the photo cap holds.
+  it('refuses a HEIC with no reported type over 20 MB, as a photo', async () => {
+    toastError.mockReset();
+    const file = sized(new File(['heic'], 'IMG_1234.HEIC', { type: '' }), 21);
+    await choose(file);
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('IMG_1234.HEIC is over the 20 MB limit for photos.'));
     expect(facilitiesService.uploadPhoto).not.toHaveBeenCalled();
     expect(facilitiesService.uploadFacilityDocument).not.toHaveBeenCalled();
   });
