@@ -700,10 +700,14 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
       await openDay(second);
       await tap(page, main.getByRole('button', { name: 'Give up this shift' }).locator('visible=true').first());
       await dialog.waitFor();
+      // The series question is asked on the release step, and only when there is a series.
+      await tap(page, dialog.getByRole('button', { name: 'Continue' }));
       await centre(page, dialog.getByText('Also remove me from the rest of this standing series'));
       await page.waitForTimeout(400);
     });
     await shot('specific', async () => {
+      await tap(page, dialog.getByRole('button', { name: 'Back', exact: true }));
+      await page.waitForTimeout(300);
       await tap(page, dialog.getByRole('button', { name: /Offer it to someone specific/ }));
       await page.waitForTimeout(300);
       await tap(page, dialog.getByRole('button', { name: 'Continue' }));

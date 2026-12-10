@@ -60,13 +60,12 @@
     },
     {
       "id": "giveone",
-      "say": "Need to give up one date? Open it and press Give up this shift. Leave the series box unticked, and the rest of the series stays yours.",
-      "speak": "Need to give up one date? Open it, and press Give up this shift. Leave the series box unticked, and the rest of the series stays yours."
+      "say": "Need to give up just one date? Open it, press Give up this shift, and release it. Leave the series box unticked, and the rest of the series stays yours."
     },
     {
       "id": "specific",
       "section": "Handing a shift over",
-      "say": "To hand the seat to someone, choose Offer it to someone specific. The list already leaves out anyone who couldn't take it."
+      "say": "Or, to hand the seat to someone, go back and choose Offer it to someone specific. The list already leaves out anyone who couldn't take it."
     },
     {
       "id": "send",
