@@ -10368,7 +10368,7 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     conversion per worker at once** _(open, app review B24 pass 6, CI2-5)_.
     The backend image's default command (`backend/Dockerfile`, `--workers 4`)
     and the combined image (`WEB_CONCURRENCY`, default 4) can therefore run
-    four children of about 193 MB each at 24 MP, beside four server
+    four children of 189.8 MiB each at 24 MP, beside four server
     processes, against the 768 MB limit the 25 MP cap was sized for. The
     kernel then kills a child (it raised its own OOM score) and that member
     gets the "couldn't read this photo" 400 for a good photo.
@@ -10395,13 +10395,28 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     photo is too large to accept. Save a smaller copy as a JPEG and try
     again." The cap is checked before decoding, on the larger of the size
     libheif reports and the coded size a `clap` crop is taken from.
-    The child's peak was measured at about 193 MB for an iPhone's default
-    24 MP photo and 360 MB for its optional 48 MP one; the backend container
+    The child's resident peak was measured at 189.8 MiB for an iPhone's
+    default 24 MP photo and 352.3 MiB for its optional 48 MP one (virtual
+    peaks 319.6 MiB and 482.4 MiB, inside the 640 MiB address-space cap);
+    see "How the decoder's memory was measured" below. The backend container
     is limited to 768 MB (384 MB in `docker-compose.minimal.yml`) and the
     child counts against it. So the default photo converts and a 48 MP one
     does not. On the minimal compose file even a 24 MP photo may not fit
     beside the server; if so the kernel kills the child, the member gets the
     "couldn't read this photo" 400, and the server keeps running.
+    - **How the decoder's memory was measured** _(2026-12-09, pillow-heif
+      1.9.0)_. The real worker decoded smooth-gradient 512-pixel-tile grid
+      photos (5712 × 4284 and 8064 × 6048, the layout an iPhone writes)
+      under the server's limits, three runs each; the figures are the
+      largest `VmHWM` (resident) and `VmPeak` (virtual) the kernel reported
+      in the worker's `/proc/self/status`, and agreed with
+      `RUSAGE_CHILDREN` from a parent that held only the file's bytes.
+      pi-heif 1.4.0, measured the same way, peaked at 187.7 MiB and
+      350.7 MiB resident (298.3 MiB and 461.1 MiB virtual), consistent with
+      the "about 193 MB" and "360 MB" this entry gave before. Do not measure
+      from a parent that has just built the photo in memory: a child's
+      maximum resident size counts what it inherits from the parent at
+      `fork`, which once reported 258 MiB and 490 MiB for these same photos.
     - ~~**That size is the size after any crop**~~ ✅ **Fixed 2026-12-02:
       the cap counts the coded size.** A HEIC can code a large image and
       crop it (`clap`) to a small one; the size libheif reports is the
