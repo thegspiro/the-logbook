@@ -611,7 +611,7 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
       await tap(page, nav.getByRole('button', { name: 'Shift Scheduling', exact: true }));
       await page.waitForURL('**/scheduling**');
       await settle(page);
-      await tap(page, main.getByRole('button', { name: 'Month', exact: true }));
+      await tap(page, main.getByRole('tab', { name: 'Month', exact: true }));
       await grid.waitFor();
       await settle(page);
     });
