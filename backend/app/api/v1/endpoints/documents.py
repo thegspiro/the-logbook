@@ -562,6 +562,9 @@ async def upload_document(
     to the uploaded filename, matching what the UI promises.
     """
     service = DocumentsService(db)
+    # Resolved now so a name that is too long is refused before any work;
+    # one left blank is derived again below, from the file as it is kept.
+    name_given = bool((name or "").strip())
     name = _resolve_document_name(name, file.filename)
 
     # Every document is filed in a folder, so its folder's rights decide who
@@ -600,15 +603,21 @@ async def upload_document(
     # than by the column default so the file is filed under its own document
     # (<org>/documents/<document_id>/), like every other area's records.
     document_id = generate_uuid()
-    stored = await FileStorageService(db).store_upload(
-        file,
+    storage = FileStorageService(db)
+    prepared = await storage.prepare_upload(
+        file, rules=DOCUMENT_FILE_RULES, upload_kind="document", user=current_user
+    )
+    if not name_given:
+        # Named from the file as it is kept: a converted HEIC is the .jpg it
+        # became, so the list and a search for that name find it. Any other
+        # file keeps the name it was uploaded under.
+        name = _resolve_document_name(None, prepared.original_name)
+    stored = await storage.store_prepared(
+        prepared,
         organization_id=current_user.organization_id,
         area=StorageArea.DOCUMENTS,
-        rules=DOCUMENT_FILE_RULES,
         user=current_user,
         record_id=document_id,
-        upload_kind="document",
-        drop_photo_metadata=True,
     )
     file_path = stored.path
     detected_mime = stored.mime_type

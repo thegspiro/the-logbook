@@ -755,6 +755,65 @@ async def test_a_file_that_is_not_an_image_reaches_storage_as_filed(
     assert captured == [PDF]
 
 
+class TestDocumentName:
+    """A document uploaded with no name is named from its file. A converted
+    HEIC is named from the .jpg it is, so the list and a search for that name
+    find it; a name the uploader gave is kept as given."""
+
+    async def _upload(self, monkeypatch, upload, name):
+        created: list = []
+
+        async def _create(org_id, doc_data, user_id):
+            created.append(doc_data)
+            raise _Stored
+
+        service = SimpleNamespace(
+            general_folder=AsyncMock(return_value=SimpleNamespace(id=str(uuid4()))),
+            can_access_folder=AsyncMock(return_value=True),
+            is_in_history_tree=AsyncMock(return_value=False),
+            create_document=_create,
+        )
+        monkeypatch.setattr(documents, "DocumentsService", lambda db: service)
+        with pytest.raises(HTTPException):
+            await documents.upload_document(
+                file=upload,
+                name=name,
+                description=None,
+                folder_id=None,
+                tags=None,
+                db=None,
+                current_user=_user(),
+            )
+        (doc_data,) = created
+        return doc_data
+
+    async def test_a_converted_heic_with_no_name_is_named_for_its_jpeg(
+        self, monkeypatch, uploads, scans
+    ):
+        doc = await self._upload(
+            monkeypatch, _upload(HEIC, "IMG_0301.HEIC", "image/heic"), None
+        )
+        assert (doc["name"], doc["file_name"], doc["file_type"]) == (
+            "IMG_0301.jpg",
+            "IMG_0301.jpg",
+            "image/jpeg",
+        )
+
+    async def test_a_given_name_is_kept(self, monkeypatch, uploads, scans):
+        doc = await self._upload(
+            monkeypatch, _upload(HEIC, "IMG_0302.HEIC", "image/heic"), "Bay doors"
+        )
+        assert doc["name"] == "Bay doors"
+
+    async def test_any_other_file_is_named_as_uploaded(
+        self, monkeypatch, uploads, scans
+    ):
+        doc = await self._upload(
+            monkeypatch, _upload(PDF, "Minutes 2026.pdf", "application/pdf"), None
+        )
+        assert doc["name"] == "Minutes 2026.pdf"
+
+
 # ---------------------------------------------------------------------------
 # A HEIC is converted before any row lock is taken
 # ---------------------------------------------------------------------------
@@ -1014,10 +1073,10 @@ def test_bytes_are_stored_as_given_only_where_that_is_decided():
 def test_the_paths_under_test_are_the_store_upload_callers():
     """A new store_upload or prepare_upload caller needs a driver in PATHS
     too. The callers of prepare_upload are those that lock a row before
-    storing, and so prepare first (TestConvertedBeforeAnyLock)."""
+    storing, and so prepare first (TestConvertedBeforeAnyLock), and Documents,
+    which names an unnamed document from the prepared file."""
     callers = {where for where, _owner, _call in _calls("store_upload")}
     assert callers == {
-        "api/v1/endpoints/documents.py",
         "api/v1/endpoints/email_templates.py",
         "api/v1/endpoints/events.py",
         "api/v1/endpoints/membership_pipeline.py",
@@ -1033,6 +1092,9 @@ def test_the_paths_under_test_are_the_store_upload_callers():
     assert preparers == {
         ("services/file_storage_service.py", "store_upload"),
         ("services/minutes_record_service.py", "store_minutes_attachment"),
+        # Not for a lock: it names a document left unnamed from the file as
+        # kept, which a converted HEIC changes (TestDocumentName).
+        ("api/v1/endpoints/documents.py", "upload_document"),
         ("services/module_documents.py", "prepare_document_upload"),
         ("api/v1/endpoints/finance.py", "_prepare_receipt"),
         ("api/v1/endpoints/facilities.py", "_store_facility_file"),
