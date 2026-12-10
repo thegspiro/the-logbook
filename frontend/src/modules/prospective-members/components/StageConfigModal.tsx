@@ -4,7 +4,7 @@
  * Modal for configuring a pipeline stage's type and requirements.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { useDialog } from '../../../hooks/useDialog';
@@ -335,6 +335,31 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
   const [eventsLoading, setEventsLoading] = useState(false);
   const [customCategories, setCustomCategories] = useState<string[]>([]);
 
+  // Each form pick, and each stage opened, starts a field check, and the
+  // answers can arrive out of order. Only the latest request's answer is
+  // shown; an earlier form's would otherwise replace it.
+  const formCheckRequest = useRef(0);
+  const checkForm = useCallback((formId: string) => {
+    const request = ++formCheckRequest.current;
+    setFormValidation(null);
+    if (!formId) {
+      setFormValidationLoading(false);
+      return;
+    }
+    setFormValidationLoading(true);
+    void pipelineService.validateFormForPipeline(formId).then(
+      (result) => {
+        if (formCheckRequest.current !== request) return;
+        setFormValidation(result);
+        setFormValidationLoading(false);
+      },
+      () => {
+        if (formCheckRequest.current !== request) return;
+        setFormValidationLoading(false);
+      }
+    );
+  }, []);
+
   // One save per open — see handleSave. A ref rather than state because the
   // guard has to hold within the click that sets it, before any re-render.
   const submittedRef = useRef(false);
@@ -411,7 +436,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
   }, [isOpen]);
 
   useEffect(() => {
-    setFormValidation(null);
+    checkForm('');
     if (editingStage) {
       setName(editingStage.name);
       setDescription(editingStage.description ?? '');
@@ -437,17 +462,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
         editingStage.stage_type === StageTypeConst.FORM_SUBMISSION &&
         (editingStage.config as FormStageConfig).form_id
       ) {
-        const formId = (editingStage.config as FormStageConfig).form_id;
-        setFormValidationLoading(true);
-        void pipelineService.validateFormForPipeline(formId).then(
-          (result) => {
-            setFormValidation(result);
-            setFormValidationLoading(false);
-          },
-          () => {
-            setFormValidationLoading(false);
-          }
-        );
+        checkForm((editingStage.config as FormStageConfig).form_id);
       }
     } else {
       setName('');
@@ -462,7 +477,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
       setEmailTemplateId('');
     }
     setErrors({});
-  }, [editingStage, isOpen]);
+  }, [editingStage, isOpen, checkForm]);
 
   /** Get next upcoming event for a given event type and optional category */
   const getNextEventForType = (eventType: string, category?: string): EventListItem | undefined => {
@@ -923,8 +938,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                   retryLoadForms={retryLoadForms}
                   formValidation={formValidation}
                   formValidationLoading={formValidationLoading}
-                  setFormValidation={setFormValidation}
-                  setFormValidationLoading={setFormValidationLoading}
+                  checkForm={checkForm}
                 />
               )}
 

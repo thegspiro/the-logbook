@@ -5,14 +5,20 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import type { ApplicantListItem } from '../types';
+import type { Applicant, ApplicantListItem } from '../types';
 
 const mocks = vi.hoisted(() => ({
   getMyApplicants: vi.fn(),
   getPipeline: vi.fn(),
   fetchApplicant: vi.fn(),
   remember: vi.fn(),
-  dialogProps: [] as Array<{ isOpen: boolean }>,
+  dialogProps: [] as Array<{
+    isOpen: boolean;
+    isLastStage?: boolean;
+    isFirstStage?: boolean;
+    stagesKnown?: boolean | undefined;
+  }>,
+  store: { currentApplicant: null as Applicant | null },
 }));
 
 vi.mock('../services/api', () => ({
@@ -21,8 +27,12 @@ vi.mock('../services/api', () => ({
 }));
 
 vi.mock('../store/prospectiveMembersStore', () => {
-  const state = { currentApplicant: null, fetchApplicant: (...a: unknown[]) => mocks.fetchApplicant(...a) as unknown };
-  return { useProspectiveMembersStore: (select: (s: typeof state) => unknown) => select(state) };
+  const fetchApplicant = (...a: unknown[]) => mocks.fetchApplicant(...a) as unknown;
+  return {
+    useProspectiveMembersStore: (
+      select: (s: { currentApplicant: Applicant | null; fetchApplicant: typeof fetchApplicant }) => unknown
+    ) => select({ currentApplicant: mocks.store.currentApplicant, fetchApplicant }),
+  };
 });
 
 vi.mock('../hooks/useHasAssignedApplicants', () => ({
@@ -35,7 +45,7 @@ vi.mock('../../../stores/authStore', () => ({
 }));
 
 vi.mock('../components/ApplicantDetailDialog', () => ({
-  ApplicantDetailDialog: (props: { isOpen: boolean }) => {
+  ApplicantDetailDialog: (props: (typeof mocks.dialogProps)[number]) => {
     mocks.dialogProps.push(props);
     return props.isOpen ? <div role="dialog" aria-label="Applicant details" /> : null;
   },
@@ -74,6 +84,7 @@ describe('MyApplicantsPage', () => {
     mocks.fetchApplicant.mockReset();
     mocks.remember.mockReset();
     mocks.dialogProps.length = 0;
+    mocks.store.currentApplicant = null;
     mocks.getMyApplicants.mockResolvedValue([item()]);
     mocks.getPipeline.mockResolvedValue({ id: 'pipe-1', stages: [] });
   });
@@ -119,5 +130,42 @@ describe('MyApplicantsPage', () => {
 
     await screen.findByRole('heading', { name: 'Riley Bishop' });
     expect(mocks.remember).toHaveBeenCalledWith('board-1', true);
+  });
+
+  // The pipeline loaded for the applicant opened before stayed in place until
+  // the next one's arrived, so an applicant from another pipeline was briefly
+  // judged against the wrong stages — or for good, if that load failed.
+  it('offers no stage move until the shown applicant’s own pipeline has loaded', async () => {
+    const stage = (id: string, pipelineId: string, sortOrder: number) => ({
+      id,
+      pipeline_id: pipelineId,
+      sort_order: sortOrder,
+    });
+    let releaseSecond: (value: unknown) => void = () => undefined;
+    mocks.getPipeline.mockImplementation((id: string) =>
+      id === 'pipe-1'
+        ? Promise.resolve({ id: 'pipe-1', stages: [stage('a1', 'pipe-1', 0), stage('a2', 'pipe-1', 1)] })
+        : new Promise((resolve) => {
+            releaseSecond = resolve;
+          })
+    );
+    mocks.store.currentApplicant = { id: 'app-1', pipeline_id: 'pipe-1', current_stage_id: 'a2' } as Applicant;
+    const view = renderAt('/prospective-members/my-applicants?applicant=app-1');
+    await waitFor(() => expect(mocks.dialogProps[mocks.dialogProps.length - 1]?.isLastStage).toBe(true));
+
+    mocks.store.currentApplicant = { id: 'app-2', pipeline_id: 'pipe-2', current_stage_id: 'b2' } as Applicant;
+    view.rerender(
+      <MemoryRouter initialEntries={['/prospective-members/my-applicants']}>
+        <Routes>
+          <Route path="/prospective-members/my-applicants" element={<MyApplicantsPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(mocks.getPipeline).toHaveBeenCalledWith('pipe-2'));
+    expect(mocks.dialogProps[mocks.dialogProps.length - 1]?.stagesKnown).toBe(false);
+
+    releaseSecond({ id: 'pipe-2', stages: [stage('b1', 'pipe-2', 0), stage('b2', 'pipe-2', 1)] });
+    await waitFor(() => expect(mocks.dialogProps[mocks.dialogProps.length - 1]?.stagesKnown).toBe(true));
+    expect(mocks.dialogProps[mocks.dialogProps.length - 1]?.isLastStage).toBe(true);
   });
 });
