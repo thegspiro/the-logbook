@@ -803,6 +803,12 @@ as it stands. The Website News limit is under the Public Website section above.
 - **Repeat visits are flagged only when an activity is first logged.** The
   **Edit** dialog does not run the check, and an event's **CRR activities**
   card shows no **Repeat visit** badge.
+- **Fixed 2026-12-10.** A department save is checked against every profile
+  that inherits half its pair (active or not), and an inversion is refused
+  with a reason naming the profile (`_check_profiles_against_department` in
+  `compliance_config_service.py`). Only an inversion the save causes is
+  refused, so a profile already stored inverted blocks no other save; it is
+  caught when that profile is edited. As recorded:
 - **A department-level threshold save checks only the department's own pair.**
   CS6-7 (#4792) refuses an inverted compliant / at-risk pair on a partial
   update and on a profile override, but lowering the department's
@@ -1120,10 +1126,28 @@ the coordinator picks the template each time (no default per outreach type).
   not checked again. **Moving an apparatus night from its own event page is
   not re-checked** — the owner chose requests only; Edit event and the
   event's own Postpone move the crew without asking.
-- **A postponement to a date TBD leaves the crew on the cancelled event.**
-  Rescheduling opens a new calendar event without a crew, and the
-  coordinator adds it again. Carrying it over automatically would seat members
-  on a date they never agreed to.
+- **A crew postponed to a date TBD comes back when the request is
+  re-scheduled** _(owner decisions of 2026-12-10)_. The postponement cancels
+  the request's calendar event with the crew on it; scheduling the request
+  again creates a new event and copies the crew onto it automatically. The
+  copy is of the night as it was, so seats, notes, the EVOC rule, sign-up
+  approval and the hours category changed with **Edit this night** come back
+  too. **Every seat comes back open**: the members held seats on a date that
+  no longer exists, so they sign up again (**Email members** can ask them).
+  The new date is checked for apparatus conflicts first, as any move is. The
+  cancelled night keeps its own crew as a record of who was on it. Choices
+  made without a ruling:
+  - **Only when Schedule creates a calendar entry.** Scheduling with no
+    calendar entry leaves nothing to put the crew on, so it stays on the
+    cancelled night and the coordinator adds one later from the request.
+  - **Members are not emailed** that their seat lapsed. The cancellation of
+    the original event already reached everyone marked going.
+  - **Only someone who can manage apparatus events brings it back.** Adding
+    a crew needs `apparatus_events.manage` as well as `events.manage`, so
+    copying one does too. When a coordinator without it schedules the
+    request, the crew stays on the cancelled night and the request's
+    activity log says so; someone with the permission adds the crew from the
+    request.
 
 ## Sign-In Email — An SSO-Only Member Cannot Change Their Own (ADV2-2, 2026-11-17)
 
@@ -2960,8 +2984,8 @@ Boundaries drawn without a ruling:
 - **Notes are treated as resident details.** They are encrypted, shown only
   with `crr.view_contact`, and cleared with the details, because free text is
   where a resident's name or condition turns up.
-- **Clearing is a daily task** (03:55 UTC when run from cron; every 24 hours
-  from startup under the built-in scheduler). It clears address, name, phone,
+- **Clearing is a daily task** (03:55 UTC when run from cron; 03:55 on the
+  department's clock under the built-in scheduler). It clears address, name, phone,
   email and notes on activities older than the period, keeps ZIP, city, state,
   county and counts, and stamps the activity so the page says the details were
   cleared. An activity that never held details is left unstamped. Neither
@@ -3148,8 +3172,8 @@ ruling:
 - **Small counts can still point at a child** in a small department ("one
   referral this month"). The counts are shown to events managers as decided;
   the department should bear that in mind when sharing the print summary.
-- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron; every
-  24 hours from startup under the built-in scheduler) commits each department's
+- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron;
+  04:05 on the department's clock under the built-in scheduler) commits each department's
   clearing with its audit row, and one department's failure does not stop the
   others.
 

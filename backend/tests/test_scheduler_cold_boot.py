@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import FastAPI
@@ -14,13 +15,37 @@ from app.core.geoip_sync import geoip_invalidation_listener
 from app.core.link_domain_sync import link_domain_listener
 from app.core.websocket_manager import ws_manager
 from app.models.election import ElectionStatus
-from app.services import scheduled_tasks
+from app.services import scheduled_task_timetable, scheduled_tasks
 from app.services.election_service import ElectionService
 
 pytestmark = pytest.mark.unit
 
 
-async def test_cold_boot_dispatches_overdue_jobs_then_respects_intervals(monkeypatch):
+DEPARTMENT_TZ = ZoneInfo("America/Chicago")
+
+
+class _FixedDatetime(datetime):
+    """``main``'s clock, held at the boot time under test."""
+
+    at: datetime
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls.at.astimezone(tz) if tz else cls.at.replace(tzinfo=None)
+
+
+# ``leave_ending_reminders`` is set for 07:20. Since 2026-12-09 (owner
+# decision) a daily task runs at its set time on the department's clock: at
+# startup only if that time has already passed today, and not again until its
+# next slot. Interval tasks still all run at startup.
+@pytest.mark.parametrize(
+    ("boot_hour", "daily_runs"),
+    [(15, (1, 1, 1, 1)), (3, (0, 0, 0, 0))],
+    ids=["after_its_time_it_catches_up", "before_its_time_it_waits"],
+)
+async def test_cold_boot_dispatches_overdue_jobs_then_respects_intervals(
+    monkeypatch, boot_hour, daily_runs
+):
     now = datetime.now(timezone.utc)
     org_id = uuid4()
     election_id = uuid4()
@@ -64,6 +89,16 @@ async def test_cold_boot_dispatches_overdue_jobs_then_respects_intervals(monkeyp
 
     clock = SimpleNamespace(monotonic=MagicMock(side_effect=[5.0, 65.0, 305.0, 905.0]))
     monkeypatch.setattr(main, "time", clock)
+    # Fifteen minutes of loop passes never reach the daily task's next slot.
+    _FixedDatetime.at = datetime(2026, 12, 9, boot_hour, 0, tzinfo=DEPARTMENT_TZ)
+    monkeypatch.setattr(main, "datetime", _FixedDatetime)
+    # The timezone is read from its own query, which would otherwise take the
+    # replies queued above for the election job.
+    monkeypatch.setattr(
+        scheduled_task_timetable,
+        "department_timezone",
+        AsyncMock(return_value=DEPARTMENT_TZ),
+    )
     passes = []
 
     async def advance_scheduler(delay):
@@ -124,5 +159,11 @@ async def test_cold_boot_dispatches_overdue_jobs_then_respects_intervals(monkeyp
                 with pytest.raises(asyncio.CancelledError):
                     await cron.pop()
 
-    assert passes == [(1, 1, 1), (1, 1, 1), (1, 2, 1), (2, 3, 1)]
+    assert [(election, sync) for election, sync, _ in passes] == [
+        (1, 1),
+        (1, 1),
+        (1, 2),
+        (2, 3),
+    ]
+    assert tuple(daily for _, _, daily in passes) == daily_runs
     close_election.assert_awaited_once_with(election_id, org_id)

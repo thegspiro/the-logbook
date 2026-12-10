@@ -3517,7 +3517,9 @@ worked out and shown to members, see
      their requirements;
    - **All Required** — a member must meet every requirement.
 2. Set the **compliant threshold** (default 100%) and the **at-risk threshold**
-   (default 75%).
+   (default 75%). The at-risk threshold cannot be above the compliant one. That
+   also goes for a profile that overrides only one of the two, so if the save
+   names a profile, change that profile's override first _(2026-12-10)_.
 3. Choose the **Evaluation Period**: whether this month, still in progress,
    counts. See [Training → Evaluation Period](./02-training.md#evaluation-period-current-vs-prior-month).
 4. Select **Save Configuration**.
