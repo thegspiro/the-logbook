@@ -6656,7 +6656,7 @@ class SchedulingService:
 
     async def move_to_training_seat(
         self,
-        assignment_id: UUID | str,
+        assignment_id: UUID,
         organization_id: UUID | str,
         position: Any,
         actor: SignupActor = SignupActor.MANAGER,
