@@ -180,6 +180,7 @@ _PLAIN_COLUMNS = [
         "id",
         [
             "child_first_name",
+            "child_age",
             "guardian_name",
             "guardian_phone",
             "guardian_email",

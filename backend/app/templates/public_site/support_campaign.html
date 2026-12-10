@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ goal.name }} | {{ name }}{% endblock %}
+{% block content %}
+<article class="wrap page goal-page">
+  <h1>{{ goal.name }}</h1>
+  {% if goal.description %}
+  <div class="prose">
+    {% for paragraph in goal.description %}
+    <p>{{ paragraph }}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if goal.raised and goal.goal %}
+  <p class="figure-line"><strong>{{ goal.raised }}</strong> raised of {{ goal.goal }}</p>
+  {% elif goal.raised %}
+  <p class="figure-line"><strong>{{ goal.raised }}</strong> raised so far</p>
+  {% elif goal.goal %}
+  <p class="figure-line">Goal: <strong>{{ goal.goal }}</strong></p>
+  {% endif %}
+  {% if goal.bar is not none %}
+  <progress class="goal-bar" max="100" value="{{ goal.bar }}" aria-label="{{ goal.name }}: {{ goal.percent }}% of the goal">{{ goal.percent }}%</progress>
+  <p class="muted">{{ goal.percent }}% of the goal</p>
+  {% endif %}
+  {% if goal.gift_count %}
+  <p class="muted">{{ goal.gift_count }} {{ "gift" if goal.gift_count == 1 else "gifts" }} so far</p>
+  {% endif %}
+  {% if donation_links %}
+  <ul class="buttons">
+    {% for provider, address in donation_links %}
+    <li><a class="button" href="{{ address }}" rel="noopener noreferrer">Give with {{ provider }}</a></li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Each button opens the department's page at that service. This website takes no payment itself.</p>
+  {% endif %}
+  {% if goal.donor_names %}
+  <h2>With thanks to</h2>
+  <ul class="donor-names">
+    {% for donor_name in goal.donor_names %}
+    <li>{{ donor_name }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p><a class="more" href="{{ href.support }}">All the ways to support us</a></p>
+</article>
+{% endblock %}

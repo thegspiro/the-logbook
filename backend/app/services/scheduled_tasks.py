@@ -16,9 +16,9 @@ Recommended crontab (add to host or container cron):
 # Daily at 6:15 AM — medical screening expiry reminders
 15 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_expiry_reminders
 
-# Daily at 6:20 AM — remind members of a medical screening scheduled for tomorrow,
-# and on the day for one booked too late for that
-20 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
+# Hourly — remind members of a medical screening scheduled for tomorrow, and on
+# the day for one booked too late for that; sends only 06:00-12:00 department time
+20 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
 
 # Weekly on Mondays at 7:00 AM — struggling member detection
 0 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=struggling_member_check
@@ -307,11 +307,12 @@ SCHEDULE = {
         "description": (
             "Email members and applicants the day before a medical "
             "screening they are scheduled for, or that morning when it was "
-            "booked too late for that (once per appointment date)"
+            "booked too late for that (once per appointment date); sends "
+            "only between 06:00 and 12:00 on each department's clock"
         ),
-        "frequency": "daily",
-        "recommended_time": "06:20",
-        "cron": "20 6 * * *",
+        "frequency": "hourly check, sent in the department's morning",
+        "recommended_time": "every hour",
+        "cron": "20 * * * *",
     },
     "struggling_member_check": {
         "description": "Detect members falling behind on training programs and send notifications",
@@ -9505,7 +9506,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "leave_request_upkeep": 86400,
     "cert_expiration_alerts": 86400,
     "medical_screening_expiry_reminders": 86400,
-    "medical_screening_appointment_reminders": 86400,
+    "medical_screening_appointment_reminders": 3600,
     "action_item_reminders": 86400,
     # Checked daily; the weekly list keeps its own last-sent day per org.
     "minutes_action_item_reminders": 86400,

@@ -556,6 +556,8 @@ export interface FundraisingCampaign {
   /** What the public website may say about who gave: nothing, the number of gifts, or approved names. */
   publicDonorDisplay?: PublicDonorDisplay;
   publicPageUrl: string | null;
+  /** Last part of the campaign's own page on the public website (`/support/<publicSlug>`); set once by the server. */
+  publicSlug?: string | null;
   heroImageUrl: string | null;
   thankYouMessage: string | null;
   allowAnonymous: boolean;
@@ -628,6 +630,8 @@ export interface Donation {
   isAnonymous: boolean;
   donorName: string | null;
   donorEmail: string | null;
+  /** The wording the donor asked for on the public website; reviewed before it shows. */
+  publicNameRequested: string | null;
   dedicationType: string | null;
   dedicationName: string | null;
   notes: string | null;
@@ -652,6 +656,7 @@ export interface DonationCreatePayload {
   pledgeId?: string | undefined;
   donorName?: string | undefined;
   donorEmail?: string | undefined;
+  publicNameRequested?: string | undefined;
   isAnonymous: boolean;
   dedicationType?: 'in_honor' | 'in_memory' | undefined;
   dedicationName?: string | undefined;

@@ -162,13 +162,34 @@ the times without a restart.
 
 - **Emails arrive at their set hour.** Reminders and digests that used to land
   at whatever hour the backend last restarted now arrive in the morning, for
-  example the screening appointment reminder at 06:20.
+  example the medical screening due-date reminder at 06:15.
 - **A restart runs fewer tasks at once.** At startup, a task whose time has
   already passed today runs once, in case the backend was down when it was
   due; the rest wait for their time. A weekly task restarted on any other day
   waits for its next weekday, so one that was due while the backend was down
   for the whole of that day is skipped until the following week. Tasks that
   repeat every few minutes or hours are unchanged.
+
+### Youth firesetter cases: a child's age is encrypted (2026-12-09)
+
+Migration `585c20727398` encrypts `youth_firesetter_cases.child_age`, which the
+child's first name, the guardian's contact and the notes already were. It drops
+the column's 0-to-17 check constraint, changes the column from `INTEGER` to
+`TEXT`, and encrypts every stored age in place. The API still takes and returns
+a whole number.
+
+- **Stop the backend before migrating.** An old backend still serving during
+  the backfill can save a case whose age is then left unencrypted until the
+  case is next saved. An age changed while the backfill runs is not
+  overwritten. See
+  [Traditional Deployment](./DEPLOYMENT.md#traditional-deployment).
+- **`ENCRYPTION_KEY` must be set when any case holds an age.** The backend
+  needs it to start anyway; the migration refuses to write ciphertext without
+  it rather than leave ages nobody can read.
+- **Rolling back the image alone breaks the page.** The previous release reads
+  the column as a number and cannot read ciphertext. Run the downgrade, which
+  decrypts the ages and restores the column and its check, or restore the
+  backup taken before the upgrade.
 
 ### Medical screening: a day-of reminder for appointments booked late (2026-12-07)
 
@@ -226,8 +247,10 @@ Nothing blocks a restart. Migration `b911b3aee4e7` creates an empty table,
 existing row changes.
 
 - **Members start receiving an email.** A new daily scheduled task,
-  `medical_screening_appointment_reminders` (06:20 in the external crontab,
-  and in the in-process scheduler), emails a member the day before a medical
+  `medical_screening_appointment_reminders` (since 2026-12-09 checked hourly,
+  sending only between 06:00 and 12:00 department time; an external crontab
+  still on the old 06:20 entry lands inside that window), emails a member the
+  day before a medical
   screening they are scheduled for. The first run after the upgrade reminds
   only appointments on the next day. The subject is "Reminder: your
   appointment is tomorrow"; the body names the requirement and the date,

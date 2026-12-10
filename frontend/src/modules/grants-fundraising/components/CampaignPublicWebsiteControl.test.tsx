@@ -137,6 +137,25 @@ describe('CampaignPublicWebsiteControl', () => {
     expect(screen.getByText('Listed there only while the campaign is Active.')).toBeInTheDocument();
   });
 
+  it('names the page a marked campaign has on the website', () => {
+    const marked = campaign({ publicPageEnabled: true, publicSlug: 'engine-drive' });
+    renderWithRouter(<CampaignPublicWebsiteControl campaign={marked} canManage onChanged={onChanged} />);
+
+    expect(screen.getByText('/support/engine-drive')).toBeInTheDocument();
+  });
+
+  it('names no page for a campaign that is not marked', () => {
+    renderWithRouter(
+      <CampaignPublicWebsiteControl
+        campaign={campaign({ publicSlug: 'engine-drive' })}
+        canManage
+        onChanged={onChanged}
+      />
+    );
+
+    expect(screen.queryByText('/support/engine-drive')).not.toBeInTheDocument();
+  });
+
   it('shows a view-only member the mark and no way to change it', () => {
     const marked = campaign({ publicPageEnabled: true });
     renderWithRouter(<CampaignPublicWebsiteControl campaign={marked} canManage={false} onChanged={onChanged} />);
