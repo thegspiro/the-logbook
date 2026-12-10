@@ -2242,9 +2242,13 @@ calendar event — there is still one event for the visit — so moving the
 request to a new date moves the crew with it, and cancelling it stands the crew
 down. Manage the crew on that event's page.
 
-> **Postponed to a date TBD?** That cancels the request's calendar event, and
-> rescheduling the request later opens a new one. The crew stayed on the
-> cancelled event, so add it again from the request once it is rescheduled.
+> **Postponed to a date TBD?** That cancels the request's calendar event. When
+> you schedule the request again, a new calendar event is created and the crew
+> comes back on it, with the same apparatus, seats and rules as before, but
+> every seat open: members signed up for the old date, so they sign up again.
+> Use **Email members** on the crew card to ask them. If you schedule without a
+> calendar entry, there is nothing to put the crew on; add one from the request
+> later.
 
 > **Moving a request that has a crew.** When you schedule or postpone it to a
 > new date, the apparatus is checked on that date. If it is already on another

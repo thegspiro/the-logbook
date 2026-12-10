@@ -1059,10 +1059,22 @@ the coordinator picks the template each time (no default per outreach type).
   not checked again. **Moving an apparatus night from its own event page is
   not re-checked** — the owner chose requests only; Edit event and the
   event's own Postpone move the crew without asking.
-- **A postponement to a date TBD leaves the crew on the cancelled event.**
-  Rescheduling opens a new calendar event without a crew, and the
-  coordinator adds it again. Carrying it over automatically would seat members
-  on a date they never agreed to.
+- **A crew postponed to a date TBD comes back when the request is
+  re-scheduled** _(owner decisions of 2026-12-10)_. The postponement cancels
+  the request's calendar event with the crew on it; scheduling the request
+  again creates a new event and copies the crew onto it automatically. The
+  copy is of the night as it was, so seats, notes, the EVOC rule, sign-up
+  approval and the hours category changed with **Edit this night** come back
+  too. **Every seat comes back open**: the members held seats on a date that
+  no longer exists, so they sign up again (**Email members** can ask them).
+  The new date is checked for apparatus conflicts first, as any move is. The
+  cancelled night keeps its own crew as a record of who was on it. Choices
+  made without a ruling:
+  - **Only when Schedule creates a calendar entry.** Scheduling with no
+    calendar entry leaves nothing to put the crew on, so it stays on the
+    cancelled night and the coordinator adds one later from the request.
+  - **Members are not emailed** that their seat lapsed. The cancellation of
+    the original event already reached everyone marked going.
 
 ## Sign-In Email — An SSO-Only Member Cannot Change Their Own (ADV2-2, 2026-11-17)
 
