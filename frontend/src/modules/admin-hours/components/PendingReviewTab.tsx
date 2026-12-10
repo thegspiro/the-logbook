@@ -128,9 +128,15 @@ const PendingReviewTab: React.FC = () => {
       // AH2-4: a self-owned entry is skipped, not approved, unless the
       // department has turned self-approval on — say so, or "Approved 3"
       // reads as the whole selection when 2 more were quietly left pending.
-      toast.success(
-        skippedSelf > 0 ? `${approvedText} (${skippedSelf} of your own left for another approver)` : approvedText
-      );
+      // AH2-48: the rest of a shortfall is entries another officer reviewed,
+      // or a member withdrew, since the page loaded. The ids sent are
+      // distinct and the server counts each once, so the remainder is exact.
+      const noLongerPending = Math.max(0, selectedIds.length - approvedCount - skippedSelf);
+      const notes = [
+        ...(skippedSelf > 0 ? [`${skippedSelf} of your own left for another approver`] : []),
+        ...(noLongerPending > 0 ? [`${noLongerPending} no longer pending`] : []),
+      ];
+      toast.success(notes.length > 0 ? `${approvedText} (${notes.join('; ')})` : approvedText);
       setSelectedEntryIds(new Set());
     });
   };
