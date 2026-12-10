@@ -149,4 +149,25 @@ describe('MoveNfcTagDialog moving', () => {
 
     await waitFor(() => expect(mockMoveNfcTag).toHaveBeenCalledWith('tag-1', { item_id: 'item-2' }));
   });
+
+  // Until a new search answers, the choice on screen belongs to the old
+  // results, which the answer may drop (EC2-48).
+  it('does not move the tag while a new search is still loading', async () => {
+    const user = userEvent.setup();
+    render(<MoveNfcTagDialog tag={tag(InventoryNfcTagKind.ITEM)} onClose={vi.fn()} onMoved={vi.fn()} />);
+    await user.click(await screen.findByLabelText('Helmet 2'));
+    let answer: (v: unknown) => void = () => undefined;
+    mockGetNfcMoveTargets.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    await user.type(screen.getByLabelText('Find an item'), 'axe');
+    await user.click(screen.getByRole('button', { name: 'Search for an item' }));
+    await user.click(screen.getByRole('button', { name: 'Move tag' }));
+
+    expect(mockMoveNfcTag).not.toHaveBeenCalled();
+    answer([{ id: 'item-3', name: 'Axe 1', detail: null }]);
+    await screen.findByLabelText('Axe 1');
+  });
 });
