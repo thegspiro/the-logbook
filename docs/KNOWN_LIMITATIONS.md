@@ -757,11 +757,6 @@ as it stands. The Website News limit is under the Public Website section above.
 - **Repeat visits are flagged only when an activity is first logged.** The
   **Edit** dialog does not run the check, and an event's **CRR activities**
   card shows no **Repeat visit** badge.
-- **A youth firesetter case's age is stored unencrypted.** The name, guardian
-  contact and notes are encrypted; `child_age` is a plain integer kept with
-  the referral date. The IT Manager (`*`) can also open these records, which
-  the page's privacy line does not mention. **The decision:** whether either
-  is acceptable.
 - **A department-level threshold save checks only the department's own pair.**
   CS6-7 (#4792) refuses an inverted compliant / at-risk pair on a partial
   update and on a profile override, but lowering the department's
@@ -3075,6 +3070,16 @@ ruling:
 - **Outreach Impact shows the counts only when there are any** in the period
   or the one before it, so a department that does not run the programme is
   not shown a row of zeros.
+- **Every identifying detail is encrypted** _(owner decision, 2026-12-09)_:
+  the child's first name and age, the guardian's name, phone and email, and
+  the notes. The age moved from a plain integer to an encrypted one (migration
+  `585c20727398`, column type `EncryptedInteger`), so the database can no
+  longer check its 0-to-17 bound; the request schema and the service do. The
+  age is not used in any count.
+- **System administrators can open these records** _(owner decision,
+  2026-12-09)_. `*` holders keep the permission, as decided for resident
+  details on 2026-11-26, and the page's privacy line names them alongside the
+  caseworkers and the Chief.
 - **Its own module.** `youth_firesetter.manage` is not under `events.` or
   `crr.`, so `events.*` and the CRR grants do not reach it; only `*` does. An
   events manager who is not an interventionist or the Chief sees the counts on

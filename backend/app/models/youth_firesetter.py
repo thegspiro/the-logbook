@@ -29,7 +29,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
-from app.core.encrypted_types import EncryptedText
+from app.core.encrypted_types import EncryptedInteger, EncryptedText
 from app.core.utils import generate_uuid
 
 #: Who referred the child. Ordered as the form offers them.
@@ -93,7 +93,10 @@ class YouthFiresetterCase(Base):
     child_first_name: Mapped[Optional[str]] = mapped_column(
         EncryptedText, nullable=True
     )
-    child_age: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Encrypted with the name: an age beside a referral date and a guardian
+    # narrows down who the child is. The 0-17 bound is checked by the schema
+    # and the service, since the database cannot read ciphertext.
+    child_age: Mapped[Optional[int]] = mapped_column(EncryptedInteger, nullable=True)
     guardian_name: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     guardian_phone: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     guardian_email: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
@@ -131,10 +134,6 @@ class YouthFiresetterCase(Base):
     )
 
     __table_args__ = (
-        CheckConstraint(
-            "child_age IS NULL OR (child_age >= 0 AND child_age <= 17)",
-            name="ck_youth_firesetter_cases_child_age",
-        ),
         Index(
             "ix_youth_firesetter_cases_org_referred", "organization_id", "referred_on"
         ),
