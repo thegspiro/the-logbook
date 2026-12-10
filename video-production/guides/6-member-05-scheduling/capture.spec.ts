@@ -286,6 +286,37 @@ async function mockScheduling(page: Page) {
     return json(route, { items: sent, total: sent.length, skip: 0, limit: 50 });
   });
   await page.route('**/api/v1/scheduling/time-off**', (route) => json(route, { items: [], total: 0 }));
+  // The dashboard's hours tile reads this once a member may view scheduling.
+  await page.route('**/api/v1/scheduling/my-hours-history**', (route) => {
+    const year = monthStart.getUTCFullYear();
+    const m = monthStart.getUTCMonth() + 1;
+    const hoursMonth = (y: number, mo: number, shifts: number) => ({
+      year: y,
+      month: mo,
+      shifts,
+      hours: shifts * 12,
+      calls: shifts * 3,
+      pending_shifts: 0,
+      pending_hours: 0,
+    });
+    const months = Array.from({ length: 12 }, (_, i) => hoursMonth(year, i + 1, i + 1 < m ? 5 : i + 1 === m ? 2 : 0));
+    const totals = { shifts: 0, hours: 0, calls: 0, pending_shifts: 0, pending_hours: 0 };
+    for (const x of months) {
+      totals.shifts += x.shifts;
+      totals.hours += x.hours;
+      totals.calls += x.calls;
+    }
+    return json(route, {
+      year,
+      earliest_year: year - 2,
+      timezone: ZONE,
+      months,
+      totals,
+      all_time: { ...totals, shifts: totals.shifts + 110, hours: totals.hours + 1320, calls: totals.calls + 330 },
+      current_month: months[m - 1],
+      previous_month: m > 1 ? months[m - 2] : hoursMonth(year - 1, 12, 5),
+    });
+  });
   await page.route('**/api/v1/scheduling/calendar-feed', (route) =>
     json(route, { token: 'demo-not-a-real-link', feed_path: '/api/public/v1/calendar/demo-not-a-real-link.ics' })
   );
