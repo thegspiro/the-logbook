@@ -60,10 +60,13 @@ Left open:
   by `store_upload(..., drop_photo_metadata=True)`; minutes, Documents,
   apparatus and facility files and finance receipts by `prepare_upload` (or
   `module_documents.prepare_document_upload`) before any folder or record
-  lock, then `store_prepared`. (What is held through it is the caller's
-  own: the session row, which authentication updates on each foreground
-  request, and on the one request that stamps a password-expiry or MFA
-  notice, the member's `users` row, as during a waiver upload.) The type is detected
+  lock, then `store_prepared`. (What authentication wrote earlier in the
+  request stays locked through it, as during a waiver upload: always the
+  session row; the member's `users` row on a request that stamps a
+  password-expiry notice or starts or clears an MFA grace period; and, on
+  the request that starts one, the organization row, which the MFA notice's
+  `notification_logs` foreign key share-locks, so anything taking that row
+  for update waits for the upload.) The type is detected
   from the bytes, never the browser's claim; a JPEG or PNG (and, since
   2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
   on a worker thread, and the stripped file is what is checked, scanned
@@ -187,12 +190,17 @@ Left open:
   before the path takes any folder or record lock (the minutes, a finance
   request, an apparatus or facility folder, the system folders created by
   the first upload with no folder yet or the first minutes publish), so a
-  25-second conversion never holds up other writers to that record. What is
-  held through it is the caller's own: the session row, which
-  authentication updates, and on the one request that stamps a
-  password-expiry or MFA notice, the member's `users` row. Other requests on
-  the same browser session, a token refresh among them, wait for the
-  upload, as they already do for a waiver upload. Each upload form offers
+  25-second conversion never holds up other writers to that record. What
+  authentication wrote earlier in the request is held through it: always
+  the session row, so other requests on the same browser session, a token
+  refresh among them, wait for the upload; the member's `users` row on a
+  request that stamps a password-expiry notice or starts or clears an MFA
+  grace period; and on the request that starts one, a shared lock on the
+  organization row, taken by the MFA notice's `notification_logs` foreign
+  key, so creating the system folders, saving storage settings and the
+  finance and inventory paths that lock that row wait for the upload. A
+  waiver upload behaves the same way. Moving the notice out of the request's
+  transaction is left to a separate owner decision. Each upload form offers
   HEIC in its file picker. The paths that re-encode their images (profile
   photos, equipment-check photos, storefront images, suggestion screenshots,
   the organization logo) still refuse HEIC as a type not allowed; they were
