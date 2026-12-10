@@ -56,3 +56,40 @@ describe('FolderAccessFields permissions list', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+describe('FolderAccessFields positions list', () => {
+  const renderRoles = () =>
+    render(
+      <FolderAccessFields value={{ ...EMPTY_FOLDER_ACCESS, access: 'roles' }} onChange={vi.fn()} idPrefix="test" />
+    );
+
+  beforeEach(() => {
+    mockGetRoleOptions.mockReset();
+    mockGetPermissions.mockReset();
+    mockGetRoleOptions.mockResolvedValue([{ id: 'p1', slug: 'captain', name: 'Captain' }]);
+    mockGetPermissions.mockResolvedValue(categories);
+  });
+
+  it('says the department has no positions when the list arrived empty', async () => {
+    mockGetRoleOptions.mockResolvedValueOnce([]);
+    renderRoles();
+
+    expect(await screen.findByText('This department has no positions yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('reports a failed load with a way to try again, not as a department with no positions', async () => {
+    const user = userEvent.setup();
+    mockGetRoleOptions.mockRejectedValueOnce(new Error('Network Error'));
+    renderRoles();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/positions/i);
+    expect(screen.queryByText('This department has no positions yet.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('checkbox', { name: 'Captain' })).toBeInTheDocument();
+    expect(mockGetRoleOptions).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

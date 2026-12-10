@@ -28,5 +28,8 @@
     {% endif %}
   </nav>
   {% endif %}
+  {% if feed_href %}
+  <p class="muted"><a href="{{ feed_href }}">Follow the news in a feed reader (RSS)</a></p>
+  {% endif %}
 </div>
 {% endblock %}

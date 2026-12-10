@@ -300,8 +300,9 @@ An installation can now publish a website for its department's community
   view-only caller is sent it at all. Closing it for `donor_name` means
   loading each gift's donor wherever gifts are listed; the decision is whether
   a donor's flag should hide every gift of theirs from view-only members.
-- **A news post is a title and plain text** (2026-11-30): no pictures, no
-  formatting and no RSS feed. A published post can be given a time to appear
+- **A news post is a title and plain text** (2026-11-30): no pictures and
+  no formatting. The RSS feed (2026-12-09) carries each post's opening lines,
+  not its whole text, and exists only once the website's address is set. A published post can be given a time to appear
   (2026-12-09); one that has already been on the website keeps its date and
   cannot be re-timed, and a post cannot be taken down at a set time.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
