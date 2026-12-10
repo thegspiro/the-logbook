@@ -48,9 +48,15 @@ const inputCls = 'form-input w-full';
 const labelCls = 'form-label';
 const thCls = 'px-3 py-2 text-xs font-medium text-theme-text-muted';
 
-function daysUntilDue(nextDue?: string): number | null {
+/**
+ * Calendar days from `today` (the department's date, "YYYY-MM-DD") to an
+ * inspection due date. `next_inspection_due` is a date, not an instant: read
+ * as UTC midnight and measured from the clock, an inspection due tomorrow
+ * read "Due today" from 7 PM the evening before in US Eastern.
+ */
+function daysUntilDue(nextDue: string | undefined, today: string): number | null {
   if (!nextDue) return null;
-  return Math.ceil((new Date(nextDue).getTime() - Date.now()) / 86_400_000);
+  return Math.round((Date.parse(`${nextDue.slice(0, 10)}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
 }
 
 function getDueColor(days: number | null): string {
@@ -187,13 +193,14 @@ const InventoryMaintenancePage: React.FC = () => {
     }
   }, []);
 
+  const today = getTodayLocalDate(tz);
   // Combine due + in-maintenance items, deduplicate, sort by urgency
   const allDueItems = (() => {
     const seen = new Set(dueItems.map((i) => i.id));
     const combined = [...dueItems, ...inMaintenanceItems.filter((i) => !seen.has(i.id))];
     return combined.sort((a, b) => {
-      const ad = daysUntilDue(a.next_inspection_due),
-        bd = daysUntilDue(b.next_inspection_due);
+      const ad = daysUntilDue(a.next_inspection_due, today),
+        bd = daysUntilDue(b.next_inspection_due, today);
       if (ad === null && bd === null) return 0;
       if (ad === null) return 1;
       if (bd === null) return -1;
@@ -201,9 +208,9 @@ const InventoryMaintenancePage: React.FC = () => {
     });
   })();
 
-  const overdueCount = allDueItems.filter((i) => (daysUntilDue(i.next_inspection_due) ?? 1) < 0).length;
+  const overdueCount = allDueItems.filter((i) => (daysUntilDue(i.next_inspection_due, today) ?? 1) < 0).length;
   const dueWithin30 = allDueItems.filter((i) => {
-    const d = daysUntilDue(i.next_inspection_due);
+    const d = daysUntilDue(i.next_inspection_due, today);
     return d !== null && d >= 0 && d <= 30;
   }).length;
 
@@ -538,7 +545,7 @@ const InventoryMaintenancePage: React.FC = () => {
               </thead>
               <tbody>
                 {allDueItems.map((item) => {
-                  const days = daysUntilDue(item.next_inspection_due);
+                  const days = daysUntilDue(item.next_inspection_due, today);
                   return (
                     <tr
                       key={item.id}

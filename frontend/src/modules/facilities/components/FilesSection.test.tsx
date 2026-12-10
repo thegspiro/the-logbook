@@ -9,6 +9,8 @@ import { facilitiesService } from '@/services/facilitiesServices';
 // The real provider, as the app shell mounts it: the caption dialog asks before
 // discarding typed text, which needs one.
 const render = (ui: ReactElement) => rtlRender(<ConfirmProvider>{ui}</ConfirmProvider>);
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: toastError } }));
 vi.mock('@/services/facilitiesServices', () => ({
   facilitiesService: {
     getPhotos: vi.fn(),
@@ -22,7 +24,7 @@ vi.mock('@/services/facilitiesServices', () => ({
   },
 }));
 
-const photo = { id: 'p1', facilityId: 'f1', fileName: 'station.jpg', filePath: '', uploadedAt: '2026-01-01' };
+const photo = { id: 'p1', facilityId: 'f1', fileName: 'station.jpg', uploadedAt: '2026-01-01' };
 
 describe('FilesSection permissions', () => {
   beforeEach(() => {
@@ -72,7 +74,6 @@ describe('FilesSection upload', () => {
       id: 'd1',
       facilityId: 'f1',
       fileName: 'lease.pdf',
-      filePath: '',
       uploadedAt: '2026-01-01',
     });
   });
@@ -97,6 +98,31 @@ describe('FilesSection upload', () => {
       expect(facilitiesService.uploadFacilityDocument).toHaveBeenCalledWith('f1', file, 'facility_record')
     );
     expect(facilitiesService.uploadPhoto).not.toHaveBeenCalled();
+  });
+
+  const sized = (file: File, megabytes: number) => {
+    Object.defineProperty(file, 'size', { value: megabytes * 1024 * 1024 });
+    return file;
+  };
+
+  // The server takes documents up to 50 MB; the dropzone refused anything over
+  // 25 MB, so a 30 MB plan set never reached it.
+  it('accepts a document up to the 50 MB the server allows', async () => {
+    const file = sized(new File(['%PDF'], 'plans.pdf', { type: 'application/pdf' }), 30);
+    await choose(file);
+    await waitFor(() =>
+      expect(facilitiesService.uploadFacilityDocument).toHaveBeenCalledWith('f1', file, 'facility_record')
+    );
+  });
+
+  // Photos are capped at 20 MB on the server; say so before sending 21 MB.
+  it('refuses an image over 20 MB before uploading it, and says why', async () => {
+    toastError.mockReset();
+    const file = sized(new File(['png'], 'aerial.png', { type: 'image/png' }), 21);
+    await choose(file);
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('aerial.png is over the 20 MB limit for photos.'));
+    expect(facilitiesService.uploadPhoto).not.toHaveBeenCalled();
+    expect(facilitiesService.uploadFacilityDocument).not.toHaveBeenCalled();
   });
 });
 

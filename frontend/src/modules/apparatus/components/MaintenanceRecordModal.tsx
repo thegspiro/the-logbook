@@ -4,7 +4,7 @@
  * Modal form for creating and editing maintenance records on an apparatus.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../../components/Modal';
 import { FormField } from '../../../components/ux/FormField';
@@ -114,6 +114,7 @@ export const MaintenanceRecordModal: React.FC<MaintenanceRecordModalProps> = ({
   const [f, setF] = useState<FormData>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [maintenanceTypes, setMaintenanceTypes] = useState<ApparatusMaintenanceType[]>([]);
+  const [typesFailed, setTypesFailed] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<MaintenanceField, string>>>({});
   // What the form held when it opened (or last saved), so Escape, the X and
   // Cancel can ask before discarding anything typed since (forms review F-6).
@@ -121,13 +122,20 @@ export const MaintenanceRecordModal: React.FC<MaintenanceRecordModalProps> = ({
   const isDirty = baseline !== '' && JSON.stringify(f) !== baseline;
   const requestClose = useDiscardGuard({ isDirty, onClose });
 
+  const loadTypes = useCallback(async () => {
+    try {
+      setMaintenanceTypes(await apparatusMaintenanceTypeService.getMaintenanceTypes({ isActive: true }));
+      setTypesFailed(false);
+    } catch {
+      // An empty required select gives no clue why nothing can be picked (AP2-39).
+      setTypesFailed(true);
+    }
+  }, []);
+
   useEffect(() => {
     if (!isOpen) return;
-    void apparatusMaintenanceTypeService
-      .getMaintenanceTypes({ isActive: true })
-      .then(setMaintenanceTypes)
-      .catch(() => {});
-  }, [isOpen]);
+    void loadTypes();
+  }, [isOpen, loadTypes]);
 
   useEffect(() => {
     let seeded: FormData = EMPTY;
@@ -336,6 +344,14 @@ export const MaintenanceRecordModal: React.FC<MaintenanceRecordModalProps> = ({
               </select>
             )}
           </FormField>
+          {typesFailed && (
+            <div className="alert-danger flex flex-wrap items-center gap-3 sm:col-span-2" role="alert">
+              <p className="flex-1">The maintenance types could not be loaded.</p>
+              <button type="button" onClick={() => void loadTypes()} className="btn-secondary touch-target-phone">
+                Load the types again
+              </button>
+            </div>
+          )}
 
           <div className="flex items-end pb-2">
             <label className="flex cursor-pointer items-center gap-2">

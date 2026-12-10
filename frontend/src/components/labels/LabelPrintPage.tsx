@@ -218,6 +218,13 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
       setLoading(true);
       setError(null);
       const { items: previews } = await labelService.preview(module, ids);
+      if (previews.length === 0) {
+        // The preview leaves out ids it cannot find, so an old link to a
+        // deleted record would draw an empty, all-disabled page (AP2-46).
+        setItems([]);
+        setError('These records no longer exist. Go back and select the records you want labels for.');
+        return;
+      }
       setItems(
         previews.map((p, i) => ({
           id: ids[i] ?? String(i),
@@ -619,7 +626,7 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
                         : `Print directly to ${selectedPrinter?.name ?? 'the label printer'}`
                       : 'Choose a thermal label size to send directly to a label printer'
                   }
-                  className="flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800 disabled:opacity-50"
+                  className="touch-target-phone flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800 disabled:opacity-50"
                 >
                   {sendingToPrinter ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                   {selectedPrinter ? `Print to ${selectedPrinter.name}` : 'Print to network printer'}
@@ -802,7 +809,7 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
                       </p>
                       <button
                         onClick={() => setPresetId(selectedPrinter.label_format)}
-                        className="border-theme-surface-border text-theme-text-primary hover:bg-theme-surface-secondary rounded-lg border px-2 py-1 text-xs transition-colors"
+                        className="border-theme-surface-border text-theme-text-primary hover:bg-theme-surface-secondary touch-target-phone rounded-lg border px-2 py-1 text-xs transition-colors"
                       >
                         Match printer
                       </button>

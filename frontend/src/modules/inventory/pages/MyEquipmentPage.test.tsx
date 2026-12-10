@@ -131,10 +131,12 @@ describe('MyEquipmentPage', () => {
     expect(screen.queryByText('Issued Items')).not.toBeInTheDocument();
   });
 
-  it('shows an error toast when inventory fails to load', async () => {
+  // Was a toast alone, behind an empty-looking page; the failure is now said
+  // where the gear would be (see the load-failure block below).
+  it('reports a failed inventory load on the page', async () => {
     mockGetUserInventory.mockRejectedValue(new Error('boom'));
     renderWithRouter(<MyEquipmentPage />);
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
   });
 
   it('renders assigned, checked-out, and issued items', async () => {
@@ -508,5 +510,64 @@ describe('MyEquipmentPage — a return notice already sent', () => {
     expect(
       screen.queryByRole('button', { name: 'Notify quartermaster of return: Turnout Coat' })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('MyEquipmentPage — a failed load and the return notice dialog', () => {
+  beforeEach(() => {
+    mockGetUserInventory.mockReset();
+    mockGetUserInventory.mockResolvedValue(fullInv);
+    mockGetEquipmentRequests.mockReset();
+    mockGetEquipmentRequests.mockResolvedValue({ requests: [] });
+    mockGetReturnRequests.mockReset();
+    mockGetReturnRequests.mockResolvedValue([]);
+    mockCreateReturnRequest.mockReset();
+    mockCreateReturnRequest.mockResolvedValue({});
+  });
+
+  it('says the gear failed to load instead of "nothing issued" and zero tiles, and retries', async () => {
+    mockGetUserInventory.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<MyEquipmentPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText('Nothing has been issued to you yet.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/No active temporary loans/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Issued to me' })).not.toBeInTheDocument();
+
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Turnout Coat')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('asks before discarding a return notice the member has filled in', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MyEquipmentPage />);
+    await screen.findByText('Turnout Coat');
+
+    await user.click(screen.getByRole('button', { name: 'Notify quartermaster of return: Turnout Coat' }));
+    await user.type(screen.getByLabelText('Notes (optional)'), 'Torn sleeve');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Notes (optional)')).toHaveValue('Torn sleeve');
+  });
+
+  it('opens the return notice fresh after a cancelled one', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MyEquipmentPage />);
+    await screen.findByText('Turnout Coat');
+
+    await user.click(screen.getByRole('button', { name: 'Notify quartermaster of return: Turnout Coat' }));
+    await user.selectOptions(screen.getByLabelText('Condition'), 'damaged');
+    await user.type(screen.getByLabelText('Notes (optional)'), 'Torn sleeve');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    // The question itself is the test above.
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(screen.queryByLabelText('Condition')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Notify quartermaster of return: Work Gloves' }));
+    expect(screen.getByLabelText('Condition')).toHaveValue('good');
+    expect(screen.getByLabelText('Notes (optional)')).toHaveValue('');
   });
 });

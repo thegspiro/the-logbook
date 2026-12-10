@@ -95,6 +95,27 @@ describe('EventCrrActivitiesCard', () => {
     expect(listActivities).toHaveBeenCalledWith({ event_id: 'event-1', limit: 200 });
   });
 
+  it('marks a repeat visit when the server counts earlier visits, and no other', async () => {
+    listActivities.mockResolvedValue({
+      items: [
+        { ...structuredClone(seatCheck), id: 'again', earlier_visits: 1 },
+        { ...structuredClone(seatCheck), id: 'first', activity_type_name: 'Home safety survey', earlier_visits: 0 },
+        {
+          ...structuredClone(seatCheck),
+          id: 'hidden',
+          activity_type_name: 'Smoke alarm install',
+          earlier_visits: null,
+        },
+      ],
+      total: 3,
+    });
+    renderCard();
+
+    const items = await screen.findAllByRole('listitem');
+    expect(items.map((item) => within(item).queryByText('Repeat visit') !== null)).toEqual([true, false, false]);
+    expect(items[0]).toHaveTextContent('1 earlier visit to this address');
+  });
+
   it('says when nothing is recorded yet', async () => {
     listActivities.mockResolvedValue({ items: [], total: 0 });
     renderCard();

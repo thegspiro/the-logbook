@@ -1929,6 +1929,22 @@ class NoteStatusEnum(str, Enum):
     DEFERRED = "deferred"
 
 
+def _refuse_is_active(data: Any, record: str) -> Any:
+    """Refuse ``isActive`` on an edit-gated update (AP2-48, owner 2026-12-10).
+
+    Archiving and restoring take ``apparatus.manage`` and stamp who and when;
+    a PATCH carrying the flag would be a second, unstamped way in for anyone
+    with ``apparatus.edit``. Refused rather than dropped, so a caller sending
+    it learns where archiving lives instead of getting a 200 that did nothing.
+    """
+    if isinstance(data, dict) and ("isActive" in data or "is_active" in data):
+        raise ValueError(
+            f"A {record} is archived or restored with its archive and restore "
+            "actions, not by editing it."
+        )
+    return data
+
+
 class ApparatusServiceProviderBase(BaseModel):
     """Base service provider schema"""
 
@@ -1978,12 +1994,16 @@ class ApparatusServiceProviderUpdate(BaseModel):
     contact_name: Optional[str] = Field(None, max_length=200)
 
     phone: Optional[str] = Field(None, max_length=50)
-    email: Optional[str] = Field(None, max_length=200)
+    # Same patterns as the Base: the Response inherits them, so a value let
+    # through here would be stored and then fail every read (AP2-32).
+    email: Optional[str] = Field(
+        None, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
     address: Optional[str] = None
     city: Optional[str] = Field(None, max_length=100)
     state: Optional[str] = Field(None, max_length=50)
     zip_code: Optional[str] = Field(None, max_length=20)
-    website: Optional[str] = Field(None, max_length=300)
+    website: Optional[str] = Field(None, max_length=300, pattern=r"^https?://")
 
     specialties: Optional[List[ComponentTypeEnum]] = None
     certifications: Optional[List[str]] = None
@@ -1998,7 +2018,11 @@ class ApparatusServiceProviderUpdate(BaseModel):
 
     notes: Optional[str] = None
     contract_info: Optional[str] = None
-    is_active: Optional[bool] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_archive_flag(cls, data: Any) -> Any:
+        return _refuse_is_active(data, "service provider")
 
 
 class ApparatusServiceProviderResponse(ApparatusServiceProviderBase):
@@ -2074,7 +2098,11 @@ class ApparatusComponentUpdate(BaseModel):
 
     notes: Optional[str] = None
     sort_order: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    is_active: Optional[bool] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_archive_flag(cls, data: Any) -> Any:
+        return _refuse_is_active(data, "component")
 
 
 class ApparatusComponentResponse(ApparatusComponentBase):

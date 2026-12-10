@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 
 interface CloneElectionModalProps {
@@ -15,21 +15,12 @@ interface CloneElectionModalProps {
  * Votes, tokens, attendees, and overrides are never copied.
  */
 const CloneElectionModal: React.FC<CloneElectionModalProps> = ({ sourceTitle, cloning, error, onSubmit, onClose }) => {
-  const dialogRef = useDialog<HTMLDivElement>({ onClose });
+  const dialogRef = useDialog<HTMLDivElement>({ onClose, closeOnEscape: !cloning });
 
   const [title, setTitle] = useState(`${sourceTitle} (Copy)`);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [includeCandidates, setIncludeCandidates] = useState(false);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    },
-    [onClose]
-  );
 
   const canSubmit = title.trim().length > 0 && startDate !== '' && endDate !== '';
 
@@ -39,7 +30,6 @@ const CloneElectionModal: React.FC<CloneElectionModalProps> = ({ sourceTitle, cl
       role="dialog"
       aria-modal="true"
       aria-labelledby="clone-election-title"
-      onKeyDown={handleKeyDown}
     >
       <div ref={dialogRef} className="modal-panel modal-panel-scroll w-full max-w-md">
         <div className="border-theme-surface-border border-b px-6 py-4">

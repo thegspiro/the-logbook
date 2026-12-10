@@ -58,3 +58,34 @@ describe('InspectionsSection actions by grant', () => {
     expect(screen.queryByRole('button', { name: 'Edit inspection' })).not.toBeInTheDocument();
   });
 });
+
+describe('InspectionsSection list', () => {
+  beforeEach(() => {
+    getInspectionsPage.mockReset();
+  });
+
+  it('says a failed load in an alert with Try again, and retries', async () => {
+    getInspectionsPage.mockRejectedValueOnce(new Error('Network Error'));
+    getInspectionsPage.mockResolvedValue({ items: [inspection], total: 1, skip: 0, limit: 50 });
+    const user = userEvent.setup();
+    renderWithRouter(<InspectionsSection facilityId="facility-1" canCreate canEdit canDelete />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load inspections');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Annual sprinkler test')).toBeInTheDocument();
+  });
+
+  it('marks the chosen result filter pressed, and sizes the row buttons for touch', async () => {
+    getInspectionsPage.mockResolvedValue({ items: [inspection], total: 1, skip: 0, limit: 50 });
+    const user = userEvent.setup();
+    renderWithRouter(<InspectionsSection facilityId="facility-1" canCreate canEdit canDelete />);
+    await screen.findByText('Annual sprinkler test');
+
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Edit inspection' })).toHaveClass('touch-target-phone');
+    expect(screen.getByRole('button', { name: 'Delete inspection' })).toHaveClass('touch-target-phone');
+    await user.click(screen.getByRole('button', { name: 'Failed' }));
+    expect(screen.getByRole('button', { name: 'Failed' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+  });
+});

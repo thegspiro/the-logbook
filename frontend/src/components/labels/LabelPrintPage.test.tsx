@@ -262,6 +262,20 @@ describe('LabelPrintPage', () => {
       await waitFor(() => expect(button).toBeEnabled());
     });
 
+    // AP2-45: both sat under the 44px a phone or touch screen needs, beside
+    // siblings that already carried it.
+    it('gives the printer buttons a touch-size target', async () => {
+      mockListPrinters.mockResolvedValue([zebra]);
+      mockGetPreset.mockResolvedValue({ preset: 'rollo_4x6' });
+      const user = userEvent.setup();
+      renderPage('?ids=a1');
+
+      const send = await screen.findByRole('button', { name: 'Print to Quartermaster Zebra' });
+      expect(send).toHaveClass('touch-target-phone');
+      await user.click(screen.getByRole('button', { name: /Settings/ }));
+      expect(screen.getByRole('button', { name: 'Match printer' })).toHaveClass('touch-target-phone');
+    });
+
     it('keeps working when the printer list cannot be loaded', async () => {
       // Direct printing is optional; losing it must not take the PDF path down.
       mockListPrinters.mockRejectedValue(new Error('boom'));
@@ -272,6 +286,24 @@ describe('LabelPrintPage', () => {
       await user.click(screen.getByRole('button', { name: 'PDF' }));
       await waitFor(() => expect(mockGenerate).toHaveBeenCalledTimes(1));
     });
+  });
+});
+
+// AP2-46: a link to a record that has since been deleted drew "0 records ·
+// 0 labels" with every button disabled and nothing to say why.
+describe('LabelPrintPage records that no longer exist', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mockGetPreset.mockResolvedValue({ preset: null });
+    mockListPrinters.mockResolvedValue([]);
+    mockPreview.mockReset();
+    mockPreview.mockResolvedValue({ items: [] });
+  });
+
+  it('says the records no longer exist', async () => {
+    renderPage('?ids=gone-1');
+    expect(await screen.findByText(/no longer exist/i)).toBeInTheDocument();
   });
 });
 

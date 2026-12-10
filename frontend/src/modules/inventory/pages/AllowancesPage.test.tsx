@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -221,5 +221,29 @@ describe('AllowancesPage', () => {
       expect(mockDeleteAllowance).toHaveBeenCalledWith('a1');
     });
     expect(mockToastSuccess).toHaveBeenCalledWith('Allowance deleted');
+  });
+});
+
+describe('AllowancesPage — a failed load', () => {
+  beforeEach(() => {
+    mockGetAllowances.mockReset();
+    mockGetAllowances.mockResolvedValue([]);
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+    mockGetRoles.mockReset();
+    mockGetRoles.mockResolvedValue([]);
+  });
+
+  it('says the allowances failed to load instead of offering to create the first, and retries', async () => {
+    mockGetAllowances.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<AllowancesPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText('No Allowances Configured')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Create your first allowance/ })).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No Allowances Configured')).toBeInTheDocument();
   });
 });

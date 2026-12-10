@@ -2,7 +2,205 @@
 
 **Prefix:** `AP2` · **Iteration:** B2 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-05 (pass 5), 2026-11-20 (pass 6), 2026-11-30 (pass 7)
+2026-10-05 (pass 5), 2026-11-20 (pass 6), 2026-11-30 (pass 7),
+2026-12-04 (pass 8), 2026-12-09 (pass 9)
+
+---
+
+## Pass 9 (2026-12-09) — the sub-resources no pass had read in full, and the screens around them (18 fixed, 3 flagged)
+
+### Scope
+
+The only apparatus change since pass 8 was the seat emails' link, which now
+opens the event on its Staffing tab (`event_staffing_path`). It is correct.
+
+Two reviewers then read what no earlier pass had read in full. The backend
+reviewer took service providers, maintenance and maintenance types, components
+and component notes, report configs, driver exceptions, EVOC levels, and
+apparatus types and statuses. The frontend reviewer took the screens for those
+that exist: the maintenance tab and dialog, driver exceptions, the blocked
+driver dialog, EVOC levels, and the label print page. Providers, components,
+component notes and report configs have no screen. I checked every finding
+against the code before fixing it, and each fix's test failed on the unfixed
+code first.
+
+### Fixed — backend
+
+#### AP2-31 — MED — An explicit null answered 500 on seven updates — ✅ FIXED
+
+Types, statuses, maintenance types, service providers, components, component
+notes and the apparatus itself still wrote their update payload with a bare
+`setattr` loop. Pass 5's AP2-8 fixed the same defect on equipment, custom
+fields and operators. Every Update schema accepts `null`, so `{"name": null}`
+reached a NOT NULL column, failed at commit, and answered 500. All seven now
+use `apply_updates`: a null on a required column is a 400, and a null on an
+optional one still clears it.
+
+Tests: `test_apparatus_update_nulls_integration.py`.
+
+#### AP2-32 — MED — A service-provider edit could break every later read — ✅ FIXED
+
+`ApparatusServiceProviderUpdate` had no pattern on `email` or `website`, but
+the response schema inherits the create schema's patterns. `{"website":
+"www.acme.com"}` was stored. The PATCH then failed response validation with a
+500, and so did every later list of the department's providers, until someone
+mended the row by hand. The update schema now carries the same patterns.
+
+Tests: `test_apparatus_provider_update_schema.py`.
+
+#### AP2-33 — MED — Deleting an EVOC level erased it from members' records — ✅ FIXED
+
+`delete_level` refused only a level an apparatus requires. Operator rows
+reference the level with `ON DELETE SET NULL`, and the eligibility check treats
+a NULL level as no EVOC at all. A department deleting a level its members held
+lost those certifications, and the members were refused as drivers. The delete
+is now refused while any operator holds the level, and the message points to
+deactivating it instead (a deactivated level still counts for whoever holds
+it). The settings screen's confirmation no longer promises that members "keep
+their operator records".
+
+Tests: `test_evoc_level_service.py::TestDeleteLevel`. Its success case now
+queues a third, empty query result for the new check.
+
+#### AP2-34 — LOW — A note or maintenance record could name another vehicle's component — ✅ FIXED
+
+`create_component_note` checked the component was the department's and then
+stored the client's `apparatus_id` as sent. The maintenance writes checked only
+that the component was the department's. A note on Engine 1's pump could be
+filed under Ladder 2, where the service report put it, and Engine 1's open
+issues left it out. Both now refuse a component that is not on the record's
+apparatus.
+
+Tests: `test_apparatus_component_on_its_apparatus.py`.
+
+#### AP2-35 — LOW — The provider list's specialty filter did nothing — ✅ FIXED
+
+`GET /apparatus/service-providers?specialty=pump` returned every provider. It
+now filters with `json_array_contains`, the same helper the other JSON-list
+filters use.
+
+#### AP2-36 — LOW — Completion and resolution stamps did not follow the record — ✅ FIXED
+
+- A maintenance record created already completed had no `completed_by`, and no
+  `completed_date` unless one was sent. Current work is now stamped the way
+  completing it later would be. A historic entry is typed in after the fact,
+  so whoever records it is not taken to be whoever did it.
+- A reopened record kept `completed_by` and `completed_date`, even when the
+  edit form sent the old date back. Both are now cleared.
+- A reopened component note kept `resolved_by` and `resolved_at`. Both are now
+  cleared.
+
+### Fixed — frontend
+
+#### AP2-37 — MED — A driver exception could not name a vehicle — ✅ FIXED
+
+The request's apparatus list came from the scheduling store's lightweight
+`BasicApparatus` rigs, and the backend validates the id against the Apparatus
+module's table. Choosing any unit answered 400, so the only way through was
+"Any apparatus", the broader grant the screen itself warns against. The list
+now holds the Apparatus module's vehicles only.
+
+#### AP2-47 — MED — A failed driver-exception list said nobody needed one — ✅ FIXED
+
+A failed load drew "No driver exceptions — Everyone driving is doing so on a
+current certification" and hid the requests waiting for a chief. It now says
+the list could not be loaded, with Try again.
+
+Tests for both: `DriverExceptionsPanel.test.tsx`.
+
+#### AP2-38 — MED — A failed tab load read as "no records" — ✅ FIXED
+
+On the apparatus page, a failed load of maintenance, fuel, operators or
+equipment drew the tab's empty state ("No maintenance records yet. Select Add
+Record…"), which invites a duplicate entry. The tab is now replaced by a notice
+with Try again, and a failed refresh after a save shows the same notice.
+
+Tests: `ApparatusDetailPage.tabLoad.test.tsx`.
+
+#### AP2-39 — LOW — A failed maintenance-type load left an empty required select — ✅ FIXED
+
+The dialog now says the types could not be loaded and offers to load them
+again. Tests: `MaintenanceRecordModal.test.tsx`.
+
+#### AP2-40 — LOW — An open record with no due date read "Due N/A" — ✅ FIXED
+
+It now reads "Scheduled {date}", or "No due date".
+
+#### AP2-41 — LOW — The maintenance row's edit and delete buttons were too small to tap — ✅ FIXED
+
+They now carry `touch-target-phone`. Tests for both: `MaintenanceTab.test.tsx`.
+
+#### AP2-42 — LOW — A failed approver lookup said nobody could approve — ✅ FIXED
+
+The blocked-driver dialog told the officer to ask an administrator to grant the
+permission. It now says the lookup failed and that a request can still be made.
+
+#### AP2-43 — LOW — Closing the blocked-driver dialog dropped a typed justification — ✅ FIXED
+
+Escape and the X now ask "Keep editing" or "Discard changes" once the request
+form holds text. Tests for both: `DriverBlockedDialog.test.tsx`.
+
+#### AP2-44 — LOW — EVOC levels reported a save as failed when only the refresh failed — ✅ FIXED
+
+The reload sat inside the save's `try`. A level that was created read "Failed
+to save", the form stayed open, and pressing Add again collided with it. Save,
+delete and the active toggle now report their own result and refresh
+separately. Tests: `EvocLevelsSettingsSection.test.tsx`.
+
+#### AP2-45 — LOW — Two label-page buttons were too small to tap — ✅ FIXED
+
+"Print to …" and "Match printer" now carry `touch-target-phone`, like their
+siblings.
+
+#### AP2-46 — LOW — A label link to a deleted record drew a blank page — ✅ FIXED
+
+The preview leaves out ids it cannot find, so the page showed "0 records · 0
+labels" with every button disabled. It now says the records no longer exist.
+Tests for both: `LabelPrintPage.test.tsx`.
+
+#### AP2-48 — LOW/MED — Edit permission could archive providers and components — ✅ FIXED (owner, 2026-12-10)
+
+The provider and component PATCH routes take `apparatus.edit`, and both update
+schemas accepted `isActive`, so an edit-only holder could archive or restore
+either with no archive stamp, though archiving needs `apparatus.manage`. Flagged
+first; the owner decided to remove the field. Both update schemas now refuse
+`isActive` with a 422 that names the archive and restore actions, rather than
+dropping it, which would have been a 200 that changed nothing.
+
+Components had no restore route: the PATCH was the only way back. So this adds
+`POST /apparatus/components/{id}/restore`, gated on `apparatus.manage` like the
+provider's, which re-activates the component and clears its archive stamps.
+
+Tests: `test_apparatus_provider_update_schema.py` (the refusal, and the route's
+gate), `test_apparatus_component_on_its_apparatus.py::TestComponentRestore`.
+`test_apparatus_request_camelcase.py` no longer sends `is_active` to the two
+update schemas; their create schemas still take it.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **AP2-49 — LOW —** Report configs are stored and nothing reads them
+  (pitfall #19), so a scheduled report never runs.
+- **AP2-50 — LOW —** Maintenance records and component notes are hard-deleted
+  with no audit row.
+- **AP2-51 — LOW, latent —** The label page pairs preview item _i_ with
+  requested id _i_. The apparatus preview returns rows in database order and
+  leaves out missing ones. The apparatus list sends one id, so nothing on
+  screen is wrong today; a multi-select would mislabel. Fixing it means the
+  preview returns each item's id, a change to the shared label service.
+
+AP2-22 to AP2-25 and AP2-30 are unchanged.
+
+### Completion gate
+
+- Backend: flake8, black, isort clean on every changed file; mypy clean, and
+  the ratchet matches its baseline (0). `pytest -k "apparatus or evoc or
+driver_exception or label"`: 1,628 passed, 1 skipped (pywebpush).
+  `check_endpoint_permissions.py --strict`: 0 warnings.
+- Frontend: `typecheck`, `typecheck:tests`, `eslint src --max-warnings 0` and
+  prettier clean. Vitest over `pages`, `modules/apparatus`,
+  `modules/scheduling`, `components/settings` and `components/labels`: all
+  passed.
+- No WebKit run: the touch-target fixes are buttons, not reflowing tables.
 
 ---
 

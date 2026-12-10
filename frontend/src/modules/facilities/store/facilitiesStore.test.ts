@@ -80,9 +80,6 @@ describe('facilitiesStore', () => {
       facilityStatuses: [],
       maintenanceTypes: [],
       selectedFacility: null,
-      selectedFacilityRooms: [],
-      selectedFacilitySystems: [],
-      selectedFacilityContacts: [],
       dashboardStats: null,
       isLoading: false,
       isLoadingDetail: false,
@@ -330,10 +327,14 @@ describe('facilitiesStore', () => {
   });
 
   describe('createFacility', () => {
-    it('should create facility and refresh list', async () => {
+    // The dashboard holds one page of facilities and the server's total in this
+    // store. Reloading the whole active list after a create replaced that page
+    // with every facility and the total with the list's length.
+    it("creates the facility without reloading the list over the dashboard's page and total", async () => {
       const newFacility = { ...mockFacility, id: 'f-new', name: 'New Station' };
       mockCreateFacility.mockResolvedValue(newFacility);
       mockGetFacilities.mockResolvedValue([mockFacility, newFacility]);
+      useFacilitiesStore.setState({ facilities: [mockFacility], facilitiesTotal: 37 });
 
       const result = await useFacilitiesStore.getState().createFacility({
         name: 'New Station',
@@ -341,26 +342,9 @@ describe('facilitiesStore', () => {
 
       expect(result).toEqual(newFacility);
       expect(mockCreateFacility).toHaveBeenCalledWith({ name: 'New Station' });
-      expect(mockGetFacilities).toHaveBeenCalledWith({ is_archived: false });
-    });
-
-    it('waits for a failed refresh and exposes its error before resolving', async () => {
-      const refresh = deferred<(typeof mockFacility)[]>();
-      mockCreateFacility.mockResolvedValue(mockFacility);
-      mockGetFacilities.mockReturnValue(refresh.promise);
-
-      const creation = useFacilitiesStore.getState().createFacility({ name: mockFacility.name });
-      let resolved = false;
-      const resolution = creation.then(() => {
-        resolved = true;
-      });
-      await Promise.resolve();
-      expect(resolved).toBe(false);
-
-      refresh.reject(new Error('Refresh failed'));
-      await resolution;
-      expect(resolved).toBe(true);
-      expect(useFacilitiesStore.getState().error).toBe('Refresh failed');
+      expect(mockGetFacilities).not.toHaveBeenCalled();
+      expect(useFacilitiesStore.getState().facilities).toEqual([mockFacility]);
+      expect(useFacilitiesStore.getState().facilitiesTotal).toBe(37);
     });
 
     it('should propagate errors on creation failure', async () => {
@@ -481,32 +465,12 @@ describe('facilitiesStore', () => {
     it('clearSelectedFacility should reset selected state', () => {
       useFacilitiesStore.setState({
         selectedFacility: mockFacility,
-        selectedFacilityRooms: [
-          { id: 'r1', facilityId: 'f1', name: 'Bay 1', condition: 'good', createdAt: '', updatedAt: '' },
-        ] as never[],
-        selectedFacilitySystems: [
-          {
-            id: 's1',
-            facilityId: 'f1',
-            name: 'HVAC',
-            systemType: 'hvac',
-            condition: 'good',
-            createdAt: '',
-            updatedAt: '',
-          },
-        ] as never[],
-        selectedFacilityContacts: [
-          { id: 'c1', facilityId: 'f1', contactType: 'plumber', createdAt: '', updatedAt: '' },
-        ] as never[],
       });
 
       useFacilitiesStore.getState().clearSelectedFacility();
       const state = useFacilitiesStore.getState();
 
       expect(state.selectedFacility).toBeNull();
-      expect(state.selectedFacilityRooms).toEqual([]);
-      expect(state.selectedFacilitySystems).toEqual([]);
-      expect(state.selectedFacilityContacts).toEqual([]);
     });
   });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -251,12 +251,11 @@ describe('WriteOffsPage', () => {
     expect(screen.queryByText('Review')).not.toBeInTheDocument();
   });
 
+  // Was a toast behind "No Write-Offs"; the failure is now said in the list.
   it('handles API error on load', async () => {
     mockGetWriteOffRequests.mockRejectedValue(new Error('Failed'));
     renderWithRouter(<WriteOffsPage />);
-    await waitFor(() => {
-      expect(mockToastError).toHaveBeenCalledWith(expect.any(String));
-    });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed');
   });
 });
 
@@ -294,5 +293,55 @@ describe('WriteOffsPage — opened from the attention queue', () => {
     await screen.findByText('Damaged Helmet');
 
     expect(screen.queryByText(/Review Write-Off:/)).not.toBeInTheDocument();
+  });
+});
+
+describe('WriteOffsPage — failed and overtaken loads', () => {
+  beforeEach(() => {
+    mockGetWriteOffRequests.mockReset();
+    mockGetWriteOffRequests.mockResolvedValue([makeWriteOff()]);
+  });
+
+  it('says the list failed rather than "No Write-Offs", and retries', async () => {
+    mockGetWriteOffRequests.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<WriteOffsPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText('No Write-Offs')).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Damaged Helmet')).toBeInTheDocument();
+  });
+
+  it("clears the previous filter's rows when the next filter fails", async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<WriteOffsPage />);
+    await screen.findByText('Damaged Helmet');
+
+    mockGetWriteOffRequests.mockRejectedValueOnce(new Error('boom'));
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'approved');
+    await screen.findByRole('alert');
+    expect(screen.queryByText('Damaged Helmet')).not.toBeInTheDocument();
+  });
+
+  it('drops a slower response for an earlier filter', async () => {
+    let releasePending: (v: unknown) => void = () => {};
+    mockGetWriteOffRequests.mockImplementation((params: { status?: string }) =>
+      params.status === 'pending'
+        ? new Promise((resolve) => {
+            releasePending = resolve;
+          })
+        : Promise.resolve([makeWriteOff({ id: 'wo-2', item_name: 'Approved Radio', status: 'approved' })])
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<WriteOffsPage />);
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'approved');
+    expect(await screen.findByText('Approved Radio')).toBeInTheDocument();
+
+    releasePending([makeWriteOff()]);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText('Damaged Helmet')).not.toBeInTheDocument();
+    expect(screen.getByText('Approved Radio')).toBeInTheDocument();
   });
 });

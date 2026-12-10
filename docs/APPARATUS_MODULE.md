@@ -275,18 +275,19 @@ moved on:
 
 ### Components and notes
 
-| Method   | Path                         | Permission                                    | Description                |
-| -------- | ---------------------------- | --------------------------------------------- | -------------------------- |
-| `GET`    | `/components`                | `apparatus.view` / `.manage`                  | List components            |
-| `GET`    | `/components/{component_id}` | `apparatus.view` / `.manage`                  | Get one component          |
-| `POST`   | `/components`                | `apparatus.edit` / `.manage`                  | Create a component         |
-| `PATCH`  | `/components/{component_id}` | `apparatus.edit` / `.manage`                  | Update a component         |
-| `DELETE` | `/components/{component_id}` | `apparatus.manage`                            | **Archive** (soft-delete)  |
-| `GET`    | `/component-notes`           | `apparatus.view` / `.manage`                  | List notes, with filtering |
-| `GET`    | `/component-notes/{note_id}` | `apparatus.view` / `.manage`                  | Get one note               |
-| `POST`   | `/component-notes`           | `apparatus.maintenance` / `.edit` / `.manage` | Create a note              |
-| `PATCH`  | `/component-notes/{note_id}` | `apparatus.maintenance` / `.edit` / `.manage` | Update a note              |
-| `DELETE` | `/component-notes/{note_id}` | `apparatus.manage`                            | Delete a note              |
+| Method   | Path                                 | Permission                                    | Description                                                                       |
+| -------- | ------------------------------------ | --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `GET`    | `/components`                        | `apparatus.view` / `.manage`                  | List components                                                                   |
+| `GET`    | `/components/{component_id}`         | `apparatus.view` / `.manage`                  | Get one component                                                                 |
+| `POST`   | `/components`                        | `apparatus.edit` / `.manage`                  | Create a component                                                                |
+| `PATCH`  | `/components/{component_id}`         | `apparatus.edit` / `.manage`                  | Update a component. Refuses `isActive`: archive and restore are their own actions |
+| `DELETE` | `/components/{component_id}`         | `apparatus.manage`                            | **Archive** (soft-delete)                                                         |
+| `POST`   | `/components/{component_id}/restore` | `apparatus.manage`                            | Restore an archived component                                                     |
+| `GET`    | `/component-notes`                   | `apparatus.view` / `.manage`                  | List notes, with filtering                                                        |
+| `GET`    | `/component-notes/{note_id}`         | `apparatus.view` / `.manage`                  | Get one note                                                                      |
+| `POST`   | `/component-notes`                   | `apparatus.maintenance` / `.edit` / `.manage` | Create a note                                                                     |
+| `PATCH`  | `/component-notes/{note_id}`         | `apparatus.maintenance` / `.edit` / `.manage` | Update a note                                                                     |
+| `DELETE` | `/component-notes/{note_id}`         | `apparatus.manage`                            | Delete a note                                                                     |
 
 ### Equipment, fuel, photos and documents
 
@@ -324,36 +325,36 @@ moved on:
 
 ### Operators, EVOC and driver exceptions
 
-| Method             | Path                                       | Permission                                                             | Description                           |
-| ------------------ | ------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------- |
-| `GET`              | `/operators`                               | `apparatus.view` / `.manage`                                           | List operators                        |
-| `POST`             | `/operators`                               | `apparatus.manage`                                                     | Add an operator                       |
-| `PATCH` / `DELETE` | `/operators/{operator_id}`                 | `apparatus.manage`                                                     | Update / remove an operator           |
-| `GET`              | `/evoc-levels`                             | `apparatus.view` / `.manage`                                           | List the EVOC ladder                  |
-| `GET`              | `/evoc-levels/{level_id}`                  | `apparatus.view` / `.manage`                                           | Get one level                         |
-| `POST`             | `/evoc-levels`                             | `apparatus.manage`                                                     | Create a level                        |
-| `PATCH` / `DELETE` | `/evoc-levels/{level_id}`                  | `apparatus.manage`                                                     | Update / delete a level               |
-| `GET`              | `/evoc-check/{apparatus_id}/{user_id}`     | `apparatus.view` / `scheduling.view`                                   | Does this member qualify to drive it? |
-| `GET`              | `/driver-exceptions`                       | `apparatus.view` / `.manage` / `scheduling.view` / `scheduling.manage` | List exceptions                       |
-| `POST`             | `/driver-exceptions`                       | `scheduling.assign` / `scheduling.manage` / `apparatus.manage`         | Request an exception                  |
-| `GET`              | `/driver-exceptions/approvers`             | **authenticated**                                                      | Who can approve one — see Edge Cases  |
-| `POST`             | `/driver-exceptions/{exception_id}/review` | `apparatus.approve_driver_exception`                                   | Approve or deny                       |
-| `POST`             | `/driver-exceptions/{exception_id}/revoke` | `apparatus.approve_driver_exception`                                   | Revoke an approved exception          |
+| Method             | Path                                       | Permission                                                             | Description                                                                                                                  |
+| ------------------ | ------------------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `GET`              | `/operators`                               | `apparatus.view` / `.manage`                                           | List operators                                                                                                               |
+| `POST`             | `/operators`                               | `apparatus.manage`                                                     | Add an operator                                                                                                              |
+| `PATCH` / `DELETE` | `/operators/{operator_id}`                 | `apparatus.manage`                                                     | Update / remove an operator                                                                                                  |
+| `GET`              | `/evoc-levels`                             | `apparatus.view` / `.manage`                                           | List the EVOC ladder                                                                                                         |
+| `GET`              | `/evoc-levels/{level_id}`                  | `apparatus.view` / `.manage`                                           | Get one level                                                                                                                |
+| `POST`             | `/evoc-levels`                             | `apparatus.manage`                                                     | Create a level                                                                                                               |
+| `PATCH` / `DELETE` | `/evoc-levels/{level_id}`                  | `apparatus.manage`                                                     | Update / delete a level. Delete is refused while an apparatus requires the level or a member holds it; deactivate it instead |
+| `GET`              | `/evoc-check/{apparatus_id}/{user_id}`     | `apparatus.view` / `scheduling.view`                                   | Does this member qualify to drive it?                                                                                        |
+| `GET`              | `/driver-exceptions`                       | `apparatus.view` / `.manage` / `scheduling.view` / `scheduling.manage` | List exceptions                                                                                                              |
+| `POST`             | `/driver-exceptions`                       | `scheduling.assign` / `scheduling.manage` / `apparatus.manage`         | Request an exception                                                                                                         |
+| `GET`              | `/driver-exceptions/approvers`             | **authenticated**                                                      | Who can approve one — see Edge Cases                                                                                         |
+| `POST`             | `/driver-exceptions/{exception_id}/review` | `apparatus.approve_driver_exception`                                   | Approve or deny                                                                                                              |
+| `POST`             | `/driver-exceptions/{exception_id}/revoke` | `apparatus.approve_driver_exception`                                   | Revoke an approved exception                                                                                                 |
 
 ### Service providers and report configs
 
-| Method             | Path                                       | Permission                   | Description                     |
-| ------------------ | ------------------------------------------ | ---------------------------- | ------------------------------- |
-| `GET`              | `/service-providers`                       | `apparatus.view` / `.manage` | List providers                  |
-| `GET`              | `/service-providers/{provider_id}`         | `apparatus.view` / `.manage` | Get one provider                |
-| `POST`             | `/service-providers`                       | `apparatus.edit` / `.manage` | Create a provider               |
-| `PATCH`            | `/service-providers/{provider_id}`         | `apparatus.edit` / `.manage` | Update a provider               |
-| `POST`             | `/service-providers/{provider_id}/archive` | `apparatus.manage`           | Archive (soft-delete)           |
-| `POST`             | `/service-providers/{provider_id}/restore` | `apparatus.manage`           | Restore an archived provider    |
-| `GET`              | `/report-configs`                          | `apparatus.view` / `.manage` | List report configurations      |
-| `GET`              | `/report-configs/{config_id}`              | `apparatus.view` / `.manage` | Get one configuration           |
-| `POST`             | `/report-configs`                          | `apparatus.manage`           | Create a configuration          |
-| `PATCH` / `DELETE` | `/report-configs/{config_id}`              | `apparatus.manage`           | Update / delete a configuration |
+| Method             | Path                                       | Permission                   | Description                                                                      |
+| ------------------ | ------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------- |
+| `GET`              | `/service-providers`                       | `apparatus.view` / `.manage` | List providers                                                                   |
+| `GET`              | `/service-providers/{provider_id}`         | `apparatus.view` / `.manage` | Get one provider                                                                 |
+| `POST`             | `/service-providers`                       | `apparatus.edit` / `.manage` | Create a provider                                                                |
+| `PATCH`            | `/service-providers/{provider_id}`         | `apparatus.edit` / `.manage` | Update a provider. Refuses `isActive`: archive and restore are their own actions |
+| `POST`             | `/service-providers/{provider_id}/archive` | `apparatus.manage`           | Archive (soft-delete)                                                            |
+| `POST`             | `/service-providers/{provider_id}/restore` | `apparatus.manage`           | Restore an archived provider                                                     |
+| `GET`              | `/report-configs`                          | `apparatus.view` / `.manage` | List report configurations                                                       |
+| `GET`              | `/report-configs/{config_id}`              | `apparatus.view` / `.manage` | Get one configuration                                                            |
+| `POST`             | `/report-configs`                          | `apparatus.manage`           | Create a configuration                                                           |
+| `PATCH` / `DELETE` | `/report-configs/{config_id}`              | `apparatus.manage`           | Update / delete a configuration                                                  |
 
 ---
 

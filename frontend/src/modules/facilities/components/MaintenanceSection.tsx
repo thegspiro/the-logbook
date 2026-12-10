@@ -14,14 +14,15 @@ import {
   Calendar,
   DollarSign,
   Pencil,
-  RotateCcw,
 } from 'lucide-react';
 import ListPager from './ListPager';
 import { inputCls } from '../constants';
 import { useMaintenanceForm } from '../hooks/useMaintenanceForm';
 import MaintenanceDueLabel from './MaintenanceDueLabel';
 import { useTimezone } from '../../../hooks/useTimezone';
-import { formatDate, formatNumber } from '../../../utils/dateFormatting';
+import { formatDate } from '../../../utils/dateFormatting';
+import { formatCurrency } from '../../../utils/currencyFormatting';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 import MaintenanceRecordDialog from './MaintenanceRecordDialog';
 import { DialogPortal } from '../../../components/DialogPortal';
 
@@ -82,12 +83,17 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
               className={inputCls + ' pl-9'}
             />
           </div>
-          <div className="border-theme-surface-border flex items-center overflow-hidden rounded-lg border">
+          <div
+            className="border-theme-surface-border flex items-center overflow-hidden rounded-lg border"
+            role="group"
+            aria-label="Filter maintenance records by status"
+          >
             {(['all', 'pending', 'completed', 'overdue'] as const).map((s) => (
               <button
                 key={s}
                 onClick={() => setStatusFilter(s)}
-                className={`px-3 py-2 text-xs font-medium transition-colors ${statusFilter === s ? 'bg-red-500/10 text-red-700 dark:text-red-400' : 'text-theme-text-muted hover:text-theme-text-primary'}`}
+                aria-pressed={statusFilter === s}
+                className={`touch:min-h-11 px-3 py-2 text-xs font-medium transition-colors ${statusFilter === s ? 'bg-red-500/10 text-red-700 dark:text-red-400' : 'text-theme-text-muted hover:text-theme-text-primary'}`}
               >
                 {s.charAt(0).toUpperCase() + s.slice(1)}
               </button>
@@ -100,18 +106,7 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
             <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
           </div>
         ) : loadError ? (
-          <div className="py-8 text-center">
-            <Wrench className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
-            <p className="text-theme-text-muted mb-3 text-sm">Failed to load maintenance records.</p>
-            <button
-              onClick={() => {
-                void reload();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> Retry
-            </button>
-          </div>
+          <LoadFailedNotice message="Failed to load maintenance records." onRetry={() => void reload()} />
         ) : filtered.length === 0 ? (
           <div className="py-8 text-center">
             <Wrench className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
@@ -160,9 +155,11 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
                       </span>
                     )}
                     {record.vendor && <span>{record.vendor}</span>}
-                    {record.cost != null && record.cost > 0 && (
+                    {/* A Decimal column: the cost arrives as a string ("1250.50"). */}
+                    {record.cost != null && Number(record.cost) > 0 && (
                       <span className="flex items-center gap-1">
-                        <DollarSign className="h-3 w-3" />${formatNumber(record.cost)}
+                        <DollarSign className="h-3 w-3" aria-hidden="true" />
+                        {formatCurrency(record.cost)}
                       </span>
                     )}
                     {record.workOrderNumber && <span>WO# {record.workOrderNumber}</span>}
@@ -178,7 +175,7 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
                         disabled={completingIds.has(record.id)}
                         title="Mark completed"
                         aria-label="Mark completed"
-                        className="rounded-lg p-1.5 text-emerald-700 transition-colors hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 dark:text-emerald-600"
+                        className="touch-target-phone rounded-lg p-1.5 text-emerald-700 transition-colors hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 dark:text-emerald-600"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       </button>
@@ -188,7 +185,7 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
                         onClick={() => openEdit(record)}
                         title="Edit"
                         aria-label="Edit record"
-                        className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover rounded-lg p-1.5 transition-colors"
+                        className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch-target-phone rounded-lg p-1.5 transition-colors"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -200,7 +197,7 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
                         }}
                         title="Delete"
                         aria-label="Delete record"
-                        className="text-theme-text-muted rounded-lg p-1.5 transition-colors hover:bg-red-500/10 hover:text-red-500"
+                        className="text-theme-text-muted touch-target-phone rounded-lg p-1.5 transition-colors hover:bg-red-500/10 hover:text-red-500"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>

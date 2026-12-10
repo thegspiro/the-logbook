@@ -1139,6 +1139,31 @@ class TestRepeatVisits:
         assert second.id in str(audit)
         assert "Oak" not in str(audit)
 
+    async def test_the_edit_form_leaves_out_the_activity_being_edited(
+        self, db_session, dept, grants
+    ):
+        _, (recorder, *_rest) = dept
+        catalogue = await _catalogue(db_session, recorder)
+        other = await self._visit(
+            db_session, recorder, catalogue, "12 Oak St", "22046", 40
+        )
+        editing = await self._visit(
+            db_session, recorder, catalogue, "12 Oak Street", "22046", 10
+        )
+
+        found = await crr_endpoints.find_repeat_visits(
+            body=CrrRepeatVisitQuery(
+                street_address="12 Oak St",
+                zip_code="22046",
+                exclude_activity_id=editing.id,
+            ),
+            db=db_session,
+            current_user=recorder,
+        )
+
+        assert found.earlier_visits == 1
+        assert found.last_occurred_at == other.occurred_at
+
     async def test_another_departments_visit_and_a_cleared_one_do_not_count(
         self, db_session, dept, grants
     ):

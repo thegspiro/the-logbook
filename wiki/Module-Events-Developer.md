@@ -230,7 +230,7 @@ POST   /youth-firesetter/cases/{id}/sessions       # Record a session (youth_fir
 DELETE /youth-firesetter/cases/{id}/sessions/{sid} # Remove a session (youth_firesetter.manage)
 GET    /youth-firesetter/settings                  # Months a closed case keeps its details (youth_firesetter.manage)
 PUT    /youth-firesetter/settings                  # Set it, 1-120 (youth_firesetter.manage)
-POST   /crr/repeat-visits                        # Earlier visits to a street address + ZIP; body, not query string; audited when matched (view_contact)
+POST   /crr/repeat-visits                        # Earlier visits to a street address + ZIP; optional exclude_activity_id (the activity being edited); body, not query string; audited when matched (view_contact)
 PUT    /crr/settings                             # How many months resident details are kept, 1-120, default 24 (manage)
 GET    /crr/form-options                         # Active types, tags, members, the department's city and state, can_view_contact (record or manage)
 GET    /crr/activities                           # Newest first; start, end, activity_type_id, event_id, limit, offset (record or manage)
