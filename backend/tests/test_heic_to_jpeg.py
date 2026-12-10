@@ -229,8 +229,8 @@ async def test_this_process_survives_a_decoder_crash(tmp_path, monkeypatch):
 
 
 def test_the_pixel_cap_takes_a_24_megapixel_photo_and_refuses_48():
-    # Measured: the child's peak is about 193 MB at 24 MP and 360 MB at 48 MP,
-    # against a backend container limited to 768 MB (384 MB minimal).
+    # Measured: the child's resident peak is 189.8 MiB at 24 MP and 352.3 MiB
+    # at 48 MP, against a backend container limited to 768 MB (384 MB minimal).
     assert 5712 * 4284 <= MAX_PIXELS < 8064 * 6048
 
 

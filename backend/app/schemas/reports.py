@@ -36,14 +36,14 @@ class ReportExportRequest(BaseModel):
     resolves them.
     """
 
-    format: Literal["pdf", "csv"]
+    format: Literal["pdf", "csv", "xlsx"]
     report_type: Optional[str] = Field(default=None, min_length=1, max_length=50)
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     filters: Optional[Dict[str, Any]] = None
     saved_report_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
-    # End a PDF with Prepared by / Reviewed by / Approved by lines; a CSV
-    # ignores it.
+    # End a PDF with Prepared by / Reviewed by / Approved by lines; a CSV or
+    # an Excel workbook ignores it.
     signature_lines: bool = False
 
     @model_validator(mode="after")

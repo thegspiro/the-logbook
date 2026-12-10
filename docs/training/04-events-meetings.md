@@ -4139,7 +4139,9 @@ sees these cases, events managers and the President included: the records
 concern children. The Interventionist position is created for you but
 assigned to nobody; assign it to the trained members who work these referrals
 in **Manage Positions**, as you would any other office. Every list and case opened is recorded in the audit
-log, under the case's reference rather than the child's name.
+log, under the case's reference rather than the child's name. The child's
+first name and age, the guardian's details and the notes are stored
+encrypted.
 
 **Events → Youth Firesetter Cases** (in the strip of Events pages; anyone who
 also manages events finds it under **Manage Events → Community Outreach**)

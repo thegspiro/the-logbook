@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, SQLColumnExpression, false, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -74,6 +74,16 @@ def is_low_rating(rating: Optional[int], scale_max: Optional[int]) -> bool:
     if rating is None or not scale_max or scale_max <= 0:
         return False
     return rating * 5 <= scale_max * 3
+
+
+def low_rating_clause(
+    rating: SQLColumnExpression[Optional[int]], scale_max: Optional[int]
+) -> ColumnElement[bool]:
+    """``is_low_rating`` as a SQL condition, for a query that must order or
+    filter on it before a LIMIT. The same rule; change both together."""
+    if not scale_max or scale_max <= 0:
+        return false()
+    return rating.is_not(None) & (rating * 5 <= scale_max * 3)
 
 
 def rating_text(rating: Optional[int], scale_max: Optional[int]) -> str:

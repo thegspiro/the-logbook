@@ -56,10 +56,16 @@ organization as well as on the permissions below.
   (`publicPageEnabled`, `publicShowGoal`, `publicShowRaised`,
   `publicShowProgress`, all off by default). It is listed only while
   **Active** and the website's **List fundraising goals** switch is on.
+  _(2026-12-09)_ While listed it also has a page of its own on the website,
+  `/support/<publicSlug>`. `publicSlug` is set by the server from the name
+  when the campaign is made, is reported on every campaign, and cannot be
+  sent or changed.
   _(2026-12-06)_ Under **Donors** it also chooses what is said about donors
   (`publicDonorDisplay`: `off`, the default; `count`, completed gifts,
   anonymous ones included; or `names`). Names are reviewed in **Names to
-  review** on the same dialog: each completed, non-anonymous gift's name is
+  review** on the same dialog: each completed, non-anonymous gift's name (or,
+  _(2026-12-09)_, the **Name to show publicly** typed on the gift,
+  `publicNameRequested`, where the donor asked for other wording) is
   approved or declined one by one or, _(2026-12-07)_, ticked and decided
   together with **Approve selected** / **Decline selected**. A decision is
   kept against the exact text reviewed (`donations.public_name`,
@@ -94,8 +100,8 @@ organization as well as on the permissions below.
 
 A donation or donor marked anonymous is shown in full only to callers holding
 `fundraising.manage` (who need the identity for receipting). For a caller with
-only `fundraising.view`, an anonymous donation's donor name, email and donor id
-are cleared, and an anonymous donor reads as "Anonymous donor" with contact
+only `fundraising.view`, an anonymous donation's donor name, email, requested
+public name and donor id are cleared, and an anonymous donor reads as "Anonymous donor" with contact
 details, company, notes and linked user cleared. A view-only donor search does
 not match anonymous donors. Amounts, dates, campaign and payment fields stay
 visible, since the totals are built from them. The logic lives in
@@ -204,7 +210,7 @@ PUT    /grants/campaigns/{campaign_id}                  # Update
 DELETE /grants/campaigns/{campaign_id}                  # Delete
 GET    /grants/campaigns/{campaign_id}/public-names     # Donor names offered for the public website, with status (fundraising.manage)
 PUT    /grants/campaigns/{campaign_id}/public-names/{donation_id}  # Approve or decline one name; 409 if it changed (fundraising.manage)
-POST   /grants/campaigns/{campaign_id}/public-names/decisions      # Decide up to 500 names; returns decided and skipped (fundraising.manage)
+POST   /grants/campaigns/{campaign_id}/public-names/decisions      # Decide up to 2,000 names; returns decided and skipped (fundraising.manage)
 GET    /grants/public-names/waiting                     # Count of donor names waiting per campaign, no names (fundraising.manage)
 
 # Donors

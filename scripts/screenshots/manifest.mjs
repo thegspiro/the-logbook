@@ -6253,6 +6253,117 @@ export const SHOTS = [
     },
   },
   {
+    id: "02-198-rsvp-ask-to-be-excused-series",
+    doc: "02-training.md",
+    line: 3510,
+    anchor: "02-198-rsvp-ask-to-be-excused-series.png",
+    route: "/events",
+    auth: "member",
+    alt: "A recurring training session's RSVP form at Not Going with Apply to all future events in this series ticked: Ask to be excused from each session in this series, This sends 3 requests, the limit warning and the one session left out",
+    expect: "This sends 3 requests, one for each session.",
+    // Tall enough for the whole form, the series checkbox included, to show
+    // without scrolling inside the dialog.
+    viewport: { width: 1440, height: 1500 },
+    // The reason category's "No category" is the dropdown's own first choice,
+    // not an empty screen.
+    allowEmptyState: "No category",
+    // The seeded department takes no requests to be excused and has no
+    // recurring training series, and enabling either in the seed would change
+    // every other training shot. So one real, RSVP-open training session is
+    // shown as part of a series, and the two waiver answers are fixtures: four
+    // weekly occurrences, one already asked about, and a limit with two
+    // waivers left, so the third request would be past it. Every other part
+    // of the form is the real one.
+    prepare: async (page) => {
+      const events = await apiFromPage(
+        page,
+        "GET",
+        "/events?event_type=training&limit=100",
+      );
+      const list = Array.isArray(events.body)
+        ? events.body
+        : (events.body?.events ?? []);
+      const event = list.find(isRsvpOpen);
+      if (!event)
+        throw new Error("No RSVP-open training session for the demo member");
+      const week = 7 * 86_400_000;
+      const start = Date.parse(event.start_datetime);
+      const day = (n) => new Date(start + n * week).toISOString();
+      await page.route(
+        new RegExp(`/api/v1/events/${event.id}(?:\\?.*)?$`),
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const response = await route.fetch();
+          if (!response.ok()) return route.fulfill({ response });
+          const body = await response.json();
+          return route.fulfill({
+            response,
+            json: { ...body, is_recurring: true },
+          });
+        },
+      );
+      const answer = (id, n) => ({
+        event_id: id,
+        allowed: true,
+        refusal_code: null,
+        refusal: null,
+        deadline: day(n),
+        deadline_preset: "before_start",
+        session_date: day(n),
+        cap: 4,
+        cap_period: "calendar_year",
+        cap_used: 2,
+        cap_remaining: 2,
+        on_leave: false,
+        leave_notice: null,
+        categories: ["Work", "Illness", "Family"],
+        category_required: false,
+        reason_text: "required",
+        attachment: "off",
+        existing_request_id: null,
+        existing_request_status: null,
+        beyond_cap: false,
+      });
+      await page.route(
+        "**/api/v1/training/waivers/requests/eligibility?*",
+        (route) => route.fulfill({ json: answer(event.id, 0) }),
+      );
+      await page.route(
+        "**/api/v1/training/waivers/requests/series-eligibility?*",
+        (route) =>
+          route.fulfill({
+            json: {
+              occurrences: [
+                answer(event.id, 0),
+                {
+                  ...answer(`${event.id}-2`, 1),
+                  allowed: false,
+                  refusal_code: "already_requested",
+                  refusal:
+                    "You have already asked to be excused from this session.",
+                  existing_request_status: "pending",
+                },
+                answer(`${event.id}-3`, 2),
+                { ...answer(`${event.id}-4`, 3), beyond_cap: true },
+              ],
+            },
+          }),
+      );
+      await page.goto(new URL(`/events/${event.id}`, page.url()).href);
+      await clickByName(/rsvp now|update rsvp/i)(page);
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("radio", { name: "Not Going" }).check();
+      await dialog
+        .getByRole("checkbox", {
+          name: "Apply to all future events in this series",
+        })
+        .check();
+      await dialog
+        .getByText("This sends 3 requests, one for each session.")
+        .waitFor();
+    },
+  },
+  {
     id: "02-191-requirement-card-excused",
     doc: "02-training.md",
     line: 3899,

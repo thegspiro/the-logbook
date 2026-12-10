@@ -1,15 +1,16 @@
 /**
  * ExportControls Component
  *
- * CSV and PDF downloads of the report on screen. Both are built and audited
- * on the server, which re-runs the report rather than printing rows the page
- * holds: the PDF gets the department's letterhead, page numbers, a header row
- * on every page and the department's time zone, and every download is
- * recorded, which a browser print could do none of.
+ * CSV, Excel and PDF downloads of the report on screen. All three are built
+ * and audited on the server, which re-runs the report rather than printing
+ * rows the page holds: the PDF gets the department's letterhead, page numbers,
+ * a header row on every page and the department's time zone, the Excel
+ * workbook typed number and date cells that open in Excel or Google Sheets,
+ * and every download is recorded, which a browser print could do none of.
  */
 
 import React, { useState } from 'react';
-import { Download, FileText, Loader2 } from 'lucide-react';
+import { Download, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import { SignatureLinesOption } from '@/components/SignatureLinesOption';
@@ -66,6 +67,20 @@ export const ExportControls: React.FC<ExportControlsProps> = ({ reportTitle, sou
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
         )}
         CSV
+      </button>
+      <button
+        type="button"
+        disabled={unavailable}
+        aria-busy={busy === ReportExportFormat.XLSX}
+        onClick={() => void download(ReportExportFormat.XLSX)}
+        className={BUTTON_CLASS}
+      >
+        {busy === ReportExportFormat.XLSX ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+        ) : (
+          <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
+        Excel
       </button>
       <button
         type="button"
