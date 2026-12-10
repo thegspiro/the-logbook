@@ -525,6 +525,48 @@ class TestPauseSettings:
                 reopens_at=datetime.now(timezone.utc) - timedelta(hours=1),
             )
 
+    async def test_a_passed_reopening_date_kept_unchanged_can_be_saved(
+        self, db_session
+    ):
+        """The hourly task has not re-opened it yet, and the officer edits the
+        message: the screen sends back the date it was given, now past."""
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        await _pause(db_session, pipeline_id, org_id)
+        row = await db_session.get(MembershipPipeline, pipeline_id)
+        passed = (datetime.now(timezone.utc) - timedelta(minutes=20)).replace(
+            second=0, microsecond=0
+        )
+        row.recruitment_reopens_at = passed
+        await db_session.commit()
+
+        saved = await _pause(
+            db_session,
+            pipeline_id,
+            org_id,
+            message="Back soon.",
+            reopens_at=passed,
+        )
+
+        assert saved["message"] == "Back soon."
+        assert saved["reopens_at"].replace(tzinfo=timezone.utc) == passed
+
+    async def test_a_different_passed_reopening_date_is_still_refused(self, db_session):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        await _pause(db_session, pipeline_id, org_id)
+        row = await db_session.get(MembershipPipeline, pipeline_id)
+        row.recruitment_reopens_at = datetime.now(timezone.utc) - timedelta(hours=1)
+        await db_session.commit()
+
+        with pytest.raises(ValueError, match="in the future"):
+            await _pause(
+                db_session,
+                pipeline_id,
+                org_id,
+                reopens_at=datetime.now(timezone.utc) - timedelta(hours=3),
+            )
+
     async def test_an_unknown_mode_is_refused(self, db_session):
         org_id = await _org(db_session)
         pipeline_id = await _pipeline(db_session, org_id)

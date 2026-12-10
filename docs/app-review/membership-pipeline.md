@@ -3,7 +3,210 @@
 **Prefix:** `MP2` · **Iteration:** B9 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-15 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
+
+---
+
+## Pass 9 (2026-12-10) — the delta, pass 8's open list and every route: 4 fixed, 0 flagged
+
+**Backend:** `services/recruitment_pause_service.py`
+**Frontend:** `modules/prospective-members/` (`RecruitmentPauseSection`,
+`ApplicantActionPanels`, `ApplicantDetailDialog`, `ProspectiveMembersPage`,
+`MyApplicantsPage`, `PipelineBuilder`, `StageConfigModal` and
+`stage-config/FormSubmissionConfig`, a new `hooks/useApplicantStagePosition`)
+
+### Scope
+
+Little had changed since pass 8 (merge `8a88ae7bf`). This pass read:
+
+- the delta in the endpoints, the service, the public form route and the
+  module's frontend: HEIC accepted for applicant documents, a dead helper
+  removed, a closed pipeline now refusing a honeypot submission as it refuses a
+  person's, and a long document name wrapping in the election package;
+- `b248e33e1`, which sends the day-before medical-screening reminder to
+  applicants;
+- `74dbb5fe3` (HEIC to JPEG), where it reaches applicant uploads.
+
+It then took up all four items on pass 8's open list, re-checked MP2-46 to
+MP2-48, and checked the gate and organization scoping of every route. Each fix
+has a test that was seen to fail on the unfixed code: the tests were written
+first and run red before the fix went in.
+
+### Fixed — backend
+
+#### MP2-49 — LOW — A pause past its re-open time could not be edited — ✅ FIXED
+
+The settings screen sends the stored re-open date back with every save. Once
+that time had passed, and until the hourly task re-opened the pipeline (up to
+an hour), `pause()` refused every save with "The re-opening date must be in the
+future", so the message and mode could not be changed. A past date is now
+accepted when the pipeline is paused and the date is the one already stored,
+compared to the minute because the date box has no seconds. The stored value
+is kept. Any other past date is still refused, and so is a past date for a
+pipeline that has already re-opened. The check moved below the pipeline lock,
+so it reads the stored date that the lock holds. Tests:
+`test_recruitment_pause.py` → `test_a_passed_reopening_date_kept_unchanged_can_be_saved`,
+`test_a_different_passed_reopening_date_is_still_refused`.
+
+### Fixed — frontend
+
+#### MP2-49 (banner) — The pause banner named a re-open time already past
+
+Once the time had passed, the banner still said "It re-opens automatically
+on", followed by a time already gone. It now says the pipeline was due to re-open then and re-opens at
+the next hourly check. Whether the date has passed is worked out when the
+status arrives, not during render. Test: `RecruitmentPauseSection.test.tsx` →
+"says a re-opening date that has passed is due, not upcoming". The suite's
+`paused` fixture date moved from 2026-03-01 to 2099-03-01: that date was in
+the past, so the fixture was testing the case this fix changes rather than an
+upcoming re-open.
+
+#### MP2-50 — LOW-MED — Convert and Back were judged against the board's pipeline — ✅ FIXED
+
+On the pipeline page, the drawer's first and last stage came from the board's
+pipeline. An applicant from another pipeline can be shown there: "Open existing
+applicant" on a duplicate email opens one in any pipeline, and the drawer stays
+open across a pipeline switch. For that applicant, their convert stage was not
+found in the board's stages. The drawer then offered Advance, which converts
+on the defaults or moves the applicant past the Convert dialog (the MP2-26
+problem), and it offered Back on their first stage. My Applicants had a
+smaller form of the same bug: until the opened applicant's pipeline loaded,
+and for good if the load failed, it judged them against the previous
+applicant's stages, or against none.
+
+A new `useApplicantStagePosition` hook uses the board's pipeline only when it
+is the applicant's own. Otherwise it loads the applicant's pipeline, and it
+ignores a pipeline loaded for an applicant shown earlier. Until the position
+is known, `stagesKnown` is false and the action panel offers no Back, Skip,
+Advance or Convert, with a line saying why. Withdraw, Hold and Reject stay.
+Both pages use the hook. Tests: `ProspectiveMembersPage.test.tsx` → "offers
+Convert on the convert stage of the applicant's pipeline, not the board's" and
+"offers no stage move while the applicant's pipeline is unknown";
+`MyApplicantsPage.test.tsx` → "offers no stage move until the shown
+applicant's own pipeline has loaded"; `ApplicantActionPanels.test.tsx` →
+"offers no stage move".
+
+#### MP2-51 — LOW — A stage save overwrote a pipeline refresh that arrived during it — ✅ FIXED
+
+`handleAddStage` built the new list from the stages captured when Save was
+pressed. If the pipeline prop was refreshed during the request, the refresh was
+overwritten, and `onPipelineUpdated` told the page that a stage it had just
+learned of was gone. Add, edit and delete now build from the latest stages and
+pipeline, held in refs, and an add does not duplicate a stage the refresh
+already carries. Test: `PipelineBuilder.test.tsx` → "adds the new stage to the
+stages shown when the save returns".
+
+#### MP2-52 — LOW — The stage editor showed a check for a form no longer chosen — ✅ FIXED
+
+Each form pick, and each stage opened, started a field check with no stale
+guard. A slow answer for the form chosen first replaced the answer for the form
+chosen after it, or ended the "Checking…" state early. One `checkForm` in
+`StageConfigModal` now carries a request counter, and both callers (the stage
+reset and `FormSubmissionConfig`'s picker) go through it. Tests:
+`StageConfigModal.formCheck.test.tsx` (two).
+
+### Flagged — owner decisions
+
+None new. MP2-46, MP2-47 and MP2-48 stay flagged, and were re-checked against
+the code:
+
+- **MP2-46:** `release_recruitment_hold` still commits the release, and only
+  then does `release_held_applicants` call `start_held_application`. The
+  hourly task still selects on `recruitment_hold IS NOT NULL` only, so a failed
+  start is not retried.
+- **MP2-47:** the signed-in `POST /forms/{id}/submit` still has no pause
+  pre-check, and the integration still logs and swallows the refusal from
+  `create_prospect`. The public route's check is still an unlocked read, so a
+  submission racing a "closed" commit is answered "Thank you" with no
+  applicant.
+- **MP2-48:** `pause()` still re-pauses an open pipeline with no
+  `expect_paused` guard. MP2-49 does not widen this: a past date sent to a
+  pipeline that has re-opened is still refused.
+
+### Open (LOW, not fixed)
+
+- `GET /validate-form/{form_id}` requires `prospective_members.manage`, while
+  adding or editing a form stage also accepts `members.manage`. An officer
+  holding only `members.manage` can save a form stage, but its field check
+  answers 403, and the editor shows no result. Not fixed because it means
+  widening a permission gate.
+
+### Verified correct
+
+- **Screening reminder to applicants (`b248e33e1`):** applicants are chosen
+  through `ScreeningRecord.prospect_id`, and only for a record with no
+  `user_id`. Both the records and the applicants are filtered on
+  `organization_id`. Only `OPEN_PROSPECT_STATUSES` (active, on hold, approved)
+  are reminded, so withdrawn, rejected, inactive and transferred applicants are
+  skipped, and a test covers withdrawn and rejected. An applicant on hold,
+  including one held by a recruitment pause or frozen in a paused pipeline, is
+  reminded. That is consistent: their appointment still stands, and their
+  private physicals link, which uses the same set, still opens. A pause does
+  not cancel screenings. Safe to run twice (pitfall #36): the run claims
+  `(screening_record_id, scheduled_date)`, which is unique, in a savepoint
+  before sending. A failed send releases the claim, and a crash after a send
+  repeats it at most once (at-least-once, stated in the module docstring).
+  The applicant's email is sent with no `db`, so no plaintext copy is kept.
+- **HEIC for applicant documents (`74dbb5fe3`):** the upload goes through
+  `store_upload(..., drop_photo_metadata=True)`. A HEIC is malware-scanned,
+  converted to a metadata-free JPEG within the 50 MB limit and stored as
+  `image/jpeg` named `.jpg`, under the rules less HEIC. The frontend's
+  `accept` list matches the backend rules.
+- **Closed-mode honeypot (`forms.py`):** a bot is now refused with the same
+  409 as a person in closed mode, and its fake success in other modes uses the
+  form's real name and message.
+- **Every route** in `endpoints/membership_pipeline.py` (67) has an auth
+  dependency:
+  - `require_permission`, `require_view_all`, `require_pipeline_reader` or
+    `require_prospect_access`;
+  - `require_interview_access` for interview edits;
+  - `approve_step`, `my-sign-offs` and `my-applicants` take
+    `get_current_user` and authorize in the service, by the signer's role or
+    their own assignments.
+
+  Each service call passes the caller's organization. Each by-id read resolves
+  through an organization-scoped prospect, pipeline or interview, or filters
+  `organization_id` itself. This covers documents, links, assignments,
+  follow-up requests, interviews and packages. The interview dependency loads
+  the interview by id alone, but the service fetch that follows is
+  organization-scoped.
+
+- **Client-supplied foreign keys (14c)** are checked against the prospect's own
+  pipeline or the organization before they are stored:
+  - `step_id` on complete, approve, document, interview, election package and
+    follow-up send;
+  - `assign_stage`'s stage; `reorder_steps` ids;
+  - `event_id` and `election_id`; the package `pipeline_id`;
+  - `referred_by` and `target_role_id`; transfer `role_ids`;
+  - the assignment `user_id`; a stage's `form_id` and `email_template_id`.
+- **Public application paths:** `POST /public/forms/{slug}/submit` is
+  rate-limited and CAPTCHA-gated, and refuses a signed-in user from another
+  organization. The pipeline is resolved within the form's organization.
+  Guest check-in creates applicants in the event's organization and catches a
+  pause refusal.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black`, `isort` and `mypy` on the changed files: clean.
+  - `test_recruitment_pause.py`: 54 passed.
+  - The pipeline, prospect, event-link, recruitment and screening-reminder
+    tests (`pytest -k` on those words): 1,161 passed, 1 skipped (`py_vapid`).
+    The first run had 6 failures in training-pipeline tests the filter also
+    matches, all `Unknown column 'escalate_after_days'`. That was a stale
+    test schema from a merge made today, not a regression; they passed after
+    `scripts/repair_schema.py` was run against `intranet_test`.
+  - Marker routing (#30b): the unit filter collects none of the pause tests,
+    which are all `integration`.
+- Frontend:
+  - Clean: `npm run typecheck`, `npm run typecheck:tests`, `eslint` over all
+    of `src` with no warnings allowed, and `prettier --check` on the changed
+    files.
+  - `vitest` on `modules/prospective-members` and `pages`: 5,056 passed. With
+    the fixes not yet in, all 8 new frontend tests failed, and so did the
+    first new backend test. The second backend test pins the refusal that
+    stays, so it passes either way.
+  - `npm run build` and `check-initial-bundle.mjs`: clean.
 
 ---
 
