@@ -1,7 +1,18 @@
-import { test, type Page, type Route } from '@playwright/test';
+import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, ZONE, centre, dayKey, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
+import {
+  SCALE,
+  ZONE,
+  centre as centreOn,
+  dayKey,
+  prepare,
+  recordShots,
+  settle,
+  tap,
+  zoneDay,
+  zoned,
+} from '../../lib/recorder';
 
 /**
  * Member Guide, Chapter 5 — "Scheduling, Shifts & Your Gear", on a landscape
@@ -558,6 +569,12 @@ async function decoyFeedOrigin(page: Page) {
   }, SHOWN_ORIGIN);
 }
 
+/** Scroll a target to the middle of the screen, failing fast when it is missing. */
+async function centre(page: Page, target: Locator): Promise<void> {
+  await target.waitFor({ timeout: 8000 });
+  await centreOn(page, target);
+}
+
 test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });
 
 test('capture 6-member-05-scheduling', async ({ page }) => {
@@ -629,7 +646,7 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
       await tap(page, main.getByRole('button', { name: 'Take a seat on this shift' }).first());
       await page.getByText('Seat claimed.').first().waitFor();
       await settle(page);
-      await centre(page, main.getByText(ME_NAME).first());
+      await centre(page, main.getByText("You're on it").last());
     });
     await shot('closed', async () => {
       await openDay(PAST_DAY);
