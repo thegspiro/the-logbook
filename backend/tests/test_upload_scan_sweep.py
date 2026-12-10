@@ -33,9 +33,17 @@ SCANNING_CALLS = {
     "scan_and_validate_logo",
     "store_upload",
     "store_bytes",
-    # app.services.module_documents: stores through store_upload.
+    # app.services.module_documents: stores through store_upload, or through
+    # store_prepared for an upload prepare_document_upload made.
     "store_as_document",
-    # app.services.minutes_record_service: stores through store_upload.
+    # FileStorageService.prepare_upload, and module_documents'
+    # prepare_document_upload over it: scans a photo's original before it is
+    # converted or stripped, and its result is stored only through
+    # store_prepared, which scans what is kept.
+    "prepare_upload",
+    "prepare_document_upload",
+    # app.services.minutes_record_service: prepares, then stores through
+    # store_prepared.
     "store_minutes_attachment",
     # app.services.attendance_waiver_attachments: both store through
     # store_bytes (see the guard below).

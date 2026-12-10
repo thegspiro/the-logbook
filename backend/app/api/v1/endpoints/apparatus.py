@@ -1852,13 +1852,21 @@ async def upload_apparatus_photo(
         is_primary=is_primary,
     )
     apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
+    # Before the folder is locked: a HEIC conversion can take 25 seconds.
+    prepared = await module_documents.prepare_document_upload(
+        db,
+        file,
+        rules=module_documents.IMAGE_FILE_RULES,
+        upload_kind="apparatus_photo",
+        user=current_user,
+    )
     folder = await _filing_folder(db, apparatus, current_user, "photos")
     document = await module_documents.store_as_document(
         db,
-        file,
+        prepared,
         user=current_user,
         folder=folder,
-        name=details.title or file.filename or "Apparatus photo",
+        name=details.title or prepared.original_name or "Apparatus photo",
         rules=module_documents.IMAGE_FILE_RULES,
         upload_kind="apparatus_photo",
         source_type="apparatus_photo",
@@ -2100,6 +2108,14 @@ async def upload_apparatus_document(
         document_date=document_date,
     )
     apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
+    # Before the folder is locked: a HEIC conversion can take 25 seconds.
+    prepared = await module_documents.prepare_document_upload(
+        db,
+        file,
+        rules=DOCUMENT_FILE_RULES,
+        upload_kind="apparatus_document",
+        user=current_user,
+    )
     folder = await _filing_folder(
         db,
         apparatus,
@@ -2108,7 +2124,7 @@ async def upload_apparatus_document(
     )
     document = await module_documents.store_as_document(
         db,
-        file,
+        prepared,
         user=current_user,
         folder=folder,
         name=details.title,

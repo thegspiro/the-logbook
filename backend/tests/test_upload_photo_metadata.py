@@ -356,6 +356,52 @@ class TestHeic:
         assert "not allowed" in refused.value.detail
         assert _written(uploads) == []
 
+    async def test_the_converters_503_passes_through(self, uploads, scans, monkeypatch):
+        async def _busy(content, max_bytes=None, **_kwargs):
+            raise CodedHTTPException(
+                status_code=503,
+                detail="Photos are being converted for other uploads.",
+                error_code=ErrorCode.UPLD_VALIDATION_UNAVAILABLE,
+                headers={"Retry-After": "15"},
+            )
+
+        monkeypatch.setattr(file_storage_service, "heic_to_jpeg", _busy)
+        with pytest.raises(HTTPException) as refused:
+            await _store(HEIC, "IMG_0013.HEIC", "image/heic")
+        assert refused.value.status_code == 503
+        assert refused.value.headers == {"Retry-After": "15"}
+        assert _written(uploads) == []
+
+    @pytest.mark.parametrize(
+        "rules",
+        [events.EVENT_ATTACHMENT_RULES, email_templates.EMAIL_ATTACHMENT_RULES],
+        ids=["event", "email-template"],
+    )
+    @pytest.mark.parametrize("name", ["IMG_0014.HEIC", "IMG_0014.heif"])
+    async def test_a_path_that_checks_the_extension_stores_the_jpg_name(
+        self, uploads, scans, rules, name
+    ):
+        """Events and email templates keep a name's extension only when it
+        matches the contents: the HEIC's own extension passes on upload, and
+        the .jpg it is renamed to passes again as it is stored."""
+        stored = await FileStorageService(None).store_upload(
+            _upload(HEIC, name, "image/heic"),
+            organization_id=ORG,
+            area=StorageArea.EVENT_ATTACHMENTS,
+            rules=rules,
+            user=_user(),
+            record_id=str(uuid4()),
+            upload_kind="event_attachment",
+            drop_photo_metadata=True,
+        )
+        (path,) = _written(uploads)
+        assert (path.suffix, stored.extension, stored.mime_type) == (
+            ".jpg",
+            ".jpg",
+            "image/jpeg",
+        )
+        assert stored.original_name == "IMG_0014.jpg"
+
     async def test_the_path_limit_is_handed_to_the_converter(
         self, uploads, scans, monkeypatch
     ):
@@ -709,6 +755,139 @@ async def test_a_file_that_is_not_an_image_reaches_storage_as_filed(
     assert captured == [PDF]
 
 
+# ---------------------------------------------------------------------------
+# A HEIC is converted before any row lock is taken
+# ---------------------------------------------------------------------------
+
+
+class _Locked(Exception):
+    """Raised in place of the lock: the request stops where it would lock."""
+
+
+@pytest.fixture
+def order(monkeypatch, scans):
+    """The order of the conversion and the lock, as they happen."""
+    seen: list = []
+
+    async def _convert(content, max_bytes=None, **_kwargs):
+        seen.append("convert")
+        buffer = io.BytesIO()
+        Image.new("RGB", (4, 4)).save(buffer, "JPEG")
+        return buffer.getvalue()
+
+    monkeypatch.setattr(file_storage_service, "heic_to_jpeg", _convert)
+    return seen
+
+
+def _lock_recorder(order):
+    async def _lock(*_args, **_kwargs):
+        order.append("lock")
+        raise _Locked
+
+    return _lock
+
+
+def _heic():
+    return _upload(HEIC, "IMG_0201.HEIC", "image/heic")
+
+
+async def _upload_to_apparatus(kind: str):
+    if kind == "photo":
+        return await apparatus.upload_apparatus_photo(
+            "app-1",
+            file=_heic(),
+            title=None,
+            description=None,
+            photo_type=None,
+            taken_at=None,
+            is_primary=False,
+            db=None,
+            current_user=_user(),
+        )
+    return await apparatus.upload_apparatus_document(
+        "app-1",
+        file=_heic(),
+        title="Registration",
+        document_type="registration",
+        description=None,
+        expiration_date=None,
+        document_date=None,
+        db=None,
+        current_user=_user(),
+    )
+
+
+class TestConvertedBeforeAnyLock:
+    """A conversion can wait 15 s for the slot and take 10 s to decode. Held
+    under a row lock, that is how long every other writer to the same minutes,
+    finance request or folder waits, and a busy server reaches InnoDB's lock
+    wait timeout. So the photo is read, scanned and converted first."""
+
+    async def test_minutes(self, monkeypatch, order):
+        service = MinutesRecordService(None)
+        monkeypatch.setattr(service, "lock_minutes", _lock_recorder(order))
+        with pytest.raises(_Locked):
+            await service.store_minutes_attachment(
+                "min-1", _user(), _heic(), "Report", "report", None
+            )
+        assert order == ["convert", "lock"]
+
+    @pytest.mark.parametrize(
+        ("handler", "args"),
+        [
+            ("upload_purchase_request_receipt", ("pr-1",)),
+            ("upload_check_request_receipt", ("cr-1",)),
+            ("upload_expense_line_item_receipt", ("er-1", "item-1")),
+        ],
+    )
+    async def test_finance_receipts(self, monkeypatch, order, handler, args):
+        monkeypatch.setattr(finance, "_lock_receipts_folder", _lock_recorder(order))
+        with pytest.raises(_Locked):
+            await getattr(finance, handler)(
+                *args, file=_heic(), db=None, current_user=_user()
+            )
+        assert order == ["convert", "lock"]
+
+    async def test_facility_files(self, monkeypatch, order):
+        monkeypatch.setattr(
+            facilities,
+            "FacilitiesService",
+            lambda db: SimpleNamespace(
+                get_facility=AsyncMock(
+                    return_value=SimpleNamespace(id=str(uuid4()), name="Station 1")
+                )
+            ),
+        )
+        monkeypatch.setattr(
+            facilities,
+            "DocumentsService",
+            lambda db: SimpleNamespace(ensure_facility_folder=_lock_recorder(order)),
+        )
+        with pytest.raises(_Locked):
+            await facilities._store_facility_file(
+                None,
+                _user(),
+                str(uuid4()),
+                _heic(),
+                sub_folder="photos",
+                rules=documents.DOCUMENT_FILE_RULES,
+                upload_kind="facility_photo",
+            )
+        assert order == ["convert", "lock"]
+
+    @pytest.mark.parametrize("kind", ["photo", "document"])
+    async def test_apparatus_files(self, monkeypatch, order, kind):
+        monkeypatch.setattr(
+            apparatus,
+            "_apparatus_in_org",
+            AsyncMock(return_value=SimpleNamespace(id=str(uuid4()))),
+        )
+        monkeypatch.setattr(apparatus, "_filing_folder", _lock_recorder(order))
+        with pytest.raises(_Locked):
+            await _upload_to_apparatus(kind)
+        assert order == ["convert", "lock"]
+
+
 def test_every_module_document_path_is_covered():
     """The module paths that store through ``store_as_document``: apparatus
     photos and documents, facility photos and documents (one helper), and
@@ -756,12 +935,22 @@ STORE_AS_GIVEN = {
     ("write_file", "services/suggestion_service.py", "_write_screenshot"),
     # store_upload's own call, after it has dropped the metadata, and
     # store_bytes's write.
+    # store_upload's call without the switch, kept as filed; the prepared
+    # upload's, whose photo prepare_upload has already converted or
+    # stripped; and store_bytes's write.
     ("store_bytes", "services/file_storage_service.py", "store_upload"),
+    ("store_bytes", "services/file_storage_service.py", "store_prepared"),
     ("write_file", "services/file_storage_service.py", "store_bytes"),
 }
 
 
-_SWEPT = ("store_upload", "store_bytes", "write_file")
+_SWEPT = (
+    "store_upload",
+    "store_bytes",
+    "write_file",
+    "prepare_upload",
+    "prepare_document_upload",
+)
 
 
 @functools.lru_cache(maxsize=1)
@@ -823,7 +1012,9 @@ def test_bytes_are_stored_as_given_only_where_that_is_decided():
 
 
 def test_the_paths_under_test_are_the_store_upload_callers():
-    """A new store_upload caller needs a driver in PATHS too."""
+    """A new store_upload or prepare_upload caller needs a driver in PATHS
+    too. The callers of prepare_upload are those that lock a row before
+    storing, and so prepare first (TestConvertedBeforeAnyLock)."""
     callers = {where for where, _owner, _call in _calls("store_upload")}
     assert callers == {
         "api/v1/endpoints/documents.py",
@@ -832,8 +1023,21 @@ def test_the_paths_under_test_are_the_store_upload_callers():
         "api/v1/endpoints/membership_pipeline.py",
         "api/v1/endpoints/training_enhancements.py",
         "api/v1/endpoints/training_submissions.py",
-        "services/minutes_record_service.py",
         "services/module_documents.py",
+    }
+    preparers = {
+        (where, owner)
+        for attr in ("prepare_upload", "prepare_document_upload")
+        for where, owner, _call in _calls(attr)
+    }
+    assert preparers == {
+        ("services/file_storage_service.py", "store_upload"),
+        ("services/minutes_record_service.py", "store_minutes_attachment"),
+        ("services/module_documents.py", "prepare_document_upload"),
+        ("api/v1/endpoints/finance.py", "_prepare_receipt"),
+        ("api/v1/endpoints/facilities.py", "_store_facility_file"),
+        ("api/v1/endpoints/apparatus.py", "upload_apparatus_photo"),
+        ("api/v1/endpoints/apparatus.py", "upload_apparatus_document"),
     }
 
 

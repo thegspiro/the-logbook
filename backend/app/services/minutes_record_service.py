@@ -544,6 +544,15 @@ class MinutesRecordService:
     ) -> Optional[MinutesAttachment]:
         """Scan, store and record a file filed with the minutes."""
         organization_id = str(user.organization_id)
+        storage = FileStorageService(self.db)
+        # Before the lock: a HEIC conversion can take 25 seconds, and every
+        # other writer to these minutes would wait that long behind it.
+        prepared = await storage.prepare_upload(
+            upload,
+            rules=ATTACHMENT_FILE_RULES,
+            upload_kind="minutes_attachment",
+            user=user,
+        )
         minutes = await self.lock_minutes(minutes_id, organization_id)
         if minutes is None:
             return None
@@ -564,15 +573,12 @@ class MinutesRecordService:
                 "A signed copy is filed after the minutes are approved, " "not before"
             )
 
-        stored = await FileStorageService(self.db).store_upload(
-            upload,
+        stored = await storage.store_prepared(
+            prepared,
             organization_id=organization_id,
             area=StorageArea.MINUTES_ATTACHMENTS,
-            rules=ATTACHMENT_FILE_RULES,
             user=user,
             record_id=minutes.id,
-            upload_kind="minutes_attachment",
-            drop_photo_metadata=True,
         )
         attachment = MinutesAttachment(
             minutes_id=minutes.id,

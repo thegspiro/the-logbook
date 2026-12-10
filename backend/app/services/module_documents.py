@@ -13,7 +13,7 @@ module's door either.
 """
 
 from datetime import date
-from typing import Iterable, Optional
+from typing import Iterable, Optional, Union
 
 from fastapi import HTTPException, Response, UploadFile, status
 from loguru import logger
@@ -28,6 +28,7 @@ from app.services.documents_service import DocumentsService
 from app.services.file_storage_service import (
     FileRules,
     FileStorageService,
+    PreparedUpload,
     StorageArea,
 )
 from app.utils import download_names
@@ -56,9 +57,25 @@ RECEIPT_FILE_RULES = FileRules(
 )
 
 
-async def store_as_document(
+async def prepare_document_upload(
     db: AsyncSession,
     upload: UploadFile,
+    *,
+    rules: FileRules,
+    upload_kind: str,
+    user: User,
+) -> PreparedUpload:
+    """*upload* read, scanned and its photo converted or stripped, for
+    :func:`store_as_document`. A caller that locks a folder or a record before
+    filing calls this first, so a HEIC conversion never runs under its lock."""
+    return await FileStorageService(db).prepare_upload(
+        upload, rules=rules, upload_kind=upload_kind, user=user
+    )
+
+
+async def store_as_document(
+    db: AsyncSession,
+    upload: Union[UploadFile, PreparedUpload],
     *,
     user: User,
     folder: DocumentFolder,
@@ -79,16 +96,26 @@ async def store_as_document(
     # Chosen before the write so the file is filed under its own document
     # (<org>/documents/<document_id>/).
     document_id = generate_uuid()
-    stored = await FileStorageService(db).store_upload(
-        upload,
-        organization_id=organization_id,
-        area=StorageArea.DOCUMENTS,
-        rules=rules,
-        user=user,
-        record_id=document_id,
-        upload_kind=upload_kind,
-        drop_photo_metadata=True,
-    )
+    storage = FileStorageService(db)
+    if isinstance(upload, PreparedUpload):
+        stored = await storage.store_prepared(
+            upload,
+            organization_id=organization_id,
+            area=StorageArea.DOCUMENTS,
+            user=user,
+            record_id=document_id,
+        )
+    else:
+        stored = await storage.store_upload(
+            upload,
+            organization_id=organization_id,
+            area=StorageArea.DOCUMENTS,
+            rules=rules,
+            user=user,
+            record_id=document_id,
+            upload_kind=upload_kind,
+            drop_photo_metadata=True,
+        )
     document = Document(
         id=document_id,
         organization_id=organization_id,

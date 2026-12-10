@@ -170,16 +170,23 @@ Left open:
   is converted by `app/utils/heic_to_jpeg.py` to a JPEG with no EXIF or XMP
   within that path's own size limit, and is stored as the JPEG: checked,
   scanned, hashed and sized as the file kept, under the uploader's name with
-  its extension turned to `.jpg` (`IMG_1234.HEIC` downloads as
-  `IMG_1234.jpg`) and the type `image/jpeg`. The converter's refusals pass
+  its extension turned to `.jpg` (`IMG_1234.HEIC` is recorded as
+  `IMG_1234.jpg`) and the type `image/jpeg`, so whatever name a path gives a
+  download, it ends in `.jpg`. The converter's refusals pass
   through unchanged: a photo it cannot read or that is over 25 megapixels
   is a 400, a missing decoder or a busy slot a 503. Each path stores under
   its rules less HEIC, as the waiver path does, so a HEIC that somehow
-  skipped conversion is refused rather than kept. Each upload form offers
+  skipped conversion is refused rather than kept. The photo is converted
+  before the path takes any row lock (the minutes, a finance request, an
+  apparatus or facility folder), so a 25-second conversion never holds up
+  other writers to that record. Each upload form offers
   HEIC in its file picker. The paths that re-encode their images (profile
   photos, equipment-check photos, storefront images, suggestion screenshots,
   the organization logo) still refuse HEIC as a type not allowed; they were
-  not changed. History keeps its originals. The one conversion slot per
+  not changed. On the two paths that check a name's extension against the
+  contents (events and email templates), a HEIC renamed `.jpg` or with no
+  extension is refused, as any file whose name and contents disagree is
+  there; the other paths convert it. History keeps its originals. The one conversion slot per
   worker is now shared by all these paths; see the HEIC entry under
   "Training — Waiver Request Documents".
 
@@ -4313,7 +4320,8 @@ that wants its membership committee to read these answers grants it by hand.
 
 ## Self-Report Attachments — What Happens to the File (2026-08-23)
 
-A member can attach a certificate (PDF/JPG/PNG, 10 MB) to a self-reported
+A member can attach a certificate (PDF/JPG/PNG/HEIC, 10 MB; a HEIC is kept as
+a JPEG) to a self-reported
 training. Where the bytes end up, and when they are removed, is deliberate —
 and partly still open.
 

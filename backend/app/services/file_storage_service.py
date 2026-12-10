@@ -420,6 +420,19 @@ def _slice(chunks: Iterator[bytes], first: int, last: int) -> Iterator[bytes]:
             close()
 
 
+@dataclass(frozen=True)
+class PreparedUpload:
+    """An upload read, scanned and converted or stripped, ready to store with
+    :meth:`FileStorageService.store_prepared`. Made only by
+    :meth:`FileStorageService.prepare_upload`, so its photo is already safe to
+    keep and its rules already refuse HEIC."""
+
+    content: bytes
+    original_name: Optional[str]
+    rules: FileRules
+    upload_kind: str
+
+
 #: libmagic reports an iPhone photo as image/heic, and a HEIF container whose
 #: major brand is the generic ``mif1`` as image/heif; a phone hands either over
 #: as "HEIC". Converted to JPEG before anything is stored.
@@ -634,6 +647,54 @@ class FileStorageService:
             extension=extension,
         )
 
+    async def prepare_upload(
+        self,
+        upload: Any,
+        *,
+        rules: FileRules,
+        upload_kind: str,
+        user: Any,
+    ) -> PreparedUpload:
+        """Read *upload* and make it ready to store: a HEIC converted to a
+        JPEG, a JPEG, PNG, WebP or GIF without its metadata, anything else as
+        filed (:meth:`photo_for_storage`).
+
+        Called before the caller takes a row lock, where it takes one: a
+        conversion can wait 15 seconds for the slot and take 10 to decode,
+        and every other writer to a locked row would wait as long."""
+        content = await self.read_upload(upload, rules)
+        content, original_name = await self.photo_for_storage(
+            content,
+            getattr(upload, "filename", None),
+            rules,
+            upload_kind=upload_kind,
+            user=user,
+        )
+        # The rules less HEIC, as the waiver path stores under: a HEIC that
+        # somehow skipped conversion is refused rather than kept.
+        return PreparedUpload(content, original_name, without_heic(rules), upload_kind)
+
+    async def store_prepared(
+        self,
+        prepared: PreparedUpload,
+        *,
+        organization_id: Any,
+        area: StorageArea,
+        user: Any,
+        record_id: Any = None,
+    ) -> StoredFile:
+        """:meth:`store_bytes` for an upload :meth:`prepare_upload` made."""
+        return await self.store_bytes(
+            prepared.content,
+            original_name=prepared.original_name,
+            organization_id=organization_id,
+            area=area,
+            rules=prepared.rules,
+            user=user,
+            record_id=record_id,
+            upload_kind=prepared.upload_kind,
+        )
+
     async def store_upload(
         self,
         upload: Any,
@@ -648,25 +709,25 @@ class FileStorageService:
     ) -> StoredFile:
         """:meth:`store_bytes` for a FastAPI ``UploadFile``.
 
-        ``drop_photo_metadata`` stores a photo through
-        :meth:`photo_for_storage`; every member upload path but History's
-        originals passes it. Such a path then stores under its rules less
-        HEIC, as the waiver path does, so a HEIC that somehow skipped
-        conversion is refused rather than kept."""
-        content = await self.read_upload(upload, rules)
-        original_name = getattr(upload, "filename", None)
+        ``drop_photo_metadata`` stores through :meth:`prepare_upload` and
+        :meth:`store_prepared`; every member upload path but History's
+        originals passes it. A path that takes a row lock before storing
+        calls those two itself, preparing before the lock."""
         if drop_photo_metadata:
-            content, original_name = await self.photo_for_storage(
-                content,
-                original_name,
-                rules,
-                upload_kind=upload_kind or area.value,
-                user=user,
+            prepared = await self.prepare_upload(
+                upload, rules=rules, upload_kind=upload_kind or area.value, user=user
             )
-            rules = without_heic(rules)
+            return await self.store_prepared(
+                prepared,
+                organization_id=organization_id,
+                area=area,
+                user=user,
+                record_id=record_id,
+            )
+        content = await self.read_upload(upload, rules)
         return await self.store_bytes(
             content,
-            original_name=original_name,
+            original_name=getattr(upload, "filename", None),
             organization_id=organization_id,
             area=area,
             rules=rules,

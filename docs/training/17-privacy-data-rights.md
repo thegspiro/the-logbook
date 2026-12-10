@@ -258,8 +258,7 @@ already saved without it.
 A HEIC photo (an iPhone's usual format) is the exception: it is turned into a
 JPEG, which re-saves the picture, with nothing hidden in it. That happens on
 a training waiver request since 2026-11-26, and everywhere listed above since
-2026-12-09. The file you download afterwards is a JPEG, named like the photo
-you chose.
+2026-12-09. The file you download afterwards is a JPEG.
 
 **What is not changed:** PDFs, Word and Excel files are kept as you upload
 them. The History module keeps the original of each archive photo on
