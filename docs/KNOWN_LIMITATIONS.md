@@ -197,8 +197,10 @@ Left open:
   request that stamps a password-expiry notice or starts or clears an MFA
   grace period; and on the request that starts one, a shared lock on the
   organization row, taken by the MFA notice's `notification_logs` foreign
-  key, so creating the system folders, saving storage settings and the
-  finance and inventory paths that lock that row wait for the upload. A
+  key, so anything that writes or locks the organization row waits for the
+  upload: every organization or module settings save, adding a member (the
+  next membership number is taken under that lock), creating a system or
+  module folder, and the finance and inventory paths that lock it. A
   waiver upload behaves the same way. Moving the notice out of the request's
   transaction is left to a separate owner decision. Each upload form offers
   HEIC in its file picker. The paths that re-encode their images (profile

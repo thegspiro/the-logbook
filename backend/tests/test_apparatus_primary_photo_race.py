@@ -499,7 +499,13 @@ class TestTheLinkRetry:
     """Linking a stored file as a photo retries a deadlock the same way."""
 
     @pytest.fixture
-    def creating(self, monkeypatch):
+    def reloads(self, monkeypatch):
+        reload = AsyncMock(return_value=None)
+        monkeypatch.setattr(apparatus_endpoints, "_reload_after_deadlock", reload)
+        return reload
+
+    @pytest.fixture
+    def creating(self, monkeypatch, reloads):
         attempts: list = []
         monkeypatch.setattr(
             apparatus_endpoints,
@@ -510,9 +516,6 @@ class TestTheLinkRetry:
             apparatus_endpoints,
             "_referenced_document_id",
             AsyncMock(return_value="d-1"),
-        )
-        monkeypatch.setattr(
-            apparatus_endpoints, "_reload_after_deadlock", AsyncMock(return_value=None)
         )
         return attempts
 
@@ -540,16 +543,28 @@ class TestTheLinkRetry:
             current_user=SimpleNamespace(id="u-1", organization_id="o-1"),
         )
 
-    async def test_two_deadlocks_are_run_again(self, monkeypatch, creating):
+    async def test_two_deadlocks_are_run_again(self, monkeypatch, creating, reloads):
         self._service(monkeypatch, creating, _deadlock(), _deadlock(), "photo")
         assert await self._link() == "photo"
         assert len(creating) == 3
+        # Each retry rolls back and loads the user again first.
+        assert reloads.await_count == 2
 
     async def test_a_third_deadlock_is_raised(self, monkeypatch, creating):
         self._service(monkeypatch, creating, _deadlock(), _deadlock(), _deadlock())
         with pytest.raises(OperationalError):
             await self._link()
         assert len(creating) == 3
+
+    async def test_another_database_error_is_not_run_again(
+        self, monkeypatch, creating, reloads
+    ):
+        lock_wait = OperationalError("stmt", {}, Exception(1205, "Lock wait timeout"))
+        self._service(monkeypatch, creating, lock_wait)
+        with pytest.raises(OperationalError):
+            await self._link()
+        assert len(creating) == 1
+        assert reloads.await_count == 0
 
 
 async def test_a_retry_waits_after_its_rollback_and_then_reloads(monkeypatch):
