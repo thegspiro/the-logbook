@@ -147,6 +147,59 @@ describe('SchedulingNotificationsPanel — CC addresses', () => {
     expect(input).not.toHaveAttribute('aria-invalid');
   });
 
+  // The section's fieldset is disabled while it saves (NOTIF2-28), and a
+  // browser drops focus from a control that becomes disabled. The officer
+  // adding a second address had to click back into the box after every one.
+  it('gives the box its focus back once the address is saved', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    mockUpdateSettings.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    render(<SchedulingNotificationsPanel />);
+
+    const input = await screen.findByLabelText('CC additional email addresses');
+    await user.type(input, 'chief@dept.org{Enter}');
+    await waitFor(() => expect(input).toBeDisabled());
+    // A browser moves focus to the body when the focused control becomes
+    // disabled; jsdom keeps it where it was, so do what the browser does.
+    document.body.tabIndex = -1;
+    document.body.focus();
+    document.body.removeAttribute('tabindex');
+    expect(input).not.toHaveFocus();
+
+    release({});
+    await waitFor(() => expect(input).toHaveFocus());
+  });
+
+  it('leaves focus alone when a save the box did not start finishes', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    mockUpdateSettings.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    render(<SchedulingNotificationsPanel />);
+
+    const input = await screen.findByLabelText('CC additional email addresses');
+    // A refused address starts no save, so it must not arm the next one.
+    await user.type(input, 'bob{Enter}');
+    await user.selectOptions(screen.getByLabelText('How long before the shift starts:'), '2');
+    await waitFor(() => expect(input).toBeDisabled());
+    document.body.tabIndex = -1;
+    document.body.focus();
+    document.body.removeAttribute('tabindex');
+
+    release({});
+    await waitFor(() => expect(input).toBeEnabled());
+    expect(input).not.toHaveFocus();
+  });
+
   it('offers no control to save when the settings failed to load', async () => {
     // Defaults on screen after a failed read are not what is stored, and one
     // click used to save a whole section of them over it.

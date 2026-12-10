@@ -12886,6 +12886,12 @@ before the shifts age out.
 stamp before sending (a crash then sends nothing). Decide together with
 NOTIF2-27, which has the same shape for reminders.
 
+**Resolved 2026-12-06 (1d9ac67f7), re-verified in B11 pass 9.** The summary
+run now commits each shift's stamps before the next shift, so a later error
+no longer rolls back an earlier shift's. The at-least-once residue (a crash
+between the send and its commit) is the "Scheduled reminder delivery is not
+atomic with its database stamp" entry above.
+
 ## Notifications — Decisions From App Review B11 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/notifications.md` → Pass 7.
@@ -12911,6 +12917,9 @@ emails every member again. This was open from pass 6.
 **The decision:** commit per event (a crash then re-sends one event's
 reminders at most), or confirm the current at-least-once behaviour and say so
 in the code (pitfall #36).
+
+**Resolved 2026-12-06 (1d9ac67f7), re-verified in B11 pass 9.** Commit per
+event was chosen; the residue is the same entry NOTIF2-38 points to.
 
 ## Forms — Decisions From App Review B13 Pass 7 (2026-12-01)
 
