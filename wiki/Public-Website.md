@@ -111,7 +111,8 @@ audited (which fields changed, not the text).
 - **Website address.** Type the public address (for example
   `https://www.yourdepartment.org`, nothing after the domain name) once the
   server points it at the website. Each page then carries its canonical
-  address and the website publishes `/sitemap.xml`, named in `robots.txt`.
+  address and the website publishes `/sitemap.xml`, named in `robots.txt`,
+  and the news feed (`/news/feed.xml`) while the News page is on.
   Empty, the website still works without them. It does not change where the
   website is served.
 
@@ -133,7 +134,10 @@ audited (which fields changed, not the text).
   takes a date and time; the post is listed as **Scheduled for …** and stays
   off the website until then. **Publish now** takes the time off. A post that
   has already been on the website keeps its date.
-- No pictures, formatting or RSS feed.
+- _(2026-12-09)_ The newest twenty posts are also an RSS feed at
+  `/news/feed.xml`, once **Website address** is set. The News page links to
+  it.
+- No pictures or formatting.
 - The screen lists only the 50 most recently written posts, with no paging
   (an open item in `docs/KNOWN_LIMITATIONS.md`).
 - Creating, editing and deleting are audited by post id, address and state,
