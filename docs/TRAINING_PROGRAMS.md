@@ -2835,11 +2835,11 @@ The following features, previously listed as planned, are now available:
 
 Training records now support real file attachments (previously metadata-only):
 
-| Endpoint                                                         | Notes                                                                                     |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `POST /api/v1/training/records/{id}/attachments`                 | Multipart upload, ≤ **25 MB**, magic-byte MIME detection (PDF/JPEG/PNG/GIF/WEBP/DOC/DOCX) |
-| `GET /api/v1/training/records/{id}/attachments`                  | Lists **sanitized metadata only** (no server file paths)                                  |
-| `GET /api/v1/training/records/{id}/attachments/{entry}/download` | Streams a stored attachment by id (or a legacy index)                                     |
+| Endpoint                                                         | Notes                                                                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/training/records/{id}/attachments`                 | Multipart upload, ≤ **25 MB**, magic-byte MIME detection (PDF/JPEG/PNG/GIF/WEBP/HEIC/DOC/DOCX; HEIC stored as JPEG) |
+| `GET /api/v1/training/records/{id}/attachments`                  | Lists **sanitized metadata only** (no server file paths)                                                            |
+| `GET /api/v1/training/records/{id}/attachments/{entry}/download` | Streams a stored attachment by id (or a legacy index)                                                               |
 
 - **Access:** the record owner manages their own attachments; everyone else
   needs `training.manage`.

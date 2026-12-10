@@ -310,13 +310,19 @@ class TemplateService:
         ):
             update_data["footer_config"] = data.footer_config.model_dump()
 
-        # Handle default toggle
-        if update_data.get("is_default"):
-            mt = update_data.get("meeting_type") or (
-                tpl.meeting_type
-                if isinstance(tpl.meeting_type, str)
-                else tpl.meeting_type.value
-            )
+        # Handle default toggle. A default outline moved to another kind of
+        # meeting stays the default there, so that kind's own default is
+        # cleared too, or resolve_outline would find two (MM9-5).
+        current_type = (
+            tpl.meeting_type
+            if isinstance(tpl.meeting_type, str)
+            else tpl.meeting_type.value
+        )
+        mt = update_data.get("meeting_type") or current_type
+        retyped_default = (
+            update_data.get("is_default", tpl.is_default) and mt != current_type
+        )
+        if update_data.get("is_default") or retyped_default:
             await self._clear_defaults(organization_id, mt)
 
         # apply_updates (not a blind setattr loop) so tenancy/identity stay

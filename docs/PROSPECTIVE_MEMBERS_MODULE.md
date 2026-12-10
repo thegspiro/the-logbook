@@ -1694,7 +1694,8 @@ Document upload was metadata-only and is now backed by real file storage
 - **Size limit raised to 50 MB** (was 10 MB), matching the frontend limit.
 - **Magic-byte MIME validation**: the file's real content type is detected with
   `python-magic` (not the client `Content-Type` header). Allowed: PDF, Word
-  (`.doc`/`.docx`), JPEG, PNG, GIF.
+  (`.doc`/`.docx`), JPEG, PNG, GIF, and HEIC, stored as a JPEG named `.jpg`
+  (since 2026-12-09).
 - **Anti double-extension storage**: stored under an org- then prospect-scoped
   path `/app/uploads/prospect-documents/{org_id}/{prospect_id}/{uuid}{ext}`,
   using a random UUID filename with a MIME-derived extension (never the

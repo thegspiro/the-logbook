@@ -7,8 +7,9 @@ decisions, 2026-11-10):
 
 - **PDF, JPEG, PNG or HEIC, up to 10 MB each, at most three per request.**
   The type is the one libmagic detects, never the name or the browser's
-  claim, through ``FileStorageService``; HEIC is accepted here and nowhere
-  else in the application.
+  claim, through ``FileStorageService``. HEIC was first accepted here; since
+  2026-12-09 every other member upload path takes it too and converts it
+  the same way (``FileStorageService.photo_for_storage``).
 - **A HEIC photo is stored as a JPEG** (owner decision 2026-11-26), upright
   and with no EXIF or XMP, so the location an iPhone records is never kept
   (``app/utils/heic_to_jpeg.py``). The decoder runs in a child process, since
@@ -72,6 +73,7 @@ from app.services.attendance_waiver_service import (
     attachment_row,
 )
 from app.services.file_storage_service import (
+    HEIC_TYPES,
     FileRules,
     FileStorageService,
     StorageArea,
@@ -85,9 +87,8 @@ UPLOAD_KIND = "attendance_waiver_attachment"
 
 # libmagic reports an iPhone photo as image/heic, and a HEIF container whose
 # major brand is the generic ``mif1`` as image/heif; both are what a phone
-# hands over as "HEIC", so both are taken. Not added to the shared extension
-# table in app/utils/mime_validation.py: these rules take the extension from
-# the detected type, and no other upload path accepts HEIC.
+# hands over as "HEIC", so both are taken (HEIC_TYPES, shared with every
+# upload path that converts HEIC).
 ATTACHMENT_FILE_RULES = FileRules(
     allowed_types={
         "application/pdf": ".pdf",
@@ -100,8 +101,6 @@ ATTACHMENT_FILE_RULES = FileRules(
     description="PDF, JPEG, PNG or HEIC",
 )
 
-#: Converted to JPEG before anything is stored.
-HEIC_TYPES = frozenset({"image/heic", "image/heif"})
 
 #: What may be written: the accepted types less HEIC. Storing under these
 #: rules means a HEIC that somehow skipped conversion is refused, not kept.

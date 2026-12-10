@@ -12,6 +12,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response, StreamingResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -29,6 +30,7 @@ from app.models.document import DocumentFolder
 from app.models.finance import (
     ApprovalEntityType,
     CheckRequestStatus,
+    ExpenseLineItem,
     ExpenseReportStatus,
     FiscalYearStatus,
     FunctionalClass,
@@ -151,6 +153,7 @@ from app.services.documents_service import DocumentsService
 from app.services.dues_terms import membership_type_options
 from app.services.expense_mileage import load_mileage_rate
 from app.services.expense_substantiation import incurred_day
+from app.services.file_storage_service import PreparedUpload
 from app.services.finance_approval_notifications import send_approval_notices
 from app.services.finance_approver_matching import (
     ApproverDirectory,
@@ -5725,9 +5728,23 @@ async def _lock_receipts_folder(db: AsyncSession, user: User) -> DocumentFolder:
     return await DocumentsService(db).lock_finance_receipts_folder(user.organization_id)
 
 
+async def _prepare_receipt(
+    db: AsyncSession, file: UploadFile, user: User
+) -> PreparedUpload:
+    """The receipt read, scanned and its photo converted or stripped, before
+    the receipts folder and the finance record are locked."""
+    return await module_documents.prepare_document_upload(
+        db,
+        file,
+        rules=module_documents.RECEIPT_FILE_RULES,
+        upload_kind="finance_receipt",
+        user=user,
+    )
+
+
 async def _store_receipt(
     db: AsyncSession,
-    file: UploadFile,
+    file: PreparedUpload,
     user: User,
     folder: DocumentFolder,
     name: str,
@@ -5739,8 +5756,6 @@ async def _store_receipt(
         user=user,
         folder=folder,
         name=name,
-        rules=module_documents.RECEIPT_FILE_RULES,
-        upload_kind="finance_receipt",
         source_type="finance_receipt",
         source_id=source_id,
     )
@@ -5785,6 +5800,8 @@ async def upload_purchase_request_receipt(
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
     requester = _requester_scope(current_user)
+    # Before any lock: a HEIC receipt's conversion can take 25 seconds.
+    receipt = await _prepare_receipt(db, file, current_user)
     folder = await _lock_receipts_folder(db, current_user)
     pr = await service.get_purchase_request(
         pr_id, org_id, for_update=True, restrict_to_user=requester
@@ -5799,7 +5816,7 @@ async def upload_purchase_request_receipt(
         )
 
     document = await _store_receipt(
-        db, file, current_user, folder, f"Receipt {pr.request_number}", str(pr.id)
+        db, receipt, current_user, folder, f"Receipt {pr.request_number}", str(pr.id)
     )
     previous = pr.receipt_document_id
     try:
@@ -5872,6 +5889,8 @@ async def upload_check_request_receipt(
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
     requester = _requester_scope(current_user)
+    # Before any lock: a HEIC receipt's conversion can take 25 seconds.
+    receipt = await _prepare_receipt(db, file, current_user)
     folder = await _lock_receipts_folder(db, current_user)
     cr = await service.get_check_request(
         cr_id, org_id, for_update=True, restrict_to_user=requester
@@ -5886,7 +5905,7 @@ async def upload_check_request_receipt(
         )
 
     document = await _store_receipt(
-        db, file, current_user, folder, f"Receipt {cr.request_number}", str(cr.id)
+        db, receipt, current_user, folder, f"Receipt {cr.request_number}", str(cr.id)
     )
     previous = cr.receipt_document_id
     try:
@@ -5947,6 +5966,32 @@ async def _expense_line_item(er, item_id: str):
     return item
 
 
+async def _locked_expense_line_item(db: AsyncSession, er, item_id: str):
+    """The line as last committed, locked; call after the report's row lock.
+
+    ``er.line_items`` comes from a separate, non-locking SELECT, which under
+    REPEATABLE READ answers from the snapshot the request opened with. The
+    receipt upload prepares its file before taking any lock, so a line deleted
+    in that window is still in the collection, and writing the receipt onto
+    it raises StaleDataError at flush. A locking read sees the delete and
+    ``populate_existing`` refreshes the stale instance in the identity map.
+    """
+    item = (
+        await db.execute(
+            select(ExpenseLineItem)
+            .where(
+                ExpenseLineItem.id == str(item_id),
+                ExpenseLineItem.expense_report_id == str(er.id),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if item is None:
+        raise HTTPException(status_code=404, detail="Expense line item not found")
+    return item
+
+
 @router.post(
     "/expense-reports/{er_id}/items/{item_id}/receipt",
     response_model=ExpenseLineItemResponse,
@@ -5969,6 +6014,8 @@ async def upload_expense_line_item_receipt(
     """
     org_id = str(current_user.organization_id)
     requester = _requester_scope(current_user)
+    # Before any lock: a HEIC receipt's conversion can take 25 seconds.
+    receipt = await _prepare_receipt(db, file, current_user)
     folder = await _lock_receipts_folder(db, current_user)
     er = await FinanceService(db).get_expense_report(
         er_id, org_id, restrict_to_user=requester, for_update=True
@@ -5993,10 +6040,10 @@ async def upload_expense_line_item_receipt(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
-    item = await _expense_line_item(er, item_id)
+    item = await _locked_expense_line_item(db, er, item_id)
 
     document = await _store_receipt(
-        db, file, current_user, folder, f"Receipt {er.report_number}", str(item.id)
+        db, receipt, current_user, folder, f"Receipt {er.report_number}", str(item.id)
     )
     previous = item.receipt_document_id
     try:

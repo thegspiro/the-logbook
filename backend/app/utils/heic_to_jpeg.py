@@ -2,7 +2,8 @@
 
 Owner decision of 2026-11-26: a HEIC photo filed with a waiver request is
 stored as a JPEG, so the request page can show it and any browser can open
-it. Owner decision of 2026-12-02: decoding is done by the maintainer's
+it; since 2026-12-09, a HEIC uploaded through any other member upload path
+too (``FileStorageService.photo_for_storage``). Owner decision of 2026-12-02: decoding is done by the maintainer's
 ready-made ``pillow-heif`` wheels from PyPI, which bundle libheif and libde265
 and receive their security fixes as the maintainer releases them. Those
 wheels also bundle the x265 encoder and are GPLv2 as a whole; the owner

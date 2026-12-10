@@ -71,8 +71,10 @@ export default function FilesSection({
 
   const upload = async ([file]: File[]) => {
     if (!file) return;
-    const isImage = file.type.startsWith('image/');
-    if (isImage && file.size > MAX_PHOTO_MB * 1024 * 1024) {
+    // A desktop browser often reports no type for a HEIC; its name still
+    // says photo, and the server converts it to a JPEG either way.
+    const isPhoto = file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
+    if (isPhoto && file.size > MAX_PHOTO_MB * 1024 * 1024) {
       toast.error(`${file.name} is over the ${MAX_PHOTO_MB} MB limit for photos.`);
       return;
     }
@@ -81,7 +83,7 @@ export default function FilesSection({
       // One step through the facility's own endpoint: the file is stored as a
       // document in the facility's folder behind facilities rights, so a
       // facilities manager without documents.manage can upload too.
-      if (isImage) await facilitiesService.uploadPhoto(facilityId, file);
+      if (isPhoto) await facilitiesService.uploadPhoto(facilityId, file);
       else await facilitiesService.uploadFacilityDocument(facilityId, file, 'facility_record');
       toast.success(`${file.name} uploaded`);
       await load();
