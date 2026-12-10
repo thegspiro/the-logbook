@@ -54,7 +54,8 @@ import type {
   ExistingRecordCheck,
   ProspectSourceEvent,
 } from '../types';
-import { isValidEmail, getInitials, isConvertStage } from '../utils';
+import { isValidEmail, getInitials } from '../utils';
+import { useApplicantStagePosition } from '../hooks/useApplicantStagePosition';
 import { APPLICANT_STATUS_LABELS } from '../constants';
 import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { formatDate } from '../../../utils/dateFormatting';
@@ -450,18 +451,9 @@ export const ProspectiveMembersPage: React.FC = () => {
     }
   };
 
-  // The backend's final-stage flag decides Convert vs Advance (pitfall #29).
-  const isLastStage = useMemo(() => {
-    if (!currentPipeline || !currentApplicant) return false;
-    return isConvertStage(currentPipeline.stages, currentApplicant.current_stage_id);
-  }, [currentPipeline, currentApplicant]);
-
-  const isFirstStage = useMemo(() => {
-    if (!currentPipeline || !currentApplicant) return true;
-    const sortedStages = [...currentPipeline.stages].sort((a, b) => a.sort_order - b.sort_order);
-    const firstStage = sortedStages[0];
-    return firstStage?.id === currentApplicant.current_stage_id;
-  }, [currentPipeline, currentApplicant]);
+  // The backend's final-stage flag decides Convert vs Advance (pitfall #29),
+  // read from the applicant's own pipeline rather than the board's.
+  const stagePosition = useApplicantStagePosition(currentApplicant, currentPipeline, detailDrawerOpen);
 
   const handleCreateApplicant = async () => {
     // Said rather than swallowed: this returned silently, so "Add to Pipeline"
@@ -1851,8 +1843,9 @@ export const ProspectiveMembersPage: React.FC = () => {
         isOpen={detailDrawerOpen}
         onClose={() => setDetailDrawerOpen(false)}
         onConvert={handleConvert}
-        isLastStage={isLastStage}
-        isFirstStage={isFirstStage}
+        isLastStage={stagePosition.isLastStage}
+        isFirstStage={stagePosition.isFirstStage}
+        stagesKnown={stagePosition.stagesKnown}
       />
 
       {/* Conversion Modal */}

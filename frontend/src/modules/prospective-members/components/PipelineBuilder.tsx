@@ -4,7 +4,7 @@
  * Drag-and-drop interface for configuring pipeline stages.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { GripVertical, Plus, Trash2, Edit2, ArrowUp, ArrowDown, Loader2, Bell, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Pipeline, PipelineStage, PipelineStageCreate } from '../types';
@@ -33,12 +33,24 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
     setStages(pipeline.stages);
   }, [pipeline.stages]);
 
+  // A stage save awaits the server, and the pipeline can be refreshed while
+  // it does. Building the result from the stages captured when Save was
+  // pressed would overwrite that refresh, so the handlers read these instead.
+  const latestStages = useRef(stages);
+  const latestPipeline = useRef(pipeline);
+  useEffect(() => {
+    latestStages.current = stages;
+    latestPipeline.current = pipeline;
+  }, [stages, pipeline]);
+
   const handleAddStage = async (stageData: PipelineStageCreate) => {
     try {
       const newStage = await pipelineService.addStage(pipeline.id, stageData);
-      const updated = [...stages, newStage].sort((a, b) => a.sort_order - b.sort_order);
+      const updated = [...latestStages.current.filter((s) => s.id !== newStage.id), newStage].sort(
+        (a, b) => a.sort_order - b.sort_order
+      );
       setStages(updated);
-      onPipelineUpdated({ ...pipeline, stages: updated });
+      onPipelineUpdated({ ...latestPipeline.current, stages: updated });
       toast.success('Stage added');
       return true;
     } catch (err: unknown) {
@@ -58,9 +70,9 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
         ...stageData,
         description: blankToNull(stageData.description),
       });
-      const updated = stages.map((s) => (s.id === editingStage.id ? updatedStage : s));
+      const updated = latestStages.current.map((s) => (s.id === editingStage.id ? updatedStage : s));
       setStages(updated);
-      onPipelineUpdated({ ...pipeline, stages: updated });
+      onPipelineUpdated({ ...latestPipeline.current, stages: updated });
       toast.success('Stage updated');
       return true;
     } catch (err: unknown) {
@@ -100,9 +112,9 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
     const stageId = stage.id;
     try {
       await pipelineService.deleteStage(pipeline.id, stageId);
-      const updated = stages.filter((s) => s.id !== stageId);
+      const updated = latestStages.current.filter((s) => s.id !== stageId);
       setStages(updated);
-      onPipelineUpdated({ ...pipeline, stages: updated });
+      onPipelineUpdated({ ...latestPipeline.current, stages: updated });
       toast.success('Stage deleted');
     } catch (err: unknown) {
       const message = getErrorMessage(err, 'Failed to delete stage');
