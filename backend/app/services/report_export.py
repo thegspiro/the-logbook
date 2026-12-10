@@ -13,6 +13,7 @@ Google Sheets alike.
 """
 
 import io
+import math
 import re
 from datetime import date
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -121,6 +122,10 @@ def _xlsx_value(value: Any, date_column: bool = False) -> Any:
         return None
     if isinstance(value, bool):
         return value
+    if isinstance(value, float) and not math.isfinite(value):
+        # openpyxl writes NaN and infinity as an empty or non-numeric value in
+        # a numeric cell, which Excel reports as a damaged file.
+        return None
     if isinstance(value, float) and value.is_integer():
         return int(value)
     if isinstance(value, (int, float)):
@@ -132,11 +137,18 @@ def _xlsx_value(value: Any, date_column: bool = False) -> Any:
             return value
     # The XML a workbook is written in cannot carry most control characters,
     # and openpyxl refuses the whole file on one.
-    return ILLEGAL_CHARACTERS_RE.sub("", csv_value(value))
+    return _xml_text(csv_value(value))
+
+
+def _xml_text(text: str) -> str:
+    """Text the workbook's XML can carry. A saved report's name and a
+    department's call-type labels are typed by people, and openpyxl refuses
+    the whole file on one control character in a title or a header."""
+    return ILLEGAL_CHARACTERS_RE.sub("", text)
 
 
 def _sheet_name(title: str) -> str:
-    name = _SHEET_NAME_FORBIDDEN.sub(" ", title).strip()[:_SHEET_NAME_MAX]
+    name = _SHEET_NAME_FORBIDDEN.sub(" ", _xml_text(title)).strip()[:_SHEET_NAME_MAX]
     name = name.strip().strip("'").strip()
     if not name or name.casefold() == _SHEET_NAME_RESERVED:
         return "Report"
@@ -147,12 +159,12 @@ def render_report_xlsx(table: ExportTable) -> bytes:
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = _sheet_name(table.title)
-    workbook.properties.title = table.title
+    workbook.properties.title = _xml_text(table.title)
     workbook.properties.creator = "The Logbook"
 
     bold = Font(bold=True)
     for index, column in enumerate(table.columns, start=1):
-        header = sheet.cell(row=1, column=index, value=column.header)
+        header = sheet.cell(row=1, column=index, value=_xml_text(column.header))
         header.data_type = "s"
         header.font = bold
 
