@@ -48,7 +48,7 @@ from its open list.
 | B7  | equipment-check            | EC2    | ✅     |
 | B8  | documents                  | DOC2   | ⬜     |
 | B9  | membership pipeline        | MP2    | ⬜     |
-| B10 | messaging & communications | MSG2   | ⬜     |
+| B10 | messaging & communications | MSG2   | ✅     |
 | B11 | notifications              | NOTIF2 | ⬜     |
 | B12 | integrations               | INT2   | ⬜     |
 | B13 | forms                      | FORM2  | ⬜     |
@@ -4523,6 +4523,25 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B10 messaging & communications ✅ (pass 9).** Read the delta since pass 8
+  that touches this module: the messages search debounce, the day-before and
+  day-of screening reminders and their templates, the due reminder as a
+  template, and the one-kind email policy endpoint. Then pass 8's open list,
+  and all 65 routes again for gate and org scoping. **4 fixed, 0 flagged:**
+  - MSG2-38: the screening reminders, the scheduled confirmation and the
+    department message fan-out logged the exception's text, which for a
+    refused recipient is the address.
+  - MSG2-39: the footer save wrote no audit event, and read the organization
+    without the lock the policy writers take, so it could write an older
+    required list back.
+  - MSG2-40: the officer directory sync rewrote the same settings JSON from an
+    unlocked read.
+  - MSG2-41: a recipient list too long for its column failed as a 500; it is
+    now a 422, bounded at what the column stores.
+
+  MSG2-23 to MSG2-26 are still accurate and stay with the owner. Gate clean.
+  See messaging.md → Pass 9. Next: B11 notifications.
 
 - **B6 meetings & minutes ✅ (pass 9).** Little had changed since pass 8 (two
   display tweaks and the untitled-contest label), so the pass enumerated the
