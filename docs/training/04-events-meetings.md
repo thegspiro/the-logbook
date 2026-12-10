@@ -3370,7 +3370,9 @@ President or Secretary, as the alternate, or by managing meetings), with the
 number waiting on you badged on it at the top of every Governance page. It is
 also on Meeting Attendance as **Waiver requests**. Each request opens the same
 decision page as a training request. An approved request is written onto the meeting's minutes
-roll call as an excused absence.
+roll call as an excused absence. Under a limit, the page shows how many
+meeting waivers the member has had approved for that period, and warns before
+an approval that would go past it _(2026-12-10)_.
 
 _(2026-11-21)_ The **Approve** and **Deny** buttons in the email, and the
 member's **Open the request** link, open the meeting request's page. Before,

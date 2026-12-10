@@ -652,6 +652,108 @@ class TestCap:
         assert (result.cap_used, result.refusal_code) == (2, "no_waivers_left")
 
 
+class TestCapOnTheDecisionPage:
+    """A decider opening a pending request sees the member's usage for that
+    session's period, so a request that would pass the limit is known before
+    Approve is pressed rather than only from the refusal."""
+
+    async def _cap(self, db, dept, cap, period="calendar_year"):
+        await set_policy(
+            db,
+            dept.org,
+            cap=cap,
+            cap_period=period,
+            deadline="7d_after_end",
+            approver_position_ids=[dept.officer_pos],
+        )
+
+    async def _body(self, db, dept, request, viewer, **kwargs):
+        (body,) = await _svc(db).describe(dept.org, viewer, [request], **kwargs)
+        return body
+
+    async def test_a_decider_sees_the_members_usage(self, db_session, dept):
+        await self._cap(db_session, dept, 3)
+        await _approved_on(db_session, dept, date(2026, 6, 1))
+        request = await _submit(db_session, dept)
+
+        body = await self._body(
+            db_session, dept, request, dept.officer, with_actions=True, with_cap=True
+        )
+        assert (
+            body["cap"],
+            body["cap_period"],
+            body["cap_used"],
+            body["cap_remaining"],
+        ) == (3, "calendar_year", 1, 2)
+
+    async def test_at_the_limit_nothing_is_left(self, db_session, dept):
+        await self._cap(db_session, dept, 1)
+        second = await make_session(
+            db_session, dept.org, DRILL + timedelta(days=7), link=[dept.requirement]
+        )
+        # Both asked while one was left; the first approval spends it.
+        first = await _submit(db_session, dept)
+        request = await _submit(db_session, dept, event_id=second)
+        await _svc(db_session).approve(dept.org, dept.officer, first.id)
+
+        body = await self._body(
+            db_session, dept, request, dept.officer, with_actions=True, with_cap=True
+        )
+        assert (body["cap_used"], body["cap_remaining"]) == (1, 0)
+        # The figure is the approval's own: approving is refused.
+        with pytest.raises(ValueError, match="exceed the department's cap"):
+            await _svc(db_session).approve(dept.org, dept.officer, request.id)
+
+    async def test_a_rolling_cap_reports_the_fullest_span(
+        self, db_session, dept, clock
+    ):
+        await self._cap(db_session, dept, 2, "rolling_12_months")
+        clock.now = utc(2027, 2, 1)
+        inside = await make_session(
+            db_session, dept.org, utc(2027, 2, 27, 23), link=[dept.requirement]
+        )
+        await _approved_on(db_session, dept, date(2026, 3, 1))
+        request = await _submit(db_session, dept, event_id=inside)
+
+        body = await self._body(
+            db_session, dept, request, dept.officer, with_actions=True, with_cap=True
+        )
+        assert (body["cap_period"], body["cap_used"], body["cap_remaining"]) == (
+            "rolling_12_months",
+            1,
+            1,
+        )
+
+    async def test_not_shown_to_the_member_or_without_a_cap(self, db_session, dept):
+        request = await _submit(db_session, dept)
+        # No cap on the policy.
+        body = await self._body(
+            db_session, dept, request, dept.officer, with_actions=True, with_cap=True
+        )
+        assert body["cap"] is None
+        assert body["cap_used"] is None
+
+        await self._cap(db_session, dept, 2)
+        own = await self._body(
+            db_session, dept, request, dept.member, with_actions=True, with_cap=True
+        )
+        assert own["cap"] is None
+        assert own["cap_remaining"] is None
+
+    async def test_not_on_a_list_or_a_settled_request(self, db_session, dept):
+        await self._cap(db_session, dept, 2)
+        request = await _submit(db_session, dept)
+        listed = await self._body(db_session, dept, request, dept.officer)
+        assert listed["cap"] is None
+
+        await _svc(db_session).approve(dept.org, dept.officer, request.id)
+        await db_session.refresh(request)
+        settled = await self._body(
+            db_session, dept, request, dept.officer, with_actions=True, with_cap=True
+        )
+        assert settled["cap"] is None
+
+
 class TestChiefOverride:
     async def _denied(self, db, dept, who=None):
         request = await _submit(db, dept, who=who)
