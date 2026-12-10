@@ -595,8 +595,17 @@ class EventService:
         event_data: EventCreate,
         organization_id: UUID | str,
         created_by: UUID | str,
+        *,
+        defer_commit: bool = False,
     ) -> Event:
-        """Create a new event"""
+        """Create a new event.
+
+        ``defer_commit`` flushes instead of committing, for a caller that
+        writes more in the same transaction and commits once: scheduling a
+        public request creates the event, links it, and copies an apparatus
+        crew onto it, and a commit here would save the first part alone if a
+        later step failed.
+        """
         # Validate dates
         if event_data.end_datetime <= event_data.start_datetime:
             raise ValueError("End date must be after start date")
@@ -683,7 +692,10 @@ class EventService:
             await training.add_sessions_for_events(
                 [event], training_details, course, organization_id, created_by
             )
-        await self.db.commit()
+        if defer_commit:
+            await self.db.flush()
+        else:
+            await self.db.commit()
         await self.db.refresh(event)
 
         # Eagerly load location relationship for the response
