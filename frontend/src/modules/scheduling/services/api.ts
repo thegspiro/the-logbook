@@ -119,6 +119,15 @@ export interface TrainingSeat {
    * so no screen composes it.
    */
   seat: string;
+  /**
+   * A trainee holds this seat and nobody with the trainer designation for it
+   * (Driver Trainer, Officer Trainer) is in the seat beside them. Only ever
+   * set for the driver and officer seats, and only once a trainee is aboard.
+   */
+  trainer_needed?: boolean;
+  /** The designated trainer in the seat beside the trainee, when there is one. */
+  trainer_user_id?: string | null;
+  trainer_name?: string | null;
 }
 
 export interface ShiftRecord {

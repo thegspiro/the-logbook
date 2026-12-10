@@ -2061,6 +2061,32 @@ staffing or its crew total, and is not counted as the shift's driver or
 officer. The trainee's training program is recorded on the assignment, so the
 draft report at close-out is made against it.
 
+**The trainer rides in the real seat** _(2026-12-10)_. A driver trainee is
+there to drive under a trainer who can take over if something goes wrong. On
+an ambulance, that crew is the officer, the driver trainer, the driver trainee
+and perhaps a fourth EMT. The same holds for an officer trainee and an officer
+trainer.
+
+- **Naming your trainers.** Give a member the **Driver Trainer** or **Officer
+  Trainer** qualification on their profile, with an expiry if your department
+  reviews it. The trainer qualification includes the seat: a Driver Trainer may
+  take the driver's seat on any shift, and an Officer Trainer the officer,
+  captain and lieutenant seats.
+- **While a trainee is in the training seat**, only a designated trainer can
+  sign up for the real seat beside them. Other qualified members do not see
+  **Sign up** on that seat, and are told why if they try.
+- **A trainee may sign up before a trainer has.** The shift then shows
+  **Driver/Operator trainer needed** (or **Officer trainer needed**) under the
+  trainee until a designated trainer takes the seat. It also shows when the
+  member already in that seat is not a designated trainer.
+- **An officer may still assign a member who is not a trainer** to the real
+  seat with **Assign**, for the day no trainer is available. The shift keeps
+  showing that a trainer is needed.
+- **The trainee's report.** Once the trainer is seated, the shift names them
+  under the trainee. If someone else is the evaluator on the trainee's report,
+  an officer is offered **Make … the evaluator for …'s report**. Nothing
+  changes unless they press it.
+
 ### Close-Out Rules and Other Shift Settings
 
 These settings are under **Scheduling Settings → General**, for administrators
@@ -4697,6 +4723,12 @@ clears these seats while it is in force on the day of the shift:
 | EMT, Advanced EMT           | EMT                            |
 | Paramedic                   | EMT, Paramedic                 |
 | Officer in Charge           | Officer, Captain, Lieutenant   |
+| Driver Trainer              | Driver/Operator                |
+| Officer Trainer             | Officer, Captain, Lieutenant   |
+
+**Driver Trainer** and **Officer Trainer** _(2026-12-10)_ also name the
+members who may hold the real seat beside a trainee. See
+[Training shifts](#training-shifts-a-training-seat-for-the-driver-or-officer).
 
 A qualification also clears any of your department's own seats you have
 ticked it on under **Position Names** _(2026-11-05)_. See

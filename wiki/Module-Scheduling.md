@@ -206,7 +206,10 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
 4. Otherwise the union of: the rank's `eligible_positions`, positions the
    member is qualified for as of the shift date (`QUALIFICATIONS` in
    `app/services/qualification_service.py`; `officer_in_charge` clears the
-   three `OFFICER_SEATS`), positions unlocked by completed training, and
+   three `OFFICER_SEATS`; `driver_trainer` and `officer_trainer` clear the
+   seat they train for and, via `TRAINER_QUALIFICATIONS`, are what
+   `_validate_assignment_candidate` asks of a member signing themselves into
+   that seat while a trainee holds its training seat), positions unlocked by completed training, and
    org-wide open positions. A held RBAC position confers nothing.
 5. With a shift given, the result is intersected with the seats that shift
    actually has.

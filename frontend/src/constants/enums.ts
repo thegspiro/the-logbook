@@ -747,6 +747,10 @@ export const COURSE_QUALIFICATIONS: { value: string; label: string }[] = [
   // Cleared to lead a crew without an officer rank: the acting-officer / AIC
   // card. Clears the officer, captain and lieutenant seats.
   { value: 'officer_in_charge', label: 'Officer in Charge' },
+  // The trainer designations: the qualified member in the real seat while a
+  // trainee rides the training seat beside it. Each includes its own seat.
+  { value: 'driver_trainer', label: 'Driver Trainer' },
+  { value: 'officer_trainer', label: 'Officer Trainer' },
 ];
 
 /**
