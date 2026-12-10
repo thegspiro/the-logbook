@@ -456,7 +456,7 @@ class TestThePublicPages:
                 slug="attack",
                 body='<img src=x onerror=alert(2)>"><b>bold</b>',
                 status="published",
-                published_at=datetime.now(timezone.utc),
+                published_at=datetime.now(timezone.utc).replace(microsecond=0),
             )
         )
         await db_session.flush()
@@ -538,7 +538,7 @@ class TestThePublicPages:
                 slug="long",
                 body=("word " * 100).strip() + "\n\nSecond paragraph.",
                 status="published",
-                published_at=datetime.now(timezone.utc),
+                published_at=datetime.now(timezone.utc).replace(microsecond=0),
             )
         )
         await db_session.flush()
