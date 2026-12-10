@@ -138,6 +138,7 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
           <button
             type="button"
             className="touch:min-h-11 text-sm font-medium text-red-800 hover:underline dark:text-red-300"
+            aria-label={`Public website for ${campaign.name}`}
             onClick={start}
           >
             Public website

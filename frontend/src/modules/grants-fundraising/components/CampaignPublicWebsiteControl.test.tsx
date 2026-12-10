@@ -57,11 +57,27 @@ beforeEach(() => {
 });
 
 describe('CampaignPublicWebsiteControl', () => {
+  it("names the campaign in its button, so a screen reader's list of buttons can tell the cards apart", () => {
+    renderWithRouter(
+      <>
+        <CampaignPublicWebsiteControl campaign={campaign()} canManage onChanged={onChanged} />
+        <CampaignPublicWebsiteControl
+          campaign={campaign({ id: 'c-2', name: 'Station roof' })}
+          canManage
+          onChanged={onChanged}
+        />
+      </>
+    );
+
+    expect(screen.getByRole('button', { name: 'Public website for Engine drive' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Public website for Station roof' })).toBeInTheDocument();
+  });
+
   it('marks a campaign for the website with only the figures chosen', async () => {
     const user = userEvent.setup();
     renderWithRouter(<CampaignPublicWebsiteControl campaign={campaign()} canManage onChanged={onChanged} />);
 
-    await user.click(screen.getByRole('button', { name: 'Public website' }));
+    await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByLabelText('Show this campaign on the public website'));
     await user.click(within(dialog).getByLabelText('Show the goal'));
@@ -84,7 +100,7 @@ describe('CampaignPublicWebsiteControl', () => {
     const user = userEvent.setup();
     renderWithRouter(<CampaignPublicWebsiteControl campaign={campaign()} canManage onChanged={onChanged} />);
 
-    await user.click(screen.getByRole('button', { name: 'Public website' }));
+    await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
     const dialog = await screen.findByRole('dialog');
 
     expect(within(dialog).getByLabelText('Show the amount raised')).toBeDisabled();
@@ -97,7 +113,7 @@ describe('CampaignPublicWebsiteControl', () => {
     const marked = campaign({ publicPageEnabled: true, publicShowGoal: true, publicShowRaised: true });
     renderWithRouter(<CampaignPublicWebsiteControl campaign={marked} canManage onChanged={onChanged} />);
 
-    await user.click(screen.getByRole('button', { name: 'Public website' }));
+    await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByLabelText('Show the amount raised'));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -119,7 +135,7 @@ describe('CampaignPublicWebsiteControl', () => {
     renderWithRouter(<CampaignPublicWebsiteControl campaign={marked} canManage onChanged={onChanged} />);
 
     expect(screen.getByText('Marked for the public website')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Public website' }));
+    await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByLabelText('Show this campaign on the public website'));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -161,7 +177,7 @@ describe('CampaignPublicWebsiteControl', () => {
     renderWithRouter(<CampaignPublicWebsiteControl campaign={marked} canManage={false} onChanged={onChanged} />);
 
     expect(screen.getByText('Marked for the public website')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Public website' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Public website for Engine drive' })).not.toBeInTheDocument();
   });
 
   it('keeps the dialog open and says so when the save is refused', async () => {
@@ -169,7 +185,7 @@ describe('CampaignPublicWebsiteControl', () => {
     const user = userEvent.setup();
     renderWithRouter(<CampaignPublicWebsiteControl campaign={campaign()} canManage onChanged={onChanged} />);
 
-    await user.click(screen.getByRole('button', { name: 'Public website' }));
+    await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByLabelText('Show this campaign on the public website'));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -192,7 +208,7 @@ describe('CampaignPublicWebsiteControl', () => {
       const user = userEvent.setup();
       renderWithRouter(<CampaignPublicWebsiteControl campaign={marked()} canManage onChanged={onChanged} />);
 
-      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
       const dialog = await screen.findByRole('dialog');
       expect(within(dialog).getByLabelText('Say nothing about donors')).toBeChecked();
       await user.click(within(dialog).getByLabelText('Show the number of gifts'));
@@ -207,7 +223,7 @@ describe('CampaignPublicWebsiteControl', () => {
       const user = userEvent.setup();
       renderWithRouter(<CampaignPublicWebsiteControl campaign={marked()} canManage onChanged={onChanged} />);
 
-      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
       const dialog = await screen.findByRole('dialog');
       expect(within(dialog).queryByText('Names to review')).not.toBeInTheDocument();
       expect(mockListNames).not.toHaveBeenCalled();
@@ -229,7 +245,7 @@ describe('CampaignPublicWebsiteControl', () => {
         />
       );
 
-      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
       const dialog = await screen.findByRole('dialog');
       expect(await within(dialog).findByText('1 name is waiting for review.')).toBeInTheDocument();
       await user.click(within(dialog).getByRole('button', { name: 'Approve Margaret Okafor' }));
@@ -252,7 +268,7 @@ describe('CampaignPublicWebsiteControl', () => {
         />
       );
 
-      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
       const dialog = await screen.findByRole('dialog');
       await user.click(await within(dialog).findByRole('button', { name: 'Decline Margaret Okafor' }));
 
@@ -273,7 +289,7 @@ describe('CampaignPublicWebsiteControl', () => {
         />
       );
 
-      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
       const dialog = await screen.findByRole('dialog');
       await user.click(await within(dialog).findByRole('button', { name: 'Approve Margaret Okafor' }));
 
@@ -292,7 +308,7 @@ describe('CampaignPublicWebsiteControl', () => {
         />
       );
 
-      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
       const dialog = await screen.findByRole('dialog');
       expect(
         await within(dialog).findByText('No completed gift to this campaign carries a name that can be shown.')
@@ -311,7 +327,7 @@ describe('CampaignPublicWebsiteControl', () => {
         />
       );
 
-      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      await user.click(screen.getByRole('button', { name: 'Public website for Engine drive' }));
       const dialog = await screen.findByRole('dialog');
       await user.click(await within(dialog).findByRole('button', { name: 'Try again' }));
       expect(await within(dialog).findByText('Margaret Okafor')).toBeInTheDocument();
