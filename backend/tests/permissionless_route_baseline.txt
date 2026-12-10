@@ -488,6 +488,10 @@ app/api/v1/endpoints/scheduling.py::list_standing_shifts
 app/api/v1/endpoints/scheduling.py::list_trade_candidates
 app/api/v1/endpoints/scheduling.py::member_check_in
 app/api/v1/endpoints/scheduling.py::member_check_out
+# scheduling.assign or the shift's own officer, checked first in the body by
+# _authorize_shift_management (as create_assignment is); the officer
+# half is per-shift, so no permission dependency can express it.
+app/api/v1/endpoints/scheduling.py::move_assignment_to_training_seat
 app/api/v1/endpoints/scheduling.py::open_late_signup
 app/api/v1/endpoints/scheduling.py::preview_standing_shift
 app/api/v1/endpoints/scheduling.py::reopen_shift
@@ -496,6 +500,10 @@ app/api/v1/endpoints/scheduling.py::review_pre_shift_work
 app/api/v1/endpoints/scheduling.py::rotate_calendar_feed
 app/api/v1/endpoints/scheduling.py::save_shift_closeout_attendance
 app/api/v1/endpoints/scheduling.py::save_shift_closeout_calls
+# scheduling.assign or the shift's own officer, checked first in the body by
+# _authorize_shift_management (as create_assignment is); the officer
+# half is per-shift, so no permission dependency can express it.
+app/api/v1/endpoints/scheduling.py::set_shift_training_seats
 app/api/v1/endpoints/scheduling.py::signup_for_shift
 app/api/v1/endpoints/scheduling.py::start_pre_shift_work
 app/api/v1/endpoints/scheduling.py::update_assignment

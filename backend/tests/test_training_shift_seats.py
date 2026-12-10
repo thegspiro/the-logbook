@@ -1,0 +1,773 @@
+"""A training shift: an extra seat beside the driver's or the officer's.
+
+Owner decisions of 2026-12-10:
+
+* a shift becomes a training shift by gaining training seats, kept apart from
+  the crew's own seats, so a trainee never reads as the qualified member and
+  is never counted toward the crew or its minimum staffing;
+* a member with an *active* enrollment in a program for the seat may take its
+  training seat — by signing up or by being assigned — and nobody else may,
+  with no officer override;
+* a shift that is already filled is converted in one step: the member is
+  moved into the training seat, their assignment kept, and the seat they held
+  is open again.
+"""
+
+import importlib.util
+import json
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import sqlalchemy as sa
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.models.training import (
+    EnrollmentStatus,
+    ProgramEnrollment,
+    Shift,
+    TrainingProgram,
+)
+from app.models.user import User
+from app.services.scheduling_service import SchedulingService, SignupActor
+from app.services.shift_eligibility_service import ShiftEligibilityService
+from app.utils.positions import (
+    UnknownSeatError,
+    normalize_training_positions,
+    position_label,
+    training_seat_base,
+    training_seat_token,
+    training_seat_tokens,
+)
+
+# Everybody is cleared for firefighter and nothing else. The driver's and the
+# officer's seats are reached only through a program.
+OPEN_POSITIONS = ["firefighter"]
+
+
+def _uid() -> str:
+    return str(uuid.uuid4())
+
+
+@pytest.mark.unit
+class TestTheTrainingSeatToken:
+    def test_a_seat_and_its_training_seat_are_different_tokens(self):
+        assert training_seat_token("driver") == "training:driver"
+        assert training_seat_token("Driver") == "training:driver"
+        assert training_seat_base("training:driver") == "driver"
+        assert training_seat_base("TRAINING:Driver") == "driver"
+
+    def test_an_ordinary_seat_has_no_base(self):
+        assert training_seat_base("driver") is None
+        assert training_seat_base("") is None
+        assert training_seat_base(None) is None
+
+    def test_there_is_no_training_seat_for_a_training_seat(self):
+        assert training_seat_token("training:driver") == ""
+        assert normalize_training_positions(["training:driver"]) == []
+
+    def test_a_departments_own_seat_keeps_its_spelling(self):
+        assert training_seat_token("Rescue Tech") == "training:Rescue Tech"
+        assert training_seat_base("training:Rescue Tech") == "Rescue Tech"
+
+    def test_the_stored_list_has_one_shape(self):
+        assert normalize_training_positions(
+            ["Driver", {"position": "officer"}, {"position": ""}, 7, None]
+        ) == [{"position": "driver"}, {"position": "officer"}]
+        assert normalize_training_positions(None) == []
+        assert normalize_training_positions({"position": "driver"}) == []
+
+    def test_one_token_per_seat(self):
+        assert training_seat_tokens(["driver", "driver", "officer"]) == [
+            "training:driver",
+            "training:driver",
+            "training:officer",
+        ]
+
+    def test_the_label_says_it_is_a_training_seat(self):
+        assert position_label("training:driver") == "Driver/Operator (training)"
+        assert (
+            position_label("training:rescue_tech", {"rescue_tech": "Rescue Technician"})
+            == "Rescue Technician (training)"
+        )
+
+
+@pytest.fixture
+async def dept(db_session: AsyncSession):
+    org_id = _uid()
+    await db_session.execute(
+        text(
+            "INSERT INTO organizations "
+            "(id, name, organization_type, slug, timezone, settings) "
+            "VALUES (:id, :name, 'fire_department', :slug, :tz, :settings)"
+        ),
+        {
+            "id": org_id,
+            "name": "Training FD",
+            "slug": f"training-{org_id[:8]}",
+            "tz": "America/New_York",
+            "settings": json.dumps({"scheduling": {"open_positions": OPEN_POSITIONS}}),
+        },
+    )
+    users = {}
+    for name in ("chief", "dana", "cody", "cara", "fern", "olive", "held"):
+        uid = _uid()
+        await db_session.execute(
+            text(
+                "INSERT INTO users (id, organization_id, username, first_name, "
+                "last_name, email, password_hash, status) VALUES "
+                "(:id, :org, :un, 'Test', 'User', :em, 'hashed', 'active')"
+            ),
+            {
+                "id": uid,
+                "org": org_id,
+                "un": f"{name}-{uid[:6]}",
+                "em": f"{name}-{uid[:6]}@t.com",
+            },
+        )
+        users[name] = uid
+
+    programs = {}
+    for key, target in (("driver", "driver_candidate"), ("officer", "officer")):
+        program = TrainingProgram(
+            id=_uid(),
+            organization_id=org_id,
+            name=f"{key.title()} program",
+            target_position=target,
+        )
+        db_session.add(program)
+        programs[key] = program.id
+    await db_session.flush()
+
+    for name, program, status in (
+        # Dana finished the driver program: a qualified driver.
+        ("dana", "driver", EnrollmentStatus.COMPLETED),
+        # Cody and Cara are driver candidates; Olive is an officer candidate.
+        ("cody", "driver", EnrollmentStatus.ACTIVE),
+        ("cara", "driver", EnrollmentStatus.ACTIVE),
+        ("olive", "officer", EnrollmentStatus.ACTIVE),
+        # Held's enrollment is paused, so it grants nothing.
+        ("held", "driver", EnrollmentStatus.ON_HOLD),
+    ):
+        db_session.add(
+            ProgramEnrollment(
+                id=_uid(),
+                organization_id=org_id,
+                user_id=users[name],
+                program_id=programs[program],
+                status=status,
+            )
+        )
+    await db_session.flush()
+    return SimpleNamespace(org=org_id, users=users, programs=programs)
+
+
+async def _shift(svc, dept, *, positions=None, min_staffing=None, days=3):
+    start = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=days)
+    data = {
+        "shift_date": start.date(),
+        "start_time": start,
+        "end_time": start + timedelta(hours=12),
+    }
+    if positions is not None:
+        data["positions"] = [{"position": p, "required": True} for p in positions]
+    if min_staffing is not None:
+        data["min_staffing"] = min_staffing
+    shift, err = await svc.create_shift(
+        uuid.UUID(dept.org), data, uuid.UUID(dept.users["chief"])
+    )
+    assert err is None, err
+    return shift
+
+
+async def _training_shift(svc, dept, seats=("driver",), **kwargs):
+    shift = await _shift(svc, dept, **kwargs)
+    shift, err = await svc.set_training_seats(shift.id, dept.org, list(seats))
+    assert err is None, err
+    return shift
+
+
+async def _sign_up(svc, dept, shift, name, position):
+    return await svc.create_assignment(
+        uuid.UUID(dept.org),
+        uuid.UUID(shift.id),
+        {"user_id": dept.users[name], "position": position},
+        uuid.UUID(dept.users[name]),
+        self_signup=True,
+    )
+
+
+async def _assign(svc, dept, shift, name, position, **kwargs):
+    return await svc.create_assignment(
+        uuid.UUID(dept.org),
+        uuid.UUID(shift.id),
+        {"user_id": dept.users[name], "position": position},
+        uuid.UUID(dept.users["chief"]),
+        actor=SignupActor.MANAGER,
+        **kwargs,
+    )
+
+
+async def _eligible(db_session, dept, name, shift):
+    user = await db_session.get(User, dept.users[name])
+    return await ShiftEligibilityService(db_session).get_eligible_positions(
+        user, dept.org, str(shift.id)
+    )
+
+
+async def _open(svc, dept, shift):
+    return (await svc.open_positions_by_shift(dept.org, [shift]))[str(shift.id)]
+
+
+CREW = ["officer", "driver", "firefighter"]
+
+
+@pytest.mark.integration
+class TestMakingAShiftATrainingShift:
+    async def test_an_ordinary_shift_has_no_training_seat_to_take(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, dept, positions=CREW)
+
+        assert await _eligible(db_session, dept, "cody", shift) == ["firefighter"]
+        with pytest.raises(UnknownSeatError):
+            await _sign_up(svc, dept, shift, "cody", "training:driver")
+
+    async def test_training_seats_are_kept_apart_from_the_crews(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(
+            svc, dept, seats=["Driver", "officer"], positions=CREW
+        )
+
+        assert shift.training_positions == [
+            {"position": "driver"},
+            {"position": "officer"},
+        ]
+        assert [slot["position"] for slot in shift.positions] == CREW
+
+    async def test_the_response_names_each_seat_and_its_token(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        enriched = svc._enrich_shift_dict(
+            {c.key: getattr(shift, c.key) for c in Shift.__table__.columns}, {}
+        )
+        assert enriched["training_positions"] == [
+            {"position": "driver", "seat": "training:driver"}
+        ]
+
+    async def test_an_empty_list_makes_it_an_ordinary_shift_again(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        shift, err = await svc.set_training_seats(shift.id, dept.org, [])
+        assert err is None
+        assert shift.training_positions is None
+
+    async def test_a_seat_nobody_defined_is_refused(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, dept, positions=CREW)
+
+        with pytest.raises(UnknownSeatError):
+            await svc.set_training_seats(shift.id, dept.org, ["helmsman"])
+        await db_session.refresh(shift)
+        assert shift.training_positions is None
+
+    async def test_a_finalized_shift_is_not_changed(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, dept, positions=CREW)
+        await db_session.execute(
+            text("UPDATE shifts SET is_finalized = 1 WHERE id = :id"),
+            {"id": shift.id},
+        )
+        await db_session.commit()
+
+        result, err = await svc.set_training_seats(shift.id, dept.org, ["driver"])
+        assert result is None
+        assert err == "Shift was finalized"
+
+    async def test_a_seat_somebody_holds_cannot_be_taken_away(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+        seated, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+
+        result, err = await svc.set_training_seats(shift.id, dept.org, [])
+        assert result is None
+        assert "Driver/Operator (training) seat is taken" in err
+
+        ok, err = await svc.delete_assignment(uuid.UUID(seated.id), dept.org)
+        assert ok, err
+        shift, err = await svc.set_training_seats(shift.id, dept.org, [])
+        assert err is None
+        assert shift.training_positions is None
+
+
+@pytest.mark.integration
+class TestWhoMayTakeATrainingSeat:
+    async def test_a_candidate_is_offered_the_training_seat_and_not_the_real_one(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(
+            svc, dept, seats=["driver", "officer"], positions=CREW
+        )
+
+        assert await _eligible(db_session, dept, "cody", shift) == [
+            "firefighter",
+            "training:driver",
+        ]
+        assert await _eligible(db_session, dept, "olive", shift) == [
+            "firefighter",
+            "training:officer",
+        ]
+
+    async def test_a_qualified_member_and_a_bystander_are_not_offered_it(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        assert await _eligible(db_session, dept, "dana", shift) == [
+            "driver",
+            "firefighter",
+        ]
+        assert await _eligible(db_session, dept, "fern", shift) == ["firefighter"]
+
+    async def test_a_paused_enrollment_grants_nothing(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        assert await _eligible(db_session, dept, "held", shift) == ["firefighter"]
+
+    async def test_the_bulk_answer_agrees(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        training = await _training_shift(svc, dept, positions=CREW)
+        ordinary = await _shift(svc, dept, positions=CREW, days=5)
+        user = await db_session.get(User, dept.users["cody"])
+
+        answers = await ShiftEligibilityService(db_session).get_eligible_positions_bulk(
+            user, dept.org, [str(training.id), str(ordinary.id)]
+        )
+        assert answers == {
+            str(training.id): ["firefighter", "training:driver"],
+            str(ordinary.id): ["firefighter"],
+        }
+
+    async def test_a_candidate_signs_up_and_the_slot_is_linked_to_their_program(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        seated, err = await _sign_up(svc, dept, shift, "cody", "Training:Driver")
+        assert err is None, err
+        assert seated.position == "training:driver"
+        assert seated.is_training is True
+        assert seated.training_program_id == dept.programs["driver"]
+
+    async def test_a_candidate_still_cannot_take_the_real_seat(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        seated, err = await _sign_up(svc, dept, shift, "cody", "driver")
+        assert seated is None
+        assert "no longer eligible for the driver position" in err
+
+    async def test_a_member_outside_the_program_is_refused_even_by_override(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        for override in (None, True):
+            seated, err = await _assign(
+                svc, dept, shift, "fern", "training:driver", seat_override=override
+            )
+            assert seated is None
+            assert err == (
+                "Member is not enrolled in an active training program for the "
+                "Driver/Operator seat, so they cannot take its training seat"
+            )
+        assert svc.last_assignment_overrode_seat is False
+
+    async def test_one_member_per_training_seat(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+        _, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+
+        seated, err = await _assign(svc, dept, shift, "cara", "training:driver")
+        assert seated is None
+        assert err == "Position was filled after this request was submitted"
+
+    async def test_an_officer_trainee_is_never_made_the_shift_officer(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, seats=["officer"], positions=CREW)
+
+        seated, err = await _assign(svc, dept, shift, "olive", "training:officer")
+        assert err is None, err
+        await db_session.refresh(shift)
+        assert shift.shift_officer_id is None
+
+
+@pytest.mark.integration
+class TestATraineeIsNotCountedInTheCrew:
+    async def test_the_real_seat_stays_open_and_required(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=["driver"])
+        before = await _open(svc, dept, shift)
+        assert before.positions == {"driver"}
+        assert before.training == {"training:driver"}
+
+        _, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+
+        after = await _open(svc, dept, shift)
+        assert after.positions == {"driver"}
+        assert after.training == set()
+        still_short = await svc.filter_shifts_with_open_positions(dept.org, [shift])
+        assert [s.id for s in still_short] == [shift.id]
+
+        seated, err = await _assign(svc, dept, shift, "dana", "driver")
+        assert err is None, err
+        assert await svc.filter_shifts_with_open_positions(dept.org, [shift]) == []
+
+    async def test_a_headcount_shift_does_not_count_the_trainee(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, min_staffing=1)
+        _, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+
+        assert (await _open(svc, dept, shift)).unnamed_headroom is True
+        still_short = await svc.filter_shifts_with_open_positions(dept.org, [shift])
+        assert [s.id for s in still_short] == [shift.id]
+
+        # The one crew seat is still there for a member to claim...
+        seated, err = await _sign_up(svc, dept, shift, "fern", "firefighter")
+        assert err is None, err
+        # ...and once it is taken the crew is full, trainee or no trainee.
+        assert (await _open(svc, dept, shift)).unnamed_headroom is False
+        late, err = await _sign_up(svc, dept, shift, "dana", "firefighter")
+        assert late is None
+        assert err == "The last seat on this shift was just claimed"
+
+    async def test_a_full_crew_does_not_close_the_training_seat(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, min_staffing=1)
+        _, err = await _sign_up(svc, dept, shift, "fern", "firefighter")
+        assert err is None, err
+
+        seated, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+        assert seated.position == "training:driver"
+
+    async def test_the_open_shift_board_offers_it_to_the_candidate_only(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=["firefighter"])
+        _, err = await _sign_up(svc, dept, shift, "fern", "firefighter")
+        assert err is None, err
+        window = (shift.shift_date - timedelta(days=1), shift.shift_date)
+
+        async def board(name):
+            user = await db_session.get(User, dept.users[name])
+            return [
+                s.id for s in await svc.get_claimable_shifts(user, dept.org, *window)
+            ]
+
+        assert await board("cody") == [shift.id]
+        assert await board("dana") == []
+
+        _, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+        assert await board("cara") == []
+
+
+@pytest.mark.integration
+class TestWhatTheReviewFound:
+    """Each of these was a hole in the first version, found in review."""
+
+    async def test_the_report_is_filed_against_the_seats_own_program(
+        self, db_session, dept
+    ):
+        # Cody is enrolled in both programs. Picking the officer program on the
+        # form for a driver training seat must not file the shift against it.
+        db_session.add(
+            ProgramEnrollment(
+                id=_uid(),
+                organization_id=dept.org,
+                user_id=dept.users["cody"],
+                program_id=dept.programs["officer"],
+                status=EnrollmentStatus.ACTIVE,
+            )
+        )
+        await db_session.flush()
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        seated, err = await svc.create_assignment(
+            uuid.UUID(dept.org),
+            uuid.UUID(shift.id),
+            {
+                "user_id": dept.users["cody"],
+                "position": "training:driver",
+                "training_program_id": dept.programs["officer"],
+            },
+            uuid.UUID(dept.users["chief"]),
+            actor=SignupActor.MANAGER,
+        )
+
+        assert err is None, err
+        assert seated.training_program_id == dept.programs["driver"]
+
+    async def test_a_waived_qualification_does_not_waive_enrollment(
+        self, db_session, dept
+    ):
+        # An exchange a reviewer approved over a qualification problem skips
+        # the eligibility branch. The training seat still needs the program.
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+
+        refused = await svc._validate_assignment_candidate(
+            dept.org,
+            shift,
+            dept.users["fern"],
+            "training:driver",
+            enforce_position_eligibility=False,
+        )
+        allowed = await svc._validate_assignment_candidate(
+            dept.org,
+            shift,
+            dept.users["cody"],
+            "training:driver",
+            enforce_position_eligibility=False,
+        )
+
+        assert refused is not None
+        assert "not enrolled" in refused
+        assert allowed is None
+
+    async def test_a_crew_seat_named_like_a_training_seat_is_not_granted(
+        self, db_session, dept
+    ):
+        # The department named a crew seat "training:driver". On this shift
+        # the token is that crew seat, so an enrollment must not open it.
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(
+            svc, dept, positions=["training:driver", "firefighter"]
+        )
+
+        assert "training:driver" not in await _eligible(db_session, dept, "cody", shift)
+
+    async def test_the_shift_list_counts_the_crew_not_the_trainee(
+        self, db_session, dept
+    ):
+        from app.api.v1.endpoints.scheduling import _enrich_shifts
+
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=["driver", "firefighter"])
+        _, err = await _sign_up(svc, dept, shift, "fern", "firefighter")
+        assert err is None, err
+        _, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+
+        (listed,) = await _enrich_shifts(svc, dept.org, [shift])
+
+        # One of two crew seats is filled; the trainee is listed, not counted.
+        assert listed["attendee_count"] == 1
+        assert sorted(seat["position"] for seat in listed["roster"]) == [
+            "firefighter",
+            "training:driver",
+        ]
+
+
+@pytest.mark.integration
+class TestConvertingAFilledShift:
+    async def test_the_member_moves_and_the_seat_they_held_is_open_again(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, dept, positions=["driver", "firefighter"])
+        seated, err = await _assign(svc, dept, shift, "cody", "firefighter")
+        assert err is None, err
+        assert (await _open(svc, dept, shift)).positions == {"driver"}
+
+        moved, err = await svc.move_to_training_seat(seated.id, dept.org, "driver")
+        assert err is None, err
+
+        assert moved.id == seated.id
+        assert moved.position == "training:driver"
+        assert moved.is_training is True
+        assert moved.training_program_id == dept.programs["driver"]
+        await db_session.refresh(shift)
+        assert shift.training_positions == [{"position": "driver"}]
+        assert (await _open(svc, dept, shift)).positions == {"driver", "firefighter"}
+
+    async def test_a_free_training_seat_is_used_rather_than_a_second_added(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=["driver", "firefighter"])
+        seated, err = await _assign(svc, dept, shift, "cody", "firefighter")
+        assert err is None, err
+
+        _, err = await svc.move_to_training_seat(seated.id, dept.org, "driver")
+        assert err is None, err
+        await db_session.refresh(shift)
+        assert shift.training_positions == [{"position": "driver"}]
+
+    async def test_a_second_trainee_gets_a_second_seat(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(
+            svc, dept, positions=["driver", "firefighter", "firefighter"]
+        )
+        _, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+        seated, err = await _assign(svc, dept, shift, "cara", "firefighter")
+        assert err is None, err
+
+        _, err = await svc.move_to_training_seat(seated.id, dept.org, "driver")
+        assert err is None, err
+        await db_session.refresh(shift)
+        assert shift.training_positions == [
+            {"position": "driver"},
+            {"position": "driver"},
+        ]
+
+    async def test_a_refused_move_leaves_the_shift_exactly_as_it_was(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, dept, positions=["driver", "firefighter"])
+        seated, err = await _assign(svc, dept, shift, "fern", "firefighter")
+        assert err is None, err
+
+        moved, err = await svc.move_to_training_seat(seated.id, dept.org, "driver")
+        assert moved is None
+        assert "not enrolled in an active training program" in err
+
+        await db_session.refresh(shift)
+        await db_session.refresh(seated)
+        assert shift.training_positions is None
+        assert seated.position == "firefighter"
+        assert seated.is_training is False
+
+    async def test_moving_back_to_a_crew_seat_ends_the_training_slot(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=["driver", "firefighter"])
+        seated, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+
+        moved, err = await svc.update_assignment(
+            uuid.UUID(seated.id), dept.org, {"position": "firefighter"}
+        )
+        assert err is None, err
+        assert moved.position == "firefighter"
+        assert moved.is_training is False
+        assert moved.training_program_id is None
+
+    async def test_a_member_already_in_the_seat_is_told_so(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=["driver"])
+        seated, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+
+        moved, err = await svc.move_to_training_seat(seated.id, dept.org, "driver")
+        assert moved is None
+        assert err == "Member is already in that training seat"
+
+
+def _migration():
+    versions = Path(__file__).resolve().parents[1] / "alembic" / "versions"
+    path = next(versions.glob("*_shift_training_positions.py"))
+    spec = importlib.util.spec_from_file_location("_shift_training_positions", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _run(engine, step) -> None:
+    with engine.connect() as conn:
+        with Operations.context(MigrationContext.configure(conn)):
+            step()
+        conn.commit()
+
+
+@pytest.fixture
+def scratch(monkeypatch):
+    migration = _migration()
+    table = f"t{uuid.uuid4().hex[:6]}_{migration.SHIFTS}"
+    monkeypatch.setattr(migration, "SHIFTS", table)
+    engine = sa.create_engine(settings.SYNC_DATABASE_URL)
+    with engine.connect() as conn:
+        conn.exec_driver_sql(
+            f"CREATE TABLE {table} (id VARCHAR(36) PRIMARY KEY, "
+            "positions JSON, min_staffing INT) ENGINE=InnoDB"
+        )
+        conn.exec_driver_sql(
+            f"INSERT INTO {table} VALUES "
+            """('s1', '[{"position": "driver", "required": true}]', 2), """
+            "('s2', NULL, NULL)"
+        )
+        conn.commit()
+    try:
+        yield SimpleNamespace(engine=engine, table=table, migration=migration)
+    finally:
+        with engine.connect() as conn:
+            conn.exec_driver_sql(f"DROP TABLE IF EXISTS `{table}`")
+            conn.commit()
+        engine.dispose()
+
+
+def _rows(scratch, columns: str) -> list[tuple]:
+    with scratch.engine.connect() as conn:
+        return [
+            tuple(row)
+            for row in conn.exec_driver_sql(
+                f"SELECT {columns} FROM {scratch.table} ORDER BY id"
+            )
+        ]
+
+
+@pytest.mark.integration
+class TestTheMigration:
+    def test_the_column_it_adds_is_the_models(self, scratch):
+        column = Shift.__table__.columns[scratch.migration.COLUMN]
+        assert isinstance(column.type, sa.JSON)
+        assert column.nullable
+
+    def test_shifts_already_there_have_no_training_seats_and_keep_their_crew(
+        self, scratch
+    ):
+        _run(scratch.engine, scratch.migration.upgrade)
+        assert _rows(scratch, "id, training_positions, min_staffing") == [
+            ("s1", None, 2),
+            ("s2", None, None),
+        ]
+        assert json.loads(_rows(scratch, "positions")[0][0]) == [
+            {"position": "driver", "required": True}
+        ]
+
+    def test_it_runs_twice_and_back_down_twice(self, scratch):
+        _run(scratch.engine, scratch.migration.upgrade)
+        _run(scratch.engine, scratch.migration.upgrade)
+        _run(scratch.engine, scratch.migration.downgrade)
+        _run(scratch.engine, scratch.migration.downgrade)
+        assert _rows(scratch, "id, min_staffing") == [("s1", 2), ("s2", None)]

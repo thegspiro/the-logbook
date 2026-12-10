@@ -58,7 +58,11 @@ from app.utils.org_timezone import (
     resolve_org_today,
     scheduling_timezone,
 )
-from app.utils.positions import CANONICAL_POSITIONS
+from app.utils.positions import (
+    CANONICAL_POSITIONS,
+    normalize_training_positions,
+    training_seat_token,
+)
 
 
 def _covers(seats: Any, position: str) -> bool:
@@ -404,7 +408,15 @@ class ShiftEligibilityService:
             if shift and administrative:
                 return self._administrative_shift_positions(shift)
             if shift and shift.open_to_all_members and can_ride:
-                return self._open_to_all_seats(shift)
+                open_seats = self._open_to_all_seats(shift)
+                # "Open to all" opens the crew's seats. A training seat stays
+                # a seat for members in the program, here as anywhere.
+                training_only = await self._training_seat_grants(
+                    user, organization_id, [shift], org
+                )
+                return open_seats + sorted(
+                    training_only.get(str(shift.id), set()) - set(open_seats)
+                )
 
         # ----- Step 2: Membership type gate -----
         excluded = self.get_excluded_membership_types(org)
@@ -458,6 +470,12 @@ class ShiftEligibilityService:
             shift_positions = set(self._shift_position_list(shift))
             if shift_positions:
                 eligible = self._seats_granted(eligible, shift_positions)
+            # After the intersection: a training seat is not one of the shift's
+            # crew positions, so narrowing to those would always remove it.
+            training_grants = await self._training_seat_grants(
+                user, organization_id, [shift], org
+            )
+            eligible = eligible | training_grants.get(str(shift.id), set())
 
         return sorted(eligible)
 
@@ -577,6 +595,10 @@ class ShiftEligibilityService:
                         custom_seats,
                     )
 
+        training_grants = await self._training_seat_grants(
+            user, organization_id, list(shifts.values()), org
+        )
+
         answers: Dict[str, List[str]] = {}
         for shift_id in shift_ids:
             answered_shift = shifts.get(str(shift_id))
@@ -591,8 +613,12 @@ class ShiftEligibilityService:
                     answered_shift
                 )
                 continue
+            training_seats = training_grants.get(str(shift_id), set())
             if answered_shift.open_to_all_members and can_ride:
-                answers[str(shift_id)] = self._open_to_all_seats(answered_shift)
+                open_seats = self._open_to_all_seats(answered_shift)
+                answers[str(shift_id)] = open_seats + sorted(
+                    training_seats - set(open_seats)
+                )
                 continue
             if blocked:
                 answers[str(shift_id)] = []
@@ -604,7 +630,7 @@ class ShiftEligibilityService:
             shift_positions = set(self._shift_position_list(answered_shift))
             if shift_positions:
                 eligible = self._seats_granted(eligible, shift_positions)
-            answers[str(shift_id)] = sorted(eligible)
+            answers[str(shift_id)] = sorted(eligible | training_seats)
         return answers
 
     # ------------------------------------------------------------------
@@ -1091,6 +1117,98 @@ class ShiftEligibilityService:
                     {"slug": slug, "name": name}
                 )
         return by_user
+
+    async def get_training_seat_programs(
+        self, user_id: str, organization_id: str
+    ) -> Dict[str, str]:
+        """Seat (casefolded) -> id of the active program training the member for it.
+
+        The counterpart of ``_get_training_positions``: that one reads
+        *completed* programs and grants the seat itself; this reads *active*
+        enrollments and grants only the seat's training seat (owner decision,
+        2026-12-10). A driver candidate is cleared to ride beside a driver,
+        not to be one. On hold, withdrawn, failed and expired enrollments
+        grant nothing. Uses the same ``TRAINING_POSITION_MAP`` translation, so
+        a ``driver_candidate`` program trains for ``driver``. Where two active
+        programs train for one seat, the earliest enrollment is the one named.
+        """
+        result = await self.db.execute(
+            select(TrainingProgram.target_position, TrainingProgram.id)
+            .join(ProgramEnrollment, ProgramEnrollment.program_id == TrainingProgram.id)
+            .where(
+                ProgramEnrollment.user_id == user_id,
+                ProgramEnrollment.organization_id == organization_id,
+                TrainingProgram.organization_id == organization_id,
+                ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
+                TrainingProgram.target_position.isnot(None),
+            )
+            .order_by(ProgramEnrollment.enrolled_at, ProgramEnrollment.id)
+        )
+        programs: Dict[str, str] = {}
+        for target_position, program_id in result.all():
+            # The query excludes NULL target positions; this only narrows.
+            if target_position is None:
+                continue
+            mapped = TRAINING_POSITION_MAP.get(target_position, target_position)
+            if mapped:
+                programs.setdefault(str(mapped).casefold(), str(program_id))
+        return programs
+
+    async def _training_seat_grants(
+        self,
+        user: User,
+        organization_id: str,
+        shifts: List[Shift],
+        org: Organization,
+    ) -> Dict[str, Set[str]]:
+        """shift id -> the training-seat tokens this member may take on it.
+
+        Asked only of shifts that carry training seats, so an ordinary month
+        of duty shifts costs no query. A membership type the department
+        excludes from scheduling is excluded here too; an administrative
+        member never reaches this (their seats are answered before it).
+        """
+        seats_by_shift = {
+            str(shift.id): normalize_training_positions(
+                getattr(shift, "training_positions", None)
+            )
+            for shift in shifts
+        }
+        if not any(seats_by_shift.values()):
+            return {}
+        member_type = getattr(user, "membership_type", None) or "active"
+        if member_type in self.get_excluded_membership_types(org):
+            return {}
+        in_training = await self.get_training_seat_programs(
+            str(user.id), str(organization_id)
+        )
+        if not in_training:
+            return {}
+        # A department may have named one of its own crew seats
+        # "training:something". On a shift carrying that seat the token means
+        # the crew seat, with the crew seat's qualifications, so an enrollment
+        # must not grant it.
+        crew_seats = {
+            str(shift.id): {
+                str(slot.get("position") or "").strip().casefold()
+                for slot in (shift.positions or [])
+                if isinstance(slot, dict)
+            }
+            for shift in shifts
+        }
+        return {
+            shift_id: {
+                token
+                for token in (
+                    training_seat_token(seat["position"])
+                    for seat in seats
+                    if seat["position"].casefold() in in_training
+                )
+                if token.casefold() not in crew_seats.get(shift_id, set())
+            }
+            for shift_id, seats in seats_by_shift.items()
+            if seats
+        }
 
     async def _get_training_positions(
         self, user_id: str, organization_id: str
