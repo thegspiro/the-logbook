@@ -1801,6 +1801,7 @@ async def create_apparatus_photo(
     apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
     photo_data.apparatus_id = str(apparatus.id)
     user_id = str(current_user.id)
+    org_id = str(current_user.organization_id)
     # A primary can deadlock with one chosen for a neighbouring vehicle and be
     # rolled back; see _file_apparatus_photo. Run once more if so.
     for attempt in (1, 2):
@@ -1825,12 +1826,14 @@ async def create_apparatus_photo(
                 "Deadlock linking a photo for apparatus {}; retrying once",
                 apparatus_id,
             )
-            await _reload_after_deadlock(db, user_id)
+            await _reload_after_deadlock(db, user_id, org_id)
             apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
     raise AssertionError("unreachable")  # pragma: no cover
 
 
-async def _reload_after_deadlock(db: AsyncSession, user_id: str) -> None:
+async def _reload_after_deadlock(
+    db: AsyncSession, user_id: str, organization_id: str
+) -> None:
     """Make the session usable for a second attempt after a deadlock.
 
     InnoDB has rolled the whole transaction back, and the rollback expired
@@ -1842,7 +1845,7 @@ async def _reload_after_deadlock(db: AsyncSession, user_id: str) -> None:
     await db.rollback()
     await db.execute(
         select(User)
-        .where(User.id == user_id)
+        .where(User.id == user_id, User.organization_id == organization_id)
         .options(selectinload(User.roles))
         .execution_options(populate_existing=True)
     )
@@ -1944,6 +1947,7 @@ async def upload_apparatus_photo(
         user=current_user,
     )
     user_id = str(current_user.id)
+    org_id = str(current_user.organization_id)
     for attempt in (1, 2):
         try:
             photo, document = await _file_apparatus_photo(
@@ -1957,7 +1961,7 @@ async def upload_apparatus_photo(
                 "Deadlock filing a photo for apparatus {}; retrying once",
                 apparatus_id,
             )
-            await _reload_after_deadlock(db, user_id)
+            await _reload_after_deadlock(db, user_id, org_id)
             apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
 
     await log_audit_event(
