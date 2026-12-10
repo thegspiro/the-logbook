@@ -646,21 +646,27 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
     });
     await shot('day', async () => {
       await openDay(OPEN_DAY);
-      await centre(page, main.getByRole('button', { name: 'Take a seat on this shift' }).first());
+      await centre(
+        page,
+        main.getByRole('button', { name: 'Take a seat on this shift' }).locator('visible=true').first()
+      );
     });
     await shot('claim', async () => {
-      await tap(page, main.getByRole('button', { name: 'Take a seat on this shift' }).first());
+      await tap(page, main.getByRole('button', { name: 'Take a seat on this shift' }).locator('visible=true').first());
       await page.getByText('Seat claimed.').first().waitFor();
       await settle(page);
-      await centre(page, main.getByText("You're on it").last());
+      await centre(page, main.getByText("You're on it").locator('visible=true').last());
     });
     await shot('closed', async () => {
       await openDay(PAST_DAY);
-      await centre(page, main.getByText('Closed to signups').first());
+      await centre(page, main.getByText('Closed to signups').locator('visible=true').first());
     });
     await shot('standing', async () => {
       await openDay(OPEN_DAY);
-      const make = main.getByRole('button', { name: /^Make this every \w+ day/ }).first();
+      const make = main
+        .getByRole('button', { name: /^Make this every \w+ day/ })
+        .locator('visible=true')
+        .first();
       await centre(page, make);
       await tap(page, make);
       await dialog.getByRole('heading', { name: 'Add a standing shift' }).waitFor();
@@ -692,7 +698,7 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
     await shot('giveone', async () => {
       const second = seriesDays()[1] ?? OPEN_DAY + 7;
       await openDay(second);
-      await tap(page, main.getByRole('button', { name: 'Give up this shift' }).first());
+      await tap(page, main.getByRole('button', { name: 'Give up this shift' }).locator('visible=true').first());
       await dialog.waitFor();
       await centre(page, dialog.getByText('Also remove me from the rest of this standing series'));
       await page.waitForTimeout(400);
@@ -715,13 +721,22 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
       await tap(page, dialog.getByRole('button', { name: 'Done' }));
       await dialog.waitFor({ state: 'hidden' });
       await settle(page);
-      await centre(page, main.getByRole('button', { name: /Withdraw the offer/ }).first());
+      await centre(
+        page,
+        main
+          .getByRole('button', { name: /Withdraw the offer/ })
+          .locator('visible=true')
+          .first()
+      );
     });
     await shot('swap', async () => {
       await toTop();
       await tap(page, page.getByRole('link', { name: 'My Shifts', exact: true }).locator('visible=true').first());
       await settle(page);
-      const swap = main.getByRole('button', { name: /^Swap shift on/ }).first();
+      const swap = main
+        .getByRole('button', { name: /^Swap shift on/ })
+        .locator('visible=true')
+        .first();
       await centre(page, swap);
       await tap(page, swap);
       await page.getByRole('heading', { name: 'Request Shift Swap' }).waitFor();
@@ -756,7 +771,7 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
       await navItem('Operations', 'My Issued Gear');
       await page.waitForURL('**/inventory/my-equipment');
       await settle(page);
-      await centre(page, main.getByText('Structural Turnout Coat').first());
+      await centre(page, main.getByText('Structural Turnout Coat').locator('visible=true').first());
     });
     await shot('requests', async () => {
       await toTop();
@@ -764,13 +779,19 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
       await page.waitForTimeout(500);
       await tap(page, main.getByRole('button', { name: 'My Requests', exact: true }));
       await page.waitForTimeout(500);
-      await centre(page, main.getByText(/Quartermaster:/).first());
+      await centre(
+        page,
+        main
+          .getByText(/Quartermaster:/)
+          .locator('visible=true')
+          .first()
+      );
     });
     await shot('checklists', async () => {
       await navItem('Operations', 'My Checklists');
       await page.waitForURL('**/inventory/checklists/my');
       await settle(page);
-      await tap(page, main.getByRole('link', { name: 'Apparatus Inventory' }).first());
+      await tap(page, main.getByRole('link', { name: 'Apparatus Inventory' }).locator('visible=true').first());
       await page.waitForURL('**/apparatus-inventory**');
       await settle(page);
     });
@@ -780,7 +801,7 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
       await settle(page);
     });
     await shot('short', async () => {
-      await centre(page, main.getByText('Gauze Pads 4x4').first());
+      await centre(page, main.getByText('Gauze Pads 4x4').locator('visible=true').first());
     });
     await shot('minus', async () => {
       const minus = main.getByRole('button', { name: 'Record one Tourniquet (CAT) used' });
@@ -791,7 +812,13 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
       await page.waitForTimeout(1200);
     });
     await shot('restock', async () => {
-      await centre(page, main.getByText(new RegExp(`Reported by ${ME_NAME}`)).first());
+      await centre(
+        page,
+        main
+          .getByText(new RegExp(`Reported by ${ME_NAME}`))
+          .locator('visible=true')
+          .first()
+      );
     });
     await shot('lots', async () => {
       const lots = main.getByRole('button', { name: /2 lots/ });
@@ -803,7 +830,7 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
     await shot('swapstock', async () => {
       await tap(page, page.getByRole('button', { name: 'Close' }).last());
       await page.waitForTimeout(400);
-      await centre(page, main.getByRole('button', { name: 'Swap', exact: true }).first());
+      await centre(page, main.getByRole('button', { name: 'Swap', exact: true }).locator('visible=true').first());
     });
     await shot('outro', async () => {
       await page.waitForTimeout(400);
