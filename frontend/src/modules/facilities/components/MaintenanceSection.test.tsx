@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -58,5 +58,79 @@ describe('MaintenanceSection marking a record completed', () => {
     answer({ ...pending, isCompleted: true });
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark completed' })).not.toBeInTheDocument());
     expect(updateMaintenanceRecord).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MaintenanceSection list', () => {
+  beforeEach(() => {
+    getMaintenancePage.mockReset();
+    getMaintenanceTypes.mockReset();
+    getMaintenanceTypes.mockResolvedValue([]);
+  });
+
+  it('shows a Decimal cost, which arrives as a string, as currency', async () => {
+    getMaintenancePage.mockResolvedValue({ items: [{ ...pending, cost: '1250.5' }], total: 1, skip: 0, limit: 50 });
+    renderWithRouter(<MaintenanceSection facilityId="facility-1" canEdit canDelete />);
+    expect(await screen.findByText('$1,250.50')).toBeInTheDocument();
+  });
+
+  it('says a failed load in an alert with Try again, and retries', async () => {
+    getMaintenancePage.mockRejectedValueOnce(new Error('Network Error'));
+    getMaintenancePage.mockResolvedValue({ items: [pending], total: 1, skip: 0, limit: 50 });
+    renderWithRouter(<MaintenanceSection facilityId="facility-1" canEdit canDelete />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load maintenance records');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Bay door repair')).toBeInTheDocument();
+  });
+
+  it('marks the chosen status filter pressed', async () => {
+    getMaintenancePage.mockResolvedValue({ items: [pending], total: 1, skip: 0, limit: 50 });
+    renderWithRouter(<MaintenanceSection facilityId="facility-1" canEdit canDelete />);
+    await screen.findByText('Bay door repair');
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Edit record' })).toHaveClass('touch-target-phone');
+    expect(screen.getByRole('button', { name: 'Delete record' })).toHaveClass('touch-target-phone');
+    fireEvent.click(screen.getByRole('button', { name: 'Overdue' }));
+    expect(screen.getByRole('button', { name: 'Overdue' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+describe('MaintenanceSection maintenance types in the dialog', () => {
+  beforeEach(() => {
+    getMaintenancePage.mockReset();
+    getMaintenanceTypes.mockReset();
+    getMaintenancePage.mockResolvedValue({ items: [pending], total: 1, skip: 0, limit: 50 });
+  });
+
+  it('says the types failed to load, rather than that none are set up, and retries', async () => {
+    getMaintenanceTypes.mockRejectedValueOnce(new Error('Network Error'));
+    getMaintenanceTypes.mockResolvedValue([{ id: 'mt-1', name: 'Roof Inspection' }]);
+    renderWithRouter(<MaintenanceSection facilityId="facility-1" canEdit canDelete />);
+    fireEvent.click(await screen.findByRole('button', { name: /New Record/ }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Failed to load maintenance types');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Try again' }));
+    expect(await within(dialog).findByRole('option', { name: 'Roof Inspection' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    expect(getMaintenanceTypes).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a deactivated type selected when editing a record that uses it', async () => {
+    getMaintenanceTypes.mockResolvedValue([{ id: 'mt-1', name: 'Roof Inspection' }]);
+    getMaintenancePage.mockResolvedValue({
+      items: [{ ...pending, maintenanceTypeId: 'mt-old', maintenanceType: { id: 'mt-old', name: 'Boiler Flush' } }],
+      total: 1,
+      skip: 0,
+      limit: 50,
+    });
+    renderWithRouter(<MaintenanceSection facilityId="facility-1" canEdit canDelete />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit record' }));
+
+    const select = within(screen.getByRole('dialog')).getByRole('combobox', { name: /^Maintenance Type/ });
+    await waitFor(() => expect(select).toHaveValue('mt-old'));
+    expect(within(select).getByRole('option', { name: /Boiler Flush/ })).toBeInTheDocument();
   });
 });

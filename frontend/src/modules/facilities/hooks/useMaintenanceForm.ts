@@ -132,6 +132,10 @@ export function useMaintenanceForm({
   // typing a word is one request rather than one per letter.
   const [appliedSearch, setAppliedSearch] = useState('');
   const [maintenanceTypes, setMaintenanceTypes] = useState<MaintenanceType[]>([]);
+  // Kept apart from an empty list: a failed load used to read as "No
+  // maintenance types are set up yet" and hid the Type field.
+  const [typesLoadError, setTypesLoadError] = useState(false);
+  const [typesLoaded, setTypesLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -177,18 +181,28 @@ export function useMaintenanceForm({
   // Responses can land out of order; only the latest request may write.
   const requestSeq = useRef(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    void facilitiesService
-      .getMaintenanceTypes()
-      .then((types) => {
-        if (!cancelled) setMaintenanceTypes(types);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+  const typesSeq = useRef(0);
+  const loadTypes = useCallback(async () => {
+    const seq = ++typesSeq.current;
+    setTypesLoadError(false);
+    try {
+      const types = await facilitiesService.getMaintenanceTypes();
+      if (seq === typesSeq.current) {
+        setMaintenanceTypes(types);
+        setTypesLoaded(true);
+      }
+    } catch {
+      if (seq === typesSeq.current) setTypesLoadError(true);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadTypes();
+    return () => {
+      // An unmounted form ignores a load still in flight.
+      typesSeq.current += 1;
+    };
+  }, [loadTypes]);
 
   const loadRecords = useCallback(async () => {
     const seq = ++requestSeq.current;
@@ -275,7 +289,7 @@ export function useMaintenanceForm({
     if (cost && !(Number.isFinite(Number(cost)) && Number(cost) >= 0))
       problems.cost = 'Enter an amount of 0 or more, or leave it empty.';
     fieldErrors.setFormError(
-      problems.maintenance_type_id && maintenanceTypes.length === 0
+      problems.maintenance_type_id && maintenanceTypes.length === 0 && !typesLoadError
         ? 'No maintenance types are set up yet. Add one in facility settings, then save again.'
         : null
     );
@@ -374,6 +388,9 @@ export function useMaintenanceForm({
     records: filtered,
     allRecords: records,
     maintenanceTypes,
+    typesLoadError,
+    typesLoaded,
+    reloadTypes: loadTypes,
     isLoading,
     loadError,
     reload: loadRecords,

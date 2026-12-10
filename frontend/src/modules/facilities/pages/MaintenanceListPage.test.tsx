@@ -5,13 +5,15 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { renderWithRouter } from '../../../test/utils';
 
 const mockUseMaintenanceForm = vi.fn();
 let mockStatusFilter = 'all';
 let mockRecords: unknown[] = [];
 let mockCompletingIds: ReadonlySet<string> = new Set();
+let mockLoadError = false;
+const mockReload = vi.fn();
 
 vi.mock('../store/facilitiesStore', () => ({
   useFacilitiesStore: () => ({
@@ -37,8 +39,8 @@ vi.mock('../hooks/useMaintenanceForm', () => ({
       pageSize: 50,
       maintenanceTypes: [],
       isLoading: false,
-      loadError: false,
-      reload: vi.fn(),
+      loadError: mockLoadError,
+      reload: mockReload,
       searchQuery: '',
       setSearchQuery: vi.fn(),
       statusFilter: mockStatusFilter,
@@ -188,5 +190,27 @@ describe('MaintenanceListPage actions by grant', () => {
     expect(screen.getByRole('button', { name: 'Edit record' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mark completed' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete record' })).not.toBeInTheDocument();
+  });
+});
+
+describe('MaintenanceListPage when the load fails', () => {
+  beforeEach(() => {
+    mockUseMaintenanceForm.mockReset();
+    mockReload.mockReset();
+    mockStatusFilter = 'all';
+    mockRecords = [];
+    mockLoadError = true;
+  });
+
+  afterEach(() => {
+    mockLoadError = false;
+  });
+
+  it('says so in an alert, with Try again reloading the list', () => {
+    renderWithRouter(<MaintenanceListPage />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load maintenance records.');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockReload).toHaveBeenCalledTimes(1);
   });
 });

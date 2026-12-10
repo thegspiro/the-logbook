@@ -5,6 +5,7 @@
 import api from './apiClient';
 import type { Location, LocationCreate } from './communicationsServices';
 import type {
+  ApiDecimal,
   Facility,
   FacilityType,
   FacilityStatus,
@@ -310,8 +311,8 @@ export interface CapitalProject {
   projectName: string;
   description?: string;
   projectStatus: string;
-  estimatedCost?: number;
-  actualCost?: number;
+  estimatedCost?: ApiDecimal;
+  actualCost?: ApiDecimal;
   startDate?: string;
   estimatedCompletion?: string;
   actualCompletion?: string;
@@ -337,9 +338,9 @@ export interface InsurancePolicy {
   policyType: string;
   policyNumber?: string;
   carrierName: string;
-  coverageAmount?: number;
-  deductible?: number;
-  annualPremium?: number;
+  coverageAmount?: ApiDecimal;
+  deductible?: ApiDecimal;
+  annualPremium?: ApiDecimal;
   effectiveDate?: string;
   expirationDate?: string;
   createdAt: string;
@@ -392,8 +393,8 @@ export interface UtilityReading {
   readingDate: string;
   periodStart?: string;
   periodEnd?: string;
-  amount?: number;
-  usageQuantity?: number;
+  amount?: ApiDecimal;
+  usageQuantity?: ApiDecimal;
   usageUnit?: string;
   createdAt: string;
 }
@@ -505,7 +506,6 @@ export interface ComplianceItemCreate {
 export interface FacilityPhoto {
   id: string;
   facilityId: string;
-  filePath: string;
   fileName?: string;
   mimeType?: string;
   caption?: string;
@@ -525,7 +525,6 @@ export interface FacilityPhotoCreate {
 export interface FacilityDocument {
   id: string;
   facilityId: string;
-  filePath: string;
   fileName?: string;
   mimeType?: string;
   documentType?: string;

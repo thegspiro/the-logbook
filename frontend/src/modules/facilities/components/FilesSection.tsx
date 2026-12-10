@@ -9,6 +9,13 @@ import { getErrorMessage } from '@/utils/errorHandling';
 import { blankToNull } from '@/utils/formValues';
 import { LoadFailedNotice } from '@/components/training/LoadFailedNotice';
 
+// The server's limits for a facility upload: images are stored as photos and
+// capped at 20 MB, anything else as a document and capped at 50 MB. The
+// dropzone enforces the larger; upload() refuses an oversized image itself, so
+// it is turned away here rather than after the whole file has been sent.
+const MAX_DOCUMENT_MB = 50;
+const MAX_PHOTO_MB = 20;
+
 interface EditTarget {
   kind: 'photo' | 'document';
   item: FacilityPhoto | FacilityDocument;
@@ -64,14 +71,18 @@ export default function FilesSection({
 
   const upload = async ([file]: File[]) => {
     if (!file) return;
+    // A desktop browser often reports no type for a HEIC; its name still
+    // says photo, and the server converts it to a JPEG either way.
+    const isPhoto = file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
+    if (isPhoto && file.size > MAX_PHOTO_MB * 1024 * 1024) {
+      toast.error(`${file.name} is over the ${MAX_PHOTO_MB} MB limit for photos.`);
+      return;
+    }
     setUploading(true);
     try {
       // One step through the facility's own endpoint: the file is stored as a
       // document in the facility's folder behind facilities rights, so a
       // facilities manager without documents.manage can upload too.
-      // A desktop browser often reports no type for a HEIC; its name still
-      // says photo, and the server converts it to a JPEG either way.
-      const isPhoto = file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
       if (isPhoto) await facilitiesService.uploadPhoto(facilityId, file);
       else await facilitiesService.uploadFacilityDocument(facilityId, file, 'facility_record');
       toast.success(`${file.name} uploaded`);
@@ -186,7 +197,7 @@ export default function FilesSection({
           <FileDropzone
             onFilesSelected={(files) => void upload(files)}
             label={uploading ? 'Uploading…' : 'Upload a photo or document'}
-            maxSizeMB={25}
+            maxSizeMB={MAX_DOCUMENT_MB}
           />
         </div>
       )}

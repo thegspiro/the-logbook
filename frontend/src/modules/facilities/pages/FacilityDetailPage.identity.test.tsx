@@ -137,3 +137,28 @@ describe('FacilityDetailPage — when the facility does not load', () => {
     expect(storeState.loadFacilityDetail).toHaveBeenCalledWith('f1');
   });
 });
+
+describe('FacilityDetailPage — status in the header', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useParamsMock.mockReturnValue({ id: 'f1' });
+    storeState.isLoadingDetail = false;
+    storeState.detailLoadError = null;
+    storeState.selectedFacility = {
+      ...facilityFixture,
+      statusRecord: { id: 's1', name: 'Operational', color: '#16a34a' },
+    };
+  });
+
+  // The colour is the department's, stored as data: "Operational" painted in
+  // its own #16a34a on a tint of itself measured 2.87:1. It stays as a dot,
+  // and the label takes the theme's text colour, as on the dashboard.
+  it('paints the label in the theme text colour, keeping the status colour off the text', () => {
+    renderWithRouter(<FacilityDetailPage />);
+
+    const label = screen.getByText('Operational');
+    expect(label).toHaveClass('text-theme-text-primary');
+    expect(label.style.color).toBe('');
+    expect(label.innerHTML).toContain('background-color: rgb(22, 163, 74)');
+  });
+});

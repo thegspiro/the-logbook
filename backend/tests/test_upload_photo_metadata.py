@@ -573,7 +573,9 @@ async def _facility_file(monkeypatch, upload):
         "FacilitiesService",
         lambda db: SimpleNamespace(
             get_facility=AsyncMock(
-                return_value=SimpleNamespace(id=str(uuid4()), name="Station 1")
+                return_value=SimpleNamespace(
+                    id=str(uuid4()), name="Station 1", display_name="Station 1"
+                )
             )
         ),
     )
