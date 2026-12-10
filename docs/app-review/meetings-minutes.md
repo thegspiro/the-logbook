@@ -170,6 +170,35 @@ tests/test_template_service.py`: 143 passed. With the fixes removed, the
   - `vitest run src/*.test.ts` (integrity sweeps): 29 files, 192 passed.
   - `npm run build` and `node scripts/check-initial-bundle.mjs`: clean.
 
+### Review follow-up (Devin, on the pull request)
+
+Both findings were confirmed, and each is covered by a test that failed first:
+
+- **The lock held, but the status came from an older snapshot.**
+  `_locked_minutes` dropped the row its locked read returned. The identity map
+  holds rows weakly, so the plain `get_minutes` that followed could rebuild the
+  row from the transaction's snapshot. That snapshot is taken when the request
+  authenticates, and it can predate a submit committed while the edit waited on
+  the lock. So an edit could still read `draft` and save into circulated
+  minutes. This affected every caller, the status changes included. The locked
+  row is now held until `get_minutes` returns, so the current object is the one
+  read. Test: `TestTheLockedRowIsTheOneRead`.
+- **A free-text assignee was erased on save.** MM9-4 cleared the stored name
+  whenever `assignee_id: null` arrived without a name. That included an item
+  assigned by free text alone, which never had an id. It now clears only when
+  a member id is actually removed. Test:
+  `test_resending_no_assignee_keeps_a_free_text_name`.
+
+Still open (LOW): the motions and action items an approval snapshots are loaded
+by a plain read after the lock. Every writer of those rows now waits on the
+same lock, so an edit cannot land after the approval. But one committed while
+the approval waited could be missing from the snapshot. Closing that needs
+locking reads over a minutes' children, a range scan to weigh against
+deadlocks. It is noted here rather than changed in a review follow-up.
+
+Re-run: `pytest -k "meeting or minutes"` 1,699 passed, 1 skipped. flake8, black
+and isort are clean.
+
 ---
 
 ## Pass 8 (2026-12-05) — the delta since pass 7, and its open list: 5 fixed, 0 flagged

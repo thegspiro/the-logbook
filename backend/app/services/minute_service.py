@@ -1369,14 +1369,20 @@ class MinuteService:
         """
         from app.services.minutes_record_service import MinutesRecordService
 
-        if (
-            await MinutesRecordService(self.db).lock_minutes(
-                minutes_id, organization_id
-            )
-            is None
-        ):
+        locked = await MinutesRecordService(self.db).lock_minutes(
+            minutes_id, organization_id
+        )
+        if locked is None:
             return None
-        return await self.get_minutes(minutes_id, organization_id)
+        # ``locked`` must stay referenced until get_minutes returns. The
+        # identity map holds rows weakly; a dropped row is rebuilt by the plain
+        # read below from the transaction's snapshot, which was taken when the
+        # request authenticated and can predate a submit or approval that
+        # committed while this request waited on the lock. Held, the row
+        # get_minutes returns is this one, with the locked read's values.
+        minutes = await self.get_minutes(minutes_id, organization_id)
+        del locked
+        return minutes
 
     async def submit_for_approval(
         self, minutes_id: str, organization_id: UUID | str, submitted_by: UUID | str
@@ -2008,6 +2014,7 @@ class MinuteService:
         elif (
             "assignee_id" in update_data
             and new_assignee is None
+            and item.assignee_id is not None
             and "assignee_name" not in update_data
         ):
             # The stored name was read from the member the id named; with the

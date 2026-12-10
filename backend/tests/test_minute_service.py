@@ -699,6 +699,46 @@ class TestStatusChangesLockTheRowFirst:
         assert events[:2] == ["lock", "read"]
 
 
+class TestTheLockedRowIsTheOneRead:
+    """Devin, on this pull request: ``_locked_minutes`` dropped the row its
+    locked read returned. The session's identity map holds rows weakly, so the
+    row could be freed at once, and the plain ``get_minutes`` that followed
+    rebuilt it from the transaction's older snapshot (taken when the request
+    authenticated). It could still read ``draft`` after a submit had committed.
+    The locked row must still be alive while ``get_minutes`` runs, so that
+    ``get_minutes`` returns that same, current object."""
+
+    @pytest.mark.unit
+    async def test_the_locked_row_is_held_while_the_minutes_are_read(
+        self, service, records, org_id
+    ):
+        import gc
+        import weakref
+
+        class _Row:
+            pass
+
+        refs: list = []
+        alive_during_read: list[bool] = []
+
+        async def lock(*_args, **_kwargs):
+            row = _Row()
+            refs.append(weakref.ref(row))
+            return row
+
+        async def read(*_args, **_kwargs):
+            gc.collect()
+            alive_during_read.append(refs[0]() is not None)
+            return _make_minutes(status=MinutesStatus.DRAFT.value)
+
+        records.lock_minutes = AsyncMock(side_effect=lock)
+        service.get_minutes = AsyncMock(side_effect=read)
+
+        await service._locked_minutes("m1", org_id)
+
+        assert alive_during_read == [True]
+
+
 class TestMotionAndActionItemEditsLockTheRowFirst:
     """MM9-2: a motion or action-item edit checked the minutes' status from a
     plain read. Racing a submit or an approval, it could pass a draft check the
@@ -1503,6 +1543,31 @@ class TestUpdateActionItem:
 
         assert item.assignee_id is None
         assert item.assignee_name is None
+
+    @pytest.mark.unit
+    async def test_resending_no_assignee_keeps_a_free_text_name(
+        self, service, mock_db, org_id
+    ):
+        """Devin, on this pull request: an item assigned by free text alone has
+        no id. A save that resends ``assignee_id: null`` without the name is
+        not clearing a member, so the free-text name must stay."""
+        minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
+        service.get_minutes = AsyncMock(return_value=minutes)
+        item = _make_action_item(minutes_id=minutes.id)
+        item.assignee_id = None
+        item.assignee_name = "County fire marshal"
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = item
+        mock_db.execute.return_value = mock_result
+
+        await service.update_action_item(
+            item.id,
+            minutes.id,
+            org_id,
+            ActionItemUpdate(assignee_id=None, notes="Called them"),
+        )
+
+        assert item.assignee_name == "County fire marshal"
 
     @pytest.mark.unit
     async def test_clearing_the_assignee_keeps_a_name_sent_with_it(
