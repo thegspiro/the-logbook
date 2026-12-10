@@ -585,7 +585,8 @@ import works either way. Code: `app/services/minutes_election_filing.py`.
 file through `FileStorageService` — 25 MB cap, content-type detection, malware
 scan, encrypted at rest — under `<org>/minutes-attachments/<minutes id>/` on
 the uploads volume, so it is covered by the same backup as every other upload.
-Allowed: PDF, Word, Excel, text, JPEG/PNG/GIF/WebP. They are **not** filed as
+Allowed: PDF, Word, Excel, text, JPEG/PNG/GIF/WebP, and HEIC (stored as a
+JPEG since 2026-12-09). They are **not** filed as
 shared Documents: that folder's rights reach every `documents.view` holder and
 would expose an executive session's files. Instead they are served only through
 `GET /{id}/attachments/{attachment_id}/file`, with the minutes' own visibility —

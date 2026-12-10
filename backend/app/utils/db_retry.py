@@ -46,6 +46,18 @@ def is_transient_db_error(exc: BaseException) -> bool:
     return False
 
 
+_DEADLOCK_PYMYSQL_CODE = 1213
+
+
+def is_deadlock_error(exc: BaseException) -> bool:
+    """Return True if *exc* is InnoDB's deadlock (1213), whose victim's whole
+    transaction has been rolled back and may be run again."""
+    if isinstance(exc, OperationalError) and exc.orig is not None:
+        args: tuple[object, ...] = tuple(getattr(exc.orig, "args", ()))
+        return bool(args) and args[0] == _DEADLOCK_PYMYSQL_CODE
+    return False
+
+
 async def with_db_retry(
     coro_fn: Callable[..., Awaitable[T]],
     *args,

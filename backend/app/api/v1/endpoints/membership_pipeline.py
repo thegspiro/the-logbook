@@ -2352,6 +2352,8 @@ PROSPECT_DOCUMENT_RULES = FileRules(
         "image/jpeg": ".jpg",
         "image/png": ".png",
         "image/gif": ".gif",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
         "application/msword": ".doc",
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": (
             ".docx"
@@ -2359,7 +2361,7 @@ PROSPECT_DOCUMENT_RULES = FileRules(
     },
     # Matches the frontend limit.
     max_bytes=50 * 1024 * 1024,
-    description="PDF, Word, JPEG, PNG, GIF",
+    description="PDF, Word, JPEG, PNG, GIF, HEIC",
 )
 
 

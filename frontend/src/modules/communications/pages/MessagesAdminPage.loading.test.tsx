@@ -120,6 +120,27 @@ describe('MessagesAdminPage overlapping loads (MSG2-28)', () => {
     expect(screen.queryByText('Important one')).not.toBeInTheDocument();
   });
 
+  // The search box's debounce ran on mount too, and its timer reset the page:
+  // paging forward within 300 ms of the page loading bounced back to page 1,
+  // with a second load. That stray reset is also what made the test below
+  // count two calls when a loaded runner straddled the timer.
+  it('stays on the page chosen before the search debounce has run', async () => {
+    const many = Array.from({ length: 25 }, (_, i) => message(`m${i}`, `Message ${i}`));
+    mockGetMessages.mockResolvedValue({ messages: many, total: 60 });
+    const user = userEvent.setup();
+    renderWithRouter(<MessagesAdminPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Next page' }));
+    await waitFor(() => expect(mockGetMessages).toHaveBeenLastCalledWith(expect.objectContaining({ skip: 25 })));
+    mockGetMessages.mockClear();
+    // Past the 300 ms debounce, measured from the page's first render.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+
+    expect(mockGetMessages).not.toHaveBeenCalled();
+  });
+
   it('asks once, from the first page, when a filter changes on a later page', async () => {
     const many = Array.from({ length: 25 }, (_, i) => message(`m${i}`, `Message ${i}`));
     mockGetMessages.mockResolvedValue({ messages: many, total: 60 });

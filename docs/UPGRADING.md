@@ -170,6 +170,31 @@ the times without a restart.
   for the whole of that day is skipped until the following week. Tasks that
   repeat every few minutes or hours are unchanged.
 
+### Monthly training emails (2026-12-09)
+
+Nothing blocks a restart. Migration `e4a7c2b9d1f3` is additive: it adds a
+nullable `escalate_after_days` to `training_requirements` and a nullable
+`monthly_emails` to `compliance_configs`, and creates two empty tables,
+`training_unmet_since` and `monthly_training_email_sends`. Every existing row
+reads NULL, which means no requirement escalates and every monthly email is
+off. Each step is skipped where `create_all` already built it. Its downgrade
+drops both columns and both tables, and with them every escalation limit,
+the monthly email settings, and the record of which monthly emails were sent.
+
+- **No email goes out until a department turns one on**, under Training →
+  Compliance Settings → Monthly training emails. A new daily task,
+  `monthly_training_emails` (09:15 in the external crontab, and in the
+  in-process scheduler), sends only on the first seven days of a month, and
+  only the emails switched on there.
+- **The member compliance notice task now records rolling last-met dates for
+  every department.** `compliance_member_notices` used to stop early for a
+  department with both of its notices off; it now records the date a member
+  last met each rolling requirement first, because the monthly emails date a
+  lapse from it. It still sends nothing a department has not turned on.
+- **External crontab.** An installation that runs scheduled tasks from its own
+  crontab rather than the in-process scheduler should add the line from the
+  header of `backend/app/services/scheduled_tasks.py`.
+
 ### Youth firesetter cases: a child's age is encrypted (2026-12-09)
 
 Migration `585c20727398` encrypts `youth_firesetter_cases.child_age`, which the

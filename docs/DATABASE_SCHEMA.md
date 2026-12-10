@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**446 tables · 6828 columns · 1472 foreign keys**
+**448 tables · 6845 columns · 1476 foreign keys**
 
 ---
 
@@ -157,9 +157,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`compliance_configs`](#compliance_configs) | `ComplianceConfig` | 16 | Organization-level compliance configuration. |
+| [`compliance_configs`](#compliance_configs) | `ComplianceConfig` | 17 | Organization-level compliance configuration. |
 | [`compliance_profiles`](#compliance_profiles) | `ComplianceProfile` | 15 | Role/membership-type specific compliance profile. |
 | [`compliance_reports`](#compliance_reports) | `ComplianceReport` | 15 | Stored compliance reports (auto-generated or manual). |
+| [`monthly_training_email_sends`](#monthly_training_email_sends) | `MonthlyTrainingEmailSend` | 9 | One monthly training email to one recipient for one period. |
 
 ### Consent
 
@@ -936,10 +937,11 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`training_programs`](#training_programs) | `TrainingProgram` | 24 | Training Program model |
 | [`training_records`](#training_records) | `TrainingRecord` | 44 | Training Record model |
 | [`training_requirement_overrides`](#training_requirement_overrides) | `TrainingRequirementOverride` | 11 | A Chief's ruling that a member meets a requirement over a period. |
-| [`training_requirements`](#training_requirements) | `TrainingRequirement` | 53 | Training Requirement model |
+| [`training_requirements`](#training_requirements) | `TrainingRequirement` | 54 | Training Requirement model |
 | [`training_session_requirements`](#training_session_requirements) | `TrainingSessionRequirement` | 5 | A session that counts toward a SESSION_ATTENDANCE requirement. |
 | [`training_sessions`](#training_sessions) | `TrainingSession` | 30 | Training Session model |
 | [`training_submissions`](#training_submissions) | `TrainingSubmission` | 29 | Training Submission model |
+| [`training_unmet_since`](#training_unmet_since) | `TrainingUnmetSince` | 6 | The first month-end a member was seen unmet on a requirement for which |
 | [`training_waivers`](#training_waivers) | `TrainingWaiver` | 13 | Training Waiver / Leave of Absence |
 | [`xapi_statements`](#xapi_statements) | `XAPIStatement` | 27 | xAPI (Experience API / Tin Can) Statement model |
 
@@ -2628,6 +2630,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `report_day_of_month` | INTEGER | yes |  | `1` |  |
 | `notify_non_compliant_members` | BOOL | no |  | `0` |  |
 | `notify_days_before_deadline` | JSON | yes |  | generated |  |
+| `monthly_emails` | JSON | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 | `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -2688,6 +2691,28 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `idx_compliance_reports_org_period` (`organization_id`, `period_year`, `period_month`)
 - `idx_compliance_reports_status` (`status`)
+
+### `monthly_training_email_sends`
+
+**MonthlyTrainingEmailSend** · `app/models/compliance_config.py`
+
+> One monthly training email to one recipient for one period. The row is the idempotency key: the sender inserts and commits it before sending, so a second worker or a rerun finds it and sends nothing (at most once, pitfall #36). The officer report also writes a department-level row (``kind="officer_snapshot"``, ``recipient_key="org"``) whose ``summary`` holds the ids out of compliance, for next month's "back in compliance".
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `kind` | VARCHAR(40) | no |  |  |  |
+| `period` | VARCHAR(7) | no |  |  |  |
+| `recipient_key` | VARCHAR(36) | no |  |  |  |
+| `status` | VARCHAR(10) | no |  | `claimed` |  |
+| `sent_at` | DATETIME | yes |  |  |  |
+| `summary` | JSON | yes |  |  |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Constraints**
+
+- UNIQUE `uq_monthly_training_email_send` (`organization_id`, `kind`, `period`, `recipient_key`)
 
 ## Consent
 
@@ -14184,6 +14209,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `period_end_day` | INTEGER | yes |  |  |  |
 | `include_current_month` | BOOL | yes |  |  |  |
 | `recency_days` | INTEGER | yes |  |  |  |
+| `escalate_after_days` | INTEGER | yes |  |  |  |
 | `category_ids` | JSON | yes |  |  |  |
 | `applies_to_all` | BOOL | yes |  | `True` |  |
 | `required_roles` | JSON | yes |  |  |  |
@@ -14328,6 +14354,29 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Constraints**
 
 - UNIQUE `uq_submission_member_client_request` (`submitted_by`, `client_request_id`)
+
+### `training_unmet_since`
+
+**TrainingUnmetSince** · `app/models/training.py`
+
+> The first month-end a member was seen unmet on a requirement for which nothing else dates the lapse. The monthly training emails count days out of compliance from an expiry date, a rolling last-met date or a passed catch-up deadline where one exists. A requirement unmet with none of those starts its clock here. Written and cleared by ``monthly_training_report`` only: deleted the next time the requirement is seen met, so a later lapse starts a new clock.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `requirement_id` | VARCHAR(36) | no | FK |  | → `training_requirements.id` ON DELETE CASCADE |
+| `unmet_since` | DATE | no |  |  |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_training_unmet_since_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_training_unmet_since` (`user_id`, `requirement_id`)
 
 ### `training_waivers`
 
@@ -14921,7 +14970,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (524 references)
+### → `users` (525 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15433,6 +15482,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_submissions` | `recorded_by` | SET NULL | yes |
 | `training_submissions` | `reviewed_by` | SET NULL | yes |
 | `training_submissions` | `submitted_by` | CASCADE | no |
+| `training_unmet_since` | `user_id` | CASCADE | no |
 | `training_waivers` | `granted_by` | SET NULL | yes |
 | `training_waivers` | `user_id` | CASCADE | no |
 | `user_consents` | `user_id` | CASCADE | no |
@@ -15450,7 +15500,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (355 references)
+### → `organizations` (357 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15684,6 +15734,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `minutes_signatures` | `organization_id` | CASCADE | no |
 | `minutes_suggestions` | `organization_id` | CASCADE | no |
 | `minutes_templates` | `organization_id` | CASCADE | no |
+| `monthly_training_email_sends` | `organization_id` | CASCADE | no |
 | `multi_agency_trainings` | `organization_id` | CASCADE | no |
 | `nfc_card_taps` | `organization_id` | CASCADE | no |
 | `nfc_tags` | `organization_id` | CASCADE | no |
@@ -15798,6 +15849,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_session_requirements` | `organization_id` | CASCADE | no |
 | `training_sessions` | `organization_id` | CASCADE | no |
 | `training_submissions` | `organization_id` | CASCADE | no |
+| `training_unmet_since` | `organization_id` | CASCADE | no |
 | `training_waivers` | `organization_id` | CASCADE | no |
 | `user_consents` | `organization_id` | CASCADE | no |
 | `user_passkeys` | `organization_id` | CASCADE | no |
@@ -15953,6 +16005,25 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `storage_areas` | `location_id` | SET NULL | yes |
 | `training_records` | `location_id` | RESTRICT | yes |
 
+### → `training_requirements` (14 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `course_classes` | `requirement_id` | SET NULL | yes |
+| `course_cohort_classes` | `requirement_id` | SET NULL | yes |
+| `knowledge_test_attempts` | `requirement_id` | SET NULL | yes |
+| `knowledge_tests` | `requirement_id` | SET NULL | yes |
+| `program_requirements` | `requirement_id` | CASCADE | no |
+| `recertification_pathways` | `source_requirement_id` | CASCADE | yes |
+| `requirement_progress` | `requirement_id` | CASCADE | no |
+| `rolling_requirement_last_met` | `requirement_id` | CASCADE | no |
+| `skill_templates` | `requirement_id` | SET NULL | yes |
+| `skill_tests` | `requirement_id` | SET NULL | yes |
+| `training_requirement_overrides` | `requirement_id` | CASCADE | no |
+| `training_session_requirements` | `requirement_id` | CASCADE | no |
+| `training_sessions` | `requirement_id` | SET NULL | yes |
+| `training_unmet_since` | `requirement_id` | CASCADE | no |
+
 ### → `positions` (13 references)
 
 | From table | Column | On delete | Nullable |
@@ -15970,24 +16041,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `suggestion_box_watchers` | `position_id` | CASCADE | yes |
 | `suggestion_forwards` | `position_id` | CASCADE | yes |
 | `user_positions` | `position_id` | CASCADE | no |
-
-### → `training_requirements` (13 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `course_classes` | `requirement_id` | SET NULL | yes |
-| `course_cohort_classes` | `requirement_id` | SET NULL | yes |
-| `knowledge_test_attempts` | `requirement_id` | SET NULL | yes |
-| `knowledge_tests` | `requirement_id` | SET NULL | yes |
-| `program_requirements` | `requirement_id` | CASCADE | no |
-| `recertification_pathways` | `source_requirement_id` | CASCADE | yes |
-| `requirement_progress` | `requirement_id` | CASCADE | no |
-| `rolling_requirement_last_met` | `requirement_id` | CASCADE | no |
-| `skill_templates` | `requirement_id` | SET NULL | yes |
-| `skill_tests` | `requirement_id` | SET NULL | yes |
-| `training_requirement_overrides` | `requirement_id` | CASCADE | no |
-| `training_session_requirements` | `requirement_id` | CASCADE | no |
-| `training_sessions` | `requirement_id` | SET NULL | yes |
 
 ### → `training_courses` (12 references)
 

@@ -99,10 +99,12 @@ export const FILE_UPLOAD_LIMITS = {
     'image/jpeg',
     'image/png',
     'image/gif',
+    'image/heic',
+    'image/heif',
     'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   ],
-  allowedExtensions: ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.doc', '.docx'],
+  allowedExtensions: ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.heic', '.heif', '.doc', '.docx'],
 } as const;
 
 // =============================================================================

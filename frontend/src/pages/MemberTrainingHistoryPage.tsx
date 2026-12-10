@@ -229,7 +229,7 @@ const RecordAttachmentsModal: React.FC<{
               className="hidden"
               disabled={uploading}
               onChange={(e) => void handleUpload(e)}
-              accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx"
+              accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.doc,.docx"
             />
           </label>
         )}

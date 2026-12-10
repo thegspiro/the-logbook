@@ -4407,6 +4407,8 @@ EVENT_ATTACHMENT_RULES = FileRules(
         "image/jpeg": ".jpg",
         "image/png": ".png",
         "image/gif": ".gif",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
     },
     max_bytes=25 * 1024 * 1024,
     description="PDF, Office documents, text, CSV, or images",
@@ -4426,6 +4428,8 @@ EVENT_ATTACHMENT_RULES = FileRules(
             ".jpeg",
             ".png",
             ".gif",
+            ".heic",
+            ".heif",
         }
     ),
 )

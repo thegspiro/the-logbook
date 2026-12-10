@@ -48,6 +48,8 @@ from app.services import attendance_waiver_service as engine
 from app.services import file_storage_service
 from app.services.attendance_waiver_attachments import (
     ATTACHMENT_FILE_RULES,
+    HEIC_TYPES,
+    STORED_FILE_RULES,
     AttendanceWaiverAttachmentService,
     remove_member_attachments,
 )
@@ -132,10 +134,11 @@ class TestTheRules:
         }
         assert ATTACHMENT_FILE_RULES.max_bytes == 10 * 1024 * 1024
 
-    def test_heic_is_accepted_only_by_this_area(self):
-        from app.services.minutes_record_service import ATTACHMENT_FILE_RULES as m
-
-        assert "image/heic" not in m.allowed_types
+    def test_heic_is_never_a_type_this_area_stores(self):
+        # Since 2026-12-09 every member upload path takes HEIC and converts
+        # it (tests/test_upload_photo_metadata.py); none stores one.
+        assert not HEIC_TYPES & set(STORED_FILE_RULES.allowed_types)
+        assert HEIC_TYPES <= set(ATTACHMENT_FILE_RULES.allowed_types)
 
     def test_the_download_name_is_neutral(self):
         row = AttendanceWaiverAttachment(

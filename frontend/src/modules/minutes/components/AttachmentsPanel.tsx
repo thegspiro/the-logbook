@@ -225,7 +225,7 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
               id="attachment-file"
               type="file"
               onChange={handlePick}
-              accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.gif,.webp"
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif"
               className="form-input"
             />
           </div>
