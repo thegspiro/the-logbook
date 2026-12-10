@@ -313,6 +313,10 @@ async def test_deleting_an_apparatus_locks_it_before_its_photos(fleet):
             ).scalar_one_or_none()
         finally:
             await probe.rollback()
+            # A session variable survives the connection's return to the
+            # pool, which only rolls back; the next test to borrow it would
+            # otherwise give up on a lock after a second.
+            await probe.execute(text("SET SESSION innodb_lock_wait_timeout = DEFAULT"))
             await probe.close()
         assert locked == fleet["primary_id"]
 
@@ -416,7 +420,8 @@ def _deadlock() -> OperationalError:
 
 
 class TestTheRetry:
-    """The upload runs its filing once more after a deadlock, and only then."""
+    """The upload runs its filing again after a deadlock, at most twice, and
+    after no other error."""
 
     @pytest.fixture
     def filing(self, monkeypatch):
@@ -467,11 +472,17 @@ class TestTheRetry:
         assert await self._upload() == "photo"
         assert len(filing) == 2
 
-    async def test_a_second_deadlock_is_raised(self, monkeypatch, filing):
-        self._file(monkeypatch, filing, _deadlock(), _deadlock())
+    async def test_two_deadlocks_are_run_again(self, monkeypatch, filing):
+        # Three or more uploads meeting in one gap can deadlock a retry too.
+        self._file(monkeypatch, filing, _deadlock(), _deadlock(), "photo")
+        assert await self._upload() == "photo"
+        assert len(filing) == 3
+
+    async def test_a_third_deadlock_is_raised(self, monkeypatch, filing):
+        self._file(monkeypatch, filing, _deadlock(), _deadlock(), _deadlock())
         with pytest.raises(OperationalError):
             await self._upload()
-        assert len(filing) == 2
+        assert len(filing) == 3
 
     async def test_another_database_error_is_not_run_again(self, monkeypatch, filing):
         lock_wait = OperationalError("stmt", {}, Exception(1205, "Lock wait timeout"))

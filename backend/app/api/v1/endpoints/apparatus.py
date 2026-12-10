@@ -5,6 +5,8 @@ Endpoints for apparatus/vehicle management including CRUD operations,
 maintenance tracking, equipment, operators, and fleet management.
 """
 
+import asyncio
+import random
 from datetime import date, datetime
 from typing import Literal, Optional
 
@@ -1802,9 +1804,9 @@ async def create_apparatus_photo(
     photo_data.apparatus_id = str(apparatus.id)
     user_id = str(current_user.id)
     org_id = str(current_user.organization_id)
-    # A primary can deadlock with one chosen for a neighbouring vehicle and be
-    # rolled back; see _file_apparatus_photo. Run once more if so.
-    for attempt in (1, 2):
+    # A primary can deadlock with one chosen for another vehicle and be rolled
+    # back; see _file_apparatus_photo.
+    for attempt in range(1, _DEADLOCK_ATTEMPTS + 1):
         try:
             document_id = await _referenced_document_id(
                 db, photo_data.file_path, apparatus, current_user, "photos"
@@ -1820,29 +1822,43 @@ async def create_apparatus_photo(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
             )
         except OperationalError as exc:
-            if attempt == 2 or not is_deadlock_error(exc):
+            if attempt == _DEADLOCK_ATTEMPTS or not is_deadlock_error(exc):
                 raise
             logger.warning(
-                "Deadlock linking a photo for apparatus {}; retrying once",
+                "Deadlock linking a photo for apparatus {} (attempt {}); retrying",
                 apparatus_id,
+                attempt,
             )
             await _reload_after_deadlock(db, user_id, org_id)
             apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
     raise AssertionError("unreachable")  # pragma: no cover
 
 
+# Photo filings tried in all before a deadlock is raised. Two were not enough:
+# vehicles with no photos share one index gap, and with eight first-primary
+# uploads at once a retry started straight away often met the same cycle.
+_DEADLOCK_ATTEMPTS = 3
+# The most a retry waits, in seconds, after its rollback has released its
+# locks, so the uploads that deadlocked together do not start again together.
+_DEADLOCK_RETRY_JITTER = 0.05
+
+
 async def _reload_after_deadlock(
     db: AsyncSession, user_id: str, organization_id: str
 ) -> None:
-    """Make the session usable for a second attempt after a deadlock.
+    """Make the session usable for another attempt after a deadlock.
 
     InnoDB has rolled the whole transaction back, and the rollback expired
     every object the session holds, the signed-in user among them; reading
     an expired attribute would load it lazily, which an async session cannot
     do. The user is loaded again in place, with the positions its folder
-    rights come from, as get_current_user loaded it.
+    rights come from, as get_current_user loaded it. Whatever
+    get_current_user flushed earlier in the transaction (the session's last
+    activity, a notice stamp) is lost with the rollback, as it is from any
+    request that fails.
     """
     await db.rollback()
+    await asyncio.sleep(random.uniform(0, _DEADLOCK_RETRY_JITTER))
     await db.execute(
         select(User)
         .where(User.id == user_id, User.organization_id == organization_id)
@@ -1862,12 +1878,17 @@ async def _file_apparatus_photo(
 
     A primary photo's locking read of the vehicle's primaries also locks the
     index gap past the vehicle's entries, which the next vehicle in id order
-    shares, so two primary uploads to neighbouring vehicles can deadlock and
-    InnoDB rolls one back (1213). No row both could lock first avoids it
-    without a cost elsewhere: every document and photo insert takes a shared
-    lock on its organization and folder through their foreign keys. The
-    caller runs this again on a deadlock; on any failure here the stored file
-    is removed and the transaction rolled back.
+    shares (vehicles with no photos all share one), so primary uploads to
+    different vehicles can deadlock and InnoDB rolls one back (1213). No row
+    every upload could lock first avoids it without a cost elsewhere: a
+    document insert takes a shared lock through its foreign keys on its
+    organization, folder and uploader, and a photo insert on its
+    organization, apparatus, document and uploader. So the caller runs this
+    again on a deadlock, up to _DEADLOCK_ATTEMPTS times in all.
+
+    A failure in create_photo is rolled back here and the stored file
+    removed. An earlier one is not: store_as_document removes its own file if
+    its flush fails, and the caller, or get_db, rolls back.
     """
     folder = await _filing_folder(db, apparatus, current_user, "photos")
     document = await module_documents.store_as_document(
@@ -1948,18 +1969,19 @@ async def upload_apparatus_photo(
     )
     user_id = str(current_user.id)
     org_id = str(current_user.organization_id)
-    for attempt in (1, 2):
+    for attempt in range(1, _DEADLOCK_ATTEMPTS + 1):
         try:
             photo, document = await _file_apparatus_photo(
                 db, apparatus, prepared, details, current_user
             )
             break
         except OperationalError as exc:
-            if attempt == 2 or not is_deadlock_error(exc):
+            if attempt == _DEADLOCK_ATTEMPTS or not is_deadlock_error(exc):
                 raise
             logger.warning(
-                "Deadlock filing a photo for apparatus {}; retrying once",
+                "Deadlock filing a photo for apparatus {} (attempt {}); retrying",
                 apparatus_id,
+                attempt,
             )
             await _reload_after_deadlock(db, user_id, org_id)
             apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
