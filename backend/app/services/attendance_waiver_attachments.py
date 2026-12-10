@@ -274,6 +274,51 @@ class AttendanceWaiverAttachmentService:
             await self._abandon(org_id, request_id, stored)
             raise
 
+    async def submit_series_with_attachments(
+        self,
+        organization_id: str,
+        member: User,
+        event_ids: Sequence[str],
+        category: Optional[str],
+        reason: Optional[str],
+        uploads: Sequence[Any],
+    ) -> List[AttendanceWaiverRequest]:
+        """A series submission with the same documents on each request, all
+        committed together or none (``AttendanceWaiverService.submit_series``).
+
+        A document row belongs to one request and retention removes it with
+        that request, so each request gets its own stored copy. The uploads
+        are read once; a failure removes every copy no committed row names.
+        """
+        org_id = str(organization_id)
+        policy = await self.engine.get_policy(org_id)
+        if uploads:
+            AttendanceWaiverService.check_attachments(policy, len(uploads))
+        if not event_ids or len(set(event_ids)) != len(event_ids):
+            # Refused before any file is written; the engine words it.
+            return await self.engine.submit_series(
+                org_id, member, event_ids, category, reason
+            )
+        pending = await self.read_uploads(uploads)
+        request_ids = [generate_uuid() for _ in event_ids]
+        stored: List[List[StoredFile]] = []
+        try:
+            for request_id in request_ids:
+                stored.append(await self._store(org_id, request_id, member, pending))
+            return await self.engine.submit_series(
+                org_id,
+                member,
+                event_ids,
+                category,
+                reason,
+                request_ids=request_ids,
+                stored=stored,
+            )
+        except Exception:
+            for request_id, files in zip(request_ids, stored):
+                await self._abandon(org_id, request_id, files)
+            raise
+
     async def add_attachments(
         self,
         organization_id: str,

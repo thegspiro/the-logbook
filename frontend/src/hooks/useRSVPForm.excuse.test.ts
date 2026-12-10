@@ -37,11 +37,14 @@ import type { AttendanceWaiverWorkflow } from '../utils/attendanceWaiverWorkflow
 const submitEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
 
 const mockSubmit = vi.fn();
+const mockSubmitSeries = vi.fn();
 const mockDeclinedWithoutAsking = vi.fn();
 const workflow = {
   service: {
     submit: (...a: unknown[]) => mockSubmit(...a) as unknown,
     submitWithAttachments: vi.fn(),
+    submitSeries: (...a: unknown[]) => mockSubmitSeries(...a) as unknown,
+    submitSeriesWithAttachments: vi.fn(),
     declinedWithoutAsking: (...a: unknown[]) => mockDeclinedWithoutAsking(...a) as unknown,
   },
   key: 'training_session',
@@ -262,6 +265,7 @@ describe('useRSVPForm asking to be excused from a series', () => {
       mockCreateOrUpdateRSVP,
       mockRsvpToSeries,
       mockSubmit,
+      mockSubmitSeries,
       mockDeclinedWithoutAsking,
       mockGetSeriesEligibility,
     ]) {
@@ -269,6 +273,7 @@ describe('useRSVPForm asking to be excused from a series', () => {
     }
     mockRsvpToSeries.mockResolvedValue({ rsvp_count: 4 });
     mockSubmit.mockResolvedValue({ id: 'req-1' });
+    mockSubmitSeries.mockResolvedValue([{ id: 'req-1' }, { id: 'req-2' }, { id: 'req-4' }]);
     mockDeclinedWithoutAsking.mockResolvedValue(undefined);
     mockGetSeriesEligibility.mockResolvedValue(series);
   });
@@ -310,7 +315,9 @@ describe('useRSVPForm asking to be excused from a series', () => {
     expect(result.current.excuse.series).toBeNull();
   });
 
-  it('declines the series and sends one request for each occurrence it may ask about', async () => {
+  // Owner decision 2026-12-10: one submission for the series, so its
+  // deciders are told once; all of its requests are made, or none.
+  it('declines the series and asks about every occurrence it may in one submission', async () => {
     const { result, onSuccess } = setup(eligibility(), recurring);
     await applyToSeries(result);
     fillIn(result);
@@ -318,35 +325,36 @@ describe('useRSVPForm asking to be excused from a series', () => {
     await submit(result);
 
     expect(mockRsvpToSeries).toHaveBeenCalledWith('e1', expect.objectContaining({ status: 'not_going' }));
-    expect(mockSubmit.mock.calls.map(([body]) => body as unknown)).toEqual([
-      { event_id: 'e1', category: 'Work', reason: 'Night shift rotation' },
-      { event_id: 'e2', category: 'Work', reason: 'Night shift rotation' },
-      { event_id: 'e4', category: 'Work', reason: 'Night shift rotation' },
-    ]);
+    expect(mockSubmitSeries).toHaveBeenCalledTimes(1);
+    expect(mockSubmitSeries).toHaveBeenCalledWith({
+      event_ids: ['e1', 'e2', 'e4'],
+      category: 'Work',
+      reason: 'Night shift rotation',
+    });
+    expect(mockSubmit).not.toHaveBeenCalled();
     expect(result.current.showRSVPModal).toBe(false);
     expect(onSuccess).toHaveBeenCalled();
   });
 
-  it('names the occurrence that failed, then sends only the rest', async () => {
+  it('shows the refusal, which names the occurrence, and resends the whole series', async () => {
     const { result } = setup(eligibility(), recurring);
     await applyToSeries(result);
     fillIn(result);
-    mockSubmit.mockResolvedValueOnce({ id: 'req-1' }).mockRejectedValueOnce(new Error('The deadline has passed.'));
+    mockSubmitSeries.mockRejectedValueOnce(new Error('"Drill" on January 17, 2030: The deadline has passed.'));
 
     await submit(result);
 
     expect(result.current.showRSVPModal).toBe(true);
-    expect(result.current.excuse.form.formError).toBe('Session on 1/17/2030: The deadline has passed.');
-    expect(result.current.submitError).toMatch(/1 of your requests to be excused were sent, but not all/);
-    expect(mockSubmit).toHaveBeenCalledTimes(2);
+    expect(result.current.excuse.form.formError).toBe('"Drill" on January 17, 2030: The deadline has passed.');
+    expect(result.current.submitError).toBe(
+      'Your RSVP is saved as Not going, but your requests to be excused were not sent. None of them was made. Correct it below and submit again.'
+    );
 
     await submit(result);
 
     expect(mockRsvpToSeries).toHaveBeenCalledTimes(1);
-    expect(mockSubmit.mock.calls.slice(2).map(([body]) => (body as { event_id: string }).event_id)).toEqual([
-      'e2',
-      'e4',
-    ]);
+    expect(mockSubmitSeries).toHaveBeenCalledTimes(2);
+    expect(mockSubmitSeries.mock.calls[1]?.[0]).toEqual(expect.objectContaining({ event_ids: ['e1', 'e2', 'e4'] }));
     expect(result.current.showRSVPModal).toBe(false);
   });
 

@@ -14,12 +14,13 @@ Responses are snake_case, like the rest of the training module (pitfall #5).
 """
 
 from datetime import date, datetime
-from typing import Any, List, Literal, Optional
+from typing import Annotated, Any, List, Literal, Optional
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StringConstraints,
     ValidationError,
     field_validator,
     model_validator,
@@ -200,6 +201,23 @@ class AttendanceWaiverSubmit(BaseModel):
     """A member's request. Category and reason are checked against the policy."""
 
     event_id: str = Field(..., min_length=1, max_length=36)
+    category: Optional[str] = Field(default=None, max_length=MAX_CATEGORY_LENGTH)
+    reason: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
+
+
+# The most requests one series submission may make: a year of weekly
+# sessions, with room to spare.
+MAX_SERIES_REQUESTS = 60
+
+
+class AttendanceWaiverSeriesSubmit(BaseModel):
+    """One request for each listed occurrence of a series, made together or
+    not at all (owner decision 2026-12-10). The same category and reason go
+    on each; the service checks them, and each occurrence, as for one."""
+
+    event_ids: List[Annotated[str, StringConstraints(min_length=1, max_length=36)]] = (
+        Field(..., min_length=1, max_length=MAX_SERIES_REQUESTS)
+    )
     category: Optional[str] = Field(default=None, max_length=MAX_CATEGORY_LENGTH)
     reason: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
 

@@ -3506,7 +3506,9 @@ excused from this meeting will be withdrawn when you save."_ An approved
 request is left for the officers who decided it. Declining a whole series of
 meetings with **Apply to all future events in this series** asks about each
 future meeting you can ask about, one request each, and the form says how many
-it sends _(2026-12-05)_; see
+it sends _(2026-12-05)_. They go in one submission, all made or none, and
+the officers get one notice for the series that opens the Waiver Requests list
+_(2026-12-10)_; see
 [Training — declining a session that counts](./02-training.md) for the
 details, which are the same. When a
 leave of absence covers the meeting you cannot ask, because the leave already

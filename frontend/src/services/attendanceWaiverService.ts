@@ -21,6 +21,7 @@ import type {
   AttendanceWaiverPositionOption,
   AttendanceWaiverRequest,
   AttendanceWaiverRequestPage,
+  AttendanceWaiverSeriesSubmit,
   AttendanceWaiverSubmit,
 } from '../types/attendanceWaiver';
 
@@ -116,6 +117,28 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
     if (!takesDocuments) throw new Error('Documents cannot be filed with this request.');
     const { waiverAttachmentService } = await loadAttachmentService();
     return normalizeRequest(await waiverAttachmentService.submitWithAttachments<AttendanceWaiverRequest>(data, files));
+  },
+
+  /**
+   * Ask to be excused from several occurrences of one series in one call:
+   * one request each, all made or none, and the deciders told once. A
+   * refusal names the occurrence. Requests come back in session order.
+   */
+  async submitSeries(data: AttendanceWaiverSeriesSubmit): Promise<AttendanceWaiverRequest[]> {
+    const response = await api.post<AttendanceWaiverRequest[]>(`${BASE}/series`, data);
+    return asArray(response.data).map(normalizeRequest);
+  },
+
+  /** `submitSeries` with the same documents filed with each request. */
+  async submitSeriesWithAttachments(
+    data: AttendanceWaiverSeriesSubmit,
+    files: readonly File[]
+  ): Promise<AttendanceWaiverRequest[]> {
+    if (!takesDocuments) throw new Error('Documents cannot be filed with this request.');
+    const { waiverAttachmentService } = await loadAttachmentService();
+    return asArray(await waiverAttachmentService.submitSeriesWithAttachments<AttendanceWaiverRequest>(data, files)).map(
+      normalizeRequest
+    );
   },
 
   /** File more documents with the caller's own pending request. */

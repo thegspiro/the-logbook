@@ -186,3 +186,13 @@ export interface AttendanceWaiverSubmit {
   category?: string | undefined;
   reason?: string | undefined;
 }
+
+/**
+ * One request for each listed occurrence of a series, made together or not
+ * at all; the deciders are told once (owner decision 2026-12-10).
+ */
+export interface AttendanceWaiverSeriesSubmit {
+  event_ids: string[];
+  category?: string | undefined;
+  reason?: string | undefined;
+}

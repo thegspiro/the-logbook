@@ -37,6 +37,7 @@ retry can try it again. ``send_for_action`` takes only the log row's id, so
 it can be re-run at any time.
 """
 
+import calendar
 import html as _html
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
@@ -158,29 +159,61 @@ def request_url(
     return f"{url}?action={action}" if action else url
 
 
+def queue_url(workflow: AttendanceWaiverWorkflow) -> str:
+    """The workflow's list of waiver requests: the request page's path with no
+    request id, which is where a series notice leads."""
+    base = (getattr(settings, "FRONTEND_URL", "") or "").rstrip("/")
+    return f"{base}{REQUEST_PATHS[workflow]}"
+
+
+def _button(url: str, label: str, colour: str) -> str:
+    """One call-to-action button. Colours are literal because the value is
+    inserted after the template's colourway tokens are filled."""
+    href = _html.escape(url, quote=True)
+    return (
+        '<table class="cta" role="presentation" cellpadding="0" '
+        f'cellspacing="0"><tr><td class="cta-cell" bgcolor="{colour}" '
+        f'style="background-color: {colour};"><a href="{href}" '
+        f'class="cta-link" style="border: 1px solid {colour};">{label}</a>'
+        "</td></tr></table>"
+    )
+
+
+def series_review_html(workflow: AttendanceWaiverWorkflow) -> str:
+    """A series notice's one button, to the queue, as markup safe to insert
+    unescaped. No Approve or Deny: one click must not preselect a choice for
+    several requests, each of which is decided on its own."""
+    return _button(queue_url(workflow), "Review requests", "#1d4ed8") + (
+        '<p class="action-link">Each request is approved or denied on its own '
+        "in the Logbook.</p>"
+    )
+
+
+def series_dates(days: Sequence[date]) -> str:
+    """'November 20, November 27 and December 4, 2026': the dates in order,
+    the year once when they share it, as ``_day_label`` writes one date."""
+    ordered = sorted(days)
+    one_year = len({d.year for d in ordered}) == 1
+    labels = [
+        f"{calendar.month_name[d.month]} {d.day}" + ("" if one_year else f", {d.year}")
+        for d in ordered
+    ]
+    joined = (
+        labels[0] if len(labels) == 1 else f"{', '.join(labels[:-1])} and {labels[-1]}"
+    )
+    return f"{joined}, {ordered[0].year}" if one_year and ordered else joined
+
+
 def review_buttons_html(workflow: AttendanceWaiverWorkflow, request_id: str) -> str:
     """The Approve and Deny buttons, as markup safe to insert unescaped.
 
-    Built from fixed text and the escaped URLs only. Colours are literal
-    because this value is inserted after the template's colourway tokens are
-    filled.
+    Built from fixed text and the escaped URLs only.
     """
-
-    def button(url: str, label: str, colour: str) -> str:
-        href = _html.escape(url, quote=True)
-        return (
-            '<table class="cta" role="presentation" cellpadding="0" '
-            f'cellspacing="0"><tr><td class="cta-cell" bgcolor="{colour}" '
-            f'style="background-color: {colour};"><a href="{href}" '
-            f'class="cta-link" style="border: 1px solid {colour};">{label}</a>'
-            "</td></tr></table>"
-        )
-
     approve = request_url(workflow, request_id, "approve")
     deny = request_url(workflow, request_id, "deny")
     return (
-        button(approve, "Approve", "#047857")
-        + button(deny, "Deny", "#b91c1c")
+        _button(approve, "Approve", "#047857")
+        + _button(deny, "Deny", "#b91c1c")
         + '<p class="action-link">Each button opens the request in the Logbook, '
         "where you confirm your decision.</p>"
     )
@@ -223,6 +256,87 @@ class AttendanceWaiverEmails:
                     "Failed to reset the session after action {}", action_id
                 )
             return 0
+
+    async def send_for_series(
+        self, organization_id: str, action_ids: Sequence[str]
+    ) -> int:
+        """The deciders' one email for a series submission; the count sent.
+
+        ``action_ids`` are the SUBMITTED rows of the requests one submission
+        made (``AttendanceWaiverService.submit_series``). The email is the
+        department's request template, filled with the whole series and a
+        button to the queue, and it is claimed against the earliest request's
+        row, so a second call sends nothing more. Never raises.
+        """
+        try:
+            return await self._send_for_series(
+                str(organization_id), [str(a) for a in action_ids]
+            )
+        except Exception:
+            logger.exception(
+                "Failed to email about waiver series starting with action {}",
+                action_ids[0] if action_ids else None,
+            )
+            try:
+                await self.db.rollback()
+            except Exception:
+                logger.exception("Failed to reset the session after a series email")
+            return 0
+
+    async def _send_for_series(self, org_id: str, action_ids: List[str]) -> int:
+        if not action_ids:
+            return 0
+        pairs = (
+            await self.db.execute(
+                select(AttendanceWaiverRequestAction, AttendanceWaiverRequest)
+                .join(
+                    AttendanceWaiverRequest,
+                    AttendanceWaiverRequest.id
+                    == AttendanceWaiverRequestAction.request_id,
+                )
+                .where(
+                    AttendanceWaiverRequestAction.id.in_(action_ids),
+                    AttendanceWaiverRequestAction.organization_id == org_id,
+                    AttendanceWaiverRequestAction.action
+                    == AttendanceWaiverAction.SUBMITTED,
+                    AttendanceWaiverRequest.organization_id == org_id,
+                )
+                .order_by(
+                    AttendanceWaiverRequest.event_start_snapshot,
+                    AttendanceWaiverRequest.id,
+                )
+            )
+        ).all()
+        if not pairs:
+            return 0
+        anchor_action, anchor = pairs[0]
+        requests = [request for _, request in pairs]
+        template_type = _TEMPLATES.get(anchor.workflow, {}).get(_REQUESTED)
+        organization = await self.db.get(Organization, org_id)
+        if template_type is None or organization is None:
+            return 0
+        primary = await self._primary(
+            org_id, organization, anchor, anchor_action, _REQUESTED
+        )
+        copies = await self._copies(org_id, template_type, primary)
+        names = await self._names(org_id, [anchor.user_id])
+        member_name = names.get(str(anchor.user_id), "A member")
+
+        service = EmailService(organization)
+        sent = 0
+        for recipient in primary + copies:
+            context = self._series_context(requests, recipient, member_name)
+            if await self._send_once(
+                service,
+                org_id,
+                anchor,
+                anchor_action,
+                recipient,
+                template_type,
+                context,
+            ):
+                sent += 1
+        return sent
 
     async def _send_for_action(self, org_id: str, action_id: str) -> int:
         action = (
@@ -308,7 +422,28 @@ class AttendanceWaiverEmails:
         ]
 
     async def _asked(self, org_id: str, request: AttendanceWaiverRequest) -> List[str]:
-        """The approvers the request email reached."""
+        """The approvers the request email reached.
+
+        A request made with its series was emailed once for the whole series,
+        claimed against the series' earliest request, so the series' sends
+        count for each of its requests.
+        """
+        request_ids = [str(request.id)]
+        if request.series_batch_id:
+            request_ids = [
+                str(i)
+                for i in (
+                    await self.db.execute(
+                        select(AttendanceWaiverRequest.id).where(
+                            AttendanceWaiverRequest.organization_id == org_id,
+                            AttendanceWaiverRequest.series_batch_id
+                            == request.series_batch_id,
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            ]
         rows = await self.db.execute(
             select(AttendanceWaiverEmailSend.recipient_key)
             .join(
@@ -317,16 +452,16 @@ class AttendanceWaiverEmails:
             )
             .where(
                 AttendanceWaiverEmailSend.organization_id == org_id,
-                AttendanceWaiverEmailSend.request_id == str(request.id),
+                AttendanceWaiverEmailSend.request_id.in_(request_ids),
                 AttendanceWaiverEmailSend.is_copy.is_(False),
                 AttendanceWaiverEmailSend.sent_at.is_not(None),
                 AttendanceWaiverRequestAction.action
                 == AttendanceWaiverAction.SUBMITTED,
             )
         )
-        return [
-            key.split(":", 1)[1] for (key,) in rows.all() if key.startswith("user:")
-        ]
+        return sorted(
+            {key.split(":", 1)[1] for (key,) in rows.all() if key.startswith("user:")}
+        )
 
     async def _users(self, org_id: str, ids: Sequence[str]) -> List[User]:
         if not ids:
@@ -451,6 +586,61 @@ class AttendanceWaiverEmails:
                 f"on {day}." + (copy_note if recipient.is_copy else "")
             )
         return context
+
+    @staticmethod
+    def _series_context(
+        requests: Sequence[AttendanceWaiverRequest],
+        recipient: _Recipient,
+        member_name: str,
+    ) -> Dict[str, str]:
+        """The request template's values for a whole series: the same keys
+        as one request's, so a template a department edited still fills in,
+        with every date and one button to the queue."""
+        first = requests[0]
+        dates = series_dates([r.session_date for r in requests])
+        titles = {r.event_title_snapshot for r in requests}
+        if len(titles) == 1:
+            what = (
+                f'{len(requests)} sessions of "{first.event_title_snapshot}": {dates}'
+            )
+        else:
+            what = f"{len(requests)} sessions: " + "; ".join(
+                f'"{r.event_title_snapshot}" on {_day(r.session_date)}'
+                for r in requests
+            )
+        copy_note = (
+            " You are receiving a copy for the department's records; no action "
+            "is needed from you."
+        )
+        return {
+            "recipient_name": recipient.name or "there",
+            "member_name": member_name,
+            "session_title": first.event_title_snapshot,
+            "session_date": dates,
+            "summary": f"{member_name} asked to be excused from {what}."
+            + (
+                copy_note
+                if recipient.is_copy
+                else " Each request is approved or denied on its own."
+            ),
+            # One submission, so one answer for every request in it.
+            "reason_provided": "Yes" if first.reason else "No",
+            "category": (
+                NOT_IN_COPY if recipient.is_copy else (first.category or "None given")
+            ),
+            "review_buttons_html": (
+                "" if recipient.is_copy else series_review_html(first.workflow)
+            ),
+            "review_links_text": (
+                "No action is needed from you."
+                if recipient.is_copy
+                else (
+                    f"Review the requests: {queue_url(first.workflow)}\n"
+                    "Each request is approved or denied on its own in the "
+                    "Logbook."
+                )
+            ),
+        }
 
     # ------------------------------------------------------------------
     # Sending once
