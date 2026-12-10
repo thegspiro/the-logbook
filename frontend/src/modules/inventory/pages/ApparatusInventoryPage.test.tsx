@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -596,5 +596,66 @@ describe('ApparatusInventoryPage', () => {
     await selectApparatus(user);
 
     expect(screen.queryByRole('button', { name: /Swap/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('ApparatusInventoryPage — failed and overtaken loads', () => {
+  beforeEach(() => {
+    window.history.pushState({}, '', '/scheduling/apparatus-inventory');
+    mockCheckPermission.mockReturnValue(true);
+    mockGetApparatusOptions.mockReset();
+    mockGetApparatusOptions.mockResolvedValue({
+      options: [
+        { id: 'app-1', name: 'Engine 1', unit_number: 'E-1', apparatus_type: 'engine', source: 'apparatus' },
+        { id: 'app-2', name: 'Medic 2', unit_number: 'M-2', apparatus_type: 'ambulance', source: 'apparatus' },
+      ],
+      source: 'apparatus',
+    });
+    mockGetApparatusInventory.mockReset();
+    mockGetApparatusInventory.mockResolvedValue(inventory([makeItem()]));
+  });
+
+  it('says the load failed rather than showing nothing, and retries', async () => {
+    mockGetApparatusInventory.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<ApparatusInventoryPage />);
+    await screen.findByRole('option', { name: /E-1/ });
+    await user.selectOptions(screen.getByLabelText('Apparatus'), 'app-1');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('4x4 Gauze')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it("never shows the first rig's items under the rig picked after it", async () => {
+    let releaseFirst: (v: unknown) => void = () => {};
+    mockGetApparatusInventory.mockImplementation((id: string) =>
+      id === 'app-1'
+        ? new Promise((resolve) => {
+            releaseFirst = resolve;
+          })
+        : Promise.resolve({
+            apparatusId: 'app-2',
+            apparatusName: 'Medic 2',
+            compartments: [
+              { compartmentId: 'c-2', compartmentName: 'Jump bag', items: [makeItem({ itemName: 'Epinephrine' })] },
+            ],
+          })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ApparatusInventoryPage />);
+    await screen.findByRole('option', { name: /M-2/ });
+    await user.selectOptions(screen.getByLabelText('Apparatus'), 'app-1');
+    await user.selectOptions(screen.getByLabelText('Apparatus'), 'app-2');
+    expect(await screen.findByText('Epinephrine')).toBeInTheDocument();
+
+    await act(async () => {
+      releaseFirst(inventory([makeItem()]));
+      await Promise.resolve();
+    });
+    expect(screen.queryByText('4x4 Gauze')).not.toBeInTheDocument();
+    expect(screen.getByText('Epinephrine')).toBeInTheDocument();
   });
 });
