@@ -16,6 +16,104 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
+filtered to `claude/security-review-*`) returned zero results, run fresh
+at the start of this iteration (2026-12-10) and found 13 unrelated open
+PRs, none from this rotation. `git fetch origin main` then showed
+`4c7d394d0` (PR #5112 — Feature 08 Membership pipeline pass 22 — merged)
+as `origin/main`'s tip, so that pass's "pending this PR's merge" note
+below is now stale; both it and Feature 07's identical stale marker
+(carried unresolved through pass 22, which only cleared its own "Open PR"
+section and not the table's row 07) are corrected to plain `✅` in this
+pass's own working-tree edit, per the "ride along" rule — neither gets a
+PR of its own. Row 09 (Medical screening, PHI) was confirmed the next `⬜`
+row and flipped to `🔄`.
+
+This iteration worked **09 (Medical screening, PHI), pass 21**. Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own
+pass 22 section, `docs/module-audit/medical-screening.md` (a stale
+iteration-1 doc — its one open item, MS-1/plaintext PHI, was already
+superseded by MS-18's `EncryptedType` conversion, confirmed still in place
+below, not re-opened here), `docs/app-review/medical-screening.md`'s own
+pass 9 (2026-12-09), and `MS-09-medical-screening.md`'s own pass 20
+section, all in full. Baseline `bef23e7fa` (PR #4931's merge, pass 20's
+own head) → head `4c7d394d0` (origin/main's tip at the start of this
+iteration): 1430 commits. Real delta, scope-file diff: 29 files, 3478
+insertions/410 deletions across 15 non-merge commits (plus a long chain of
+migration re-point merges from concurrent feature branches, not counted
+as this feature's own commits) — a genuinely new sub-feature, not a
+zero-diff pass: a member may now book or move their own physical's
+appointment and mark it done from the physicals page (claiming the visit
+as admin hours when the department names a category), an applicant gets
+the same "scheduled"/day-before/day-of reminders a member does through
+their private link, every confirmation now carries a generic-titled `.ics`
+calendar invite, and the information page's instructions/FAQ may be
+formatted rich text. Four sibling files new since pass 20 and absorbed
+into this feature's scope for the first time —
+`services/screening_self_service.py`,
+`services/screening_appointment_reminder_service.py`,
+`services/screening_calendar_invite.py`, and
+`services/screening_info_links.py` — plus `api/public/screening_info.py`
+(already noted under row 03's own cell as belonging here). Almost all of
+this delta was already found and fixed by `docs/app-review/medical-screening.md`'s
+own pass 9 (7 fixes, MS2-27 through MS2-33, one same-day follow-up commit
+for a stale 30-day-vs-60-day retry bug a Devin review caught on #5093) —
+every one of those re-read directly against current code rather than
+trusted from the commit message. Read in full against all seven checklist
+dimensions, independently of app-review's own list: route inventory
+re-enumerated by AST at **21** routes (up from 18 — the three new
+`GET`/`PUT`/`POST /my/screenings*` self-service routes), all 21 carrying a
+`Depends`, the 5 self-scoped bare-`get_current_user` ones (including the 3
+new) each with a dated justification entry in
+`tests/permissionless_route_baseline.txt`; the applicant's private-link
+token (HMAC-SHA256 under a purpose-derived key, 90-day expiry,
+constant-time compare, re-checked every request against pipeline status
+and module enablement, rate-limited, 404 for every failure) and its
+self-service org-scoping (every write resolves the requirement through
+the member's own `applicable_requirements`, locks the member's row before
+a locking read of their records, per pitfalls #14c/#27) read line by line
+rather than trusted from app-review's "verified good"; the `.ics` invite's
+deliberately generic title ("Medical appointment", never the requirement
+name) read directly against the HIPAA-adjacent bystander-disclosure
+concern this pass was asked to weight; every new email template's subject
+and body re-confirmed to name neither the member nor the result, escaped
+through the same `EmailTemplateService` path as the existing confirmation
+template; the six new migrations all `create_all`-guarded, the one new
+`SET NULL` FK (`screening_info_pages.admin_hours_category_id`) nullable,
+and the notice-table unique-key widening settled with a `server_default`
+and order-of-operations (new index before dropping the old) that avoids
+even a momentary gap in the duplicate-send guard. Standing item **MS-15**
+(unbounded `get_compliance_roster`) re-confirmed OPEN, unchanged — its two
+call sites moved in the file (now `medical_screening_service.py:998/1005`)
+but are untouched by this delta. **0 fixed, 0 new findings** — every
+defect this delta introduced was already found and fixed by app-review's
+own pass before this iteration began, and this pass's independent read
+reached the same "sound" verdict by a different route. Full write-up:
+`MS-09-medical-screening.md`'s **Pass 21** section.
+
+Completion gate, all green: `flake8`/`black`/`isort` clean on
+`app/ tests/ alembic/` (CI pins 7.4.1/26.10.1/9.0.2 — a stray `uv`-managed
+`flake8` 7.5.0 on `PATH` was pinned down to 7.4.1 first, the same
+shadowing every recent pass has hit); `validate_migrations.py --strict`
+(single head `e4a7c2b9d1f3`, 880 revisions — no fork this time);
+`generate_schema_docs.py --check` (up to date); `check_route_permissions.py
+--strict` (355 routes, 0 errors/warnings); scoped backend tests (435
+passed, 1 pre-existing environment-only skip, `py_vapid`); frontend
+typecheck clean (0 errors) and lint clean (0 errors/warnings) once `npm
+ci` restored this worktree's missing `node_modules` (same worktree
+caveat as every recent pass); `npx vitest run src/modules/medical-screening`
+(165 passed, 23 files).
+
+**Next feature:** 10 (Documents & legal) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21):** [#5121](https://github.com/thegspiro/the-logbook/pull/5121),
+branch `claude/security-review-medical-screening-p21`. Subscribed to PR
+activity on push; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 08, Membership pipeline, pass 22), preserved for history</summary>
+
 **None, pending this pass's own PR.** Step 0 re-run via `gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
 (2026-12-10, run at the start of this iteration and again immediately
@@ -80,6 +178,8 @@ set.
 
 **PR (this pass, pass 22)** — opened below once pushed. Subscribed to PR
 activity on push; awaiting CI and merge.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 07, Users & organizations, pass 21), preserved for history</summary>
@@ -1913,9 +2013,9 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅                           |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py` (150 routes), `finance_service.py`, `public/finance_approvals.py` (3 routes), `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19); route counts re-enumerated by AST pass 21, unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅                           |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (77 routes, up from 76 pass 21 — new `void_vote_by_receipt`; token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅                           |
-| 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20; `services/leave_calendar_service.py` absorbed pass 21; route count re-enumerated by AST pass 21, unchanged (110)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ✅ (pending this PR's merge) |
-| 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, unchanged pass 22; corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18; `recruitment_hold_retention_days`, added pass 22), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅ (pending this PR's merge) |
-| 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜                           |
+| 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20; `services/leave_calendar_service.py` absorbed pass 21; route count re-enumerated by AST pass 21, unchanged (110)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ✅                           |
+| 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, unchanged pass 22; corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18; `recruitment_hold_retention_days`, added pass 22), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅                           |
+| 09  | Medical screening (PHI)   | MS     | `medical_screening.py` (21 routes, up from 18 pass 21 — the member's own physicals: `GET`/`PUT`/`POST /my/screenings*`), `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20), `screening_self_service.py`/`screening_appointment_reminder_service.py`/`screening_calendar_invite.py`/`screening_info_links.py` (absorbed pass 21 — a member's own booking/completion, the applicant's day-before/day-of reminders, the `.ics` invite, and the applicant's private-link signing)                                                                                                                                                                                                                                                                                                                      | ✅ (pending this PR's merge) |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                           |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜                           |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                           |
@@ -2129,6 +2229,30 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-10 — Feature 08 (Membership pipeline, pass 22) merged (PR #5112); Feature 09 (Medical screening, PHI, pass 21): 0 fixed, 0 new findings
+
+Step 0 found zero open `claude/security-review-*` PRs, confirming PR
+#5112 (Feature 08) had already merged — its own and Feature 07's stale
+"(pending this PR's merge)" table markers both corrected here. Reviewed
+`medical_screening.py`/`medical_screening_service.py` and the rest of this
+feature's established scope, absorbing four new sibling files
+(`screening_self_service.py`, `screening_appointment_reminder_service.py`,
+`screening_calendar_invite.py`, `screening_info_links.py`): a real delta
+(29 scope files, 3478 insertions/410 deletions) — a member's own physicals
+booking/completion with optional admin-hours claim, applicant day-before/
+day-of reminders through a private link, a generic-titled `.ics` calendar
+invite, and rich-text info-page content. Almost all of it was already
+found and fixed by `docs/app-review/medical-screening.md`'s own pass 9 (7
+fixes); re-read in full against all seven checklist dimensions
+independently and reached the same sound verdict. Route count by AST: 21
+(up from 18). Standing item MS-15 re-confirmed OPEN, unchanged. Completion
+gate green across flake8/black/isort, `validate_migrations.py --strict`
+(single head, no fork), `generate_schema_docs.py --check`,
+`check_route_permissions.py --strict` (355 routes), scoped backend tests
+(435 passed), frontend typecheck/lint, and the module's own Vitest suite
+(165 passed). See `MS-09-medical-screening.md`'s **Pass 21** section and
+PR #5121.
 
 ### 2026-12-10 — Feature 07 (Users & organizations, pass 21) merged (PR #5105); Feature 08 (Membership pipeline, pass 22): watchdog pickup, 0 fixed, 0 new findings
 
