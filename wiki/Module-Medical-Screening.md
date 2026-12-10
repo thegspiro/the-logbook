@@ -266,7 +266,8 @@ applicable requirement sees no box.
 - **Claim the time as admin hours** appears only when **Credit physicals to**
   is set: **Started** and **Finished** file a **pending** admin-hours entry
   described only as "Department physical", checked like any manual entry
-  (overlap, 24 hours, not in the future). If the hours are refused, nothing
+  (overlap, 24 hours, not in the future) and required to fall on the day it
+  was done, in the department's timezone. If the hours are refused, nothing
   is saved. Manual entries are never auto-approved, so an officer reviews it.
 
 ### 5. The scheduled-screening email _(2026-12-02)_
@@ -311,7 +312,8 @@ scheduled_time_key)` is unique on `screening_schedule_notices`. A new time on
 
 ### 5a. The day-before reminder _(2026-12-05)_
 
-A daily task (`medical_screening_appointment_reminders`, 06:20) emails a
+A task (`medical_screening_appointment_reminders`, checked hourly, sending
+between 06:00 and 12:00 department time) emails a
 member or applicant whose screening is **Scheduled** for tomorrow, in the
 department's timezone. Applicants are reminded since 2026-12-07: at the
 address on their application, only while still in the pipeline (active, on

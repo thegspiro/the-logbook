@@ -441,6 +441,28 @@ class TestTheList:
         assert first["outreach_type"] == "Station Tour"
         assert first["rating"] == 3
 
+    async def test_the_limit_never_drops_an_open_low_rating(
+        self, db_session, dept, monkeypatch
+    ):
+        org, officer = dept
+        await _starter(db_session, org, officer)
+        await _answered(db_session, org, rating=5, days_ago=1)
+        followed = await _answered(db_session, org, rating=2, days_ago=3)
+        open_old = await _answered(db_session, org, rating=1, days_ago=9)
+        await db_session.execute(
+            EventRequestFeedback.__table__.update()
+            .where(EventRequestFeedback.request_id == followed.id)
+            .values(followed_up_at=datetime.now(timezone.utc))
+        )
+        monkeypatch.setattr(outreach_feedback_service, "LIST_LIMIT", 2)
+
+        listed = await OutreachFeedbackService(db_session).list_responses(org, "all")
+
+        assert [r["request_id"] for r in listed["responses"]] == [
+            str(open_old.id),
+            str(followed.id),
+        ]
+
     async def test_only_the_period_asked_for(self, db_session, dept):
         org, officer = dept
         await _starter(db_session, org, officer)

@@ -7,6 +7,119 @@
 
 ---
 
+## Pass 9 (2026-12-09) — a confirmation forgotten on a quiet move, the morning reminder, and what the physicals screens show when a read fails (7 fixed)
+
+Scope:
+
+- The delta since pass 8 (`d7b131752`): members booking and marking done their
+  own physicals with admin hours, the appointment time and its calendar invite,
+  the skip-confirmation box, the day-before and day-of reminders, the formatted
+  physicals page, the applicants' private physicals link, and paging over
+  encrypted filters. Separate backend and frontend reviewers read it; each
+  finding below was checked against the code before it was fixed.
+- Pass 8's one item not done: the 30-day banner on a failed read.
+
+Each fix's test went red on the unfixed code first.
+
+### Fixed
+
+- **MS2-27 — LOW/MED — an appointment moved without an email left the old
+  confirmation behind, so a move back to that date sent nothing.**
+  - MS2-23 keeps only the date last confirmed, but the row cleanup ran inside
+    `notify()`. The new "don't email" paths skip `notify()`: an officer's
+    notify box unticked, a member's own booking with "email me" off, and a
+    member marking it done.
+  - Officer books Jan 10 (emailed) → member moves it to Jan 14 without the
+    email → officer moves it back to Jan 10: `ALREADY_SENT`, and the member,
+    whose last word was Jan 14, gets nothing.
+  - `ScreeningScheduleNotices.withheld()` now drops the record's rows after any
+    such save that moved the appointment or took it out of _scheduled_. A save
+    that left the appointment alone keeps its row
+    (`test_screening_schedule_notices.py`,
+    `TestAMoveWithoutTheEmailForgetsTheOldConfirmation`).
+- **MS2-28 — LOW/MED — the day-of reminder went out at whatever hour the
+  backend last started.**
+  - The built-in loop runs a task 30 seconds after start-up and every interval
+    after. At a 24-hour interval, a backend started at 15:00 reminded at 15:00:
+    a 09:00 appointment booked the evening before was skipped as already
+    passed, and an all-day one was told "your appointment is today" in the
+    afternoon. The docstring and task description promised "that morning".
+  - The task is now checked hourly and sends only between 06:00 and 12:00 on
+    the department's clock (`SEND_FROM_HOUR` / `SEND_UNTIL_HOUR`). Repeat runs
+    in the window are no-ops through the `(record, date)` claim, and an external
+    crontab still on the old 06:20 entry lands inside it
+    (`test_screening_appointment_reminders.py`, `TestRunsInTheDepartmentsMorning`).
+- **MS2-29 — LOW — a failed physicals-page read also hid "Your physicals".**
+  - The member's own list has its own request and error, but was drawn only
+    once the page read succeeded. A failed page read took away booking and
+    marking done. The panel now stays mounted under the header in every state,
+    so it is also not refetched when the page arrives
+    (`PhysicalsInfoPage.test.tsx`).
+- **MS2-30 — LOW — the admin-hours picker read "Don't offer admin hours" while
+  a category was saved.**
+  - While the category list loaded, or after it failed, the saved id matched no
+    option and the select showed its first one. The payload kept the id, so no
+    data was lost, but the officer read the opposite of the truth; and "could
+    not be loaded" showed during every normal load.
+  - The saved category now has its own option while the list is unavailable,
+    and the failure text shows only after a failure
+    (`ScreeningInfoPageForm.test.tsx`).
+- **MS2-31 — LOW (accessibility) — a formatted field's hint and error were not
+  tied to its editor.**
+  - `RichTextEditor` takes `describedBy` and `invalid`, applied through
+    `editor.setOptions` so an error that arrives with a refused save reaches
+    the editor without recreating it. The physicals form passes the hint and
+    error ids (`ScreeningInfoPageForm.test.tsx`).
+- **MS2-32 — LOW — a failed 30-day check showed no banner** (pass 8's "not
+  done"). No banner reads as "nothing expires in the next 30 days". A failed
+  check now says so, with a retry (`MedicalScreeningPage.loadState.test.tsx`).
+
+- **MS2-33 — LOW — claimed hours need not fall on the day the physical was
+  done.** Flagged first; the owner decided on 2026-12-09 that they must.
+  `ScreeningSelfService.mark_done` now refuses hours whose start or finish is
+  not on the completion date in the department's timezone, before anything is
+  written. The dialog already built both times on that date, so only a direct
+  API call changes (`TestClaimingTheHours` in
+  `test_screening_self_service.py`: another day, past midnight, and a New York
+  evening that is the next day in UTC).
+
+### Verified good
+
+- **Gates and scoping.** The `/my/screenings` routes take no member id and
+  resolve the requirement through `applicable_requirements(org, user)`. Every
+  officer route keeps `.view` / `.manage`. The admin-hours category is checked
+  with `assert_in_org` and only when sent.
+- **Self-service writes.** The member row is locked and their records read
+  `FOR UPDATE` (pitfall #27); a double "mark done" is refused; a refused hours
+  entry rolls back the record change.
+- **The applicants' link.** A purpose-derived HMAC key, 90-day expiry,
+  constant-time compare and one 404 for every failure; downloads limited to
+  active files in an unrestricted forms folder, path-confined.
+- **The calendar invite.** RFC 5545 text escaping and line folding; timed
+  events converted from the department's zone to UTC, all-day ones as dates;
+  a stable UID with a rising SEQUENCE.
+- **Paging over encrypted filters.** Keyset batches match the sort order, and
+  skip / limit count decrypted matches.
+- **Migrations.** All six are guarded on existence (pitfall #26), settle
+  existing rows (pitfall #35), and downgrade cleanly.
+- **The frontend contract.** Snake_case to match the schema; create sends
+  `|| undefined`, update `|| null`; appointment times are wall-clock and dates
+  are UTC-pinned; dialogs reset on each open, use the shared `Modal`, and do
+  not close on an outside click; rich text is sanitized on both sides.
+
+### Nits, not filed
+
+- A self-booked date of 9999-12-31 overflows the invite builder. `notify()`
+  catches it: the record saves and no email goes out.
+
+**Completion gate (pass 9):** see the PR.
+
+Existing tests changed, each for a stated reason:
+
+- `test_the_task_is_registered_and_runs_daily` asserted the 24-hour interval
+  that MS2-28 replaces; it now asserts only the registration, and
+  `test_it_is_checked_every_hour` asserts the new interval.
+
 ## Pass 8 (2026-12-04) — the physicals page's confirmation email, and each tab's own load state (6 fixed, 0 flagged)
 
 Scope:

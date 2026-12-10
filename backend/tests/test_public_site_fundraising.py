@@ -43,7 +43,11 @@ from app.models.public_site import PublicSiteSettings
 from app.models.user import Organization
 from app.services import branding_service
 from app.services.fundraising_service import FundraisingService
-from app.services.public_site_fundraising import goal_view, website_goals
+from app.services.public_site_fundraising import (
+    campaign_slug,
+    goal_view,
+    website_goals,
+)
 
 MODULE_ON = {"modules": {"_user_configured": True, "grants": True}}
 MODULE_OFF = {"modules": {"_user_configured": True, "grants": False}}
@@ -105,6 +109,7 @@ async def _campaign(db, org_id: str, **fields: Any) -> FundraisingCampaign:
         "public_page_enabled": True,
         **fields,
     }
+    values.setdefault("public_slug", campaign_slug(values["name"]))
     campaign = FundraisingCampaign(organization_id=org_id, **values)
     db.add(campaign)
     await db.flush()
@@ -113,6 +118,12 @@ async def _campaign(db, org_id: str, **fields: Any) -> FundraisingCampaign:
 
 async def _support(db) -> str:
     response = await site.support(_request(), db)
+    assert response.status_code == 200
+    return _text(response)
+
+
+async def _campaign_page(db, slug: str = "a-new-engine") -> str:
+    response = await site.support_campaign(slug, _request(), db)
     assert response.status_code == 200
     return _text(response)
 
@@ -136,6 +147,7 @@ class TestWhatOneCampaignSays:
         view = goal_view(_made(description="For Engine 2."))
         assert view == {
             "name": "A new engine",
+            "path": None,
             "description": ["For Engine 2."],
             "goal": None,
             "raised": None,
@@ -189,7 +201,10 @@ class TestFourThingsMustAllBeOn:
         await _campaign(db_session, org_id, **ALL_FIGURES)
         body = await _support(db_session)
         assert "What we are raising for" in body
-        assert "<h3>A new engine</h3>" in body
+        assert (
+            '<h3><a href="/public-site/support/a-new-engine">A new engine</a></h3>'
+            in body
+        )
         assert "<strong>$18,400</strong> raised of $25,000" in body
         assert 'max="100" value="73"' in body
         assert "73% of the goal" in body
@@ -246,7 +261,10 @@ class TestWhatThePagePrints:
         org_id = await _department(db_session)
         await _campaign(db_session, org_id)
         body = await _support(db_session)
-        assert "<h3>A new engine</h3>" in body
+        assert (
+            '<h3><a href="/public-site/support/a-new-engine">A new engine</a></h3>'
+            in body
+        )
         assert "$" not in body
         assert "<progress" not in body
         assert "% of the goal" not in body

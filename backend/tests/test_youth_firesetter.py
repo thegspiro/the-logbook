@@ -138,7 +138,7 @@ class TestRecording:
         stored = (
             await db_session.execute(
                 text(
-                    "SELECT child_first_name, guardian_name FROM "
+                    "SELECT child_first_name, guardian_name, child_age FROM "
                     "youth_firesetter_cases WHERE id = :id"
                 ),
                 {"id": case.id},
@@ -146,6 +146,7 @@ class TestRecording:
         ).one()
         assert "Sam" not in stored[0]
         assert "Pat" not in stored[1]
+        assert stored[2].startswith("$gcm")
         created = await _audit_rows(db_session, "youth_firesetter.case_created")
         assert any(case.id in row for row in created)
         assert all("Sam" not in row for row in created)

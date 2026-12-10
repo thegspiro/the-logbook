@@ -16,6 +16,71 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** PR #5077 (Feature 04, Storefront &
+payments, pass 21) merged into `main` as `dad5de38792a` — confirmed via `gh
+api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-09, re-run both before this iteration started and again before
+opening this pass's own PR, per this rotation's race-guard pattern)
+returning zero `claude/security-review-*` results both times. Row 05 (this
+feature) was confirmed the next `⬜` row and flipped to `🔄`.
+
+This iteration worked **05 (Finance & approvals), pass 21** — a watchdog
+pickup. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`'s own pass 22 section (merged as PR
+#5069), and `FIN-05-finance-approvals.md`'s own pass 20 section, all in
+full. Baseline `b45741cca` (PR #4923's merge, pass 20's own head) → head
+`dad5de387` (this iteration's start, also carrying an unrelated PR, #5079):
+1367 commits. Real delta, scope-file diff only: `finance_service.py` (+11),
+`quickbooks_sync_service.py` (+46/−11), and 7 frontend files. All six
+diffed files read in full against the checklist. Three are the second half
+of a locking fix (`.execution_options(populate_existing=True)` added
+beside three existing `.with_for_update()` reads, so a row already in the
+session's identity map cannot keep its pre-lock values — FIN2-38/39, plus
+the same pattern in `load_connection`). One is the pass's most
+consequential fix: a QuickBooks OAuth race (FIN2-40) where a
+disconnect-and-reconnect to a _different_ company landing mid-refresh could
+hand a caller, or write back, the wrong company's access/refresh token;
+`_access_token` now takes the `realm` it is about to use and refuses
+(raising a new `_GrantChanged`, not marking for reconnect) if the locked
+connection's `realm_id` no longer matches, checked both before and after
+the token-refresh round-trip to Intuit. The same commit also swapped
+`secrets.compare_digest` for the repo-wide `text_equals` helper
+(`app/utils/constant_time.py`, CLAUDE.md's PR #5041) on both of
+`complete_connect`'s nonce comparisons. The remaining three are frontend
+stale-response races (FIN2-48/50/51), the same shape pass 19 reviewed for
+FIN2-18/21 — a sequence counter or captured-id guard drops an answer older
+than what the same caller's own later action already put on screen; none
+substitutes another user's or org's data. 53 migrations landed in the
+window; 3 matched a content grep for approval-related terms, all three
+confirmed (by direct read) to be the same false-positive shape prior passes
+already classified — an unrelated seed migration's email-template-kind enum
+literal list repeating `training_approval`/`training_approval_reminder`
+verbatim. Route inventory re-enumerated by AST: **150** routes in
+`finance.py`, **8** in `quickbooks_online.py`, **3** in
+`public/finance_approvals.py` — all unchanged from pass 20 (none of those
+three endpoint files has a diff this pass). Standing items FIN-30,
+FIN8-05-1 and FIN2-9 re-confirmed unaffected by this pass's diff. **0
+fixed, 0 new findings.** Full write-up: `FIN-05-finance-approvals.md`'s
+**Pass 21** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(via `python3 -m`); `validate_migrations.py --strict` (873 revisions,
+single head `bb4e71b335a0`); `check_route_permissions.py --strict` (355
+routes, 0 errors/warnings); scoped backend tests (1775 passed, 2
+pre-existing environment-only skips); frontend typecheck clean (0 errors);
+frontend lint clean (0 errors/warnings); `npx vitest run
+src/modules/finance` (76 files, 915 passed).
+
+**Next feature:** 06 (Elections & ballots) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21)** —
+[#5091](https://github.com/thegspiro/the-logbook/pull/5091), branch
+`claude/security-review-finance-approvals-p21`. Subscribed to PR activity;
+awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 04, Storefront & payments, pass 21, PR #5077, merged), preserved for history</summary>
+
 **None, pending this pass's own PR.** PR #5074 (Feature 03, Public surface &
 webhooks, pass 21) merged into `main` as `a18b8f1f2a45` — confirmed via `gh
 api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
@@ -1604,7 +1669,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅     |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (99 unauth routes — corrected pass 21 from 97, two new public History Stations routes; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                                                                                                                                                                                                                                                                                                 | ✅     |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅     |
-| 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
+| 05  | Finance & approvals       | FIN    | `endpoints/finance.py` (150 routes), `finance_service.py`, `public/finance_approvals.py` (3 routes), `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19); route counts re-enumerated by AST pass 21, unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅     |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜     |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜     |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ⬜     |

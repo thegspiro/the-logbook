@@ -120,6 +120,33 @@ describe('PhysicalsInfoPage', () => {
     signInWith([]);
   });
 
+  it('keeps the member\u2019s own physicals when the information page fails to load', async () => {
+    // "Your physicals" has its own request; a failed page read must not take
+    // away booking an appointment or marking one done.
+    getInfoPage.mockRejectedValue(new Error('boom'));
+    getMyScreenings.mockResolvedValue({
+      items: [
+        {
+          requirement_id: 'req-1',
+          requirement_name: 'Annual physical',
+          is_compliant: false,
+          expiring_soon: false,
+          due_date: '2026-12-20',
+          in_grace_period: false,
+          last_done: null,
+          self_recorded: false,
+          appointment: null,
+        },
+      ],
+      claims_admin_hours: false,
+    });
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Your physicals' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(getMyScreenings).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the office, how to reach it and the instructions', async () => {
     renderPage();
 
