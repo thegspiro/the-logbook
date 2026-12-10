@@ -794,6 +794,10 @@ as it stands. The Website News limit is under the Public Website section above.
 - **A follow-up note cannot be edited.** Changing it means **Not followed up
   after all** (which deletes the note) and marking again. The API accepts a
   re-mark; the screen does not offer one.
+- **Fixed 2026-12-09.** **Edit** checks a changed street address or ZIP code
+  against the department's other visits (leaving out the activity being
+  edited, `exclude_activity_id`), and an event's **CRR activities** card shows
+  the **Repeat visit** badge. As recorded:
 - **Repeat visits are flagged only when an activity is first logged.** The
   **Edit** dialog does not run the check, and an event's **CRR activities**
   card shows no **Repeat visit** badge.
@@ -2996,10 +3000,11 @@ information. Boundaries drawn without a ruling:
   activity ids and never the address), and only when something matched.
 - **The form checks the address when it leaves the street-address or ZIP box**,
   and says so when the check could not be made rather than implying the
-  address is new. Only the logging form checks: **Edit** on an existing
-  activity does not, and an activity's card counts only the visits before it,
-  so the first visit to a home carries no badge. The event page's **CRR
-  activities** card does not show the badge.
+  address is new. **Edit** checks too _(2026-12-09)_, but only when the
+  address or ZIP code was changed, and it leaves the activity being edited
+  out of the count. An activity's card counts only the visits before it, so
+  the first visit to a home carries no badge; the event page's **CRR
+  activities** card shows the same badge.
 
 **Part 3 — Outreach Impact breakdowns (built 2026-11-23).** A Community risk
 reduction section on Outreach Impact, and on its print page. Owner decisions

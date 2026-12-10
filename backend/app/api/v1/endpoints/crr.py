@@ -545,12 +545,16 @@ async def find_repeat_visits(
     address and ZIP code, for the activity form. Only for those who can see
     resident details, because that an address is in the records is itself
     resident information (owner decision, 2026-11-29). A match is audited by
-    activity id, never the address.
+    activity id, never the address. The Edit form sends the activity being
+    edited as `exclude_activity_id`, so it is not counted as its own visit.
 
     **Requires permission: crr.view_contact**
     """
     found = await CrrActivityService(db).repeat_visits(
-        str(current_user.organization_id), body.street_address, body.zip_code
+        str(current_user.organization_id),
+        body.street_address,
+        body.zip_code,
+        exclude_activity_id=body.exclude_activity_id,
     )
     if found["activity_ids"]:
         await log_audit_event(
