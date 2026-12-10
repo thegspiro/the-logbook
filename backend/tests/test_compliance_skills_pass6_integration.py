@@ -146,6 +146,30 @@ class TestTheDepartmentPairAgainstEachProfile:
 
         assert config.compliant_threshold == 80.0
 
+    async def test_a_profile_inverted_before_this_fix_blocks_no_other_save(
+        self, db_session
+    ):
+        from app.models.compliance_config import ComplianceProfile
+
+        org, service = await self._with_profile(
+            db_session, at_risk_threshold_override=85.0
+        )
+        # Stored before the check existed: Compliant already under the
+        # profile's At-Risk.
+        config = await service.get_config(str(org.id))
+        config.compliant_threshold = 80.0
+        await db_session.flush()
+
+        saved = await service.create_or_update_config(
+            str(org.id), {"notify_days_before_deadline": [7]}
+        )
+        assert saved.notify_days_before_deadline == [7]
+        saved = await service.create_or_update_config(
+            str(org.id), {"at_risk_threshold": 50.0}
+        )
+        assert saved.at_risk_threshold == 50.0
+        assert isinstance(saved.profiles[0], ComplianceProfile)
+
     async def test_a_change_that_keeps_every_profile_in_order_saves(self, db_session):
         org, service = await self._with_profile(
             db_session, at_risk_threshold_override=85.0

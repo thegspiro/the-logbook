@@ -177,30 +177,49 @@ class ComplianceConfigService:
         profile though the department's pair is in order. Every profile is
         checked, active or not: reactivating one does not re-check its
         thresholds. A profile overriding both halves is unaffected.
+
+        Only an inversion this save causes is refused. A profile stored
+        inverted before this check existed must not block an unrelated save
+        (the reminder schedule, say); it is caught when the profile is edited.
         """
-        compliant = data.get("compliant_threshold", config.compliant_threshold)
-        at_risk = data.get("at_risk_threshold", config.at_risk_threshold)
+        if "compliant_threshold" not in data and "at_risk_threshold" not in data:
+            return
+
+        def pair(profile: Any, compliant: Any, at_risk: Any) -> tuple[Any, Any]:
+            # An override of 0 stands; only a null inherits (as the grader
+            # reads it).
+            return (
+                (
+                    profile.compliant_threshold_override
+                    if profile.compliant_threshold_override is not None
+                    else compliant
+                ),
+                (
+                    profile.at_risk_threshold_override
+                    if profile.at_risk_threshold_override is not None
+                    else at_risk
+                ),
+            )
+
+        def inverted(compliant: Any, at_risk: Any) -> bool:
+            return (
+                compliant is not None
+                and at_risk is not None
+                and float(at_risk) > float(compliant)
+            )
+
+        before = (config.compliant_threshold, config.at_risk_threshold)
+        after = (
+            data.get("compliant_threshold", config.compliant_threshold),
+            data.get("at_risk_threshold", config.at_risk_threshold),
+        )
         for profile in config.profiles:
-            # An override of 0 stands; only a null inherits (as the grader reads it).
-            profile_compliant = (
-                profile.compliant_threshold_override
-                if profile.compliant_threshold_override is not None
-                else compliant
-            )
-            profile_at_risk = (
-                profile.at_risk_threshold_override
-                if profile.at_risk_threshold_override is not None
-                else at_risk
-            )
-            if (
-                profile_compliant is not None
-                and profile_at_risk is not None
-                and float(profile_at_risk) > float(profile_compliant)
-            ):
+            compliant, at_risk = pair(profile, *after)
+            if inverted(compliant, at_risk) and not inverted(*pair(profile, *before)):
                 raise ValueError(
                     f"{_THRESHOLD_ORDER_MESSAGE}: the {profile.name} profile "
-                    f"would grade at-risk from {float(profile_at_risk):g}% "
-                    f"but compliant from {float(profile_compliant):g}%. "
+                    f"would grade at-risk from {float(at_risk):g}% "
+                    f"but compliant from {float(compliant):g}%. "
                     "Change that profile's override first."
                 )
 
