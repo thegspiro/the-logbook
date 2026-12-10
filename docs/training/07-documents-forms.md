@@ -239,8 +239,9 @@ access** kind; a department can make it required under notification settings.
    file still arrived after you had discarded it)_.
 
 **What you can upload:** PDF, Word, Excel, PowerPoint, text, CSV, images (JPEG,
-PNG, GIF, WebP) and ZIP files, up to **50 MB** each. The Logbook checks what
-the file really is, not just its name.
+PNG, GIF, WebP, HEIC) and ZIP files, up to **50 MB** each. The Logbook checks
+what the file really is, not just its name. A HEIC photo (an iPhone's usual
+format) is kept as a JPEG.
 
 ![Document upload dialog with the file box, name, description and folder fields](./images/07-03-upload-documents.png)
 

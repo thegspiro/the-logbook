@@ -209,7 +209,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ id }) => {
         {canUpload && (
           <FileDropzone
             onFilesSelected={(files) => void handlePhotoSelected(files)}
-            accept="image/jpeg,image/png,image/gif,image/webp"
+            accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,.heic,.heif"
             maxSizeMB={20}
             label={photoUploading ? 'Uploading…' : 'Upload a photo'}
             className="mb-6"
