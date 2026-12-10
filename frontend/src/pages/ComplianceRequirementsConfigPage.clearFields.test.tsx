@@ -74,6 +74,7 @@ vi.mock('../modules/admin-hours/services/api', () => ({
 }));
 
 import ComplianceRequirementsConfigPage from './ComplianceRequirementsConfigPage';
+import { DEFAULT_MONTHLY_EMAILS } from '../components/training/monthlyEmailsDefaults';
 
 const requirement: AvailableRequirement = {
   id: 'req-1',
@@ -167,6 +168,7 @@ describe('ComplianceRequirementsConfigPage — clearing a field on update', () =
         report_day_of_month: 1,
         notify_non_compliant_members: false,
         notify_days_before_deadline: null,
+        monthly_emails: DEFAULT_MONTHLY_EMAILS,
       });
     });
 
@@ -194,7 +196,23 @@ describe('ComplianceRequirementsConfigPage — clearing a field on update', () =
         report_day_of_month: 1,
         notify_non_compliant_members: false,
         notify_days_before_deadline: [30, 14, 7],
+        monthly_emails: DEFAULT_MONTHLY_EMAILS,
       });
+    });
+
+    it('sends back the stored monthly emails, so saving another setting keeps them', async () => {
+      const monthlyEmails = {
+        memberSummary: { enabled: true, expiringWithinDays: 60 },
+        officerReport: { enabled: true, positions: ['training_officer', 'captain'] },
+        chiefEscalation: { enabled: false, positions: ['chief'] },
+      };
+      mockGetConfig.mockResolvedValue({ ...baseConfig, monthlyEmails });
+      await renderLoaded();
+
+      await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
+
+      await waitFor(() => expect(mockUpdateConfig).toHaveBeenCalledTimes(1));
+      expect(mockUpdateConfig).toHaveBeenCalledWith(expect.objectContaining({ monthly_emails: monthlyEmails }));
     });
   });
 

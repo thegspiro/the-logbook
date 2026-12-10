@@ -1,6 +1,255 @@
 # Security Review — Membership Pipeline
 
-**Prefix:** `MP` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-02 (pass 4), 2026-09-02 (pass 4 round 2), 2026-09-02 (pass 4 round 3), 2026-09-02 (pass 4 round 4), 2026-09-08 (pass 5), 2026-09-14 (pass 6), 2026-09-16 (pass 7), 2026-10-05 (pass 8), 2026-10-13 (pass 9), 2026-10-15 (pass 10, PR [#3255](https://github.com/thegspiro/the-logbook/pull/3255) — corrected here from the "PR pending" placeholder pass 10's own write-up left unresolved after merge), 2026-10-18 (pass 11, PR [#3420](https://github.com/thegspiro/the-logbook/pull/3420)), 2026-10-23 (pass 12, PR [#3574](https://github.com/thegspiro/the-logbook/pull/3574)), 2026-10-25 (pass 13, PR [#3702](https://github.com/thegspiro/the-logbook/pull/3702) — not recorded here when pass 13 was written; added in pass 14's own commit), 2026-10-28 (pass 14, PR [#3811](https://github.com/thegspiro/the-logbook/pull/3811) — not recorded here when pass 14 was written; added in pass 15's own commit), 2026-11-01 (pass 15, PR [#3910](https://github.com/thegspiro/the-logbook/pull/3910) — not recorded here when pass 15 was written; added in pass 16's own commit), 2026-11-05 (pass 16, PR [#4087](https://github.com/thegspiro/the-logbook/pull/4087) — not recorded here when pass 16 was written; added in this pass's own commit), 2026-11-19 (pass 17, PR [#4438](https://github.com/thegspiro/the-logbook/pull/4438) — not recorded here when pass 17 was written; added in pass 18's own commit), 2026-11-24 (pass 18, PR [#4664](https://github.com/thegspiro/the-logbook/pull/4664) — not recorded here when pass 18 was written; added in pass 19's own commit), 2026-11-26 (pass 19, PR [#4754](https://github.com/thegspiro/the-logbook/pull/4754) — not recorded here when pass 19 was written; added in this pass's own commit), 2026-12-02 (pass 20, watchdog pickup, PR [#4873](https://github.com/thegspiro/the-logbook/pull/4873)), 2026-12-04 (pass 21, watchdog pickup) · **PR:** [#1815](https://github.com/thegspiro/the-logbook/pull/1815) (pass 1), [#1950](https://github.com/thegspiro/the-logbook/pull/1950) (pass 2), [#2176](https://github.com/thegspiro/the-logbook/pull/2176) (pass 3), [#2177](https://github.com/thegspiro/the-logbook/pull/2177) (pass 4, pass 4 round 2, pass 4 round 3, and pass 4 round 4), [#2405](https://github.com/thegspiro/the-logbook/pull/2405) (pass 5, plus #2406/#2408/#2413 follow-ups), [#2555](https://github.com/thegspiro/the-logbook/pull/2555) (pass 6), [#2605](https://github.com/thegspiro/the-logbook/pull/2605) (pass 7), [#2955](https://github.com/thegspiro/the-logbook/pull/2955) (pass 8), [#3149](https://github.com/thegspiro/the-logbook/pull/3149) (pass 9), [#3255](https://github.com/thegspiro/the-logbook/pull/3255) (pass 10), [#3420](https://github.com/thegspiro/the-logbook/pull/3420) (pass 11), [#3574](https://github.com/thegspiro/the-logbook/pull/3574) (pass 12), [#3702](https://github.com/thegspiro/the-logbook/pull/3702) (pass 13), [#3811](https://github.com/thegspiro/the-logbook/pull/3811) (pass 14), [#3910](https://github.com/thegspiro/the-logbook/pull/3910) (pass 15), [#4087](https://github.com/thegspiro/the-logbook/pull/4087) (pass 16), [#4438](https://github.com/thegspiro/the-logbook/pull/4438) (pass 17), [#4664](https://github.com/thegspiro/the-logbook/pull/4664) (pass 18), [#4754](https://github.com/thegspiro/the-logbook/pull/4754) (pass 19), [#4873](https://github.com/thegspiro/the-logbook/pull/4873) (pass 20), pass 21 (this PR)
+**Prefix:** `MP` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-02 (pass 4), 2026-09-02 (pass 4 round 2), 2026-09-02 (pass 4 round 3), 2026-09-02 (pass 4 round 4), 2026-09-08 (pass 5), 2026-09-14 (pass 6), 2026-09-16 (pass 7), 2026-10-05 (pass 8), 2026-10-13 (pass 9), 2026-10-15 (pass 10, PR [#3255](https://github.com/thegspiro/the-logbook/pull/3255) — corrected here from the "PR pending" placeholder pass 10's own write-up left unresolved after merge), 2026-10-18 (pass 11, PR [#3420](https://github.com/thegspiro/the-logbook/pull/3420)), 2026-10-23 (pass 12, PR [#3574](https://github.com/thegspiro/the-logbook/pull/3574)), 2026-10-25 (pass 13, PR [#3702](https://github.com/thegspiro/the-logbook/pull/3702) — not recorded here when pass 13 was written; added in pass 14's own commit), 2026-10-28 (pass 14, PR [#3811](https://github.com/thegspiro/the-logbook/pull/3811) — not recorded here when pass 14 was written; added in pass 15's own commit), 2026-11-01 (pass 15, PR [#3910](https://github.com/thegspiro/the-logbook/pull/3910) — not recorded here when pass 15 was written; added in pass 16's own commit), 2026-11-05 (pass 16, PR [#4087](https://github.com/thegspiro/the-logbook/pull/4087) — not recorded here when pass 16 was written; added in this pass's own commit), 2026-11-19 (pass 17, PR [#4438](https://github.com/thegspiro/the-logbook/pull/4438) — not recorded here when pass 17 was written; added in pass 18's own commit), 2026-11-24 (pass 18, PR [#4664](https://github.com/thegspiro/the-logbook/pull/4664) — not recorded here when pass 18 was written; added in pass 19's own commit), 2026-11-26 (pass 19, PR [#4754](https://github.com/thegspiro/the-logbook/pull/4754) — not recorded here when pass 19 was written; added in this pass's own commit), 2026-12-02 (pass 20, watchdog pickup, PR [#4873](https://github.com/thegspiro/the-logbook/pull/4873)), 2026-12-04 (pass 21, watchdog pickup, PR [#4929](https://github.com/thegspiro/the-logbook/pull/4929) — not recorded here when pass 21 was written; added in this pass's own commit), 2026-12-10 (pass 22, watchdog pickup) · **PR:** [#1815](https://github.com/thegspiro/the-logbook/pull/1815) (pass 1), [#1950](https://github.com/thegspiro/the-logbook/pull/1950) (pass 2), [#2176](https://github.com/thegspiro/the-logbook/pull/2176) (pass 3), [#2177](https://github.com/thegspiro/the-logbook/pull/2177) (pass 4, pass 4 round 2, pass 4 round 3, and pass 4 round 4), [#2405](https://github.com/thegspiro/the-logbook/pull/2405) (pass 5, plus #2406/#2408/#2413 follow-ups), [#2555](https://github.com/thegspiro/the-logbook/pull/2555) (pass 6), [#2605](https://github.com/thegspiro/the-logbook/pull/2605) (pass 7), [#2955](https://github.com/thegspiro/the-logbook/pull/2955) (pass 8), [#3149](https://github.com/thegspiro/the-logbook/pull/3149) (pass 9), [#3255](https://github.com/thegspiro/the-logbook/pull/3255) (pass 10), [#3420](https://github.com/thegspiro/the-logbook/pull/3420) (pass 11), [#3574](https://github.com/thegspiro/the-logbook/pull/3574) (pass 12), [#3702](https://github.com/thegspiro/the-logbook/pull/3702) (pass 13), [#3811](https://github.com/thegspiro/the-logbook/pull/3811) (pass 14), [#3910](https://github.com/thegspiro/the-logbook/pull/3910) (pass 15), [#4087](https://github.com/thegspiro/the-logbook/pull/4087) (pass 16), [#4438](https://github.com/thegspiro/the-logbook/pull/4438) (pass 17), [#4664](https://github.com/thegspiro/the-logbook/pull/4664) (pass 18), [#4754](https://github.com/thegspiro/the-logbook/pull/4754) (pass 19), [#4873](https://github.com/thegspiro/the-logbook/pull/4873) (pass 20), [#4929](https://github.com/thegspiro/the-logbook/pull/4929) (pass 21), pass 22 (this PR)
+
+---
+
+## Pass 22 (2026-12-10, watchdog pickup) — real delta: a retention limit for applications a recruitment pause keeps on file, plus app-review pass 8's own fixes already merged — 0 fixed, 0 new findings
+
+**Step 0/1.** A fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` (run at the start of this iteration and again
+immediately before opening this pass's own PR) returned zero
+`claude/security-review-*` heads both times. `PROGRESS.md` on `origin/main`
+showed row 07 (Users & organizations) at `✅ (pending this PR's merge)` and
+row 08 (Membership pipeline) as the next `⬜` row; `git log -1 origin/main`
+was `a28a66bfa1` (merge of PR #5105, Feature 07's own pass 21), confirming
+that PR had in fact merged. Row 08 flipped to `🔄` locally (committed at
+the end, with the rest of this pass's changes, per standing convention).
+
+**Baseline.** `4773d5daf6` (PR #4929's merge, this file's own pass 21),
+confirmed an ancestor of `origin/main` via `git merge-base --is-ancestor`.
+**Head.** `origin/main`'s tip at the start of this iteration, `a28a66bfa1`
+(PR #5105's merge). 1365 commits between baseline and head.
+
+**Scope:** unchanged from pass 21 — the rotation row's two files plus this
+feature's established additional scope: `models/membership_pipeline.py`,
+`schemas/membership_pipeline.py`, `app/services/prospect_access.py`,
+`app/api/prospect_access.py`, `app/api/prospect_privacy.py`,
+`app/services/prospect_assignment_service.py`,
+`app/api/public/follow_up_forms.py`, `app/services/follow_up_form_service.py`,
+`app/utils/prospect_fields.py`, `app/api/v1/endpoints/membership_pipeline.py`,
+`app/services/membership_pipeline_service.py`,
+`app/services/recruitment_pause_service.py`,
+`app/services/email_templates_recruitment_pause.py`,
+`frontend/src/modules/prospective-members/`.
+
+**Real delta.** `git diff --stat` on the scope files above:
+27 files changed, 1128 insertions(+), 137 deletions(-). `git log --no-merges`
+on those same files, filtered: **7 commits** —
+
+| Commit      | What                                                                                                                                                                                                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `95bac4911` | `feat(prospective-members): retention limit for applications a pause keeps on file` — new feature: one model column, migration `7a728051b4e5`, service methods (`expire_held_applications`, `warn_expiring_held_applications`), the hourly task extended, two frontend fields |
+| `baa8348f7` | `fix(pipeline): event-link races, re-pause mid-release, convert and resume gaps` — app-review MP2-34/35/36/37/38, already fixed and merged                                                                                                                                    |
+| `fe99dfcd2` | `fix(pipeline): B9 pass 8 — stale answers, convert-stage advance, settings load and seed` — app-review MP2-39 through MP2-44, frontend-only                                                                                                                                   |
+| `534b6720`  | `test(pipeline): B9 pass 8 — …` — tests for the above, no independent behavior                                                                                                                                                                                                |
+| `970aefa49` | `Remove unused private service helpers` — deletes one genuinely-unreferenced private method (`_prospects_with_action`); no behavior change                                                                                                                                    |
+| `f05393259` | `Let long asset tags and document names wrap instead of widening the page` — CSS-only (`break-all`), one line in `ElectionPackageSection.tsx`                                                                                                                                 |
+| `894906371` | `Let long emails, names and URLs stay inside their boxes on a phone` — CSS-only, same file                                                                                                                                                                                    |
+
+All seven read in full via `git show`, not from commit messages alone. Six
+of the seven are already-merged fixes from `docs/app-review/membership-pipeline.md`'s
+own pass 8 (2026-12-05) or pure cleanup/CSS with no security surface; the one
+genuinely new feature (`95bac4911`) is reviewed against all seven checklist
+dimensions below.
+
+**Route re-enumeration (AST, not inherited).** Fresh `ast.walk` over every
+`@router.<method>(...)` decorator in `membership_pipeline.py`: **67 routes**,
+unchanged from pass 21 — the retention limit rides the existing
+`POST /pipelines/{pipeline_id}/recruitment-pause` endpoint (a new optional
+field, not a new route). `check_route_permissions.py --strict` (whole app):
+**355 routes**, 0 errors, 0 warnings.
+
+### Read in full against the checklist — the retention-limit feature
+
+- **Model (`models/membership_pipeline.py`).** One new column,
+  `MembershipPipeline.recruitment_hold_retention_days`
+  (`Integer, nullable=True`) — no FK, no `SET NULL` concern.
+- **Permission fit (checklist §2).** `retention_days` travels through the
+  existing `RecruitmentPauseRequest`/`pause_recruitment` route, gated on
+  `require_permission("members.manage", "prospective_members.manage")` —
+  the same pair pass 21 confirmed for every other pause field. No new
+  permission string, no widened bar.
+- **Defense in depth against bypassing the service (Pitfall #19's shape).**
+  `recruitment_hold_retention_days` was added to
+  `MembershipPipelineService`'s pause-fields protected set
+  (`membership_pipeline_service.py:898`) alongside the other six pause
+  columns, so the generic `PUT /pipelines/{id}` still cannot set it even
+  though `PipelineResponse` now echoes it back — traced directly in the
+  diff, not assumed to have carried over.
+- **Validation, both sides.** The service rejects a value outside
+  30–730 days with a `ValueError` → 400 (`recruitment_pause_service.py`,
+  `MIN_HOLD_RETENTION_DAYS`/`MAX_HOLD_RETENTION_DAYS`); the Pydantic field
+  repeats the same bounds (`ge=30, le=730`) as a first line; the frontend
+  field repeats them a third time and shows the error on the input rather
+  than only toasting it. `test_a_limit_outside_the_range_is_refused` drives
+  all three rejected values (0, 29, 731) through the service and asserts the
+  pipeline is left unpaused.
+- **Tenant isolation (checklist §3, Pitfall #14).** `_retention_pipelines`
+  filters `MembershipPipeline.organization_id == organization_id` directly.
+  `expire_held_applications` filters `ProspectiveMember.organization_id`
+  on the selection query and re-fetches each row through the existing
+  org-scoped `MembershipPipelineService.get_prospect(..., organization_id,
+lock_for_update=True)` before acting — traced, not assumed.
+  `warn_expiring_held_applications` filters the same way and resolves its
+  recipients through `_withdrawal_notice_recipients(organization_id)`,
+  itself `User.organization_id == organization_id`-scoped. No cross-org
+  path exists in either method.
+- **Concurrency & idempotency (checklist §6, Pitfalls #27/#36).**
+  `expire_held_applications` re-fetches each candidate with
+  `lock_for_update=True` and re-checks `recruitment_hold ==
+RecruitmentHold.NEW` before acting — a coordinator who released or
+  reactivated the applicant between the selection query and the lock is
+  respected, not overwritten (`continue` without commit-and-act). A second
+  run of the whole method finds nothing, because the status change clears
+  `recruitment_hold` — confirmed directly by
+  `test_a_second_run_changes_nothing`, which runs the method twice and
+  asserts one `recruitment_hold_expired` activity row.
+  `warn_expiring_held_applications` records
+  `recruitment_hold_expiry_warning_sent` in the activity log only **after**
+  `EmailService.send_email` reports success; a failed send returns `0`
+  with no log row, so the next hourly run retries the same applicant —
+  `test_a_failed_send_is_tried_again` exercises exactly this by forcing one
+  failure then a success and checking the send count. The in-app bell copy
+  (`add_in_app_copies(..., replace_unread=True)`) is written before the
+  email attempt and is safe to repeat regardless of send outcome, since it
+  replaces rather than appends.
+- **Injection & untrusted output (checklist §4).** The warning email's HTML
+  body interpolates the applicant's name, the pipeline's name, and the
+  formatted expiry date — all three are `html.escape()`d at every
+  interpolation site (`recruitment_pause_service.py`, the `items_html`
+  comprehension and `build_email_logo_html`'s surrounding markup); the
+  queue-page URL is also escaped before being placed in an `href`. The
+  plain-text body needs no escaping. No new LIKE/SQL/CSV surface in this
+  commit.
+- **Data exposure (checklist §5).** The warning email and its in-app copy
+  go only to `_withdrawal_notice_recipients` — holders of the Membership
+  Coordinator/Assistant positions, or (when neither is held) users already
+  carrying `prospective_members.manage` — the same recipient resolution
+  pass 21 verified for the pause/reopen notices, not a new audience.
+  `log_audit_event`'s `event_data` for `pause_recruitment` now also carries
+  `retention_days` (an integer), no PII added. The `_log_activity` entries
+  this feature writes (`recruitment_hold_expired`,
+  `recruitment_hold_expiry_warning_sent`) carry only
+  `retention_days`/`inactive_on`/`recipient_count`/`in_app_count` — no
+  applicant PII, matching the allowlist discipline MP-6 established.
+- **Abuse resistance (checklist §6).** Runs once per organization per hour
+  inside the existing `_for_each_org` loop (per-org isolation, no cross-org
+  query); bounded by each org's own paused-pipeline count and held-applicant
+  count, not unbounded over the whole table.
+- **Migration (`7a728051b4e5`).** Adds one nullable `Integer` column with
+  no default — no existing row needs a backfill because `NULL` reproduces
+  the pre-migration behavior exactly (Pitfall #35's "settle existing rows"
+  requirement is vacuous here, not skipped: there is nothing to settle).
+  Guarded on the table existing (`_has_column() is False`/`is True`,
+  Pitfall #26) and idempotent on either direction.
+  `test_recruitment_hold_retention_migration.py` runs upgrade/downgrade
+  twice each against a real, uniquely-named scratch table seeded with an
+  existing row, and asserts that row keeps `NULL` after upgrade (Pitfall
+  #35's own "prove it with rows present"). `scripts/generate_schema_docs.py
+--check` reports `DATABASE_SCHEMA.md` already current.
+- **Log-call shape (Pitfall #33).** Every new `logger.error`/`logger.info`/
+  `logger.warning` call in this commit passes the interpolated values as
+  separate positional arguments (`"... organization {}", organization_id`,
+  etc.) rather than splicing them into an f-string first — grepped across
+  the diff, 5 of 5 call sites compliant.
+- **Frontend.** `RecruitmentPauseSection.tsx`'s new field uses
+  `numberOrNull` (Pitfall #1's update-path shape, not `||`/`??` on a
+  numeric value) and a client-side bounds check that mirrors the server's
+  exactly, shown via `FormField`'s own `error` slot. No new
+  `window.confirm`/`alert`/`prompt`; the existing `useConfirm()` dialog for
+  pausing now also states the retention consequence in its confirmation
+  copy. `grep -rn "dangerouslySetInnerHTML|console\.(log|debug|warn)"` over
+  the full scope-file diff: 0 hits.
+
+**0 fixed, 0 new findings.** The retention-limit feature was read in full
+against all seven checklist dimensions and found sound; the other six
+commits in this delta are either already-reviewed app-review fixes (pass 8) or pure cleanup/CSS with no security surface, confirmed by reading each
+diff rather than trusting its commit message.
+
+### Standing items re-confirmed this pass
+
+- **MP-10 (listing half)** — `list_election_packages` does not appear
+  anywhere in this pass's scoped diff (confirmed by grep against the diff
+  text, not inferred). **Still OPEN**, owner-accepted;
+  `docs/KNOWN_LIMITATIONS.md`'s entry still matches.
+- **MP-22** — `delete_prospect_document`/`_delete_inactive_prospects`
+  likewise do not appear in this pass's scoped diff. **Still OPEN**,
+  owner-accepted tradeoff; `docs/KNOWN_LIMITATIONS.md`'s entry still
+  matches.
+
+### Verified good ✅ (pass 22)
+
+- **The retention-limit feature** (one model column, the migration, two
+  new service methods, the extended hourly task, and the two frontend
+  fields) is org-scoped at every query, re-checks each applicant's state
+  under a row lock immediately before acting, is idempotent against a
+  crash or a double run on both its expiry and warning halves, escapes
+  every piece of user-influenceable text it places in an HTML email, and
+  cannot be set through the generic pipeline-update endpoint — each claim
+  traced to the specific code and test named above.
+- **The six other commits in this delta** carry no new security surface:
+  five are already-reviewed app-review pass 8 fixes (event-link races,
+  re-pause-mid-release, convert/resume gaps, four frontend stale-answer
+  bugs) re-read here and confirmed to preserve org-scoping and locking
+  order throughout (`release_recruitment_hold`'s new pipeline-pause
+  recheck is itself `ProspectiveMember.organization_id`-scoped before the
+  `MembershipPipeline` lookup); the sixth is dead-code removal.
+- **No regression on any previously-closed finding** (MP-1 through MP-34)
+  — none of their call sites appear in this pass's diff.
+
+### Schema & migration notes
+
+One migration since pass 21:
+`20261205_0435_7a728051b4e5_recruitment_hold_retention_days.py` (detailed
+above) — additive, nullable with no backfill needed, `create_all`-guarded,
+idempotent, real downgrade (drops the column; no application data is lost
+because nothing reads the column except the hourly task this same feature
+added).
+
+**`validate_migrations.py --strict` reports a forked chain — pre-existing on
+`origin/main`, not caused by this feature or this pass.** Two heads,
+`30d60af55561` and `af6e88cf0190`, both independently merge the _same_ pair
+of parents (`45cdfe858df7` "Fundraising: an address for each campaign on the
+public website" and `585c20727398` "Encrypt a youth firesetter case's child
+age at rest") — PR #5103 (`043c0bfb5`, 2026-12-10T04:10) and PR #5106
+(`714171f44`, 2026-12-10T05:48) landed two independent rejoin commits about
+90 minutes apart, each unaware of the other, which forked the chain a second
+time between themselves. Neither touches `membership_pipelines` or any file
+in this feature's scope — confirmed via
+`python3 scripts/validate_migrations.py --strict`'s own output, which names
+only those two heads, and a direct grep for `7a728051b4e5`/`membership_pipelines`
+against that output (no match: this feature's own migration is an ancestor of
+both heads, not implicated). PR #5111 (`claude/friendly-babbage-rxhmxl`, open
+at the time of this review) already carries the fix — a single rejoin via
+`scripts/rejoin_migration_heads.py --write`, whose derived-revision-id design
+is built to collapse exactly this double-merge case to one file instead of
+forking a third time. Not fixed here, for the same reason pass 07's own
+watchdog note gave for the prior instance of this class of problem: a second
+independent merge from this branch would only create a third head once both
+land. Recorded as an open completion-gate failure, not silently worked around
+or folded into this PR's own fix set.
+
+## Completion gate (pass 22)
+
+Run against CI's pinned toolchain (`flake8==7.4.1`, `black==26.10.1`,
+`isort==9.0.2`) — `flake8`/`isort` on `PATH` matched the pins exactly;
+`black` on `PATH` resolved a stray `uv`-managed `26.5.1` ahead of the pinned
+one, so `python3 -m black` was used instead (same shadowing this rotation has
+hit before).
+
+| Check                                                                                   | Result                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                           | ✅ 0 violations                                                                                                                                                            |
+| `python3 -m black --check app/ tests/ alembic/`                                         | ✅ 3807 files unchanged                                                                                                                                                    |
+| `isort --check-only app/ tests/ alembic/`                                               | ✅ clean                                                                                                                                                                   |
+| `validate_migrations.py --strict`                                                       | ❌ forked chain (`30d60af55561`/`af6e88cf0190`) — pre-existing on `origin/main`, unrelated to this feature; PR #5111 already open to fix it (see Schema & migration notes) |
+| `generate_schema_docs.py --check`                                                       | ✅ `DATABASE_SCHEMA.md` already current                                                                                                                                    |
+| `check_route_permissions.py --strict`                                                   | ✅ 355 routes, 0 errors, 0 warnings                                                                                                                                        |
+| `pytest tests/ -k "membership_pipeline or recruitment_pause or candidate or applicant"` | ✅ 557 passed, 1 pre-existing environment-only skip (`py_vapid`)                                                                                                           |
+| `npm ci` (repo root)                                                                    | ✅ installed cleanly (worktree had no `node_modules` — the standing worktree caveat)                                                                                       |
+| `npm run typecheck`                                                                     | ✅ 0 errors                                                                                                                                                                |
+| `npm run lint` (whole repo)                                                             | ✅ 0 errors/warnings                                                                                                                                                       |
 
 ---
 
