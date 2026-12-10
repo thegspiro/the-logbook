@@ -114,6 +114,12 @@ function normalizeTemplateCheckTypes<T extends EquipmentCheckTemplate>(template:
   };
 }
 
+function lastCheckParams(apparatusId?: string, shiftId?: string): Record<string, string> | undefined {
+  if (apparatusId) return { apparatus_id: apparatusId };
+  if (shiftId) return { shift_id: shiftId };
+  return undefined;
+}
+
 export const equipmentCheckService = {
   async createEquipmentCheckTemplate(data: EquipmentCheckTemplateCreate): Promise<EquipmentCheckTemplate> {
     const response = await api.post<EquipmentCheckTemplate>('/equipment-checks/templates', data);
@@ -387,18 +393,30 @@ export const equipmentCheckService = {
     );
     return { photoUrls: response.data.photo_urls ?? [], count: response.data.count };
   },
-  async getLastCheckResults(templateId: string, apparatusId?: string): Promise<Record<string, LastCheckItemResult>> {
+  /**
+   * The shift scopes a type-level checklist, which has no apparatus of its
+   * own, to the shift's truck; the server ignores it when an apparatus is sent.
+   */
+  async getLastCheckResults(
+    templateId: string,
+    apparatusId?: string,
+    shiftId?: string
+  ): Promise<Record<string, LastCheckItemResult>> {
     const response = await api.get<Record<string, LastCheckItemResult>>(
       `/equipment-checks/templates/${templateId}/last-results`,
-      { params: apparatusId ? { apparatus_id: apparatusId } : undefined }
+      { params: lastCheckParams(apparatusId, shiftId) }
     );
     return response.data;
   },
   /** Keyed by compartment id — what each sealed container carried last count. */
-  async getLastCheckSeals(templateId: string, apparatusId?: string): Promise<Record<string, LastSealRecord>> {
+  async getLastCheckSeals(
+    templateId: string,
+    apparatusId?: string,
+    shiftId?: string
+  ): Promise<Record<string, LastSealRecord>> {
     const response = await api.get<Record<string, LastSealRecord>>(
       `/equipment-checks/templates/${templateId}/last-seals`,
-      { params: apparatusId ? { apparatus_id: apparatusId } : undefined }
+      { params: lastCheckParams(apparatusId, shiftId) }
     );
     return response.data;
   },

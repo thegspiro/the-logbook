@@ -225,6 +225,29 @@ describe('EquipmentCheckForm tamper seals', () => {
 
   it('asks for the previous seals of the template it is checking', async () => {
     render();
-    await waitFor(() => expect(mockGetLastCheckSeals).toHaveBeenCalledWith('tmpl-1', 'app-1'));
+    await waitFor(() => expect(mockGetLastCheckSeals).toHaveBeenCalledWith('tmpl-1', 'app-1', 'shift-1'));
+  });
+});
+
+// A type-level checklist has no apparatus, so without the shift the prefill
+// and the seal comparison came from whichever truck ran it last (EC2-49).
+describe('EquipmentCheckForm last-check scope', () => {
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+    vi.clearAllMocks();
+    localStorage.clear();
+    localStorage.setItem('has_session', '1');
+    mockGetLastCheckResults.mockReset();
+    mockGetLastCheckResults.mockResolvedValue({});
+    mockGetLastCheckSeals.mockReset();
+    mockGetLastCheckSeals.mockResolvedValue({});
+  });
+
+  it('asks for the shift truck’s last check when the checklist names no apparatus', async () => {
+    const typeLevel = { ...sealedTemplate(), apparatusId: undefined };
+    renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={typeLevel as never} />);
+
+    await waitFor(() => expect(mockGetLastCheckResults).toHaveBeenCalledWith('tmpl-1', undefined, 'shift-1'));
+    expect(mockGetLastCheckSeals).toHaveBeenCalledWith('tmpl-1', undefined, 'shift-1');
   });
 });
