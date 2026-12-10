@@ -215,14 +215,20 @@ const CampaignsPage: React.FC = () => {
   }, [loadCampaigns]);
 
   // Donor names waiting for review, by campaign. The server decides which
-  // campaigns and names count; this page only shows its answer.
+  // campaigns and names count; this page only shows its answer. Each decision
+  // reads it again, so several can be in flight: only the newest may set it,
+  // or a count read before the last decision could land after it.
   const [namesWaiting, setNamesWaiting] = useState<Record<string, number>>({});
+  const namesWaitingRequest = useRef(0);
   const loadNamesWaiting = useCallback(async () => {
     if (!canManage) return;
+    const request = ++namesWaitingRequest.current;
     try {
       const waiting = await fundraisingService.listPublicNamesWaiting();
+      if (request !== namesWaitingRequest.current) return;
       setNamesWaiting(Object.fromEntries(waiting.map((entry) => [entry.campaignId, entry.waiting])));
     } catch {
+      if (request !== namesWaitingRequest.current) return;
       // The count is a prompt, not the record: the review list in each
       // campaign's dialog still loads and reports its own failure. Showing
       // no count is better than failing the page or showing a stale one.

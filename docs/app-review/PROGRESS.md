@@ -52,7 +52,7 @@ from its open list.
 | B11 | notifications              | NOTIF2 | ✅     |
 | B12 | integrations               | INT2   | ✅     |
 | B13 | forms                      | FORM2  | ⬜     |
-| B14 | grants & fundraising       | GF2    | ⬜     |
+| B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ⬜     |
@@ -4564,6 +4564,29 @@ secrets redacted for non-admins. See
   re-verified and stay flagged. Still open (LOW), with reasons: the page
   origin in URLs, the Outlook orphan, and mapping rows left after a
   disconnect. Gate clean. See integrations.md → Pass 9. Next: B13 forms.
+
+- **B14 grants & fundraising ✅ (pass 9).** The delta since pass 8 was one
+  feature: a campaign can show its gift count, or donor names approved one by
+  one, on the public website, and each listed campaign has its own page. Read
+  the name review service and its four routes, the campaign page and sitemap,
+  the three migrations, the daily names-waiting notice and the screens, then
+  pass 8's open list, and all 59 routes plus the Zeffy webhook for their gate.
+  The review holds: anonymity is re-read on every request, a decision is
+  bound to the exact text under a row lock, every route is org-scoped, and no
+  money path changed. **3 fixed, 2 flagged:**
+  - GF2-45 (LOW-MED): choosing to print donors' names was the one public
+    choice not audited.
+  - GF2-46 (LOW): every campaign card's "Public website" button had the same
+    name; it now names the campaign.
+  - GF2-47 (LOW): two quick name decisions could leave the older waiting
+    count on screen.
+
+  Flagged GF2-48 (an approval survives a campaign move and an anonymity round
+  trip) and GF2-49 (a campaign's address keeps the name it was created
+  under); GF2-32 now covers the campaign pages too. GF2-27 to GF2-30 and
+  GF2-33 to GF2-35 are still present. Still open (LOW): the notice reads its
+  whole sent-log daily, and the review list has no stale-response guard.
+  Gate clean. See grants-fundraising.md → Pass 9. Next: B15 admin-hours.
 
 - **B9 membership pipeline ✅ (pass 9).** Little had changed since pass 8, so
   this pass read the delta and took up pass 8's open list. The delta was HEIC
