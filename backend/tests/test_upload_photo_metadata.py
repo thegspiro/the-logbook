@@ -4,9 +4,11 @@ Owner decision of 2026-12-02, extending the waiver photos of 2026-11-26: a
 JPEG or PNG a member uploads is stored without its EXIF, GPS, XMP or other
 metadata, losslessly (``app/utils/photo_metadata.py``); a WebP or GIF too,
 since the owner decision of 2026-12-09, on each path whose allowlist takes
-it. Pinned here:
+it; and a HEIC, by the decision of the same day, converted to a JPEG named
+``.jpg`` with none of its metadata, as a waiver photo is, on every path.
+Pinned here:
 
-* ``FileStorageService.without_photo_metadata`` and the
+* ``FileStorageService.photo_for_storage`` and the
   ``drop_photo_metadata`` switch on ``store_upload``, against a real write to
   a temporary uploads volume: the type is detected from the bytes; the
   member's original is malware-scanned before it is stripped and the stripped
@@ -17,7 +19,8 @@ it. Pinned here:
   on.
 * Each upload path, through its own endpoint or service function: the bytes
   that reach ``store_bytes`` (which scans, hashes and writes exactly what it
-  is given) are the stripped photo, the PDF as filed, or nothing at all for an
+  is given) are the stripped photo, the converted HEIC under a ``.jpg`` name
+  and rules that refuse HEIC, the PDF as filed, or nothing at all for an
   unreadable photo. Each path's surroundings (the record it files against) are
   stood in for, the way that path's existing tests do; the capture stops the
   request at the store, so nothing after it is exercised here.
@@ -57,6 +60,7 @@ from app.services import file_storage_service
 from app.services.equipment_check_service import EquipmentCheckService
 from app.services.file_storage_service import FileStorageService, StorageArea
 from app.services.minutes_record_service import MinutesRecordService
+from app.utils.heic_to_jpeg import UNREADABLE as HEIC_UNREADABLE
 from app.utils.mime_validation import detect_mime_type
 from app.utils.photo_metadata import strip_photo_metadata
 from tests.test_file_access_hardening import _db_returning
@@ -68,6 +72,12 @@ JPEG = (FIXTURES / "everything.jpg").read_bytes()
 PNG = (FIXTURES / "everything.png").read_bytes()
 WEBP = (FIXTURES / "everything.webp").read_bytes()
 GIF = (FIXTURES / "everything.gif").read_bytes()
+HEIC_FIXTURES = FIXTURES.parent / "heic"
+#: EXIF orientation 6 and a GPS block; the XMP one adds GPS in XMP too.
+HEIC = (HEIC_FIXTURES / "oriented-gps.heic").read_bytes()
+HEIC_XMP = (HEIC_FIXTURES / "gps-xmp-icc.heic").read_bytes()
+#: An ``infe`` box version libheif does not support: the converter refuses it.
+UNREADABLE_HEIC = (HEIC_FIXTURES / "corrupt-infe-v4.heic").read_bytes()
 PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
 
 
@@ -273,6 +283,95 @@ class TestTheHelper:
         assert await file_storage_service.read_bytes(str(path)) == JPEG
 
 
+def _no_heic_metadata(jpeg: bytes) -> None:
+    """A JPEG of the photo's size, with no EXIF and none of its GPS."""
+    assert jpeg.startswith(b"\xff\xd8")
+    image = Image.open(io.BytesIO(jpeg))
+    assert image.format == "JPEG"
+    assert len(image.getexif()) == 0
+    for leaked in (b"GPS", b"38,53", b"77,10", b"http://ns.adobe.com"):
+        assert leaked not in jpeg, leaked
+    # Both fixtures are 32x16 pictures; the rotation they carry may stand
+    # the JPEG on its side.
+    assert sorted(image.size) == [16, 32]
+
+
+class TestHeic:
+    """Owner decision of 2026-12-09: a HEIC on these paths is converted to a
+    JPEG with nothing of its metadata, as a waiver photo is."""
+
+    @pytest.mark.parametrize("original", [HEIC, HEIC_XMP], ids=["exif", "xmp"])
+    async def test_a_heic_is_stored_as_a_jpeg_named_for_one(
+        self, uploads, scans, original
+    ):
+        stored = await _store(original, "IMG_0009.HEIC", "image/heic")
+        (path,) = _written(uploads)
+        assert path.suffix == ".jpg"
+        kept = await file_storage_service.read_bytes(str(path))
+        _no_heic_metadata(kept)
+        assert (stored.mime_type, stored.extension, stored.original_name) == (
+            "image/jpeg",
+            ".jpg",
+            "IMG_0009.jpg",
+        )
+        digest = hashlib.sha256(kept).hexdigest()
+        assert (stored.size, stored.sha256) == (len(kept), digest)
+        # The member's original first, then the file kept.
+        assert scans == [
+            ("image/heic", hashlib.sha256(original).hexdigest()),
+            ("image/jpeg", digest),
+        ]
+
+    @pytest.mark.parametrize(
+        ("name", "kept"),
+        [("photo", "photo.jpg"), ("holiday.heif", "holiday.jpg")],
+    )
+    async def test_the_name_kept_says_jpeg(self, uploads, scans, name, kept):
+        stored = await _store(HEIC, name, "image/heic")
+        assert stored.original_name == kept
+
+    async def test_an_unreadable_heic_is_a_400_and_nothing_is_written(
+        self, uploads, scans
+    ):
+        with pytest.raises(HTTPException) as refused:
+            await _store(UNREADABLE_HEIC, "IMG_0010.HEIC", "image/heic")
+        # The converter's refusal, passed through: not a type refusal.
+        assert refused.value.status_code == 400
+        assert refused.value.detail == HEIC_UNREADABLE
+        assert _written(uploads) == []
+
+    async def test_a_heic_that_skipped_conversion_is_refused_not_kept(
+        self, uploads, scans, monkeypatch
+    ):
+        """The rules a path stores under leave HEIC out, as the waiver
+        path's do: if conversion were ever skipped, the HEIC is refused."""
+
+        async def _skipped(content, max_bytes=None, **_kwargs):
+            return content
+
+        monkeypatch.setattr(file_storage_service, "heic_to_jpeg", _skipped)
+        with pytest.raises(HTTPException) as refused:
+            await _store(HEIC, "IMG_0011.HEIC", "image/heic")
+        assert refused.value.status_code == 400
+        assert "not allowed" in refused.value.detail
+        assert _written(uploads) == []
+
+    async def test_the_path_limit_is_handed_to_the_converter(
+        self, uploads, scans, monkeypatch
+    ):
+        limits: list = []
+
+        async def _record(content, max_bytes=None, **_kwargs):
+            limits.append(max_bytes)
+            buffer = io.BytesIO()
+            Image.new("RGB", (4, 4)).save(buffer, "JPEG")
+            return buffer.getvalue()
+
+        monkeypatch.setattr(file_storage_service, "heic_to_jpeg", _record)
+        await _store(HEIC, "IMG_0012.HEIC", "image/heic")
+        assert limits == [documents.DOCUMENT_FILE_RULES.max_bytes]
+
+
 # ---------------------------------------------------------------------------
 # Each upload path
 # ---------------------------------------------------------------------------
@@ -285,15 +384,23 @@ class _Stored(Exception):
 
 @pytest.fixture
 def captured(monkeypatch, scans):
-    """The bytes each path hands to ``store_bytes``."""
-    seen: list = []
+    """The bytes each path hands to ``store_bytes``. The keyword arguments
+    of each call are kept on the list as ``.calls``."""
+    seen = _Captured()
 
     async def _capture(self, content, **kwargs):
         seen.append(content)
+        seen.calls.append(kwargs)
         raise _Stored
 
     monkeypatch.setattr(FileStorageService, "store_bytes", _capture)
     return seen
+
+
+class _Captured(list):
+    def __init__(self):
+        super().__init__()
+        self.calls: list = []
 
 
 async def _self_report(monkeypatch, upload):
@@ -541,6 +648,30 @@ class TestEveryUploadPath:
             assert leftover not in kept, leftover
         assert _frames(kept) == _frames(content)
         assert scans == [(mime, hashlib.sha256(content).hexdigest())]
+
+    async def test_a_heic_reaches_storage_as_a_jpeg_without_its_metadata(
+        self, monkeypatch, captured, scans, path
+    ):
+        with pytest.raises(_Stored):
+            await PATHS[path](monkeypatch, _upload(HEIC, "IMG_0107.HEIC", "image/heic"))
+        (kept,) = captured
+        _no_heic_metadata(kept)
+        (call,) = captured.calls
+        assert call["original_name"] == "IMG_0107.jpg"
+        # Stored under rules that refuse HEIC: nothing unconverted is kept.
+        assert not {"image/heic", "image/heif"} & set(call["rules"].allowed_types)
+        assert scans == [("image/heic", hashlib.sha256(HEIC).hexdigest())]
+
+    async def test_an_unreadable_heic_is_a_400_and_nothing_is_stored(
+        self, monkeypatch, captured, path
+    ):
+        with pytest.raises(HTTPException) as refused:
+            await PATHS[path](
+                monkeypatch, _upload(UNREADABLE_HEIC, "IMG_0108.HEIC", "image/heic")
+            )
+        assert refused.value.status_code == 400
+        assert refused.value.detail == HEIC_UNREADABLE
+        assert captured == []
 
     async def test_an_unreadable_gif_is_a_400_and_nothing_is_stored(
         self, monkeypatch, captured, path

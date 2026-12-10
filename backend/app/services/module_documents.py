@@ -42,15 +42,17 @@ IMAGE_FILE_RULES = FileRules(
         "image/png": ".png",
         "image/gif": ".gif",
         "image/webp": ".webp",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
     },
     max_bytes=20 * 1024 * 1024,
-    description="JPEG, PNG, GIF or WebP images",
+    description="JPEG, PNG, GIF, WebP or HEIC images",
 )
 
 RECEIPT_FILE_RULES = FileRules(
     allowed_types={**IMAGE_FILE_RULES.allowed_types, "application/pdf": ".pdf"},
     max_bytes=20 * 1024 * 1024,
-    description="a PDF or a JPEG, PNG, GIF or WebP image",
+    description="a PDF or a JPEG, PNG, GIF, WebP or HEIC image",
 )
 
 

@@ -69,7 +69,10 @@ export default function FilesSection({
       // One step through the facility's own endpoint: the file is stored as a
       // document in the facility's folder behind facilities rights, so a
       // facilities manager without documents.manage can upload too.
-      if (file.type.startsWith('image/')) await facilitiesService.uploadPhoto(facilityId, file);
+      // A desktop browser often reports no type for a HEIC; its name still
+      // says photo, and the server converts it to a JPEG either way.
+      const isPhoto = file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
+      if (isPhoto) await facilitiesService.uploadPhoto(facilityId, file);
       else await facilitiesService.uploadFacilityDocument(facilityId, file, 'facility_record');
       toast.success(`${file.name} uploaded`);
       await load();

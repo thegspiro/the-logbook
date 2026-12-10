@@ -118,6 +118,8 @@ DOCUMENT_FILE_RULES = FileRules(
         "image/png": ".png",
         "image/gif": ".gif",
         "image/webp": ".webp",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
         "application/zip": ".zip",
         "application/x-zip-compressed": ".zip",
     },

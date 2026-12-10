@@ -57,7 +57,7 @@ import os
 import time
 import uuid
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
@@ -80,6 +80,7 @@ from app.services.remote_storage import (
     RemoteStorageError,
 )
 from app.services.upload_scanning import reject_if_malicious
+from app.utils.heic_to_jpeg import heic_to_jpeg
 from app.utils.mime_validation import detect_mime_type, extension_matches_mime
 from app.utils.photo_metadata import STRIPPABLE_TYPES, strip_photo_metadata
 from app.utils.upload_limits import read_upload_limited
@@ -419,6 +420,40 @@ def _slice(chunks: Iterator[bytes], first: int, last: int) -> Iterator[bytes]:
             close()
 
 
+#: libmagic reports an iPhone photo as image/heic, and a HEIF container whose
+#: major brand is the generic ``mif1`` as image/heif; a phone hands either over
+#: as "HEIC". Converted to JPEG before anything is stored.
+HEIC_TYPES = frozenset({"image/heic", "image/heif"})
+_HEIC_EXTENSIONS = frozenset({".heic", ".heif"})
+
+
+def without_heic(rules: FileRules) -> FileRules:
+    """*rules* less HEIC: what a path that converts HEIC may write."""
+    return replace(
+        rules,
+        allowed_types={
+            mime: ext
+            for mime, ext in rules.allowed_types.items()
+            if mime not in HEIC_TYPES
+        },
+        allowed_extensions=(
+            None
+            if rules.allowed_extensions is None
+            else rules.allowed_extensions - _HEIC_EXTENSIONS
+        ),
+    )
+
+
+def _jpeg_name(original_name: Optional[str]) -> Optional[str]:
+    """The uploader's name for the converted file: ``IMG_1234.HEIC`` is kept
+    as ``IMG_1234.jpg``, so the stored name, its extension and the download
+    all say JPEG."""
+    if not original_name:
+        return original_name
+    stem, _ = os.path.splitext(original_name)
+    return f"{stem or original_name}.jpg"
+
+
 class FileStorageService:
     """Validates, scans and stores uploads; see the module docstring."""
 
@@ -514,7 +549,7 @@ class FileStorageService:
         )
         return detected, extension
 
-    async def without_photo_metadata(
+    async def photo_for_storage(
         self,
         content: bytes,
         original_name: Optional[str],
@@ -522,24 +557,26 @@ class FileStorageService:
         *,
         upload_kind: str,
         user: Any,
-    ) -> bytes:
-        """*content* without its location and other metadata when it is a
-        JPEG, PNG, WebP or GIF; any other allowed file unchanged.
+    ) -> tuple[bytes, Optional[str]]:
+        """The bytes to store and the name to store them under: a HEIC photo
+        converted to a JPEG named ``.jpg``; a JPEG, PNG, WebP or GIF without
+        its location and other metadata; any other allowed file unchanged.
 
         Owner decisions of 2026-12-02 (JPEG and PNG, after the waiver photos
-        of 2026-11-26) and 2026-12-09 (WebP and GIF): the type is the
-        detected one, never the client's. The original photo is
-        malware-scanned before it is stripped, so a signature hidden in its
-        metadata is still seen; the caller stores the result through
-        :meth:`store_bytes`, which inspects and scans it again, so the ledger,
-        hash and size describe the file kept. An image the stripper cannot
-        walk is refused with a 400 and nothing is stored.
+        of 2026-11-26) and 2026-12-09 (WebP and GIF; HEIC converted): the
+        type is the detected one, never the client's. The member's original
+        is malware-scanned before it is converted or stripped, so a signature
+        hidden in its metadata is still seen; the caller stores the result
+        through :meth:`store_bytes`, which inspects and scans it again, so the
+        ledger, hash, size and type describe the file kept. A photo that
+        cannot be converted or walked is refused with a 400, and with no
+        converter or a busy one a HEIC is a 503; nothing is stored.
 
         Deliberately not part of :meth:`store_bytes`: the History module keeps
         each photo's original as received, on purpose."""
         detected, _ = self.inspect(content, original_name, rules)
-        if detected not in STRIPPABLE_TYPES:
-            return content
+        if detected not in HEIC_TYPES and detected not in STRIPPABLE_TYPES:
+            return content, original_name
         await reject_if_malicious(
             self.db,
             content,
@@ -547,9 +584,15 @@ class FileStorageService:
             detected_mime=detected,
             user=user,
         )
+        if detected in HEIC_TYPES:
+            # In a child process: libheif is native code a crafted file can
+            # crash. The path's own limit bounds the JPEG.
+            jpeg = await heic_to_jpeg(content, rules.max_bytes)
+            return jpeg, _jpeg_name(original_name)
         # Off the event loop: a crafted 10 MB file takes the walk tens of
         # milliseconds.
-        return await asyncio.to_thread(strip_photo_metadata, content, detected)
+        stripped = await asyncio.to_thread(strip_photo_metadata, content, detected)
+        return stripped, original_name
 
     async def store_bytes(
         self,
@@ -605,19 +648,22 @@ class FileStorageService:
     ) -> StoredFile:
         """:meth:`store_bytes` for a FastAPI ``UploadFile``.
 
-        ``drop_photo_metadata`` stores a JPEG, PNG, WebP or GIF through
-        :meth:`without_photo_metadata`; every member upload path but History's
-        originals passes it."""
+        ``drop_photo_metadata`` stores a photo through
+        :meth:`photo_for_storage`; every member upload path but History's
+        originals passes it. Such a path then stores under its rules less
+        HEIC, as the waiver path does, so a HEIC that somehow skipped
+        conversion is refused rather than kept."""
         content = await self.read_upload(upload, rules)
         original_name = getattr(upload, "filename", None)
         if drop_photo_metadata:
-            content = await self.without_photo_metadata(
+            content, original_name = await self.photo_for_storage(
                 content,
                 original_name,
                 rules,
                 upload_kind=upload_kind or area.value,
                 user=user,
             )
+            rules = without_heic(rules)
         return await self.store_bytes(
             content,
             original_name=original_name,

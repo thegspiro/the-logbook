@@ -90,6 +90,15 @@ describe('FilesSection upload', () => {
     expect(facilitiesService.uploadFacilityDocument).not.toHaveBeenCalled();
   });
 
+  // A desktop browser often reports no type for a HEIC; its name still says
+  // photo (owner decision 2026-12-09: the server converts it to a JPEG).
+  it('uploads a HEIC with no reported type through the facility photo endpoint', async () => {
+    const file = new File(['heic'], 'IMG_1234.HEIC', { type: '' });
+    await choose(file);
+    await waitFor(() => expect(facilitiesService.uploadPhoto).toHaveBeenCalledWith('f1', file));
+    expect(facilitiesService.uploadFacilityDocument).not.toHaveBeenCalled();
+  });
+
   it('uploads anything else through the facility document endpoint', async () => {
     const file = new File(['%PDF'], 'lease.pdf', { type: 'application/pdf' });
     await choose(file);

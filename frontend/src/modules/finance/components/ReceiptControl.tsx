@@ -14,7 +14,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { saveFile, type DownloadedFile } from '@/utils/fileDownload';
 
-const RECEIPT_ACCEPT = 'application/pdf,image/jpeg,image/png,image/gif,image/webp';
+const RECEIPT_ACCEPT = 'application/pdf,image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,.heic,.heif';
 
 interface ReceiptControlProps {
   /** What the receipt belongs to, for accessible names ("Hotel"). */

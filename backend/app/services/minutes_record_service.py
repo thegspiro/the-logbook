@@ -116,9 +116,11 @@ ATTACHMENT_FILE_RULES = FileRules(
         "image/png": ".png",
         "image/gif": ".gif",
         "image/webp": ".webp",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
     },
     max_bytes=25 * 1024 * 1024,
-    description="PDF, Word, Excel, text, or JPEG, PNG, GIF or WebP images",
+    description="PDF, Word, Excel, text, or JPEG, PNG, GIF, WebP or HEIC images",
 )
 
 # Most items a single carry-forward request lists for review.

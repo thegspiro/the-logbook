@@ -424,7 +424,9 @@ Since 2026-11-26 a HEIC or HEIF photo is stored as a JPEG with no EXIF or XMP
 (`app/utils/heic_to_jpeg.py`, decoded with `pillow-heif` in an isolated
 child process). It is malware-scanned before it is decoded and again as a JPEG; an
 undecodable photo or one over 25 MP is a 400, a busy converter a 503 with
-`Retry-After`, and a missing decoder a 503. A HEIC filed before that date is
+`Retry-After`, and a missing decoder a 503. Since 2026-12-09 every other
+member upload path converts HEIC the same way and shares the one conversion
+slot per worker, so a busy slot is more likely under load. A HEIC filed before that date is
 kept as filed. Since 2026-11-26 a JPEG or PNG is also stored without its
 metadata (`app/utils/photo_metadata.py`): EXIF, GPS, XMP, IPTC, comments,
 thumbnails and anything after the end of the image are removed without

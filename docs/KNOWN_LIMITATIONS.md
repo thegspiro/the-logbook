@@ -164,12 +164,24 @@ Left open:
   API call could send a PNG carrying text or EXIF chunks of its own. It is a
   signature rather than a photo upload, so it was left out of the 2026-12-02
   change. Open for an owner decision.
-- **HEIC: no gap on these paths today.** None of them accepts HEIC (a HEIC is
-  refused as a type not allowed), so none stores one with its location. Only
-  the waiver path converts HEIC. Open for an owner decision: should these
-  paths accept HEIC too, converted to a metadata-free JPEG as waiver photos
-  are? Nothing here converts HEIC; the decoder change for the waiver path
-  (pi-heif replaced by pillow-heif) is a separate change.
+- ~~**HEIC: no gap on these paths today.**~~ ✅ **Owner decision 2026-12-09:
+  every path above takes HEIC and converts it, as waiver photos are.** A
+  HEIC or HEIF photo (by detected type) has its original malware-scanned,
+  is converted by `app/utils/heic_to_jpeg.py` to a JPEG with no EXIF or XMP
+  within that path's own size limit, and is stored as the JPEG: checked,
+  scanned, hashed and sized as the file kept, under the uploader's name with
+  its extension turned to `.jpg` (`IMG_1234.HEIC` downloads as
+  `IMG_1234.jpg`) and the type `image/jpeg`. The converter's refusals pass
+  through unchanged: a photo it cannot read or that is over 25 megapixels
+  is a 400, a missing decoder or a busy slot a 503. Each path stores under
+  its rules less HEIC, as the waiver path does, so a HEIC that somehow
+  skipped conversion is refused rather than kept. Each upload form offers
+  HEIC in its file picker. The paths that re-encode their images (profile
+  photos, equipment-check photos, storefront images, suggestion screenshots,
+  the organization logo) still refuse HEIC as a type not allowed; they were
+  not changed. History keeps its originals. The one conversion slot per
+  worker is now shared by all these paths; see the HEIC entry under
+  "Training — Waiver Request Documents".
 
 ## Public Website — Owner Decisions and What the First Version Leaves Out (2026-11-26)
 
@@ -10340,7 +10352,10 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
   so the storage ledger and the attachment row describe the file kept; the
   page shows it like any other. A photo that cannot be decoded is a 400
   asking the member to save it as JPEG; it is never stored as filed, and
-  there is no fallback when the dependency is missing.
+  there is no fallback when the dependency is missing. **Since 2026-12-09
+  (owner decision) every other member upload path converts HEIC the same
+  way**; see "Photo Location — Member Photos Lose Their Metadata" at the top
+  of this file.
   - **The decoder runs in a child process** (`heic_decode_worker.py`, under
     `python -I`, with no application code and none of the server's
     environment). An independent review found that a one-byte change to a
@@ -10413,6 +10428,13 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     10-second timeout, and an unbounded queue behind three of them ran past
     nginx's 60-second read timeout: the member saw a 504 while the request
     was still filed. A request with several photos waits for each in turn.
+  - **Since 2026-12-09 that one slot serves every upload path that takes
+    HEIC** _(consequence of the owner decision, limits not changed)_: a
+    training certificate, a document, an event or minutes attachment, a
+    prospect's document, an email-template attachment, an apparatus or
+    facility file and a receipt now queue for the same conversion as a
+    waiver photo. Under load the 15-second wait runs out more often, and the
+    member gets the 503 above and tries again.
   - **"Per process" is per uvicorn worker, so a multi-worker image runs one
     conversion per worker at once** _(open, app review B24 pass 6, CI2-5)_.
     The backend image's default command (`backend/Dockerfile`, `--workers 4`)
