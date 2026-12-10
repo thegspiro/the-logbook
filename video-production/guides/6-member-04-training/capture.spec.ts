@@ -1,4 +1,4 @@
-import { test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, dayKey, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
@@ -20,6 +20,7 @@ const NOW = zoned(zoneDay(0), 10, 0);
 const DAY = 86_400_000;
 const inDays = (n: number) => dayKey(new Date(zoneDay(0).getTime() + n * DAY));
 const YEAR = Number(dayKey(zoneDay(0)).slice(0, 4));
+const DAYS_TO_YEAR_END = Math.round((Date.UTC(YEAR, 11, 31) - zoneDay(0).getTime()) / DAY);
 
 const VISIBILITY = {
   show_training_history: true,
@@ -52,7 +53,7 @@ const requirement = (over: Record<string, unknown>) => ({
   progress_percentage: 0,
   is_met: false,
   due_date: `${YEAR}-12-31`,
-  days_until_due: null,
+  days_until_due: DAYS_TO_YEAR_END,
   catch_up_deadline: null,
   next_window_opens: null,
   waived_months: 0,
@@ -323,10 +324,12 @@ test('capture 6-member-04-training', async ({ page }) => {
       await centre(page, main.getByText('Upcoming Expirations & Due Dates').first());
     });
     await shot('certs', async () => {
-      const certs = section('Certifications');
+      const certs = main.getByRole('button', { name: 'Certifications', exact: true });
       await tap(page, certs);
-      await page.waitForTimeout(500);
-      await centre(page, main.getByText('CPR / BLS Provider').last());
+      await expect(certs).toHaveAttribute('aria-expanded', 'true');
+      await page.waitForTimeout(400);
+      // E-204118 is only on the Certifications list, not on Upcoming.
+      await centre(page, main.getByText('#E-204118').or(main.getByText('E-204118')).first());
     });
     await shot('hours', async () => {
       await centre(page, main.getByText('Annual Training Hours').first());

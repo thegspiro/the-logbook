@@ -31,7 +31,7 @@
     {
       "id": "upcoming",
       "section": "Certifications",
-      "say": "Upcoming Expirations and Due Dates lists everything due in the next six months, soonest first."
+      "say": "The upcoming list shows everything that expires or falls due in the next six months, soonest first."
     },
     {
       "id": "certs",
@@ -82,7 +82,7 @@
     },
     {
       "id": "outro",
-      "say": "That's your training. Next, scheduling, shifts and your gear."
+      "say": "That's your training. Next, your schedule, your shifts, and your gear."
     }
   ]
 }
