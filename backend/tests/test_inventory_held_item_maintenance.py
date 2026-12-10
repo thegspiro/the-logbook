@@ -60,7 +60,8 @@ async def _helmet(svc: InventoryService, org_id: str, user_id: str):
         },
         created_by=uuid.UUID(user_id),
     )
-    assert err is None and item is not None
+    assert err is None
+    assert item is not None
     return item
 
 
@@ -71,7 +72,8 @@ async def _open_repair(svc, org_id, user_id, item_id):
         maintenance_data={"maintenance_type": "repair", "is_completed": False},
         created_by=uuid.UUID(user_id),
     )
-    assert err is None and record is not None
+    assert err is None
+    assert record is not None
 
 
 class TestReturnToServiceWhileHeld:
@@ -96,7 +98,8 @@ class TestReturnToServiceWhileHeld:
         )
 
         assert item is None
-        assert err is not None and "still with a member" in err
+        assert err is not None
+        assert "still with a member" in err
 
     async def test_a_checked_out_item_is_not_made_available(
         self, db_session, org_and_member
@@ -119,7 +122,8 @@ class TestReturnToServiceWhileHeld:
         )
 
         assert item is None
-        assert err is not None and "still with a member" in err
+        assert err is not None
+        assert "still with a member" in err
 
     async def test_an_unheld_item_returns_to_service(self, db_session, org_and_member):
         org_id, user_id = org_and_member
@@ -132,7 +136,8 @@ class TestReturnToServiceWhileHeld:
         )
 
         assert err is None
-        assert item is not None and item.status == ItemStatus.AVAILABLE
+        assert item is not None
+        assert item.status == ItemStatus.AVAILABLE
 
 
 class TestOpenRepairOnARetiredItem:
@@ -149,4 +154,5 @@ class TestOpenRepairOnARetiredItem:
         await _open_repair(svc, org_id, user_id, helmet.id)
 
         item = await svc.get_item_by_id(helmet.id, uuid.UUID(org_id))
-        assert item is not None and item.status == ItemStatus.RETIRED
+        assert item is not None
+        assert item.status == ItemStatus.RETIRED

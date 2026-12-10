@@ -63,7 +63,8 @@ class TestPoolItemsAreNotHeldWhole:
             checked_out_by=uuid4(),
         )
         assert record is None
-        assert err is not None and "pool" in err.lower()
+        assert err is not None
+        assert "pool" in err.lower()
         db.add.assert_not_called()
 
     async def test_assign_refuses_a_pool_item(self, service, db):
@@ -75,7 +76,8 @@ class TestPoolItemsAreNotHeldWhole:
             assigned_by=uuid4(),
         )
         assert assignment is None
-        assert err is not None and "pool" in err.lower()
+        assert err is not None
+        assert "pool" in err.lower()
         db.add.assert_not_called()
 
 
@@ -89,7 +91,8 @@ class TestReceivedReordersAreKept:
             service, "get_reorder_request", new=AsyncMock(return_value=reorder)
         ):
             err = await service.delete_reorder_request(uuid4(), uuid4())
-        assert err is not None and "received" in err
+        assert err is not None
+        assert "received" in err
         db.delete.assert_not_called()
 
     async def test_an_unreceived_pending_reorder_is_deleted(self, service, db):
@@ -116,7 +119,8 @@ class TestImpactPlanUpdate:
                 uuid4(), uuid4(), {"description": None}
             )
         assert err is None
-        assert updated is not None and updated.description is None
+        assert updated is not None
+        assert updated.description is None
 
 
 class TestVendorRename:
@@ -139,7 +143,8 @@ class TestVendorRename:
                 uuid4(), uuid4(), {"name": "   "}
             )
         assert updated is None
-        assert err is not None and "name" in err.lower()
+        assert err is not None
+        assert "name" in err.lower()
         assert vendor.name == "Acme"
 
 

@@ -56,7 +56,8 @@ async def _pool_item(svc: InventoryService, org_id: str, user_id: str, name, qty
         },
         created_by=uuid.UUID(user_id),
     )
-    assert err is None and item is not None
+    assert err is None
+    assert item is not None
     return item
 
 
@@ -77,7 +78,8 @@ async def _kit(svc, org_id, user_id, lines):
         },
         created_by=uuid.UUID(user_id),
     )
-    assert err is None and kit is not None
+    assert err is None
+    assert kit is not None
     return kit
 
 
@@ -120,7 +122,8 @@ class TestKitIssueIsAllOrNothing:
         )
 
         assert issued is None
-        assert err is not None and "Insufficient stock" in err
+        assert err is not None
+        assert "Insufficient stock" in err
         assert await _issued(db_session, user_id) == []
         assert await _on_hand(db_session, polo_id) == 10
 
@@ -141,7 +144,8 @@ class TestKitIssueIsAllOrNothing:
         )
 
         assert err is None
-        assert issued is not None and len(issued) == 1
+        assert issued is not None
+        assert len(issued) == 1
         assert await _issued(db_session, user_id) == [polo.id]
         assert await _on_hand(db_session, polo.id) == 7
         assert await _on_hand(db_session, boots.id) == 0

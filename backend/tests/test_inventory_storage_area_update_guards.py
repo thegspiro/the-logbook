@@ -29,7 +29,7 @@ pytestmark = [pytest.mark.integration]
 
 
 @pytest.fixture(autouse=True)
-def no_audit_log():
+def _no_audit_log():
     with patch("app.api.v1.endpoints.inventory.log_audit_event", new=AsyncMock()):
         yield
 
@@ -131,7 +131,8 @@ class TestDeactivateAndNulls:
             },
             created_by=uuid.UUID(org_user.id),
         )
-        assert err is None and item is not None
+        assert err is None
+        assert item is not None
         bay_id = bay.id
 
         with pytest.raises(HTTPException) as exc:
@@ -139,7 +140,8 @@ class TestDeactivateAndNulls:
 
         assert exc.value.status_code == 409
         still = await db_session.get(StorageArea, bay_id, populate_existing=True)
-        assert still is not None and still.is_active is True
+        assert still is not None
+        assert still.is_active is True
 
     async def test_an_empty_area_is_deactivated(self, db_session, org_user):
         bay = await _area(db_session, org_user.organization_id, "Bay")
