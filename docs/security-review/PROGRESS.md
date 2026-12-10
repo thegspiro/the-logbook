@@ -82,7 +82,7 @@ tests passed).
 **Next feature:** 07 (Users & organizations) — ⬜, once this PR merges.
 
 **PR (this pass, pass 21)** —
-[#PR_NUMBER_PLACEHOLDER](https://github.com/thegspiro/the-logbook/pull/PR_NUMBER_PLACEHOLDER),
+[#5099](https://github.com/thegspiro/the-logbook/pull/5099),
 branch `claude/security-review-elections-ballots-p21`. Subscribed to PR
 activity; awaiting CI and merge.
 
