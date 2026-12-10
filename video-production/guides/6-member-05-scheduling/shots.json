@@ -1,0 +1,143 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/06-member-guide.md — CHAPTER 5",
+  "series": "Member Guide",
+  "chapter": "Chapter 5",
+  "title": "Scheduling, Shifts & Your Gear",
+  "callout": "Your shifts, your gear, and the truck's",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "The schedule board",
+      "say": "Open Shift Scheduling in the side menu, and switch the board to Month. This is the department's month.",
+      "speak": "Open Shift Sked-yooling in the side menu, and switch the board to Month. This is the department's month."
+    },
+    {
+      "id": "colours",
+      "say": "Every shift tells you whether it still needs people. Red or amber with a number means open seats. Green means it's full. Blue means you're on it."
+    },
+    {
+      "id": "grey",
+      "say": "Grey with just a headcount means nobody set how many people the shift needs. It isn't short, and you can still join it."
+    },
+    {
+      "id": "day",
+      "say": "Pick a day, and the crew for each shift is listed below the month, with one button to take a seat."
+    },
+    {
+      "id": "claim",
+      "say": "It claims the first open seat you're cleared for, so you never pick a position you can't actually fill. And you're on the shift."
+    },
+    {
+      "id": "closed",
+      "say": "A shift that's already happened, been cancelled or been finalized reads as closed to signups. Every shift still has a details button."
+    },
+    {
+      "id": "standing",
+      "section": "Standing shifts",
+      "say": "If you always take this shift, don't claim it fifty two times. Make it a standing shift."
+    },
+    {
+      "id": "pattern",
+      "say": "It can repeat every week, every other week, or once a month, counted from the shift you opened it from."
+    },
+    {
+      "id": "horizon",
+      "say": "Pick how far it runs. It starts a year out, and the preview shows every date it will cover."
+    },
+    {
+      "id": "save",
+      "say": "Save it, and you're seated on the matching shifts already on the board. When your department schedules more, you're put on those too."
+    },
+    {
+      "id": "giveone",
+      "say": "Need to give up one date? Open it and press Give up this shift. Leave the series box unticked, and the rest of the series stays yours.",
+      "speak": "Need to give up one date? Open it, and press Give up this shift. Leave the series box unticked, and the rest of the series stays yours."
+    },
+    {
+      "id": "specific",
+      "section": "Handing a shift over",
+      "say": "To hand the seat to someone, choose Offer it to someone specific. The list already leaves out anyone who couldn't take it."
+    },
+    {
+      "id": "send",
+      "say": "Pick a member, and send the offer. If they accept, they're on and you're off. No officer needed."
+    },
+    {
+      "id": "pending",
+      "say": "Until they answer, the seat is still yours, and you can't give it to anyone else. Withdraw the offer first if plans change."
+    },
+    {
+      "id": "swap",
+      "say": "A real trade starts on My Shifts. Press Swap on an upcoming shift."
+    },
+    {
+      "id": "exchange",
+      "say": "Exchange With a Member lists only the seats you're both cleared for. Open Swap offers your seat to any member cleared for it, and stays yours until one picks it up."
+    },
+    {
+      "id": "submit",
+      "say": "Submit the request. An exchange goes to an officer who isn't part of the swap, and anything unanswered closes the day before the shift."
+    },
+    {
+      "id": "subscribe",
+      "section": "Your calendar",
+      "say": "Still on My Shifts, open Subscribe to my shifts, and copy your private calendar link into Google, Apple or Outlook."
+    },
+    {
+      "id": "private",
+      "say": "Your shifts then stay in sync on your phone. Don't share the link. If it gets out, press Reset link, and the old one stops working."
+    },
+    {
+      "id": "gear",
+      "section": "Your gear",
+      "say": "Under Operations, My Issued Gear lists everything assigned to you. Your turnout gear, your radio, and anything on loan."
+    },
+    {
+      "id": "requests",
+      "say": "Pending requests counts what's still waiting. Under My Requests, each one shows where it stands, with the quartermaster's note if they left one."
+    },
+    {
+      "id": "checklists",
+      "section": "What you used off the truck",
+      "say": "Now the truck's gear. Used the last of something on a call? You don't need a whole equipment check. Open My Checklists, then Apparatus Inventory."
+    },
+    {
+      "id": "rig",
+      "say": "Pick your rig. You get every tracked item, compartment by compartment, with how many should be aboard and how many are."
+    },
+    {
+      "id": "short",
+      "say": "When the count matches, it's fine. Short means the truck is missing some."
+    },
+    {
+      "id": "minus",
+      "say": "You used two tourniquets? Press minus twice."
+    },
+    {
+      "id": "restock",
+      "say": "The count comes down, and a restock report goes to whoever handles supply, with your name and the time on it. Any member can do this."
+    },
+    {
+      "id": "lots",
+      "say": "One bracket can hold boxes from different lots, with different expiry dates. Open the lots to see each one, soonest to expire first."
+    },
+    {
+      "id": "swapstock",
+      "say": "Putting fresh stock on from the supply room is Swap. An officer or the quartermaster records that, so the new lot's date comes with it."
+    },
+    {
+      "id": "outro",
+      "say": "That's your schedule and your gear. Next, documents, the member directory, and elections."
+    }
+  ]
+}
