@@ -13815,6 +13815,68 @@ agrees with the membership-package status.
 **The decision:** keep "Motion failed", or say "No valid vote" for an item
 decided by no quorum.
 
+## Elections — Decisions From App Review B5 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/elections.md` → Pass 10 (rotation pass 9).
+
+### ELEC2-47 (MED) — Two attestations at once can leave a paper batch pending
+
+`attest_manual_ballot_batch` locks the election and the batch, adds the
+officer's attestation, then counts the batch's attestations with a plain read.
+Under InnoDB's REPEATABLE READ that count answers from the snapshot the request
+took before it waited on the lock (pitfall #27). With two attestations required,
+two officers confirming within the same moment each count only their own, so
+the batch stays "pending" with both attestations on file. A pending batch is
+left out of the results, and attestation closes with the election, so the paper
+votes are lost from the certified count unless a third officer attests.
+
+The fix is either a locking read of the attestation count, which is a locking
+range scan (the shape that deadlocked in inventory, INV2-62, though here every
+writer already holds the election and batch locks in the same order), or an
+attestation counter on the batch row, which needs a migration.
+
+**The decision:** which of the two, and whether a stuck batch should be
+re-evaluated when it is listed.
+
+### ELEC2-48 (LOW) — Two nominations of the same member can both be stored
+
+`create_nomination` refuses a duplicate (same member, same position) by
+counting existing rows. ELEC2-44 now locks the election first, but the count is
+still a plain read from the request's earlier snapshot, and `candidates` has no
+unique key on election, member and position. Two members nominating the same
+person at once can therefore both succeed, and the nominee appears twice.
+
+**The decision:** add a unique key (a migration that must first settle any
+duplicates already stored, pitfall #35), or accept the rare duplicate, which a
+manager can remove before Close Nominations.
+
+### ELEC2-49 (LOW) — A manager can add a candidate after the slate is frozen
+
+Close Nominations freezes the slate (W50-38): a nominee can no longer respond,
+and a manager can neither accept, un-accept nor remove a candidate. The
+manager's Add Candidate route (`POST /elections/{id}/candidates`) checks only
+that the election is not closed, so it still adds an accepted candidate to a
+frozen slate, and to an election whose voting is open, where members who have
+already voted never saw the name.
+
+**The decision:** whether Add Candidate should respect the frozen slate and the
+open ballot as removal does, or whether officers rely on it to add a late
+candidate.
+
+### ELEC2-50 (MED) — A merge chain stored before the ELEC2-42 fix still loses votes
+
+Before ELEC2-42, merging a write-in that already had variants merged into it
+left a chain ("bob" → "Bob B" → "Bob Baker"). The tally follows one link, so
+"bob"'s votes counted for no one. New merges re-point the variants and leave no
+chain. Chains already stored are counted as before, on purpose. Following them
+when reading results would change a closed election's tally, perhaps its
+winner, with no results revision, while the result filed with the minutes
+still stands.
+
+**The decision:** whether to correct affected elections. That would mean
+finding stored chains, re-pointing them as an audited results revision, and
+superseding the filed minutes result without rewriting its snapshot.
+
 ## Core Infrastructure — Decisions From App Review B24 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/core-infra.md` → Pass 8.

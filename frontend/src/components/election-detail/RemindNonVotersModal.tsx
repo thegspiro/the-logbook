@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDateTime } from '../../utils/dateFormatting';
@@ -22,21 +22,12 @@ const RemindNonVotersModal: React.FC<RemindNonVotersModalProps> = ({
   onSubmit,
   onClose,
 }) => {
-  const dialogRef = useDialog<HTMLDivElement>({ onClose });
+  const dialogRef = useDialog<HTMLDivElement>({ onClose, closeOnEscape: !sending });
   const tz = useTimezone();
 
   const [remindMessage, setRemindMessage] = useState('');
   const cooldownMinutesLeft = reminderCooldownRemainingMinutes(reminderSentAt);
   const inCooldown = cooldownMinutesLeft > 0;
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    },
-    [onClose]
-  );
 
   return (
     <div
@@ -44,7 +35,6 @@ const RemindNonVotersModal: React.FC<RemindNonVotersModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="remind-modal-title"
-      onKeyDown={handleKeyDown}
     >
       <div ref={dialogRef} className="modal-panel modal-panel-scroll w-full max-w-md">
         <div className="border-theme-surface-border border-b px-6 py-4">
