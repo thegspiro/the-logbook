@@ -274,3 +274,52 @@ async def test_primary_uploads_to_two_vehicles_at_once_both_succeed(
     assert outcomes == [None, None]
     for vehicle_id in _ADJACENT:
         assert await _primaries(vehicle_id) == ["new.png"]
+
+
+async def test_deleting_an_apparatus_locks_it_before_its_photos(fleet):
+    """create_photo locks the apparatus, then its photos. delete_apparatus
+    cascaded to the photos first and reached the apparatus row last, the
+    reverse order, so one racing a primary upload deadlocked. With the row
+    held, the delete must wait on it before touching any photo."""
+    holder = database_manager.session_factory()
+    deleter = database_manager.session_factory()
+    deleting = None
+    try:
+        await holder.execute(
+            select(Apparatus.id)
+            .where(Apparatus.id == fleet["apparatus_id"])
+            .with_for_update()
+        )
+        deleting = asyncio.create_task(
+            ApparatusService(deleter).delete_apparatus(
+                fleet["apparatus_id"], fleet["org_id"]
+            )
+        )
+        await asyncio.sleep(1)
+        assert not deleting.done()
+
+        probe = database_manager.session_factory()
+        try:
+            await probe.execute(text("SET SESSION innodb_lock_wait_timeout = 1"))
+            locked = (
+                await probe.execute(
+                    select(ApparatusPhoto.id)
+                    .where(ApparatusPhoto.id == fleet["primary_id"])
+                    .with_for_update()
+                )
+            ).scalar_one_or_none()
+        finally:
+            await probe.rollback()
+            await probe.close()
+        assert locked == fleet["primary_id"]
+
+        await holder.rollback()
+        assert await asyncio.wait_for(deleting, timeout=10) is True
+    finally:
+        # Let a delete still waiting on the row finish, so the teardown does
+        # not queue behind the photo locks it holds.
+        await holder.rollback()
+        await holder.close()
+        if deleting is not None:
+            await asyncio.gather(deleting, return_exceptions=True)
+        await deleter.close()

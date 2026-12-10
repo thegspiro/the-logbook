@@ -989,6 +989,15 @@ class ApparatusService:
         )
         if not apparatus:
             return False
+        # The row before its photos: the delete cascades to the photos first
+        # and reaches this row last, the reverse of create_photo's apparatus
+        # then photos, so a delete racing a primary upload deadlocked.
+        await self.db.execute(
+            select(Apparatus.id)
+            .where(Apparatus.id == str(apparatus.id))
+            .where(Apparatus.organization_id == str(organization_id))
+            .with_for_update()
+        )
 
         # Archiving keeps the row, so the records that name it still resolve.
         if await apparatus_in_use(self.db, str(apparatus.id), organization_id):
