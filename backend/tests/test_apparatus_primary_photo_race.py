@@ -312,11 +312,14 @@ async def test_deleting_an_apparatus_locks_it_before_its_photos(fleet):
                 )
             ).scalar_one_or_none()
         finally:
-            await probe.rollback()
             # A session variable survives the connection's return to the
-            # pool, which only rolls back; the next test to borrow it would
-            # otherwise give up on a lock after a second.
-            await probe.execute(text("SET SESSION innodb_lock_wait_timeout = DEFAULT"))
+            # pool, which only rolls back, so the next test to borrow this
+            # connection would give up on a lock after a second. Discard the
+            # connection instead of returning it. (Resetting the variable is
+            # not enough: after the rollback a statement runs on whichever
+            # connection the pool gives out next, and if the probe's own
+            # query failed the reset may not run at all.)
+            await (await probe.connection()).invalidate()
             await probe.close()
         assert locked == fleet["primary_id"]
 
@@ -490,3 +493,89 @@ class TestTheRetry:
         with pytest.raises(OperationalError):
             await self._upload()
         assert len(filing) == 1
+
+
+class TestTheLinkRetry:
+    """Linking a stored file as a photo retries a deadlock the same way."""
+
+    @pytest.fixture
+    def creating(self, monkeypatch):
+        attempts: list = []
+        monkeypatch.setattr(
+            apparatus_endpoints,
+            "_apparatus_in_org",
+            AsyncMock(return_value=SimpleNamespace(id="app-1")),
+        )
+        monkeypatch.setattr(
+            apparatus_endpoints,
+            "_referenced_document_id",
+            AsyncMock(return_value="d-1"),
+        )
+        monkeypatch.setattr(
+            apparatus_endpoints, "_reload_after_deadlock", AsyncMock(return_value=None)
+        )
+        return attempts
+
+    def _service(self, monkeypatch, attempts, *outcomes):
+        async def _create_photo(**_kwargs):
+            outcome = outcomes[len(attempts)]
+            attempts.append(outcome)
+            if isinstance(outcome, BaseException):
+                raise outcome
+            return outcome
+
+        monkeypatch.setattr(
+            apparatus_endpoints,
+            "ApparatusService",
+            lambda db: SimpleNamespace(create_photo=_create_photo),
+        )
+
+    async def _link(self):
+        return await apparatus_endpoints.create_apparatus_photo(
+            "app-1",
+            photo_data=SimpleNamespace(
+                apparatus_id=None, file_path="document:d-1", is_primary=True
+            ),
+            db=None,
+            current_user=SimpleNamespace(id="u-1", organization_id="o-1"),
+        )
+
+    async def test_two_deadlocks_are_run_again(self, monkeypatch, creating):
+        self._service(monkeypatch, creating, _deadlock(), _deadlock(), "photo")
+        assert await self._link() == "photo"
+        assert len(creating) == 3
+
+    async def test_a_third_deadlock_is_raised(self, monkeypatch, creating):
+        self._service(monkeypatch, creating, _deadlock(), _deadlock(), _deadlock())
+        with pytest.raises(OperationalError):
+            await self._link()
+        assert len(creating) == 3
+
+
+async def test_a_retry_waits_after_its_rollback_and_then_reloads(monkeypatch):
+    """The wait comes after the rollback has released the locks, so uploads
+    that deadlocked together do not start again together; then the user is
+    loaded again for the next attempt."""
+    order: list = []
+
+    async def _rollback():
+        order.append("rollback")
+
+    async def _execute(statement):
+        order.append("reload")
+
+    async def _sleep(seconds):
+        order.append(("sleep", seconds))
+
+    monkeypatch.setattr(apparatus_endpoints.asyncio, "sleep", _sleep)
+    db = SimpleNamespace(rollback=_rollback, execute=_execute)
+
+    await apparatus_endpoints._reload_after_deadlock(db, "u-1", "o-1")
+
+    assert [step if isinstance(step, str) else step[0] for step in order] == [
+        "rollback",
+        "sleep",
+        "reload",
+    ]
+    waited = order[1][1]
+    assert 0 <= waited <= apparatus_endpoints._DEADLOCK_RETRY_JITTER
