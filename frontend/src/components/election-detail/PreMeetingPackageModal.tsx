@@ -9,7 +9,7 @@
  * variants directly — the secretary can also skip sending entirely and
  * attach the downloaded PDF to their own communication.
  */
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import { electionService } from '../../services/api';
 import type { PackageVariant } from '../../types/election';
@@ -39,7 +39,7 @@ const PreMeetingPackageModal: React.FC<PreMeetingPackageModalProps> = ({
   onSubmit,
   onClose,
 }) => {
-  const dialogRef = useDialog<HTMLDivElement>({ onClose });
+  const dialogRef = useDialog<HTMLDivElement>({ onClose, closeOnEscape: !sending });
 
   const [recipients, setRecipients] = useState<RecipientChip[]>([]);
   const [newEmail, setNewEmail] = useState('');
@@ -50,15 +50,6 @@ const PreMeetingPackageModal: React.FC<PreMeetingPackageModalProps> = ({
   const [includeFullRoster, setIncludeFullRoster] = useState(false);
   const [rosterTouched, setRosterTouched] = useState(false);
   const [downloading, setDownloading] = useState<PackageVariant | null>(null);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    },
-    [onClose]
-  );
 
   const loadPrefill = async (mode: 'leadership' | 'eligible_voters') => {
     try {
@@ -121,7 +112,6 @@ const PreMeetingPackageModal: React.FC<PreMeetingPackageModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="premeeting-package-modal-title"
-      onKeyDown={handleKeyDown}
     >
       <div ref={dialogRef} className="modal-panel max-h-[90dvh] w-full max-w-lg overflow-y-auto">
         <div className="border-theme-surface-border border-b px-6 py-4">

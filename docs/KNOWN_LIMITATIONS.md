@@ -801,6 +801,12 @@ as it stands. The Website News limit is under the Public Website section above.
 - **Repeat visits are flagged only when an activity is first logged.** The
   **Edit** dialog does not run the check, and an event's **CRR activities**
   card shows no **Repeat visit** badge.
+- **Fixed 2026-12-10.** A department save is checked against every profile
+  that inherits half its pair (active or not), and an inversion is refused
+  with a reason naming the profile (`_check_profiles_against_department` in
+  `compliance_config_service.py`). Only an inversion the save causes is
+  refused, so a profile already stored inverted blocks no other save; it is
+  caught when that profile is edited. As recorded:
 - **A department-level threshold save checks only the department's own pair.**
   CS6-7 (#4792) refuses an inverted compliant / at-risk pair on a partial
   update and on a profile override, but lowering the department's
@@ -2958,8 +2964,8 @@ Boundaries drawn without a ruling:
 - **Notes are treated as resident details.** They are encrypted, shown only
   with `crr.view_contact`, and cleared with the details, because free text is
   where a resident's name or condition turns up.
-- **Clearing is a daily task** (03:55 UTC when run from cron; every 24 hours
-  from startup under the built-in scheduler). It clears address, name, phone,
+- **Clearing is a daily task** (03:55 UTC when run from cron; 03:55 on the
+  department's clock under the built-in scheduler). It clears address, name, phone,
   email and notes on activities older than the period, keeps ZIP, city, state,
   county and counts, and stamps the activity so the page says the details were
   cleared. An activity that never held details is left unstamped. Neither
@@ -3146,8 +3152,8 @@ ruling:
 - **Small counts can still point at a child** in a small department ("one
   referral this month"). The counts are shown to events managers as decided;
   the department should bear that in mind when sharing the print summary.
-- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron; every
-  24 hours from startup under the built-in scheduler) commits each department's
+- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron;
+  04:05 on the department's clock under the built-in scheduler) commits each department's
   clearing with its audit row, and one department's failure does not stop the
   others.
 
@@ -12611,6 +12617,72 @@ control was used.
 a coordinator's changes to someone else's seat are, the release path should
 write the same row the assignment path does.
 
+## Apparatus — Decisions From App Review B2 Pass 9 (2026-12-09)
+
+Details in `docs/app-review/apparatus.md` → Pass 9.
+
+### AP2-49 — Apparatus report configs are stored and nothing reads them
+
+`/apparatus/report-configs` saves `is_scheduled`, `schedule_frequency` and
+`email_recipients`, and no task, sender or screen reads the table. A department
+that sets one up never receives a report (pitfall #19).
+
+**The decision:** build the scheduled sender, or retire the configs and their
+routes.
+
+### AP2-50 — Maintenance records and component notes are deleted with no trace
+
+Both are hard-deleted, and neither delete writes an audit row. Service history
+an NFPA review may ask for can vanish without a record of who removed it.
+
+**The decision:** soft-delete them, or write an audit row on delete.
+
+### AP2-51 — The label page pairs labels with ids by position
+
+`LabelPrintPage` takes preview item _i_ to belong to requested id _i_. The
+apparatus preview returns rows in database order and leaves out ids it cannot
+find. The apparatus list sends one id, so nothing is mislabelled today. A
+multi-select would mislabel a test print or drop a vehicle.
+
+**The decision:** have the preview return each item's id, a change to the
+shared label service and every module that prints labels.
+
+## Facilities — Decisions From App Review B4 Pass 9 (2026-12-10)
+
+### FAC2-49 — Most facility writes are not audited
+
+Facility type and access-key writes are audited, and so are uploads. Facility
+create, edit, archive and restore are not; nor are photo and document deletes,
+facility type delete, status and maintenance-type writes, or any write to the
+sensitive tier: utility accounts (which carry account numbers), insurance,
+capital projects and occupants. Someone holding `facilities.delete` can remove
+an insurance document record and nothing records who did it.
+
+**The decision:** which of these events the department wants in the audit log.
+Archive and restore, file deletes and the sensitive tier are the strongest
+candidates.
+
+### FAC2-50 — Maintenance and inspection `attachments` take any reference
+
+The `attachments` list on maintenance and inspection records accepts any
+`file_path` string, another organization's `document:<uuid>` included, with no
+length or count limit, and returns it to `facilities.view` holders: the
+field FAC-8 deliberately hides on photos and documents. No screen or reader
+uses it (pitfall #19).
+
+**The decision:** remove the field from the create and update schemas, or
+validate each entry as a facility file reference. Either changes the API.
+
+### FAC2-51 — A create-only role can issue access keys and codes
+
+`POST /facilities/access-keys` accepts `facilities.create`, so a role holding
+only that can issue a physical key or door code to a member. The same role
+cannot list keys or revoke them, which need `facilities.edit` or
+`facilities.manage`.
+
+**The decision:** whether issuing a credential should need edit or manage, as
+revoking does.
+
 ## Facilities — Decisions From App Review B4 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/facilities.md` → Pass 7.
@@ -13749,6 +13821,68 @@ agrees with the membership-package status.
 **The decision:** keep "Motion failed", or say "No valid vote" for an item
 decided by no quorum.
 
+## Elections — Decisions From App Review B5 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/elections.md` → Pass 10 (rotation pass 9).
+
+### ELEC2-47 (MED) — Two attestations at once can leave a paper batch pending
+
+`attest_manual_ballot_batch` locks the election and the batch, adds the
+officer's attestation, then counts the batch's attestations with a plain read.
+Under InnoDB's REPEATABLE READ that count answers from the snapshot the request
+took before it waited on the lock (pitfall #27). With two attestations required,
+two officers confirming within the same moment each count only their own, so
+the batch stays "pending" with both attestations on file. A pending batch is
+left out of the results, and attestation closes with the election, so the paper
+votes are lost from the certified count unless a third officer attests.
+
+The fix is either a locking read of the attestation count, which is a locking
+range scan (the shape that deadlocked in inventory, INV2-62, though here every
+writer already holds the election and batch locks in the same order), or an
+attestation counter on the batch row, which needs a migration.
+
+**The decision:** which of the two, and whether a stuck batch should be
+re-evaluated when it is listed.
+
+### ELEC2-48 (LOW) — Two nominations of the same member can both be stored
+
+`create_nomination` refuses a duplicate (same member, same position) by
+counting existing rows. ELEC2-44 now locks the election first, but the count is
+still a plain read from the request's earlier snapshot, and `candidates` has no
+unique key on election, member and position. Two members nominating the same
+person at once can therefore both succeed, and the nominee appears twice.
+
+**The decision:** add a unique key (a migration that must first settle any
+duplicates already stored, pitfall #35), or accept the rare duplicate, which a
+manager can remove before Close Nominations.
+
+### ELEC2-49 (LOW) — A manager can add a candidate after the slate is frozen
+
+Close Nominations freezes the slate (W50-38): a nominee can no longer respond,
+and a manager can neither accept, un-accept nor remove a candidate. The
+manager's Add Candidate route (`POST /elections/{id}/candidates`) checks only
+that the election is not closed, so it still adds an accepted candidate to a
+frozen slate, and to an election whose voting is open, where members who have
+already voted never saw the name.
+
+**The decision:** whether Add Candidate should respect the frozen slate and the
+open ballot as removal does, or whether officers rely on it to add a late
+candidate.
+
+### ELEC2-50 (MED) — A merge chain stored before the ELEC2-42 fix still loses votes
+
+Before ELEC2-42, merging a write-in that already had variants merged into it
+left a chain ("bob" → "Bob B" → "Bob Baker"). The tally follows one link, so
+"bob"'s votes counted for no one. New merges re-point the variants and leave no
+chain. Chains already stored are counted as before, on purpose. Following them
+when reading results would change a closed election's tally, perhaps its
+winner, with no results revision, while the result filed with the minutes
+still stands.
+
+**The decision:** whether to correct affected elections. That would mean
+finding stored chains, re-pointing them as an audited results revision, and
+superseding the filed minutes result without rewriting its snapshot.
+
 ## Core Infrastructure — Decisions From App Review B24 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/core-infra.md` → Pass 8.
@@ -14045,3 +14179,79 @@ Storage pickers.
 
 **The decision:** whether facility changes should carry through to room
 Locations, and whether archiving should deactivate them.
+
+## Inventory — Decisions From App Review B3 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/inventory.md` → Pass 9.
+
+### INV2-61 — A required kit line with no item is skipped, and the kit reports success
+
+`issue_kit_to_member` skips any line whose `item_id` is null. That covers a
+category-only line, which the kit schema allows, and a line whose item was
+deleted, since the foreign key is `SET NULL`. The kit then reports "Kit issued
+successfully" with the line never issued, even when the line is required. A
+required line whose item is missing for another reason is refused, so the two
+cases already disagree.
+
+**The decision:** whether a required category-only line should be refused
+until the quartermaster picks an item for it, or be offered for a pick at
+issue time. Refusing it outright would make every kit built with such lines
+impossible to issue.
+
+### INV2-62 — The per-category allowance can be exceeded by two issues at once
+
+`issue_from_pool` locks only the item row. `check_allowance` totals the
+member's issuances across every item in the category with a plain read. So two
+issues to one member from different items in the category, such as two sizes
+of the same polo, can both pass a cap of 3 (pitfall #27).
+
+The usual fix is a lock on the member's row plus a locking read of the total.
+It was tried in app review B3 pass 9 and withdrawn because it deadlocks. The
+locking `SUM` takes gap locks on `item_issuances`, so concurrent issues to
+_different_ members block each other's inserts. On an empty ledger every
+capped issue collides.
+
+A deadlock-free fix keeps a counter row per member, allowance and period, and
+reads it with a primary-key lock. It needs a migration and a backfill from the
+existing issuances.
+
+**The decision:** whether the counter table is worth a migration. The cap is a
+soft one that a quartermaster can already override.
+
+### INV2-63 — The charges screen says a charge is final, and the backend does not enforce it
+
+`ChargeManagementPanel` says "A charge is final once applied".
+`update_issuance_charge` still lets an applied charge be set back to none,
+pending or waived, keeping its old amount. It also accepts "charged" with no
+amount on an item that has no recorded cost, which leaves the amount NULL.
+
+**The decision:** whether an applied charge may be reversed, and by whom; then
+make the screen or the backend say the same thing.
+
+### INV2-64 — Lint suppressions already in the tree
+
+CLAUDE.md counts neither an `eslint-disable` nor a `# noqa` as a fix. On
+2026-12-10, before this pass, the tree held:
+
+- **62 frontend files with 77 `eslint-disable` comments:**
+
+  | Count | Rule                                                      |
+  | ----- | --------------------------------------------------------- |
+  | 47    | `react-hooks/exhaustive-deps`, most with a written reason |
+  | 17    | `react-refresh/only-export-components`                    |
+  | 9     | `testing-library/no-node-access`                          |
+  | 2     | `no-control-regex`                                        |
+  | 1     | `@typescript-eslint/no-explicit-any`                      |
+  | 1     | `@typescript-eslint/no-unsafe-return`                     |
+
+- **44 backend `# noqa` comments other than `F401`** under `backend/app/`. The
+  `E712` ones in inventory are INV2-2.
+
+List them with `grep -rn "eslint-disable" frontend/src` and
+`grep -rn "# noqa" backend/app | grep -v "noqa: F401"`. Clearing them means
+restructuring effects and queries file by file, well past one module's review.
+The three in `InventoryItemsPage.tsx` each explain why the dependency is left
+out.
+
+**The decision:** whether to schedule a sweep, rule by rule, or to accept the
+documented `exhaustive-deps` cases as an exception in CLAUDE.md.

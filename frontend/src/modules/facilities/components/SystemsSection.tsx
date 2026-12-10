@@ -104,12 +104,28 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
     setEditingSystem(null);
     setShowForm(false);
   };
-  const requestCancel = useDiscardGuard({
-    isDirty: showForm && JSON.stringify(formData) !== JSON.stringify(baseline),
-    onClose: resetForm,
-  });
+  const isDirty = showForm && JSON.stringify(formData) !== JSON.stringify(baseline);
+  const requestCancel = useDiscardGuard({ isDirty, onClose: resetForm });
 
-  const openEdit = (sys: FacilitySystem) => {
+  // Add and Edit replace the open form, so they ask the same question Cancel
+  // does before throwing typed changes away.
+  const askToDiscard = () =>
+    confirm({
+      title: 'Discard your changes?',
+      message: 'What you entered in this form has not been saved. Opening another record will lose it.',
+      confirmLabel: 'Discard changes',
+      cancelLabel: 'Keep editing',
+      variant: 'warning',
+    });
+
+  const openAdd = async () => {
+    if (isDirty && !(await askToDiscard())) return;
+    resetForm();
+    setShowForm(true);
+  };
+
+  const openEdit = async (sys: FacilitySystem) => {
+    if (isDirty && !(await askToDiscard())) return;
     setEditingSystem(sys);
     const seeded: SystemForm = {
       name: sys.name || '',
@@ -233,10 +249,7 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
         </h2>
         {canCreate && (
           <button
-            onClick={() => {
-              resetForm();
-              setShowForm(true);
-            }}
+            onClick={() => void openAdd()}
             className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
           >
             <Plus className="h-3.5 w-3.5" /> Add System
@@ -474,8 +487,8 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
                   <div className="flex items-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
                     {canEdit && (
                       <button
-                        onClick={() => openEdit(sys)}
-                        className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover rounded-lg p-1.5 transition-colors"
+                        onClick={() => void openEdit(sys)}
+                        className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch-target-phone rounded-lg p-1.5 transition-colors"
                         aria-label={`Edit ${sys.name}`}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -486,7 +499,7 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
                         onClick={() => {
                           void handleDelete(sys);
                         }}
-                        className="text-theme-text-muted rounded-lg p-1.5 transition-colors hover:bg-red-500/10 hover:text-red-500"
+                        className="text-theme-text-muted touch-target-phone rounded-lg p-1.5 transition-colors hover:bg-red-500/10 hover:text-red-500"
                         aria-label={`Archive ${sys.name}`}
                       >
                         <Archive className="h-3.5 w-3.5" />

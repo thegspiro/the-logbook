@@ -92,6 +92,99 @@ describe('ContactsSection form', () => {
   });
 });
 
+describe('ContactsSection discarding and priority', () => {
+  beforeEach(() => {
+    getEmergencyContacts.mockReset();
+    getEmergencyContacts.mockResolvedValue([plumber]);
+    createEmergencyContact.mockReset();
+    createEmergencyContact.mockResolvedValue({});
+    updateEmergencyContact.mockReset();
+    updateEmergencyContact.mockResolvedValue({});
+  });
+
+  it('asks before Cancel discards a typed contact', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await user.click(await screen.findByRole('button', { name: /Add Contact/ }));
+    await user.type(screen.getByLabelText('Company Name'), 'Bolt Electric');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Company Name')).toHaveValue('Bolt Electric');
+  });
+
+  it('closes a clean form on Cancel without asking', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await user.click(await screen.findByRole('button', { name: /Add Contact/ }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('button', { name: 'Keep editing' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Company Name')).not.toBeInTheDocument();
+  });
+
+  it('asks before Add Contact discards a half-typed contact', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await user.click(await screen.findByRole('button', { name: /Add Contact/ }));
+    await user.type(screen.getByLabelText('Company Name'), 'Bolt Electric');
+    await user.click(screen.getByRole('button', { name: /Add Contact/ }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Company Name')).toHaveValue('Bolt Electric');
+  });
+
+  it('asks before Edit replaces a half-typed contact, and opens the record once discarded', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await user.click(await screen.findByRole('button', { name: /Add Contact/ }));
+    await user.type(screen.getByLabelText('Company Name'), 'Bolt Electric');
+    await user.click(screen.getByRole('button', { name: 'Edit Ace Plumbing' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Company Name')).toHaveValue('Bolt Electric');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Ace Plumbing' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(screen.getByLabelText('Company Name')).toHaveValue('Ace Plumbing');
+  });
+
+  it('flags a blanked priority on edit, keeping the stored one while the rest saves', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await user.click(await screen.findByRole('button', { name: 'Edit Ace Plumbing' }));
+    await user.clear(screen.getByLabelText(/Priority/));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(updateEmergencyContact).toHaveBeenCalledTimes(1));
+    expect(updateEmergencyContact.mock.calls[0]?.[1]).not.toHaveProperty('priority');
+    expect(updateEmergencyContact.mock.calls[0]?.[1]).toMatchObject({ company_name: 'Ace Plumbing' });
+    expect(screen.getByLabelText(/Priority/)).toHaveAccessibleDescription(/Enter a priority of 1 or more\./);
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
+  });
+
+  it('refuses a blank priority on a new contact, and adds nothing', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await user.click(await screen.findByRole('button', { name: /Add Contact/ }));
+    await user.type(screen.getByLabelText('Company Name'), 'Bolt Electric');
+    await user.clear(screen.getByLabelText(/Priority/));
+    await user.click(screen.getByRole('button', { name: 'Save Contact' }));
+
+    expect(screen.getByLabelText(/Priority/)).toHaveAccessibleDescription(/Enter a priority of 1 or more\./);
+    expect(createEmergencyContact).not.toHaveBeenCalled();
+  });
+
+  it('starts a new contact at priority 1, the stored default', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await user.click(await screen.findByRole('button', { name: /Add Contact/ }));
+    expect(screen.getByLabelText(/Priority/)).toHaveValue(1);
+  });
+
+  it('gives the row icon buttons a phone-sized touch target', async () => {
+    renderSection();
+    expect(await screen.findByRole('button', { name: 'Edit Ace Plumbing' })).toHaveClass('touch-target-phone');
+    expect(screen.getByRole('button', { name: 'Delete Ace Plumbing' })).toHaveClass('touch-target-phone');
+  });
+});
+
 describe('ContactsSection when the load fails', () => {
   beforeEach(() => {
     getEmergencyContacts.mockReset();

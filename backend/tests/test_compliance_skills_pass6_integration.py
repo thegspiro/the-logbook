@@ -91,6 +91,97 @@ class TestThresholdOrder:
         assert updated.compliant_threshold_override == 92.0
 
 
+class TestTheDepartmentPairAgainstEachProfile:
+    """A department save is checked against every profile that inherits half
+    its pair, so lowering Compliant under a profile's own At-Risk (or raising
+    At-Risk over a profile's own Compliant) cannot invert that profile."""
+
+    async def _with_profile(self, db_session, **overrides):
+        org = await _org(db_session)
+        service = ComplianceConfigService(db_session)
+        await service.create_or_update_config(
+            str(org.id), {"compliant_threshold": 90.0, "at_risk_threshold": 60.0}
+        )
+        await service.create_profile(str(org.id), {"name": "Probationary", **overrides})
+        return org, service
+
+    async def test_lowering_compliant_under_a_profiles_at_risk_is_refused(
+        self, db_session
+    ):
+        org, service = await self._with_profile(
+            db_session, at_risk_threshold_override=85.0
+        )
+
+        with pytest.raises(ValueError, match="Probationary") as refused:
+            await service.create_or_update_config(
+                str(org.id), {"compliant_threshold": 80.0}
+            )
+        assert "at_risk_threshold" in str(refused.value)
+
+        config = await service.get_config(str(org.id))
+        assert config.compliant_threshold == 90.0
+
+    async def test_raising_at_risk_over_a_profiles_compliant_is_refused(
+        self, db_session
+    ):
+        org, service = await self._with_profile(
+            db_session, compliant_threshold_override=70.0
+        )
+
+        with pytest.raises(ValueError, match="Probationary"):
+            await service.create_or_update_config(
+                str(org.id), {"at_risk_threshold": 75.0}
+            )
+
+    async def test_a_profile_overriding_both_halves_is_not_affected(self, db_session):
+        org, service = await self._with_profile(
+            db_session,
+            compliant_threshold_override=95.0,
+            at_risk_threshold_override=85.0,
+        )
+
+        config = await service.create_or_update_config(
+            str(org.id), {"compliant_threshold": 80.0, "at_risk_threshold": 50.0}
+        )
+
+        assert config.compliant_threshold == 80.0
+
+    async def test_a_profile_inverted_before_this_fix_blocks_no_other_save(
+        self, db_session
+    ):
+        from app.models.compliance_config import ComplianceProfile
+
+        org, service = await self._with_profile(
+            db_session, at_risk_threshold_override=85.0
+        )
+        # Stored before the check existed: Compliant already under the
+        # profile's At-Risk.
+        config = await service.get_config(str(org.id))
+        config.compliant_threshold = 80.0
+        await db_session.flush()
+
+        saved = await service.create_or_update_config(
+            str(org.id), {"notify_days_before_deadline": [7]}
+        )
+        assert saved.notify_days_before_deadline == [7]
+        saved = await service.create_or_update_config(
+            str(org.id), {"at_risk_threshold": 50.0}
+        )
+        assert saved.at_risk_threshold == 50.0
+        assert isinstance(saved.profiles[0], ComplianceProfile)
+
+    async def test_a_change_that_keeps_every_profile_in_order_saves(self, db_session):
+        org, service = await self._with_profile(
+            db_session, at_risk_threshold_override=85.0
+        )
+
+        config = await service.create_or_update_config(
+            str(org.id), {"compliant_threshold": 88.0}
+        )
+
+        assert config.compliant_threshold == 88.0
+
+
 class _FailOnSecondMailer:
     def __init__(self):
         self.sends: list[str] = []

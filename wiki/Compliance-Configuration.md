@@ -62,7 +62,13 @@ server's reason — "at_risk_threshold must be less than or equal to
 compliant_threshold" — rather than a generic failure. Since 2026-11-30 the
 check is made against the values that will be stored, so a change to one of
 the two (through the API, or a profile override) cannot invert the pair
-either.
+either. Since 2026-12-10 a department save is also checked against every
+profile that overrides only one half: lowering **Compliant** under a profile's
+own **At-Risk** override, or raising **At-Risk** over its own **Compliant**
+override, is refused with a reason naming the profile. Change that profile's
+override first. A profile overriding both halves is not affected, and only an
+inversion the save itself causes is refused: a profile already inverted
+blocks no other change.
 
 **All Requirements Must Be Met** makes a member compliant only when every
 requirement that grades them is met. The screen then hides the two percentage

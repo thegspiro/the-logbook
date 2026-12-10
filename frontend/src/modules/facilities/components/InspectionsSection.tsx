@@ -14,7 +14,6 @@ import {
   Calendar,
   AlertTriangle,
   Pencil,
-  RotateCcw,
 } from 'lucide-react';
 import ListPager from './ListPager';
 import { enumLabel } from '../types';
@@ -24,6 +23,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate } from '../../../utils/dateFormatting';
 import InspectionRecordDialog from './InspectionRecordDialog';
 import { DialogPortal } from '../../../components/DialogPortal';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 interface Props {
   facilityId: string;
@@ -82,12 +82,17 @@ export default function InspectionsSection({ facilityId, canCreate, canEdit, can
               className={inputCls + ' pl-9'}
             />
           </div>
-          <div className="border-theme-surface-border flex items-center overflow-hidden rounded-lg border">
+          <div
+            className="border-theme-surface-border flex items-center overflow-hidden rounded-lg border"
+            role="group"
+            aria-label="Filter inspections by result"
+          >
             {(['all', 'passed', 'failed', 'pending'] as const).map((s) => (
               <button
                 key={s}
                 onClick={() => setResultFilter(s)}
-                className={`px-3 py-2 text-xs font-medium transition-colors ${resultFilter === s ? 'bg-red-500/10 text-red-700 dark:text-red-400' : 'text-theme-text-muted hover:text-theme-text-primary'}`}
+                aria-pressed={resultFilter === s}
+                className={`touch:min-h-11 px-3 py-2 text-xs font-medium transition-colors ${resultFilter === s ? 'bg-red-500/10 text-red-700 dark:text-red-400' : 'text-theme-text-muted hover:text-theme-text-primary'}`}
               >
                 {s.charAt(0).toUpperCase() + s.slice(1)}
               </button>
@@ -100,18 +105,7 @@ export default function InspectionsSection({ facilityId, canCreate, canEdit, can
             <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
           </div>
         ) : loadError ? (
-          <div className="py-8 text-center">
-            <ClipboardCheck className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
-            <p className="text-theme-text-muted mb-3 text-sm">Failed to load inspections.</p>
-            <button
-              onClick={() => {
-                void reload();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> Retry
-            </button>
-          </div>
+          <LoadFailedNotice message="Failed to load inspections." onRetry={() => void reload()} />
         ) : filtered.length === 0 ? (
           <div className="py-8 text-center">
             <ClipboardCheck className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
@@ -178,7 +172,7 @@ export default function InspectionsSection({ facilityId, canCreate, canEdit, can
                         onClick={() => openEdit(insp)}
                         title="Edit"
                         aria-label="Edit inspection"
-                        className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover rounded-lg p-1.5 transition-colors"
+                        className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch-target-phone rounded-lg p-1.5 transition-colors"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -190,7 +184,7 @@ export default function InspectionsSection({ facilityId, canCreate, canEdit, can
                         }}
                         title="Delete"
                         aria-label="Delete inspection"
-                        className="text-theme-text-muted rounded-lg p-1.5 transition-colors hover:bg-red-500/10 hover:text-red-500"
+                        className="text-theme-text-muted touch-target-phone rounded-lg p-1.5 transition-colors hover:bg-red-500/10 hover:text-red-500"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>

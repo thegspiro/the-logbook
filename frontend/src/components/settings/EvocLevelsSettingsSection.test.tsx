@@ -32,6 +32,7 @@ vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
 
+import toast from 'react-hot-toast';
 import EvocLevelsSettingsSection from './EvocLevelsSettingsSection';
 
 const level = (overrides: Record<string, unknown> = {}) => ({
@@ -344,5 +345,39 @@ describe('EvocLevelsSettingsSection', () => {
         })
       );
     });
+  });
+
+  // AP2-44: the refresh after a save sat inside the save's try, so a created
+  // level read as "Failed to save" with the form still open, and pressing Add
+  // again collided with the level just made.
+  it('reports a save that worked as saved even when the refresh after it fails', async () => {
+    const user = userEvent.setup();
+    render(<EvocLevelsSettingsSection />);
+    await screen.findByText('EVOC 3 - Engine / Pumper');
+    mockGetLevels.mockRejectedValueOnce(new Error('boom'));
+
+    await user.click(screen.getByRole('button', { name: /add level/i }));
+    await user.type(screen.getByLabelText('Name'), 'EVOC 4 - Aerial');
+    await user.type(screen.getByLabelText('Code'), 'evoc4');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('EVOC level created'));
+    expect(toast.error).not.toHaveBeenCalledWith(expect.stringMatching(/failed to save/i));
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
+  });
+
+  it('warns that a level members hold cannot be deleted, rather than promising their records survive', async () => {
+    const user = userEvent.setup();
+    mockConfirm.mockResolvedValue(false);
+    render(<EvocLevelsSettingsSection />);
+    await screen.findByText('EVOC 3 - Engine / Pumper');
+
+    await user.click(screen.getByRole('button', { name: /delete/i }));
+
+    await waitFor(() =>
+      expect(mockConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ message: expect.stringMatching(/members hold/i) as unknown as string })
+      )
+    );
   });
 });

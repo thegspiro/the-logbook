@@ -1918,7 +1918,11 @@ async def update_election(
     **Requires permission: elections.manage**
     """
     service = ElectionService(db)
-    election = await service.get_election(election_id, current_user.organization_id)
+    # Locked so the status checks below cannot pass on a draft that Open
+    # Voting is committing; the open path locks the same row (ELEC2-44).
+    election = await service.get_election(
+        election_id, current_user.organization_id, for_update=True
+    )
 
     if not election:
         raise HTTPException(
@@ -2272,7 +2276,11 @@ async def delete_election(
     **Requires permission: elections.manage**
     """
     service = ElectionService(db)
-    election = await service.get_election(election_id, current_user.organization_id)
+    # Locked so a draft opened meanwhile is not deleted without the reason
+    # and leadership alert a non-draft delete requires (ELEC2-44).
+    election = await service.get_election(
+        election_id, current_user.organization_id, for_update=True
+    )
 
     if not election:
         raise HTTPException(
@@ -3164,7 +3172,10 @@ async def create_candidate(
     **Requires permission: elections.manage**
     """
     service = ElectionService(db)
-    election = await service.get_election(election_id, current_user.organization_id)
+    # Locked so the status check sees a concurrent open or close (ELEC2-44).
+    election = await service.get_election(
+        election_id, current_user.organization_id, for_update=True
+    )
 
     if not election:
         raise HTTPException(
@@ -3261,7 +3272,10 @@ async def update_candidate(
     # candidate — the candidate is fetched by (id, election_id) path params
     # only, so without this an admin could edit another org's candidate.
     service = ElectionService(db)
-    election = await service.get_election(election_id, current_user.organization_id)
+    # Locked so the status check sees a concurrent open or close (ELEC2-44).
+    election = await service.get_election(
+        election_id, current_user.organization_id, for_update=True
+    )
     if not election:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Election not found"
@@ -3399,7 +3413,11 @@ async def delete_candidate(
     # candidate — the candidate is fetched by (id, election_id) path params
     # only, so without this an admin could delete another org's candidate.
     service = ElectionService(db)
-    election = await service.get_election(election_id, current_user.organization_id)
+    # Locked so the draft and frozen-slate checks see a concurrent Open
+    # Voting or Close Nominations (ELEC2-44).
+    election = await service.get_election(
+        election_id, current_user.organization_id, for_update=True
+    )
     if not election:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Election not found"

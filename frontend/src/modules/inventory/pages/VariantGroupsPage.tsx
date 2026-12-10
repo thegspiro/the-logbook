@@ -16,6 +16,7 @@ import { formCoercions } from '../../../utils/formValues';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { placeApiError } from '../../../hooks/useFieldErrors';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 interface GroupFormData {
   name: string;
@@ -245,13 +246,19 @@ const VariantGroupsPage: React.FC = () => {
   const [showDetail, setShowDetail] = useState(false);
   const [categories, setCategories] = useState<InventoryCategory[]>([]);
 
+  // A failed load is said in place of the list: as an empty list it read as
+  // a department with nothing configured and offered to create the first.
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const loadGroups = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await inventoryService.getVariantGroups(!showInactive);
       setGroups(data);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load variant groups'));
+      setGroups([]);
+      setLoadError(getErrorMessage(err, 'Failed to load variant groups'));
     } finally {
       setIsLoading(false);
     }
@@ -459,6 +466,8 @@ const VariantGroupsPage: React.FC = () => {
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
+      ) : loadError ? (
+        <LoadErrorAlert message={loadError} onRetry={() => void loadGroups()} />
       ) : groups.length === 0 ? (
         <div className="card-secondary px-4 py-16 text-center">
           <Ruler className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
