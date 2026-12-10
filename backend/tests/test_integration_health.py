@@ -450,3 +450,113 @@ class TestChatDispatchRecordsHealth:
         kwargs = recorder.await_args.kwargs
         assert kwargs["success"] is False
         assert kwargs["operation"] == "chat_notification"
+
+
+class _TokenRotatingCalendar:
+    """A calendar service whose connection test refreshes its access token,
+    as the real ones do when the stored token has lapsed; the provider rotates
+    the refresh token on that use. ``during`` runs inside the test, the way a
+    request committed while the provider answers would land."""
+
+    def __init__(self, *, fail: bool = False, during=None) -> None:
+        self.tokens = None
+        self._fail = fail
+        self._during = during
+
+    async def test_connection(self) -> str:
+        from app.services.integration_services.calendar_common import (
+            CalendarTokens,
+        )
+
+        self.tokens = CalendarTokens(
+            access_token="access-2",
+            refresh_token="refresh-2",
+            expires_at=None,
+            rotated=True,
+        )
+        if self._during is not None:
+            await self._during()
+        if self._fail:
+            raise Exception("Google Calendar could not be reached")
+        return "Connected to Google Calendar"
+
+
+@pytest.mark.integration
+class TestCalendarConnectionTestKeepsRefreshedTokens:
+    """A refresh token the provider rotated during Test or Retry is the only
+    one that still works; dropping it strands the connection."""
+
+    @pytest.fixture(autouse=True)
+    def _calendar_sync_on(self):
+        with patch.object(int_ep.settings, "CALENDAR_SYNC_ENABLED", True):
+            yield
+
+    async def _calendar(self, db, org_id: str) -> Integration:
+        integ = await _integration(db, org_id, itype="google-calendar")
+        integ.set_secret("refresh_token", "refresh-1")
+        integ.config = {"calendar_id": "cal-1"}
+        await db.flush()
+        return integ
+
+    async def test_test_connection_stores_the_rotated_token(self, db_session):
+        org_id = await _org(db_session)
+        admin = await _admin(db_session, org_id)
+        integ = await self._calendar(db_session, org_id)
+
+        with patch(
+            "app.services.calendar_sync_service.default_service_factory",
+            return_value=_TokenRotatingCalendar(),
+        ):
+            out = await int_ep.test_connection(
+                integ.id, _request(), db=db_session, current_user=admin
+            )
+
+        assert out["success"] is True
+        await db_session.refresh(integ)
+        assert integ.get_secret("refresh_token") == "refresh-2"
+        assert integ.get_secret("access_token") == "access-2"
+
+    async def test_a_failed_retry_still_keeps_the_rotated_token(self, db_session):
+        # Retry rolls back what a failed run staged; the token was already
+        # rotated at the provider, so it must not go with it.
+        org_id = await _org(db_session)
+        admin = await _admin(db_session, org_id)
+        integ = await self._calendar(db_session, org_id)
+
+        with patch(
+            "app.services.calendar_sync_service.default_service_factory",
+            return_value=_TokenRotatingCalendar(fail=True),
+        ):
+            out = await int_ep.retry_integration_sync(
+                integ.id, _request(), db=db_session, current_user=admin
+            )
+
+        assert out["success"] is False
+        await db_session.refresh(integ)
+        assert integ.get_secret("refresh_token") == "refresh-2"
+
+    async def test_a_disconnect_during_the_test_is_not_undone(self, db_session):
+        org_id = await _org(db_session)
+        admin = await _admin(db_session, org_id)
+        integ = await self._calendar(db_session, org_id)
+
+        async def disconnect() -> None:
+            await db_session.execute(
+                text(
+                    "UPDATE integrations SET status = 'available', enabled = 0, "
+                    "encrypted_config = NULL, config = '{}' WHERE id = :id"
+                ),
+                {"id": integ.id},
+            )
+
+        with patch(
+            "app.services.calendar_sync_service.default_service_factory",
+            return_value=_TokenRotatingCalendar(during=disconnect),
+        ):
+            await int_ep.test_connection(
+                integ.id, _request(), db=db_session, current_user=admin
+            )
+
+        await db_session.refresh(integ)
+        assert integ.get_secret("refresh_token") is None
+        assert integ.get_secret("access_token") is None

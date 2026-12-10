@@ -337,6 +337,27 @@ async def _write_back(
         current.status = "error"
 
 
+async def check_calendar_connection(db: AsyncSession, integration: Integration) -> str:
+    """Test a calendar connection, keeping any tokens the test refreshed.
+
+    A test whose stored access token has lapsed refreshes it first, and the
+    provider may rotate the refresh token on that use; the old one is then
+    retired, so dropping the new one strands the connection. The tokens are
+    applied through ``_write_back``, so a disconnect or settings save made
+    while the provider answered is not undone, and committed here, because
+    Retry rolls back what a failed run staged and the rotation has already
+    happened at the provider whether the test then passed or not.
+    """
+    grant = _grant(integration)
+    service = default_service_factory(integration)
+    try:
+        return await service.test_connection()
+    finally:
+        if service.tokens is not None:
+            await _write_back(db, integration, service, _Pass(), grant)
+            await db.commit()
+
+
 async def _load_desired(
     db: AsyncSession,
     integration: Integration,
