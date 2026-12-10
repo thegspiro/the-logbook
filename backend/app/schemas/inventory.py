@@ -2081,13 +2081,16 @@ class EquipmentRequestFulfill(BaseModel):
 
     # INV2-43: the same rule CheckOutCreate applies. Neither checkout_item nor
     # assign_item_to_user checks the date, so a fulfilment dated yesterday made
-    # a loan that was overdue the moment it existed.
-    @field_validator("expected_return_at")
-    @classmethod
-    def _return_date_in_future(cls, value: Optional[datetime]) -> Optional[datetime]:
-        if value is not None:
-            _require_future_return(value, "expected_return_at")
-        return value
+    # a loan that was overdue the moment it existed. Only the two methods that
+    # store the date check it: an issuance ignores it.
+    @model_validator(mode="after")
+    def _return_date_in_future(self) -> "EquipmentRequestFulfill":
+        if self.expected_return_at is not None and self.fulfillment_type in (
+            "checkout",
+            "assignment",
+        ):
+            _require_future_return(self.expected_return_at, "expected_return_at")
+        return self
 
 
 # ============================================

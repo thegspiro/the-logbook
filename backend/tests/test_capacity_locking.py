@@ -1120,3 +1120,25 @@ class TestApparatusNightOccupancyCheck:
         source = _source_of(ApparatusEventService._lock_night_seats)
         assert "with_for_update()" in source
         assert "populate_existing" in source
+
+
+class TestIssuanceAllowance:
+    """App review B3 pass 9, INV2-62: a member's per-category allowance ("3
+    polos a year") is a cap across every item in the category. ``issue_from_pool``
+    locked only the item it issued, so two issues of different sizes both
+    passed. The kit made it worse: its lines now share one transaction, so
+    the plain total read the snapshot taken when the kit loaded, and an issue
+    committed between two lines was invisible to the second."""
+
+    def test_the_member_row_is_locked_before_the_total(self):
+        source = _source_of(
+            inventory_service.InventoryService._enforce_issuance_allowance
+        )
+        assert "with_for_update()" in source
+        assert source.index("with_for_update()") < source.index("check_allowance(")
+        assert "locking=True" in source
+
+    def test_the_issued_total_is_a_locking_read(self):
+        _assert_every_count_locks(
+            inventory_service.InventoryService.check_allowance, expected=1
+        )

@@ -401,6 +401,31 @@ describe('EquipmentRequestsPage', () => {
     });
   });
 
+  // The date input shows for a checkout only, and a date typed there survived
+  // a switch to another method, hidden, and was sent anyway -- where the
+  // server now refuses a past one even though nothing reads it.
+  it('does not send a return date typed for a checkout once the method changes', async () => {
+    const user = userEvent.setup();
+    mockGetEquipmentRequests.mockResolvedValue({
+      requests: [makeRequest({ status: 'approved', item_id: 'item-9' })],
+    });
+    mockFulfillEquipmentRequest.mockResolvedValue({ id: 'req-1', status: 'fulfilled', message: 'ok' });
+    renderWithRouter(<EquipmentRequestsPage />);
+    await user.click(await screen.findByText('Fulfill'));
+    const method = await screen.findByLabelText('Final fulfillment method');
+    await user.selectOptions(method, 'checkout');
+    await user.type(screen.getByLabelText('Expected Return'), '2026-10-24');
+    await user.selectOptions(method, 'issuance');
+    await user.click(screen.getByRole('button', { name: /Fulfill Request/ }));
+
+    await waitFor(() => {
+      expect(mockFulfillEquipmentRequest).toHaveBeenCalledWith(
+        'req-1',
+        expect.objectContaining({ fulfillment_type: 'issuance', expected_return_at: undefined })
+      );
+    });
+  });
+
   // The member named the pool item and said "temporary", so the method opened
   // on checkout — which the server refuses for pool stock, every time.
   it('opens fulfilment of a named pool item as an issuance', async () => {
@@ -919,6 +944,37 @@ describe('EquipmentRequestsPage — failed and overtaken loads', () => {
     await screen.findByRole('alert');
     expect(screen.queryByText('Radio XTS 5000')).not.toBeInTheDocument();
     expect(screen.queryByText(/Showing 1–1 of 1/)).not.toBeInTheDocument();
+  });
+
+  // Try again cleared the error while the failed load's zero total still
+  // stood, so the page clamp snapped to page one and that request overtook
+  // the retry of the page that failed.
+  it('retries the page that failed, rather than jumping to page one', async () => {
+    let secondPageCalls = 0;
+    mockGetEquipmentRequests.mockImplementation((params: { skip?: number }) => {
+      if (params.skip === 25) {
+        secondPageCalls += 1;
+        return secondPageCalls === 1
+          ? Promise.reject(new Error('boom'))
+          : Promise.resolve({
+              requests: [makeRequest({ id: 'req-26', item_name: 'Page Two Helmet' })],
+              total: 60,
+              skip: 25,
+              limit: 25,
+            });
+      }
+      return Promise.resolve({ requests: [makeRequest()], total: 60, skip: 0, limit: 25 });
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<EquipmentRequestsPage />);
+    await screen.findByText('Radio XTS 5000');
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    const alert = await screen.findByRole('alert');
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Page Two Helmet')).toBeInTheDocument();
+    expect(screen.queryByText('Radio XTS 5000')).not.toBeInTheDocument();
   });
 
   it('drops a slower response for an earlier filter', async () => {

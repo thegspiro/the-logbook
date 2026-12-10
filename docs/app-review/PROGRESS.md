@@ -4525,7 +4525,7 @@ secrets redacted for non-admins. See
 ### Pass 9 log
 
 - **B3 inventory ✅ (pass 9).** Separate backend and frontend reviewers read
-  the module again, the equipment-check screens left to B7. **23 fixed, 4
+  the module again, the equipment-check screens left to B7. **24 fixed, 3
   flagged:**
   - INV2-38: a kit that failed part-way left its earlier lines issued; it is
     now issued whole or not at all.
@@ -4534,6 +4534,8 @@ secrets redacted for non-admins. See
   - INV2-41 and INV2-42: a storage area could be filed inside itself; the edit
     route could hide a stocked area; a null answered 500.
   - INV2-43: a request could be fulfilled with a past return date.
+  - INV2-62: two issues at once could pass a member's category allowance;
+    the member's row is now locked and the total is a locking read.
   - INV2-44 to INV2-48: a received reorder could be deleted, pool items could
     be checked out whole, a plan's description could not be cleared, a vendor
     could be renamed blank, and a double pin answered 500.
@@ -4542,7 +4544,7 @@ secrets redacted for non-admins. See
     overdue; Receive Stock dropped a line with no item; the return notice kept
     the last item's answers; Import's Remove file did not clear the input.
 
-  Flagged: INV2-61 to INV2-64 (`KNOWN_LIMITATIONS.md`). Gate clean. See
+  Flagged: INV2-61, INV2-63 and INV2-64 (`KNOWN_LIMITATIONS.md`). Gate clean. See
   inventory.md → Pass 9. Next: B4 facilities.
 
 - **B1 medical-screening ✅ (pass 9).** This opened pass 9. Separate backend

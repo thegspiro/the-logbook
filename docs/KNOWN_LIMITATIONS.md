@@ -13979,20 +13979,6 @@ until the quartermaster picks an item for it, or be offered for a pick at
 issue time. Refusing it outright would make every kit built with such lines
 impossible to issue.
 
-### INV2-62 — The per-category allowance can be exceeded by two issues at once
-
-`issue_from_pool` locks only the item row, and `check_allowance` totals the
-member's issuances across every item in the category with a plain read. Two
-issues to one member from different items in the category, such as two sizes
-of the same polo, can therefore both pass a cap of 3 (pitfall #27). A complete
-fix locks the member's row and makes the total a locking read. That total
-lives in `check_allowance`, which the read-only allowance display also uses, so
-the change needs a separate locking path and an entry in
-`test_capacity_locking.py`.
-
-**The decision:** none is needed on policy; this is scheduled work. It is
-recorded here because it is a known way past a limit the department set.
-
 ### INV2-63 — The charges screen says a charge is final, and the backend does not enforce it
 
 `ChargeManagementPanel` says "A charge is final once applied".

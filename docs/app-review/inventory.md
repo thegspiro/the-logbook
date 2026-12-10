@@ -8,7 +8,7 @@
 
 ---
 
-## Pass 9 (2026-12-10) — a fresh read of the module (23 fixed, 4 flagged)
+## Pass 9 (2026-12-10) — a fresh read of the module (24 fixed, 3 flagged)
 
 ### Scope
 
@@ -82,8 +82,30 @@ answer 500. It is now refused with a 400. (same file)
 892d5afbd added the future-date rule to `CheckOutCreate` only. A request
 fulfilled as a checkout or a temporary assignment went through
 `EquipmentRequestFulfill`, which had no such rule, so the loan was overdue the
-moment it existed. The fulfil schema now applies the same validator.
+moment it existed. The fulfil schema now applies the same rule, but only to
+checkouts and assignments: an issuance stores no return date.
+
+Devin also caught a related form bug. A date typed for a checkout stayed in the
+form's state, hidden, after the method was switched to issuance, and was sent
+anyway. The form now sends the date for a checkout only.
 (`test_equipment_request_fulfil_return_date.py`)
+
+#### INV2-62 — MED — The per-category allowance could be exceeded by two issues at once — ✅ FIXED
+
+First flagged by this pass. Devin's review of the pull request then showed that
+INV2-38 had widened it, so it was fixed in the same change. A member's allowance
+("3 polos a year") covers every item in the category, and `issue_from_pool`
+locked only the item it issued. So two issues of different sizes both passed,
+and the issued total was a plain read (pitfall #27).
+
+The kit made it worse. Its lines used to commit one by one, and each commit
+refreshed the snapshot. Now that they share one transaction, the total read the
+snapshot taken when the kit loaded, so an issue committed between two lines did
+not count against the second.
+
+`_enforce_issuance_allowance` now locks the member's row before totalling, and
+`check_allowance(locking=True)` makes the total a locking read. The read-only
+allowance display keeps the plain read. Asserted in `test_capacity_locking.py`.
 
 #### INV2-44 to INV2-48 — LOW/NIT — Five smaller guards — ✅ FIXED
 
@@ -109,7 +131,7 @@ assert the alert.
 | ------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | INV2-49 | `SupplyExpiringPage`                                                                                                            | A failed load read "All stocked up". An earlier window's slower answer could land under the new one                                                                                                                                                                                                          |
 | INV2-50 | `MyEquipmentPage`                                                                                                               | A failed load told the member "Nothing has been issued to you yet", with zero tiles                                                                                                                                                                                                                          |
-| INV2-51 | `WriteOffsPage`, `EquipmentRequestsPage`                                                                                        | A failed load read as an empty queue. A failure after a filter change kept the previous filter's rows (and count); a slow earlier filter overwrote the newer one                                                                                                                                             |
+| INV2-51 | `WriteOffsPage`, `EquipmentRequestsPage`                                                                                        | A failed load read as an empty queue. A failure after a filter change kept the previous filter's rows (and count); a slow earlier filter overwrote the newer one. Try again on a failed later page now retries that page (found by Devin)                                                                    |
 | INV2-52 | `useInventoryAdminData`, `InventoryMaintenancePage`                                                                             | Every pending request read "Nd overdue", counted from when it was filed. Date-only deadlines were compared as UTC midnight, so a delivery due today was overdue from about 19:00 Eastern the day before. Requests now read "Filed 3d ago", and date-only deadlines are compared in the department's timezone |
 | INV2-53 | `ReceiveStockModal`                                                                                                             | A line with a lot or quantity but no item picked was dropped from the save without a word. It now says "Pick an item for this line, or remove it."                                                                                                                                                           |
 | INV2-54 | `MyEquipmentPage` return notice                                                                                                 | Reopened with the previous item's condition and note after Cancel. It now resets on open and asks before discarding                                                                                                                                                                                          |
@@ -124,8 +146,6 @@ assert the alert.
 
 - **INV2-61:** a required kit line with no item (a category-only line, or one
   whose item was deleted) is skipped, and the kit reports success.
-- **INV2-62:** the per-category allowance can be exceeded by two issues at once
-  from different items in the category (pitfall #27).
 - **INV2-63:** the charges screen says "A charge is final once applied", and the
   backend still lets an applied charge be changed back.
 - **INV2-64:** 62 frontend `eslint-disable` comments and 44 backend `# noqa`

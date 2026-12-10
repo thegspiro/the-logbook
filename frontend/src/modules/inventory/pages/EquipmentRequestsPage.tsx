@@ -239,13 +239,14 @@ const EquipmentRequestsPage: React.FC = () => {
   useEffect(() => {
     // A review/delete can remove the only row on the current page. Return to
     // the new last page instead of leaving the user on an empty stale offset.
-    // Not after a failed load: its zero total is not a count, and snapping to
-    // page one would make Try again fetch a different page than failed.
-    if (loadError) return;
+    // Not after a failed load, nor while its retry is in flight: Try again
+    // clears the error before a total arrives, and the failed load's zero is
+    // not a count -- snapping to page one then overtook the retry.
+    if (loading || loadError) return;
     if (page > 0 && page * pageSize >= total) {
       setPage(Math.max(0, Math.ceil(total / pageSize) - 1));
     }
-  }, [page, total, loadError]);
+  }, [page, total, loading, loadError]);
 
   const handleReview = async (decision: 'approved' | 'denied') => {
     if (!reviewModal.request) return;
@@ -383,7 +384,11 @@ const EquipmentRequestsPage: React.FC = () => {
         // A return-by date is due at the end of that day in the department's
         // zone, as the checkout extend dialogs send it. The bare date was
         // stored as midnight UTC, the previous evening west of Greenwich.
-        expected_return_at: (fulfillReturnAt && localToUTC(`${fulfillReturnAt}T23:59`, tz)) || undefined,
+        // Sent for a checkout only, the one method whose form shows the date:
+        // a date typed before switching away stayed in state, hidden.
+        expected_return_at:
+          (fulfillmentType === 'checkout' && fulfillReturnAt && localToUTC(`${fulfillReturnAt}T23:59`, tz)) ||
+          undefined,
         override_allowance: fulfillOverride,
         substitution_override_reason: substitutionOverride ? substitutionReason.trim() : undefined,
       });

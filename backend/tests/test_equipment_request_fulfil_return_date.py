@@ -35,3 +35,20 @@ def test_a_future_return_date_is_accepted():
 def test_no_return_date_is_still_accepted():
     body = EquipmentRequestFulfill(fulfillment_type="issuance")
     assert body.expected_return_at is None
+
+
+def test_an_issuance_ignores_a_past_date():
+    # An issuance stores no return date, so a stale one from the form is not
+    # a reason to refuse it.
+    yesterday = datetime.now(timezone.utc) - timedelta(days=1)
+    body = EquipmentRequestFulfill(
+        fulfillment_type="issuance", expected_return_at=yesterday
+    )
+    assert body.fulfillment_type == "issuance"
+
+
+@pytest.mark.parametrize("method", ["checkout", "assignment"])
+def test_both_holding_methods_refuse_a_past_date(method):
+    yesterday = datetime.now(timezone.utc) - timedelta(days=1)
+    with pytest.raises(ValidationError, match="must be in the future"):
+        EquipmentRequestFulfill(fulfillment_type=method, expected_return_at=yesterday)
