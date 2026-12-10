@@ -12,6 +12,7 @@ from typing import Any, Optional, Union
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response, StreamingResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -29,6 +30,7 @@ from app.models.document import DocumentFolder
 from app.models.finance import (
     ApprovalEntityType,
     CheckRequestStatus,
+    ExpenseLineItem,
     ExpenseReportStatus,
     FiscalYearStatus,
     FunctionalClass,
@@ -5966,6 +5968,32 @@ async def _expense_line_item(er, item_id: str):
     return item
 
 
+async def _locked_expense_line_item(db: AsyncSession, er, item_id: str):
+    """The line as last committed, locked; call after the report's row lock.
+
+    ``er.line_items`` comes from a separate, non-locking SELECT, which under
+    REPEATABLE READ answers from the snapshot the request opened with. The
+    receipt upload prepares its file before taking any lock, so a line deleted
+    in that window is still in the collection, and writing the receipt onto
+    it raises StaleDataError at flush. A locking read sees the delete and
+    ``populate_existing`` refreshes the stale instance in the identity map.
+    """
+    item = (
+        await db.execute(
+            select(ExpenseLineItem)
+            .where(
+                ExpenseLineItem.id == str(item_id),
+                ExpenseLineItem.expense_report_id == str(er.id),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if item is None:
+        raise HTTPException(status_code=404, detail="Expense line item not found")
+    return item
+
+
 @router.post(
     "/expense-reports/{er_id}/items/{item_id}/receipt",
     response_model=ExpenseLineItemResponse,
@@ -6014,7 +6042,7 @@ async def upload_expense_line_item_receipt(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
-    item = await _expense_line_item(er, item_id)
+    item = await _locked_expense_line_item(db, er, item_id)
 
     document = await _store_receipt(
         db, receipt, current_user, folder, f"Receipt {er.report_number}", str(item.id)
