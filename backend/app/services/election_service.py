@@ -3916,6 +3916,11 @@ class ElectionService:
         # its own candidate: the column has no foreign key, and mapping its
         # votes to the missing id would credit them to nobody.
         candidate_ids = {c.id for c in candidates}
+        # One link only. Merging re-points a source's own variants to the new
+        # target (ELEC2-42), so a merge made since then leaves no chain. A
+        # chain stored before that is deliberately not followed here: doing
+        # so would change a closed election's tally on read, with no results
+        # revision and against the result filed with the minutes.
         merge_map = {
             c.id: c.merged_into_candidate_id
             for c in candidates
@@ -5269,10 +5274,13 @@ class ElectionService:
         appear on the ballot once the nominee accepts; self-nominations are
         accepted implicitly.
         """
+        # Locked so a nomination cannot land after Close Nominations commits
+        # (ELEC2-44); close_nominations locks the same row.
         result = await self.db.execute(
             select(Election)
             .where(Election.id == str(election_id))
             .where(Election.organization_id == str(organization_id))
+            .with_for_update()
         )
         election = result.scalar_one_or_none()
         if not election:
@@ -5523,10 +5531,13 @@ class ElectionService:
         silently took a candidate off a ballot the officers had finalized.
         Declining removes the candidate row; the audit log keeps the record.
         """
+        # Locked so a decline cannot take a candidate off a slate that Close
+        # Nominations froze meanwhile (W50-38, ELEC2-44).
         result = await self.db.execute(
             select(Election)
             .where(Election.id == str(election_id))
             .where(Election.organization_id == str(organization_id))
+            .with_for_update()
         )
         election = result.scalar_one_or_none()
         if not election:
@@ -6483,7 +6494,15 @@ class ElectionService:
         would break integrity verification. Only write-in candidates can
         be merge sources (real nominees are never silently folded away).
         """
-        election = await self.get_election(election_id, organization_id)
+        # Locked, and the candidate reads below are locking reads: two merges
+        # at once (bob -> Bob B while Bob B -> Bob Baker) could otherwise each
+        # validate against the state before the other committed and leave a
+        # chain the tally does not follow. The lock serializes them; a locking
+        # read sees what the first one committed, which a plain read under
+        # REPEATABLE READ would not.
+        election = await self.get_election(
+            election_id, organization_id, for_update=True
+        )
         if not election:
             return 0, "Election not found"
 
@@ -6492,6 +6511,8 @@ class ElectionService:
             select(Candidate)
             .where(Candidate.election_id == str(election_id))
             .where(Candidate.id.in_(list(wanted)))
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         by_id = {c.id: c for c in cand_result.scalars().all()}
         missing = wanted - set(by_id)
@@ -6511,8 +6532,28 @@ class ElectionService:
                 )
             if cand.merged_into_candidate_id:
                 return 0, f"{cand.name} has already been merged"
+            # A vote keeps the position it was cast in, so a variant merged
+            # into another contest's candidate counts in neither contest
+            # (ELEC2-43). The merge screen applies the same rule (W50-30).
+            if (cand.position or "") != (target.position or ""):
+                return 0, (
+                    f"{cand.name} can only be merged into a candidate in the "
+                    f"same contest"
+                )
 
-        for cand in sources:
+        # A source may already carry variants of its own. Leaving them pointed
+        # at it would make a chain the tally does not follow, and their votes
+        # would count for no one (ELEC2-42), so they move to the target in the
+        # same stamped step.
+        variant_result = await self.db.execute(
+            select(Candidate)
+            .where(Candidate.election_id == str(election_id))
+            .where(Candidate.merged_into_candidate_id.in_(source_candidate_ids))
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        repointed = list(variant_result.scalars().all())
+        for cand in [*sources, *repointed]:
             cand.merged_into_candidate_id = target.id
         await self._record_results_revision(
             election,
@@ -6535,6 +6576,7 @@ class ElectionService:
                 "target_name": target.name,
                 "merged_candidate_ids": [c.id for c in sources],
                 "merged_names": merged_names,
+                "repointed_candidate_ids": [c.id for c in repointed],
             },
             user_id=str(merged_by),
         )

@@ -224,3 +224,44 @@ describe('SupplyExpiringPage — phone layout', () => {
     expect(within(sheet).getByLabelText('Quantity')).toHaveValue(1);
   });
 });
+
+describe('SupplyExpiringPage — load failures and stale windows', () => {
+  beforeEach(() => {
+    mockGetSupplyExpiringItems.mockReset();
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+  });
+
+  it('says the worklist failed to load, rather than "All stocked up", and retries', async () => {
+    mockGetSupplyExpiringItems.mockRejectedValueOnce(new Error('boom'));
+    mockGetSupplyExpiringItems.mockResolvedValue({ items: [item] });
+    renderWithRouter(<SupplyExpiringPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText(/All stocked up/)).not.toBeInTheDocument();
+
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Epinephrine 1mg')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('drops a slower response for an earlier window', async () => {
+    let release30: (v: unknown) => void = () => {};
+    mockGetSupplyExpiringItems.mockImplementation((days: number) =>
+      days === 30
+        ? new Promise((resolve) => {
+            release30 = resolve;
+          })
+        : Promise.resolve({ items: [{ ...item, templateItemId: 'n', itemName: 'Ninety-day item' }] })
+    );
+    renderWithRouter(<SupplyExpiringPage />);
+    await userEvent.click(screen.getByRole('button', { name: '90d' }));
+    expect(await screen.findByText('Ninety-day item')).toBeInTheDocument();
+
+    release30({ items: [{ ...item, itemName: 'Thirty-day item' }] });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText('Thirty-day item')).not.toBeInTheDocument();
+    expect(screen.getByText('Ninety-day item')).toBeInTheDocument();
+  });
+});

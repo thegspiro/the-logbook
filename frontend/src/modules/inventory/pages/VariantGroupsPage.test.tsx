@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { ItemVariantGroup } from '../types';
@@ -70,10 +70,11 @@ describe('VariantGroupsPage', () => {
     expect(mockGetVariantGroups).toHaveBeenCalledWith(true);
   });
 
-  it('shows an error toast when groups fail to load', async () => {
+  // Was a toast behind the create-first empty state; now said in the list.
+  it('reports a failed group load in place of the list', async () => {
     mockGetVariantGroups.mockRejectedValue(new Error('boom'));
     renderWithRouter(<VariantGroupsPage />);
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
   });
 
   it('renders group cards', async () => {
@@ -323,5 +324,28 @@ describe('VariantGroupsPage dialog: amounts, edits and discarding', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Dress Shirts');
+  });
+});
+
+describe('VariantGroupsPage — a failed load', () => {
+  beforeEach(() => {
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+    mockGetVariantGroups.mockReset();
+    mockGetVariantGroups.mockResolvedValue([]);
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+  });
+
+  it('says the groups failed to load instead of offering to add one, and retries', async () => {
+    mockGetVariantGroups.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<VariantGroupsPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText(/No active variant groups yet/)).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/No active variant groups yet/)).toBeInTheDocument();
   });
 });

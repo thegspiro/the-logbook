@@ -148,19 +148,19 @@ class TestEquipmentRequestFulfill:
     def test_offset_return_time_is_stored_as_the_utc_instant(self):
         data = EquipmentRequestFulfill(
             fulfillment_type="checkout",
-            expected_return_at="2026-10-24T18:00:00-04:00",
+            expected_return_at="2099-10-24T18:00:00-04:00",
         )
 
-        assert _stored(data.expected_return_at) == "'2026-10-24 22:00:00'"
+        assert _stored(data.expected_return_at) == "'2099-10-24 22:00:00'"
 
     def test_bare_date_is_still_midnight_utc(self):
         # The fulfil form sends a <input type="date"> value; reading it as UTC
         # midnight is what was stored before, so nothing shifts.
         data = EquipmentRequestFulfill(
-            fulfillment_type="checkout", expected_return_at="2026-10-24"
+            fulfillment_type="checkout", expected_return_at="2099-10-24"
         )
 
-        assert _stored(data.expected_return_at) == "'2026-10-24 00:00:00'"
+        assert _stored(data.expected_return_at) == "'2099-10-24 00:00:00'"
 
 
 class TestPublicPortalAPIKey:

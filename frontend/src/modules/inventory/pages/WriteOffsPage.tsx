@@ -4,7 +4,7 @@
  * Admin page for reviewing loss/damage write-off requests.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { FileX, RefreshCw, Check, XCircle, Loader2, Filter, AlertTriangle } from 'lucide-react';
 import { FloatingActionButton } from '../../../components/ux/FloatingActionButton';
 import { inventoryService } from '../../../services/api';
@@ -19,6 +19,7 @@ import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import toast from 'react-hot-toast';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 type ReviewField = 'review_notes' | 'acknowledgement';
 
@@ -52,15 +53,28 @@ const WriteOffsPage: React.FC = () => {
     onClose: closeReview,
   });
 
+  // A failed load replaces the list with an alert: as an empty list it read
+  // "No Write-Offs", and after a filter change it left the previous filter's
+  // rows under the new filter's name.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // A slow answer for the filter the officer has already moved off must not
+  // overwrite the one they are looking at.
+  const loadSeq = useRef(0);
+
   const loadWriteOffs = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await inventoryService.getWriteOffRequests(statusFilter ? { status: statusFilter } : {});
+      if (seq !== loadSeq.current) return;
       setWriteOffs(data || []);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load write-offs'));
+      if (seq !== loadSeq.current) return;
+      setWriteOffs([]);
+      setLoadError(getErrorMessage(err, 'Failed to load write-offs'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [statusFilter]);
 
@@ -173,6 +187,8 @@ const WriteOffsPage: React.FC = () => {
           <div className="flex justify-center py-12" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
           </div>
+        ) : loadError ? (
+          <LoadErrorAlert message={loadError} onRetry={() => void loadWriteOffs()} />
         ) : writeOffs.length === 0 ? (
           <div className="card-secondary p-8 text-center">
             <FileX className="text-theme-text-muted mx-auto mb-4 h-12 w-12" />

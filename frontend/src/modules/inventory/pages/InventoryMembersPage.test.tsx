@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { MemberInventorySummary, UserInventoryResponse } from '../../../services/eventServices';
@@ -191,5 +191,50 @@ describe('InventoryMembersPage', () => {
     expect(screen.getByRole('button', { name: 'Return items from Jane Doe' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit sizes for Al Smith' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Sort members' })).toHaveValue('name');
+  });
+});
+
+// A slower detail response for the member expanded first landed in the panel
+// of the member expanded after it, listing one person's gear under another.
+describe('InventoryMembersPage — detail for the member expanded now', () => {
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/inventory/admin/members');
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+    mockGetMembersSummary.mockReset();
+    mockGetMembersSummary.mockResolvedValue({
+      members: [
+        makeMember(),
+        makeMember({ user_id: 'u-2', username: 'bsmith', full_name: 'Bob Smith', membership_number: 'M-200' }),
+      ],
+      total: 2,
+    });
+    mockGetUserInventory.mockReset();
+  });
+
+  it("never shows the first member's gear in the second member's panel", async () => {
+    let releaseJane: (v: UserInventoryResponse) => void = () => {};
+    mockGetUserInventory.mockImplementation((id: string) =>
+      id === 'u-1'
+        ? new Promise<UserInventoryResponse>((resolve) => {
+            releaseJane = resolve;
+          })
+        : Promise.resolve({
+            ...detail,
+            permanent_assignments: [{ ...detail.permanent_assignments[0], assignment_id: 'as-2', item_name: 'Radio' }],
+          })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryMembersPage />);
+    await user.click(await screen.findByRole('button', { name: 'Show items assigned to Jane Doe' }));
+    await user.click(screen.getByRole('button', { name: 'Show items assigned to Bob Smith' }));
+    expect(await screen.findByText('Radio')).toBeInTheDocument();
+
+    await act(async () => {
+      releaseJane(detail);
+      await Promise.resolve();
+    });
+    expect(screen.queryByText('Helmet')).not.toBeInTheDocument();
+    expect(screen.getByText('Radio')).toBeInTheDocument();
   });
 });

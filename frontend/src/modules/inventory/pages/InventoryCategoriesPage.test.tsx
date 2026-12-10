@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -334,5 +334,26 @@ describe('InventoryCategoriesPage duplicate names', () => {
 
     // Three cards, two flagged: the unflagged Turnout Gear card carries none.
     expect(screen.getAllByText('Duplicate name')).toHaveLength(2);
+  });
+});
+
+describe('InventoryCategoriesPage — a failed load', () => {
+  beforeEach(() => {
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([makeCategory()]);
+  });
+
+  it('says the categories failed to load instead of "No categories yet", and retries', async () => {
+    mockGetCategories.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryCategoriesPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText(/No categories yet/)).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(makeCategory().name)).toBeInTheDocument();
   });
 });

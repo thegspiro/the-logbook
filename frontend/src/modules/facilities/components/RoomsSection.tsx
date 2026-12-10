@@ -413,7 +413,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
                   {canCreate && canNestDeeper && (
                     <button
                       onClick={() => openCreate(room.id)}
-                      className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover rounded-lg p-1.5 transition-colors"
+                      className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch-target-phone rounded-lg p-1.5 transition-colors"
                       aria-label={`Add a room inside ${room.name}`}
                       title="Add a room inside this one"
                     >
@@ -423,7 +423,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
                   {canEdit && (
                     <button
                       onClick={() => openEdit(room)}
-                      className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover rounded-lg p-1.5 transition-colors"
+                      className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch-target-phone rounded-lg p-1.5 transition-colors"
                       aria-label={`Edit room ${room.name}`}
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -434,7 +434,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
                       onClick={() => {
                         void handleDelete(node);
                       }}
-                      className="text-theme-text-muted rounded-lg p-1.5 transition-colors hover:bg-red-500/10 hover:text-red-500"
+                      className="text-theme-text-muted touch-target-phone rounded-lg p-1.5 transition-colors hover:bg-red-500/10 hover:text-red-500"
                       aria-label={`Delete room ${room.name}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
