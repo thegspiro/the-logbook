@@ -54,9 +54,13 @@ Left open:
   upload path strips it too, exactly as waiver photos are.** Re-swept on
   2026-12-02 against `main`; the paths are the ones inventoried on
   2026-11-26 (the newer modules, such as youth firesetter cases and outreach
-  feedback, take no uploads). Each now stores through
-  `FileStorageService.store_upload(..., drop_photo_metadata=True)`, which
-  calls `FileStorageService.without_photo_metadata`: the type is detected
+  feedback, take no uploads). Each now goes through
+  `FileStorageService.photo_for_storage`: training self-reports and record
+  attachments, event and email-template attachments and prospect documents
+  by `store_upload(..., drop_photo_metadata=True)`; minutes, Documents,
+  apparatus and facility files and finance receipts by `prepare_upload` (or
+  `module_documents.prepare_document_upload`) before any row or folder lock,
+  then `store_prepared`. The type is detected
   from the bytes, never the browser's claim; a JPEG or PNG (and, since
   2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
   on a worker thread, and the stripped file is what is checked, scanned
