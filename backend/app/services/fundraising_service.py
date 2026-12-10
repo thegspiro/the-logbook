@@ -10,6 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
@@ -26,6 +27,7 @@ from app.models.grant import (
     Pledge,
     PledgeStatus,
 )
+from app.services.public_site_fundraising import free_campaign_slug
 from app.services.restricted_funds import is_charged
 from app.utils.model_updates import apply_updates, reload_updated_at
 from app.utils.org_timezone import (
@@ -167,10 +169,23 @@ class FundraisingService:
         campaign = FundraisingCampaign(
             organization_id=organization_id,
             created_by=user_id,
+            public_slug=await free_campaign_slug(
+                self.db, organization_id, data["name"]
+            ),
             **_json_safe_amounts(data),
         )
         self.db.add(campaign)
-        await self.db.flush()
+        try:
+            # A savepoint, so an address two people raced to take costs only
+            # this insert and not whatever else the request has done.
+            async with self.db.begin_nested():
+                await self.db.flush()
+        except IntegrityError as exc:
+            self.db.expunge(campaign)
+            raise ValueError(
+                "Another campaign took that web address at the same moment. "
+                "Save again."
+            ) from exc
         await log_audit_event(
             db=self.db,
             event_type="campaign_created",

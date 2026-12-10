@@ -812,6 +812,9 @@ class CampaignResponse(CampaignBase):
     status: CampaignStatusLiteral = "draft"
     current_amount: Decimal = Decimal("0")
     public_page_url: Optional[str] = None
+    #: The last part of the campaign's address on the public website
+    #: (``/support/<public_slug>``). Set once by the server; never sent.
+    public_slug: Optional[str] = None
     active: bool = True
     created_by: Optional[UUID] = None
     created_at: datetime

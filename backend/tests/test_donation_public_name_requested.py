@@ -25,10 +25,10 @@ from tests.test_anonymous_donations import _donation as _anonymous_gift
 from tests.test_public_site_donors import (
     _approve,
     _campaign,
+    _campaign_page,
     _department,
     _gift,
     _run,
-    _support,
     _unsaved,
 )
 
@@ -184,13 +184,13 @@ class TestItIsReviewedLikeAnyName:
 
     async def test_it_is_not_printed_until_somebody_approves_it(self, db_session):
         await self._asked(db_session)
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "Smith" not in body
 
     async def test_once_approved_the_page_prints_the_wording_only(self, db_session):
         org_id, _campaign_row, gift = await self._asked(db_session)
         await _approve(db_session, org_id, gift, "The Smith Family")
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "<li>The Smith Family</li>" in body
         assert "John Smith" not in body
 
@@ -203,7 +203,7 @@ class TestItIsReviewedLikeAnyName:
         await _approve(db_session, org_id, gift, "John Smith")
         gift.public_name_requested = "Seymour Butts"
         await db_session.flush()
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "Butts" not in body
         assert "John Smith" not in body
         with pytest.raises(ValueError, match="changed"):
@@ -216,7 +216,7 @@ class TestItIsReviewedLikeAnyName:
         await _approve(db_session, org_id, gift, "The Smith Family")
         gift.public_name_requested = None
         await db_session.flush()
-        body = await _support(db_session)
+        body = await _campaign_page(db_session)
         assert "Smith" not in body
 
     async def test_marking_the_gift_anonymous_takes_the_wording_off_the_page(
@@ -226,7 +226,7 @@ class TestItIsReviewedLikeAnyName:
         await _approve(db_session, org_id, gift, "The Smith Family")
         gift.is_anonymous = True
         await db_session.flush()
-        assert "Smith" not in await _support(db_session)
+        assert "Smith" not in await _campaign_page(db_session)
 
 
 @pytest.mark.integration
@@ -254,14 +254,14 @@ class TestAGiftMovedToAnotherDonor:
 
     async def test_the_name_goes_back_to_review(self, db_session):
         org_id, campaign, gift, second = await self._approved(db_session)
-        assert "The Lee Family" in await _support(db_session)
+        assert "The Lee Family" in await _campaign_page(db_session)
         await FundraisingService(db_session).update_donation(
             gift.id,
             org_id,
             {"donor_id": second.id, "public_name_requested": "The Lee Family"},
         )
         db_session.expire_all()
-        assert "Lee" not in await _support(db_session)
+        assert "Lee" not in await _campaign_page(db_session)
         listed = await list_names(db_session, org_id, campaign.id)
         assert [(row["name"], row["status"]) for row in listed] == [
             ("The Lee Family", "pending")
@@ -275,7 +275,7 @@ class TestAGiftMovedToAnotherDonor:
             {"donor_id": uuid.UUID(gift.donor_id), "notes": "Thanked by letter."},
         )
         db_session.expire_all()
-        assert "The Lee Family" in await _support(db_session)
+        assert "The Lee Family" in await _campaign_page(db_session)
 
 
 def _migration():

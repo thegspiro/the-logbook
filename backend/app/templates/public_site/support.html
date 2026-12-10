@@ -17,7 +17,7 @@
   <ul class="cards goals">
     {% for goal in goals %}
     <li class="card">
-      <h3>{{ goal.name }}</h3>
+      <h3>{% if goal.path %}<a href="{{ base }}{{ goal.path }}">{{ goal.name }}</a>{% else %}{{ goal.name }}{% endif %}</h3>
       {% for paragraph in goal.description %}
       <p>{{ paragraph }}</p>
       {% endfor %}
@@ -35,13 +35,8 @@
       {% if goal.gift_count %}
       <p class="muted">{{ goal.gift_count }} {{ "gift" if goal.gift_count == 1 else "gifts" }} so far</p>
       {% endif %}
-      {% if goal.donor_names %}
-      <h4>With thanks to</h4>
-      <ul class="donor-names">
-        {% for donor_name in goal.donor_names %}
-        <li>{{ donor_name }}</li>
-        {% endfor %}
-      </ul>
+      {% if goal.path %}
+      <p><a class="more" href="{{ base }}{{ goal.path }}">More about {{ goal.name }}</a></p>
       {% endif %}
     </li>
     {% endfor %}

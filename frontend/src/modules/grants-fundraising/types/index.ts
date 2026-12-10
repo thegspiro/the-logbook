@@ -556,6 +556,8 @@ export interface FundraisingCampaign {
   /** What the public website may say about who gave: nothing, the number of gifts, or approved names. */
   publicDonorDisplay?: PublicDonorDisplay;
   publicPageUrl: string | null;
+  /** Last part of the campaign's own page on the public website (`/support/<publicSlug>`); set once by the server. */
+  publicSlug?: string | null;
   heroImageUrl: string | null;
   thankYouMessage: string | null;
   allowAnonymous: boolean;
