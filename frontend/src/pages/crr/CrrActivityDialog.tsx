@@ -16,7 +16,6 @@ import { Modal } from '../../components/Modal';
 import { crrService } from '../../services/crrServices';
 import type { CrrActivity, CrrFormOptions, CrrRepeatVisits } from '../../types/crr';
 import { CrrTagKind } from '../../types/crr';
-import { formatDate } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import {
   buildCreatePayload,
@@ -25,6 +24,7 @@ import {
   withType,
   type CrrActivityFormValues,
 } from './crrActivityForm';
+import { CrrRepeatVisitNotice } from './CrrRepeatVisits';
 
 interface CrrActivityDialogProps {
   isOpen: boolean;
@@ -365,22 +365,7 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
               ))}
             </div>
           )}
-          {values.hasResidentDetails && repeat === 'failed' && (
-            <p className="text-theme-text-muted mt-2 text-sm" role="status">
-              Earlier visits to this address could not be checked.
-            </p>
-          )}
-          {values.hasResidentDetails && repeat && repeat !== 'failed' && (
-            <p className="alert-info mt-2 text-sm" role="status">
-              This address was visited {repeat.earlier_visits} {repeat.earlier_visits === 1 ? 'time' : 'times'} before
-              {repeat.last_occurred_at
-                ? `, most recently on ${formatDate(repeat.last_occurred_at, timezone)}${
-                    repeat.last_activity_type_name ? ` (${repeat.last_activity_type_name})` : ''
-                  }`
-                : ''}
-              .
-            </p>
-          )}
+          {values.hasResidentDetails && <CrrRepeatVisitNotice repeat={repeat} timezone={timezone} />}
         </div>
 
         <div>

@@ -237,3 +237,24 @@ describe('MaintenanceRecordModal errors and discarding', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('MaintenanceRecordModal maintenance types', () => {
+  beforeEach(() => {
+    mockGetMaintenanceTypes.mockReset();
+  });
+
+  // AP2-39: a failed load left "Select type..." alone in a required select,
+  // and Save then answered "Select a maintenance type" with nothing to pick.
+  it('says the types could not be loaded, and loads them again on request', async () => {
+    mockGetMaintenanceTypes.mockRejectedValueOnce(new Error('boom'));
+    mockGetMaintenanceTypes.mockResolvedValue([{ id: 'type-1', name: 'Pump test' }]);
+    const user = userEvent.setup();
+    render(<MaintenanceRecordModal isOpen onClose={vi.fn()} onSaved={vi.fn()} apparatusId="ap-1" />);
+
+    expect(await screen.findByText(/maintenance types could not be loaded/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /load the types again/i }));
+    expect(await screen.findByRole('option', { name: 'Pump test' })).toBeInTheDocument();
+    expect(screen.queryByText(/maintenance types could not be loaded/i)).not.toBeInTheDocument();
+  });
+});
