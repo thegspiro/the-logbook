@@ -9,6 +9,7 @@ once; and attaching is refused where a crew cannot sensibly go.
 import json
 import uuid
 from datetime import timedelta
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy import func, select, text
@@ -819,3 +820,96 @@ class TestCarryOverPlan:
         new = await _event(db_session, w)
 
         assert await w.service.carry_over_plan(old.id, new.id, w.org.id) is None
+
+
+class TestCarryOverIsSafe(_RequestCrewSteps):
+    """Review findings on #5101: the copy is all-or-nothing with the
+    scheduling it belongs to, and it needs the permission adding a crew
+    needs."""
+
+    async def _postpone_tbd(self, client, act_as, ids) -> None:
+        await act_as("events.manage", "apparatus_events.manage")
+        response = await client.patch(
+            f"/event-requests/{ids['request']}/postpone", json={}
+        )
+        assert response.status_code == 200, response.text
+
+    async def _request_row(self, db, ids):
+        return (
+            await db.execute(
+                select(EventRequest.status, EventRequest.event_id)
+                .where(EventRequest.id == ids["request"])
+                .execution_options(populate_existing=True)
+            )
+        ).one()
+
+    async def test_a_failed_copy_leaves_the_request_as_it_was(
+        self, bench, db_session: AsyncSession
+    ):
+        client, act_as, ids = bench
+        await self._crew_on_request(client, act_as, ids)
+        await self._postpone_tbd(client, act_as, ids)
+        await act_as("events.manage", "apparatus_events.manage")
+        events_before = await db_session.scalar(
+            select(func.count(Event.id)).where(Event.organization_id == ids["org"])
+        )
+
+        with patch(
+            "app.services.apparatus_event_service.ApparatusEventService"
+            ".carry_over_plan",
+            AsyncMock(side_effect=RuntimeError("connection lost")),
+        ):
+            failed = await client.patch(
+                f"/event-requests/{ids['request']}/schedule",
+                json={"event_date": _iso(FUTURE + timedelta(days=60))},
+            )
+
+        assert failed.status_code == 500
+        status, event_id = await self._request_row(db_session, ids)
+        # Still postponed and still pointing at its cancelled event, so the
+        # coordinator can press Schedule again.
+        assert (status, event_id) == (EventRequestStatus.POSTPONED, ids["event"])
+        assert (
+            await db_session.scalar(
+                select(func.count(Event.id)).where(Event.organization_id == ids["org"])
+            )
+            == events_before
+        )
+
+        await act_as("events.manage", "apparatus_events.manage")
+        retried = await client.patch(
+            f"/event-requests/{ids['request']}/schedule",
+            json={"event_date": _iso(FUTURE + timedelta(days=60))},
+        )
+        assert retried.status_code == 200, retried.text
+
+    async def test_without_apparatus_permission_the_crew_stays_behind(
+        self, bench, db_session: AsyncSession
+    ):
+        client, act_as, ids = bench
+        await self._crew_on_request(client, act_as, ids)
+        await self._postpone_tbd(client, act_as, ids)
+        await act_as("events.manage")
+
+        response = await client.patch(
+            f"/event-requests/{ids['request']}/schedule",
+            json={"event_date": _iso(FUTURE + timedelta(days=60))},
+        )
+
+        assert response.status_code == 200, response.text
+        status, new_event = await self._request_row(db_session, ids)
+        assert status == EventRequestStatus.SCHEDULED
+        assert new_event != ids["event"]
+        crews = await db_session.scalar(
+            select(func.count(EventApparatusPlan.id)).where(
+                EventApparatusPlan.event_id == new_event
+            )
+        )
+        assert crews == 0
+        note = await db_session.scalar(
+            select(EventRequestActivity).where(
+                EventRequestActivity.request_id == ids["request"],
+                EventRequestActivity.action == "apparatus_crew_not_carried_over",
+            )
+        )
+        assert note is not None

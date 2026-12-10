@@ -28,6 +28,7 @@ from app.api.dependencies import (
     get_current_user,
     require_all_permissions,
     require_permission,
+    user_has_permission,
 )
 from app.core.captcha import require_captcha
 from app.core.database import get_db
@@ -1672,8 +1673,14 @@ async def schedule_request(
     # entry with the crew still on it, and the entry created below takes a
     # copy of that crew (owner decisions of 2026-12-10).
     stood_down_event = None
+    # Copying a crew puts an apparatus on the calendar, which adding one
+    # directly allows only with apparatus_events.manage as well. A request's
+    # link can be pointed at any event in the department, so without this the
+    # copy would let events.manage alone commit an apparatus.
+    may_carry_crew = False
     if existing_event is not None and existing_event.is_cancelled:
         stood_down_event = existing_event
+        may_carry_crew = user_has_permission(current_user, "apparatus_events.manage")
         existing_event = None
         # Drop the stored link as well as the local value. A cancelled entry
         # cannot be moved to the new date, and the create branch below writes
@@ -1723,7 +1730,7 @@ async def schedule_request(
     )
     # A stood-down crew comes back only on a new calendar entry; with none
     # asked for there is nothing to put it on, so nothing to check either.
-    if stood_down_event is not None and data.create_calendar_event:
+    if stood_down_event is not None and data.create_calendar_event and may_carry_crew:
         accepted_conflicts += await _crew_move_conflicts(
             db,
             stood_down_event,
@@ -1827,10 +1834,37 @@ async def schedule_request(
                 event_data=event_data,
                 organization_id=current_user.organization_id,
                 created_by=current_user.id,
+                # One commit for the event, its link and any crew copied onto
+                # it, at the end of this handler: committing here saved the
+                # request as scheduled with no calendar link whenever a
+                # later step failed.
+                defer_commit=True,
             )
             event_request.event_id = event.id
             event_id = event.id
-            if stood_down_event is not None:
+            if stood_down_event is not None and not may_carry_crew:
+                stranded = await ApparatusEventService(db).get_plan(
+                    str(stood_down_event.id), str(current_user.organization_id)
+                )
+                if stranded is not None:
+                    db.add(
+                        EventRequestActivity(
+                            request_id=event_request.id,
+                            action="apparatus_crew_not_carried_over",
+                            notes=(
+                                "The apparatus crew stayed on the postponed "
+                                "date: bringing it over needs Apparatus Events "
+                                "management. Someone who has it can add the "
+                                "crew from the request."
+                            ),
+                            details={
+                                "from_event_id": str(stood_down_event.id),
+                                "event_id": str(event.id),
+                            },
+                            performed_by=current_user.id,
+                        )
+                    )
+            elif stood_down_event is not None:
                 carried = await ApparatusEventService(db).carry_over_plan(
                     str(stood_down_event.id),
                     str(event.id),

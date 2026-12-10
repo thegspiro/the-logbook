@@ -1075,6 +1075,12 @@ the coordinator picks the template each time (no default per outreach type).
     cancelled night and the coordinator adds one later from the request.
   - **Members are not emailed** that their seat lapsed. The cancellation of
     the original event already reached everyone marked going.
+  - **Only someone who can manage apparatus events brings it back.** Adding
+    a crew needs `apparatus_events.manage` as well as `events.manage`, so
+    copying one does too. When a coordinator without it schedules the
+    request, the crew stays on the cancelled night and the request's
+    activity log says so; someone with the permission adds the crew from the
+    request.
 
 ## Sign-In Email — An SSO-Only Member Cannot Change Their Own (ADV2-2, 2026-11-17)
 
