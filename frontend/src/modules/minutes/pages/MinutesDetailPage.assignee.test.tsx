@@ -122,6 +122,25 @@ describe('MinutesDetailPage action-item assignee picker (W52-6)', () => {
     expect(mockAddActionItem).toHaveBeenCalledWith(MINUTES_ID, expect.objectContaining({ assignee_id: undefined }));
   });
 
+  // MM9-7: each row's Delete was a bare "Delete" in red-500 (3.8:1 on white,
+  // under the 4.5:1 AA floor), so a screen reader heard the same word once per
+  // row with nothing to say which item or motion it removed.
+  it('names the action item and the motion each Delete removes', async () => {
+    mockGetMinutes.mockResolvedValue({
+      ...draft,
+      motions: [{ id: 'mo-1', minutes_id: MINUTES_ID, order: 0, motion_text: 'Buy a new hose', status: 'passed' }],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<MinutesDetailPage />);
+
+    await user.click(await screen.findByRole('button', { name: /^Action Items/ }));
+    const deleteItem = await screen.findByRole('button', { name: 'Delete action item: Get three SCBA quotes' });
+    expect(deleteItem).not.toHaveClass('text-red-500');
+    await user.click(screen.getByRole('button', { name: /^Motions/ }));
+    const deleteMotion = await screen.findByRole('button', { name: 'Delete motion: Buy a new hose' });
+    expect(deleteMotion).not.toHaveClass('text-red-500');
+  });
+
   it('keeps showing the name on an item assigned before the picker', async () => {
     renderWithRouter(<MinutesDetailPage />);
 

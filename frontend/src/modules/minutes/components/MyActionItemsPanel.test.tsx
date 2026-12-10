@@ -88,6 +88,35 @@ describe('MyActionItemsPanel', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
+  // MM9-6: a failed reload after a successful update emptied the list, so the
+  // member's other open items vanished as if nothing were assigned to them.
+  it('keeps the other items, and drops the finished one, when the reload after an update fails', async () => {
+    mockMine.mockReset();
+    mockMine.mockResolvedValueOnce([pending, started]).mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    renderWithRouter(<MyActionItemsPanel />);
+
+    await user.click((await screen.findAllByRole('button', { name: 'Mark done' }))[0] as HTMLElement);
+
+    expect(mockUpdate).toHaveBeenCalledWith('m1', 'i1', { status: 'completed' });
+    expect(await screen.findByRole('heading', { name: 'Assigned to me (1)' })).toBeInTheDocument();
+    expect(screen.getByText('Paint the bay')).toBeInTheDocument();
+    expect(screen.queryByText('Order hose')).not.toBeInTheDocument();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('shows a started item as in progress when the reload after starting it fails', async () => {
+    mockMine.mockReset();
+    mockMine.mockResolvedValueOnce([pending]).mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    renderWithRouter(<MyActionItemsPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Start' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument());
+    expect(screen.getByText(/· In progress/)).toBeInTheDocument();
+  });
+
   it('reports a failed update and keeps the item', async () => {
     mockUpdate.mockRejectedValue(new Error('nope'));
     const user = userEvent.setup();

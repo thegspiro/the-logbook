@@ -699,6 +699,78 @@ class TestStatusChangesLockTheRowFirst:
         assert events[:2] == ["lock", "read"]
 
 
+class TestMotionAndActionItemEditsLockTheRowFirst:
+    """MM9-2: a motion or action-item edit checked the minutes' status from a
+    plain read. Racing a submit or an approval, it could pass a draft check the
+    other was about to falsify: a motion added to minutes already circulated,
+    or an item's description changed after the approval snapshot was taken.
+    Each now locks the minutes row before reading the status, as the status
+    changes do (pitfall #27)."""
+
+    _track = TestStatusChangesLockTheRowFirst._track
+
+    @staticmethod
+    def _found(mock_db, row):
+        result = MagicMock()
+        result.scalar_one_or_none.return_value = row
+        mock_db.execute.return_value = result
+
+    @pytest.mark.unit
+    async def test_add_motion(self, service, records, mock_db, org_id):
+        minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
+        events = self._track(service, records, minutes)
+        self._found(mock_db, None)
+        await service.add_motion(
+            minutes.id, org_id, MotionCreate(motion_text="Buy hose", status="passed")
+        )
+        assert events[:2] == ["lock", "read"]
+
+    @pytest.mark.unit
+    async def test_update_motion(self, service, records, mock_db, org_id):
+        minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
+        events = self._track(service, records, minutes)
+        self._found(mock_db, None)
+        await service.update_motion(
+            "m1", minutes.id, org_id, MotionUpdate(motion_text="Buy more hose")
+        )
+        assert events[:2] == ["lock", "read"]
+
+    @pytest.mark.unit
+    async def test_delete_motion(self, service, records, mock_db, org_id):
+        minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
+        events = self._track(service, records, minutes)
+        self._found(mock_db, None)
+        await service.delete_motion("m1", minutes.id, org_id)
+        assert events[:2] == ["lock", "read"]
+
+    @pytest.mark.unit
+    async def test_add_action_item(self, service, records, org_id):
+        minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
+        events = self._track(service, records, minutes)
+        await service.add_action_item(
+            minutes.id, org_id, ActionItemCreate(description="Order hose")
+        )
+        assert events[:2] == ["lock", "read"]
+
+    @pytest.mark.unit
+    async def test_update_action_item(self, service, records, mock_db, org_id):
+        minutes = _make_minutes(status=MinutesStatus.SUBMITTED.value)
+        events = self._track(service, records, minutes)
+        self._found(mock_db, None)
+        await service.update_action_item(
+            "a1", minutes.id, org_id, ActionItemUpdate(description="Order hose")
+        )
+        assert events[:2] == ["lock", "read"]
+
+    @pytest.mark.unit
+    async def test_delete_action_item(self, service, records, mock_db, org_id):
+        minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
+        events = self._track(service, records, minutes)
+        self._found(mock_db, None)
+        await service.delete_action_item("a1", minutes.id, org_id)
+        assert events[:2] == ["lock", "read"]
+
+
 class TestSubmitForApproval:
 
     @pytest.mark.unit
@@ -1384,6 +1456,75 @@ class TestUpdateActionItem:
 
         assert item.status == MinutesActionItemStatus.IN_PROGRESS
         assert item.completed_at is None
+
+    @pytest.mark.unit
+    async def test_resaving_a_completed_item_keeps_its_completion_date(
+        self, service, mock_db, org_id
+    ):
+        """MM9-1: the action-items editor sends the status with every save, so
+        editing a done item's notes re-sent "completed". That re-stamped
+        completed_at with the time of the edit, moving the date the work was
+        recorded as finished."""
+        minutes = _make_minutes(status=MinutesStatus.APPROVED.value)
+        service.get_minutes = AsyncMock(return_value=minutes)
+        finished = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        item = _make_action_item(
+            minutes_id=minutes.id,
+            status=MinutesActionItemStatus.COMPLETED,
+            completed_at=finished,
+        )
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = item
+        mock_db.execute.return_value = mock_result
+
+        data = ActionItemUpdate(status="completed", completion_notes="Receipt filed")
+        await service.update_action_item(item.id, minutes.id, org_id, data)
+
+        assert item.completion_notes == "Receipt filed"
+        assert item.completed_at == finished
+
+    @pytest.mark.unit
+    async def test_clearing_the_assignee_clears_the_stored_name(
+        self, service, mock_db, org_id
+    ):
+        """MM9-4: the stored name is the assignee's, read from the member when
+        the id was set. Clearing the id left it, so the item still read
+        "Assigned to: John Doe" to nobody in particular."""
+        minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
+        service.get_minutes = AsyncMock(return_value=minutes)
+        item = _make_action_item(minutes_id=minutes.id)
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = item
+        mock_db.execute.return_value = mock_result
+
+        await service.update_action_item(
+            item.id, minutes.id, org_id, ActionItemUpdate(assignee_id=None)
+        )
+
+        assert item.assignee_id is None
+        assert item.assignee_name is None
+
+    @pytest.mark.unit
+    async def test_clearing_the_assignee_keeps_a_name_sent_with_it(
+        self, service, mock_db, org_id
+    ):
+        """A name sent beside the cleared id is a free-text assignee."""
+        minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
+        service.get_minutes = AsyncMock(return_value=minutes)
+        item = _make_action_item(minutes_id=minutes.id)
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = item
+        mock_db.execute.return_value = mock_result
+
+        await service.update_action_item(
+            item.id,
+            minutes.id,
+            org_id,
+            ActionItemUpdate(assignee_id=None, assignee_name="County fire marshal"),
+        )
+
+        assert item.assignee_id is None
+        assert item.assignee_name == "County fire marshal"
 
     @pytest.mark.unit
     async def test_update_action_item_not_found(self, service, mock_db, org_id):

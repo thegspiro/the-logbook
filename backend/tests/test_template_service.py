@@ -115,6 +115,47 @@ class TestUpdateTemplate:
         assert args[1] == "business"
         assert out.is_default is True
 
+    async def test_retyping_the_default_clears_the_new_types_default(self):
+        """MM9-5: a default outline moved to another kind of meeting stayed
+        the default, beside that kind's own default, when the update did not
+        resend is_default. resolve_outline then picked between them."""
+        tpl = _tpl(meeting_type="business", is_default=True)
+        svc = TemplateService(_db([_one(tpl)]))
+        svc._clear_defaults = AsyncMock()
+        out = await svc.update_template(
+            "t1", "org-1", TemplateUpdate(meeting_type="special")
+        )
+        svc._clear_defaults.assert_awaited_once()
+        assert svc._clear_defaults.await_args.args[1] == "special"
+        assert out.is_default is True
+
+    async def test_resending_the_defaults_own_type_keeps_it_the_default(self):
+        tpl = _tpl(meeting_type="business", is_default=True)
+        svc = TemplateService(_db([_one(tpl)]))
+        svc._clear_defaults = AsyncMock()
+        out = await svc.update_template(
+            "t1", "org-1", TemplateUpdate(meeting_type="business", name="Renamed")
+        )
+        svc._clear_defaults.assert_not_awaited()
+        assert out.is_default is True
+
+    async def test_retyping_a_non_default_outline_clears_nothing(self):
+        tpl = _tpl(meeting_type="business", is_default=False)
+        svc = TemplateService(_db([_one(tpl)]))
+        svc._clear_defaults = AsyncMock()
+        await svc.update_template("t1", "org-1", TemplateUpdate(meeting_type="special"))
+        svc._clear_defaults.assert_not_awaited()
+
+    async def test_retyping_the_default_and_unsetting_it_clears_nothing(self):
+        tpl = _tpl(meeting_type="business", is_default=True)
+        svc = TemplateService(_db([_one(tpl)]))
+        svc._clear_defaults = AsyncMock()
+        out = await svc.update_template(
+            "t1", "org-1", TemplateUpdate(meeting_type="special", is_default=False)
+        )
+        svc._clear_defaults.assert_not_awaited()
+        assert out.is_default is False
+
     async def test_plain_field_update_does_not_clear_defaults(self):
         tpl = _tpl(name="Old")
         svc = TemplateService(_db([_one(tpl)]))
