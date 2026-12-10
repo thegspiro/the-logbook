@@ -106,6 +106,12 @@ ALLOWED = {
     # applicant's private link need a full administrator (ADV-3). It cannot
     # be locked out by the gate, since `*` satisfies settings.manage.
     ("email_templates.py", "PUT", "/{template_id}", "*"),
+    # Scheduling a public request needs events.manage. The apparatus grant
+    # decides only whether a crew stood down by a postponement to a date TBD
+    # is copied onto the request's new calendar event (adding a crew needs
+    # both grants, so copying one does too); without it the request is still
+    # scheduled and the crew stays on the cancelled night.
+    ("event_requests.py", "PATCH", "/{request_id}/schedule", "apparatus_events.manage"),
 }
 
 
