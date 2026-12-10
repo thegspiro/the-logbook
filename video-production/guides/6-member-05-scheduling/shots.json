@@ -103,7 +103,7 @@
     },
     {
       "id": "requests",
-      "say": "Pending requests counts what's still waiting. Under My Requests, each one shows where it stands, with the quartermaster's note if they left one."
+      "say": "The Pending requests card counts what's still waiting. Under My Requests, each one shows where it stands, with the quartermaster's note if they left one."
     },
     {
       "id": "checklists",
@@ -120,7 +120,7 @@
     },
     {
       "id": "minus",
-      "say": "Used two tourniquets on a call? Press minus twice."
+      "say": "You used two tourniquets? Press minus twice."
     },
     {
       "id": "restock",
