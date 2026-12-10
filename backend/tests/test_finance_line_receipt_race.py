@@ -32,6 +32,7 @@ from app.models.finance import ExpenseLineItem, FiscalYearStatus
 from app.models.user import User
 from app.services import file_storage_service, upload_scanning
 from app.services.finance_service import FinanceService
+from tests.audit_cleanup import discard_committed_audit_rows
 from tests.test_finance_budget_owners import _org, _position, _user, _year
 
 pytestmark = pytest.mark.integration
@@ -113,6 +114,7 @@ async def report(_initialize_database):
 
 
 async def _teardown(ids: dict) -> None:
+    await discard_committed_audit_rows("user_id = :user", {"user": ids["user_id"]})
     cleanup = database_manager.session_factory()
     try:
         for statement in (
@@ -202,3 +204,73 @@ async def test_a_line_deleted_while_the_receipt_is_prepared_is_a_404(
     assert caught.value.detail == "Expense line item not found"
     assert await _documents(report["org_id"]) == 0
     assert [p for p in uploads.rglob("*") if p.is_file()] == []
+
+
+async def test_a_receipt_filed_while_another_is_prepared_is_recorded_as_replaced(
+    report, uploads, monkeypatch
+):
+    """The line is re-read, not taken from the request's stale copy: a receipt
+    another upload committed meanwhile is what this one replaces, and the
+    audit row says so."""
+    real_prepare = finance._prepare_receipt
+    first: dict = {}
+
+    async def _file_another_receipt():
+        other = database_manager.session_factory()
+        try:
+            user = (
+                await other.execute(select(User).where(User.id == report["user_id"]))
+            ).scalar_one()
+            await other.refresh(user, ["positions"])
+            line = await finance.upload_expense_line_item_receipt(
+                report["er_id"],
+                report["line_id"],
+                file=_upload(PDF, "first.pdf", "application/pdf"),
+                db=other,
+                current_user=user,
+            )
+            first["document_id"] = str(line.receipt_document_id)
+            await other.commit()
+        finally:
+            await other.close()
+
+    async def _prepare_then_file_another(db, file, user):
+        prepared = await real_prepare(db, file, user)
+        if not first:
+            first["started"] = True
+            await _file_another_receipt()
+        return prepared
+
+    replaced: list = []
+    real_audit = finance._audit_receipt
+
+    async def _audit(db, user, record, document, previous):
+        replaced.append(previous)
+        await real_audit(db, user, record, document, previous)
+
+    monkeypatch.setattr(finance, "_prepare_receipt", _prepare_then_file_another)
+    monkeypatch.setattr(finance, "_audit_receipt", _audit)
+
+    request = database_manager.session_factory()
+    try:
+        user = (
+            await request.execute(select(User).where(User.id == report["user_id"]))
+        ).scalar_one()
+        await request.refresh(user, ["positions"])
+        # Load the report's lines into this session's identity map, as the
+        # request's own reads would, before the other receipt commits.
+        await FinanceService(request).get_expense_report(
+            report["er_id"], report["org_id"]
+        )
+        await finance.upload_expense_line_item_receipt(
+            report["er_id"],
+            report["line_id"],
+            file=_upload(_jpeg(), "second.jpg", "image/jpeg"),
+            db=request,
+            current_user=user,
+        )
+        await request.rollback()
+    finally:
+        await request.close()
+
+    assert replaced == [None, first["document_id"]]

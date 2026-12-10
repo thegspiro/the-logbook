@@ -1129,24 +1129,43 @@ def test_the_paths_under_test_are_the_store_upload_callers():
 def test_only_prepare_upload_makes_a_prepared_upload():
     """store_prepared trusts that the photo in a PreparedUpload has been
     converted or stripped and its rules no longer take HEIC. One built by hand
-    would store a raw HEIC, location and all, past every sweep above."""
+    would store a raw HEIC, location and all, past every sweep above.
+
+    This sees a direct construction, by its own name or through a module
+    (``file_storage.PreparedUpload(...)``), and refuses an import that renames
+    the class, which would hide one. It cannot see ``type(prepared)(...)`` or
+    a ``functools.partial`` of it, and ``dataclasses.replace`` on a
+    PreparedUpload must never change ``content`` or ``rules``."""
     makers = set()
+    renamed = []
     for path in sorted(APP_DIR.rglob("*.py")):
         text = path.read_text(encoding="utf-8")
-        if "PreparedUpload(" not in text:
+        if "PreparedUpload" not in text:
             continue
+        where = str(path.relative_to(APP_DIR))
         stack: list[tuple[ast.AST, str]] = [(ast.parse(text), "")]
         while stack:
             node, owner = stack.pop()
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 owner = node.name
-            elif (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id == "PreparedUpload"
-            ):
-                makers.add((str(path.relative_to(APP_DIR)), owner))
+            elif isinstance(node, ast.Call):
+                func = node.func
+                name = (
+                    func.attr
+                    if isinstance(func, ast.Attribute)
+                    else func.id if isinstance(func, ast.Name) else None
+                )
+                if name == "PreparedUpload":
+                    makers.add((where, owner))
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                renamed.extend(
+                    f"{where}:{node.lineno}"
+                    for alias in node.names
+                    if alias.name.rsplit(".", 1)[-1] == "PreparedUpload"
+                    and alias.asname not in (None, "PreparedUpload")
+                )
             stack.extend((child, owner) for child in ast.iter_child_nodes(node))
+    assert renamed == []
     assert makers == {("services/file_storage_service.py", "prepare_upload")}
 
 

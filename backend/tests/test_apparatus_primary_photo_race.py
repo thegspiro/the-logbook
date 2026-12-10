@@ -26,6 +26,7 @@ from app.models.apparatus import ApparatusPhoto
 from app.models.user import User
 from app.services import file_storage_service, module_documents, upload_scanning
 from app.services.apparatus_service import ApparatusService
+from tests.audit_cleanup import discard_committed_audit_rows
 from tests.test_apparatus_files import PNG, _apparatus, _org, _user
 
 pytestmark = pytest.mark.integration
@@ -71,13 +72,13 @@ async def fleet(_initialize_database):
 
 
 async def _teardown(ids: dict) -> None:
+    await discard_committed_audit_rows("user_id = :user", {"user": ids["user_id"]})
     cleanup = database_manager.session_factory()
     try:
         for statement in (
             "DELETE FROM apparatus_photos WHERE organization_id = :org",
             "DELETE FROM documents WHERE organization_id = :org",
             "DELETE FROM document_folders WHERE organization_id = :org",
-            "DELETE FROM audit_logs WHERE user_id = :user",
             "DELETE FROM apparatus WHERE organization_id = :org",
             "DELETE FROM apparatus_statuses WHERE organization_id = :org",
             "DELETE FROM apparatus_types WHERE organization_id = :org",
