@@ -3809,6 +3809,21 @@ class ElectionService:
         return eligible, len(members)
 
     @staticmethod
+    def _final_merge_target(source: str, direct_merges: Dict[str, str]) -> str:
+        """The candidate a merge chain starting at ``source`` ends on.
+
+        The merge service refuses a target that is itself merged, so a cycle
+        cannot be made through it; the guard keeps a hand-edited row from
+        looping forever.
+        """
+        seen = {source}
+        target = direct_merges[source]
+        while target in direct_merges and target not in seen:
+            seen.add(target)
+            target = direct_merges[target]
+        return target
+
+    @staticmethod
     def _remap_merged_votes(votes: List[Any], merge_map: Dict[str, str]) -> List[Any]:
         """Credit merged write-in variants' votes to their merge target.
 
@@ -3916,11 +3931,19 @@ class ElectionService:
         # its own candidate: the column has no foreign key, and mapping its
         # votes to the missing id would credit them to nobody.
         candidate_ids = {c.id for c in candidates}
-        merge_map = {
+        direct_merges = {
             c.id: c.merged_into_candidate_id
             for c in candidates
             if getattr(c, "merged_into_candidate_id", None)
             and c.merged_into_candidate_id in candidate_ids
+        }
+        # Followed to the end of the chain: a write-in that already had
+        # variants merged into it can itself be merged later, and its
+        # variants' votes must reach the final target rather than the
+        # intermediate one, which leaves the results list (ELEC2-42).
+        merge_map = {
+            source: self._final_merge_target(source, direct_merges)
+            for source in direct_merges
         }
         if merge_map:
             all_votes = self._remap_merged_votes(all_votes, merge_map)
@@ -5269,10 +5292,13 @@ class ElectionService:
         appear on the ballot once the nominee accepts; self-nominations are
         accepted implicitly.
         """
+        # Locked so a nomination cannot land after Close Nominations commits
+        # (ELEC2-44); close_nominations locks the same row.
         result = await self.db.execute(
             select(Election)
             .where(Election.id == str(election_id))
             .where(Election.organization_id == str(organization_id))
+            .with_for_update()
         )
         election = result.scalar_one_or_none()
         if not election:
@@ -5523,10 +5549,13 @@ class ElectionService:
         silently took a candidate off a ballot the officers had finalized.
         Declining removes the candidate row; the audit log keeps the record.
         """
+        # Locked so a decline cannot take a candidate off a slate that Close
+        # Nominations froze meanwhile (W50-38, ELEC2-44).
         result = await self.db.execute(
             select(Election)
             .where(Election.id == str(election_id))
             .where(Election.organization_id == str(organization_id))
+            .with_for_update()
         )
         election = result.scalar_one_or_none()
         if not election:
@@ -6511,6 +6540,14 @@ class ElectionService:
                 )
             if cand.merged_into_candidate_id:
                 return 0, f"{cand.name} has already been merged"
+            # A vote keeps the position it was cast in, so a variant merged
+            # into another contest's candidate counts in neither contest
+            # (ELEC2-43). The merge screen applies the same rule (W50-30).
+            if (cand.position or "") != (target.position or ""):
+                return 0, (
+                    f"{cand.name} can only be merged into a candidate in the "
+                    f"same contest"
+                )
 
         for cand in sources:
             cand.merged_into_candidate_id = target.id

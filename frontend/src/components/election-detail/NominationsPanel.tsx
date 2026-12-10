@@ -30,6 +30,9 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [members, setMembers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as an empty slate under a nominee list that
+  // holds only "Myself" (ELEC2-46).
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const positionRef = useRef<HTMLSelectElement>(null);
   const [position, setPosition] = useState('');
@@ -50,11 +53,12 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
         userService.getUsers(),
       ]);
       setCandidates(candidateData);
+      setLoadError(null);
       setMembers(
         memberData.filter((m: User) => m.status === UserStatus.ACTIVE || m.status === UserStatus.PROBATIONARY)
       );
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load nominations'));
+      setLoadError(getErrorMessage(err, 'Failed to load nominations'));
     } finally {
       setLoading(false);
     }
@@ -127,6 +131,19 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
 
   if (loading) {
     return <p className="text-theme-text-muted text-sm">Loading nominations…</p>;
+  }
+
+  if (loadError) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center gap-2" role="alert">
+        <p className="text-theme-alert-danger-text flex-1 text-sm">
+          We couldn&apos;t load the nominations. {loadError}
+        </p>
+        <button type="button" onClick={() => void fetchData()} className="btn-secondary btn-sm">
+          Try again
+        </button>
+      </div>
+    );
   }
 
   return (

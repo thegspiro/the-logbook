@@ -8,7 +8,7 @@
  * secretary still needs a way to set a short voting window (e.g. a
  * 15-minute floor vote) before opening.
  */
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import DateTimeQuarterHour from '../ux/DateTimeQuarterHour';
 import { formatDateTime, formatForDateTimeInput } from '../../utils/dateFormatting';
@@ -40,15 +40,6 @@ const EditDatesModal: React.FC<EditDatesModalProps> = ({
   const [newStartDate, setNewStartDate] = useState(formatForDateTimeInput(new Date(currentStartDate), timezone));
   const [newEndDate, setNewEndDate] = useState(formatForDateTimeInput(new Date(currentEndDate), timezone));
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    },
-    [onClose]
-  );
-
   const startNow = () => {
     setNewStartDate(formatForDateTimeInput(new Date(), timezone));
   };
@@ -73,7 +64,6 @@ const EditDatesModal: React.FC<EditDatesModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-dates-modal-title"
-      onKeyDown={handleKeyDown}
     >
       <div ref={dialogRef} className="modal-panel modal-panel-scroll w-full max-w-md">
         <div className="border-theme-surface-border border-b px-6 py-4">

@@ -43,7 +43,7 @@ from its open list.
 | B2  | apparatus                  | AP2    | ✅     |
 | B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ⬜     |
-| B5  | elections                  | ELEC2  | ⬜     |
+| B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
 | B7  | equipment-check            | EC2    | ⬜     |
 | B8  | documents                  | DOC2   | ⬜     |
@@ -4523,6 +4523,27 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B5 elections ✅ (pass 9).** Read the officers' write paths and the
+  nomination phase, which passes 7 to 9 left: candidates, nominations, write-in
+  merges, clone, paper-batch attest and void, election update and delete, and
+  saved templates, plus the election page's dialogs. **5 fixed, 3 flagged:**
+  - ELEC2-42 (MED): merging a write-in that already had variants lost their
+    votes from the results; the tally now follows a merge chain to its end.
+  - ELEC2-43: the service merged a write-in into another contest's candidate,
+    where neither contest counted it; refused now, as the screen already did.
+  - ELEC2-44 (MED): seven writers that decide on the election's status read it
+    unlocked, so an edit could change an open ballot, a "draft" delete could
+    skip the leadership alert, and a decline could land after Close
+    Nominations froze the slate. Each now takes the election lock.
+  - ELEC2-45: nine election dialogs closed on Escape while their request was
+    in flight, inviting a second send.
+  - ELEC2-46: a failed nominations load read "No nominations yet."
+
+  Flagged: ELEC2-47 (MED, simultaneous attestations can leave a paper batch
+  pending), ELEC2-48 (duplicate nominations, no unique key) and ELEC2-49 (Add
+  Candidate ignores the frozen slate) (`KNOWN_LIMITATIONS.md`). Gate clean. See
+  elections.md → Pass 10. Next: B6 meetings & minutes.
 
 - **B3 inventory ✅ (pass 9).** Separate backend and frontend reviewers read
   the module again, the equipment-check screens left to B7. **23 fixed, 4
