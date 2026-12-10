@@ -13,6 +13,7 @@ fixture never commits, so it cannot show one transaction a row another has
 deleted. Everything created is removed explicitly.
 """
 
+import asyncio
 import io
 import uuid
 
@@ -22,10 +23,11 @@ from starlette.datastructures import Headers, UploadFile
 
 from app.api.v1.endpoints import apparatus as apparatus_endpoints
 from app.core.database import database_manager
-from app.models.apparatus import ApparatusPhoto
+from app.models.apparatus import Apparatus, ApparatusPhoto
 from app.models.user import User
 from app.services import file_storage_service, module_documents, upload_scanning
 from app.services.apparatus_service import ApparatusService
+from app.services.documents_service import DocumentsService
 from tests.audit_cleanup import discard_committed_audit_rows
 from tests.test_apparatus_files import PNG, _apparatus, _org, _user
 
@@ -159,3 +161,116 @@ async def test_a_primary_deleted_during_the_upload_does_not_fail_it(
 
     assert uuid.UUID(new_id)
     assert await _primaries(fleet["apparatus_id"]) == ["IMG_2291.png"]
+
+
+# Two vehicles whose ids sort last and next to each other, so no other
+# vehicle's photos sit between them in idx_apparatus_photos_is_primary
+# (apparatus_id, is_primary) and the gap after the first vehicle's entries is
+# the one before the second's.
+_ADJACENT = (
+    "ffffffff-ffff-4fff-8fff-fffffffffff0",
+    "ffffffff-ffff-4fff-8fff-fffffffffff1",
+)
+
+
+@pytest.fixture
+async def two_vehicles(_initialize_database):
+    """Two vehicles with no photos yet, their folders already made, and an
+    officer, committed; removed afterwards. With no entries in the index, both
+    vehicles' primary reads lock the same gap: the one after the pair."""
+    setup = database_manager.session_factory()
+    try:
+        org = await _org(setup)
+        first = await _apparatus(setup, org)
+        second = Apparatus(
+            id=_ADJACENT[1],
+            organization_id=org.id,
+            unit_number="Engine 2",
+            apparatus_type_id=first.apparatus_type_id,
+            status_id=first.status_id,
+        )
+        setup.add(second)
+        await setup.flush()
+        # Re-key the first vehicle so the pair sorts last and together.
+        await setup.execute(
+            text("UPDATE apparatus SET id = :new WHERE id = :old"),
+            {"new": _ADJACENT[0], "old": first.id},
+        )
+        officer = await _user(setup, org, "apparatus.view", "apparatus.edit")
+        for vehicle_id, unit in zip(_ADJACENT, ("Engine 1", "Engine 2")):
+            # Made now, so neither upload takes the organization-locked slow
+            # path that creates a vehicle's folder: that lock would serialize
+            # the two uploads before the photo rows and hide what is tested.
+            await DocumentsService(setup).ensure_apparatus_folder(
+                org.id, vehicle_id, unit
+            )
+        await setup.commit()
+        ids = {"org_id": str(org.id), "user_id": str(officer.id)}
+    finally:
+        await setup.close()
+    try:
+        yield ids
+    finally:
+        await _teardown(ids)
+
+
+async def test_primary_uploads_to_two_vehicles_at_once_both_succeed(
+    two_vehicles, uploads, monkeypatch
+):
+    """The primary read is a locking range read, which also locks the gap
+    after the vehicle's entries: the gap the next vehicle's entries sit in.
+    Two uploads to neighbouring vehicles each held a gap the other had to
+    insert into, and InnoDB killed one with a deadlock (1213). Both uploads
+    are held at their commit until both have read, which is the overlap."""
+    both_read = asyncio.Barrier(2)
+
+    async def _upload(vehicle_id: str):
+        session = database_manager.session_factory()
+        real_commit = session.commit
+        held = False
+
+        async def _commit_after_both_have_read():
+            nonlocal held
+            if not held:
+                held = True
+                try:
+                    # The one that is serialized behind the other never
+                    # arrives; give up waiting rather than hang.
+                    await asyncio.wait_for(both_read.wait(), timeout=3)
+                except TimeoutError:
+                    pass
+            await real_commit()
+
+        session.commit = _commit_after_both_have_read
+        try:
+            user = (
+                await session.execute(
+                    select(User).where(User.id == two_vehicles["user_id"])
+                )
+            ).scalar_one()
+            await session.refresh(user, ["positions"])
+            await apparatus_endpoints.upload_apparatus_photo(
+                vehicle_id,
+                file=UploadFile(
+                    file=io.BytesIO(PNG),
+                    filename="new.png",
+                    headers=Headers({"content-type": "image/png"}),
+                ),
+                title=None,
+                description=None,
+                photo_type="exterior",
+                taken_at=None,
+                is_primary=True,
+                db=session,
+                current_user=user,
+            )
+        finally:
+            await session.close()
+
+    outcomes = await asyncio.gather(
+        *(_upload(vehicle_id) for vehicle_id in _ADJACENT), return_exceptions=True
+    )
+
+    assert outcomes == [None, None]
+    for vehicle_id in _ADJACENT:
+        assert await _primaries(vehicle_id) == ["new.png"]

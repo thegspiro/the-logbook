@@ -1796,6 +1796,9 @@ async def create_apparatus_photo(
     service = ApparatusService(db)
     apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
     photo_data.apparatus_id = str(apparatus.id)
+    if photo_data.is_primary:
+        # Before _referenced_document_id locks the document's folder.
+        await service.lock_primary_photo_choice(current_user.organization_id)
     document_id = await _referenced_document_id(
         db, photo_data.file_path, apparatus, current_user, "photos"
     )
@@ -1860,6 +1863,11 @@ async def upload_apparatus_photo(
         upload_kind="apparatus_photo",
         user=current_user,
     )
+    if details.is_primary:
+        # Before the folder lock, which it must precede.
+        await ApparatusService(db).lock_primary_photo_choice(
+            current_user.organization_id
+        )
     folder = await _filing_folder(db, apparatus, current_user, "photos")
     document = await module_documents.store_as_document(
         db,
