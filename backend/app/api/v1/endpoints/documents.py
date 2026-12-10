@@ -567,6 +567,20 @@ async def upload_document(
     name_given = bool((name or "").strip())
     name = _resolve_document_name(name, file.filename)
 
+    # Read, scanned and its photo converted or stripped before the folder is
+    # resolved: an organization's first unfiled upload creates the system
+    # folders and holds every one of them locked until it commits, and a HEIC
+    # conversion can take 25 seconds.
+    storage = FileStorageService(db)
+    prepared = await storage.prepare_upload(
+        file, rules=DOCUMENT_FILE_RULES, upload_kind="document", user=current_user
+    )
+    if not name_given:
+        # Named from the file as it is kept: a converted HEIC is the .jpg it
+        # became, so the list and a search for that name find it. Any other
+        # file keeps the name it was uploaded under.
+        name = _resolve_document_name(None, prepared.original_name)
+
     # Every document is filed in a folder, so its folder's rights decide who
     # can read it. An upload with no folder chosen goes to General Documents
     # rather than staying unfiled, which made it readable org-wide outside
@@ -603,15 +617,6 @@ async def upload_document(
     # than by the column default so the file is filed under its own document
     # (<org>/documents/<document_id>/), like every other area's records.
     document_id = generate_uuid()
-    storage = FileStorageService(db)
-    prepared = await storage.prepare_upload(
-        file, rules=DOCUMENT_FILE_RULES, upload_kind="document", user=current_user
-    )
-    if not name_given:
-        # Named from the file as it is kept: a converted HEIC is the .jpg it
-        # became, so the list and a search for that name find it. Any other
-        # file keeps the name it was uploaded under.
-        name = _resolve_document_name(None, prepared.original_name)
     stored = await storage.store_prepared(
         prepared,
         organization_id=current_user.organization_id,

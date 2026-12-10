@@ -936,6 +936,30 @@ class TestConvertedBeforeAnyLock:
             )
         assert order == ["convert", "lock"]
 
+    @pytest.mark.parametrize(
+        "folder_id", [None, str(uuid4())], ids=["general", "chosen"]
+    )
+    async def test_documents(self, monkeypatch, order, folder_id):
+        # general_folder locks every system folder when an organization's
+        # first unfiled upload creates them, and get_folder_by_id is where a
+        # chosen folder is resolved; neither may wait on a conversion.
+        service = SimpleNamespace(
+            general_folder=_lock_recorder(order),
+            get_folder_by_id=_lock_recorder(order),
+        )
+        monkeypatch.setattr(documents, "DocumentsService", lambda db: service)
+        with pytest.raises(_Locked):
+            await documents.upload_document(
+                file=_heic(),
+                name=None,
+                description=None,
+                folder_id=folder_id,
+                tags=None,
+                db=None,
+                current_user=_user(),
+            )
+        assert order == ["convert", "lock"]
+
     @pytest.mark.parametrize("kind", ["photo", "document"])
     async def test_apparatus_files(self, monkeypatch, order, kind):
         monkeypatch.setattr(
