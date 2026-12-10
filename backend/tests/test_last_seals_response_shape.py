@@ -38,7 +38,6 @@ async def _call(monkeypatch, service_payload):
     return await equipment_check.get_last_check_seals(
         template_id="tpl-1",
         apparatus_id=None,
-        shift_id=None,
         db=AsyncMock(),
         current_user=SimpleNamespace(id=uuid4(), organization_id="org-1"),
     )

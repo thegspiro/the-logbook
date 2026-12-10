@@ -3197,7 +3197,6 @@ class EquipmentCheckService:
         template_id: str,
         organization_id: str,
         apparatus_id: Optional[str] = None,
-        shift_id: Optional[str] = None,
     ) -> Optional[ShiftEquipmentCheck]:
         """The check the next crew is shown as "the last count".
 
@@ -3218,13 +3217,6 @@ class EquipmentCheckService:
           about the items it skipped, so as "the last check" it blanked their
           prefill; one that recorded every checkable item counts. A shift
           check had to cover the template to be submitted at all.
-        * **This truck.** A type-level checklist has no apparatus of its own,
-          so without one the last check was whichever truck ran it last. Given
-          the shift being checked, only checks on that shift's apparatus count:
-          shift checks through ``Shift.apparatus_id``, because a department on
-          basic apparatus stores no apparatus id on the check, and standalone
-          checks through their own apparatus id. A shift outside the
-          organization, or one with no apparatus, narrows nothing.
         """
         # The rows _load_checkable_template_items treats as questions.
         checkable_ids = list(
@@ -3270,27 +3262,6 @@ class EquipmentCheckService:
         ]
         if apparatus_id:
             filters.append(ShiftEquipmentCheck.apparatus_id == apparatus_id)
-        elif shift_id:
-            shift_apparatus = (
-                await self.db.execute(
-                    select(Shift.apparatus_id).where(
-                        Shift.id == shift_id,
-                        Shift.organization_id == organization_id,
-                    )
-                )
-            ).scalar_one_or_none()
-            if shift_apparatus:
-                filters.append(
-                    or_(
-                        ShiftEquipmentCheck.shift_id.in_(
-                            select(Shift.id).where(
-                                Shift.organization_id == organization_id,
-                                Shift.apparatus_id == shift_apparatus,
-                            )
-                        ),
-                        ShiftEquipmentCheck.apparatus_id == shift_apparatus,
-                    )
-                )
 
         return (
             await self.db.execute(
@@ -3312,7 +3283,6 @@ class EquipmentCheckService:
         template_id: str,
         organization_id: str,
         apparatus_id: Optional[str] = None,
-        shift_id: Optional[str] = None,
     ) -> Dict[str, Dict[str, Any]]:
         """Return item results from the most recent completed check for a
         given template and (optionally) apparatus.  The response is keyed by
@@ -3320,7 +3290,7 @@ class EquipmentCheckService:
         current template items."""
 
         latest_check = await self._latest_finished_check(
-            template_id, organization_id, apparatus_id, shift_id
+            template_id, organization_id, apparatus_id
         )
 
         if not latest_check:
@@ -3355,7 +3325,6 @@ class EquipmentCheckService:
         template_id: str,
         organization_id: str,
         apparatus_id: Optional[str] = None,
-        shift_id: Optional[str] = None,
     ) -> Dict[str, Dict[str, Any]]:
         """Return the seal each sealed container carried at the last count.
 
@@ -3365,7 +3334,7 @@ class EquipmentCheckService:
         opened since it was counted.
         """
         latest_check = await self._latest_finished_check(
-            template_id, organization_id, apparatus_id, shift_id
+            template_id, organization_id, apparatus_id
         )
 
         if not latest_check:

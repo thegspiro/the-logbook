@@ -1118,7 +1118,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     if (previewMode) return;
     let cancelled = false;
     equipmentCheckService
-      .getLastCheckResults(template.id, template.apparatusId, shiftId)
+      .getLastCheckResults(template.id, template.apparatusId)
       .then((data) => {
         if (cancelled) return;
         setLastCheckData(data);
@@ -1160,7 +1160,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template.id, template.apparatusId, shiftId, previewMode]);
+  }, [template.id, template.apparatusId, previewMode]);
 
   // --------------------------------------------------------------------------
   // Previous seals — what each sealed bag's tag read at the last count
@@ -1173,7 +1173,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     if (!compartments.some((comp) => comp.isSealed)) return;
     let cancelled = false;
     equipmentCheckService
-      .getLastCheckSeals(template.id, template.apparatusId, shiftId)
+      .getLastCheckSeals(template.id, template.apparatusId)
       .then((data) => {
         if (!cancelled) setLastSeals(data);
       })
@@ -1185,7 +1185,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template.id, template.apparatusId, shiftId, previewMode]);
+  }, [template.id, template.apparatusId, previewMode]);
 
   // --------------------------------------------------------------------------
   // Pre-populate from existing incomplete check (resume flow)

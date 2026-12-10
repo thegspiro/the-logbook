@@ -1108,7 +1108,6 @@ async def get_item_history(
 async def get_last_check_results(
     template_id: str,
     apparatus_id: str | None = Query(None),
-    shift_id: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
     # EC-7: view OR submit (see get_shift_checklists)
     current_user: User = Depends(
@@ -1118,13 +1117,11 @@ async def get_last_check_results(
     """Get item results from the most recent completed check for a template.
 
     Optionally filter by apparatus_id so results are apparatus-specific
-    (e.g. E106 may have different quantities from E105). A type-level
-    checklist has no apparatus, so the form sends the shift instead and the
-    results come from that shift's apparatus.
+    (e.g. E106 may have different quantities from E105).
     """
     service = EquipmentCheckService(db)
     return await service.get_last_check_results(
-        template_id, current_user.organization_id, apparatus_id, shift_id
+        template_id, current_user.organization_id, apparatus_id
     )
 
 
@@ -1132,7 +1129,6 @@ async def get_last_check_results(
 async def get_last_check_seals(
     template_id: str,
     apparatus_id: str | None = Query(None),
-    shift_id: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
     # EC-7: view OR submit, matching last-results — the same crew reads both.
     current_user: User = Depends(
@@ -1148,7 +1144,7 @@ async def get_last_check_seals(
     """
     service = EquipmentCheckService(db)
     seals = await service.get_last_check_seals(
-        template_id, current_user.organization_id, apparatus_id, shift_id
+        template_id, current_user.organization_id, apparatus_id
     )
     # Serialized camelCase, like every other response this frontend reads.
     # There is no response schema here to carry the usual alias generator --

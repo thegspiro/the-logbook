@@ -4526,18 +4526,18 @@ secrets redacted for non-admins. See
 
 - **B7 equipment-check ✅ (pass 9).** Since pass 8 only a serial-number wrap
   and a notes line touched the check screens, so this pass took pass 8's open
-  list and re-read the write paths, the member page and the prefill. **4
-  fixed, 0 flagged:**
+  list and re-read the write paths, the member page and the prefill. **3
+  fixed, 1 flagged:**
   - EC2-48: Move tag sent the earlier choice while a new search was loading.
-  - EC2-49: a type-level checklist prefilled counts, levels and seals from
-    whichever truck ran it last; the form now sends the shift and the server
-    reads that shift's apparatus.
   - EC2-50: a failed history load on My Checklists read "No check history
     found."
   - EC2-51: finishing a draft raised restock reports that named nobody.
 
   Pass 8's note that post-shift validation and the end-of-shift summary
-  commit once per organization was stale: both commit per shift. EC2-21
+  commit once per organization was stale: both commit per shift. Flagged
+  EC2-49: a type-level checklist prefills from whichever truck ran it last,
+  and a shared item's running quantity is one value for every truck, so a
+  per-truck prefill needs an owner decision. EC2-21
   (completing a check twice at once) stays flagged. Gate clean. See
   equipment-check.md → Pass 9. Next: B8 documents.
 

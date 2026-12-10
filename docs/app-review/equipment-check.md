@@ -7,13 +7,11 @@
 
 ---
 
-## Pass 9 (2026-12-10) — the prefill's truck, and pass 8's open list (4 fixed, 0 flagged)
+## Pass 9 (2026-12-10) — pass 8's open list, and the prefill's truck (3 fixed, 1 flagged)
 
-**Backend:** `services/equipment_check_service.py`,
-`api/v1/endpoints/equipment_check.py`
+**Backend:** `services/equipment_check_service.py`
 **Frontend:** `modules/inventory/components/MoveNfcTagDialog.tsx`,
-`pages/EquipmentCheckForm.tsx`, `pages/MyChecklistsPage.tsx`,
-`services/equipmentCheckApi.ts`
+`pages/MyChecklistsPage.tsx`
 
 ### Scope
 
@@ -41,35 +39,6 @@ so an officer who searched again and tapped Move straight away moved the tag
 onto a place the new search was about to take off the screen. Move tag is now
 disabled while a search is loading. Test: `MoveNfcTagDialog.test.tsx` → "does
 not move the tag while a new search is still loading".
-
-#### EC2-49 — LOW — A type-level checklist prefilled from whichever truck ran it last — ✅ FIXED
-
-`equipment_check_service.py:3273` (`_latest_finished_check`),
-`endpoints/equipment_check.py:1111,1135`, `equipmentCheckApi.ts:117`,
-`EquipmentCheckForm.tsx` (both prefill effects). Pass 8's first open item. The
-form sent the template's apparatus, which a type-level checklist does not
-have, so the "last count" for Engine 2 could be Engine 1's: counts and level
-readings were seeded from another truck, and the seal shortcut compared the
-tag in front of the crew with another truck's tag. Seeds carry no status, so
-nothing was filed unseen, but the crew was shown the wrong truck's numbers.
-
-Both prefill endpoints now take an optional `shift_id`. When no apparatus is
-sent, the server reads the shift (scoped to the caller's organization) and
-counts only checks on that shift's apparatus: shift checks through
-`Shift.apparatus_id`, because a department on basic apparatus stores no
-apparatus id on the check, and standalone checks through their own apparatus
-id. A shift from another organization, or one with no apparatus, narrows
-nothing, which is the old answer. An apparatus, when sent, still wins. A
-standalone check of a type-level checklist sends no shift and keeps the old
-behaviour (see Open). Tests: `test_equipment_check_last_results_db.py` →
-`TestTypeLevelChecklistReadsThisTrucksLastCheck` (two tests, integration) and
-`EquipmentCheckFormSeals.test.tsx` → "last-check scope".
-
-One existing assertion changed with the code, on purpose: "asks for the
-previous seals of the template it is checking" now expects the shift as the
-third argument, because the form now sends it.
-`test_last_seals_response_shape.py` passes `shift_id=None` when it calls the
-handler directly, since an unset `Query` default is truthy.
 
 #### EC2-50 — LOW — A failed history load read "No check history found." — ✅ FIXED
 
@@ -100,7 +69,20 @@ lookback window. The event-reminder runner belongs to the events review.
 
 ### Flagged
 
-None new. EC2-21 (completing one check twice at once) stays flagged. A row
+- **EC2-49 (LOW) — A type-level checklist prefills from whichever truck ran it
+  last.** Pass 8's first open item. The form sends the template's apparatus,
+  which a type-level checklist does not have, so Engine 2's "last count" can
+  be Engine 1's. A fix was written this pass and withdrawn on review. It
+  scoped the last-check results and seals to the shift's truck, but Devin
+  pointed out on the pull request that the running quantity on a shared
+  template item is one value for every truck, and the count prefill prefers
+  it. A truck-scoped seal then matched this truck's bag while the displayed
+  count was another truck's, and confirming the seal filed that count without
+  a recount. Making the prefill per truck means deciding whether a shared
+  checklist keeps one running quantity or one per truck, so it is left to the
+  owner (`KNOWN_LIMITATIONS.md`).
+
+EC2-21 (completing one check twice at once) stays flagged. A row
 lock on the check alone would not close it: the draft's lines are then read
 by a plain select from the request's snapshot, and locking them is a range
 lock on `check_id` that would be taken before the template-item writes. The
@@ -108,8 +90,6 @@ unique key on (check, template item) recorded there is still the fix.
 
 ### Open (LOW, not fixed this pass)
 
-- A standalone check of a type-level checklist still prefills from any truck:
-  it has no shift to send, and the form sends no apparatus for it.
 - The trends tab's template list has no retry when it fails to load, and its
   item list offers header and text rows, which have no results.
 - `get_my_checklist_history` bounds `start_date` / `end_date` at UTC midnight
@@ -129,10 +109,10 @@ unique key on (check, template item) recorded there is still the fix.
     `isort --check-only app tests`: clean.
   - `pytest -q tests/ -k "equipment_check or equipment"` with
     `DB_NAME=intranet_test`: 791 passed, 1 skipped (`py_vapid`).
-  - Marker routing (#30b): the no-database selection collects none of
-    `test_equipment_check_last_results_db.py`.
   - `python3 scripts/check_endpoint_permissions.py --strict`: 0 errors, 0
     warnings.
+- After withdrawing EC2-49: the files it touched are back to main's, and the
+  remaining fixes' tests, flake8, black, isort and typecheck re-ran clean.
 
 ---
 
