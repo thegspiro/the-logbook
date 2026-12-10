@@ -16,6 +16,98 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** Step 0 re-run via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-10, run at the start of this iteration and again immediately
+before opening this pass's own PR) returned zero `claude/security-review-*`
+results both times. Row 06 (Elections & ballots) was confirmed the next
+`⬜` row (05 already `✅` from the prior iteration's watchdog pickup of
+PR #5091's merge) and flipped to `🔄`, now `✅` pending this PR's merge.
+
+This iteration worked **06 (Elections & ballots), pass 21**. Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own
+pass 22 section, `docs/module-audit/elections.md`,
+`docs/app-review/elections.md`'s own pass 9 (2026-12-05), and
+`ELEC-06-elections-ballots.md`'s own pass 20 section, all in full.
+Baseline `b45741cca` (PR #4923's merge, pass 20's own head) → head
+`2489ebd0b` (PR #5091's merge, Feature 05 Finance & approvals pass 21):
+1287 commits. Real delta, scope-file diff only: `elections.py` (+60/−3),
+`election_service.py` (+332/−118), and the shared PDF layout helper
+`election_pdf_style.py` (+28/−7, whose own hunks belong to Feature 29's
+evaluation PDFs). Six commits landed in the window, none previously
+reviewed by this rotation or by app-review's own pass 9: the per-item
+voting-method fix app-review pass 9 already tested (ELEC2-33/34); a
+timing-linkability reduction for anonymous ballots (buckets `voted_at`/
+`first_accessed_at`/`used_at` to the UTC hour, drops access-log lines for
+ballot-submission paths) plus its own same-day rounding-direction
+follow-up; a new `POST /{election_id}/votes/void-by-receipt` letting an
+officer void a vote from the voter's own receipt without learning their
+identity or choice, plus its own same-day results-visibility-gate
+follow-up; and the repo-wide `compare_digest` → `text_equals` sweep's
+three call sites inside this file. All six were already shipped with
+their own tests before this review ran. Route inventory re-enumerated by
+AST: **77** routes in `elections.py` (up from 76 — the one new receipt-
+void route, gated `elections.manage` like the by-id void it shares an
+implementation with); the same 5 public token-scoped and 7 self-scoped
+sign-in-only routes as pass 20, unchanged. Checked the new receipt-void
+path against all seven checklist dimensions with extra weight on ballot
+secrecy and the close-of-polls race (this feature's own named focus): the
+`Election` row is locked before the status check, the void is rejected
+whenever results could be visible (the logical complement of
+`get_election_results`'s own visibility test, compared line by line), the
+bucketed timestamps apply only to anonymous elections and are
+authenticated inside the vote's HMAC signature, and the officer-facing
+forensics report reads the same bucketed values rather than a path that
+could bypass them. **0 fixed, 0 new findings — all six changes already
+correct.** Full write-up: `ELEC-06-elections-ballots.md`'s **Pass 21**
+section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(CI pins 7.4.1/26.10.1/9.0.2, via their full paths — a stray
+`uv`-managed `black` at 26.5.1 shadowed the pinned one earlier in `PATH`,
+the same shadowing CLAUDE.md's completion-gate guidance warns about);
+`validate_migrations.py --strict` (873 revisions, single head
+`bb4e71b335a0`); `generate_schema_docs.py --check` (up to date);
+`check_route_permissions.py --strict` (355 routes, 0 errors/warnings);
+scoped backend tests (1662 passed, 1 pre-existing environment-only skip,
+`py_vapid`); frontend typecheck clean (0 errors) and lint clean (0
+errors/warnings) once `npm ci` restored this worktree's missing
+`node_modules` (a plain git worktree does not inherit the main checkout's
+`node_modules`, and `frontend/node_modules/react-hot-toast` in particular
+is not reachable by Node's directory-walk-up resolution from a worktree
+path — recorded in the findings file rather than silently worked around);
+`vitest run` on the elections/ballot frontend surface (63 files, 309
+tests passed).
+
+**Next feature:** 07 (Users & organizations) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21)** —
+[#PR_NUMBER_PLACEHOLDER](https://github.com/thegspiro/the-logbook/pull/PR_NUMBER_PLACEHOLDER),
+branch `claude/security-review-elections-ballots-p21`. Subscribed to PR
+activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 06, Elections & ballots, pass 21, this PR), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5091 (Feature 05, Finance &
+approvals, pass 21) merged into `main` as `2489ebd0bb25` — confirmed via `gh
+api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-09, run at the start of this iteration) returning zero
+`claude/security-review-*` results, while `git log origin/main -1` showed
+the merge commit directly (this is a watchdog pickup: the PR had already
+merged by the time this iteration ran, so the merge is recorded here rather
+than tended). Per the rotation's own rule, a docs-only change is not itself
+recordable, but this PR's merge is the one that closes out Feature 05 for
+pass 21, so the row and this section both move. Row 06 (Elections &
+ballots) was confirmed the next `⬜` row in the table and flipped to `🔄`.
+
+**Next feature:** 06 (Elections & ballots) — 🔄, this iteration.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 05, Finance & approvals, pass 21, PR #5091, merged), preserved for history</summary>
+
 **None, pending this pass's own PR.** PR #5077 (Feature 04, Storefront &
 payments, pass 21) merged into `main` as `dad5de38792a` — confirmed via `gh
 api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
@@ -77,6 +169,8 @@ src/modules/finance` (76 files, 915 passed).
 [#5091](https://github.com/thegspiro/the-logbook/pull/5091), branch
 `claude/security-review-finance-approvals-p21`. Subscribed to PR activity;
 awaiting CI and merge.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 04, Storefront & payments, pass 21, PR #5077, merged), preserved for history</summary>
@@ -1670,7 +1764,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (99 unauth routes — corrected pass 21 from 97, two new public History Stations routes; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                                                                                                                                                                                                                                                                                                 | ✅     |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅     |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py` (150 routes), `finance_service.py`, `public/finance_approvals.py` (3 routes), `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19); route counts re-enumerated by AST pass 21, unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅     |
-| 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜     |
+| 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (77 routes, up from 76 pass 21 — new `void_vote_by_receipt`; token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅     |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜     |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ⬜     |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜     |
@@ -1887,6 +1981,26 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-10 — Feature 05 (Finance & approvals, pass 21) merged (PR #5091); Feature 06 (Elections & ballots, pass 21): 0 fixed, 0 new findings
+
+Watchdog pickup — Step 0 found zero open `claude/security-review-*` PRs,
+confirming PR #5091 (Feature 05) had already merged; that merge is
+recorded in this same commit per the "rides along" rule. Reviewed a real
+delta against `elections.py`/`election_service.py`: six commits, all
+already shipped with their own tests, none previously reviewed by this
+rotation or by app-review — a new `POST
+/{election_id}/votes/void-by-receipt` (officer voids a vote from the
+voter's own receipt, never learning their identity or choice, locked and
+gated to the OPEN-and-hidden-results window), an anonymous-ballot timing-
+linkability reduction (bucketing `voted_at`/token timestamps to the UTC
+hour, access-log suppression for ballot routes), the repo-wide
+`compare_digest` → `text_equals` sweep's three call sites in this file,
+and app-review pass 9's per-item voting-method fix. Route count 77 (up
+from 76, the one new receipt-void route, `elections.manage`-gated).
+Checked all seven checklist dimensions with extra weight on ballot
+secrecy and the close-of-polls race; found every change already correct.
+Full write-up: `ELEC-06-elections-ballots.md`'s **Pass 21** section.
 
 ### 2026-12-08 — Feature 01 (Auth & session lifecycle, pass 21) merged (PR #5070); Feature 02 (Permissions & roles, pass 21): watchdog pickup, 0 fixed, 0 new findings
 
