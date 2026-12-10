@@ -1840,6 +1840,11 @@ class MinuteService:
             select(Motion)
             .where(Motion.id == motion_id)
             .where(Motion.minutes_id == minutes_id)
+            # Locking read by primary key, after the minutes lock: a plain
+            # read answers from the transaction's snapshot, and would miss a
+            # change another holder of that lock committed meanwhile.
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         motion: Optional[Motion] = result.scalar_one_or_none()
         if not motion:
@@ -1904,6 +1909,11 @@ class MinuteService:
             select(Motion)
             .where(Motion.id == motion_id)
             .where(Motion.minutes_id == minutes_id)
+            # Locking read by primary key, after the minutes lock: a plain
+            # read answers from the transaction's snapshot, and would miss a
+            # change another holder of that lock committed meanwhile.
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         motion = result.scalar_one_or_none()
         if not motion:
@@ -1972,6 +1982,11 @@ class MinuteService:
             select(ActionItem)
             .where(ActionItem.id == str(item_id))
             .where(ActionItem.minutes_id == minutes_id)
+            # Locking read by primary key, after the minutes lock: a plain
+            # read answers from the transaction's snapshot, and would miss a
+            # change another holder of that lock committed meanwhile.
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         item: Optional[ActionItem] = result.scalar_one_or_none()
         if not item:
@@ -2069,6 +2084,11 @@ class MinuteService:
             select(ActionItem)
             .where(ActionItem.id == str(item_id))
             .where(ActionItem.minutes_id == minutes_id)
+            # Locking read by primary key, after the minutes lock: a plain
+            # read answers from the transaction's snapshot, and would miss a
+            # change another holder of that lock committed meanwhile.
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         item = result.scalar_one_or_none()
         if not item:

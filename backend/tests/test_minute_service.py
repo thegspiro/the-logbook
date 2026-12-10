@@ -30,11 +30,13 @@ from app.models.minute import (
     DEFAULT_EXECUTIVE_SECTIONS,
     DEFAULT_SPECIAL_SECTIONS,
     DEFAULT_TRUSTEE_SECTIONS,
+    ActionItem,
     ActionItemPriority,
     MeetingMinutes,
     MinutesActionItemStatus,
     MinutesMeetingType,
     MinutesStatus,
+    Motion,
     MotionStatus,
 )
 from app.models.user import User
@@ -739,6 +741,56 @@ class TestTheLockedRowIsTheOneRead:
         assert alive_during_read == [True]
 
 
+class TestTheEditedChildRowIsReadCurrent:
+    """Devin, on this pull request: after the minutes lock, the motion or
+    action item being edited was read plainly, from the transaction's snapshot.
+    One another lock holder changed meanwhile would be read as it was before.
+    Each is now a locking read by primary key, which reads the current row."""
+
+    @staticmethod
+    def _child_statement(mock_db):
+        for call in mock_db.execute.await_args_list:
+            statement = call.args[0]
+            entities = {d.get("entity") for d in statement.column_descriptions}
+            if entities & {Motion, ActionItem}:
+                return statement
+        raise AssertionError("no motion or action-item read")
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "call",
+        [
+            lambda svc, mid, org: svc.update_motion(
+                "m1", mid, org, MotionUpdate(motion_text="Buy more hose")
+            ),
+            lambda svc, mid, org: svc.delete_motion("m1", mid, org),
+            lambda svc, mid, org: svc.update_action_item(
+                "a1", mid, org, ActionItemUpdate(description="Order hose")
+            ),
+            lambda svc, mid, org: svc.delete_action_item("a1", mid, org),
+        ],
+        ids=[
+            "update_motion",
+            "delete_motion",
+            "update_action_item",
+            "delete_action_item",
+        ],
+    )
+    async def test_the_child_read_is_a_locking_read(
+        self, call, service, records, mock_db, org_id
+    ):
+        minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
+        service.get_minutes = AsyncMock(return_value=minutes)
+        result = MagicMock()
+        result.scalar_one_or_none.return_value = None
+        mock_db.execute.return_value = result
+
+        await call(service, minutes.id, org_id)
+
+        statement = self._child_statement(mock_db)
+        assert statement._for_update_arg is not None
+
+
 class TestMotionAndActionItemEditsLockTheRowFirst:
     """MM9-2: a motion or action-item edit checked the minutes' status from a
     plain read. Racing a submit or an approval, it could pass a draft check the
@@ -1267,7 +1319,6 @@ class TestUpdateMotion:
         """update_motion now routes through apply_updates instead of a
         blind setattr loop: an explicit null against motion_text (NOT
         NULL) must raise a clean ValueError."""
-        from app.models.minute import Motion
 
         minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
         service.get_minutes = AsyncMock(return_value=minutes)

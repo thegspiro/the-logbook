@@ -182,7 +182,10 @@ Both findings were confirmed, and each is covered by a test that failed first:
   the lock. So an edit could still read `draft` and save into circulated
   minutes. This affected every caller, the status changes included. The locked
   row is now held until `get_minutes` returns, so the current object is the one
-  read. Test: `TestTheLockedRowIsTheOneRead`.
+  read. Test: `TestTheLockedRowIsTheOneRead`. The motion or action item being
+  edited or deleted is now also a locking read by primary key, after the
+  minutes lock, so it is the current row. Test:
+  `TestTheEditedChildRowIsReadCurrent`.
 - **A free-text assignee was erased on save.** MM9-4 cleared the stored name
   whenever `assignee_id: null` arrived without a name. That included an item
   assigned by free text alone, which never had an id. It now clears only when
