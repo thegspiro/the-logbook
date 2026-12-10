@@ -3,7 +3,131 @@
 **Prefix:** `DOC2` · **Iteration:** B8 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-14 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
+
+---
+
+## Pass 9 (2026-12-10) — filed minutes in Documents, queued file cleanup, every endpoint, and pass 8's open list: 2 fixed, 0 flagged
+
+**Backend (read, unchanged):** `api/v1/endpoints/documents.py`,
+`services/documents_service.py`, `services/pending_file_deletions.py`,
+`models/document.py`, `schemas/documents.py`
+**Frontend:** `pages/DocumentsPage.tsx`,
+`components/documents/FolderAccessFields.tsx`,
+`components/documents/DocumentPreview.tsx`
+
+### Scope
+
+Seven commits touched documents since pass 8. Each was read against the code
+it changed:
+
+- **`b218e9bf6` (filed minutes viewable and downloadable).** Correct. A
+  generated row now downloads its HTML through the same
+  `can_access_document` gate as an upload, so an executive-session copy in
+  its restricted folder and a property return in the leadership-only
+  Separations folder stay where they were; the test proves a leadership
+  folder answers 404. Only approved minutes are ever filed
+  (`MinutesPublishingService` refuses any other status), and the published
+  copy is meant for document readers (owner decision 2026-11-01). The
+  download is `attachment` with `Content-Security-Policy: sandbox`, and
+  `/documents` is in `UNCACHEABLE_PREFIXES`, so the blob is never cached.
+  Uploads cannot be `text/html` (`DOCUMENT_FILE_RULES`), so the preview opens
+  only HTML the app wrote.
+- **`44f0db0ac` / `00e901f38` / `a8062d32c` (the preview).** The iframe is
+  sandboxed with no `allow-scripts`, `allow-same-origin`, `allow-forms` or
+  `allow-top-navigation`, under a `default-src 'none'` policy, so previewed
+  HTML can run nothing and reach nothing. `allow-popups-to-escape-sandbox`
+  only lets a link open as an ordinary top-level tab; a `target="_blank"`
+  link carries implicit `noopener`, and the referrer is the origin only
+  (`strict-origin-when-cross-origin`, app-wide). The Close button after the
+  iframe keeps the dialog's focus trap whole.
+- **`099030003` (total size).** Correct. The SQL expression matches the
+  Python property case for case (no path and a non-empty body counts the
+  body plus its BOM, otherwise `file_size`), so nothing is counted twice, and
+  the aggregate keeps its organization and folder-access filters.
+- **`6b2c14883` / `f8535844b` (queued backing-file cleanup).** Safe to run
+  twice (pitfall #36): the queue row is enqueued in the delete's own
+  transaction, claimed `FOR UPDATE SKIP LOCKED`, and resolved by a `DELETE`
+  whose row count says which run did it; deleting a file already gone counts
+  as deleted. A retry cannot remove a file a live row still names:
+  `pending_file_deletions._process` re-runs `referenced_elsewhere` before
+  every delete and keeps a shared file, and keeps every file if that check
+  fails. The audit's actor is read before the cleanup can roll back.
+- **`f05393259` (long names wrap).** Correct for the upload dialog's file
+  name; the list table was left to its table-fit spec, written below.
+
+**Every endpoint.** All 18 routes in `documents.py` carry
+`require_permission`: `documents.view` on the reads (folders, list,
+`/my-folder`, by id, download, both minutes-attachment routes,
+`/stats/summary`), `documents.manage` on every write and on
+`/folders/role-options` and `/folders/admin-only`. Every by-id read resolves
+through `get_folder_by_id` / `get_document_by_id`, which filter
+`organization_id`, then through `can_access_folder` / `can_access_document`
+(writes with `require_write`); a move or upload checks the destination too.
+The minutes-attachment routes also require the minutes to name the document
+as their published copy. No route found unscoped.
+
+**Re-verified, still accurate, still flagged:** DOC2-24 (`FileDecryptionError`
+still has no handler), DOC2-25 (`folder.color` is still put into a class
+name) and DOC2-28 (no migration creates the `medical-screening` folder).
+
+### Fixed
+
+#### DOC2-35 — LOW — A failed positions load read as a department with no positions — ✅ FIXED
+
+`FolderAccessFields` turned a failed `GET /documents/folders/role-options`
+into an empty list, so choosing "Specific positions" showed "No positions
+could be loaded." for both a failure and a department that has none, with no
+way to try again. A failure now shows `LoadFailedNotice` with Try again, as
+DOC2-30 did for permissions; an empty answer reads "This department has no
+positions yet.". The stale-position sweep still never runs on a failed load.
+Tests: `FolderAccessFields.test.tsx` → "FolderAccessFields positions list"
+(both seen red). `FolderManageDialog.test.tsx` → "keeps every entry when the
+positions cannot be loaded" asserted the old sentence and now asserts the
+alert; its point, that no entry is dropped, is unchanged.
+
+#### DOC2-36 — LOW — The list table was wider than its card on tablets — ✅ FIXED
+
+On the base `rwd-table`, the list view was a table at every width from
+768px, and its name and description were `truncate`d, so neither could
+narrow. In Chromium it was 241px wider than its card on an 820px iPad and
+53px on a 1024px iPad Pro, scrolling sideways, and its phone cards spilled
+27px. The name and description now wrap (`wrap-anywhere`, nothing hidden;
+the preview button is inline so it wraps with them), the scroll wrapper is
+the `rwd-table-container`, and the table takes `rwd-table-narrow`. Measured
+after narrowing, its `min-content` is 435px in Chromium against the tier's
+512px, about 18% above it. Test: `e2e/table-fit-documents.spec.ts`, 390px
+and the six table-fit viewports; three failed on the unfixed page, all pass
+with `--repeat-each=3` in Chromium. Not run in WebKit here
+(`cdn.playwright.dev` is not reachable from this session); CI's Mobile
+Safari job runs it.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+None new. DOC2-24, DOC2-25 and DOC2-28 stay as flagged.
+
+### Open (LOW, not fixed this pass)
+
+- The preview's `<base target="_blank">` would also send an in-page `#`
+  link to a new tab. Generated minutes and property returns carry none.
+- The list's name and description keep the `title` DOC2-33 added; with
+  nothing truncated it is now redundant, and harmless.
+
+### Completion gate
+
+- Backend: no Python changed. `pytest tests/test_document_delete_files.py
+tests/test_documents_access.py tests/test_file_access_hardening.py`
+  (`DB_NAME=intranet_test`): 217 passed.
+- Frontend:
+  - `npm run typecheck`, `npm run typecheck:tests` and
+    `eslint src --max-warnings 0`: clean. `prettier --check` on the changed
+    files: clean.
+  - `vitest` on `pages`, `services`, `styles`, `components/documents`,
+    `textOverflowIntegrity` and `rwdTableLabelIntegrity`: 409 files, 5,384
+    tests passed. With the fix removed, the two new positions tests failed.
+  - Playwright `table-fit-documents.spec.ts`, chromium: 3 of 7 failed on the
+    unfixed page; 21 of 21 passed with `--repeat-each=3` after.
+  - `npm run build` and `check-initial-bundle.mjs`: clean.
 
 ---
 
