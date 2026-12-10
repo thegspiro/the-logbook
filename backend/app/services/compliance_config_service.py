@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.constants import OFFICE_CATALOG
-from app.core.utils import safe_error_detail
+from app.core.utils import list_within_detail_limit, safe_error_detail
 from app.models.admin_hours import AdminHoursCategory
 from app.models.compliance_config import (
     ComplianceConfig,
@@ -211,7 +211,9 @@ class ComplianceConfigService:
             unknown -= {row[0] for row in result.all()}
         if unknown:
             raise ValueError(
-                "Not a position in this department: " + ", ".join(sorted(unknown))
+                list_within_detail_limit(
+                    "Not a position in this department: ", sorted(unknown)
+                )
             )
         return settled
 

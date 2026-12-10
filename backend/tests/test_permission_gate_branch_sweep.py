@@ -78,6 +78,17 @@ ALLOWED = {
     # without a settings grant has no business editing settings at all.
     ("organizations.py", "PATCH", "/settings", "admin.access"),
     ("organizations.py", "PATCH", "/settings/email", "admin.access"),
+    # `training.manage` is required *in addition to* the compliance gate to
+    # preview the officer report and the chief's escalation, which list
+    # members' compliance by name (owner decision, 2026-12-09). It narrows
+    # which previews a settings or compliance manager may send themselves;
+    # the member summary preview shows only the caller's own record.
+    (
+        "compliance_config.py",
+        "POST",
+        "/monthly-emails/preview",
+        "training.manage",
+    ),
     # `evaluations.view_all` decides whether a template preview may use a
     # real member's figures or only sample ones (owner decision, 2026-11-03);
     # building the form is `evaluations.configure`. A view_all holder who
