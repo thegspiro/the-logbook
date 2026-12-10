@@ -194,14 +194,27 @@ An installation can now publish a website for its department's community
   one email a day with a count per campaign and no name in it. A member is
   emailed only when something is waiting that no earlier notice to them
   covered, so an unworked backlog is not repeated; a completed or cancelled
-  campaign brings no notice. Not built: choosing reviewers per campaign, a
-  notice the moment a gift arrives, editing how a name reads for the public
-  without editing the gift. On a small campaign the amount raised beside a
+  campaign brings no notice. A gift can carry the wording its donor asked for
+  (**Name to show publicly**, 2026-12-09, owner decision): whoever records the
+  gift types it, it is offered for review in place of the gift's own name, and
+  it is approved like any other. A gift imported from Zeffy starts without
+  one. Not built: choosing reviewers per campaign, a notice the moment a gift
+  arrives, and the donor typing the wording themselves, which waits on
+  donations taken on the website. On a small campaign the amount raised beside a
   count or a short list of names can show what one person gave; the dialog
   warns and the department decides (owner decision, 2026-12-09: the warning
   stays and nothing blocks it). At most 2,000 gifts per campaign, the newest,
   are read for the review list and for the page (raised from 500 on
   2026-12-09), and each campaign has its own 2,000.
+- **Open, for the owner: a named gift from an anonymous donor still shows its
+  `donor_name` to view-only members** (found in review, 2026-12-09; older
+  than that review). `present_donation` hides a gift's identity from a
+  `fundraising.view` caller when the gift itself is marked anonymous, and does
+  not look at whether the linked donor asked to be. The wording a donor asked
+  to be shown under (`public_name_requested`) does not share the gap: no
+  view-only caller is sent it at all. Closing it for `donor_name` means
+  loading each gift's donor wherever gifts are listed; the decision is whether
+  a donor's flag should hide every gift of theirs from view-only members.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
   formatting, no publishing at a set future time, and no RSS feed.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower

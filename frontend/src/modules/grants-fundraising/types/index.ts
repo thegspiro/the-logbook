@@ -628,6 +628,8 @@ export interface Donation {
   isAnonymous: boolean;
   donorName: string | null;
   donorEmail: string | null;
+  /** The wording the donor asked for on the public website; reviewed before it shows. */
+  publicNameRequested: string | null;
   dedicationType: string | null;
   dedicationName: string | null;
   notes: string | null;
@@ -652,6 +654,7 @@ export interface DonationCreatePayload {
   pledgeId?: string | undefined;
   donorName?: string | undefined;
   donorEmail?: string | undefined;
+  publicNameRequested?: string | undefined;
   isAnonymous: boolean;
   dedicationType?: 'in_honor' | 'in_memory' | undefined;
   dedicationName?: string | undefined;

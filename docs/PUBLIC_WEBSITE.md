@@ -340,7 +340,11 @@ A name is shown only after somebody with `fundraising.manage` approves it, in
 whoever recorded the gift or by the donor at a payment provider, so nothing
 reaches the public unread. The list offers each completed gift that carries a
 name: the name typed on the gift, or the linked donor's where the gift has
-none. Each can be approved or declined, and an approved one can be taken down
+none. Where the donor asked to be named differently ("The Smith Family"), type
+that under **Name to show publicly** on the gift; it is then the name offered
+instead, and it waits for approval like any other. Changing or clearing it
+after approval sends the gift back to review, and so does moving the gift to
+a different donor, whatever name it then offers. Each can be approved or declined, and an approved one can be taken down
 again with **Stop showing**. A decision is saved as it is made.
 
 Several names can be decided together: tick them, or tick **Select all

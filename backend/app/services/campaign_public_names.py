@@ -55,13 +55,17 @@ MAX_NAMES = 2000
 def offered_name(donation: Donation) -> Optional[str]:
     """The name this gift would show, or None when it may show none.
 
-    The gift's own name where it has one; otherwise the linked donor's, the
-    way the donor list reads it. The caller loads ``donation.donor``.
+    The wording the donor asked for where one was recorded; otherwise the
+    gift's own name; otherwise the linked donor's, the way the donor list
+    reads it. Anonymity wins over all three: a wording typed on an anonymous
+    gift is still never offered. The caller loads ``donation.donor``.
     """
     donor = donation.donor
     if donation.is_anonymous or (donor is not None and donor.is_anonymous):
         return None
-    name = " ".join((donation.donor_name or "").split())
+    name = " ".join((donation.public_name_requested or "").split())
+    if not name:
+        name = " ".join((donation.donor_name or "").split())
     if not name and donor is not None:
         person = " ".join(part for part in (donor.first_name, donor.last_name) if part)
         name = " ".join((person or donor.company_name or "").split())
