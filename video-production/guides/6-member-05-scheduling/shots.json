@@ -73,7 +73,7 @@
     },
     {
       "id": "pending",
-      "say": "Until they answer, the seat is still yours, and you can't give it to anyone else. Withdraw the offer first if plans change."
+      "say": "Until they answer, the seat is still yours, and you can't give it to anyone else. If plans change, withdraw the offer first."
     },
     {
       "id": "swap",
@@ -112,7 +112,7 @@
     },
     {
       "id": "rig",
-      "say": "Pick your rig. You get every tracked item, compartment by compartment, with how many should be aboard and how many are."
+      "say": "Pick your truck. You get every tracked item, compartment by compartment, with how many should be aboard and how many are."
     },
     {
       "id": "short",
@@ -120,7 +120,7 @@
     },
     {
       "id": "minus",
-      "say": "You used two tourniquets? Press minus twice."
+      "say": "Used two tourniquets on a call? Press minus twice."
     },
     {
       "id": "restock",
@@ -132,7 +132,7 @@
     },
     {
       "id": "swapstock",
-      "say": "Putting fresh stock on from the supply room is Swap. An officer or the quartermaster records that, so the new lot's date comes with it."
+      "say": "Putting fresh stock on from the supply room is done with the Swap button. An officer or the quartermaster records that, so the new lot's date comes with it."
     },
     {
       "id": "outro",
