@@ -8,9 +8,8 @@
 
 import { create } from 'zustand';
 import { facilitiesService } from '../../../services/api';
-import type { Facility, FacilityType, FacilityStatus, MaintenanceType, Room, FacilitySystem } from '../types';
+import type { Facility, FacilityType, FacilityStatus, MaintenanceType } from '../types';
 import type {
-  EmergencyContact,
   FacilityCreate,
   FacilityDashboardInspectionPreview,
   FacilityDashboardMaintenancePreview,
@@ -37,9 +36,6 @@ interface FacilitiesState {
 
   // Selected facility detail
   selectedFacility: Facility | null;
-  selectedFacilityRooms: Room[];
-  selectedFacilitySystems: FacilitySystem[];
-  selectedFacilityContacts: EmergencyContact[];
 
   // Dashboard stats
   dashboardStats: DashboardStats | null;
@@ -63,9 +59,6 @@ interface FacilitiesState {
   loadLookupData: () => Promise<void>;
   loadDashboardStats: () => Promise<void>;
   loadFacilityDetail: (facilityId: string) => Promise<void>;
-  loadFacilityRooms: (facilityId: string) => Promise<void>;
-  loadFacilitySystems: (facilityId: string) => Promise<void>;
-  loadFacilityContacts: (facilityId: string) => Promise<void>;
 
   // Actions — mutations
   createFacility: (data: FacilityCreate) => Promise<Facility>;
@@ -77,7 +70,7 @@ interface FacilitiesState {
   clearSelectedFacility: () => void;
 }
 
-export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
+export const useFacilitiesStore = create<FacilitiesState>((set) => {
   let latestListRequest = 0;
   let latestDetailRequest = 0;
   const facilityMutationVersions = new Map<string, number>();
@@ -99,9 +92,6 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
     facilityStatuses: [],
     maintenanceTypes: [],
     selectedFacility: null,
-    selectedFacilityRooms: [],
-    selectedFacilitySystems: [],
-    selectedFacilityContacts: [],
     dashboardStats: null,
     dashboardError: null,
     isLoading: false,
@@ -196,14 +186,7 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
       set((state) => ({
         isLoadingDetail: true,
         detailLoadError: null,
-        ...(state.selectedFacility && state.selectedFacility.id !== facilityId
-          ? {
-              selectedFacility: null,
-              selectedFacilityRooms: [],
-              selectedFacilitySystems: [],
-              selectedFacilityContacts: [],
-            }
-          : {}),
+        ...(state.selectedFacility && state.selectedFacility.id !== facilityId ? { selectedFacility: null } : {}),
       }));
       try {
         const facility = await facilitiesService.getFacility(facilityId);
@@ -221,50 +204,13 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
       }
     },
 
-    // Load rooms for the selected facility
-    loadFacilityRooms: async (facilityId: string) => {
-      try {
-        const rooms = await facilitiesService.getRooms({ facility_id: facilityId });
-        set({ selectedFacilityRooms: rooms });
-      } catch (err: unknown) {
-        set({
-          selectedFacilityRooms: [],
-          error: getErrorMessage(err, 'Failed to load rooms'),
-        });
-      }
-    },
-
-    // Load building systems for the selected facility
-    loadFacilitySystems: async (facilityId: string) => {
-      try {
-        const systems = await facilitiesService.getSystems({ facility_id: facilityId });
-        set({ selectedFacilitySystems: systems });
-      } catch (err: unknown) {
-        set({
-          selectedFacilitySystems: [],
-          error: getErrorMessage(err, 'Failed to load building systems'),
-        });
-      }
-    },
-
-    // Load emergency contacts for the selected facility
-    loadFacilityContacts: async (facilityId: string) => {
-      try {
-        const contacts = await facilitiesService.getEmergencyContacts({ facility_id: facilityId });
-        set({ selectedFacilityContacts: contacts });
-      } catch (err: unknown) {
-        set({
-          selectedFacilityContacts: [],
-          error: getErrorMessage(err, 'Failed to load emergency contacts'),
-        });
-      }
-    },
-
     // Create a new facility
     createFacility: async (data: FacilityCreate) => {
-      const result = await facilitiesService.createFacility(data);
-      await get().loadFacilities();
-      return result;
+      // No list reload: the dashboard keeps one page of facilities and the
+      // server's total here, and reloading the whole list overwrote both. The
+      // caller opens the new facility, and the dashboard refetches its own
+      // page and stats when it is next shown.
+      return facilitiesService.createFacility(data);
     },
 
     // Update an existing facility
@@ -334,9 +280,6 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
       ++latestDetailRequest;
       set({
         selectedFacility: null,
-        selectedFacilityRooms: [],
-        selectedFacilitySystems: [],
-        selectedFacilityContacts: [],
         isLoadingDetail: false,
         detailLoadError: null,
       });

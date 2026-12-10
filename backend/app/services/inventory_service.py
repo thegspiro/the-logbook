@@ -176,6 +176,11 @@ _FORCED_CONDITION: dict[ItemStatus, ItemCondition] = {
 # Statuses that require assigned_to_user_id to be set
 _REQUIRES_ASSIGNED_USER = {ItemStatus.ASSIGNED}
 
+_POOL_ITEM_IS_ISSUED = (
+    "Pool items are issued from stock, not checked out or assigned whole. "
+    "Use Issue for pool items."
+)
+
 # Pool stock that must not be handed out, whatever `active` says. The item edit
 # form derives a quarantine status from an unsafe condition (poor, damaged,
 # out-of-service, retired), and `active` stays true on a newly quarantined item,
@@ -1706,8 +1711,11 @@ class InventoryService:
             if not vendor:
                 return None, "Vendor not found"
 
-            if data.get("name"):
+            if "name" in data and data["name"] is not None:
                 name = data["name"].strip()
+                # INV2-47: "   " passed min_length and was saved as "".
+                if not name:
+                    return None, "Vendor name cannot be blank"
                 clash = await self._vendor_name_taken(
                     organization_id, name, exclude_vendor_id=vendor_id
                 )
@@ -3593,6 +3601,22 @@ class InventoryService:
             )
             .with_for_update()
         )
+        # INV2-48: two tabs pinning the same item both passed the check above
+        # before either committed, and the second hit uq_item_pin_user_item as
+        # a 500. Asked again under the lock, as a locking read for the reason
+        # given below, the second finds the first's pin and returns it.
+        again = await self.db.execute(
+            select(InventoryItemPin)
+            .where(
+                InventoryItemPin.organization_id == str(organization_id),
+                InventoryItemPin.user_id == str(user_id),
+                InventoryItemPin.item_id == str(item_id),
+            )
+            .with_for_update()
+        )
+        pin = again.scalar_one_or_none()
+        if pin is not None:
+            return pin
         # A locking read, not a plain one: under REPEATABLE READ, holding the
         # User lock does not by itself refresh a snapshot taken before it was
         # acquired -- only a locking read is defined to return the latest
@@ -3760,6 +3784,27 @@ class InventoryService:
         )
         inventory_item: Optional[InventoryItem] = result.scalar_one_or_none()
         return inventory_item
+
+    async def _item_has_open_holding(self, item: InventoryItem) -> bool:
+        """Whether a member still holds the item: an assignment or a checkout."""
+        if item.assigned_to_user_id:
+            return True
+        for model, open_clause in (
+            (ItemAssignment, ItemAssignment.is_active.is_(True)),
+            (CheckOutRecord, CheckOutRecord.is_returned.is_(False)),
+        ):
+            found = await self.db.execute(
+                select(model.id)
+                .where(
+                    model.item_id == item.id,
+                    model.organization_id == item.organization_id,
+                    open_clause,
+                )
+                .limit(1)
+            )
+            if found.scalar_one_or_none() is not None:
+                return True
+        return False
 
     async def update_item(
         self,
@@ -3965,6 +4010,22 @@ class InventoryService:
             if state_err:
                 return None, state_err
 
+            # INV2-39: an open repair or a failed inspection quarantines gear a
+            # member holds without closing the holding, so "Return to service"
+            # arrives here with the assignment or checkout still open. Making
+            # it AVAILABLE then lets assign/checkout (which gate on status)
+            # hand it to a second member, and the first holding is never
+            # closed. The holding has to be closed through its own action.
+            if (
+                new_status == ItemStatus.AVAILABLE
+                and item.status != ItemStatus.AVAILABLE
+                and await self._item_has_open_holding(item)
+            ):
+                return None, (
+                    "This item is still with a member. Check it in or "
+                    "unassign it before returning it to service."
+                )
+
             # INV-4 (XC-1): a re-pointed location/storage/variant-group/assignee
             # must be in the caller's org.
             await self._assert_item_fks_in_org(update_data, organization_id)
@@ -4127,8 +4188,15 @@ class InventoryService:
         assignment_type: AssignmentType = AssignmentType.PERMANENT,
         reason: Optional[str] = None,
         expected_return_date: Optional[datetime] = None,
+        *,
+        commit: bool = True,
     ) -> Tuple[Optional[ItemAssignment], Optional[str]]:
-        """Assign an item to a user"""
+        """Assign an item to a user.
+
+        ``commit=False`` flushes instead of committing and re-raises instead of
+        rolling back, for a caller that issues several items as one unit
+        (``issue_kit_to_member``).
+        """
         try:
             # Lock the item row to prevent concurrent modifications.
             # _get_item_locked, not an inline SELECT: a batch caller
@@ -4147,6 +4215,11 @@ class InventoryService:
             # the member is in-org before assigning.
             if not await is_in_org(self.db, User, user_id, organization_id):
                 return None, "Member not found"
+
+            # INV2-45: a pool row is stock, not one piece of gear. Assigning it
+            # marked the whole row ASSIGNED, out of reach of the pool screens.
+            if item.tracking_type == TrackingType.POOL:
+                return None, _POOL_ITEM_IS_ISSUED
 
             # Check if item is available
             # Reassignment is a chain-of-custody transfer, never an ordinary
@@ -4182,10 +4255,15 @@ class InventoryService:
                 performed_by=assigned_by,
             )
 
+            if not commit:
+                await self.db.flush()
+                return assignment, None
             await self.db.commit()
             await self.db.refresh(assignment)
             return assignment, None
         except Exception as e:
+            if not commit:
+                raise
             await self.db.rollback()
             return None, str(e)
 
@@ -4649,12 +4727,16 @@ class InventoryService:
         quantity: int = 1,
         reason: Optional[str] = None,
         override_allowance: bool = False,
+        *,
+        commit: bool = True,
     ) -> Tuple[Optional["ItemIssuance"], Optional[str]]:
         """Issue units from a pool-tracked item to a member.
 
         Enforces the member's per-category issuance allowance (e.g. "3 polos
         per year") unless *override_allowance* is set, which lets a
         quartermaster intentionally exceed the cap.
+
+        ``commit=False`` behaves as on :meth:`assign_item_to_user`.
         """
         try:
             # Lock the item row to prevent concurrent issuance race
@@ -4766,10 +4848,15 @@ class InventoryService:
                 performed_by=issued_by,
             )
 
+            if not commit:
+                await self.db.flush()
+                return issuance, None
             await self.db.commit()
             await self.db.refresh(issuance)
             return issuance, None
         except Exception as e:
+            if not commit:
+                raise
             await self.db.rollback()
             return None, str(e)
 
@@ -5013,6 +5100,10 @@ class InventoryService:
             # checkout.user). See assign_item_to_user.
             if not await is_in_org(self.db, User, user_id, organization_id):
                 return None, "Member not found"
+
+            # INV2-45: see assign_item_to_user.
+            if item.tracking_type == TrackingType.POOL:
+                return None, _POOL_ITEM_IS_ISSUED
 
             if item.status != ItemStatus.AVAILABLE:
                 return (
@@ -5474,7 +5565,8 @@ class InventoryService:
                     )
             elif maintenance_data.get("maintenance_type") == "repair":
                 item = await self._get_item_locked(item_id, organization_id)
-                if item:
+                # INV2-40: as on completion, a repair log cannot undo retirement.
+                if item and item.status != ItemStatus.RETIRED:
                     item.status = ItemStatus.IN_MAINTENANCE
 
             await self.db.commit()
@@ -11387,6 +11479,19 @@ class InventoryService:
             return "Reorder request not found"
         if reorder.status != ReorderStatus.PENDING:
             return "Only pending reorder requests can be deleted"
+        # INV2-44: a received order corrected back to Pending is still a
+        # received order. Deleting it cascades its receipts away, after which
+        # the lots it brought in read as deletable too.
+        receipts = await self.db.scalar(
+            select(func.count(ReorderReceipt.id)).where(
+                ReorderReceipt.reorder_request_id == reorder.id
+            )
+        )
+        if (reorder.quantity_received or 0) > 0 or receipts:
+            return (
+                "This order has stock received against it, so it cannot be "
+                "deleted. Cancel it instead."
+            )
         await self.db.delete(reorder)
         await self.db.flush()
         return None
@@ -12023,31 +12128,49 @@ class InventoryService:
                         )
                     continue
 
+                # INV2-38: the kit is one unit. Each line runs in its own
+                # savepoint without committing, so an optional line that fails
+                # leaves nothing half-done behind it, and a required line that
+                # fails rolls back every line issued before it -- otherwise
+                # the 400 left them issued and a retry issued them again.
                 result: ItemIssuance | ItemAssignment | None
-                if item.tracking_type == TrackingType.POOL:
-                    result, err = await self.issue_from_pool(
-                        item_id=UUID(item.id),
-                        user_id=user_id,
-                        organization_id=organization_id,
-                        quantity=kit_item.quantity,
-                        issued_by=issued_by,
-                    )
-                else:
-                    result, err = await self.assign_item_to_user(
-                        item_id=UUID(item.id),
-                        user_id=user_id,
-                        organization_id=organization_id,
-                        assigned_by=issued_by,
-                    )
+                line = await self.db.begin_nested()
+                try:
+                    if item.tracking_type == TrackingType.POOL:
+                        result, err = await self.issue_from_pool(
+                            item_id=UUID(item.id),
+                            user_id=user_id,
+                            organization_id=organization_id,
+                            quantity=kit_item.quantity,
+                            issued_by=issued_by,
+                            commit=False,
+                        )
+                    else:
+                        result, err = await self.assign_item_to_user(
+                            item_id=UUID(item.id),
+                            user_id=user_id,
+                            organization_id=organization_id,
+                            assigned_by=issued_by,
+                            commit=False,
+                        )
+                except Exception as e:
+                    result, err = None, str(e)
 
-                if err and not kit_item.optional:
-                    return None, f"Failed to issue kit item: {err}"
+                if err:
+                    await line.rollback()
+                    if not kit_item.optional:
+                        await self.db.rollback()
+                        return None, f"Failed to issue kit item: {err}"
+                    continue
+                await line.commit()
                 if result:
                     issuances.append(result)
 
+            await self.db.commit()
             return issuances, None
         except Exception as e:
-            logger.error(f"Error issuing kit: {e}")
+            await self.db.rollback()
+            logger.error("Error issuing kit {}: {}", kit_id, e)
             return None, str(e)
 
     # ============================================
@@ -14088,9 +14211,12 @@ class InventoryService:
         plan = await self.get_impact_plan(plan_id, organization_id)
         if not plan:
             return None, "Impact plan not found"
-        for key in ("name", "description", "filters"):
-            if key in data and data[key] is not None:
-                setattr(plan, key, data[key])
+        # INV2-46: an explicit null clears (pitfall #1); a null name or filters
+        # is refused as a ValueError rather than dropped.
+        apply_updates(
+            plan,
+            {k: v for k, v in data.items() if k in ("name", "description", "filters")},
+        )
         await self.db.flush()
         await self.db.refresh(plan)
         return plan, None

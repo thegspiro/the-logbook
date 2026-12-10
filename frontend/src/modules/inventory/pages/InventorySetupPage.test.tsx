@@ -378,3 +378,32 @@ describe('InventorySetupPage', () => {
     expect(screen.getByRole('button', { name: /Skip this step/ })).toBeInTheDocument();
   });
 });
+
+describe('InventorySetupPage — a failed load', () => {
+  beforeEach(() => {
+    grantedPermissions.current = ['inventory.manage', 'locations.create'];
+    window.history.replaceState({}, '', '/');
+    mockGetSetupStatus.mockReset();
+    mockGetSetupStatus.mockResolvedValue(emptyStatus);
+    mockGetCategoryPresets.mockReset();
+    mockGetCategoryPresets.mockResolvedValue(presets);
+    mockGetStorageAreas.mockReset();
+    mockGetStorageAreas.mockResolvedValue([]);
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+    mockGetLocations.mockReset();
+    mockGetLocations.mockResolvedValue([]);
+  });
+
+  it('says setup failed to load instead of telling the department it has no rooms, and retries', async () => {
+    mockGetLocations.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<InventorySetupPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText(/No rooms yet/)).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/No rooms yet/)).toBeInTheDocument();
+  });
+});

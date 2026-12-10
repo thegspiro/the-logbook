@@ -21,7 +21,6 @@ import {
   Calendar,
   AlertTriangle,
   Pencil,
-  RotateCcw,
 } from 'lucide-react';
 import ListPager from '../components/ListPager';
 import { enumLabel } from '../types';
@@ -31,6 +30,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate } from '../../../utils/dateFormatting';
 import { useFacilitiesAccess } from '../hooks/useFacilitiesAccess';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 /** The endpoint's own bound on `due_within_days`; anything else is ignored. */
 const MAX_DUE_WITHIN_DAYS = 366;
@@ -151,18 +151,7 @@ export default function InspectionsListPage() {
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
       ) : loadError ? (
-        <div className="py-20 text-center">
-          <ClipboardCheck className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
-          <p className="text-theme-text-muted mb-3">Failed to load inspections.</p>
-          <button
-            onClick={() => {
-              void reload();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
-          >
-            <RotateCcw className="h-4 w-4" /> Retry
-          </button>
-        </div>
+        <LoadFailedNotice message="Failed to load inspections." onRetry={() => void reload()} />
       ) : filtered.length === 0 ? (
         <div className="py-20 text-center">
           <ClipboardCheck className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />

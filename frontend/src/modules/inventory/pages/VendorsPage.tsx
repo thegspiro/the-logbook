@@ -6,7 +6,7 @@
  * this from". Items and reorder requests link here, so the counts on each card
  * are live purchasing history rather than a static address book.
  */
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import {
@@ -47,6 +47,7 @@ import type {
   InventoryVendorUpdate,
   UnlinkedVendorName,
 } from '../types';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 const lbl = 'form-label';
 const inp = 'form-input';
@@ -1061,8 +1062,17 @@ export const VendorsPage: React.FC = () => {
   const [unlinked, setUnlinked] = useState<UnlinkedVendorName[]>([]);
   const [showUnlinked, setShowUnlinked] = useState(false);
 
+  // A failed load is said in place of the list: as an empty list it read "No
+  // vendors yet" and offered to add the first one.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Each keystroke is a request; only the newest may land, or a slow answer
+  // for "g" overwrites the answer for "gr".
+  const loadSeq = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const [data, names] = await Promise.all([
         inventoryService.getVendors({
@@ -1075,12 +1085,15 @@ export const VendorsPage: React.FC = () => {
           ? inventoryService.getUnlinkedVendorNames().catch(() => [] as UnlinkedVendorName[])
           : Promise.resolve([] as UnlinkedVendorName[]),
       ]);
+      if (seq !== loadSeq.current) return;
       setVendors(data);
       setUnlinked(names);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load vendors'));
+      if (seq !== loadSeq.current) return;
+      setVendors([]);
+      setLoadError(getErrorMessage(err, 'Failed to load vendors'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [search, includeInactive, canManage]);
 
@@ -1229,6 +1242,14 @@ export const VendorsPage: React.FC = () => {
 
         {loading && vendors.length === 0 ? (
           <div className="text-theme-text-muted py-12 text-center">Loading...</div>
+        ) : loadError ? (
+          <LoadErrorAlert message={loadError} onRetry={() => void load()} />
+        ) : vendors.length === 0 && search.trim() ? (
+          <EmptyState
+            icon={Search}
+            title={`No vendors match “${search.trim()}”`}
+            description="Check the spelling, or search by account number or email instead."
+          />
         ) : vendors.length === 0 ? (
           <EmptyState
             icon={Truck}

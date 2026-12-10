@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import DateTimeQuarterHour from '../ux/DateTimeQuarterHour';
@@ -63,15 +63,6 @@ const ExtendElectionModal: React.FC<ExtendElectionModalProps> = ({
     onSubmit(newEndDate);
   };
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    },
-    [onClose]
-  );
-
   const extendByHours = (hours: number) => {
     const currentEnd = new Date(currentEndDate);
     const newEnd = new Date(currentEnd.getTime() + hours * 60 * 60 * 1000);
@@ -91,7 +82,6 @@ const ExtendElectionModal: React.FC<ExtendElectionModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="extend-election-modal-title"
-      onKeyDown={handleKeyDown}
     >
       <div ref={dialogRef} className="modal-panel modal-panel-scroll w-full max-w-md">
         <div className="border-theme-surface-border border-b px-6 py-4">

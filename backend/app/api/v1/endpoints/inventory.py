@@ -3402,11 +3402,17 @@ async def update_impact_plan(
     data = payload.model_dump(exclude_unset=True)
     if "filters" in data and payload.filters is not None:
         data["filters"] = payload.filters.model_dump(mode="json")
-    plan, error = await service.update_impact_plan(
-        plan_id=plan_id,
-        organization_id=current_user.organization_id,
-        data=data,
-    )
+    try:
+        plan, error = await service.update_impact_plan(
+            plan_id=plan_id,
+            organization_id=current_user.organization_id,
+            data=data,
+        )
+    except ValueError as e:
+        # A null on a required field (name) is refused, not dropped (INV2-46).
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+        )
     if error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
     await db.commit()
@@ -5025,6 +5031,34 @@ async def create_storage_area(
     return _build_storage_area_response(area)
 
 
+async def _assert_area_not_under_itself(
+    db: AsyncSession, area_id: str, parent_id: str, organization_id: str
+) -> None:
+    """Refuse a parent that is the area itself or one of its descendants (INV2-41).
+
+    The tree builders root only areas with no parent in the result, so a loop
+    takes every area in it, and everything under them, off the page. Walks up
+    from the proposed parent; ``seen`` stops on a loop already stored.
+    """
+    current: Optional[str] = parent_id
+    seen: set[str] = set()
+    while current and current not in seen:
+        if current == area_id:
+            raise ValueError(
+                "A storage area cannot be placed inside itself or one of the "
+                "areas inside it"
+            )
+        seen.add(current)
+        current = (
+            await db.execute(
+                select(StorageArea.parent_id).where(
+                    StorageArea.id == current,
+                    StorageArea.organization_id == organization_id,
+                )
+            )
+        ).scalar_one_or_none()
+
+
 @router.put("/storage-areas/{area_id}", response_model=StorageAreaResponse)
 async def update_storage_area(
     area_id: UUID,
@@ -5062,6 +5096,13 @@ async def update_storage_area(
                 allow_none=True,
                 label="parent storage area",
             )
+            if data.parent_id is not None:
+                await _assert_area_not_under_itself(
+                    db, area.id, str(data.parent_id), area.organization_id
+                )
+        # INV2-42: an explicit null on a NOT NULL column (name, storage_type,
+        # is_active) answered 500 at commit.
+        reject_null_for_required(area, data.model_dump(exclude_unset=True))
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -5080,8 +5121,13 @@ async def update_storage_area(
         "is_active",
     }
     update_data = data.model_dump(exclude_unset=True)
+    # INV2-42: deactivating goes through the same emptiness check as DELETE,
+    # below, rather than a bare write that left items filed in a hidden area.
+    deactivate = update_data.get("is_active") is False and area.is_active
     for field, value in update_data.items():
         if field not in ALLOWED_AREA_FIELDS:
+            continue
+        if field == "is_active" and deactivate:
             continue
         if field in ("parent_id", "location_id") and value is not None:
             value = str(value)
@@ -5101,7 +5147,18 @@ async def update_storage_area(
             current_user.organization_id
         )
 
-    await db.commit()
+    if deactivate:
+        try:
+            await InventoryService(db).deactivate_storage_area(
+                area.id, area.organization_id
+            )
+        except StorageAreaNotEmptyError as e:
+            await db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
+            )
+    else:
+        await db.commit()
     await db.refresh(area)
 
     await log_audit_event(

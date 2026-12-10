@@ -30,6 +30,12 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [members, setMembers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as an empty slate under a nominee list that
+  // holds only "Myself" (ELEC2-46).
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Loaded separately: the member directory needs a grant the nomination
+  // routes do not, so its failure only limits whom a member can nominate.
+  const [membersError, setMembersError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const positionRef = useRef<HTMLSelectElement>(null);
   const [position, setPosition] = useState('');
@@ -45,16 +51,24 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
       // No setLoading(true) here: the placeholder below replaces the form,
       // and the refetch after a nomination would unmount the select focus
       // was just moved to (W50-73). The initial state is loading.
-      const [candidateData, memberData] = await Promise.all([
+      const [candidateResult, memberResult] = await Promise.allSettled([
         electionService.getCandidates(electionId),
         userService.getUsers(),
       ]);
-      setCandidates(candidateData);
-      setMembers(
-        memberData.filter((m: User) => m.status === UserStatus.ACTIVE || m.status === UserStatus.PROBATIONARY)
-      );
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load nominations'));
+      if (candidateResult.status === 'fulfilled') {
+        setCandidates(candidateResult.value);
+        setLoadError(null);
+      } else {
+        setLoadError(getErrorMessage(candidateResult.reason, 'Failed to load nominations'));
+      }
+      if (memberResult.status === 'fulfilled') {
+        setMembers(
+          memberResult.value.filter((m: User) => m.status === UserStatus.ACTIVE || m.status === UserStatus.PROBATIONARY)
+        );
+        setMembersError(null);
+      } else {
+        setMembersError(getErrorMessage(memberResult.reason, 'Failed to load the member list'));
+      }
     } finally {
       setLoading(false);
     }
@@ -129,6 +143,19 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
     return <p className="text-theme-text-muted text-sm">Loading nominations…</p>;
   }
 
+  if (loadError) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center gap-2" role="alert">
+        <p className="text-theme-alert-danger-text flex-1 text-sm">
+          We couldn&apos;t load the nominations. {loadError}
+        </p>
+        <button type="button" onClick={() => void fetchData()} className="btn-secondary btn-sm">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {nominationsOpen && (
@@ -184,6 +211,16 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
                     </option>
                   ))}
               </select>
+              {membersError && (
+                <div className="alert-danger mt-2 flex flex-wrap items-center gap-2" role="alert">
+                  <p className="text-theme-alert-danger-text flex-1 text-xs">
+                    We couldn&apos;t load the member list, so you can only nominate yourself. {membersError}
+                  </p>
+                  <button type="button" onClick={() => void fetchData()} className="btn-secondary btn-sm">
+                    Try again
+                  </button>
+                </div>
+              )}
             </div>
           </div>
           <div>

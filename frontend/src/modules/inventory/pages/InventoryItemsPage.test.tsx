@@ -2280,3 +2280,80 @@ describe('InventoryItemsPage — renaming a folded product', () => {
     expect(screen.queryByRole('button', { name: 'Rename' })).not.toBeInTheDocument();
   });
 });
+
+// Neither the reset load nor Load More checked that the filters it was sent
+// with were still the ones on screen: a slow answer for an earlier filter
+// replaced the newer filter's rows, and a page fetched before a filter change
+// was appended onto the new filter's list.
+describe('InventoryItemsPage — answers for filters no longer on screen', () => {
+  const named = (prefix: string, count: number) =>
+    Array.from({ length: count }, (_, i) => makeItem({ id: `${prefix}-${String(i)}`, name: `${prefix} ${String(i)}` }));
+
+  beforeEach(() => {
+    mockGetItems.mockReset();
+    mockGetSummary.mockReset();
+    mockGetSummary.mockResolvedValue({ total_items: 0, non_medical_items: 0, total_value: 0 });
+    mockGetSummaryByLocation.mockReset();
+    mockGetSummaryByLocation.mockResolvedValue([]);
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+    mockGetStorageAreas.mockReset();
+    mockGetStorageAreas.mockResolvedValue([]);
+    mockGetItemColors.mockReset();
+    mockGetItemColors.mockResolvedValue([]);
+    mockGetLocations.mockReset();
+    mockGetLocations.mockResolvedValue([]);
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(false);
+  });
+
+  it("drops a slower load for an earlier filter instead of replacing the newer filter's rows", async () => {
+    let releaseAssigned: (v: unknown) => void = () => {};
+    mockGetItems.mockImplementation((params: { status?: string }) => {
+      if (params.status === 'assigned')
+        return new Promise((resolve) => {
+          releaseAssigned = resolve;
+        });
+      if (params.status === 'in_maintenance') return Promise.resolve({ items: named('Saw', 1), total: 1 });
+      return Promise.resolve({ items: named('Drill', 1), total: 1 });
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryItemsPage />);
+    await screen.findAllByText('Drill 0');
+
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'assigned');
+    await waitFor(() => expect(mockGetItems).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'assigned' })));
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'in_maintenance');
+    await screen.findAllByText('Saw 0');
+
+    releaseAssigned({ items: named('Hammer', 1), total: 1 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryAllByText('Hammer 0')).toHaveLength(0);
+    expect(screen.getAllByText('Saw 0').length).toBeGreaterThan(0);
+  });
+
+  it('drops a Load More page fetched for the filters before a change', async () => {
+    let releasePageTwo: (v: unknown) => void = () => {};
+    mockGetItems.mockImplementation((params: { status?: string; skip?: number }) => {
+      if (params.status === 'in_maintenance') return Promise.resolve({ items: named('Saw', 1), total: 1 });
+      if ((params.skip ?? 0) > 0)
+        return new Promise((resolve) => {
+          releasePageTwo = resolve;
+        });
+      return Promise.resolve({ items: named('Drill', 50), total: 100 });
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryItemsPage />);
+    await screen.findAllByText('Drill 0');
+
+    await user.click(screen.getByRole('button', { name: /Load More/ }));
+    await waitFor(() => expect(mockGetItems).toHaveBeenLastCalledWith(expect.objectContaining({ skip: 50 })));
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'in_maintenance');
+    await screen.findAllByText('Saw 0');
+
+    releasePageTwo({ items: named('Wrench', 1), total: 100 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryAllByText('Wrench 0')).toHaveLength(0);
+    expect(screen.getAllByText('Saw 0').length).toBeGreaterThan(0);
+  });
+});

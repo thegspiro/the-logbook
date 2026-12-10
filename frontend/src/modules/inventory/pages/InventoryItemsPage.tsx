@@ -1223,13 +1223,21 @@ const InventoryItemsPage: React.FC = () => {
     ]
   );
 
+  // Bumped by every list load. A load applies its answer only if no newer
+  // one has started since — a slow answer for the filter the member has moved
+  // off used to replace the newer filter's rows — and a Load More page applies
+  // only if the list it extends is still the one it was fetched against.
+  const listGeneration = useRef(0);
+
   const loadItems = useCallback(
     async (reset = false) => {
+      const generation = ++listGeneration.current;
       const s = reset ? 0 : skip;
       const params = filterParams();
       const requestedGroupBy = params.group_by ?? '';
       try {
         const res = await inventoryService.getItems({ ...params, skip: s, limit: PAGE_SIZE });
+        if (generation !== listGeneration.current) return;
         const items = asArray(res.items);
         setItems(reset || s === 0 ? items : (prev) => [...prev, ...items]);
         setTotal(res.total ?? 0);
@@ -1252,6 +1260,7 @@ const InventoryItemsPage: React.FC = () => {
         setItemsLoadError(null);
         if (reset) setSkip(0);
       } catch (err: unknown) {
+        if (generation !== listGeneration.current) return;
         const message = getLoadFailureMessage(err, 'the items');
         setItemsLoadError(message);
         toast.error(message);
@@ -1387,10 +1396,14 @@ const InventoryItemsPage: React.FC = () => {
      Returns whether the page actually arrived, because the automatic top-up
      below has to stop on a failure rather than treat it as "try again". */
   const loadMorePage = async (): Promise<boolean> => {
+    const generation = listGeneration.current;
     const ns = skip + PAGE_SIZE;
     setLoadingMore(true);
     try {
       const res = await inventoryService.getItems({ ...filterParams(), skip: ns, limit: PAGE_SIZE });
+      // The list was reloaded while this page was out: it belongs to filters
+      // no longer on screen. Not a failure — the top-up must not halt over it.
+      if (generation !== listGeneration.current) return true;
       setItems((prev) => [...prev, ...asArray(res.items)]);
       setTotal(res.total ?? 0);
       // Advanced only on success. Moving it before the request meant a failed
@@ -1399,6 +1412,7 @@ const InventoryItemsPage: React.FC = () => {
       setSkip(ns);
       return true;
     } catch (err: unknown) {
+      if (generation !== listGeneration.current) return true;
       toast.error(getErrorMessage(err, 'Failed to load more'));
       return false;
     } finally {
