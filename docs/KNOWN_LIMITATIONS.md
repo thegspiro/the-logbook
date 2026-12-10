@@ -742,6 +742,10 @@ as it stands. The Website News limit is under the Public Website section above.
   the referral date. The IT Manager (`*`) can also open these records, which
   the page's privacy line does not mention. **The decision:** whether either
   is acceptable.
+- **Fixed 2026-12-10.** A department save is checked against every profile
+  that inherits half its pair (active or not), and an inversion is refused
+  with a reason naming the profile (`_check_profiles_against_department` in
+  `compliance_config_service.py`). As recorded:
 - **A department-level threshold save checks only the department's own pair.**
   CS6-7 (#4792) refuses an inverted compliant / at-risk pair on a partial
   update and on a profile override, but lowering the department's

@@ -131,6 +131,8 @@ class ComplianceConfigService:
                 config.at_risk_threshold if config is not None else None,
             ),
         )
+        if config is not None:
+            self._check_profiles_against_department(config, data)
         if config is None:
             config = ComplianceConfig(
                 organization_id=organization_id,
@@ -162,6 +164,45 @@ class ComplianceConfigService:
         if saved is None:
             raise RuntimeError("Compliance configuration was not found after saving")
         return saved
+
+    @staticmethod
+    def _check_profiles_against_department(
+        config: ComplianceConfig, data: Dict[str, Any]
+    ) -> None:
+        """Refuse a department threshold that would invert a profile's pair.
+
+        A profile that overrides one half inherits the other from the
+        department, so lowering the department's Compliant under a profile's
+        own At-Risk (or raising At-Risk over its own Compliant) inverts that
+        profile though the department's pair is in order. Every profile is
+        checked, active or not: reactivating one does not re-check its
+        thresholds. A profile overriding both halves is unaffected.
+        """
+        compliant = data.get("compliant_threshold", config.compliant_threshold)
+        at_risk = data.get("at_risk_threshold", config.at_risk_threshold)
+        for profile in config.profiles:
+            # An override of 0 stands; only a null inherits (as the grader reads it).
+            profile_compliant = (
+                profile.compliant_threshold_override
+                if profile.compliant_threshold_override is not None
+                else compliant
+            )
+            profile_at_risk = (
+                profile.at_risk_threshold_override
+                if profile.at_risk_threshold_override is not None
+                else at_risk
+            )
+            if (
+                profile_compliant is not None
+                and profile_at_risk is not None
+                and float(profile_at_risk) > float(profile_compliant)
+            ):
+                raise ValueError(
+                    f"{_THRESHOLD_ORDER_MESSAGE}: the {profile.name} profile "
+                    f"would grade at-risk from {float(profile_at_risk):g}% "
+                    f"but compliant from {float(profile_compliant):g}%. "
+                    "Change that profile's override first."
+                )
 
     async def _validate_profile_fks(
         self, organization_id: str, data: Dict[str, Any]
