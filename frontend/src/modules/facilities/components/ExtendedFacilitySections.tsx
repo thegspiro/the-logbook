@@ -20,7 +20,8 @@ import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { inputCls, labelCls } from '../constants';
 import { enumLabel } from '../types';
-import { formatCalendarDate, formatCurrency, formatNumber } from '../../../utils/dateFormatting';
+import { formatCalendarDate, formatNumber } from '../../../utils/dateFormatting';
+import { formatCurrency } from '../../../utils/currencyFormatting';
 import { blankToNull, numberOrNull } from '../../../utils/formValues';
 
 interface FieldDefinition {
@@ -602,7 +603,7 @@ function UtilityReadings({ accountId, canEdit }: { accountId: string; canEdit: b
               <span className="text-theme-text-secondary">{formatCalendarDate(reading.readingDate)}</span>
               <span className="text-theme-text-muted">
                 {reading.usageQuantity != null
-                  ? `${formatNumber(reading.usageQuantity)}${reading.usageUnit ? ` ${reading.usageUnit}` : ''}`
+                  ? `${formatNumber(Number(reading.usageQuantity))}${reading.usageUnit ? ` ${reading.usageUnit}` : ''}`
                   : '—'}
               </span>
               <span className="text-theme-text-primary">
@@ -857,7 +858,7 @@ export function CapitalProjectsSection({ facilityId, canDelete, canCreate, canEd
           <p className="text-theme-text-primary text-sm font-medium">{item.projectName}</p>
           <p className="text-theme-text-muted text-xs">
             {enumLabel(item.projectType)} · {enumLabel(item.projectStatus)}
-            {item.estimatedCost != null ? ` · $${formatNumber(item.estimatedCost)}` : ''}
+            {item.estimatedCost != null ? ` · ${formatCurrency(item.estimatedCost)}` : ''}
           </p>
         </>
       )}

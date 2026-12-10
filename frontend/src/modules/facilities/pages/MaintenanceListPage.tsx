@@ -18,7 +18,6 @@ import {
   AlertTriangle,
   Calendar,
   DollarSign,
-  RotateCcw,
 } from 'lucide-react';
 import ListPager from '../components/ListPager';
 import { MAINTENANCE_DUE_WINDOW_DAYS, MAINTENANCE_STATUS_FILTERS, type MaintenanceStatusFilter } from '../constants';
@@ -27,9 +26,11 @@ import MaintenanceDueLabel from '../components/MaintenanceDueLabel';
 import MaintenanceRecordDialog from '../components/MaintenanceRecordDialog';
 import { useFacilitiesStore } from '../store/facilitiesStore';
 import { useTimezone } from '../../../hooks/useTimezone';
-import { formatCurrency, formatDate } from '../../../utils/dateFormatting';
+import { formatDate } from '../../../utils/dateFormatting';
+import { formatCurrency } from '../../../utils/currencyFormatting';
 import { useFacilitiesAccess } from '../hooks/useFacilitiesAccess';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const STATUS_LABELS: Record<MaintenanceStatusFilter, string> = {
   all: 'All',
@@ -143,18 +144,7 @@ export default function MaintenanceListPage() {
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
       ) : loadError ? (
-        <div className="py-20 text-center">
-          <Wrench className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
-          <p className="text-theme-text-muted mb-3">Failed to load maintenance records.</p>
-          <button
-            onClick={() => {
-              void reload();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
-          >
-            <RotateCcw className="h-4 w-4" /> Retry
-          </button>
-        </div>
+        <LoadFailedNotice message="Failed to load maintenance records." onRetry={() => void reload()} />
       ) : filtered.length === 0 ? (
         <div className="py-20 text-center">
           <Wrench className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
@@ -207,7 +197,7 @@ export default function MaintenanceListPage() {
                     </span>
                   )}
                   {record.vendor && <span>{record.vendor}</span>}
-                  {record.cost != null && record.cost > 0 && (
+                  {record.cost != null && Number(record.cost) > 0 && (
                     <span className="flex items-center gap-1">
                       <DollarSign className="h-3 w-3" aria-hidden="true" />
                       {formatCurrency(record.cost)}
