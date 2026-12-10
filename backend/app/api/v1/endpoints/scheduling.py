@@ -20,6 +20,7 @@ from fastapi import (
 )
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
     PaginationParams,
@@ -171,6 +172,7 @@ from app.services.scheduling_widget_service import (
     MAX_WIDGET_WINDOW_DAYS,
     SchedulingWidgetService,
 )
+from app.services.shift_completion_service import reports_filed_by_shift_officer
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.standing_shift_service import MAX_SERIES_DAYS, StandingShiftService
@@ -646,9 +648,21 @@ async def _add_training_trainers(
     status = await service.training_trainer_status(organization_id, shifts)
     if not status:
         return
-    names = await service._get_user_name_map(
-        list({uid for seats in status.values() for uid in seats.values() if uid})
+    trainer_ids = list(
+        {uid for seats in status.values() for uid in seats.values() if uid}
     )
+    names = await service._get_user_name_map(trainer_ids)
+    can_file = await _trainers_who_can_file_reports(
+        service.db, organization_id, trainer_ids
+    )
+    officer_only = bool(trainer_ids) and await reports_filed_by_shift_officer(
+        service.db, organization_id
+    )
+    officers = {
+        str(shift.id): str(shift.shift_officer_id)
+        for shift in shifts
+        if getattr(shift, "shift_officer_id", None)
+    }
     for d in shift_dicts:
         seats = status.get(str(d.get("id")))
         if not seats:
@@ -661,6 +675,41 @@ async def _add_training_trainers(
             entry["trainer_user_id"] = trainer_id
             entry["trainer_name"] = names.get(trainer_id) if trainer_id else None
             entry["trainer_needed"] = trainer_id is None
+            # A draft goes to the slot's evaluator only where the department
+            # has not reserved reports for the shift's officer, and only a
+            # training manager or that officer can then complete it. Offering
+            # the switch to anyone else would leave a draft nobody can finish.
+            is_shift_officer = bool(trainer_id) and officers.get(
+                str(d.get("id"))
+            ) == str(trainer_id)
+            entry["trainer_can_evaluate"] = bool(trainer_id) and (
+                is_shift_officer or (not officer_only and trainer_id in can_file)
+            )
+
+
+async def _trainers_who_can_file_reports(
+    db: AsyncSession, organization_id, user_ids: list
+) -> set:
+    """Which of these members hold ``training.manage``, by id."""
+    if not user_ids:
+        return set()
+    users = (
+        (
+            await db.execute(
+                select(User)
+                .where(
+                    User.id.in_([str(uid) for uid in user_ids]),
+                    User.organization_id == str(organization_id),
+                )
+                .options(selectinload(User.positions))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        str(user.id) for user in users if user_has_permission(user, "training.manage")
+    }
 
 
 async def _member_visible_shifts(

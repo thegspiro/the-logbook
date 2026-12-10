@@ -128,6 +128,12 @@ export interface TrainingSeat {
   /** The designated trainer in the seat beside the trainee, when there is one. */
   trainer_user_id?: string | null;
   trainer_name?: string | null;
+  /**
+   * The trainer could finish the trainee's report if made its evaluator: the
+   * server's verdict on their permissions and the department's authorship
+   * rule. The evaluator switch is offered only when this is true.
+   */
+  trainer_can_evaluate?: boolean;
 }
 
 export interface ShiftRecord {

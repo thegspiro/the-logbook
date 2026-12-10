@@ -2085,7 +2085,10 @@ trainer.
 - **The trainee's report.** Once the trainer is seated, the shift names them
   under the trainee. If someone else is the evaluator on the trainee's report,
   an officer is offered **Make … the evaluator for …'s report**. Nothing
-  changes unless they press it.
+  changes unless they press it. The offer appears only when the trainer could
+  finish that report: they manage training or are the shift's officer, and
+  your department has not reserved reports for the shift's officer. Otherwise
+  the shift says the report stays with its current evaluator.
 
 ### Close-Out Rules and Other Shift Settings
 

@@ -190,6 +190,11 @@ class TrainingSeat(BaseModel):
     trainer_needed: bool = False
     trainer_user_id: Optional[str] = None
     trainer_name: Optional[str] = None
+    # Whether the trainer could finish the trainee's report if made its
+    # evaluator: they hold training.manage or are the shift's officer, and
+    # the department's authorship rule would hand them the draft. The switch
+    # is offered only when this is true.
+    trainer_can_evaluate: bool = False
 
 
 class ShiftTrainingSeatsUpdate(BaseModel):

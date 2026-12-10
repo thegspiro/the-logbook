@@ -2183,6 +2183,11 @@ class SchedulingService:
             [str(shift.id) for shift in candidates],
         )
 
+        # A seat beside a trainee is a designated trainer's, so for a member
+        # without the card it is not a seat they can claim, and a shift whose
+        # only opening is that seat is not listed for them.
+        trainer_only = await self.trainer_gated_seats(user.id, organization_id, duty)
+
         keep: List[Shift] = []
         for shift in candidates:
             key = str(shift.id)
@@ -2207,6 +2212,7 @@ class SchedulingService:
                 seat
                 for seat in eligible
                 if self.training_seat_on_shift(shift, seat) is None
+                and seat.casefold() not in trainer_only.get(key, set())
             }
             if seats.has_named_seats:
                 if crew_eligible & seats.positions:
@@ -5694,8 +5700,15 @@ class SchedulingService:
             and trainer_qualification(position_value)
         ):
             seat_key = str(position_value).casefold()
+            # A locking read, for the reason given on filled_query below: the
+            # trainee who signed up a moment ago committed after this
+            # transaction's snapshot was taken, and a plain read would not
+            # see them.
             awaiting = await self._seats_with_trainees(
-                organization_id, [shift], exclude_assignment_ids=excluded
+                organization_id,
+                [shift],
+                exclude_assignment_ids=excluded,
+                locking=True,
             )
             if seat_key in awaiting.get(str(shift.id), set()):
                 from app.services.shift_eligibility_service import (
@@ -6562,8 +6575,15 @@ class SchedulingService:
         organization_id: UUID | str,
         shifts: Sequence[Any],
         exclude_assignment_ids: Optional[Set[str]] = None,
+        locking: bool = False,
     ) -> Dict[str, Set[str]]:
         """shift id -> the seats (casefolded) whose training seat holds a trainee.
+
+        ``locking`` makes the roster read a locking one, for the caller that
+        decides a signup on the answer and already holds the shift's row
+        lock: under REPEATABLE READ only a locking read sees a trainee who
+        committed after the transaction's first read. The calendar and the
+        roster's status line read without it.
 
         Only seats that have a trainer rule (driver, officer): those are the
         ones where a trainee on board changes who may hold the real seat. A
@@ -6586,17 +6606,16 @@ class SchedulingService:
                 governed[str(shift.id)] = tokens
         if not governed:
             return {}
-        rows = await self.db.execute(
-            select(
-                ShiftAssignment.id, ShiftAssignment.shift_id, ShiftAssignment.position
-            ).where(
-                ShiftAssignment.shift_id.in_(list(governed)),
-                ShiftAssignment.organization_id == str(organization_id),
-                ShiftAssignment.assignment_status.notin_(
-                    self.INACTIVE_ASSIGNMENT_STATUSES
-                ),
-            )
+        roster_query = select(
+            ShiftAssignment.id, ShiftAssignment.shift_id, ShiftAssignment.position
+        ).where(
+            ShiftAssignment.shift_id.in_(list(governed)),
+            ShiftAssignment.organization_id == str(organization_id),
+            ShiftAssignment.assignment_status.notin_(self.INACTIVE_ASSIGNMENT_STATUSES),
         )
+        if locking:
+            roster_query = roster_query.with_for_update()
+        rows = await self.db.execute(roster_query)
         excluded = {str(value) for value in (exclude_assignment_ids or set())}
         found: Dict[str, Set[str]] = {}
         for assignment_id, shift_id, position in rows.all():

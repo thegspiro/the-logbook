@@ -13,7 +13,11 @@
  * shift says plainly when that trainer is still missing — including when
  * an officer has put a member without the designation in the seat. When the
  * trainer is aboard and is not the evaluator on the trainee's report, the
- * officer is offered the switch; nothing changes until they take it.
+ * officer is offered the switch; nothing changes until they take it. The
+ * offer is made only where the server says the trainer could finish that
+ * report (`trainer_can_evaluate`): a draft handed to a member who may not
+ * file it, or that the department's authorship rule would give to the
+ * shift's officer regardless, is a switch that only appears to work.
  *
  * Who may take a seat is the server's answer throughout. `canSignUpFor` is
  * the same eligibility lookup the crew board's buttons use, and a move or an
@@ -204,19 +208,31 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
                         {positionLabel(seat.position)} trainer: {seat.trainer_name || 'Unknown'}
                       </span>
                     </span>
-                    {canManageSeats && onSetEvaluator && occupant.training_evaluator_id !== seat.trainer_user_id && (
-                      <button
-                        type="button"
-                        className="btn-secondary btn-sm"
-                        disabled={saving}
-                        onClick={() => {
-                          void makeEvaluator(occupant.id, seat.trainer_user_id as string);
-                        }}
-                      >
-                        Make {seat.trainer_name || 'the trainer'} the evaluator for{' '}
-                        {occupant.user_name || 'this trainee'}&rsquo;s report
-                      </button>
-                    )}
+                    {canManageSeats &&
+                      onSetEvaluator &&
+                      occupant.training_evaluator_id !== seat.trainer_user_id &&
+                      !seat.trainer_can_evaluate && (
+                        <span className="text-theme-text-muted">
+                          {seat.trainer_name || 'The trainer'} cannot file trainee reports here, so the report stays
+                          with its current evaluator.
+                        </span>
+                      )}
+                    {canManageSeats &&
+                      onSetEvaluator &&
+                      seat.trainer_can_evaluate &&
+                      occupant.training_evaluator_id !== seat.trainer_user_id && (
+                        <button
+                          type="button"
+                          className="btn-secondary btn-sm"
+                          disabled={saving}
+                          onClick={() => {
+                            void makeEvaluator(occupant.id, seat.trainer_user_id as string);
+                          }}
+                        >
+                          Make {seat.trainer_name || 'the trainer'} the evaluator for{' '}
+                          {occupant.user_name || 'this trainee'}&rsquo;s report
+                        </button>
+                      )}
                   </div>
                 )}
               </div>

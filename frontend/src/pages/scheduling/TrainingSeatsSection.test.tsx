@@ -204,7 +204,13 @@ describe('TrainingSeatsSection', () => {
       setup({
         canManageSeats: true,
         trainingSeats: [
-          { ...DRIVER_SEAT, trainer_needed: false, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer' },
+          {
+            ...DRIVER_SEAT,
+            trainer_needed: false,
+            trainer_user_id: 'user-fern',
+            trainer_name: 'Fern Trainer',
+            trainer_can_evaluate: true,
+          },
         ],
         trainees: [trainee],
         onSetEvaluator,
@@ -224,7 +230,9 @@ describe('TrainingSeatsSection', () => {
     it('offers no switch once the trainer is the evaluator', () => {
       setup({
         canManageSeats: true,
-        trainingSeats: [{ ...DRIVER_SEAT, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer' }],
+        trainingSeats: [
+          { ...DRIVER_SEAT, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer', trainer_can_evaluate: true },
+        ],
         trainees: [{ ...trainee, training_evaluator_id: 'user-fern' }],
         onSetEvaluator: vi.fn(() => Promise.resolve()),
       });
@@ -233,9 +241,25 @@ describe('TrainingSeatsSection', () => {
       expect(screen.queryByRole('button', { name: /the evaluator/ })).not.toBeInTheDocument();
     });
 
+    it('offers no switch, and says why, when the trainer could not finish the report', () => {
+      setup({
+        canManageSeats: true,
+        trainingSeats: [
+          { ...DRIVER_SEAT, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer', trainer_can_evaluate: false },
+        ],
+        trainees: [trainee],
+        onSetEvaluator: vi.fn(() => Promise.resolve()),
+      });
+
+      expect(screen.queryByRole('button', { name: /the evaluator/ })).not.toBeInTheDocument();
+      expect(screen.getByText(/Fern Trainer cannot file trainee reports here/)).toBeInTheDocument();
+    });
+
     it('offers a member who cannot manage the shift no switch', () => {
       setup({
-        trainingSeats: [{ ...DRIVER_SEAT, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer' }],
+        trainingSeats: [
+          { ...DRIVER_SEAT, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer', trainer_can_evaluate: true },
+        ],
         trainees: [trainee],
         onSetEvaluator: vi.fn(() => Promise.resolve()),
       });
