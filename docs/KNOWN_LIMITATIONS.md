@@ -60,9 +60,10 @@ Left open:
   by `store_upload(..., drop_photo_metadata=True)`; minutes, Documents,
   apparatus and facility files and finance receipts by `prepare_upload` (or
   `module_documents.prepare_document_upload`) before any folder or record
-  lock, then `store_prepared`. (The one row held through it is the
-  request's own session row, which authentication updates on each
-  foreground request, as it is during a waiver upload.) The type is detected
+  lock, then `store_prepared`. (What is held through it is the caller's
+  own: the session row, which authentication updates on each foreground
+  request, and on the one request that stamps a password-expiry or MFA
+  notice, the member's `users` row, as during a waiver upload.) The type is detected
   from the bytes, never the browser's claim; a JPEG or PNG (and, since
   2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
   on a worker thread, and the stripped file is what is checked, scanned
@@ -184,12 +185,14 @@ Left open:
   its rules less HEIC, as the waiver path does, so a HEIC that somehow
   skipped conversion is refused rather than kept. The photo is converted
   before the path takes any folder or record lock (the minutes, a finance
-  request, an apparatus or facility folder, the system folders an
-  organization's first Documents upload creates), so a 25-second conversion
-  never holds up other writers to that record. The one row held through it
-  is the request's own session row, which authentication updates; other
-  requests on the same browser session, a token refresh among them, wait for
-  the upload, as they already do for a waiver upload. Each upload form offers
+  request, an apparatus or facility folder, the system folders created by
+  the first upload with no folder yet or the first minutes publish), so a
+  25-second conversion never holds up other writers to that record. What is
+  held through it is the caller's own: the session row, which
+  authentication updates, and on the one request that stamps a
+  password-expiry or MFA notice, the member's `users` row. Other requests on
+  the same browser session, a token refresh among them, wait for the
+  upload, as they already do for a waiver upload. Each upload form offers
   HEIC in its file picker. The paths that re-encode their images (profile
   photos, equipment-check photos, storefront images, suggestion screenshots,
   the organization logo) still refuse HEIC as a type not allowed; they were
