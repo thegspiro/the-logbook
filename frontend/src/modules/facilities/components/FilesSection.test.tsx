@@ -133,6 +133,16 @@ describe('FilesSection upload', () => {
     expect(facilitiesService.uploadPhoto).not.toHaveBeenCalled();
     expect(facilitiesService.uploadFacilityDocument).not.toHaveBeenCalled();
   });
+
+  // A HEIC with no reported type is filed as a photo, so the photo cap holds.
+  it('refuses a HEIC with no reported type over 20 MB, as a photo', async () => {
+    toastError.mockReset();
+    const file = sized(new File(['heic'], 'IMG_1234.HEIC', { type: '' }), 21);
+    await choose(file);
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('IMG_1234.HEIC is over the 20 MB limit for photos.'));
+    expect(facilitiesService.uploadPhoto).not.toHaveBeenCalled();
+    expect(facilitiesService.uploadFacilityDocument).not.toHaveBeenCalled();
+  });
 });
 
 describe('FilesSection caption dialog', () => {
