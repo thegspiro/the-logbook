@@ -72,6 +72,23 @@ PUBLIC_WEBSITE_FIELDS = (
     "public_show_progress",
 )
 
+#: What the website says about the campaign's donors ("off", "count" or
+#: "names"). Not a switch, so it is compared as its value; audited with the
+#: switches because printing donors' names publishes more than any figure.
+PUBLIC_DONOR_DISPLAY_FIELD = "public_donor_display"
+
+
+def _public_choices(campaign: FundraisingCampaign) -> Dict[str, Any]:
+    choices: Dict[str, Any] = {
+        field: bool(getattr(campaign, field)) for field in PUBLIC_WEBSITE_FIELDS
+    }
+    # A row built in memory has no server default yet; "off" is what the
+    # column holds until somebody chooses otherwise.
+    choices[PUBLIC_DONOR_DISPLAY_FIELD] = (
+        getattr(campaign, PUBLIC_DONOR_DISPLAY_FIELD) or "off"
+    )
+    return choices
+
 
 def pledge_share(pledge_id: Any, amount: Any, payment_status: Any) -> Decimal:
     """What a donation counts toward its pledge: its amount once completed.
@@ -211,9 +228,7 @@ class FundraisingService:
         campaign = await self.get_campaign(campaign_id, organization_id)
         if not campaign:
             return None
-        public_before = {
-            field: bool(getattr(campaign, field)) for field in PUBLIC_WEBSITE_FIELDS
-        }
+        public_before = _public_choices(campaign)
         # A restricted fund that payments are charged to stays restricted:
         # unmarking it would drop those charges out of every fund balance
         # while the donors' restriction still binds the money.
@@ -235,13 +250,14 @@ class FundraisingService:
             raise ValueError("A restricted fund needs the purpose it is for.")
         await self.db.flush()
         # Listing a campaign on the public website, or printing one of its
-        # figures there, publishes the department's data to anyone; the
-        # website's own switch is audited, so the per-campaign choices are
-        # too. The values only, never the campaign's text.
+        # figures or its donors there, publishes the department's data to
+        # anyone; the website's own switch is audited, so the per-campaign
+        # choices are too. The values only, never the campaign's text.
+        public_after = _public_choices(campaign)
         changed = {
-            field: {"from": before, "to": bool(getattr(campaign, field))}
+            field: {"from": before, "to": public_after[field]}
             for field, before in public_before.items()
-            if bool(getattr(campaign, field)) != before
+            if public_after[field] != before
         }
         if changed:
             await log_audit_event(
