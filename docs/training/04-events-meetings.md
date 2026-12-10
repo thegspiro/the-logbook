@@ -4554,8 +4554,11 @@ request then shows who marked it and when, with your note, and the change is
 listed in its **Comments & Activity**, with the note. If it was marked by
 mistake, select **Not followed up after all** and confirm with **Mark as
 open**; the mark and its note are removed, and the rating reads as open
-again. To change the note, do the same and mark it again. If a save fails,
-the page says the follow-up could not be saved and nothing changes. A rating
+again. To change the note afterwards, select **Edit note** (or **Add a note**
+if there is none), change it and select **Save note**; emptying the box
+removes it. Who followed up and when stay as they were, and **Comments &
+Activity** lists the change and who made it. If a save fails, the page says
+so and nothing changes. A rating
 above the low range has no follow-up panel.
 
 In the **Feedback** list, low ratings not yet followed up come first, then the
