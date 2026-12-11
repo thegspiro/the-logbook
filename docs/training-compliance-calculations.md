@@ -81,7 +81,12 @@ not yet held, counts neither way. `requirements_met` is the number graded
 completed; `requirements_total` the number graded at all.
 
 The thresholds are the matching profile's overrides, else the department's
-compliance settings, else 100% compliant / 75% at risk.
+compliance settings, else 100% compliant / 75% at risk. Each half is chosen
+on its own, so a profile overriding only one half takes the other from the
+department. Since 2026-12-10 a department save that would leave such a
+profile's at-risk threshold above its compliant one is refused, naming the
+profile ([COMPLIANCE_CONFIG.md](./COMPLIANCE_CONFIG.md)), so the at-risk band
+the grader sees is never empty because of a department change.
 
 ```
 IF member is not a current member:       → NOT A CURRENT MEMBER  (2026-11-23)

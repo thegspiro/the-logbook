@@ -4953,10 +4953,37 @@ _"Exception requested — it takes effect only once a chief approves it."_ The
 member stays off the driver seat until it is approved. A request does not page
 anyone, so contact the approver as you normally would.
 
+- _(2026-12-09)_ If you start typing a justification or restrictions and then
+  close the window with Escape or the X, it asks before throwing the request
+  away.
+- _(2026-12-09)_ If the list of approvers cannot be looked up, the window
+  says _"Could not look up who can approve an exception. You can still
+  request one below."_ Before, a failed lookup read as if nobody held the
+  permission.
+
 **Approving exceptions.** Only members holding **Approve exceptions to the
 EVOC driving requirement** can approve. By default, that is the chief ranks.
 Requests are reviewed on **Who Can Fill What → Driver exceptions**, with
 **Approve**, **Deny** and **Revoke**.
+
+The same tab has **Request exception**, for a request made ahead of time
+rather than from a refused assignment. Its **Apparatus** list _(2026-12-09)_
+offers the vehicles in the Apparatus module, or **Any apparatus (broader —
+prefer a specific unit)**. Before, it listed the scheduling rigs, and picking
+any of them was refused, so only **Any apparatus** could be sent. A department
+without the Apparatus module asks for **Any apparatus**. If the vehicles cannot
+be loaded, the form says only **Any apparatus** is offered; close and reopen
+the form to try again.
+
+> **Screenshot needed** (`03-630-driver-exception-request-apparatus.png`):
+> **Who Can Fill What → Driver exceptions** with **New exception request**
+> open and its **Apparatus** list dropped down, showing **Any apparatus
+> (broader — prefer a specific unit)** above Apparatus-module unit numbers
+> such as Engine 1 and Ladder 2.
+
+If the exceptions themselves cannot be loaded _(2026-12-09)_, the tab says
+_"Driver exceptions could not be loaded."_ with **Try again**. Before, it
+showed an empty list, which read as nobody needing an exception.
 
 - You cannot approve your own request.
 - Every exception has an end date, at most a year ahead. There is no

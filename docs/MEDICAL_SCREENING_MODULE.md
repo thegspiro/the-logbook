@@ -253,13 +253,14 @@ Main module page with:
 - **Compliance Dashboard**: Overview of member screening compliance across all requirement types
 - **Requirements tab**: List and configure screening requirements
 - **Records tab**: View and manage individual screening records
-- **Info Page tab** _(2026-12-02)_: `ScreeningInfoPageForm` for `medical_screening.manage`; a pointer to the page itself for anyone else
+- **Info Page tab** _(2026-12-02)_: `ScreeningInfoPageForm` for `medical_screening.manage`; a pointer to the page itself for anyone else. _(2026-12-09, MS2-30)_ While the admin-hours categories are loading or have failed, a saved **Credit physicals to** shows as "The saved category (loading the list)" / "(the list could not be loaded)" rather than falling back to the first option, "Don't offer admin hours"; the "could not be loaded" hint shows only after a real failure. _(MS2-31)_ Each formatted field's hint and error are tied to its editor through `RichTextEditor`'s `describedBy` / `invalid` props
+- **30-day expiring banner** _(2026-12-09, MS2-32)_: a failed check shows "Screenings expiring in the next 30 days could not be checked." with **Check again** (which re-reads 60 days, since the Compliance tab shares the list), instead of no banner
 
 ### PhysicalsInfoPage _(2026-12-02)_
 
 `/medical-screening/info`, gated on the module only (`ProtectedRoute requiredModule`), with a **Physicals** entry in the side and top navigation for every member. Draws only the sections that hold text, links web addresses in the text sections and FAQ answers, and downloads each form through the Documents API.
 
-Since 2026-12-07 it opens with `MyPhysicalsPanel` ("Your physicals"): each requirement that applies to the member, its standing as the backend graded it, the booked appointment, and **Set date / Change date** (`MyAppointmentDialog`) and **Mark done** (`MyScreeningDoneDialog`). The panel draws nothing for a member with no applicable requirement.
+Since 2026-12-07 it opens with `MyPhysicalsPanel` ("Your physicals"): each requirement that applies to the member, its standing as the backend graded it, the booked appointment, and **Set date / Change date** (`MyAppointmentDialog`) and **Mark done** (`MyScreeningDoneDialog`). The panel draws nothing for a member with no applicable requirement. _(2026-12-09, MS2-29)_ The panel makes its own request and stays mounted whatever happens to the page read, so a failed page load (the error and **Try again** replace only the page body) no longer hides booking and marking done.
 
 ### ComplianceDashboard
 
@@ -423,6 +424,13 @@ save made it so (a new record, a status changed to scheduled, or a new date).
   `scheduled` deletes them all. So A → B → A, or waived → rescheduled on the
   same date, sends again; before, the old row for A was still there and the
   member was left holding B.
+- **A save that sent no email** _(2026-12-09, MS2-27)_: the officer's notify
+  box unticked, a member's own booking with the email off, and marking done
+  all skip `notify()`, so MS2-23's cleanup did not run for them.
+  `ScreeningScheduleNotices.withheld()` now drops the record's rows after any
+  such save that moved the date or time or took the record out of
+  `scheduled`; a save that leaves the appointment alone keeps its row. Before,
+  A (emailed) → B (no email) → A answered `ALREADY_SENT` and nothing went out.
 - **Error path** _(2026-12-05, MS2-24)_: a send that raises releases only the
   claim this call made; any other failure rolls back what this call left
   uncommitted and never deletes a claim an earlier save committed.

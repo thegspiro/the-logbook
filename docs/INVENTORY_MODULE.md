@@ -425,6 +425,14 @@ the quantities.
 | A foreign-organization id in any FK                          | Refused with a 400 — every client-supplied FK is validated in-org (INV-4, closed pass 4)             |
 | Negative quantity submitted                                  | Rejected at the schema (422) — every quantity field is `ge=0` or `ge=1`                              |
 | Equipment-kit line marked optional and missing               | Skipped; required lines still fail the kit                                                           |
+| A required kit line fails part-way through a kit             | The whole kit rolls back (per-line savepoints, one commit); nothing is issued (INV2-38, 2026-12-10)  |
+| A required kit line has no item (category-only or deleted)   | Skipped, and the kit reports success — open, INV2-61 in `KNOWN_LIMITATIONS.md`                       |
+| Two issues at once to one member, different items, one cap   | Both can pass the category allowance — open, INV2-62 (needs a counter row and a migration)           |
+| Checkout or assign of a pool item                            | Refused: "… Use Issue for pool items." (INV2-45)                                                     |
+| A held item PATCHed to `available` (Return to service)       | Refused until it is checked in or unassigned (INV2-39)                                               |
+| A storage area re-parented under itself or a descendant      | 400 (INV2-41); `is_active: false` on a stocked area via PUT is the same 409 as DELETE (INV2-42)      |
+| Deleting a reorder that has stock received                   | Refused: "… Cancel it instead." (INV2-44)                                                            |
+| Fulfilling a request as checkout/assignment with a past date | Refused at the schema, as `CheckOutCreate` does (INV2-43)                                            |
 | WebSocket publish fails                                      | Logged with organization and action; never raised into the triggering request                        |
 | CSV upload over 10 MB                                        | Refused by `read_upload_limited` before the body is parsed                                           |
 
@@ -458,8 +466,12 @@ the quantities.
 ## Review History
 
 Reviewed by the application-review rotation as **B3** (prefix `INV2`): passes
-1–2 (2026-08-06), 3–4 (2026-08-09), a follow-up (2026-08-11) and pass 5
-(2026-10-06). The module carries **no open code findings**. Findings, verified
+1–2 (2026-08-06), 3–4 (2026-08-09), a follow-up (2026-08-11), pass 5
+(2026-10-06), pass 6 (2026-11-21), pass 7 (2026-11-30), pass 8 (2026-12-04)
+and pass 9 (2026-12-10). Pass 9 left four owner decisions open (INV2-61 to
+INV2-64), under "Inventory — Decisions From App Review B3 Pass 9" in
+[KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md); earlier passes' open decisions
+are under that file's other "Inventory —" headings. Findings, verified
 claims and the explicit scope of each pass are in
 [docs/app-review/inventory.md](./app-review/inventory.md); the original security
 audit is in [docs/module-audit/inventory.md](./module-audit/inventory.md).

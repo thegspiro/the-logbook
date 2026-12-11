@@ -235,6 +235,14 @@ folds it into the storage service.
   equipment-check photos, suggestion screenshots and all six CSV imports
   directly. `tests/test_upload_scan_sweep.py` fails on a new upload endpoint
   that does not reach a scan.
+- **Photos are rewritten before they are stored** _(added later: JPEG and PNG
+  2026-12-02, WebP, GIF and HEIC 2026-12-09)_. On every member upload path,
+  `FileStorageService.prepare_upload` scans the original, then strips a
+  JPEG, PNG, WebP or GIF of its metadata losslessly or converts a HEIC to a
+  metadata-free JPEG named `.jpg`, and `store_prepared` checks, scans,
+  hashes and writes the result under the path's rules less HEIC. Paths that
+  lock a folder or record call `prepare_upload` before taking the lock. See
+  `wiki/Security-Privacy.md`, "Photo Location Metadata".
 - **ClamAV is required.** Every compose file starts it
   (`clamav/clamav-debian`, multi-arch, `StreamMaxLength` raised to 60M) and
   `CLAMAV_ENABLED` defaults to true. Turning it off warns in the startup log,

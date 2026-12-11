@@ -1067,7 +1067,16 @@ Forms work well on a phone:
 
 - Signature fields take your finger.
 - Date and time fields use your phone's own pickers.
-- File uploads can use the camera or your photo library.
+- File uploads can use the camera or your photo library. An iPhone photo
+  (HEIC) is accepted for training certificates and attachments, Documents,
+  event and minutes attachments, an applicant's documents, apparatus and
+  facility photos and finance receipts, and is kept as a JPEG named `.jpg`
+  _(2026-12-09)_. A profile photo, an equipment-check photo, a Department
+  Store picture or a suggestion screenshot does not take HEIC, so set
+  the iPhone camera to **Most Compatible** (Settings, Camera, Formats) if you
+  upload those often. Where a photo was taken is removed from every
+  photo before it is kept; see
+  [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload).
 - Fields for user names, serial numbers, VINs and searches do not
   autocorrect or capitalize what you type.
 - Buttons along the bottom of a screen, such as **Save** in an equipment check,
