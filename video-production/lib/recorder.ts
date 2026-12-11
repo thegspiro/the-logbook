@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Locator, Page } from '@playwright/test';
+import type { CDPSession, Locator, Page } from '@playwright/test';
 
 /**
  * Shared capture machinery for every short.
@@ -263,6 +263,33 @@ export async function centre(page: Page, target: Locator): Promise<void> {
 
 export type Shot = (id: string, act: () => Promise<void>) => Promise<void>;
 
+const screencastOptions = (view: { width: number; height: number }) => ({
+  format: 'jpeg' as const,
+  quality: 95,
+  maxWidth: Math.round(view.width * SCALE),
+  maxHeight: Math.round(view.height * SCALE),
+  everyNthFrame: 1,
+});
+
+let screencast: { cdp: CDPSession; options: ReturnType<typeof screencastOptions> } | null = null;
+
+/**
+ * Perform `act` with the recording paused, so the screen holds its last frame.
+ * For a cut to another person's phone: signing in as someone else reloads the
+ * app, and the reload's blank boot screen is not something the viewer should
+ * see. The time still passes, so do it while a shot holds for its narration.
+ */
+export async function offCamera(act: () => Promise<void>): Promise<void> {
+  if (!screencast) throw new Error('offCamera is for use inside recordShots');
+  const { cdp, options } = screencast;
+  await cdp.send('Page.stopScreencast');
+  try {
+    await act();
+  } finally {
+    await cdp.send('Page.startScreencast', options);
+  }
+}
+
 /**
  * Record the screen while `run` performs the shots. The page should already be
  * on its first screen, settled.
@@ -293,13 +320,9 @@ export async function recordShots(page: Page, shortId: string, run: (shot: Shot)
     // it then rejects, and that rejection would bury the real failure.
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => undefined);
   });
-  await cdp.send('Page.startScreencast', {
-    format: 'jpeg',
-    quality: 95,
-    maxWidth: Math.round(view.width * SCALE),
-    maxHeight: Math.round(view.height * SCALE),
-    everyNthFrame: 1,
-  });
+  const options = screencastOptions(view);
+  await cdp.send('Page.startScreencast', options);
+  screencast = { cdp, options };
   await page.waitForTimeout(300);
 
   const marks: Record<string, number> = {};
@@ -316,7 +339,11 @@ export async function recordShots(page: Page, shortId: string, run: (shot: Shot)
     if (hold > 0) await page.waitForTimeout(hold * 1000);
   };
 
-  await run(shot);
+  try {
+    await run(shot);
+  } finally {
+    screencast = null;
+  }
   marks.end = Date.now() / 1000;
   await cdp.send('Page.stopScreencast');
   writeFileSync(join(out, 'frames.json'), JSON.stringify({ screen: view, frames, marks }, null, 2));
