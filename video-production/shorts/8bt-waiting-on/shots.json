@@ -25,7 +25,7 @@
     },
     {
       "id": "chains",
-      "say": "And the chains page flags any step nobody can act on, with a count of the requests stuck behind it.",
+      "say": "And the chains page flags any step nobody can act on, and how many requests are stuck behind it.",
       "caption": "Steps nobody can act on"
     }
   ]

@@ -11,8 +11,11 @@ import { SCALE, SCREEN, centre, prepare, recordShots, settle, tap, zoneDay } fro
  * decide; two wait on the Fire Chief step, badged Not assigned to you, because
  * the Chief's position is vacant. Approve as admin opens the "Approve as
  * approvals admin" dialog, which takes an override reason. Then the approval
- * chains page, where the Fire Chief step carries the coverage warning and the
- * count of requests behind it (`GET /finance/approval-chains/approver-coverage`).
+ * chains page and the Check requests chain, where the Fire Chief step carries
+ * the coverage warning and the hall rental refund still waiting behind it
+ * (`GET /finance/approval-chains/approver-coverage`). The coverage counts are
+ * read off the same queue the Approvals mock serves, so the handouts approved
+ * a moment earlier are no longer counted anywhere.
  *
  * `canAct` / `requiresOverride` and the coverage report are the backend's
  * readings; these mocks only supply them.
@@ -143,9 +146,40 @@ const coverageRow = (
   pendingRequestCount: waiting,
 });
 
-const COVERAGE = [
-  coverageRow('ch-purchases', 'Purchases', 'st-treasurer', 1, 'Treasurer review', 'treasurer', 'Treasurer', 1, true),
-  coverageRow('ch-purchases', 'Purchases', 'st-chief', 2, 'Chief approval', 'fire_chief', 'Fire Chief', 1, false),
+let override: Record<string, unknown> | null = null;
+
+/** The approved handouts leave the queue once the override is recorded. */
+const pendingRows = () => PENDING.filter((row) => !(override && row.stepRecordId === 'sr-fpw'));
+
+const CHAIN_FOR: Record<string, string> = { purchase_request: 'ch-purchases', check_request: 'ch-checks' };
+
+/** Requests still waiting at a step: the same rows the Approvals mock serves, so the two views agree. */
+const waitingAt = (chainId: string, order: number) =>
+  pendingRows().filter((row) => CHAIN_FOR[row.entityType] === chainId && row.stepOrder === order).length;
+
+const coverage = () => [
+  coverageRow(
+    'ch-purchases',
+    'Purchases',
+    'st-treasurer',
+    1,
+    'Treasurer review',
+    'treasurer',
+    'Treasurer',
+    waitingAt('ch-purchases', 1),
+    true
+  ),
+  coverageRow(
+    'ch-purchases',
+    'Purchases',
+    'st-chief',
+    2,
+    'Chief approval',
+    'fire_chief',
+    'Fire Chief',
+    waitingAt('ch-purchases', 2),
+    false
+  ),
   coverageRow(
     'ch-checks',
     'Check requests',
@@ -154,7 +188,7 @@ const COVERAGE = [
     'Treasurer review',
     'treasurer',
     'Treasurer',
-    0,
+    waitingAt('ch-checks', 1),
     true
   ),
   coverageRow(
@@ -165,26 +199,19 @@ const COVERAGE = [
     'Chief approval',
     'fire_chief',
     'Fire Chief',
-    1,
+    waitingAt('ch-checks', 2),
     false
   ),
 ];
 
-let override: Record<string, unknown> | null = null;
-
 async function mockFinance(page: Page) {
-  await page.route('**/api/v1/finance/approvals/pending**', (route) =>
-    json(
-      route,
-      PENDING.filter((row) => !(override && row.stepRecordId === 'sr-fpw'))
-    )
-  );
+  await page.route('**/api/v1/finance/approvals/pending**', (route) => json(route, pendingRows()));
   await page.route('**/api/v1/finance/approvals/unrouted**', (route) => json(route, []));
   await page.route('**/api/v1/finance/approvals/sr-fpw/approve', (route) => {
     override = route.request().postDataJSON() as Record<string, unknown>;
     return json(route, { ok: true });
   });
-  await page.route('**/api/v1/finance/approval-chains/approver-coverage**', (route) => json(route, COVERAGE));
+  await page.route('**/api/v1/finance/approval-chains/approver-coverage**', (route) => json(route, coverage()));
   await page.route(
     (url) => url.pathname === '/api/v1/finance/approval-chains',
     (route) => json(route, CHAINS)
@@ -275,11 +302,13 @@ test('capture 8bt-waiting-on', async ({ page }) => {
     });
     await shot('chains', async () => {
       await goInApp(page, '/finance/settings/approval-chains');
-      const purchases = seen(page.getByRole('button', { name: /^Purchases/ }));
-      await purchases.waitFor();
-      await centre(page, purchases);
+      // Check requests: the hall rental refund is still waiting on the vacant
+      // Chief step there, while the handouts just approved have left Purchases.
+      const checks = seen(page.getByRole('button', { name: /^Check requests/ }));
+      await checks.waitFor();
+      await centre(page, checks);
       await page.waitForTimeout(600);
-      await tap(page, purchases);
+      await tap(page, checks);
       const warning = seen(page.getByText('No active member can act on this step'));
       await warning.waitFor();
       await centre(page, warning);
