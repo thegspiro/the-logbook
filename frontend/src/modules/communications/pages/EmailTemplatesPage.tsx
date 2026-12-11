@@ -43,6 +43,7 @@ import {
   AlignLeft,
   LayoutTemplate,
   Users,
+  UserCheck,
 } from 'lucide-react';
 import { Breadcrumbs, ConfirmDialog, SkeletonPage } from '../../../components/ux';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -59,6 +60,7 @@ import { TemplatePreview } from '../components/TemplatePreview';
 import ScheduleEmailForm from '../components/ScheduleEmailForm';
 import ScheduledEmailList from '../components/ScheduledEmailList';
 import MessageHistoryList from '../components/MessageHistoryList';
+import RecipientsPanel from '../components/RecipientsPanel';
 import OfficersPanel from '../components/OfficersPanel';
 import FootersPanel from '../components/FootersPanel';
 import { EmailLinkReachabilityNotice } from '../components/EmailLinkReachabilityNotice';
@@ -93,7 +95,7 @@ interface PreviewMember {
  * validated against it — a union alone gives nothing to check an arbitrary
  * query string against at runtime.
  */
-const EMAIL_TEMPLATES_TABS = ['templates', 'footers', 'officers', 'scheduled', 'history'] as const;
+const EMAIL_TEMPLATES_TABS = ['templates', 'footers', 'officers', 'scheduled', 'history', 'recipients'] as const;
 type EmailTemplatesTab = (typeof EMAIL_TEMPLATES_TABS)[number];
 
 const SECTIONS: SettingsSection<EmailTemplatesTab>[] = [
@@ -107,6 +109,12 @@ const SECTIONS: SettingsSection<EmailTemplatesTab>[] = [
   { key: 'officers', label: 'Officers', icon: Users, description: 'Who is addressed by officer-role placeholders' },
   { key: 'scheduled', label: 'Scheduled', icon: CalendarClock, description: 'Messages queued to send later' },
   { key: 'history', label: 'History', icon: History, description: 'What has been sent, and to whom' },
+  {
+    key: 'recipients',
+    label: 'Recipients',
+    icon: UserCheck,
+    description: 'Who received each automated message, by message or by position',
+  },
 ];
 
 // The fields a save can refuse, in page order. The template schema is
@@ -218,6 +226,23 @@ const EmailTemplatesPage: React.FC = () => {
   const handleTabChange = (tab: EmailTemplatesTab) => {
     setSearchParams({ tab });
   };
+  // `?tab=templates&template=<type>` opens that template, so the Recipients
+  // tab can link to the one message it is describing rather than to the list.
+  // Applied once per link: the parameter stays in the address bar, and without
+  // the ref it would pull the selection back every time another is picked.
+  const requestedTemplateType = searchParams.get('template');
+  const appliedTemplateLink = useRef<string | null>(null);
+  useEffect(() => {
+    if (!requestedTemplateType) {
+      appliedTemplateLink.current = null;
+      return;
+    }
+    if (activeTab !== 'templates' || appliedTemplateLink.current === requestedTemplateType) return;
+    const linked = templates.find((t) => t.template_type === requestedTemplateType);
+    if (!linked) return;
+    appliedTemplateLink.current = requestedTemplateType;
+    void handleSelectTemplate(linked);
+  }, [requestedTemplateType, activeTab, templates, handleSelectTemplate]);
   // Only reachable below `lg`, where the two panes stack. On desktop both
   // are on screen and this decides nothing.
   const [editorView, setEditorView] = useState<'edit' | 'preview'>('edit');
@@ -669,6 +694,9 @@ const EmailTemplatesPage: React.FC = () => {
 
         {/* History Tab */}
         {activeTab === 'history' && <MessageHistoryList templates={templates} />}
+
+        {/* Recipients Tab */}
+        {activeTab === 'recipients' && <RecipientsPanel templates={templates} />}
         {/* Migration 15c5bc7700aa reset every shipped template to the
               solid-tab design, edited ones included, and saved each edited
               template's wording to email_template_backups. So there is no

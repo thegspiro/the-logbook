@@ -2,6 +2,37 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Email Recipients Tab — Owner Decisions and What It Cannot Show (2026-12-11)
+
+Email Templates → Recipients reports who received each email and in-app
+notification. The owner chose, on 2026-12-11:
+
+- **From the delivery logs, not from the senders' rules.** About 115 message
+  types each pick their recipients in their own code, so a catalogue of "who
+  would receive" would be a second copy that can drift. The cost: a message
+  that was not sent in the period is not listed, and the report cannot say why
+  a member received a message, only that they did. A position is therefore
+  credited with everything its holder received, including messages sent to
+  them as an ordinary member.
+- **View only, with links.** Recipients are changed on the existing screens.
+  A message whose recipients are hardcoded (the leadership group on an election
+  rollback alert, for example) links to its template only; changing who gets it
+  is a code change.
+- **Sensitive messages are counted but not attributed.** Any email template
+  type or in-app category beginning `evaluation`, `screening`, `medical` or
+  `leave` shows a total and names no member, in either view. If one of those is
+  what floods an officer's inbox, this tab will not show it against them; the
+  History tab still lists each send.
+- **Outside addresses are one count per message**, never listed.
+- **Positions use term history.** An email counts under a position only if the
+  member held it when the email was sent (`member_position_terms`).
+- **The period stops at the log's retention** (90 days by default for email;
+  the in-app log is capped at 365 days here).
+
+Not done: text messages are not included, and in-app notifications cannot be
+grouped by the same message names as email because the notification log
+records a category and a subject, not a template type.
+
 ## Photo Location — Member Photos Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02 and 2026-12-09)
 
 ✅ **Owner decision 2026-11-26: a JPEG or PNG photo filed with an attendance

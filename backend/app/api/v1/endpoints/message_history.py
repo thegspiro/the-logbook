@@ -3,12 +3,15 @@ Message History & Test Email Endpoints
 
 Provides:
 - GET /message-history — paginated list of all emails sent by the application
+- GET /message-history/recipients — who received each message, by message and
+  by position
 - POST /message-history/test-email — send a test email to verify configuration
 """
 
 import html
 import json
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from loguru import logger
@@ -27,6 +30,7 @@ from app.models.user import Organization, User
 from app.schemas.email_template import (
     MessageHistoryListResponse,
     MessageHistoryResponse,
+    RecipientReportResponse,
     SendTestEmailRequest,
 )
 from app.services.email_service import (
@@ -36,6 +40,11 @@ from app.services.email_service import (
 )
 from app.services.email_theme import ACCENT_GREEN
 from app.services.officer_service import OfficerService
+from app.services.recipient_report_service import (
+    DEFAULT_REPORT_DAYS,
+    MAX_IN_APP_REPORT_DAYS,
+    RecipientReportService,
+)
 from app.utils.email_attachments import confined_template_attachments
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
@@ -117,6 +126,29 @@ async def list_message_history(
         total=total,
         skip=skip,
         limit=limit,
+    )
+
+
+@router.get("/recipients", response_model=RecipientReportResponse)
+async def get_recipient_report(
+    channel: Literal["email", "in_app"] = Query("email"),
+    days: int = Query(DEFAULT_REPORT_DAYS, ge=1, le=MAX_IN_APP_REPORT_DAYS),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("settings.manage")),
+):
+    """
+    Who received each email or in-app notification in the last ``days`` days,
+    grouped by message and by position.
+
+    Read from the delivery logs, so a message not sent in the period is not
+    listed. A period longer than the log is kept is shortened to it, and the
+    response reports the period used. Evaluation, medical screening and leave
+    messages are counted but name no recipient.
+
+    Requires: settings.manage permission.
+    """
+    return await RecipientReportService(db).build(
+        str(current_user.organization_id), channel, days
     )
 
 
