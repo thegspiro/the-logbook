@@ -374,4 +374,18 @@ describe('StartSkillTestPage', () => {
       expect(screen.getByRole('button', { name: 'Remove Bem' })).toBeInTheDocument();
     });
   });
+
+  // A phone user taps these with a thumb: they need the 44px touch target that
+  // a bare underlined word does not have (CS8-F6).
+  describe('the Change and Remove links', () => {
+    it('carry the touch-target utility', async () => {
+      currentSearchParams = new URLSearchParams('template=tpl-2&from=member');
+      renderWithRouter(<StartSkillTestPage />);
+
+      const change = await screen.findByRole('button', { name: 'Change template' }, { timeout: 5000 });
+      const remove = await screen.findByRole('button', { name: 'Remove Alex Rivera' });
+      expect(change).toHaveClass('touch-target-phone');
+      expect(remove).toHaveClass('touch-target-phone');
+    });
+  });
 });

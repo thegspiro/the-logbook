@@ -60,7 +60,7 @@ from its open list.
 | B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ✅     |
-| B22 | compliance & skills        | CS2    | ⬜     |
+| B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
@@ -4573,6 +4573,29 @@ secrets redacted for non-admins. See
   ORU2-34 to ORU2-36 are unchanged. Still open (LOW): a unique-index log line
   quotes the duplicate value, and pass 6's dead code. Gate clean. See
   orgs-roles-users.md → Pass 9. Next: B22 compliance & skills.
+
+- **B22 compliance & skills ✅ (pass 9).** Read the delta since pass 8: online
+  knowledge-test credit in the shared grader and its wiring into the annual
+  report and every other grader (`cf7240819`), the read-only template view,
+  the Training header on the skills-testing pages, the compliance-config side
+  of the monthly emails (the emails and the threshold inversion were B18's),
+  and scheduled-task timing. Then pass 8's open list and flags. Every grader
+  that loads evaluation credits also loads knowledge-test attempts (#29); the
+  loader is org-scoped; the preview's gate holds. **4 fixed, 1 flagged:**
+  - CS9-1: the attestation history added keys to the audit row's own
+    `event_data` in memory; it now builds a copy.
+  - CS9-F1: the read-only template view printed "Pass: null/10" and "nulls"
+    for empty values stored as null.
+  - CS8-F7: the builder's five checkboxes use `form-checkbox` (#17).
+  - CS8-F6: Start Skill Test's "Change" and "Remove" links have a touch
+    target.
+
+  Flagged CS9-2 (a failed online knowledge test reads "In progress" until the
+  window closes). CS6-3, CS6-4, CS6-8, CS6-9, CS6-F4, CS6-F9, CS6-F14, CS7-10,
+  CS7-11 and CS8-5 still hold. Still open (LOW): CS8-F8, the read-only view
+  omits the scoring and disclosure settings, and an online pass carries no
+  expiry. Gate clean. See compliance-skills.md → Pass 9. Next: B23 security,
+  audit & IP.
 
 - **B18 training ✅ (pass 9).** Read the delta since pass 8: the monthly
   training emails (member summary, officer report and chief's escalation,
