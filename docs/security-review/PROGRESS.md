@@ -97,8 +97,7 @@ completion gate going from 11+4+14 failures to 0.
 
 **Next feature:** 12 (Facilities) — ⬜, once this PR merges.
 
-**PR (this pass, pass 21):** pending — recorded in a follow-up commit on
-this same branch once opened, per Step 7.
+**PR (this pass, pass 21):** [#5148](https://github.com/thegspiro/the-logbook/pull/5148).
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 10, Documents & legal, pass 21), preserved for history</summary>
