@@ -194,9 +194,8 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
                   >
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>
-                      <span className="font-semibold">{positionLabel(seat.position)} trainer needed.</span>{' '}
-                      {occupant.user_name || 'This trainee'} has no designated {positionLabel(seat.position)} trainer in
-                      the {positionLabel(seat.position)} seat.
+                      <span className="font-semibold">{positionLabel(seat.position)} trainer needed.</span> No
+                      designated trainer is in the seat beside {occupant.user_name || 'this trainee'}.
                     </span>
                   </p>
                 )}
