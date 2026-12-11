@@ -810,6 +810,55 @@ class TestARecordKeepsWhatItConferred:
         await self._void(db_session, record)
         assert await service.list_for_member(user_id, org_id) == []
 
+    async def test_an_officers_save_lands_on_a_card_training_created_meanwhile(
+        self, db_session, monkeypatch
+    ):
+        """
+        Found in review. A completion can grant a member's first card after
+        an officer's save has opened its snapshot. The save then cannot see
+        the card, tries to create it, and met the one-card constraint.
+        """
+        from app.models.training import TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        service = QualificationService(db_session)
+        record = self._record(
+            org_id,
+            user_id,
+            course,
+            status=TrainingStatus.COMPLETED,
+            expiry=date(2028, 1, 5),
+        )
+        db_session.add(record)
+        await db_session.flush()
+        await service.sync_from_training_record(record)
+
+        async def _not_in_the_snapshot(*_args):
+            return None
+
+        monkeypatch.setattr(service, "_card_id", _not_in_the_snapshot)
+        card = await service.grant_manual(
+            user_id,
+            org_id,
+            "paramedic",
+            granted_on=date(2024, 6, 1),
+            expires_on=date(2026, 6, 1),
+            notes="Verified against the state registry",
+        )
+
+        (only,) = await service.list_for_member(user_id, org_id)
+        assert only.id == card.id
+        assert not service.is_record_sourced(card)
+        assert (card.granted_on, card.expires_on) == (
+            date(2024, 6, 1),
+            date(2026, 6, 1),
+        )
+        assert (card.training_supported, card.training_expires_on) == (
+            True,
+            date(2028, 1, 5),
+        )
+
     async def test_an_officer_taking_over_a_training_card_keeps_trainings_dates(
         self, db_session
     ):
