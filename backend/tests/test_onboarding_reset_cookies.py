@@ -18,9 +18,16 @@ from app.api.v1 import onboarding as onboarding_ep
 pytestmark = pytest.mark.unit
 
 
+def _not_completed():
+    """A statement result: the re-check under the lock finds setup unfinished."""
+    result = MagicMock()
+    result.scalar_one_or_none = MagicMock(return_value=None)
+    return result
+
+
 async def _reset():
     db = MagicMock()
-    db.execute = AsyncMock()
+    db.execute = AsyncMock(return_value=_not_completed())
     db.commit = AsyncMock()
     db.rollback = AsyncMock()
     with patch.object(
@@ -72,7 +79,10 @@ async def test_reset_still_reports_success():
 
 def _db(fail_delete=False):
     db = MagicMock()
-    db.execute = AsyncMock(side_effect=RuntimeError("FK") if fail_delete else None)
+    db.execute = AsyncMock(
+        side_effect=RuntimeError("FK") if fail_delete else None,
+        return_value=_not_completed(),
+    )
     db.commit = AsyncMock()
     db.rollback = AsyncMock()
     return db
@@ -113,7 +123,12 @@ async def test_the_attempt_is_recorded_before_the_first_delete():
     db = _db()
     order = []
     audit = AsyncMock(side_effect=lambda *a, **k: order.append("audit"))
-    db.execute = AsyncMock(side_effect=lambda *a, **k: order.append("delete"))
+
+    async def execute(*args, **kwargs):
+        order.append("delete")
+        return _not_completed()
+
+    db.execute = AsyncMock(side_effect=execute)
 
     await _reset_with(db, audit)
 

@@ -258,6 +258,7 @@ const FileStorageChoice: React.FC = () => {
               <button
                 key={platform.id}
                 onClick={() => setFileStoragePlatform(platform.id)}
+                disabled={isSaving}
                 className={`bg-theme-surface relative rounded-lg border-2 p-6 text-left backdrop-blur-xs transition-all duration-300 hover:scale-105 ${
                   fileStoragePlatform === platform.id
                     ? 'border-theme-accent-red shadow-lg'

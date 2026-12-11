@@ -63,7 +63,7 @@ from its open list.
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ✅     |
-| B25 | onboarding                 | ONB2   | ⬜     |
+| B25 | onboarding                 | ONB2   | ✅     |
 | B26 | public-portal              | PP2    | ✅     |
 | B27 | frontend shared            | FE2    | ✅     |
 
@@ -4605,6 +4605,27 @@ secrets redacted for non-admins. See
   silent 1000-row cap, and two small touch targets on the audit history's
   failure screen. Gate clean. See security-audit-ip.md → Pass 9. Next: B24
   core infra.
+
+- **B25 onboarding ✅ (pass 9).** No commit since pass 8 touches the
+  module's own files; the shared changes around it (the scheduler's timetable
+  reading the timezone the wizard writes, training-seat tokens, a new encrypted
+  integer type, the public-site preview router) do not reach it. Re-enumerated
+  all 26 routes and their gates by AST, then worked pass 8's open list and
+  flags; `check_endpoint_permissions.py --strict` is clean. **5 fixed, 0
+  flagged:**
+  - ONB2-13: a reset pressed while a Finish committed in another tab emptied
+    the just-completed install. The reset now re-checks completion under the
+    status row's lock before its first delete, and refuses.
+  - ONB2-26, ONB2-28: the sign-in, email, file storage and navigation choice
+    cards stayed clickable while their step saved, so the draft could name a
+    choice the server never received.
+  - ONB2-27, ONB2-29: field help on File Storage, Organization Setup and
+    Email Configuration is now tied to its field.
+
+  The IT contact prefill lost the module's last lint suppression, with no
+  behaviour change. ONB2-9, ONB2-10, ONB2-11, ONB2-14, ONB2-15 and ONB2-25 are
+  unchanged. Nothing left open. Gate clean. See onboarding.md → Pass 9. Next:
+  B26 public-portal.
 
 - **B21 orgs, roles & users ✅ (pass 9).** Read the delta since pass 8: the
   event-needs sync from `PUT /users/me/event-needs` to the member's own

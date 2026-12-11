@@ -67,3 +67,33 @@ describe('file storage copy', () => {
     expect(screen.queryByText(/5 GB free storage/)).not.toBeInTheDocument();
   });
 });
+
+// App review B25 pass 8, ONB2-27: each field's help sat under its input as a
+// bare paragraph, so a screen reader announced the field without it (the help
+// is where the S3 endpoint allowlist and the Shared Drive membership are said).
+describe('file storage field help', () => {
+  beforeEach(() => {
+    useOnboardingStore.setState({ departmentName: 'Test FD' });
+  });
+
+  it('is the description of the field it explains', () => {
+    useOnboardingStore.setState({ fileStoragePlatform: 's3' });
+    renderWith(<FileStorageConfiguration />);
+
+    expect(screen.getByLabelText('Custom Endpoint')).toHaveAccessibleDescription(/S3_ALLOWED_ENDPOINTS/);
+  });
+
+  it('describes a multi-line field too', () => {
+    useOnboardingStore.setState({ fileStoragePlatform: 'googledrive' });
+    renderWith(<FileStorageConfiguration />);
+
+    expect(screen.getByLabelText(/Service account key/)).toHaveAccessibleDescription(/whole key file/);
+  });
+
+  it('gives a field without help no description', () => {
+    useOnboardingStore.setState({ fileStoragePlatform: 's3' });
+    renderWith(<FileStorageConfiguration />);
+
+    expect(screen.getByLabelText(/Bucket Name/)).not.toHaveAttribute('aria-describedby');
+  });
+});

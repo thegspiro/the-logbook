@@ -104,3 +104,22 @@ describe('EmailConfiguration labels', () => {
     expect(screen.queryByText(/app-specific password from appleid\.apple\.com/)).not.toBeInTheDocument();
   });
 });
+
+// App review B25 pass 9 (the ONB2-27 class): the From fields' hints were bare
+// paragraphs, so a screen reader announced each field without its hint.
+describe('EmailConfiguration field hints', () => {
+  beforeEach(() => {
+    useOnboardingStore.setState({ departmentName: 'Test FD', emailPlatform: 'selfhosted' });
+  });
+
+  it('describes the From fields by their hints', () => {
+    renderPage();
+
+    expect(screen.getByLabelText(/^From Email Address/)).toHaveAccessibleDescription(
+      'The address notifications are sent from'
+    );
+    expect(screen.getByLabelText(/^From Name/)).toHaveAccessibleDescription(
+      'The name members see on outgoing emails. Defaults to your department name.'
+    );
+  });
+});

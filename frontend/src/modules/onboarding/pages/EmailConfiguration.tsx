@@ -910,8 +910,11 @@ const EmailConfiguration: React.FC = () => {
                 onChange={(e) => handleInputChange('fromEmail', e.target.value)}
                 placeholder="notifications@yourdomain.com"
                 className="form-input placeholder-theme-text-muted py-3"
+                aria-describedby="email-from-email-help"
               />
-              <p className="text-theme-text-muted mt-1 text-xs">The address notifications are sent from</p>
+              <p id="email-from-email-help" className="text-theme-text-muted mt-1 text-xs">
+                The address notifications are sent from
+              </p>
             </div>
 
             <div>
@@ -925,8 +928,9 @@ const EmailConfiguration: React.FC = () => {
                 onChange={(e) => handleInputChange('fromName', e.target.value)}
                 placeholder={departmentName}
                 className="form-input placeholder-theme-text-muted py-3"
+                aria-describedby="email-from-name-help"
               />
-              <p className="text-theme-text-muted mt-1 text-xs">
+              <p id="email-from-name-help" className="text-theme-text-muted mt-1 text-xs">
                 The name members see on outgoing emails. Defaults to your department name.
               </p>
             </div>
