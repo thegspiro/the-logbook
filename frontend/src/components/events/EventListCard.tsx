@@ -393,6 +393,7 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
             <button
               type="button"
               onClick={() => onStartChangeRsvp(event.id)}
+              aria-label={`Respond anyway to ${event.title}`}
               className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 ml-auto shrink-0 px-1 text-xs"
             >
               Respond anyway

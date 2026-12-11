@@ -11,6 +11,7 @@ import {
   EVENT_RELATIVE_LABEL_WINDOW_MS,
   EVENT_RSVP_DEADLINE_SOON_MS,
 } from '../constants/config';
+import { RSVPStatus as RSVPStatusEnum } from '../constants/enums';
 import { formatDateCustom, formatTime, toLocalDateString } from './dateFormatting';
 
 /**
@@ -441,3 +442,24 @@ export function formatEventTimeRange(
  */
 export const SHARED_REQUEST_NOTE =
   'The member shared this to help you plan. Please keep it to the people who need it for this event.';
+
+/**
+ * The dietary and accessibility answers an RSVP still asks its hosts to plan
+ * for, trimmed; blank where there is none.
+ *
+ * A member who declined keeps whatever they typed while they were going: the
+ * form does not ask a declining member, so it never clears the old answer.
+ * Nobody plans a meal for them, so the roster's counts, filter, row badge and
+ * menu and the attendance export all leave it out (EV2-60).
+ */
+export function standingRequests(rsvp: {
+  status: RSVPStatus;
+  dietary_restrictions?: string | null | undefined;
+  accessibility_needs?: string | null | undefined;
+}): { dietary: string; accessibility: string } {
+  if (rsvp.status === RSVPStatusEnum.NOT_GOING) return { dietary: '', accessibility: '' };
+  return {
+    dietary: rsvp.dietary_restrictions?.trim() || '',
+    accessibility: rsvp.accessibility_needs?.trim() || '',
+  };
+}

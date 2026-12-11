@@ -55,7 +55,7 @@ from its open list.
 | B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ✅     |
-| B17 | events                     | EV2    | ⬜     |
+| B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ✅     |
 | B19 | scheduling                 | SCH2   | ⬜     |
 | B20 | finance                    | FIN2   | ⬜     |
@@ -4543,6 +4543,30 @@ secrets redacted for non-admins. See
   present. Still open (LOW): an overlapping manual run can fail one
   department's run, and forecast grading cost. Gate clean. See training.md →
   Pass 9. Next: B19 scheduling.
+
+- **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
+  follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync
+  to upcoming RSVPs, 30-day retention, the recorded export), the apparatus
+  crew carried over a TBD re-schedule (`445b663b2`, `e611c66ff`), the outreach
+  sheet's notices (`ea19003b8`, `35b7248a9`), outreach privacy on the public
+  calendar and in duplicates (`927dab11c`, `383cfd3c3`), check-out state, and
+  the grouped list counts (`6a48dda2c`). Then pass 8's open list, and all 114
+  routes for gate, org scoping and rate limit. **5 fixed, 2 flagged:**
+  - EV2-60: a declined member's leftover dietary or accessibility answer
+    still carried the roster's "Has a request" badge, showed in its menu, and
+    went into the export and its audit count. One rule now decides all of
+    them.
+  - EV2-61, EV2-62, EV2-63 (pass 8's open items): the request form's
+    remove-role button is a 44px `btn-icon` named for its row; the roster's
+    Check In names the member; "Respond anyway" names the event.
+  - EV2-65: `GET /events/public-calendar` was the one unlimited public events
+    route; 240 reads a minute per address now.
+
+  Flagged EV2-64 (a public request submitted twice is stored twice) and
+  EV2-67 (the department iCal feed names outreach requesters). EV2-59 closed
+  (`9fdbbe8d`). Still open (LOW): the move branch of `schedule_request`
+  commits early, and the public calendar answers for a deactivated
+  department. Gate clean. See events.md → Pass 9. Next: B18 training.
 
 - **B15 admin-hours ✅ (pass 9).** Read the delta since pass 8: security
   review pass 19's bulk-approve `skipped_self` count (`411244d3f`) and the
