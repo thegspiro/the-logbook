@@ -171,6 +171,24 @@ that arises only when several departments share one install is answered for the
 single-department case. See "Owner Decisions of 2026-11-01" in
 `docs/KNOWN_LIMITATIONS.md`.
 
+**Not deployed yet** _(owner statement, 2026-12-11)_. No department runs The
+Logbook in production, so there is no stored data, no client and no saved
+configuration that a change has to stay compatible with. Until the owner says
+a deployment exists:
+
+- Fix a wrong behaviour outright. Do not keep the old behaviour alive for
+  rows, payloads or settings that "might already exist", and do not ask
+  whether a fix is acceptable because it could reject something saved before.
+- A tighter validation rule, a narrower permission or a changed response shape
+  is an ordinary change, not a breaking one. Say what changed in the pull
+  request; no migration path or rollout plan is needed.
+- This does not loosen the migration rules. Migrations still chain, still run
+  both ways and are still idempotent, and one that has merged to `main` is
+  still never edited: development and demo databases have run it.
+
+When that stops being true this paragraph is wrong, and the owner will say so.
+Remove it then, in the same change that first treats existing data as real.
+
 ## Tech Stack
 
 ### Frontend (`/frontend`)
