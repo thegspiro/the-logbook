@@ -327,6 +327,18 @@ test('capture 6-member-07-profile', async ({ page }) => {
     await tap(page, main.getByRole('navigation', { name: 'Account sections' }).getByRole('button', { name }));
     await page.waitForTimeout(600);
   };
+  // A tap goes to coordinates, so one made while the page is still settling
+  // (a toast arriving, a section loading in) can land beside its target. Tap
+  // again until the effect it is meant to have has happened.
+  const tapUntil = async (target: Locator, done: () => Promise<boolean>) => {
+    for (let attempt = 0; attempt < 3 && !(await done()); attempt += 1) {
+      await centre(page, target);
+      await page.waitForTimeout(400);
+      await tap(page, target);
+      await page.waitForTimeout(700);
+    }
+    if (!(await done())) throw new Error('tap had no effect');
+  };
   const toTop = async () => {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
     await page.waitForTimeout(600);
@@ -374,29 +386,25 @@ test('capture 6-member-07-profile', async ({ page }) => {
       await centre(page, seen(main.getByText('(not answered)')));
     });
     await shot('answer', async () => {
-      const photo = main.getByRole('group', { name: /Photo use/ });
-      const roster = main.getByRole('group', { name: /Public roster listing/ });
-      await tap(page, photo.getByRole('radio', { name: 'Yes' }));
-      await page.waitForTimeout(900);
-      await tap(page, roster.getByRole('radio', { name: 'No' }));
-      await page.waitForTimeout(900);
+      const yes = main.getByRole('group', { name: /Photo use/ }).getByRole('radio', { name: 'Yes' });
+      const no = main.getByRole('group', { name: /Public roster listing/ }).getByRole('radio', { name: 'No' });
+      await tapUntil(yes, () => yes.isChecked());
+      await page.waitForTimeout(500);
+      await tapUntil(no, () => no.isChecked());
+      await page.waitForTimeout(500);
     });
     await shot('texts', async () => {
       const sms = main.getByRole('checkbox', { name: /Text message notifications/ });
-      await centre(page, sms);
-      await tap(page, sms);
-      await seen(page.getByText('Text messages turned on')).waitFor();
+      await tapUntil(sms, () => sms.isChecked());
       await page.waitForTimeout(400);
     });
     await shot('download', async () => {
       const button = main.getByRole('button', { name: 'Download my data' });
-      await centre(page, button);
-      const download = page.waitForEvent('download');
-      await tap(page, button);
-      const toast = seen(page.getByText('Your data export has been downloaded'));
-      // The toast lasts four seconds, less than this shot's narration, so it
-      // is waited for here, alongside the download, rather than in the next shot.
-      await Promise.all([download, toast.waitFor()]);
+      let downloaded = false;
+      page.on('download', () => {
+        downloaded = true;
+      });
+      await tapUntil(button, () => Promise.resolve(downloaded));
       await page.waitForTimeout(400);
     });
     await shot('why', async () => {
