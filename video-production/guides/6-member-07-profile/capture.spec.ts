@@ -393,10 +393,10 @@ test('capture 6-member-07-profile', async ({ page }) => {
       await centre(page, button);
       const download = page.waitForEvent('download');
       await tap(page, button);
-      await download;
+      const toast = seen(page.getByText('Your data export has been downloaded'));
       // The toast lasts four seconds, less than this shot's narration, so it
-      // is waited for here rather than in the next shot.
-      await seen(page.getByText('Your data export has been downloaded')).waitFor();
+      // is waited for here, alongside the download, rather than in the next shot.
+      await Promise.all([download, toast.waitFor()]);
       await page.waitForTimeout(400);
     });
     await shot('why', async () => {
