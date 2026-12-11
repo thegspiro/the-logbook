@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BB",
+  "title": "Bring a Former Member Back",
+  "callout": "Archived, not deactivated. A deactivated member isn't on this list at all.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "archived",
+      "say": "A member who left and was archived isn't gone. Filter to Archived.",
+      "caption": "Filter to Archived"
+    },
+    {
+      "id": "reactivate",
+      "say": "Reactivate brings their profile, training and history back as they were, and their old membership number, unless someone else holds it now.",
+      "caption": "Reactivate"
+    },
+    {
+      "id": "credit",
+      "say": "Continue prior service keeps their earlier years and leaves out only the time away. Restart at zero starts them over, and keeps the old years on record as prior service. Set the return date, then Reactivate.",
+      "caption": "Continue, or restart at zero"
+    },
+    {
+      "id": "history",
+      "say": "Their Service History shows every stint. Years of service now count only the time someone was actually in the department.",
+      "caption": "Every stint on record"
+    }
+  ]
+}
