@@ -14,18 +14,20 @@ Responses are snake_case, like the rest of the training module (pitfall #5).
 """
 
 from datetime import date, datetime
-from typing import Any, List, Literal, Optional
+from typing import Annotated, Any, List, Literal, Optional
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StringConstraints,
     ValidationError,
     field_validator,
     model_validator,
 )
 
 from app.schemas.base import UTCResponseBase
+from app.schemas.event import MAX_RECURRING_OCCURRENCES
 
 # Where the training policy is stored: settings[POLICY_SECTION][POLICY_KEY].
 # Only the policy endpoint writes it; the generic settings save strips it.
@@ -200,6 +202,24 @@ class AttendanceWaiverSubmit(BaseModel):
     """A member's request. Category and reason are checked against the policy."""
 
     event_id: str = Field(..., min_length=1, max_length=36)
+    category: Optional[str] = Field(default=None, max_length=MAX_CATEGORY_LENGTH)
+    reason: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
+
+
+# The most requests one series submission may make: every session a series
+# can have, since the form asks about all its future ones at once and the
+# member has no way to send fewer.
+MAX_SERIES_REQUESTS = MAX_RECURRING_OCCURRENCES
+
+
+class AttendanceWaiverSeriesSubmit(BaseModel):
+    """One request for each listed occurrence of a series, made together or
+    not at all (owner decision 2026-12-10). The same category and reason go
+    on each; the service checks them, and each occurrence, as for one."""
+
+    event_ids: List[Annotated[str, StringConstraints(min_length=1, max_length=36)]] = (
+        Field(..., min_length=1, max_length=MAX_SERIES_REQUESTS)
+    )
     category: Optional[str] = Field(default=None, max_length=MAX_CATEGORY_LENGTH)
     reason: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
 
