@@ -22,17 +22,19 @@ const { state, shiftReminder, passwordReset, mockSelectTemplate } = vi.hoisted((
   });
   const shift = template('shift_reminder', 'Shift Reminder');
   const reset = template('password_reset', 'Password Reset', { always_sent: true });
+  // Widens the field so a test can select another template, or start with
+  // none. A declared union narrows back to the template it is initialised
+  // with, and a cast is one the linter's compiler calls unnecessary.
+  const selectable = (t: Record<string, unknown> | null): Record<string, unknown> | null => t;
   const update = vi.fn();
   const select = vi.fn();
-  // Widened so a test can select the always-sent template, or an off copy.
-  const selected: Record<string, unknown> | null = shift;
   return {
     mockSelectTemplate: select,
     shiftReminder: shift,
     passwordReset: reset,
     state: {
       templates: [shift, reset],
-      selectedTemplate: selected,
+      selectedTemplate: selectable(shift),
       preview: null,
       isLoading: false,
       isSaving: false,
