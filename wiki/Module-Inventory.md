@@ -565,7 +565,9 @@ resolves by apparatus.
   Check Reports tabs, the template list and the apparatus **Findings** tab
   each show an error, mostly with **Try again**, instead of their empty
   message. The reports and Findings tab ignore a late answer from an older
-  request.
+  request. My Checklists' **Completed checklists** history does the same
+  since 2026-12-10 (EC2-50): a failed first load reads "Your check history
+  could not be loaded." with **Try again**, not "No check history found."
 - **Failure notes.** A **Fail** or **Out of service** the member chose
   requires a note before submit (one a count, reading or expiry already
   explains is exempt). Overall Notes is not pinned with Submit.
@@ -580,7 +582,10 @@ resolves by apparatus.
   `incomplete` does neither. An item left `not_checked` is sent without
   `quantity_found` or `level_reading`, because the server treats any
   `quantity_found` as a recount. The end-of-shift reminder task ignores
-  `incomplete` rows, so a draft is still reminded.
+  `incomplete` rows, so a draft is still reminded. A recount here passes
+  `checked_by` to `_reconcile_count_observation` (2026-12-10, EC2-51), so a
+  restock report raised by finishing a draft names the member, as a first
+  submit's does; before, `restock_reported_by` was left empty.
 - **Expiry at submit** is read from the earliest lot aboard
   (`_soonest_expiration`), not the item's own date column, for items that track
   expiry. When no lot is aboard it falls back to the item's own

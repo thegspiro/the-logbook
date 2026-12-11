@@ -1036,6 +1036,12 @@ emailed to you" list are new (2026-09-28); turning Email Notifications off
 now stops every optional email. About 10 seconds longer; re-time Chapter 6
 and re-record this cue.]**
 
+**[EDITOR — 2026-12-11. Footage check. The list now carries **Monthly
+training summary** (#5095): the email on the 1st with where you stood on each
+training requirement at the end of last month. In a department that made it
+required it sits under **Always emailed to you** instead. No narration change
+needed unless the take reads the list aloud.]**
+
 **[TRANSITION: Profile and wrap-up]**
 
 ---

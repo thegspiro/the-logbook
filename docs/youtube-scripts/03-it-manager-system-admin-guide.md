@@ -2085,6 +2085,21 @@ docker compose exec mysql mysqldump -u root -p intranet_db > backup_$(date +%Y%m
 > "This creates a timestamped SQL dump. If anything goes wrong with the update,
 > you can restore from this backup."
 
+**[CALLOUT: "A restart re-runs today's daily tasks"]**
+
+> "One more thing about timing. The daily jobs — certification alerts, reminders,
+> the low-stock email — run at set times on your department's clock. After a
+> restart, every daily job whose time has already passed today runs again, even
+> if it ran on time this morning. Most of them remember what they sent and skip
+> it. The low-stock email doesn't, so your quartermaster gets it twice. If you
+> can, update between midnight and half past twelve, before the first job of
+> the day."
+
+**[PRODUCTION NOTE — 2026-12-11. New beat, about 25 seconds, narration over
+the update commands already on screen; no new footage. Source: app review B24
+pass 9 (#5142), CI2-11 in `docs/KNOWN_LIMITATIONS.md`, still open. Cut the
+beat if the owner decides to persist each task's last run.]**
+
 ### BACKUP STRATEGY (33:00 – 35:00)
 
 > "Speaking of backups, let's talk strategy. You need to back up two things:

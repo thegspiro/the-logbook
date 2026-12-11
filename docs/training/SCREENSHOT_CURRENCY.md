@@ -1,5 +1,43 @@
 # Screenshot currency
 
+## Queued by the December 10 – 11 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-10--11-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; the ids were allocated in reserved ranges
+per reviewer and checked against `images/`, every guide and this file, and none
+collide.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 03 | A future shift's **Training seats** section: **Make this a training shift**, an open **Driver/Operator (training)** seat, the Move form (#5120) | Create `03-631-training-seats-section` |
+| 03 | A trainee row with the amber "Driver/Operator trainer needed." note (#5131, #5139) | Create `03-632-training-seat-trainer-needed` |
+| 03 | **Driver/Operator trainer:** with a name, and **Make … the evaluator for …'s report** (#5131) | Create `03-633-training-seat-trainer-evaluator` |
+| 02 | The three **Monthly training emails** cards on the **Thresholds** tab (#5095) | Create `02-203-monthly-training-emails-settings` |
+| 02 | The requirement form's **Tell the chief after this many days out of compliance** field (#5095) | Create `02-204-requirement-escalation-limit` |
+| 02 | Waiver decision with **Waivers used** "3 of 3 … (0 left)" and the warning in **Decide** (#5127) | Create `02-205-waiver-decision-limit-reached` |
+| 04 | Feedback follow-up note being edited: the hint, **Save note**, **Cancel** (#5116) | Create `04-166-feedback-follow-up-edit-note` |
+| 07 | Create Folder, Specific positions: "Could not load the positions. …" with **Try again** (#5115) | Create `07-57-folder-positions-load-failed` |
+| 07 | Documents List view as cards at about 820px, a long name wrapped (#5115) | Create `07-58-documents-list-cards-tablet` |
+| 08 | **Preview website** under **Publish the website**, with its hint (#5084) | Create `08-179-public-website-preview-button` |
+| 08 | The previewed home page with the "Preview of the website…" band (#5084) | Create `08-180-public-website-preview-band` |
+| 08 | A draft post's preview with the "Preview of a draft…" band (#5084) | Create `08-181-public-website-news-post-preview` |
+| 08 | The public News page with **Follow the news in a feed reader (RSS)** (#5082) | Create `08-182-public-website-news-feed-link` |
+| 01 | Member ID Cards **Settings** after a failed load: alert and **Try again**, no field or Save (#5138) | Create `01-95-id-cards-settings-load-failed` |
+| 05 | **My Checklists → Completed checklists**: "Your check history could not be loaded." with **Try again** (#5110) | Create `05-163-my-checklists-history-load-failed` |
+| 11 | QuickBooks chart of accounts after a failed load, with **Try again** (#5137) | Create `11-34-chart-of-accounts-load-failed` |
+| 15 | Applicant drawer for another pipeline's applicant while its stages load: the note, no Back / Skip / Advance (#5122) | Create `15-50-drawer-stages-not-loaded` |
+| 04 | `04-130-feedback-followed-up`: now shows **Edit note** (#5116) | Replace |
+| 08 | `08-136-public-website-news-list`: a draft now has a **Preview** button (#5084) | Replace |
+| 03 | `03-02-shift-detail-panel`, `03-102-shift-details-modal`, `03-103-shift-details-modal-phone`, `03-54-crew-board-open-slots`: an officer on a future shift now sees **Training seats** (#5120) | Check |
+| 02 | `02-66-compliance-thresholds`: the tab now ends with **Monthly training emails** (#5095) | Check |
+| 02 | `02-92-requirement-evaluation-period`, `02-181-requirement-seat-limit`: the escalation field, if in frame (#5095) | Check |
+| 08 | `08-131-public-website-settings`: **Preview website**, depending on the crop (#5084) | Check |
+| 08 | `08-138-public-website-news-page`: the RSS link, if the demo has a website address (#5082) | Check |
+| 07 | `07-26-starter-templates` (#5129) | Check |
+| 01 | `01-56-id-cards-settings`; 08 `08-64-email-footers-tab` (#5138, #5123) | Check |
+| 15 | `15-48` placeholder (pause card): take it with a future re-open date, not an overdue one (#5122) | Check |
+
 ## Queued by the December 9 – 10 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-9--10-2026).

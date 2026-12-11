@@ -427,6 +427,12 @@ Balance and Special Operations. Each opens the schedule already filtered to
 what it counted. Each tile remembers its own time range and filters, for each
 person.
 
+A trainee in a [training seat](#training-shifts-a-training-seat-for-the-driver-or-officer)
+does not fill a crew seat on Open Slots or Future Coverage Gaps _(2026-12-11;
+before, a shift with an empty crew seat and a trainee read as staffed)_.
+Today's Staffing still counts the trainee, because it is a headcount of who is
+on duty.
+
 ---
 
 ## My Shifts
@@ -1983,6 +1989,7 @@ and it goes on the shift's record and in the audit log.
 | You reopen a closed-out shift                                     | The wizard starts again at step 1                                                                                                                                 |
 | The department switches back to logging individual calls          | Calls already recorded stay recorded. Reports read whichever source matches the current setting. They never add the two together, so no call is counted twice     |
 | More than 100 members on the shift are credited with fewer calls than the apparatus ran | _(2026-11-05)_ Refused with "A close-out can adjust the call credit of at most 100 members. _N_ are adjusted; credit the rest with the full count." A larger crew is fine as long as no more than 100 are lowered |
+| The close-out saves but the shift cannot be read back afterwards | _(2026-12-11)_ "Shift closed out, but it could not be refreshed. Close and reopen it to see the latest." The close-out is saved; reopen the shift to see it closed. Before, nothing was said and the shift still looked open |
 | You run the shift as its Shift Officer and your own check-out is missing | _(2026-11-20)_ Your row is read-only, so you cannot fill it in. Ask a scheduling administrator to record your hours: before you close out, or afterwards by reopening the shift, since a closed-out shift's attendance is locked. A save that changes your row anyway (from a page opened before the upgrade, say) is refused, and nothing in that save is applied |
 
 ### Cancelling, Hand-Offs and Training Seats
@@ -2037,11 +2044,21 @@ seat, and the trainee rides in the **Driver/Operator (training)** or
 **Officer (training)** seat.
 
 **To make a shift a training shift**, open the shift and find **Training
-seats** under the crew. Tick **Driver/Operator**, **Officer**, or any other
-seat the shift's crew has, including your department's own seats
-_(2026-12-11)_. This is for scheduling officers and the shift's officer. Untick a seat to remove it;
-a seat with a trainee in it cannot be removed until the trainee is moved or
-removed.
+seats** under the crew. Under **Make this a training shift**, tick
+**Driver/Operator training seat**, **Officer training seat**, or the training
+seat for any other seat the shift's crew has, including your department's own
+seats _(2026-12-11)_. This is
+for scheduling officers and the shift's officer, on a shift that is not past,
+cancelled or roster-locked. Untick a seat to remove it. A seat with a trainee
+in it shows **(in use)** and cannot be removed until the trainee is moved or
+removed. An open training seat reads **Open to members in the program**.
+
+> **Screenshot needed** (`03-631-training-seats-section.png`): the shift
+> details panel's **Training seats** section as a scheduling officer, with
+> **Make this a training shift** and **Driver/Operator training seat** ticked,
+> an open **Driver/Operator (training)** seat reading **Open to members in the
+> program** with **Assign**, and the **Move a crew member into a training
+> seat** form below.
 
 **Who can take a training seat.** Only a member with an active enrollment in
 a training program for that seat, such as a driver candidate for the driver's
@@ -2056,7 +2073,10 @@ enrolled is refused, and an officer's override does not change that.
 a training seat**, in the same section. Pick the member and the seat, then
 **Move**. The member moves into the training seat, which is added if the shift
 does not have one free, and the seat they left shows as open again for a
-qualified member.
+qualified member. The member must be enrolled in the program for that seat. A
+past, cancelled or roster-locked shift offers neither the tick boxes nor the
+move. Moving the shift's Shift Officer into a training seat leaves them named
+as Shift Officer; name someone else if they should no longer run the shift.
 
 A trainee in a training seat does not count towards the shift's minimum
 staffing or its crew total, and is not counted as the shift's driver or
@@ -2095,6 +2115,21 @@ trainer.
   finish that report: they manage training or are the shift's officer, and
   your department has not reserved reports for the shift's officer. Otherwise
   the shift says the report stays with its current evaluator.
+
+> **Screenshot needed** (`03-632-training-seat-trainer-needed.png`): a
+> **Driver/Operator (training)** trainee row on the shift details panel with
+> the amber note **Driver/Operator trainer needed.** No designated trainer is
+> in the seat beside the trainee.
+
+> **Screenshot needed** (`03-633-training-seat-trainer-evaluator.png`): a
+> trainee row with **Driver/Operator trainer:** and the trainer's name below
+> it, and the **Make … the evaluator for …'s report** button.
+
+**A trainee keeps the seat if their enrollment ends.** The training seat is
+checked when the member signs up or is assigned, and not again. A trainee who
+is withdrawn from the program, put on hold, fails it or completes it keeps the
+training seats they already hold on future shifts. Move or remove them by hand
+(see [Known Limitations](../KNOWN_LIMITATIONS.md), SCH2-70).
 
 #### Trainers for other seats _(2026-12-11)_
 
@@ -3309,8 +3344,11 @@ with from last time, is the check most recently **finished** on that truck and
 checklist. A check that was started earlier but finished later now counts as
 the later one, and a check done away from a shift that did not cover the whole
 checklist is passed over. On a checklist assigned to a vehicle type rather
-than to one truck, the last check can still be another truck's of that type
-(open item in `docs/app-review/equipment-check.md`).
+than to one truck, the last check can still be another truck's of that type,
+and the counts it opens with are one running figure shared by every truck of
+that type. So on such a checklist, check that the numbers a check opens with,
+or that **Seal intact** would confirm, are this truck's. Whether to keep these per truck is an owner decision
+(EC2-49 in `docs/KNOWN_LIMITATIONS.md`, recorded 2026-12-10).
 
 ![Two sealed bags on one check: the drug bag's tag matches the last count and offers Seal intact — clear 1 check; the trauma bag's number differs and offers only Record seal, so its contents are counted by hand](./images/19-40-seal-panel.png)
 
@@ -5708,6 +5746,10 @@ addresses** boxes in Scheduling notification settings now refuse text that is
 not an email address, and a duplicate, and say why under the box. Each saved
 address has a **Remove** button named for the address. Before, "bob" was
 accepted and saved onto the CC list.
+_(2026-12-11)_ Adding or removing an address saves at once, and the section
+is locked while it saves. The cursor now returns to the box when the save
+ends, so you can type the next address straight away. It does not move if you
+had already clicked or tabbed somewhere else.
 
 **End-of-shift summary groups call types** _(2026-11-09)_. The email and the
 in-app notice now list each call type once with a count, most frequent first
