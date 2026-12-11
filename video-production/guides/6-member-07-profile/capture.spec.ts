@@ -324,7 +324,10 @@ test('capture 6-member-07-profile', async ({ page }) => {
     await settle(page);
   };
   const section = async (name: string) => {
-    await tap(page, main.getByRole('navigation', { name: 'Account sections' }).getByRole('button', { name }));
+    await tap(
+      page,
+      main.getByRole('navigation', { name: 'Account sections' }).getByRole('button', { name, exact: true })
+    );
     await page.waitForTimeout(600);
   };
   // A tap goes to coordinates, so one made while the page is still settling
