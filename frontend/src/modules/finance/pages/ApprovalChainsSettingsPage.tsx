@@ -272,7 +272,7 @@ const ChainCard: React.FC<ChainCardProps> = ({
                         {STEP_TYPE_LABELS[step.stepType] ?? step.stepType}
                       </span>
                       {step.approverType && (
-                        <span className="text-theme-text-secondary text-xs break-words">
+                        <span className="text-theme-text-secondary text-xs wrap-anywhere">
                           {APPROVER_TYPE_LABELS[step.approverType] ?? step.approverType}
                           {step.approverValue ? `: ${approverLabel(step, approverOptions)}` : ''}
                         </span>
