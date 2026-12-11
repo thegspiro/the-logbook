@@ -44,7 +44,7 @@
     },
     {
       "id": "passkey",
-      "say": "Use your passkey lets Face ID, a fingerprint or your phone's PIN stand in for a code. The authenticator code box is still here, and so is Use a recovery code."
+      "say": "With a passkey, your face, your fingerprint or your phone's PIN stands in for a code. Press Use your passkey and confirm on your device. The authenticator code box is still here, and so is Use a recovery code."
     },
     {
       "id": "addpasskey",
