@@ -64,7 +64,7 @@ from its open list.
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ⬜     |
-| B26 | public-portal              | PP2    | ⬜     |
+| B26 | public-portal              | PP2    | ✅     |
 | B27 | frontend shared            | FE2    | ⬜     |
 
 **36 features total.** After B27 the rotation wraps to A1.
@@ -4523,6 +4523,25 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B26 public-portal ✅ (pass 9).** Read the delta since pass 8: the
+  members' preview of the website (`preview_router`, behind `settings.manage`
+  and the module gate), the news feed, a time to appear for a news post, and a
+  page for each listed campaign. Every unauthenticated route and every admin
+  route was enumerated again: each public one is rate limited and resolves its
+  department from a key, a token or the one-department rule, and all 24 admin
+  routes are permission-gated. No code defect, no leak to an anonymous visitor
+  and no unscoped query. **2 fixed (docs):**
+  - PP9-1: the preview's feed, sitemap and `robots.txt` are what the public
+    would see once the website is published, not while it is off.
+  - PP9-2: the API reference now lists the preview routes.
+
+  Flagged PP9-3 (LOW): PP8-4's derivable hidden goal applies to each campaign's
+  own page too. Flagged PP9-4 (LOW): each campaign page view reads up to 2,000
+  gifts, uncached (the PP7-6 class). Open PP9-F1 (LOW): a scheduled post's
+  editor goes stale once its time passes. Pass 8's flags still hold. No code
+  changed. Gate clean. See public-portal.md → Pass 9. Next: B27 frontend
+  shared.
 
 - **B24 core infra ✅ (pass 9).** Read the delta since pass 8: the
   scheduler's set times (`scheduled_task_timetable.py` and the task loop in

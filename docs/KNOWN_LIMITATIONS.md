@@ -13989,6 +13989,35 @@ empty list.
 SEC8-4 (pass 8), SEC7-6 and SEC7-7 (pass 7), and SEC2-11 to SEC2-14 (pass 6)
 are unchanged.
 
+## Public Portal — Decisions From App Review B26 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/public-portal.md` → Pass 9.
+
+### PP9-3 (LOW) — A hidden fundraising goal can be worked out on the campaign's own page too
+
+Each listed campaign now has a page of its own (`/support/<address>`). It prints
+the same three figures as the Support page, so PP8-4 applies to it as well: a
+campaign that shows the amount raised and the progress bar but hides the goal
+gives the goal away (goal ≈ raised × 100 / percent).
+
+**The decision:** the one PP8-4 asks for. Whatever is chosen there applies to
+both pages, because both read `goal_view` in
+`backend/app/services/public_site_fundraising.py`.
+
+### PP9-4 (LOW) — Each view of a campaign page reads up to 2,000 gifts
+
+For a campaign that shows donors' names, every anonymous view of its page loads
+up to 2,000 completed gifts with their donors (`offered_donations`,
+`backend/app/services/campaign_public_names.py`) to find the approved names.
+Nothing is cached. The page is limited only by the website's 240 requests a
+minute per address. This is the same class as PP7-6. It is acceptable at one
+department's scale.
+
+**The decision:** accept it, or cache the approved names per campaign (for
+example until the next review or the next completed gift).
+
+PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4, PP7-6 and PP2-8 to PP2-11 are unchanged.
+
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/training.md` → Pass 8.
