@@ -19,6 +19,7 @@ from datetime import date
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
 from sqlalchemy import and_, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.qualification import MemberQualification, OrganizationQualification
@@ -1180,42 +1181,80 @@ class QualificationService:
         # finds nothing locks the gap in the index instead, two officers'
         # first grants can each hold that gap, and each insert then waits on
         # the other until one is rolled back. Found in review.
-        card_id = (
-            await self.db.execute(
-                select(MemberQualification.id).where(
+        card_id = await self._card_id(user_id, organization_id, qualification_code)
+        existing: Optional[MemberQualification] = None
+        if card_id is not None:
+            existing = await self._locked_card(MemberQualification.id == card_id)
+        if existing is None:
+            record = MemberQualification(
+                organization_id=organization_id,
+                user_id=user_id,
+                qualification_code=qualification_code,
+                granted_on=granted_on,
+                expires_on=expires_on,
+                notes=cleaned,
+            )
+            try:
+                async with self.db.begin_nested():
+                    self.db.add(record)
+                    await self.db.flush()
+                return record
+            except IntegrityError:
+                # The card was created after this transaction's snapshot --
+                # a completion granting it while the officer's save was under
+                # way -- so the read above could not see it and the insert
+                # met the one-card constraint. Found in review: the save
+                # failed. The card exists now, so it can be locked by member
+                # and code without locking a gap, and the officer's dates go
+                # beside training's like any other edit.
+                existing = await self._locked_card(
                     MemberQualification.user_id == user_id,
                     MemberQualification.organization_id == organization_id,
                     MemberQualification.qualification_code == qualification_code,
                 )
-            )
-        ).scalar_one_or_none()
-        existing: Optional[MemberQualification] = None
-        if card_id is not None:
-            # Locked, and read past this transaction's snapshot: a sync that
-            # is changing or clearing training's dates on this card finishes
-            # first, and what is moved below is what it left.
-            found = await self.db.execute(
-                select(MemberQualification)
-                .where(MemberQualification.id == card_id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
-            )
-            existing = found.scalar_one_or_none()
-        if existing is not None and self.is_record_sourced(existing):
+                if existing is None:
+                    raise
+        if self.is_record_sourced(existing):
             # The dates on the card were training's. They move beside the
             # officer's, so the completions behind them go on counting and
             # can still be taken back.
             existing.training_supported = True
             existing.training_granted_on = existing.granted_on
             existing.training_expires_on = existing.expires_on
-        return await self.grant(
-            user_id=user_id,
-            organization_id=organization_id,
-            qualification_code=qualification_code,
-            granted_on=granted_on,
-            expires_on=expires_on,
-            notes=cleaned,
+        existing.granted_on = granted_on
+        existing.expires_on = expires_on
+        existing.notes = cleaned
+        await self.db.flush()
+        return existing
+
+    async def _card_id(
+        self, user_id: str, organization_id: str, qualification_code: str
+    ) -> Optional[str]:
+        """The member's card for this code, as this transaction sees it."""
+        found = await self.db.execute(
+            select(MemberQualification.id).where(
+                MemberQualification.user_id == user_id,
+                MemberQualification.organization_id == organization_id,
+                MemberQualification.qualification_code == qualification_code,
+            )
         )
+        card_id: Optional[str] = found.scalar_one_or_none()
+        return card_id
+
+    async def _locked_card(self, *where: Any) -> Optional[MemberQualification]:
+        """
+        One card, locked and read past this transaction's snapshot: a sync
+        that is changing or clearing training's dates on it finishes first,
+        and what the caller then moves is what that sync left.
+        """
+        found = await self.db.execute(
+            select(MemberQualification)
+            .where(*where)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        card: Optional[MemberQualification] = found.scalar_one_or_none()
+        return card
 
     async def revoke(
         self,
