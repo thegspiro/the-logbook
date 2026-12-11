@@ -574,6 +574,39 @@ class QualificationService:
         month = month % 12 + 1
         return date(year, month, min(completion.day, monthrange(year, month)[1]))
 
+    @staticmethod
+    def _covered_from(
+        spans: List[Tuple[Optional[date], Optional[date]]], end: Optional[date]
+    ) -> Optional[date]:
+        """Where the unbroken run of completions ending at ``end`` begins.
+
+        ``spans`` are (completed, lapses) per supporting record, ``end`` the
+        furthest lapse among them (None: never). A renewal taken while the
+        earlier completion was still good extends the same run, so the card
+        has been in force since the earlier one. Found in review: taking the
+        latest completion as the start said the member did not hold the card
+        on days the earlier completion covered, and an evaluation for an
+        earlier period left it out. A completion separated from the run by a
+        gap is not part of it; one window cannot say "except for March".
+        """
+        dated = [(start, lapse) for start, lapse in spans if start is not None]
+        anchors = [
+            start
+            for start, lapse in dated
+            if (lapse is None if end is None else lapse == end)
+        ]
+        if not anchors:
+            return max((start for start, _lapse in dated), default=None)
+        begins = min(anchors)
+        grew = True
+        while grew:
+            grew = False
+            for start, lapse in dated:
+                if start < begins and (lapse is None or lapse >= begins):
+                    begins = start
+                    grew = True
+        return begins
+
     async def sync_from_training_record(
         self,
         record: Any,
@@ -976,19 +1009,19 @@ class QualificationService:
         # carry is derived from the course's own cycle: only the create paths
         # populate expiration_date, so a record PATCHed to completed would
         # otherwise confer a permanent card.
-        best_completion = None
         best_expiry = None
         never_expires = False
+        spans: List[Tuple[Optional[date], Optional[date]]] = []
         for completion, expiry, months in rows:
             resolved = expiry or self._course_expiry(completion, months)
             if resolved is None:
                 never_expires = True
             elif best_expiry is None or resolved > best_expiry:
                 best_expiry = resolved
-            if completion and (best_completion is None or completion > best_completion):
-                best_completion = completion
+            spans.append((completion, resolved))
 
         expires_on = None if never_expires else best_expiry
+        best_completion = self._covered_from(spans, expires_on)
         if held is not None and held.notes != self.RECORD_SOURCED_NOTE:
             # An officer's own entry. Its note and its dates are theirs and
             # are not written here: what training supports goes beside them,
@@ -1102,12 +1135,18 @@ class QualificationService:
         cleaned = (notes or "").strip() or None
         if cleaned == self.RECORD_SOURCED_NOTE:
             cleaned = None
+        # Locked, and read past this transaction's snapshot: a sync that is
+        # changing or clearing training's dates on this card finishes first,
+        # and what is moved below is what it left.
         found = await self.db.execute(
-            select(MemberQualification).where(
+            select(MemberQualification)
+            .where(
                 MemberQualification.user_id == user_id,
                 MemberQualification.organization_id == organization_id,
                 MemberQualification.qualification_code == qualification_code,
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         existing = found.scalar_one_or_none()
         if existing is not None and self.is_record_sourced(existing):
@@ -1133,12 +1172,19 @@ class QualificationService:
         qualification_code: str,
     ) -> bool:
         """Remove a qualification. Returns whether there was one to remove."""
+        # Locked and read afresh, for the same reason as in ``grant_manual``.
+        # Found in review: a void clearing training's dates could commit
+        # between an unlocked read here and the write, and the stale dates
+        # were then copied onto the card that survives.
         result = await self.db.execute(
-            select(MemberQualification).where(
+            select(MemberQualification)
+            .where(
                 MemberQualification.user_id == user_id,
                 MemberQualification.organization_id == organization_id,
                 MemberQualification.qualification_code == qualification_code,
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         record = result.scalar_one_or_none()
         if not record:

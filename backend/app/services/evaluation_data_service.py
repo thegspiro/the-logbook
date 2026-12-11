@@ -1246,7 +1246,14 @@ class EvaluationDataService:
         )
         in_force = set(QualificationService.codes_in_force(windows, coverage.end))
         held: Dict[str, Optional[date]] = {}
-        for code, _granted, expires in windows:
+        for code, granted, expires in windows:
+            # Only a window in force that day says when the card lapses. A
+            # card can have a second window that has not begun, and its
+            # expiry is not this one's.
+            if (granted is not None and granted > coverage.end) or (
+                expires is not None and expires < coverage.end
+            ):
+                continue
             if code in in_force:
                 current = held.get(code)
                 # The latest expiry among overlapping grants is the one that
