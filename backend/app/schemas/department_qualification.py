@@ -32,7 +32,9 @@ class DepartmentQualificationWrite(BaseModel):
 
 
 class DepartmentQualificationUpdate(DepartmentQualificationWrite):
-    """Update one. ``description`` is sent on every save, as on create.
+    """Update one. ``description`` must be sent, null to clear it: a body
+    that leaves it out is refused rather than read as "clear", so an empty
+    update can never erase a saved description.
 
     ``label`` may be left out, and then the name is not touched. That is how
     the edit form saves a description when the name it was given cannot be
@@ -42,6 +44,7 @@ class DepartmentQualificationUpdate(DepartmentQualificationWrite):
     """
 
     label: Optional[str] = Field(None, min_length=1, max_length=100)  # type: ignore[assignment]
+    description: Optional[str] = Field(..., max_length=2000)
 
     @field_validator("label")
     @classmethod

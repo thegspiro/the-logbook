@@ -195,9 +195,18 @@ class TestTheName:
 
     def test_an_update_may_leave_the_name_out_but_not_send_a_blank_one(self):
         assert DepartmentQualificationUpdate(description=None).label is None
-        assert DepartmentQualificationUpdate(label=" A  B ").label == "A B"
+        # Leaving the description out is not a way to clear it.
         with pytest.raises(ValidationError):
-            DepartmentQualificationUpdate(label="   ")
+            DepartmentQualificationUpdate()
+        with pytest.raises(ValidationError):
+            DepartmentQualificationUpdate(label="Rescue Swimmer")
+        assert DepartmentQualificationUpdate(description="  ").description is None
+        assert (
+            DepartmentQualificationUpdate(label=" A  B ", description=None).label
+            == "A B"
+        )
+        with pytest.raises(ValidationError):
+            DepartmentQualificationUpdate(label="   ", description=None)
         # Creating one still needs its name.
         with pytest.raises(ValidationError):
             DepartmentQualificationWrite(description="x")
