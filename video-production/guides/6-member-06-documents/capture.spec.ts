@@ -740,6 +740,7 @@ test('capture 6-member-06-documents', async ({ page }) => {
       if (m.type() === 'error') console.log('CONSOLE', m.text().slice(0, 300));
     });
   }
+  page.setDefaultTimeout(15_000);
   await page.clock.setFixedTime(NOW);
   await prepare(page);
   // What the member position grants.
@@ -786,12 +787,12 @@ test('capture 6-member-06-documents', async ({ page }) => {
       await page.waitForTimeout(400);
       await navTo('Documents');
       await page.waitForURL('**/documents**');
-      await main.getByRole('button', { name: /^SOPs/ }).first().waitFor();
+      await main.getByRole('button', { name: /^SOPs/ }).locator('visible=true').first().waitFor();
       await settle(page);
     });
     await shot('folder', async () => {
-      await tap(page, main.getByRole('button', { name: /^SOPs/ }).first());
-      await main.getByText('SOP 112 — Mayday Procedures').first().waitFor();
+      await tap(page, main.getByRole('button', { name: /^SOPs/ }).locator('visible=true').first());
+      await main.getByText('SOP 112 — Mayday Procedures').locator('visible=true').first().waitFor();
       await settle(page);
     });
     await shot('search', async () => {
@@ -811,26 +812,35 @@ test('capture 6-member-06-documents', async ({ page }) => {
     await shot('directory', async () => {
       await navTo('Members');
       await page.waitForURL('**/members**');
-      await main.getByText('Dana Smith').first().waitFor();
+      await main.getByText('Dana Smith').locator('visible=true').first().waitFor();
       await settle(page);
     });
     await shot('find', async () => {
-      const search = main.getByRole('textbox', { name: /^Search by name/ }).first();
+      const search = main
+        .getByRole('textbox', { name: /^Search by name/ })
+        .locator('visible=true')
+        .first();
       await type(search, 'Kim');
       await page.waitForTimeout(1200);
       await search.fill('');
       await page.waitForTimeout(500);
-      await main.getByRole('combobox', { name: 'Filter by status' }).selectOption({ index: 2 });
+      await main.getByRole('combobox', { name: 'Filter by status' }).selectOption('leave');
       await page.waitForTimeout(1000);
     });
     await shot('elections', async () => {
       await navTo('Elections', 'Governance');
       await page.waitForURL('**/elections');
-      await main.getByText('Officer Election 2027').first().waitFor();
+      await main.getByText('Officer Election 2027').locator('visible=true').first().waitFor();
       await settle(page);
     });
     await shot('ballot', async () => {
-      await tap(page, main.getByRole('link', { name: /Officer Election 2027/ }).first());
+      await tap(
+        page,
+        main
+          .getByRole('link', { name: /Officer Election 2027/ })
+          .locator('visible=true')
+          .first()
+      );
       await page.waitForURL(`**/elections/${OFFICERS}**`);
       const heading = main.getByRole('heading', { name: 'Cast Your Vote' });
       await centre(page, heading);
@@ -863,43 +873,64 @@ test('capture 6-member-06-documents', async ({ page }) => {
     await shot('ineligible', async () => {
       await toTop();
       await navTo('Elections', 'Governance');
-      await tap(page, main.getByRole('link', { name: /Bylaws Amendment/ }).first());
+      await tap(
+        page,
+        main
+          .getByRole('link', { name: /Bylaws Amendment/ })
+          .locator('visible=true')
+          .first()
+      );
       await page.waitForURL(`**/elections/${BYLAWS}**`);
-      await centre(page, main.getByText(/below the 50% minimum/).first());
+      await centre(
+        page,
+        main
+          .getByText(/below the 50% minimum/)
+          .locator('visible=true')
+          .first()
+      );
     });
     await shot('minutes', async () => {
       await toTop();
       await navTo('Minutes', 'Governance');
       await page.waitForURL('**/minutes**');
-      await main.getByText('December Business Meeting').first().waitFor();
+      await main.getByText('December Business Meeting').locator('visible=true').first().waitFor();
       await settle(page);
     });
     await shot('msearch', async () => {
       await type(page.locator('#minutes-search'), 'bay door');
-      await centre(page, main.getByText('Found in the minutes').first());
+      await centre(page, main.getByText('Found in the minutes').locator('visible=true').first());
       await page.waitForTimeout(600);
     });
     await shot('mopen', async () => {
       await page.locator('#minutes-search').fill('');
       await page.waitForTimeout(600);
       await toTop();
-      const link = main.getByRole('link', { name: /Minutes: December Business Meeting/ }).first();
+      const link = main
+        .getByRole('link', { name: /Minutes: December Business Meeting/ })
+        .locator('visible=true')
+        .first();
       await centre(page, link);
       await tap(page, link);
       await page.waitForURL('**/minutes/mn-dec**');
-      await main.getByText("Chief's Report").first().waitFor();
+      await main.getByText("Chief's Report").locator('visible=true').first().waitFor();
       await settle(page);
-      await centre(page, main.getByText('New Business').first());
+      await centre(page, main.getByText('New Business').locator('visible=true').first());
     });
     await shot('messages', async () => {
       await toTop();
       await navTo('Messages');
       await page.waitForURL('**/messages');
-      await main.getByText('Ice on the Route 9 bridge').first().waitFor();
+      await main.getByText('Ice on the Route 9 bridge').locator('visible=true').first().waitFor();
       await settle(page);
     });
     await shot('acknowledge', async () => {
-      await tap(page, main.getByRole('link', { name: /Ice on the Route 9 bridge/ }).first());
+      await tap(
+        page,
+        main
+          .getByRole('link', { name: /Ice on the Route 9 bridge/ })
+          .locator('visible=true')
+          .first()
+      );
       const ack = main.getByRole('button', {
         name: 'Acknowledge',
         exact: true,
@@ -909,6 +940,7 @@ test('capture 6-member-06-documents', async ({ page }) => {
       await tap(page, ack);
       await main
         .getByText(/^Acknowledged on/)
+        .locator('visible=true')
         .first()
         .waitFor();
       await page.waitForTimeout(600);
@@ -919,6 +951,7 @@ test('capture 6-member-06-documents', async ({ page }) => {
       await page.waitForURL('**/notifications**');
       await main
         .getByText(/Voting is open/)
+        .locator('visible=true')
         .first()
         .waitFor();
       await settle(page);
@@ -933,12 +966,12 @@ test('capture 6-member-06-documents', async ({ page }) => {
       const master = main.getByRole('switch', { name: 'Email Notifications' });
       await centre(page, master);
       await page.waitForTimeout(800);
-      await centre(page, main.getByText('Emails you can turn off').first());
+      await centre(page, main.getByText('Emails you can turn off').locator('visible=true').first());
       await tap(page, main.getByRole('switch', { name: 'Department messages' }));
       await page.waitForTimeout(600);
     });
     await shot('always', async () => {
-      await centre(page, main.getByText('Always emailed to you').first());
+      await centre(page, main.getByText('Always emailed to you').locator('visible=true').first());
     });
     await shot('sms', async () => {
       const sms = main.getByRole('switch', { name: /Urgent Text Messages/ });
