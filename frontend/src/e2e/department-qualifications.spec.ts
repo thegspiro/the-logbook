@@ -109,7 +109,7 @@ test.describe('department qualifications', () => {
     // In use, so it cannot be deleted from here.
     await expect(page.getByRole('button', { name: 'Delete Tiller Operator' })).toBeDisabled();
 
-    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByTestId('admin-hub-body').getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByLabel('Name').fill('Rescue Swimmer');
     await page.getByLabel(/Description/).fill('Annual pool test and open-water checkout');
     await page.getByRole('button', { name: 'Save qualification' }).click();
