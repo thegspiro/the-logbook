@@ -272,3 +272,8 @@ services.
 - **On-screen text/callouts** are indicated with `[CALLOUT: ...]` tags.
 - **Mouse/click actions** are indicated with `[SCREEN: ...]` tags.
 - **Transition cues** are indicated with `[TRANSITION: ...]` tags.
+- **End cards point viewers to `TheLogbook.us/help`** _(2026-12-11, #5119)_,
+  not to the GitHub repository. That address redirects to the published video
+  library (`/videos/`). Where a script's `[SCREEN: End card …]` cue names only
+  subscribe and playlist links, the rendered card still carries this address:
+  `endCard.url` in each video's `shots.json` under `video-production/`.

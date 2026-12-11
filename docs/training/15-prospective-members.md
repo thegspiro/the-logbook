@@ -148,6 +148,14 @@ many applications are kept on file and how many applicants are on hold. You
 can change the choice of what happens to new applications, the message and
 the date, then select **Save Pause Settings**.
 
+_(2026-12-10)_ Once the re-opening date has passed but the hourly check has
+not yet run, the card reads "It was due to re-open on _date_ and re-opens at
+the next hourly check." instead of calling the date upcoming. You can still
+change the message or the choice and select **Save Pause Settings** in that
+window, leaving the date as it is. Before, every save was refused because the
+date was no longer in the future. Typing in a different date that has already
+passed is still refused.
+
 **What applicants see while it is paused**
 
 | Choice                            | On the public application form                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -715,6 +723,20 @@ The action bar stays at the bottom. Left to right: **Interview**, **Back**,
 **Skip** is not offered and the last button reads **Convert**. The final stage
 is the one marked final in the pipeline, wherever it sits. A pipeline with no
 stage marked final treats its last stage as final.
+
+_(2026-12-10)_ **Back**, **Skip** and **Advance** (or **Convert**) are decided
+by the applicant's own pipeline, not the board you have open. That matters for
+an applicant opened from another pipeline, for example from the **Already an
+applicant** warning: before, their final stage could show **Advance**, which
+moved them on without the Convert dialog. While the drawer is still loading
+that pipeline it leaves those three buttons out and says "This applicant’s
+stages have not loaded yet. Advance, Back and Skip appear once they have;
+reopen the applicant if they do not."
+
+> **Screenshot needed** (`15-50-drawer-stages-not-loaded.png`): the applicant
+> drawer's action bar for an applicant from another pipeline while their
+> stages load, with the note "This applicant’s stages have not loaded yet…"
+> and no **Back**, **Skip** or **Advance** button.
 
 ![Applicant detail drawer with contact details, current stage, progress, stage history and the action bar](./images/15-14-applicant-drawer-overview.png)
 
@@ -1818,6 +1840,7 @@ Alex Rivera is now a full member of the Oakville Fire Department.
 | New applicants arrive **On Hold** with no stage email    | Recruitment is paused on that pipeline with **Keep new applications on file**. See [Pausing Recruitment](#pausing-recruitment-2026-12-04)                                                                                                                                                                                                         |
 | The form says **Applications are closed for now**        | Recruitment is paused on its pipeline with **Close the application form**. Re-open it, or switch the pause to **Keep new applications on file**, on **Pipeline Settings**                                                                                                                                                                         |
 | Recruitment did not re-open on the date set              | The date is checked once an hour, so allow up to an hour after it. If it is still paused, ask your IT administrator to check that The Logbook's scheduled tasks are running                                                                                                                                                                       |
+| The drawer shows no **Advance**, **Back** or **Skip**    | The applicant belongs to another pipeline and its stages have not loaded. Wait a moment; if the note stays, close the applicant and open them again                                                                                                                                                                                               |
 
 ---
 

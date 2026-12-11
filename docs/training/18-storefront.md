@@ -607,6 +607,11 @@ Select **Department Store** in the sidebar.
    current catalog, and a line whose product or size is no longer offered is
    dropped. The saved cart is removed when you place the order, when the window
    closes, and at sign-out. _(2026-10-27)_
+   _(2026-12-11)_ On a shared station computer, the cart on screen and
+   **My Orders** are also cleared when one member signs out and the next signs
+   in. Before, the next member could be shown the previous member's cart
+   (personalization names included) and their orders, and the next item
+   they added saved that cart under their own name.
 6. On the checkout page, under **Pickup or shipping**, choose **Pick up** or
    **Ship to me**. Shipping asks for a **Shipping address**; leave it blank and
    the box is flagged before anything is sent. _(2026-11-18)_ An address is sent

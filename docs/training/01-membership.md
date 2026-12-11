@@ -1240,6 +1240,12 @@ beneath it. If **Load More** fails, select it again: it asks for the same
 page. Before, a failed **Load More** skipped that page, leaving 50 entries out
 of a trail that looked complete.
 
+If the first page fails, the error now has a **Try again** button, so you do
+not have to leave the page and come back. Changing **Filter by** while a
+**Load More** is still loading is also safe _(2026-12-11)_: the late answer is
+dropped. Before, it added the old filter's entries under the new filter and
+moved the page count on, so the next **Load More** skipped a page.
+
 ---
 
 ## Deleting Members
@@ -3287,6 +3293,25 @@ card in the department, in four tabs:
 
 Deleting old taps does not touch attendance. The check-in itself stays on the
 shift, event or admin-hours record.
+
+**If a tab cannot load** _(2026-12-11)_, it shows a red alert with
+**Try again** in place of its contents:
+
+- **Cards** clears the list, any ticked cards and the bulk-action bar, so you
+  cannot suspend or revoke cards from a list that may be out of date.
+- **Coverage** clears its lists and count when a new
+  **Treat a card as unused after** choice fails to load. Before, the previous window's cards stayed on screen, each
+  with its **Revoke** button.
+- **Settings** shows **Keep the tap log for (months)** and **Save** only after
+  the current period has loaded. Before, a failed load left the field blank
+  with **Save** available, and saving replaced a period nobody had seen. A
+  shorter period deletes older taps that night.
+
+> **Screenshot needed** (`01-95-id-cards-settings-load-failed.png`): the
+> **Settings** tab of Member ID Cards after a failed load: the red alert
+> "Unable to load ID card settings" (or the server's reason) with
+> **Try again**, and no **Keep the tap log for (months)** field or **Save**
+> beneath it.
 
 ![The Member ID Cards page on the Cards tab: the search and filters, two cards ticked, and the bar offering Suspend, Reactivate, Report lost and Revoke for them](./images/01-53-id-cards-roster.png)
 
