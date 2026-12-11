@@ -850,9 +850,20 @@ export const memberQualificationService = {
     return response.data;
   },
 
-  async remove(userId: string, code: string): Promise<import('../types/user').MemberQualification[]> {
+  /**
+   * Removes one qualification. `source` is the kind of card the officer was
+   * looking at: removing an entry made by hand can leave the card standing on
+   * completed training, and the server refuses to then remove that on a
+   * repeat of the same request.
+   */
+  async remove(
+    userId: string,
+    code: string,
+    source: import('../types/user').MemberQualification['source']
+  ): Promise<import('../types/user').MemberQualification[]> {
     const response = await api.delete<import('../types/user').MemberQualification[]>(
-      `/users/${userId}/qualifications/${encodeURIComponent(code)}`
+      `/users/${userId}/qualifications/${encodeURIComponent(code)}`,
+      { params: { source } }
     );
     return response.data;
   },

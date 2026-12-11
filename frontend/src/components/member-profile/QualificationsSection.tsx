@@ -159,10 +159,12 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
     });
     if (!confirmed) return;
     try {
-      setRows(await memberQualificationService.remove(userId, row.qualification_code));
+      setRows(await memberQualificationService.remove(userId, row.qualification_code, row.source));
       toast.success('Qualification removed');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Unable to remove the qualification.'));
+      // A refusal can mean the card is no longer what this list shows.
+      void load();
     }
   };
 

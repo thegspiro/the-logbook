@@ -19,7 +19,7 @@ people who define a speciality are the people who say who has earned it.
 Either permission reads the list.
 """
 
-from typing import List
+from typing import Annotated, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
@@ -39,6 +39,7 @@ from app.services.qualification_import_service import QualificationImportService
 from app.services.qualification_service import (
     QUALIFICATIONS,
     QualificationService,
+    QualificationSourceChanged,
     department_qualification_labels,
     qualification_label,
 )
@@ -211,20 +212,46 @@ async def upsert_member_qualification(
 async def delete_member_qualification(
     user_id: str,
     code: str,
+    source: Annotated[
+        Optional[Literal["manual", "training_record"]],
+        Query(
+            description=(
+                "The kind of card being removed, as the caller saw it. When "
+                "given, a card that has since become the other kind is left "
+                "alone and the request is refused with 409."
+            ),
+        ),
+    ] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission(*_READERS)),
 ):
     """
     Withdraw a qualification from a member's record.
 
+    Removing an entry an officer made leaves the card standing where
+    completed training still supports it. ``source`` keeps a repeated request
+    from then removing that as well.
+
     **Requires permission: members.manage, or training.manage for a
     qualification the department defined**
     """
     await _require_write(db, current_user, code)
     member = await _load_member(db, user_id, current_user.organization_id)
-    removed = await QualificationService(db).revoke(
-        str(member.id), str(member.organization_id), code
-    )
+    try:
+        removed = await QualificationService(db).revoke(
+            str(member.id),
+            str(member.organization_id),
+            code,
+            expected_source=source,
+        )
+    except QualificationSourceChanged:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "This qualification has changed since the page was loaded. "
+                "Reload the member's qualifications and try again."
+            ),
+        )
     if not removed:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Qualification not found"

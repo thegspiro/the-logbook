@@ -209,7 +209,18 @@ describe('QualificationsSection', () => {
     expect(mockRemove).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
-    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('u1', 'emt'));
+    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('u1', 'emt', 'manual'));
+  });
+
+  it('reads the list again when a removal is refused', async () => {
+    mockRemove.mockRejectedValue({ response: { status: 409, data: { detail: 'This qualification has changed.' } } });
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: 'Remove EMT' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
+
+    await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));
   });
   it('puts focus in the form when it opens, saves on Enter, and hands focus back', async () => {
     mockList.mockResolvedValue([]);
