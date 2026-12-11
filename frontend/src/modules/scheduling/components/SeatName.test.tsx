@@ -36,6 +36,13 @@ describe('SeatName', () => {
 
     expect(container).toHaveTextContent('Driver/Operator (training)');
     expect(screen.getByText('(training)')).toHaveClass('normal-case');
+    // Name and marker share one element, so a flex row keeps the space
+    // between them.
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'SPAN' && element.textContent === 'Driver/Operator (training)'
+      )
+    ).toBeInTheDocument();
   });
 
   it('renders nothing for a missing seat', () => {

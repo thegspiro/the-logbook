@@ -18,9 +18,12 @@ interface SeatNameProps {
 export const SeatName: React.FC<SeatNameProps> = ({ position }) => {
   const trainedSeat = trainingSeatBase(position);
   if (!trainedSeat) return <>{positionLabel(position)}</>;
+  // One element, not a fragment: the roster's editable seat label is a flex
+  // row, where a fragment's text and marker would be separate items and the
+  // space between them would be dropped.
   return (
-    <>
+    <span>
       {positionLabel(trainedSeat)} <span className="normal-case">(training)</span>
-    </>
+    </span>
   );
 };
