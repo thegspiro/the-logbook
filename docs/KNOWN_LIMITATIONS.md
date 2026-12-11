@@ -13142,6 +13142,36 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
+## Events — Decisions From App Review B17 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/events.md` → Pass 9.
+
+### EV2-64 (LOW/MED) — A public event request submitted twice is stored twice
+
+`POST /event-requests/public` has no idempotency key. A double submit, or a
+browser retrying a request that timed out after it was processed, stores two
+requests, sends the requester two confirmations, notifies the coordinator
+twice and spends two of the department's daily allowance. Pitfall 36 asks for
+a key that makes a second run a no-op.
+
+**The decision:** which key — the same contact email, type and preferred
+dates within a few minutes, or a request id the form sends — given that one
+school can genuinely ask for two visits.
+
+### EV2-67 (LOW) — The department iCal feed names outreach requesters
+
+The department's subscribed calendar (`/public/v1/calendar/org/{token}.ics`)
+lists an outreach event with its generated title ("Station Tour — {requester
+or organisation}") and the venue address the requester gave. Since
+`927dab11c` the public calendar and website show such an event as "Community
+outreach event" with no description or location. The feed needs its token
+and is meant for the department's own calendars, but nothing stops a
+department publishing the link, for example on its website.
+
+**The decision:** apply the public calendar's masking to the feed too, add a
+switch for it on the iCal integration, or leave the feed as the members'
+full calendar.
+
 ## Events — Decisions From App Review B17 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/events.md` → Pass 8.
@@ -13186,6 +13216,9 @@ That commit landed 20 minutes before this entry was written, so the finding
 was probably made against a tree without it. Unless the next Events pass
 finds a case that path does not cover (it applies only when the event offers
 the excuse box and has a series workflow), the entry can be closed.
+
+**Closed 2026-12-11 (B17 pass 9):** confirmed on `main`; `useRSVPForm`
+sends a request for each allowed occurrence.
 
 ## Events — Decisions From App Review B17 Pass 7 (2026-12-01)
 

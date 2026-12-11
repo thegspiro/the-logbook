@@ -72,7 +72,7 @@ POST   /events/recurring                         # Create recurring series (mana
 POST   /events/import-csv                        # Bulk create from CSV (manage)
 GET    /events/missed-mandatory                  # Caller's missed mandatory events
 GET    /events/visible-event-types               # Visible types, custom categories, mandatory RSVP window
-GET    /events/public-calendar                   # Public calendar feed (no auth)
+GET    /events/public-calendar                   # Public calendar feed (no auth; 240 a minute per address)
 GET    /events/analytics/summary                 # analytics.view or manage
 GET    /events/settings                          # Event settings (manage)
 PATCH  /events/settings                          # Update event settings (manage)
