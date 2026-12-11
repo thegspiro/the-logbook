@@ -3,9 +3,164 @@
 **Prefix:** `SEC2` · **Iteration:** B23 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-26 (pass 5), 2026-11-30 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-11 (pass 9)
 
 ---
+
+## Pass 9 (2026-12-11) — one host under two spellings, and the member audit history's loads: 3 fixed, 1 flagged
+
+### Scope
+
+No commit since pass 8 (`b9b87771a..origin/main`) touches this module's own
+files: the four endpoint files (`audit_logs.py`, `error_logs.py`,
+`ip_security.py`, `security_monitoring.py`), the IP security, security
+monitoring, weekly report and audit shipping services, `core/audit.py`,
+`suspicious_ip.py`, `geoip.py`, `geoip_sync.py`, `security_middleware.py`,
+`error_reporting.py`, `public_portal_security.py`, their models and schemas,
+the `ip-security` module, and the Audit Log, Security Alerts, Error Monitor
+and Member Audit History pages. Read from the shared code around it:
+
+- **The scheduler's set-time timetable** (`main.py`,
+  `scheduled_task_timetable.py`). `audit_log_archival` now runs at Sunday
+  02:00 and `expire_ip_exceptions` at 00:30 on the department's clock rather
+  than counted from startup. `weekly_security_report` and `audit_chain_seal`
+  are cadences and keep their intervals, so SEC2-14 is unchanged. Nothing in
+  this module reads the run time.
+- **`/analytics/metrics` added to `UNCACHEABLE_PREFIXES`.** It only adds to
+  the list; `/security/`, `/audit-logs`, `/ip-security/` and `/errors` are
+  still in it.
+- **The public site preview router** and `EncryptedInteger` belong to other
+  modules and do not touch an audit or security path.
+
+The pass then took pass 8's open list and re-read its flags. Each fix has a
+test that was red on the unfixed code. No access or enforcement rule was
+loosened, no fail-open or fail-closed direction changed, and no sign-in path
+was touched.
+
+### Fixed — backend
+
+#### SEC8-5 — LOW — A member could file a second request for the same host under another spelling — ✅ FIXED
+
+**Where:** `backend/app/services/ip_security_service.py`
+(`request_ip_exception`).
+
+**Before:** the duplicate check compared the stored string with the
+canonical spelling of the new one. `::ffff:203.0.113.7` canonicalizes to
+itself, not to `203.0.113.7`, and an approval stored before W74 keeps
+whatever was typed (`0:0:0:0:0:FFFF:CB00:7107`). The allow decision has
+matched by host since SEC8-3, so these are one host, but each spelling
+queued its own request.
+
+**Now:** the member's live and pending rows are loaded and compared by
+`host_identity`, the same rule the allow decision uses. IPv4-compatible and
+NAT64 spellings and a neighbouring address are still other hosts, and another
+member's request for the same host is still accepted. Enforcement is
+unaffected. The race between two simultaneous requests (SEC2-28-6) is
+unchanged.
+
+**Test:** `test_security_audit_pass9_integration.py`. The mapped spelling in
+both directions and a legacy expanded spelling were refused only after the
+fix; the canonical IPv6 case and the four negatives passed before and after.
+
+### Fixed — frontend
+
+#### SEC9-F1 — MED-LOW — An older Load More could land in the member audit history under a newer filter — ✅ FIXED
+
+**Where:** `frontend/src/pages/MemberAuditHistoryPage.tsx`.
+
+**Before:** nothing numbered the history loads. With Load More still in
+flight, changing the filter fetched the filtered first page. The older page
+then answered, appended the unfiltered entries under "Status Changes" and
+moved the page number to 2, so the next Load More asked for page 3 and
+skipped the filtered list's second page. A failed first load also showed its
+error with nothing to press but leaving the page (pass 8's open item).
+
+**Now:** each load takes a number and only the latest one writes the list,
+the page, the error or the loading flags. A failed first load offers Try
+again, which reads the first page of the current filter.
+
+**Tests:** `MemberAuditHistoryPage.pass9.test.tsx` → "keeps an older Load
+More out of the list for a newer filter", "asks for the new filter's second
+page after an older Load More answers", "offers Try again when the history
+fails to load, and shows it once it loads".
+
+#### SEC9-F2 — LOW — The IP exception request's Submit was a hand-typed 36px button — ✅ FIXED
+
+**Where:** `frontend/src/modules/ip-security/components/IPExceptionRequestForm.tsx`.
+
+It is now `btn-primary`, which is 44px on a phone or touch screen (Pitfall
+#17), with the same red-800 fill and disabled treatment.
+
+**Test:** `IPExceptionRequestForm.pass9.test.tsx` → "submits from the shared
+primary button, which meets the touch minimum".
+
+### Flagged (`KNOWN_LIMITATIONS.md`)
+
+- **SEC9-1 (LOW) — The audit-log entries and export severity filters keep two
+  `# type: ignore[arg-type]` comments.** `security_monitoring.py:510`, `:511`
+  and `:598` compare the `SeverityLevel` column with a free string. Typing
+  the parameter as `SeverityLevel` removes the suppression but changes the
+  API: an unknown severity becomes a 422 instead of an empty list, and a
+  value in another case stops matching where the column's collation would
+  have matched it. Pass 8 recorded this as open. It is flagged rather than
+  done because it changes what an API caller gets back. Found by reading.
+- SEC2-11, SEC2-12, SEC2-13, SEC2-14, SEC7-6, SEC7-7 and SEC8-4 were re-read
+  and are unchanged. SEC7-6 still holds: `expire_old_exceptions` writes
+  `performed_by="system"` (`ip_security_service.py:646`) into a NOT NULL
+  foreign key to `users.id`.
+
+### Open (LOW, recorded here only)
+
+- `/errors/export` stops at 1000 rows without saying it truncated.
+- The export route's `start_id`/`end_id` still read 0 as no filter
+  (harmless, no anchors).
+- The member audit history's "Back to Member Edit" link on its load-failure
+  screen and its "Clear filter" button have no touch-target class, and a
+  failed member load still has no Try again.
+- The expiry line in the IP table-fit spec was not measured in WebKit.
+
+### Verified good ✅
+
+- **Endpoints:** `check_endpoint_permissions.py --strict` checked 2,439
+  handlers with 0 errors and 0 warnings. This module's 37 routes (16, 12, 3
+  and 6) are unchanged since pass 8, so none was read again by hand.
+- **Pitfall #33:** every logger call in the module's endpoints, services and
+  core files formats once (an f-string with no arguments), and
+  `test_log_call_shape.py` passes. The `[SECURITY AUDIT]` line prints a dict,
+  whose repr escapes control characters in the user agent.
+- **Pitfall #4:** `security_middleware.py` imports no `BaseHTTPMiddleware`;
+  its middleware is pure ASGI.
+- **Pitfalls #9, #14, #15, #25:** unchanged since pass 8, and the sweeps
+  (`test_org_scoping_ratchet.py`, `test_like_escaping.py`,
+  `test_csv_writer_sweep.py`) pass.
+- **CLAUDE.md "Attack Protection":** no file holding the rate limit, lockout,
+  suspicious-IP throttle, breached-password check or CAPTCHA changed, so the
+  two `suspicious_ip` invariants and both failure directions stand as pass 8
+  read them.
+
+### Completion gate
+
+- **Backend**, from `backend/`:
+  - `flake8`, `black --check` and `isort --check-only` are clean on the two
+    changed files.
+  - `scripts/mypy_ratchet.py` reports 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict` (repo root) checked 2,439
+    handlers: 0 errors, 0 warnings.
+  - The 108 test files matching `ip_|_ip|security|audit|geo|alert|error_log`:
+    1,454 passed, serially, with `DB_NAME=intranet_test`. The log-shape,
+    org-scoping, LIKE, clock and CSV sweeps: 35 passed.
+  - The new file is marked `integration` and collects nothing under the unit
+    job's marker expression.
+- **Frontend**, from `frontend/`:
+  - `typecheck` and `typecheck:tests` are clean.
+  - `eslint src --max-warnings 0` is clean.
+  - `prettier --check` is clean on every changed non-Python file.
+  - The `ip-security` module, the member audit history and the root
+    integrity tests: 282 passed in 39 files. The four new tests failed on the
+    unfixed code, and each passes alone with `-t`.
+  - `npm run build` is clean. `check-initial-bundle.mjs` reports a first
+    load of 404.8 KB gzipped, inside the 407.0 KB budget.
+- No existing test changed.
 
 ## Pass 8 (2026-12-05) — an emptied chain, calendar-day filters, mapped addresses and stale answers (13 fixed, 1 flagged)
 

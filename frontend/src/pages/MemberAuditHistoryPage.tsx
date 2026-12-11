@@ -76,9 +76,16 @@ export const MemberAuditHistoryPage: React.FC = () => {
   const [eventTypeFilter, setEventTypeFilter] = useState<EventTypeFilter>('all');
   const [expandedEntryIds, setExpandedEntryIds] = useState<Set<number>>(new Set());
 
+  // Numbers each history load so only the latest one writes. A Load More
+  // still in flight when the filter changed answered after the filtered list,
+  // appended the old filter's entries under the new one and moved the page on,
+  // so the next Load More skipped a page of the filtered list (SEC9-F1).
+  const latestLoadRef = useRef(0);
+
   const fetchAuditHistory = useCallback(
     async (pageNum: number, eventType: EventTypeFilter, append: boolean): Promise<boolean> => {
       if (!userId) return false;
+      const load = ++latestLoadRef.current;
 
       try {
         if (append) {
@@ -90,6 +97,7 @@ export const MemberAuditHistoryPage: React.FC = () => {
 
         const filterValue = eventType === 'all' ? undefined : eventType;
         const data = await userService.getMemberAuditHistory(userId, pageNum, filterValue);
+        if (load !== latestLoadRef.current) return false;
 
         if (append) {
           setEntries((prev) => [...prev, ...data]);
@@ -101,11 +109,14 @@ export const MemberAuditHistoryPage: React.FC = () => {
         setHasMore(data.length >= 50);
         return true;
       } catch (err: unknown) {
+        if (load !== latestLoadRef.current) return false;
         setError(getLoadFailureMessage(err, 'audit history'));
         return false;
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (load === latestLoadRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
     [userId]
@@ -275,6 +286,17 @@ export const MemberAuditHistoryPage: React.FC = () => {
         {error && (
           <div className="mb-6 rounded-lg border border-red-500/50 bg-red-500/10 p-4" role="alert">
             <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+            {/* A failed Load More keeps its own button; a failed first load
+                had nothing to press but leaving the page. */}
+            {entries.length === 0 && (
+              <button
+                type="button"
+                onClick={() => void fetchAuditHistory(1, eventTypeFilter, false)}
+                className="btn-secondary mt-3 text-sm"
+              >
+                Try again
+              </button>
+            )}
           </div>
         )}
 
