@@ -21,7 +21,6 @@ import html
 import re
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
-from types import SimpleNamespace
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from loguru import logger
@@ -398,13 +397,16 @@ async def apply_course_mapping(
     # afterwards: the one the old course conferred, which the record no
     # longer supports, and the one the new course certifies.
     moving = await db.execute(
-        select(TrainingRecord.user_id)
+        select(TrainingRecord.user_id, TrainingRecord.id)
         .where(TrainingRecord.organization_id == mapping.organization_id)
         .where(TrainingRecord.id.in_(imported_from_course))
         .where(unchanged_link)
         .with_for_update()
     )
-    members = sorted({str(user_id) for (user_id,) in moving.all() if user_id})
+    moved: Dict[str, List[str]] = {}
+    for user_id, record_id in moving.all():
+        if user_id:
+            moved.setdefault(str(user_id), []).append(str(record_id))
     result = await db.execute(
         update(TrainingRecord)
         .where(TrainingRecord.organization_id == mapping.organization_id)
@@ -413,19 +415,21 @@ async def apply_course_mapping(
         .values(course_id=internal_course_id)
         .execution_options(synchronize_session=False)
     )
-    if members:
+    if moved:
         # Imported here: the qualification service is not otherwise part of
         # this module's world, and it reaches the training models itself.
         from app.services.qualification_service import QualificationService
 
         qualifications = QualificationService(db)
-        for user_id in members:
-            await qualifications.sync_from_training_record(
-                SimpleNamespace(
-                    organization_id=mapping.organization_id,
-                    user_id=user_id,
-                    course_id=internal_course_id,
-                )
+        for user_id in sorted(moved):
+            # Only the records that moved can take the new course's
+            # qualification. Whatever else the member completed on a course
+            # that certifies the same thing earned what it earned then.
+            await qualifications.settle(
+                str(mapping.organization_id),
+                user_id,
+                internal_course_id,
+                record_ids=moved[user_id],
             )
 
     # The course's category follows it onto records that had none, or only

@@ -672,7 +672,20 @@ course keeps the qualification it certified at the time. Completions recorded
 after the change earn the new one, or nothing if the field was cleared. If you
 later void or fail one of the earlier completions, the qualification it earned
 is removed, unless another completion or an entry on the member's profile
-still supports it.
+still supports it. A completion from before the course certified anything
+earned nothing then and does not start counting later, so it cannot keep a
+card in place once the completion that earned it is gone.
+
+**Completions that arrive by import.** A completion imported from a provider
+onto a mapped course, or brought in by the historical import onto a course
+the import matched, earns the course's qualification the same way a
+completion recorded in a class does.
+
+**Cards an officer entered.** A qualification you added on a member's
+profile keeps its note and is never removed by a change to a training record.
+A completion can move its expiry later, and never earlier: if you verified a
+card through 2028, mapping or importing an older completion that lapsed in
+2025 leaves it at 2028. A card you entered with no expiry stays that way.
 
 A completion with no expiry date of its own takes its expiry from the
 course's renewal cycle. If you correct the cycle, cards already earned follow

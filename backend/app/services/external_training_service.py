@@ -2115,6 +2115,17 @@ class ExternalTrainingSyncService:
         import_record.imported_at = datetime.now(timezone.utc)
         import_record.course_hours_credited = course_hours_credited
 
+        if target_course_id:
+            # The mapped course may certify a qualification, and this is a
+            # completion on it like any other. Found in review: saving the
+            # mapping certified the members whose completions had already
+            # arrived, and the next upload's did not.
+            from app.services.qualification_service import QualificationService
+
+            await QualificationService(self.db).sync_from_training_record(
+                training_record
+            )
+
         return training_record
 
     async def upload_target_solutions_report(

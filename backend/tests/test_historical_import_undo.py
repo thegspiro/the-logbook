@@ -415,7 +415,6 @@ class TestTrainingQualifications:
     ):
         from app.models.training import TrainingCourse
         from app.services.historical_import_service import HistoricalImportService
-        from app.services.qualification_service import QualificationService
 
         org, admin, course, _, record = await _training_world(db_session)
         await db_session.execute(
@@ -429,18 +428,9 @@ class TestTrainingQualifications:
             await service.get(org, record.id), {"unmatched_provider_action": "skip"}
         )
         await service.commit_training(org, record.id, admin)
-        emt = (
-            await db_session.execute(
-                select(TrainingRecord).where(
-                    TrainingRecord.organization_id == org,
-                    TrainingRecord.course_id == course.id,
-                )
-            )
-        ).scalars()
-        qualifications = QualificationService(db_session)
-        for imported in emt:
-            await qualifications.sync_from_training_record(imported)
-        await db_session.commit()
+        # The commit itself confers it. Found in review: nothing synced a
+        # backfilled completion, so it supported a card only if some other
+        # record of the member's happened to be synced later.
         assert await _count(db_session, MemberQualification, org) > 0
 
         await _undo(db_session, service, org, record.id, "training", admin)

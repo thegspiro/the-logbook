@@ -600,7 +600,8 @@ class TestWhatALinkedRecordConferred:
         course.grants_qualification = "emt"
         await db_session.flush()
 
-        await QualificationService(db_session).recompute(org_id, member.id, "emt")
+        record = await _reload(db_session, record)
+        await QualificationService(db_session).sync_from_training_record(record)
 
         record = await _reload(db_session, record)
         assert record.granted_qualification == "emt"
@@ -652,6 +653,8 @@ class TestWhatALinkedRecordConferred:
             for i, q in enumerate(compiled)
             if q.startswith("UPDATE training_records") and "course_id=" in q
         ]
-        assert reads and "FOR UPDATE" in compiled[reads[0]]
-        assert clears and reads[0] < clears[0]
+        assert reads
+        assert "FOR UPDATE" in compiled[reads[0]]
+        assert clears
+        assert reads[0] < clears[0]
         assert await self._held(db_session, org_id, member) == []
