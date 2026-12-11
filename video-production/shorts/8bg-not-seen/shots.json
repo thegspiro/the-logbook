@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BG",
+  "title": "What Nobody Has Touched in Six Months",
+  "callout": "Editing the record doesn't count. Someone has to have handled it.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Is that gear still on the shelf, or did it walk off a year ago? Items Not Seen.",
+      "caption": "Items Not Seen"
+    },
+    {
+      "id": "rows",
+      "say": "Everything nobody has handled lately, with the last thing that happened to it and when. Never means never handled. An item you just added isn't there, because creating it counts as the first sighting.",
+      "caption": "The last time anyone handled it"
+    },
+    {
+      "id": "csv",
+      "say": "Narrow it to a category and download the list for your next walk-through. Works with or without NFC tags.",
+      "caption": "Download for the walk-through"
+    }
+  ]
+}
