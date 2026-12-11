@@ -3450,6 +3450,10 @@ async def get_session_data(request: Request, db: AsyncSession = Depends(get_db))
     }
 
 
+class _ResetRefusedAfterCompletion(Exception):
+    """Setup was completed while a reset was waiting for the status lock."""
+
+
 async def _audit_reset_durably(event_type: str, client_ip: str, message: str) -> None:
     """Write one reset audit event in a transaction of its own, and commit it."""
     from app.core.audit import log_audit_event
@@ -3533,6 +3537,23 @@ async def reset_onboarding(
         from sqlalchemy import delete
 
         from app.core.audit import log_audit_event
+
+        # The check at the top ran before the owner lookup and the audit
+        # write, and a Finish in another tab can commit in between; deleting
+        # then erases a just-completed install (ONB2-13). Re-check under the
+        # status row's lock, which completion takes before its own check.
+        # expire_all() is what makes the re-read see a Finish: expire_on_commit
+        # is off, so without it the status object loaded at the top is handed
+        # back unrefreshed; expired, it is reloaded by the locking read. The
+        # commit ends the transaction whose REPEATABLE READ snapshot (opened by
+        # the owner lookup) predates the lock, so the plain re-read could not
+        # answer from that snapshot either.
+        await db.commit()
+        db.expire_all()
+        await _lock_onboarding_status(db)
+        current_status = await service.get_onboarding_status()
+        if current_status is not None and current_status.is_completed:
+            raise _ResetRefusedAfterCompletion()
 
         # Delete in order to respect foreign key constraints
         # 1. Delete onboarding sessions
@@ -3626,6 +3647,25 @@ async def reset_onboarding(
         )
         _clear_auth_cookies(reset_response)
         return reset_response
+
+    except _ResetRefusedAfterCompletion:
+        await db.rollback()
+        try:
+            await _audit_reset_durably(
+                "onboarding.reset_failed",
+                client_ip,
+                "Onboarding reset refused - setup was completed meanwhile; "
+                "nothing was deleted",
+            )
+        except Exception as audit_error:
+            logger.error(
+                "Could not record the refused onboarding reset: {}",
+                type(audit_error).__name__,
+            )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot reset after onboarding is completed. Use the admin panel to manage settings.",
+        )
 
     except Exception as e:
         await db.rollback()
