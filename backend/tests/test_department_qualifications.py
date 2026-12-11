@@ -891,6 +891,32 @@ class TestDeleting:
 
 
 @pytest.mark.integration
+class TestDeletingASeatsTrainerCard:
+    async def test_refused_while_a_seat_asks_for_it(self, db_session):
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id, "Rope Instructor")
+        payload = dict(DEFAULT_SHIFT_SETTINGS)
+        payload["custom_positions"] = [{"value": "rope_tech", "label": "Rope Tech"}]
+        payload["trainer_qualifications"] = {"rope_tech": row.code}
+        settings = SchedulingModuleConfigService(db_session)
+        await settings.update_settings(
+            org_id, ShiftSettingsSchema.model_validate(payload)
+        )
+        service = DepartmentQualificationService(db_session)
+
+        with pytest.raises(
+            QualificationInUse, match="trainer card for the Rope Tech seat"
+        ):
+            await service.delete(org_id, row.id)
+
+        payload["trainer_qualifications"] = {}
+        await settings.update_settings(
+            org_id, ShiftSettingsSchema.model_validate(payload)
+        )
+        await service.delete(org_id, row.id)
+        assert await service.list_definitions(org_id) == []
+
+
 class TestADeletedCodeHandedOutAgain:
     """Found in review: a completion went on saying it conferred a deleted
     qualification's code. Codes come from names, so a new qualification of

@@ -20,12 +20,19 @@ from app.models.scheduling_module_config import SchedulingModuleConfig
 from app.models.user import Organization
 from app.schemas.scheduling_module_config import ShiftSettingsSchema
 from app.services.qualification_service import (
+    QUALIFICATIONS,
+    TRAINER_QUALIFICATIONS,
     department_codes_listed,
     department_qualification_labels,
+    is_built_in_seat,
     is_department_code,
     known_qualification_codes,
 )
-from app.utils.positions import custom_seat_labels
+from app.utils.positions import (
+    canonical_position,
+    custom_seat_labels,
+    training_seat_base,
+)
 
 # Built-in defaults, kept in lockstep with the frontend's DEFAULT_SETTINGS in
 # frontend/src/modules/scheduling/types/shiftSettings.ts. Top-level keys are
@@ -92,6 +99,8 @@ DEFAULT_SHIFT_SETTINGS: Dict[str, Any] = {
     "custom_positions": [],
     "apparatus_type_defaults": DEFAULT_APPARATUS_TYPE_DEFAULTS,
     "resource_type_defaults": DEFAULT_RESOURCE_TYPE_DEFAULTS,
+    # The two trainer rules every department had before the setting existed.
+    "trainer_qualifications": dict(TRAINER_QUALIFICATIONS),
 }
 
 # Columns that carry one settings field each; used to fold row values over the
@@ -197,6 +206,75 @@ async def _settle_for_department(
     return _settled_custom_positions(custom_positions, defined)
 
 
+def _settled_trainer_cards(
+    stored: Any, custom_positions: Any, department_codes: Iterable[str] = ()
+) -> Dict[str, str]:
+    """Seat -> trainer card, for seats and cards that still exist.
+
+    A fresh dict (Pitfall #12). An entry is dropped when its seat is neither
+    built in nor one of the department's own, or when its card has left the
+    vocabulary: a seat renamed or removed in Position Names must not go on
+    asking for a trainer under a name nothing carries. Never saved reads as
+    the two rules that used to be fixed in code.
+    """
+    if stored is None:
+        stored = TRAINER_QUALIFICATIONS
+    if not isinstance(stored, dict):
+        return {}
+    own = {
+        str(entry.get("value") or "").strip().casefold()
+        for entry in (custom_positions if isinstance(custom_positions, list) else [])
+        if isinstance(entry, dict)
+    }
+    department = set(department_codes)
+    settled: Dict[str, str] = {}
+    for seat, code in stored.items():
+        if not isinstance(seat, str) or not isinstance(code, str):
+            continue
+        name = canonical_position(seat)
+        if not name or training_seat_base(name) is not None:
+            continue
+        if not is_built_in_seat(name) and name.casefold() not in own:
+            continue
+        if code in QUALIFICATIONS or code in department:
+            settled[name] = code
+    return settled
+
+
+async def _settle_trainer_cards(
+    db: AsyncSession, organization_id: Any, stored: Any, custom_positions: Any
+) -> Dict[str, str]:
+    """``_settled_trainer_cards`` against this department's definitions."""
+    cards = TRAINER_QUALIFICATIONS if stored is None else stored
+    listed = [
+        code
+        for code in (cards.values() if isinstance(cards, dict) else [])
+        if is_department_code(code)
+    ]
+    defined = await department_qualification_labels(db, organization_id, listed)
+    return _settled_trainer_cards(stored, custom_positions, defined)
+
+
+async def load_trainer_cards(db: AsyncSession, organization_id: Any) -> Dict[str, str]:
+    """Seat (casefolded) -> the qualification that makes a member its trainer.
+
+    The one read behind who may take the real seat on a training shift and
+    whether the roster says a trainer is needed. A seat that is absent has no
+    trainer rule.
+    """
+    row = (
+        await db.execute(
+            select(
+                SchedulingModuleConfig.trainer_qualifications,
+                SchedulingModuleConfig.custom_positions,
+            ).where(SchedulingModuleConfig.organization_id == str(organization_id))
+        )
+    ).first()
+    stored, custom_positions = row if row is not None else (None, None)
+    cards = await _settle_trainer_cards(db, organization_id, stored, custom_positions)
+    return {seat.casefold(): code for seat, code in cards.items()}
+
+
 async def load_custom_positions(
     db: AsyncSession, organization_id: Any
 ) -> List[Dict[str, Any]]:
@@ -278,6 +356,12 @@ class SchedulingModuleConfigService:
             settings["custom_positions"] = await _settle_for_department(
                 self.db, organization_id, settings["custom_positions"]
             )
+            settings["trainer_qualifications"] = await _settle_trainer_cards(
+                self.db,
+                organization_id,
+                row.trainer_qualifications,
+                settings["custom_positions"],
+            )
         return settings, row
 
     async def update_settings(
@@ -302,6 +386,13 @@ class SchedulingModuleConfigService:
             for code in position.qualifications
             if is_department_code(code)
         }
+        # A seat's trainer card may be one of them too, held to the same rule.
+        listed.update(
+            code
+            for code in payload.trainer_qualifications.values()
+            if is_department_code(code)
+        )
+        defined: Dict[str, str] = {}
         if listed:
             defined = await department_qualification_labels(
                 self.db, organization_id, listed, lock=True
@@ -312,8 +403,9 @@ class SchedulingModuleConfigService:
                     list_within_detail_limit(
                         "Unknown qualification: ",
                         unknown,
-                        ". A seat can list the built-in qualifications and "
-                        "the ones this department has defined.",
+                        ". A seat can list, and take as its trainer card, "
+                        "the built-in qualifications and the ones this "
+                        "department has defined.",
                     )
                 )
 
@@ -328,6 +420,11 @@ class SchedulingModuleConfigService:
         # reference (Pitfall #12).
         data = payload.model_dump()
         data_camel = payload.model_dump(by_alias=True)
+        # Only for seats this save leaves in place: an entry for a seat the
+        # same save removes or renames is dropped, not stored to come back.
+        data_camel[to_camel("trainer_qualifications")] = _settled_trainer_cards(
+            payload.trainer_qualifications, data["custom_positions"], defined
+        )
         for column in _SETTINGS_COLUMNS:
             if isinstance(DEFAULT_SHIFT_SETTINGS[column], (dict, list)):
                 setattr(row, column, data_camel[to_camel(column)])

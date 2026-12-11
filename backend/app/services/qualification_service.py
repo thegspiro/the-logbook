@@ -95,11 +95,13 @@ QUALIFICATIONS: Dict[str, Dict[str, Any]] = {
     },
 }
 
-# seat -> the qualification a member must hold to be that seat's trainer.
+# seat -> the qualification a member must hold to be that seat's trainer,
+# for a department that has not chosen its own.
 #
-# Keyed by the seat a training seat is opened for (``training:<seat>``). Only
-# these two seats have a trainer rule; a training seat a department opens for
-# any other seat has none, and its crew seat is filled as on any shift.
+# Keyed by the seat a training seat is opened for (``training:<seat>``). A
+# department names the card for any seat under Scheduling Settings (owner
+# decision, 2026-12-11); these two are what it starts with. What applies to a
+# department is ``load_trainer_cards``, never this table read directly.
 TRAINER_QUALIFICATIONS: Dict[str, str] = {
     "driver": "driver_trainer",
     "officer": "officer_trainer",
@@ -107,7 +109,7 @@ TRAINER_QUALIFICATIONS: Dict[str, str] = {
 
 
 def trainer_qualification(seat: Any) -> Optional[str]:
-    """The trainer card for ``seat``, or None when the seat has no trainer rule."""
+    """The default trainer card for ``seat``, or None when it has none."""
     return TRAINER_QUALIFICATIONS.get(str(seat or "").strip().casefold())
 
 

@@ -23,6 +23,7 @@ from app.schemas.scheduling_module_config import (
 )
 from app.services.scheduling_module_config_service import (
     DEFAULT_SHIFT_SETTINGS,
+    load_trainer_cards,
     SchedulingModuleConfigService,
 )
 
@@ -41,6 +42,7 @@ def _make_payload(**overrides) -> ShiftSettingsSchema:
         "resourceTypeDefaults": {
             "first_aid_station": {"positions": ["ems"], "label": "First Aid"}
         },
+        "trainerQualifications": {"driver": "driver_trainer"},
     }
     base.update(overrides)
     return ShiftSettingsSchema(**base)
@@ -305,6 +307,7 @@ class TestSchemaValidation:
             custom_positions=[],
             apparatus_type_defaults={},
             resource_type_defaults={},
+            trainer_qualifications={},
         )
         wire = schema.model_dump(by_alias=True)
         assert wire["defaultDurationHours"] == 12
@@ -329,3 +332,116 @@ class TestSchemaValidation:
         )
         assert not hasattr(schema, "equipment_check_settings")
         assert "equipmentCheckSettings" not in schema.model_dump(by_alias=True)
+
+
+@pytest.mark.integration
+class TestSeatTrainerCards:
+    """Seat -> the qualification that makes a member its trainer."""
+
+    async def test_never_saved_reads_as_the_two_there_always_were(self, db_session):
+        org = await _make_org(db_session, "SMC Trainers FD")
+        service = SchedulingModuleConfigService(db_session)
+
+        settings, _row = await service.get_settings(org.id)
+
+        assert settings["trainer_qualifications"] == {
+            "driver": "driver_trainer",
+            "officer": "officer_trainer",
+        }
+        assert await load_trainer_cards(db_session, org.id) == {
+            "driver": "driver_trainer",
+            "officer": "officer_trainer",
+        }
+
+    async def test_a_save_is_read_back_and_none_stays_none(self, db_session):
+        org = await _make_org(db_session, "SMC Trainers FD")
+        service = SchedulingModuleConfigService(db_session)
+
+        saved = await service.update_settings(
+            org.id,
+            _make_payload(
+                trainerQualifications={"EMS": "paramedic", "rescue_tech": "emt"}
+            ),
+        )
+
+        # The built-in seat is stored under its canonical name; driver and
+        # officer were left out, so they have no rule any more.
+        assert saved["trainer_qualifications"] == {
+            "ems": "paramedic",
+            "rescue_tech": "emt",
+        }
+        assert await load_trainer_cards(db_session, org.id) == {
+            "ems": "paramedic",
+            "rescue_tech": "emt",
+        }
+
+    async def test_an_entry_for_a_seat_the_save_removes_is_not_stored(self, db_session):
+        org = await _make_org(db_session, "SMC Trainers FD")
+        service = SchedulingModuleConfigService(db_session)
+
+        saved = await service.update_settings(
+            org.id,
+            _make_payload(
+                customPositions=[],
+                trainerQualifications={"rescue_tech": "emt", "driver": "emt"},
+            ),
+        )
+
+        assert saved["trainer_qualifications"] == {"driver": "emt"}
+
+    async def test_a_seat_removed_later_stops_asking_for_a_trainer(self, db_session):
+        org = await _make_org(db_session, "SMC Trainers FD")
+        service = SchedulingModuleConfigService(db_session)
+        await service.update_settings(
+            org.id, _make_payload(trainerQualifications={"rescue_tech": "emt"})
+        )
+        _settings, row = await service.get_settings(org.id)
+        row.custom_positions = []
+        await db_session.flush()
+
+        assert await load_trainer_cards(db_session, org.id) == {}
+
+    async def test_a_code_no_department_defined_is_refused(self, db_session):
+        org = await _make_org(db_session, "SMC Trainers FD")
+        service = SchedulingModuleConfigService(db_session)
+
+        with pytest.raises(ValueError, match="Unknown qualification"):
+            await service.update_settings(
+                org.id,
+                _make_payload(trainerQualifications={"driver": "dept_nobody"}),
+            )
+
+    async def test_another_departments_qualification_is_refused(self, db_session):
+        from app.services.department_qualification_service import (
+            DepartmentQualificationService,
+        )
+
+        ours = await _make_org(db_session, "SMC Trainers FD")
+        theirs = await _make_org(db_session, "SMC Other FD")
+        row = await DepartmentQualificationService(db_session).create(
+            theirs.id, "Rope Instructor", None, None
+        )
+
+        with pytest.raises(ValueError, match="Unknown qualification"):
+            await SchedulingModuleConfigService(db_session).update_settings(
+                ours.id, _make_payload(trainerQualifications={"driver": row.code})
+            )
+
+    @pytest.mark.parametrize(
+        "cards",
+        [
+            {"driver": "not_a_code"},
+            {"training:driver": "driver_trainer"},
+            {" ": "driver_trainer"},
+            {"x" * 101: "driver_trainer"},
+        ],
+    )
+    def test_the_schema_refuses_what_cannot_be_a_seat_or_a_card(self, cards):
+        with pytest.raises(ValidationError):
+            _make_payload(trainerQualifications=cards)
+
+    def test_the_field_is_required(self):
+        payload = _make_payload().model_dump(by_alias=True)
+        del payload["trainerQualifications"]
+        with pytest.raises(ValidationError):
+            ShiftSettingsSchema(**payload)

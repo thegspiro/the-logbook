@@ -2676,6 +2676,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   trainingSeats={trainingSeats}
                   trainees={traineeAssignments}
                   crew={crewAssignments}
+                  shiftSeats={apparatusPositions.map((slot) => slot.position)}
                   canManageSeats={canAssignNow && !isPast && !isRosterLocked && !isCancelled}
                   // The server's own verdict for this viewer: once the member
                   // signup window has closed the API refuses, so no button.

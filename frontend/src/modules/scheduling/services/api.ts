@@ -120,12 +120,13 @@ export interface TrainingSeat {
    */
   seat: string;
   /**
-   * A trainee holds this seat and nobody with the trainer designation for it
-   * (Driver Trainer, Officer Trainer) is in the seat beside them. Only ever
-   * set for the driver and officer seats, and only once a trainee is aboard.
+   * The department has named a trainer card for this seat
+   * (`trainerQualifications` in the shift settings) and nobody holding it is
+   * in the real seat. Set from the moment the training seat exists, whether
+   * or not a trainee has taken it; false for a seat with no trainer card.
    */
   trainer_needed?: boolean;
-  /** The designated trainer in the seat beside the trainee, when there is one. */
+  /** The designated trainer in the real seat, when there is one. */
   trainer_user_id?: string | null;
   trainer_name?: string | null;
   /**

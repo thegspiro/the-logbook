@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import { DEFAULT_SETTINGS } from '../types/shiftSettings';
+import type { ShiftSettings } from '../types/shiftSettings';
 import type { SettingsTab } from './schedulingSettingsSections';
 
 // Department-wide settings are backend-backed (services/shiftSettingsApi);
@@ -75,6 +76,29 @@ vi.mock('./ApparatusTypeDefaultsCard', () => ({
 vi.mock('./ResourceTypeDefaultsCard', () => ({ ResourceTypeDefaultsCard: () => <div>ResourceTypeDefaultsCard</div> }));
 vi.mock('./DepartmentDefaultsCard', () => ({ DepartmentDefaultsCard: () => <div>DepartmentDefaultsCard</div> }));
 vi.mock('./PositionNamesCard', () => ({ PositionNamesCard: () => <div>PositionNamesCard</div> }));
+// A stand-in that makes one choice, so the save can be shown to carry it.
+vi.mock('./SeatTrainersCard', () => ({
+  SeatTrainersCard: ({
+    onSettingsChange,
+  }: {
+    onSettingsChange: (updater: (prev: ShiftSettings) => ShiftSettings) => void;
+  }) => (
+    <div>
+      SeatTrainersCard
+      <button
+        type="button"
+        onClick={() =>
+          onSettingsChange((prev) => ({
+            ...prev,
+            trainerQualifications: { ...prev.trainerQualifications, ems: 'paramedic' },
+          }))
+        }
+      >
+        Choose an EMT trainer card
+      </button>
+    </div>
+  ),
+}));
 vi.mock('./EquipmentCheckTemplateList', () => ({
   EquipmentCheckTemplateList: () => <div>EquipmentCheckTemplateList</div>,
 }));
@@ -187,6 +211,27 @@ describe('ShiftSettingsPanel', () => {
       expect.objectContaining({ defaultDurationHours: DEFAULT_SETTINGS.defaultDurationHours })
     );
     expect(await screen.findByText('Settings saved')).toBeInTheDocument();
+  });
+
+  it('places the seat trainers card straight after the position names', () => {
+    renderPanel('general');
+
+    expect(screen.getByTestId('general-settings')).toHaveTextContent(/PositionNamesCardSeatTrainersCard/);
+  });
+
+  it('saves the whole trainer-card map, a new choice beside the ones already stored', async () => {
+    const user = userEvent.setup();
+    renderPanel('general');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save Settings' })).toBeEnabled());
+
+    await user.click(screen.getByRole('button', { name: 'Choose an EMT trainer card' }));
+    await user.click(screen.getByRole('button', { name: 'Save Settings' }));
+
+    expect(mockSaveShiftSettings).toHaveBeenCalledTimes(1);
+    expect(mockSaveShiftSettings).toHaveBeenCalledWith({
+      ...DEFAULT_SETTINGS,
+      trainerQualifications: { driver: 'driver_trainer', officer: 'officer_trainer', ems: 'paramedic' },
+    });
   });
 
   it('resets through the backend service', async () => {

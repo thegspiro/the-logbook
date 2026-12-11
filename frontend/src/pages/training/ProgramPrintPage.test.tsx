@@ -7,13 +7,21 @@
  * regress — the permission degrade, the unavailable-vs-empty distinction, and
  * the phase name being resolved rather than read off the enrollment.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { renderWithRouter } from '../../test/utils';
 
 const mockGetProgram = vi.fn();
 const mockGetProgramRequirements = vi.fn();
 const mockGetProgramEnrollments = vi.fn();
+
+// The department's own seats, which the Target Position offers and names. None
+// unless a test says otherwise.
+const seatSettings = vi.hoisted(() => ({ customPositions: [] as { value: string; label: string }[] }));
+vi.mock('../../modules/scheduling/services/shiftSettingsApi', () => ({
+  ensureShiftSettingsLoaded: () => Promise.resolve(),
+  getCachedShiftSettings: () => ({ customPositions: seatSettings.customPositions }),
+}));
 
 vi.mock('../../services/api', () => ({
   trainingProgramService: {
@@ -96,6 +104,37 @@ describe('ProgramPrintPage enrolled members', () => {
     mockGetProgram.mockResolvedValue(structuredClone(program));
     mockGetProgramRequirements.mockResolvedValue([]);
     mockGetProgramEnrollments.mockResolvedValue([structuredClone(enrollment)]);
+  });
+
+  describe('the target position', () => {
+    const targetCell = async () => {
+      const cells = await screen.findAllByRole('cell');
+      return cells.find((c) => c.textContent?.startsWith('Target Position:'));
+    };
+
+    afterEach(() => {
+      seatSettings.customPositions = [];
+    });
+
+    it('prints a department seat by its label', async () => {
+      seatSettings.customPositions = [{ value: 'rope_team', label: 'Rope Team' }];
+      mockGetProgram.mockResolvedValue({ ...structuredClone(program), target_position: 'rope_team' });
+      renderAt('?id=prog-1');
+
+      expect(await targetCell()).toHaveTextContent('Target Position: Rope Team');
+    });
+
+    it('prints any other target as stored, and All when there is none', async () => {
+      seatSettings.customPositions = [{ value: 'rope_team', label: 'Rope Team' }];
+      mockGetProgram.mockResolvedValue({ ...structuredClone(program), target_position: 'probationary' });
+      const { unmount } = renderAt('?id=prog-1');
+      expect(await targetCell()).toHaveTextContent('Target Position: probationary');
+      unmount();
+
+      mockGetProgram.mockResolvedValue(structuredClone(program));
+      renderAt('?id=prog-1');
+      expect(await targetCell()).toHaveTextContent('Target Position: All');
+    });
   });
 
   it('reads the roster from its own endpoint, not from the programme', async () => {

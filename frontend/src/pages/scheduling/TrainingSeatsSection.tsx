@@ -1,22 +1,28 @@
 /**
  * The training seats on a shift, and the officer's controls for them.
  *
- * A training seat is an extra seat beside one of the crew's — the driver's or
- * the officer's — for a member still in the program that leads to it (owner
- * decision, 2026-12-10). The qualified member keeps the real seat, so these
- * are drawn apart from the crew board on purpose: a trainee listed among the
- * crew reads as the seat being covered, which it is not.
+ * A training seat is an extra seat beside one of the crew's — any seat the
+ * shift carries, the department's own included (owner decision, 2026-12-11) —
+ * for a member still in the program that leads to it (owner decision,
+ * 2026-12-10). The qualified member keeps the real seat, so these are drawn
+ * apart from the crew board on purpose: a trainee listed among the crew reads
+ * as the seat being covered, which it is not.
  *
- * A trainee on the driver's or the officer's training seat rides with a
- * designated trainer in the real seat, who takes over if something goes
- * wrong (owner decision, 2026-12-10). A trainee may be seated first, so the
- * shift says plainly when that trainer is still missing — including when
- * an officer has put a member without the designation in the seat. When the
- * trainer is aboard and is not the evaluator on the trainee's report, the
- * officer is offered the switch; nothing changes until they take it. The
- * offer is made only where the server says the trainer could finish that
- * report (`trainer_can_evaluate`): a draft handed to a member who may not
- * file it, or that the department's authorship rule would give to the
+ * Where the department has named a trainer card for the seat, the real seat
+ * is for a designated trainer, who takes over if something goes wrong (owner
+ * decision, 2026-12-10) — and from the moment the training seat exists, not
+ * only once a trainee is in it (owner decision, 2026-12-11). So the shift
+ * says plainly when that trainer is still missing, on an open training seat
+ * as on a taken one, including when an officer has put a member without the
+ * designation in the seat. Which seats have the rule, and whether it is met,
+ * is the server's answer (`trainer_needed`, `trainer_user_id`); nothing here
+ * works it out.
+ *
+ * When the trainer is aboard and is not the evaluator on the trainee's
+ * report, the officer is offered the switch; nothing changes until they take
+ * it. The offer is made only where the server says the trainer could finish
+ * that report (`trainer_can_evaluate`): a draft handed to a member who may
+ * not file it, or that the department's authorship rule would give to the
  * shift's officer regardless, is a switch that only appears to work.
  *
  * Who may take a seat is the server's answer throughout. `canSignUpFor` is
@@ -27,15 +33,14 @@
 import React, { useId, useState } from 'react';
 import { AlertTriangle, GraduationCap, Loader2, ShieldCheck, UserPlus } from 'lucide-react';
 import type { TrainingSeat } from '../../modules/scheduling/services/api';
-import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
+import { positionLabel, trainingSeatBase } from '../../modules/scheduling/utils/positionLabels';
 import type { Assignment } from '../../types/scheduling';
 
 /**
- * The seats an officer is offered a training seat for. The server accepts any
- * seat the shift or the department defines; these are the two the department
- * trains members into on shift.
+ * The seats every shift is offered a training seat for, ahead of the ones its
+ * own crew carries: the two a department most often trains members into.
  */
-const TRAINABLE_SEATS = ['driver', 'officer'] as const;
+const ALWAYS_TRAINABLE_SEATS = ['driver', 'officer'] as const;
 
 interface TrainingSeatsSectionProps {
   /** The shift's training seats, as the server lists them. */
@@ -44,6 +49,11 @@ interface TrainingSeatsSectionProps {
   trainees: Assignment[];
   /** Active assignments holding one of the crew's seats: who can be moved. */
   crew: Assignment[];
+  /**
+   * The seat names this shift's crew carries, repeats and all. Each distinct
+   * one is offered a training seat, after the driver's and the officer's.
+   */
+  shiftSeats: string[];
   /** The viewer may add or remove training seats and move members into them. */
   canManageSeats: boolean;
   /** The viewer could take a seat themselves if one is theirs to take. */
@@ -65,10 +75,28 @@ interface TrainingSeatsSectionProps {
 
 const sameSeat = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/**
+ * The seats a training seat can be asked for, each once: driver and officer,
+ * then the shift's own seats, then any seat a training seat already stands
+ * beside — the server takes one for a seat the department defines even where
+ * this shift does not carry it, and without a box it could not be taken off.
+ * A training seat is never itself trained for.
+ */
+const trainableSeats = (shiftSeats: string[], trainingSeats: TrainingSeat[]): string[] => {
+  const seats: string[] = [];
+  for (const candidate of [...ALWAYS_TRAINABLE_SEATS, ...shiftSeats, ...trainingSeats.map((seat) => seat.position)]) {
+    const name = candidate.trim();
+    if (!name || trainingSeatBase(name) !== null) continue;
+    if (!seats.some((seat) => sameSeat(seat, name))) seats.push(name);
+  }
+  return seats;
+};
+
 export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
   trainingSeats,
   trainees,
   crew,
+  shiftSeats,
   canManageSeats,
   canSelfSignUp,
   canSignUpFor,
@@ -85,7 +113,7 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
   const seatId = useId();
   const [saving, setSaving] = useState(false);
   const [moveMember, setMoveMember] = useState('');
-  const [moveSeat, setMoveSeat] = useState<string>(TRAINABLE_SEATS[0]);
+  const [moveSeat, setMoveSeat] = useState<string>(ALWAYS_TRAINABLE_SEATS[0]);
 
   if (trainingSeats.length === 0 && !canManageSeats) return null;
 
@@ -97,6 +125,8 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
     const occupant = index >= 0 ? unplaced.splice(index, 1)[0] : undefined;
     return { seat, occupant };
   });
+
+  const offeredSeats = trainableSeats(shiftSeats, trainingSeats);
 
   const hasSeatFor = (position: string) => trainingSeats.some((seat) => sameSeat(seat.position, position));
   const occupiedFor = (position: string) =>
@@ -147,16 +177,17 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
         )}
       </div>
       <p className="text-theme-text-muted mb-3 text-xs">
-        An extra seat beside the driver&rsquo;s or the officer&rsquo;s, for a member still in that training program. The
-        qualified member keeps the real seat, and a trainee is not counted toward the crew. A driver or officer trainee
-        rides with a designated trainer in the real seat.
+        An extra seat beside one of the crew&rsquo;s, for a member still in the training program for that seat. The
+        qualified member keeps the real seat, and a trainee is not counted toward the crew. Where the department has
+        named a trainer card for the seat, the real seat is for a designated trainer from the moment the training seat
+        is added.
       </p>
 
       {canManageSeats && (
         <fieldset className="mb-3" disabled={saving}>
           <legend className="text-theme-text-secondary mb-1 text-sm font-medium">Make this a training shift</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-1">
-            {TRAINABLE_SEATS.map((position) => {
+            {offeredSeats.map((position) => {
               const occupied = occupiedFor(position);
               return (
                 <label
@@ -183,23 +214,67 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
 
       {rows.length > 0 && (
         <div className="space-y-2">
-          {rows.map(({ seat, occupant }, index) =>
-            occupant ? (
-              <div key={occupant.id} className="space-y-1">
-                {renderAssignmentRow(occupant)}
-                {seat.trainer_needed && (
+          {rows.map(({ seat, occupant }, index) => {
+            // The trainer is the real seat's, so two training seats beside one
+            // seat share one answer. An open seat repeats it only when it is
+            // the first row for that seat; a trainee's row always carries it.
+            const firstForSeat = rows.findIndex((row) => sameSeat(row.seat.position, seat.position)) === index;
+            const showTrainer = Boolean(occupant) || firstForSeat;
+            return (
+              <div key={occupant ? occupant.id : `${seat.seat}-${index}`} className="space-y-1">
+                {occupant ? (
+                  renderAssignmentRow(occupant)
+                ) : (
+                  <div className="border-theme-surface-border bg-theme-surface-hover/10 flex items-center justify-between gap-2 rounded-lg border border-dashed p-2.5 sm:p-3">
+                    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                      <div className="border-theme-surface-border flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed">
+                        <UserPlus className="text-theme-text-muted h-3.5 w-3.5" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-theme-text-muted text-sm">{positionLabel(seat.seat)}</p>
+                        <p className="text-theme-text-muted text-xs">Open to members in the program</p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-1 sm:gap-2">
+                      {canSelfSignUp && canSignUpFor(seat.seat) && (
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm"
+                          disabled={signingUp}
+                          aria-label={`Sign myself up as ${positionLabel(seat.seat)}`}
+                          onClick={() => onSignup(seat.seat)}
+                        >
+                          Sign up
+                        </button>
+                      )}
+                      {canManageSeats && onAssign && (
+                        <button
+                          type="button"
+                          className="btn-secondary btn-sm"
+                          aria-label={`Assign someone as ${positionLabel(seat.seat)}`}
+                          onClick={() => onAssign(seat.seat)}
+                        >
+                          Assign
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {showTrainer && seat.trainer_needed && (
                   <p
                     role="status"
                     className="flex items-start gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-300"
                   >
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      <span className="font-semibold">{positionLabel(seat.position)} trainer needed.</span> No
-                      designated trainer is in the seat beside {occupant.user_name || 'this trainee'}.
+                    <span className="min-w-0">
+                      <span className="font-semibold">{positionLabel(seat.position)} trainer needed.</span>{' '}
+                      {occupant
+                        ? `No designated trainer is in the seat beside ${occupant.user_name || 'this trainee'}.`
+                        : `No designated trainer is in the ${positionLabel(seat.position)} seat.`}
                     </span>
                   </p>
                 )}
-                {seat.trainer_user_id && (
+                {showTrainer && seat.trainer_user_id && (
                   <div className="text-theme-text-secondary flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 text-xs">
                     <span className="flex min-w-0 items-center gap-1.5">
                       <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -207,7 +282,10 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
                         {positionLabel(seat.position)} trainer: {seat.trainer_name || 'Unknown'}
                       </span>
                     </span>
-                    {canManageSeats &&
+                    {/* The evaluator switch is about a trainee's report, so an
+                        open seat has nothing to offer it for. */}
+                    {occupant &&
+                      canManageSeats &&
                       onSetEvaluator &&
                       occupant.training_evaluator_id !== seat.trainer_user_id &&
                       !seat.trainer_can_evaluate && (
@@ -216,7 +294,8 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
                           with its current evaluator.
                         </span>
                       )}
-                    {canManageSeats &&
+                    {occupant &&
+                      canManageSeats &&
                       onSetEvaluator &&
                       seat.trainer_can_evaluate &&
                       occupant.training_evaluator_id !== seat.trainer_user_id && (
@@ -235,46 +314,8 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
                   </div>
                 )}
               </div>
-            ) : (
-              <div
-                key={`${seat.seat}-${index}`}
-                className="border-theme-surface-border bg-theme-surface-hover/10 flex items-center justify-between gap-2 rounded-lg border border-dashed p-2.5 sm:p-3"
-              >
-                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                  <div className="border-theme-surface-border flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed">
-                    <UserPlus className="text-theme-text-muted h-3.5 w-3.5" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-theme-text-muted text-sm">{positionLabel(seat.seat)}</p>
-                    <p className="text-theme-text-muted text-xs">Open to members in the program</p>
-                  </div>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-1 sm:gap-2">
-                  {canSelfSignUp && canSignUpFor(seat.seat) && (
-                    <button
-                      type="button"
-                      className="btn-primary btn-sm"
-                      disabled={signingUp}
-                      aria-label={`Sign myself up as ${positionLabel(seat.seat)}`}
-                      onClick={() => onSignup(seat.seat)}
-                    >
-                      Sign up
-                    </button>
-                  )}
-                  {canManageSeats && onAssign && (
-                    <button
-                      type="button"
-                      className="btn-secondary btn-sm"
-                      aria-label={`Assign someone as ${positionLabel(seat.seat)}`}
-                      onClick={() => onAssign(seat.seat)}
-                    >
-                      Assign
-                    </button>
-                  )}
-                </div>
-              </div>
-            )
-          )}
+            );
+          })}
         </div>
       )}
 
@@ -313,7 +354,7 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
               value={moveSeat}
               onChange={(e) => setMoveSeat(e.target.value)}
             >
-              {TRAINABLE_SEATS.map((position) => (
+              {offeredSeats.map((position) => (
                 <option key={position} value={position}>
                   {positionLabel(position)}
                 </option>

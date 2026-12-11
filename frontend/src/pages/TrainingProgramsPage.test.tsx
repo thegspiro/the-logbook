@@ -20,6 +20,14 @@ const mockPreviewProgramImport = vi.fn();
 const mockImportProgram = vi.fn();
 const mockUpdateProgram = vi.fn();
 
+// The department's own seats, which the Target Position offers and names. None
+// unless a test says otherwise.
+const seatSettings = vi.hoisted(() => ({ customPositions: [] as { value: string; label: string }[] }));
+vi.mock('../modules/scheduling/services/shiftSettingsApi', () => ({
+  ensureShiftSettingsLoaded: () => Promise.resolve(),
+  getCachedShiftSettings: () => ({ customPositions: seatSettings.customPositions }),
+}));
+
 vi.mock('../services/api', () => ({
   eventService: {
     getVisibleEventTypesWithCategories: vi.fn().mockResolvedValue({ membership_types: [] }),
@@ -155,6 +163,33 @@ describe('TrainingProgramsPage', () => {
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
     });
+  });
+
+  it('names a program’s target by the department seat’s label, and any other target as stored', async () => {
+    seatSettings.customPositions = [{ value: 'rope_team', label: 'Rope Team' }];
+    try {
+      const listed = {
+        description: '',
+        structure_type: 'sequential',
+        active: true,
+        is_template: false,
+        version: 1,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      };
+      mockGetPrograms.mockResolvedValue([
+        { ...listed, id: 'prog-1', name: 'Probationary Firefighter', target_position: 'probationary' },
+        { ...listed, id: 'prog-2', name: 'Rope Candidate School', target_position: 'rope_team' },
+      ]);
+      renderWithRouter(<TrainingProgramsPage />);
+
+      expect(await screen.findByText('Rope Team')).toBeInTheDocument();
+      expect(screen.queryByText('rope_team')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /^Rope Candidate School - Rope Team - / })).toBeInTheDocument();
+      expect(screen.getByText('probationary')).toBeInTheDocument();
+    } finally {
+      seatSettings.customPositions = [];
+    }
   });
 
   it('renders the programs page', async () => {

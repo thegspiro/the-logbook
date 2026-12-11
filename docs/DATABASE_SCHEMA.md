@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**449 tables · 6858 columns · 1478 foreign keys**
+**449 tables · 6859 columns · 1478 foreign keys**
 
 ---
 
@@ -770,7 +770,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`scheduling_module_configs`](#scheduling_module_configs) | `SchedulingModuleConfig` | 13 | Per-organization scheduling module defaults (one row per org). |
+| [`scheduling_module_configs`](#scheduling_module_configs) | `SchedulingModuleConfig` | 14 | Per-organization scheduling module defaults (one row per org). |
 
 ### Security Alerts
 
@@ -11231,6 +11231,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `overtime_threshold_hours_per_week` | FLOAT | yes |  |  |  |
 | `enabled_positions` | JSON | yes |  |  |  |
 | `custom_positions` | JSON | yes |  |  |  |
+| `trainer_qualifications` | JSON | yes |  |  |  |
 | `apparatus_type_defaults` | JSON | yes |  |  |  |
 | `resource_type_defaults` | JSON | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |

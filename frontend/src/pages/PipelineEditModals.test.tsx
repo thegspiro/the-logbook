@@ -6,8 +6,8 @@
  * separately from the department's own.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMockApiError, renderWithRouter } from '../test/utils';
 
@@ -28,6 +28,14 @@ const mockGetProgramEnrollments = vi.fn();
 // The program forms load the department's evaluation forms for their picker;
 // an empty list unless a test says otherwise.
 const mockListShiftEvaluationTemplates = vi.fn();
+
+// The department's own seats, which the Target Position offers and names. None
+// unless a test says otherwise.
+const seatSettings = vi.hoisted(() => ({ customPositions: [] as { value: string; label: string }[] }));
+vi.mock('../modules/scheduling/services/shiftSettingsApi', () => ({
+  ensureShiftSettingsLoaded: () => Promise.resolve(),
+  getCachedShiftSettings: () => ({ customPositions: seatSettings.customPositions }),
+}));
 
 vi.mock('../services/api', () => ({
   shiftEvaluationTemplateService: {
@@ -722,9 +730,11 @@ describe('clearing a field on an edit sends null', () => {
     const user = userEvent.setup();
     renderWithRouter(<EditProgramModal program={filled} onClose={vi.fn()} onSaved={vi.fn()} />);
 
-    for (const label of [/^Description/, /^Code/, /^Target position/, /^Time limit/, /^Cycle length/, /^Reset day/]) {
+    for (const label of [/^Description/, /^Code/, /^Time limit/, /^Cycle length/, /^Reset day/]) {
       await user.clear(screen.getByLabelText(label));
     }
+    expect(screen.getByLabelText(/^Target position/)).toHaveValue('firefighter');
+    await user.selectOptions(screen.getByLabelText(/^Target position/), 'All Positions');
     await user.selectOptions(screen.getByLabelText(/^Reset month/), '');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -743,6 +753,64 @@ describe('clearing a field on an edit sends null', () => {
           recert_anchor_day: null,
         })
       );
+    });
+  });
+
+  describe('the target position', () => {
+    beforeEach(() => {
+      seatSettings.customPositions = [{ value: 'rope_team', label: 'Rope Team' }];
+    });
+    afterEach(() => {
+      seatSettings.customPositions = [];
+    });
+
+    it('re-aims a program at one of the department’s own seats, sending the seat’s value', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(
+        <EditProgramModal
+          program={{ ...program, target_position: 'firefighter' }}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+        />
+      );
+
+      const target = screen.getByLabelText(/^Target position/);
+      await user.selectOptions(
+        target,
+        within(within(target).getByRole('group', { name: 'This department’s own seats' })).getByRole('option', {
+          name: 'Rope Team',
+        })
+      );
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(mockUpdateProgram).toHaveBeenCalledTimes(1));
+      expect(mockUpdateProgram).toHaveBeenCalledWith(
+        'prog-1',
+        expect.objectContaining({ target_position: 'rope_team' })
+      );
+    });
+
+    it('shows a saved department seat by its label', () => {
+      renderWithRouter(
+        <EditProgramModal program={{ ...program, target_position: 'rope_team' }} onClose={vi.fn()} onSaved={vi.fn()} />
+      );
+
+      expect(screen.getByLabelText(/^Target position/)).toHaveDisplayValue('Rope Team');
+    });
+
+    it('saves a value neither list names back unchanged', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(
+        <EditProgramModal program={{ ...program, target_position: 'ems' }} onClose={vi.fn()} onSaved={vi.fn()} />
+      );
+
+      const target = screen.getByLabelText(/^Target position/);
+      expect(target).toHaveValue('ems');
+      expect(within(target).getByRole('option', { name: 'ems' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(mockUpdateProgram).toHaveBeenCalledTimes(1));
+      expect(mockUpdateProgram).toHaveBeenCalledWith('prog-1', expect.objectContaining({ target_position: 'ems' }));
     });
   });
 
