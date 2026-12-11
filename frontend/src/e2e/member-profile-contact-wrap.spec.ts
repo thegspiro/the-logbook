@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { json, signIn } from './helpers';
 
 /**
@@ -34,6 +34,11 @@ const RECORD = {
   service_since: '2016-04-11',
   phone: null,
   mobile: '555-0142',
+  address_street: '12 Mill Road',
+  address_city: 'Oakville',
+  address_state: 'NY',
+  address_zip: '10000',
+  address_country: 'USA',
   emergency_contacts: [],
   profile_visibility: { email: true, personal_email: false, phone: true, mobile: true, address: false },
   roles: [],
@@ -54,6 +59,25 @@ const HOURS = {
   previous_month: { year: 2026, month: 11, ...EMPTY_MONTH },
 };
 
+async function mockProfile(page: Page) {
+  await signIn(page, { permissions: ['members.view'] });
+  await page.route('**/api/v1/users/*/with-roles**', (route) => route.fulfill(json(RECORD)));
+  await page.route('**/api/v1/users/*/contact-info**', (route) => route.fulfill(json(RECORD)));
+  await page.route('**/api/v1/users/me/profile-visibility**', (route) =>
+    route.fulfill(json(RECORD.profile_visibility))
+  );
+  await page.route('**/api/v1/users/contact-info-enabled**', (route) =>
+    route.fulfill(json({ enabled: true, show_email: true, show_phone: true, show_mobile: true }))
+  );
+  await page.route('**/api/v1/users/*/service-history**', (route) =>
+    route.fulfill(
+      json({ hire_date: '2016-04-11', periods: [], credited_days: 3900, credited_years: 10.7, prior_days: 0 })
+    )
+  );
+  await page.route('**/api/v1/scheduling/members/*/hours-history**', (route) => route.fulfill(json(HOURS)));
+  await page.route('**/api/v1/scheduling/my-hours-history**', (route) => route.fulfill(json(HOURS)));
+}
+
 for (const viewport of [
   { name: 'tablet landscape', width: 1180, height: 820 },
   { name: 'tablet portrait', width: 820, height: 1180 },
@@ -63,23 +87,7 @@ for (const viewport of [
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
     test('keeps the email readable beside its visibility switch', async ({ page }) => {
-      await signIn(page, { permissions: ['members.view'] });
-      await page.route('**/api/v1/users/*/with-roles**', (route) => route.fulfill(json(RECORD)));
-      await page.route('**/api/v1/users/*/contact-info**', (route) => route.fulfill(json(RECORD)));
-      await page.route('**/api/v1/users/me/profile-visibility**', (route) =>
-        route.fulfill(json(RECORD.profile_visibility))
-      );
-      await page.route('**/api/v1/users/contact-info-enabled**', (route) =>
-        route.fulfill(json({ enabled: true, show_email: true, show_phone: true, show_mobile: true }))
-      );
-      await page.route('**/api/v1/users/*/service-history**', (route) =>
-        route.fulfill(
-          json({ hire_date: '2016-04-11', periods: [], credited_days: 3900, credited_years: 10.7, prior_days: 0 })
-        )
-      );
-      await page.route('**/api/v1/scheduling/members/*/hours-history**', (route) => route.fulfill(json(HOURS)));
-      await page.route('**/api/v1/scheduling/my-hours-history**', (route) => route.fulfill(json(HOURS)));
-
+      await mockProfile(page);
       await page.goto(`/members/${ME}`);
       const email = page.getByText(EMAIL, { exact: true }).locator('visible=true').first();
       await expect(email).toBeVisible();
@@ -91,6 +99,22 @@ for (const viewport of [
       const box = await email.boundingBox();
       // The address may wrap once at the "@" on a narrow card; crushed, it ran
       // to a dozen lines or more.
+      expect(box?.height ?? Infinity).toBeLessThanOrEqual(lineHeight * 2 + 1);
+    });
+
+    test('keeps the mailing address readable beside its visibility switch', async ({ page }) => {
+      await mockProfile(page);
+      await page.goto(`/members/${ME}`);
+      // Not filtered to visible: crushed, the address is squeezed to no width
+      // at all, and the failure should say so rather than "not found".
+      const address = page.getByText('12 Mill Road');
+      await expect(address).toHaveCount(1);
+      await expect(page.getByRole('switch', { name: 'Mailing address visibility' })).toBeVisible();
+
+      const lineHeight = await address.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+      const box = await address.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(120);
+      // Two lines, street then town; crushed, it ran a word to a line.
       expect(box?.height ?? Infinity).toBeLessThanOrEqual(lineHeight * 2 + 1);
     });
   });
