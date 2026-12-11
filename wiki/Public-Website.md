@@ -128,7 +128,9 @@ audited (which fields changed, not the text).
 1. **New post**: a **Title** (up to 200 characters) and **Text** (plain, up
    to 20,000), **Status** **Draft** or **Published**, then **Save**.
 2. Each listed post has **Edit**, **Publish** / **Take back to draft**, and
-   **Delete** (asks first; removes it for good).
+   **Delete** (asks first; removes it for good). _(2026-12-10)_ A draft or
+   scheduled post also has **Preview**, which opens that one post in a new
+   tab as its page will look.
 
 - A post's address is made from its title when first saved and **never
   changes**; a second post with the same title gets `-2`.

@@ -71,6 +71,9 @@ organization as well as on the permissions below.
   kept against the exact text reviewed (`donations.public_name`,
   `public_name_decision`), so an edited name waits for review again; a batch
   leaves any gift whose name changed since the list loaded and reports it.
+  An approval survives moving the gift to another campaign, and marking the
+  gift or donor anonymous and then un-marking it (GF2-48, open owner
+  decision).
   No amount is ever printed beside a name. _(2026-12-07)_ While names are
   waiting, the Campaigns page says how many at the top and puts an **N names
   to review** badge beside the campaign's **Public website** button, and
@@ -438,9 +441,11 @@ The full column list for each table is in the generated
   be unlinked.
 - **Money edits are not audit-logged** (GF2-29, open): donation, pledge,
   budget-line and expenditure writes call no `log_audit_event`; Zeffy's own
-  writes are audited. _(2026-12-05, GF2-31)_ A campaign's four public-website
+  writes are audited. _(2026-12-05, GF2-31)_ A campaign's public-website
   choices are: `campaign_public_website_changed` names the user and each
-  changed choice's old and new value.
+  changed choice's old and new value. _(2026-12-10, GF2-45)_ The **Donors**
+  choice (`public_donor_display`) is in that record too; before, it was the
+  one choice left out.
 
 ---
 

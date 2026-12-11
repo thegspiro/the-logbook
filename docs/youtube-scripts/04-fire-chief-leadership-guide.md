@@ -1266,6 +1266,22 @@ requester in the same way.]**
 > hours and member counts per unit. Those outside shifts count toward the
 > scheduling compliance report, and officers can reject any that shouldn't."
 
+**[SCREEN: A Chief's escalation email in an inbox: members past a
+requirement's limit, members who will pass it before the next email, and
+requirements missed this period.]**
+
+> "And one report comes to you without asking. If your training officer
+> switches on the **Chief's escalation**, you get an email in the first week of
+> each month naming the members who've been out of compliance on a requirement
+> longer than the limit set on it — and the ones about to be. No one on that
+> list? No email that month."
+
+**[PRODUCTION NOTE — 2026-12-11. New beat, about 20 seconds (#5095). The
+department sets it up under Compliance Settings → Thresholds → Monthly
+training emails (Script 16, Chapter 3), and the limit is per requirement.
+Film a "[Preview]" copy sent from that page rather than a real member list,
+and blur names.]**
+
 > "Having this data readily available transforms officer meetings from guessing
 > games into informed decision-making."
 

@@ -217,8 +217,9 @@ off. Each step is skipped where `create_all` already built it. Its downgrade
 drops both columns and both tables, and with them every escalation limit,
 the monthly email settings, and the record of which monthly emails were sent.
 
-- **No email goes out until a department turns one on**, under Training →
-  Compliance Settings → Monthly training emails. A new daily task,
+- **No email goes out until a department turns one on**, under Training
+  Admin → Settings & Data → Compliance → Open compliance settings, in
+  **Monthly training emails** on the Thresholds tab. A new daily task,
   `monthly_training_emails` (09:15 in the external crontab, and in the
   in-process scheduler), sends only on the first seven days of a month, and
   only the emails switched on there.
