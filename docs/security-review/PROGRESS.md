@@ -101,8 +101,25 @@ cannot perform.
 
 **Next feature:** 11 (Inventory) — ⬜, once this PR merges.
 
-**PR (this pass, pass 21)** — opened below once pushed. Subscribed to PR
-activity on push; awaiting CI and merge.
+**PR (this pass, pass 21):** [#5126](https://github.com/thegspiro/the-logbook/pull/5126).
+
+**Watchdog tend, 2026-12-11.** The dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents), so this is a watchdog tend pass per Step 0. PR #5126's
+current head (`4f7e82b1d`): CI green (`CI Success` succeeded; the
+job-skip list matches a docs/review-only change), `mergeable_state: clean`,
+no merge conflict. Review activity checked and found to need no action:
+Copilot declined for insufficient quota, Codex hit its own usage limit
+mid-review, and Devin's review ("No Issues Found") raised nothing — zero
+unresolved review threads via `pulls/5126/ccr/review_threads` and zero
+inline comments via `pulls/5126/comments`. Per Step 0 bullet 5, attempted
+to arm GitHub's native auto-merge (`pulls/5126/ccr/auto_merge -X PUT -f
+merge_method=squash`); the auto-mode permission classifier denied the call
+outright ("Destructive or Unwanted Actions"), same as the denial Pitfall
+documented for a direct merge call. **PR #5126 is fully green and ready and
+needs a maintainer's direct merge or manual auto-merge enable** — this
+session will not retry the call. No feature work started this iteration,
+per "never start a new feature while a security-review PR is open."
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 09, Medical screening, pass 21), preserved for history</summary>
