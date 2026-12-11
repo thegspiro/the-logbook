@@ -290,6 +290,12 @@ export interface ExternalAttendeeCheckInResult {
 export interface EventListItem {
   id: string;
   title: string;
+  /**
+   * Seats still open on the event's live volunteer signup sheet. Absent
+   * unless a member can still sign up: no sheet, a full one, a draft, and a
+   * cancelled or finished event all read as none.
+   */
+  volunteer_seats_open?: number | null;
   description?: string;
   event_type: EventType;
   custom_category?: string;
@@ -448,6 +454,11 @@ export interface EndEventResult extends TrainingCreditReport {
 
 export interface EventCreate {
   title: string;
+  /**
+   * The volunteer signup sheet to open with a new outreach event. Create
+   * only: an existing event's sheet is opened and changed on its own page.
+   */
+  staffing_roles?: StaffingRoleNeed[] | undefined;
   // The `| null` fields below (all Optional on the backend) are shared with
   // the event form's edit payload, where null clears a stored value: an update
   // reads an omitted key as "leave alone" (CLAUDE.md pitfall #1). A create
@@ -856,6 +867,8 @@ export interface EventTemplate {
   custom_fields_template?: Record<string, unknown>;
   /** Training templates only; null when none were saved. */
   training_details?: EventTemplateTrainingDetails | null;
+  /** Outreach templates only: the signup sheet each event made from it opens. */
+  staffing_roles?: StaffingRoleNeed[] | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -889,6 +902,8 @@ export interface EventTemplateCreate {
   custom_fields_template?: Record<string, unknown> | undefined;
   /** Training templates only. `null` clears it on an update. */
   training_details?: EventTemplateTrainingDetails | null | undefined;
+  /** Outreach templates only. `null` clears it on an update. */
+  staffing_roles?: StaffingRoleNeed[] | null | undefined;
 }
 
 export interface RecurringEventCreate {
@@ -1385,6 +1400,27 @@ export interface EventVolunteerSeatBoard {
 
 export interface EventStaffing extends EventRequestStaffing {
   request_id?: string | null;
+  /**
+   * Roles the event is waiting to open a sheet for: set when it was created,
+   * carried from a template or a duplicate, or left by a sheet stood down.
+   * Empty while a sheet is live.
+   */
+  planned_roles?: StaffingRoleNeed[];
+}
+
+/** A ready-made outreach template the templates page offers to add. */
+export interface EventTemplateStarter {
+  key: string;
+  name: string;
+  description: string;
+  event_type: EventType;
+  default_duration_minutes: number;
+  staffing_roles: StaffingRoleNeed[];
+  /** The roles in the department's own labels, e.g. "2 x Tour Guide, 1 x Greeter". */
+  roles_summary: string;
+  /** Labels of suggested roles the department no longer has; adding leaves them out. */
+  unavailable_roles: string[];
+  already_added: boolean;
 }
 
 export interface EventRequestVolunteerCallResult {

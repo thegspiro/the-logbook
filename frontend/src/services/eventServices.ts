@@ -650,6 +650,20 @@ export const eventService = {
     return response.data;
   },
 
+  /** The ready-made outreach templates this department can add (events.manage). */
+  async getTemplateStarters(): Promise<import('../types/event').EventTemplateStarter[]> {
+    const response = await api.get<import('../types/event').EventTemplateStarter[]>('/events/templates/starters');
+    return response.data;
+  },
+
+  /** Copy a starter into the department's own templates (events.manage). */
+  async addTemplateStarter(key: string): Promise<import('../types/event').EventTemplate> {
+    const response = await api.post<import('../types/event').EventTemplate>(
+      `/events/templates/starters/${encodeURIComponent(key)}`
+    );
+    return response.data;
+  },
+
   async createTemplate(
     data: import('../types/event').EventTemplateCreate
   ): Promise<import('../types/event').EventTemplate> {
@@ -1027,6 +1041,23 @@ export const eventRequestService = {
       `/event-requests/${requestId}/staffing`
     );
     return response.data;
+  },
+  /**
+   * The outreach roles, and the event types that can open a signup sheet:
+   * what the event and template forms need to offer one.
+   */
+  async getStaffingVocabulary(): Promise<{
+    roles: import('../types/event').OutreachRole[];
+    staffableEventTypes: string[];
+  }> {
+    const response = await api.get<{
+      roles: import('../types/event').OutreachRole[];
+      staffable_event_types?: string[];
+    }>('/event-requests/outreach-roles');
+    return {
+      roles: response.data.roles ?? [],
+      staffableEventTypes: response.data.staffable_event_types ?? [],
+    };
   },
   async getOutreachRoles(): Promise<import('../types/event').OutreachRole[]> {
     const response = await api.get<{ roles: import('../types/event').OutreachRole[] }>(

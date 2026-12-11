@@ -327,6 +327,10 @@ class EventStaffingResponse(EventRequestStaffingResponse):
     """
 
     request_id: Optional[str] = None
+    # The roles an event of its own is waiting to open a sheet for: set at
+    # creation, carried from a template or a duplicate, or left by a sheet
+    # since stood down. Empty while a sheet is live, and for a request's sheet.
+    planned_roles: List[StaffingRoleNeed] = []
 
 
 class EventRequestVolunteerCall(MemberAudiencePayload):

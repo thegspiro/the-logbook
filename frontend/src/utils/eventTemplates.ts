@@ -50,6 +50,9 @@ export function templateToInitialData(template: EventTemplate, tz: string): Part
     reminder_schedule: template.reminder_schedule,
     custom_fields:
       (template.custom_fields_template as Record<string, string | number | boolean | null> | undefined) || undefined,
+    // An outreach template's signup sheet. The form drops any role the
+    // department has removed from its settings since the template was saved.
+    staffing_roles: template.staffing_roles?.length ? template.staffing_roles.map((need) => ({ ...need })) : undefined,
   };
 }
 

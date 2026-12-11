@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { EventTemplate } from '../types/event';
 import { DEFAULT_TRAINING_DETAILS } from '../components/training-event/trainingDetailsModel';
-import { templateToInitialTraining } from './eventTemplates';
+import { templateToInitialData, templateToInitialTraining } from './eventTemplates';
 
 const template = (patch: Partial<EventTemplate> = {}): EventTemplate => ({
   id: 't1',
@@ -65,5 +65,23 @@ describe('templateToInitialTraining', () => {
     expect(
       templateToInitialTraining(template({ event_type: 'business_meeting', training_details: DETAILS }))
     ).toBeUndefined();
+  });
+});
+
+describe('templateToInitialData', () => {
+  it("carries an outreach template's signup sheet, as copies", () => {
+    const roles = [
+      { role: 'tour_guide', count: 2 },
+      { role: 'greeter', count: 1, essential: false },
+    ];
+    const data = templateToInitialData(template({ event_type: 'public_education', staffing_roles: roles }), 'UTC');
+    expect(data.staffing_roles).toEqual(roles);
+    expect(data.staffing_roles?.[0]).not.toBe(roles[0]);
+  });
+
+  it('carries no sheet for a template saved without one', () => {
+    expect(templateToInitialData(template({ staffing_roles: null }), 'UTC').staffing_roles).toBeUndefined();
+    expect(templateToInitialData(template({ staffing_roles: [] }), 'UTC').staffing_roles).toBeUndefined();
+    expect(templateToInitialData(template(), 'UTC').staffing_roles).toBeUndefined();
   });
 });
