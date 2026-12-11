@@ -13817,6 +13817,36 @@ requirement credit it released.
 
 **The decision:** whether flagging an approved report withdraws its credit.
 
+## Training — Decisions From App Review B18 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/training.md` → Pass 9.
+
+### TR2-54 (LOW-MED) — A monthly-email lapse date survives a spell when the requirement was not graded
+
+`build_monthly_report` clears a member's `training_unmet_since` row only when
+the requirement is graded met. A spell when it reads catch-up or not yet held,
+or no longer applies to the member at all, leaves the row in place. A member
+unmet in October, out of the requirement's scope from November to February,
+and unmet again in March is reported as "out since October 31". With a limit
+under about 150 days, they go straight onto the chief's "past the limit" list.
+
+**The decision:** whether a spell without grading ends a lapse, so that the
+next one starts a new clock (clear the row whenever the requirement is not
+graded unmet), or whether only being met does.
+
+### TR2-55 (LOW) — A lapse from an expiry or a catch-up deadline is dated a day early
+
+The monthly emails date an expired certificate's lapse from its expiry date,
+and a passed catch-up deadline's from the deadline day. On both days the
+compliance matrix still shows the member as met (TR2-11). A rolling lapse is
+dated from the first day out. So "Out since" names a day the member was in
+good standing, and these lapses reach the chief's escalation limit one day
+sooner than a rolling one. The design spec names `expiry_date` as the start,
+and tests pin it.
+
+**The decision:** keep the spec's dates, or start both from the day after, so
+that every source dates the first day out.
+
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/training.md` → Pass 8.

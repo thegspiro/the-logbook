@@ -202,6 +202,7 @@ const TrainingRequirementsPage: React.FC = () => {
         period_end_day: requirement.period_end_day,
         include_current_month: requirement.include_current_month,
         recency_days: requirement.recency_days,
+        escalate_after_days: requirement.escalate_after_days ?? null,
         category_ids: requirement.category_ids,
         new_member_cutoff_date: requirement.new_member_cutoff_date,
         existing_member_deadline: requirement.existing_member_deadline,

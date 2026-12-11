@@ -290,8 +290,9 @@ const MonthlyEmailsSettings: React.FC<MonthlyEmailsSettingsProps> = ({
                   <p className="text-theme-text-secondary mt-1 text-sm">None yet — set a limit on a requirement</p>
                 ) : (
                   <ul className="mt-1 flex flex-wrap gap-2">
-                    {escalatingRequirements.map((req) => (
-                      <li key={req.name} className="badge text-theme-text-primary">
+                    {/* Requirement names are not unique, so the position keys the badge. */}
+                    {escalatingRequirements.map((req, index) => (
+                      <li key={`${index}-${req.name}`} className="badge text-theme-text-primary">
                         {`${req.name} (${req.days} ${req.days === 1 ? 'day' : 'days'})`}
                       </li>
                     ))}

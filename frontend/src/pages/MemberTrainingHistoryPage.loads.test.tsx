@@ -147,6 +147,21 @@ describe('MemberTrainingHistoryPage — the Files dialog', () => {
     expect(await screen.findByText('Upload certificate')).toBeInTheDocument();
   });
 
+  it('lets a keyboard user reach the upload', async () => {
+    // App review B18 pass 9 (TR2-51): the input was display:none inside its
+    // label, so Tab skipped it and only a pointer could upload.
+    mockGetRecords.mockResolvedValue([record()]);
+    const user = userEvent.setup();
+    renderWithRouter(<MemberTrainingHistoryPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Files for HIPAA Awareness' }));
+
+    const input = await screen.findByLabelText('Upload certificate');
+    expect(input).toHaveAttribute('type', 'file');
+    expect(input).not.toHaveClass('hidden');
+    expect(input).toHaveClass('sr-only');
+  });
+
   it('says the files could not be loaded instead of that there are none', async () => {
     mockGetRecords.mockResolvedValue([record()]);
     mockGetRecordAttachments.mockReset();
