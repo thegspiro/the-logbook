@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BT",
+  "title": "Who Is This Approval Waiting On?",
+  "callout": "Stepping in takes a reason, and it's logged.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Each step in an approval chain names its approver, and only that approver can act on it.",
+      "caption": "One named approver per step"
+    },
+    {
+      "id": "waiting",
+      "say": "Approvals lists what's waiting on you, and every pending step says who it's waiting on.",
+      "caption": "Waiting on"
+    },
+    {
+      "id": "override",
+      "say": "Approvals admins can still step in. They give a reason, and the reason is logged.",
+      "caption": "Approve as admin, with a reason"
+    },
+    {
+      "id": "chains",
+      "say": "And the chains page flags any step nobody can act on, with a count of the requests stuck behind it.",
+      "caption": "Steps nobody can act on"
+    }
+  ]
+}
