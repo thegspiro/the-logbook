@@ -150,7 +150,7 @@ from app.schemas.attendance_waiver import (
 from app.services.attendance_waiver_email_service import (
     REQUEST_PATHS,
     AttendanceWaiverEmails,
-    series_dates,
+    series_listing,
     user_key,
 )
 from app.services.email_policy import (
@@ -3010,6 +3010,10 @@ class AttendanceWaiverService:
         ``_prompt_deciders``.
         """
         first = requests[0]
+        # Read now: a failed flush expires ``first``, and the handler below
+        # must not touch an expired attribute (the async session raises).
+        batch_id = first.series_batch_id
+        event_id = str(first.event_id) if first.event_id else None
         try:
             recipients = await self.recipients(org_id, first, policy)
             if not recipients:
@@ -3019,16 +3023,11 @@ class AttendanceWaiverService:
             )
             title = first.event_title_snapshot
             count = len(requests)
-            if len({r.event_title_snapshot for r in requests}) == 1:
-                what = (
-                    f'{count} sessions of "{title}": '
-                    f"{series_dates([r.session_date for r in requests])}"
-                )
-            else:
-                what = f"{count} sessions: " + "; ".join(
-                    f'"{r.event_title_snapshot}" on {_day_label(r.session_date)}'
-                    for r in requests
-                )
+            listing = series_listing(
+                [(r.event_title_snapshot, r.session_date) for r in requests]
+            )
+            one_title = len({r.event_title_snapshot for r in requests}) == 1
+            what = f"{count} sessions{' of' if one_title else ':'} {listing}"
             for recipient in recipients:
                 self.db.add(
                     NotificationLog(
@@ -3045,17 +3044,15 @@ class AttendanceWaiverService:
                         ),
                         action_url=self.spec.decider_path,
                         notification_metadata={
-                            SERIES_PROMPT_METADATA_KEY: first.series_batch_id,
-                            "event_id": str(first.event_id) if first.event_id else None,
+                            SERIES_PROMPT_METADATA_KEY: batch_id,
+                            "event_id": event_id,
                         },
                         delivered=True,
                     )
                 )
             await self.db.commit()
         except Exception:
-            logger.exception(
-                "Failed to prompt deciders for waiver series {}", first.series_batch_id
-            )
+            logger.exception("Failed to prompt deciders for waiver series {}", batch_id)
             await self._recover(first)
 
     async def _archive_prompts(

@@ -38,6 +38,10 @@ from app.models.notification import NotificationLog
 from app.schemas.attendance_waiver import MAX_SERIES_REQUESTS
 from app.schemas.event import MAX_RECURRING_OCCURRENCES
 from app.services import attendance_waiver_service as engine
+from app.services.attendance_waiver_email_service import (
+    SERIES_LISTING_MAX_CHARS,
+    series_listing,
+)
 from app.services.attendance_waiver_service import (
     REVIEW_PROMPT_CATEGORY,
     AttendanceWaiverService,
@@ -312,6 +316,49 @@ class TestAllOrNothing:
             )
 
 
+class TestALongSeriesNotice:
+    async def test_mixed_titles_are_grouped_and_the_notice_is_bounded(
+        self, db_session, dept, outbox
+    ):
+        # One occurrence renamed in a long series used to list every session
+        # with its title, past the notification's TEXT column (Devin, #5146).
+        ids = await _series(db_session, dept.org, dept.drill, 61)
+        long_a, long_b = "A" * 200, "B" * 200
+        await db_session.execute(
+            update(Event).where(Event.id.in_(ids[0::2])).values(title=long_a)
+        )
+        await db_session.execute(
+            update(Event).where(Event.id.in_(ids[1::2])).values(title=long_b)
+        )
+        await db_session.flush()
+
+        made = await _svc(db_session).submit_series(
+            dept.org, dept.member, ids, "Work", None
+        )
+
+        assert len(made) == 61
+        (prompt,) = await _prompts(db_session, dept.officer.id)
+        assert prompt.message.count(long_a) == 1
+        assert prompt.message.count(long_b) == 1
+        assert len(prompt.message) <= SERIES_LISTING_MAX_CHARS + 200
+
+    async def test_a_notice_that_cannot_be_saved_keeps_the_submission(
+        self, db_session, dept, outbox, monkeypatch
+    ):
+        # Past the TEXT column the insert fails at the commit; the requests
+        # are already committed and must still come back to the member.
+        ids = await _series(db_session, dept.org, dept.drill, 2)
+        monkeypatch.setattr(engine, "series_listing", lambda sessions: "x" * 70_000)
+
+        made = await _svc(db_session).submit_series(
+            dept.org, dept.member, ids, "Work", None
+        )
+
+        assert [r.event_id for r in made] == ids
+        assert await _prompts(db_session, dept.officer.id) == []
+        assert len(await _requests(db_session, dept.org)) == 2
+
+
 class TestTheSeriesPrompt:
     async def test_it_stays_until_nothing_is_left_to_decide(
         self, db_session, dept, outbox
@@ -431,3 +478,28 @@ class TestRoutes:
 @pytest.mark.unit
 def test_a_series_submission_takes_as_many_sessions_as_a_series_can_have():
     assert MAX_SERIES_REQUESTS == MAX_RECURRING_OCCURRENCES
+
+
+@pytest.mark.unit
+class TestSeriesListing:
+    def test_one_title_reads_as_before(self):
+        days = [FIRST.date() + WEEK * n for n in range(3)]
+        assert series_listing([("Company Drill", d) for d in days]) == (
+            '"Company Drill": November 20, November 27 and December 4, 2026'
+        )
+
+    def test_dates_are_grouped_under_each_title_in_order(self):
+        d1, d2, d3 = (FIRST.date() + WEEK * n for n in range(3))
+        assert series_listing([("Drill", d1), ("Night Drill", d2), ("Drill", d3)]) == (
+            '"Drill": November 20 and December 4, 2026; '
+            '"Night Drill": November 27, 2026'
+        )
+
+    def test_a_listing_past_the_budget_ends_with_how_many_more(self):
+        days = [FIRST.date() + timedelta(days=n) for n in range(365)]
+        sessions = [(f"{'T' * 250}{n % 40}", d) for n, d in enumerate(days)]
+        text = series_listing(sessions)
+        assert len(text) <= SERIES_LISTING_MAX_CHARS + 30
+        shown = sum(text.count(label) for label in ("November", "December"))
+        assert shown > 0
+        assert text.endswith(" more sessions")

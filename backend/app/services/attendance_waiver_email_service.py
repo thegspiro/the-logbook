@@ -204,6 +204,47 @@ def series_dates(days: Sequence[date]) -> str:
     return f"{joined}, {ordered[0].year}" if one_year and ordered else joined
 
 
+# How long a series' session listing may run, in characters. The in-app
+# notice stores it in a TEXT column (65,535 bytes); at four bytes a character
+# this stays well inside it, and a decider reads a summary, not a ledger.
+SERIES_LISTING_MAX_CHARS = 8000
+
+
+def series_listing(sessions: Sequence[Tuple[str, date]]) -> str:
+    """'"Drill": November 20 and December 4, 2026; "Night Drill": November 27,
+    2026': each title once, in the order it first appears, with its dates.
+
+    A series is usually one title, but a single occurrence can be renamed.
+    Past ``SERIES_LISTING_MAX_CHARS`` the rest is counted, not listed: the
+    queue the notice links to shows every request.
+    """
+    groups: Dict[str, List[date]] = {}
+    for title, day in sessions:
+        groups.setdefault(title, []).append(day)
+    parts: List[str] = []
+    used = shown = 0
+    for title, days in groups.items():
+        gap = 2 if parts else 0
+        take = len(days)
+        while take and used + gap + len(f'"{title}": {series_dates(days[:take])}') > (
+            SERIES_LISTING_MAX_CHARS
+        ):
+            take -= 1
+        if not take:
+            break
+        parts.append(f'"{title}": {series_dates(days[:take])}')
+        used += gap + len(parts[-1])
+        shown += take
+        if take < len(days):
+            break
+    text = "; ".join(parts)
+    rest = len(sessions) - shown
+    if rest:
+        more = f"and {rest} more session{'' if rest == 1 else 's'}"
+        text = f"{text}; {more}" if text else more
+    return text
+
+
 def review_buttons_html(workflow: AttendanceWaiverWorkflow, request_id: str) -> str:
     """The Approve and Deny buttons, as markup safe to insert unescaped.
 
@@ -598,16 +639,11 @@ class AttendanceWaiverEmails:
         with every date and one button to the queue."""
         first = requests[0]
         dates = series_dates([r.session_date for r in requests])
-        titles = {r.event_title_snapshot for r in requests}
-        if len(titles) == 1:
-            what = (
-                f'{len(requests)} sessions of "{first.event_title_snapshot}": {dates}'
-            )
-        else:
-            what = f"{len(requests)} sessions: " + "; ".join(
-                f'"{r.event_title_snapshot}" on {_day(r.session_date)}'
-                for r in requests
-            )
+        listing = series_listing(
+            [(r.event_title_snapshot, r.session_date) for r in requests]
+        )
+        one_title = len({r.event_title_snapshot for r in requests}) == 1
+        what = f"{len(requests)} sessions{' of' if one_title else ':'} {listing}"
         copy_note = (
             " You are receiving a copy for the department's records; no action "
             "is needed from you."
