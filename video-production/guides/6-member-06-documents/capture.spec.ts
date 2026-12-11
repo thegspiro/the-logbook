@@ -859,9 +859,15 @@ test('capture 6-member-06-documents', async ({ page }) => {
         name: 'Cast Ballot',
         exact: true,
       });
-      await centre(page, cast);
-      await tap(page, cast);
-      await dialog.waitFor();
+      // The ballot's help line goes once every item is answered, so the page
+      // can still be settling; tap again if the first tap landed beside it.
+      for (let attempt = 0; attempt < 3 && !(await dialog.isVisible()); attempt += 1) {
+        await centre(page, cast);
+        await page.waitForTimeout(400);
+        await tap(page, cast);
+        await dialog.waitFor({ timeout: 3000 }).catch(() => undefined);
+      }
+      await dialog.waitFor({ timeout: 1000 });
       await page.waitForTimeout(1500);
       await tap(page, dialog.getByRole('button', { name: 'Cast ballot', exact: true }));
     });
