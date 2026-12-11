@@ -76,6 +76,12 @@ async function mockProfile(page: Page) {
   );
   await page.route('**/api/v1/scheduling/members/*/hours-history**', (route) => route.fulfill(json(HOURS)));
   await page.route('**/api/v1/scheduling/my-hours-history**', (route) => route.fulfill(json(HOURS)));
+  // My Account reads these two lists as it loads; the shared catch-all answers
+  // an object, which is not a list.
+  await page.route('**/api/v1/users/me/consents**', (route) => route.fulfill(json([])));
+  await page.route('**/api/v1/users/me/email-choices**', (route) =>
+    route.fulfill(json({ email_notifications: true, choices: [], always_sent: [] }))
+  );
 }
 
 for (const viewport of [
@@ -115,6 +121,31 @@ for (const viewport of [
       const box = await address.boundingBox();
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(120);
       // Two lines, street then town; crushed, it ran a word to a line.
+      expect(box?.height ?? Infinity).toBeLessThanOrEqual(lineHeight * 2 + 1);
+    });
+
+    test('keeps the email readable on My Account → Privacy', async ({ page }) => {
+      await mockProfile(page);
+      // A fresh installation has the department's contact setting off, which
+      // gives each switch its longest label: "Shared once the department
+      // allows it". That label is what crushed the value on a phone.
+      await page.route('**/api/v1/users/contact-info-enabled**', (route) =>
+        route.fulfill(json({ enabled: false, show_email: false, show_phone: false, show_mobile: false }))
+      );
+      await page.goto('/account');
+      await page
+        .getByRole('main')
+        .getByRole('button', { name: /^Privacy/ })
+        .locator('visible=true')
+        .first()
+        .click();
+      await expect(page.getByRole('switch', { name: 'Work email visibility' })).toBeVisible();
+      // Not filtered to visible, for the same reason as the address above.
+      const email = page.getByText(EMAIL, { exact: true });
+      await expect(email).toHaveCount(1);
+
+      const lineHeight = await email.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+      const box = await email.boundingBox();
       expect(box?.height ?? Infinity).toBeLessThanOrEqual(lineHeight * 2 + 1);
     });
   });
