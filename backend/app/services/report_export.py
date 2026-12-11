@@ -144,7 +144,9 @@ def _xml_text(text: str) -> str:
     """Text the workbook's XML can carry. A saved report's name and a
     department's call-type labels are typed by people, and openpyxl refuses
     the whole file on one control character in a title or a header."""
-    return ILLEGAL_CHARACTERS_RE.sub("", text)
+    # openpyxl ships no type hints, so the pattern's sub() reads as Any.
+    cleaned: str = ILLEGAL_CHARACTERS_RE.sub("", text)
+    return cleaned
 
 
 def _sheet_name(title: str) -> str:
