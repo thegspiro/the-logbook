@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.utils import list_within_detail_limit
 from app.models.scheduling_module_config import SchedulingModuleConfig
 from app.models.user import Organization
 from app.schemas.scheduling_module_config import ShiftSettingsSchema
@@ -313,8 +314,12 @@ class SchedulingModuleConfigService:
             # only a seat the department created. An entry carrying a built-in
             # seat's value is that built-in seat.
             raise ValueError(
-                f"{', '.join(borrowed)} uses a built-in seat's name, so a "
-                "department qualification cannot be ticked for it."
+                list_within_detail_limit(
+                    "A department qualification cannot be ticked for a seat "
+                    "that uses a built-in seat's name: ",
+                    borrowed,
+                    ".",
+                )
             )
         if listed:
             defined = await department_qualification_labels(
@@ -323,9 +328,12 @@ class SchedulingModuleConfigService:
             unknown = sorted(listed - set(defined))
             if unknown:
                 raise ValueError(
-                    "Unknown qualification: "
-                    f"{', '.join(unknown)}. A seat can list the built-in "
-                    "qualifications and the ones this department has defined."
+                    list_within_detail_limit(
+                        "Unknown qualification: ",
+                        unknown,
+                        ". A seat can list the built-in qualifications and "
+                        "the ones this department has defined.",
+                    )
                 )
 
         row = await self._get_row(organization_id)

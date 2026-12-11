@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.utils import list_within_detail_limit
 from app.models.qualification import MemberQualification, OrganizationQualification
 from app.models.scheduling_module_config import SchedulingModuleConfig
 from app.models.user import User
@@ -23,6 +24,7 @@ from app.services.qualification_service import (
     MAX_QUALIFICATION_CODE_LENGTH,
     QUALIFICATIONS,
 )
+from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 #: The most definitions one department may hold. A ceiling on a list every
 #: profile and settings screen loads whole, far above any real department's.
@@ -125,8 +127,10 @@ class DepartmentQualificationService:
             .join(User, User.id == MemberQualification.user_id)
             .where(
                 MemberQualification.organization_id == organization_id,
+                # The prefix carries an underscore, a LIKE wildcard unescaped.
                 MemberQualification.qualification_code.like(
-                    f"{DEPARTMENT_CODE_PREFIX}%"
+                    like_pattern(DEPARTMENT_CODE_PREFIX, prefix=True),
+                    escape=LIKE_ESCAPE_CHAR,
                 ),
                 User.deleted_at.is_(None),
             )
@@ -270,20 +274,28 @@ class DepartmentQualificationService:
             (await self._seats_listing(organization_id, lock=True)).get(row.code, [])
         )
         if holders or seats:
-            reasons = []
-            if holders:
-                reasons.append(
-                    f"{holders} member{'s' if holders != 1 else ''} "
-                    f"{'have' if holders != 1 else 'has'} it on record"
+            held = (
+                f"{holders} member{'s' if holders != 1 else ''} "
+                f"{'have' if holders != 1 else 'has'} it on record"
+                if holders
+                else ""
+            )
+            if not seats:
+                raise QualificationInUse(
+                    f"'{row.label}' cannot be deleted while {held}. "
+                    "Remove it from them first."
                 )
-            if seats:
-                reasons.append(
-                    f"the {', '.join(seats)} seat{'s' if len(seats) != 1 else ''} "
-                    f"list{'s' if len(seats) == 1 else ''} it"
-                )
+            # A department names as many seats as it likes, so the list is
+            # cut to what the refusal can carry rather than joined whole.
             raise QualificationInUse(
-                f"'{row.label}' cannot be deleted while {' and '.join(reasons)}. "
-                "Remove it from them first."
+                list_within_detail_limit(
+                    f"'{row.label}' cannot be deleted while "
+                    f"{held + ' and ' if held else ''}the ",
+                    seats,
+                    f" seat{'s' if len(seats) != 1 else ''} "
+                    f"list{'s' if len(seats) == 1 else ''} it. "
+                    "Remove it from them first.",
+                )
             )
         # What is left can only belong to deleted accounts, which the count
         # above leaves out. Removed with the definition so no row keeps a

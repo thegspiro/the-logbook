@@ -24,6 +24,7 @@ from sqlalchemy import select, text
 
 from app.api.v1.endpoints import member_qualifications as member_endpoints
 from app.api.v1.endpoints import qualifications as catalogue_endpoints
+from app.core.utils import MAX_ERROR_DETAIL_LENGTH, safe_error_detail
 from app.models.qualification import MemberQualification, OrganizationQualification
 from app.schemas.department_qualification import (
     DepartmentQualificationUpdate,
@@ -769,6 +770,31 @@ class TestDeleting:
         )
         with pytest.raises(QualificationInUse, match="Rescue Swimmer seat lists it"):
             await DepartmentQualificationService(db_session).delete(org_id, row.id)
+
+    async def test_a_refusal_naming_many_seats_still_fits_the_reply(self, db_session):
+        """Joined whole, enough seats would run past the cap and the officer
+        would be told only that something went wrong."""
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id)
+        await _save_seats(
+            db_session,
+            org_id,
+            [
+                {
+                    "value": f"water_rescue_seat_{n}",
+                    "label": f"Water Rescue Technician {n:02d}",
+                    "qualifications": [row.code],
+                }
+                for n in range(30)
+            ],
+        )
+        with pytest.raises(QualificationInUse) as refusal:
+            await DepartmentQualificationService(db_session).delete(org_id, row.id)
+        message = str(refusal.value)
+        assert len(message) <= MAX_ERROR_DETAIL_LENGTH
+        assert "Water Rescue Technician 00" in message
+        assert "more seats list it. Remove it from them first." in message
+        assert safe_error_detail(refusal.value) == message
 
     async def test_the_endpoint_answers_409_and_keeps_it(self, db_session):
         org_id = await _add_org(db_session)
