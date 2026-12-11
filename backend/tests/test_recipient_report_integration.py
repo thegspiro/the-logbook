@@ -84,6 +84,7 @@ def _email(org_id, to, *, template="shift_decline", cc=None, sent_at=None, **ext
         template_type=template,
         status=extra.get("status", MessageHistoryStatus.SENT),
         recipient_count=extra.get("recipient_count", len(to)),
+        sent_by=extra.get("sent_by"),
         sent_at=sent_at or _ago(days=2),
     )
 
@@ -253,22 +254,41 @@ async def test_a_template_test_is_not_reported_as_a_delivery(
     db_session: AsyncSession,
 ):
     org_id = await _org(db_session)
-    _, address = await _member(db_session, org_id, "Alvarez")
+    admin, address = await _member(db_session, org_id, "Alvarez")
     db_session.add_all(
         [
-            _email(org_id, [address], template="welcome", subject="[TEST] Welcome"),
             _email(
-                org_id, [address], template=None, subject="Test Email from The Logbook"
+                org_id,
+                [address],
+                template="welcome",
+                subject="[TEST] Welcome",
+                sent_by=admin,
+            ),
+            _email(
+                org_id,
+                [address],
+                template=None,
+                subject="Test Email from The Logbook",
+                sent_by=admin,
             ),
             _email(org_id, [address], template="welcome", subject="Welcome aboard"),
+            # An announcement somebody titled this way is a real send: the
+            # mailer records no sender for it.
+            _email(
+                org_id,
+                [address],
+                template="messages",
+                subject="[TEST] Station 2 pump testing at 19:00",
+            ),
         ]
     )
     await db_session.flush()
 
     report = await _report(db_session, org_id)
 
-    assert report["total"] == 1
+    assert report["total"] == 2
     assert _message(report, "welcome")["total"] == 1
+    assert _message(report, "messages")["total"] == 1
 
 
 async def test_opening_the_report_is_audited(db_session: AsyncSession):

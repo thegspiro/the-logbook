@@ -67,7 +67,10 @@ _SENSITIVE_WORDS: frozenset[str] = frozenset(
 
 # A template test goes to the admin who pressed the button, not to the
 # message's recipients, and its history row carries the live template type.
-# The subject is the only mark it has; ``send_test_email`` builds both.
+# No column marks a test, so it is recognised by all three things
+# ``send_test_email`` does: its subject, one address, and the admin recorded
+# as sender. An automated send or a department message records no sender, so
+# an announcement titled "[TEST] Pump testing" still counts.
 TEST_SUBJECT_PREFIX = "[TEST] "
 TEST_EMAIL_SUBJECT = "Test Email from The Logbook"
 
@@ -478,6 +481,7 @@ class RecipientReportService:
                 MessageHistory.bcc_emails,
                 MessageHistory.recipient_count,
                 MessageHistory.subject,
+                MessageHistory.sent_by,
                 MessageHistory.sent_at,
             ).where(
                 MessageHistory.organization_id == organization_id,
@@ -489,7 +493,14 @@ class RecipientReportService:
         deliveries: list[Delivery] = []
         for row in result.all():
             subject = row.subject or ""
-            if subject.startswith(TEST_SUBJECT_PREFIX) or subject == TEST_EMAIL_SUBJECT:
+            if (
+                row.sent_by is not None
+                and (row.recipient_count or 0) <= 1
+                and (
+                    subject.startswith(TEST_SUBJECT_PREFIX)
+                    or subject == TEST_EMAIL_SUBJECT
+                )
+            ):
                 continue
             key = row.template_type or UNTYPED_KEY
             sent_at = _utc(row.sent_at)
