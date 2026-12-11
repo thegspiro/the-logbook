@@ -1514,9 +1514,11 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
   `feedback_followed_up` / `feedback_follow_up_cleared` in the request's
   activity (the note is in the activity row's text). `PUT` refuses a rating
   that is not low with 400; `DELETE` on an unmarked response changes and
-  logs nothing. _(2026-12-10)_ `PATCH` with the same body changes the note
-  alone, keeping `followed_up_at` and `followed_up_by` (owner decision); an
-  empty note removes it, an unchanged one logs nothing, and an unmarked
+  logs nothing. _(2026-12-10)_ `PATCH` changes the note alone, keeping
+  `followed_up_at` and `followed_up_by` (owner decision). Its body is
+  `FeedbackFollowUpNoteChange`, whose `note` is required: a body without it
+  is a 422, not a removal (pitfall #1), and a null or blank note removes it.
+  An unchanged note logs nothing, and an unmarked
   rating is refused with 400. It logs `feedback_follow_up_note_changed` with
   the editor as `performed_by`. The screen (`FeedbackFollowUpPanel`) offers
   it as **Edit note** (**Add a note** when there is none). The request's

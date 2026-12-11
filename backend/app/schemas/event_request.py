@@ -650,6 +650,19 @@ class FeedbackFollowUpMark(BaseModel):
     note: Optional[str] = Field(None, max_length=2000)
 
 
+class FeedbackFollowUpNoteChange(BaseModel):
+    """Changing the note on a follow-up already marked.
+
+    The note is required but nullable. On an update an omitted key means
+    "leave it alone" (CLAUDE.md pitfall #1), so reusing
+    ``FeedbackFollowUpMark``, whose note defaults to None, read a body with no
+    note as a removal. A change must say what the note becomes: a string sets
+    it, and null (or a blank) removes it.
+    """
+
+    note: Optional[str] = Field(..., max_length=2000)
+
+
 class FeedbackListItem(UTCResponseBase):
     """One requester's response, as a row of the officers' feedback list."""
 
