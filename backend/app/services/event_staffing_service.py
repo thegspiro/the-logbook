@@ -30,10 +30,12 @@ from app.services.event_request_service import (
     get_staffing_state,
     outreach_timezone,
     roles_still_needed,
+    staffing_counts_by_request,
     validate_staffing_roles,
     volunteer_call_recipients,
 )
 from app.services.member_audience import AudienceFilter
+from app.utils.outreach_roles import normalize_staffing_roles
 
 
 async def linked_request(db: AsyncSession, event: Event) -> Optional[EventRequest]:
@@ -64,9 +66,63 @@ async def get_event_staffing(
     request = await linked_request(db, event)
     if request is not None:
         state = await get_staffing_state(db, request, org)
-        return {**state, "request_id": str(request.id)}
+        return {**state, "request_id": str(request.id), "planned_roles": []}
     state = await get_staffing_state(db, event, org)
-    return {**state, "request_id": None}
+    planned = (
+        [] if state["shift_id"] else normalize_staffing_roles(event.staffing_roles)
+    )
+    return {**state, "request_id": None, "planned_roles": planned}
+
+
+async def open_volunteer_seats(
+    db: AsyncSession, organization_id: str, events: Iterable[Event]
+) -> dict[str, int]:
+    """Seats still open on each event's live signup sheet, keyed by event id.
+
+    For the events list's "Volunteers needed" badge. Counted by
+    ``staffing_counts_by_request``, which the requests list and the Outreach
+    Overview read, on the sheet ``get_event_staffing`` would name (the linked
+    request's, else the event's own), so the badge cannot disagree with the
+    sheet it links to (pitfall #29). An event members cannot sign up for is
+    left out: a draft, a cancelled event, one that has ended, one with no live
+    sheet, and one whose sheet is full.
+    """
+    now = datetime.now(timezone.utc)
+
+    def _upcoming(event: Event) -> bool:
+        end = event.end_datetime or event.start_datetime
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=timezone.utc)
+        return end > now
+
+    candidates = [
+        e for e in events if not e.is_draft and not e.is_cancelled and _upcoming(e)
+    ]
+    if not candidates:
+        return {}
+    org_id = str(organization_id)
+    requests: dict[str, EventRequest] = {}
+    for request in (
+        await db.execute(
+            select(EventRequest)
+            .where(
+                EventRequest.organization_id == org_id,
+                EventRequest.event_id.in_([str(e.id) for e in candidates]),
+            )
+            .order_by(EventRequest.created_at, EventRequest.id)
+        )
+    ).scalars():
+        requests.setdefault(str(request.event_id), request)
+    owners = {str(e.id): requests.get(str(e.id), e) for e in candidates}
+    counts = await staffing_counts_by_request(
+        db=db, organization_id=org_id, requests=owners.values()
+    )
+    open_seats: dict[str, int] = {}
+    for event_id, owner in owners.items():
+        sheet = counts.get(str(owner.id))
+        if sheet and sheet[1] > sheet[0]:
+            open_seats[event_id] = sheet[1] - sheet[0]
+    return open_seats
 
 
 async def member_signup_sheet(
@@ -215,6 +271,52 @@ async def open_event_staffing(
     event.staffing_shift_id = str(shift.id)
     event.staffing_roles = roles
     return None
+
+
+async def open_planned_staffing(
+    db: AsyncSession,
+    event: Event,
+    org: Optional[Organization],
+    actor_id: str,
+) -> tuple[bool, Optional[str]]:
+    """Open the sheet an event was created or published with roles for.
+
+    An event carries ``staffing_roles`` with no sheet when it was created with
+    roles (from the form, a template or a duplicate) and has not opened one
+    yet. This opens it and commits. Returns ``(opened, error)``.
+
+    Only an event that has never had a sheet: ``staffing_shift_id`` still set
+    means one was opened and then stood down, and publishing must not bring a
+    cancelled sheet back.
+
+    Never raises into the caller, and a failure does not undo the create or
+    publish that called it: the event is already saved, the roles stay on it,
+    and the organizer opens the sheet from the event page, where the reason is
+    shown.
+    """
+    if event.staffing_shift_id or not normalize_staffing_roles(event.staffing_roles):
+        return False, None
+    event_id = str(event.id)
+    try:
+        error = await open_event_staffing(
+            db, event, org, event.staffing_roles, actor_id
+        )
+        if error:
+            await db.rollback()
+            logger.warning(
+                "Could not open the planned signup sheet for event {}: {}",
+                event_id,
+                error,
+            )
+            return False, error
+        await db.commit()
+        return True, None
+    except Exception as e:
+        await db.rollback()
+        logger.warning(
+            "Could not open the planned signup sheet for event {}: {}", event_id, e
+        )
+        return False, "Unable to open volunteer signups."
 
 
 async def send_event_volunteer_call(

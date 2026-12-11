@@ -27,6 +27,7 @@ from app.models.event import (
 )
 from app.schemas.base import UTCDateTime, UTCResponseBase, as_utc
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.schemas.event_request import StaffingRoleNeed
 from app.schemas.reminder_limits import ReminderLeadDays, ReminderLeadHours
 from app.schemas.training_session import (
     CertificationNumberPrefix,
@@ -418,6 +419,12 @@ class EventCreate(EventBase):
     # told and a recurring series can move as a whole.
     organizer_id: Optional[UUID] = None
     alternate_organizer_id: Optional[UUID] = None
+
+    # The volunteer signup sheet to open with the event (owner request,
+    # 2026-12-11): the roles the day needs, as POST /events/{id}/staffing
+    # takes them. Outreach events only. A published event opens its sheet at
+    # once; a draft keeps the roles and opens the sheet when it is published.
+    staffing_roles: Optional[List[StaffingRoleNeed]] = Field(None, max_length=50)
 
     @model_validator(mode="after")
     def validate_dates(self) -> "EventCreate":
@@ -841,6 +848,10 @@ class EventListItem(UTCResponseBase):
     # The event's training session counts toward a session-attendance
     # requirement: members it grades are charged with attending it.
     counts_toward_attendance: bool = False
+    # Seats still open on the event's live volunteer signup sheet, for the
+    # list's "Volunteers needed" badge. None when the event has no live sheet,
+    # the sheet is full, or the event is a draft, cancelled or over.
+    volunteer_seats_open: Optional[int] = None
     # Where the event came from: "imported" (a historical import wrote it)
     # or "logbook", and the label to show (app/services/import_provenance.py).
     # None where a response does not work it out.
@@ -1524,6 +1535,9 @@ class EventTemplateCreate(BaseModel):
     custom_fields_template: Optional[Dict[str, Any]] = None
     # Training templates only; the service refuses it on any other type.
     training_details: Optional[EventTemplateTrainingDetails] = None
+    # The signup sheet each event made from the template opens. Outreach
+    # templates only; the service refuses it on any other type.
+    staffing_roles: Optional[List[StaffingRoleNeed]] = Field(None, max_length=50)
 
 
 class EventTemplateUpdate(BaseModel):
@@ -1564,6 +1578,9 @@ class EventTemplateUpdate(BaseModel):
     custom_fields_template: Optional[Dict[str, Any]] = None
     # Replaces the whole object; null clears it. Training templates only.
     training_details: Optional[EventTemplateTrainingDetails] = None
+    # Replaces the whole list; null or an empty list clears it. Outreach
+    # templates only.
+    staffing_roles: Optional[List[StaffingRoleNeed]] = Field(None, max_length=50)
     is_active: Optional[bool] = None
 
 
@@ -1598,9 +1615,28 @@ class EventTemplateResponse(UTCResponseBase):
     reminder_schedule: List[int] = Field(default=[24])
     custom_fields_template: Optional[Dict[str, Any]] = None
     training_details: Optional[EventTemplateTrainingDetailsBase] = None
+    staffing_roles: Optional[List[StaffingRoleNeed]] = None
     is_active: bool
     created_at: datetime
     updated_at: datetime
+
+
+class EventTemplateStarter(BaseModel):
+    """A ready-made outreach template a department can add to its own."""
+
+    key: str
+    name: str
+    description: str
+    event_type: str
+    default_duration_minutes: int
+    staffing_roles: List[StaffingRoleNeed]
+    # The same roles in the department's own labels, for display.
+    roles_summary: str = ""
+    # Roles the starter suggests that this department no longer has in its
+    # outreach roles; adding the starter leaves them out.
+    unavailable_roles: List[str] = []
+    # An active template of the department's already carries this name.
+    already_added: bool = False
 
 
 # ============================================================

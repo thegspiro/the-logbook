@@ -671,6 +671,17 @@ class EventService:
         if event_data.requires_rsvp and not event_dict.get("allowed_rsvp_statuses"):
             event_dict["allowed_rsvp_statuses"] = DEFAULT_ALLOWED_RSVP_STATUSES
 
+        # The roles of the signup sheet this event opens. Settled here, before
+        # the row exists, so a role the department does not have refuses the
+        # create instead of leaving an event whose sheet can never open. The
+        # sheet itself is opened by the caller (open_planned_staffing), at
+        # once for a published event and at publish for a draft.
+        event_dict["staffing_roles"] = await self._settle_planned_staffing(
+            event_dict.pop("staffing_roles", None),
+            event_dict.get("event_type"),
+            organization_id,
+        )
+
         event_dict.update(
             await self._organizer_columns(
                 event_dict.pop("organizer_id", None),
@@ -708,6 +719,37 @@ class EventService:
             event = result.scalar_one()
 
         return event
+
+    async def _settle_planned_staffing(
+        self,
+        roles: Any,
+        event_type: Any,
+        organization_id: UUID | str,
+    ) -> Optional[List[Dict[str, Any]]]:
+        """Settle signup-sheet roles named on a new event or a template.
+
+        Returns the canonical list (pitfall #20), or ``None`` when no roles
+        were named. Raises ``ValueError`` for a type that cannot open a sheet,
+        a role the department has not configured, or more seats than a sheet
+        holds: the rules ``open_event_staffing`` applies when the sheet opens.
+        """
+        if not roles:
+            return None
+        # Local imports: both modules import this one.
+        from app.services.dashboard_widget_service import PUBLIC_EVENT_TYPES
+        from app.services.event_request_service import validate_staffing_roles
+
+        if isinstance(event_type, Enum):
+            event_type = event_type.value
+        if event_type not in PUBLIC_EVENT_TYPES:
+            raise ValueError(
+                "Only an outreach event can open volunteer signups: a public "
+                "education, fundraiser, ceremony or social event."
+            )
+        org = await self.db.scalar(
+            select(Organization).where(Organization.id == str(organization_id))
+        )
+        return validate_staffing_roles(org, roles)
 
     async def get_event(
         self,
@@ -2781,6 +2823,11 @@ class EventService:
             custom_fields=custom_fields,
             attachments=copy.deepcopy(source_event.attachments),
             template_id=source_event.template_id,
+            # The roles of the source's own signup sheet, not the sheet: the
+            # copy is a draft at the source's date, and opens its own sheet
+            # when the officer publishes it (open_planned_staffing). Nobody
+            # who signed up for the source is carried over.
+            staffing_roles=copy.deepcopy(source_event.staffing_roles),
             # Explicitly NOT copying: RSVPs, cancellation state, actual times, recurrence
         )
 
@@ -6841,6 +6888,33 @@ class EventService:
         elif resulting != EventType.TRAINING.value:
             data["training_details"] = None
 
+    async def _settle_template_staffing(
+        self,
+        data: Dict[str, Any],
+        organization_id: UUID | str,
+        current_type: Any = None,
+    ) -> None:
+        """Settle ``staffing_roles`` in a template create/update payload.
+
+        Only an outreach template carries a signup sheet, as only an outreach
+        event opens one. Roles on any other type are refused; a template that
+        is (or becomes) another type has the column cleared, and an explicit
+        null or an empty list clears it on any type. The stored value is the
+        canonical shape (pitfall #20), checked against the department's roles
+        at the write; applying the template drops a role removed since.
+        """
+        from app.services.dashboard_widget_service import PUBLIC_EVENT_TYPES
+
+        resulting = data.get("event_type", current_type)
+        if isinstance(resulting, Enum):
+            resulting = resulting.value
+        if data.get("staffing_roles"):
+            data["staffing_roles"] = await self._settle_planned_staffing(
+                data["staffing_roles"], resulting, organization_id
+            )
+        elif "staffing_roles" in data or resulting not in PUBLIC_EVENT_TYPES:
+            data["staffing_roles"] = None
+
     async def create_template(
         self,
         template_data: Dict[str, Any],
@@ -6852,6 +6926,7 @@ class EventService:
             template_data.get("default_location_id"), organization_id
         )
         await self._settle_template_training(template_data, organization_id)
+        await self._settle_template_staffing(template_data, organization_id)
         template = EventTemplate(
             organization_id=str(organization_id),
             created_by=str(created_by),
@@ -6909,6 +6984,9 @@ class EventService:
             )
 
         await self._settle_template_training(
+            update_data, organization_id, current_type=template.event_type
+        )
+        await self._settle_template_staffing(
             update_data, organization_id, current_type=template.event_type
         )
 

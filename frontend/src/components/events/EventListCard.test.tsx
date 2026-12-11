@@ -450,4 +450,32 @@ describe('EventListCard', () => {
     const detailLinks = screen.getAllByRole('link').filter((link) => link.getAttribute('href') === '/events/evt-1');
     expect(detailLinks.length).toBeGreaterThan(0);
   });
+
+  // Owner request 2026-12-11: a member sees which events still need volunteers
+  // and lands on the signup sheet.
+  describe('volunteers needed', () => {
+    const hrefs = () => screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+
+    it('says how many seats are open and opens on the signup sheet', () => {
+      renderCard(makeEvent({ event_type: 'public_education', volunteer_seats_open: 3 }));
+
+      expect(screen.getByText('Volunteers needed · 3 open')).toBeInTheDocument();
+      expect(hrefs()).toContain('/events/evt-1?tab=staffing');
+    });
+
+    it('says nothing for an event with no open seats', () => {
+      renderCard(makeEvent({ event_type: 'public_education', volunteer_seats_open: 0 }));
+
+      expect(screen.queryByText(/Volunteers needed/)).not.toBeInTheDocument();
+      expect(hrefs()).not.toContain('/events/evt-1?tab=staffing');
+      expect(hrefs()).toContain('/events/evt-1');
+    });
+
+    it('says nothing when the server sent no count', () => {
+      renderCard(makeEvent({ event_type: 'public_education' }));
+
+      expect(screen.queryByText(/Volunteers needed/)).not.toBeInTheDocument();
+      expect(hrefs()).not.toContain('/events/evt-1?tab=staffing');
+    });
+  });
 });

@@ -7,13 +7,16 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import type { EventTemplate, EventTemplateCreate } from '../types/event';
+import type { EventTemplate, EventTemplateCreate, OutreachRole, StaffingRoleNeed } from '../types/event';
 import type { TrainingCourse } from '../types/training';
 import type { User } from '../types/user';
 import { EventType, isActiveAccount } from '../constants/enums';
 import { getEventTypeLabel } from '../utils/eventHelpers';
 import { displayNameOf } from '../utils/memberName';
-import { trainingService, userService } from '../services/api';
+import { eventRequestService, trainingService, userService } from '../services/api';
+import { asArray } from '../utils/asArray';
+import { configuredRoleNeeds, sheetPayload } from '../utils/outreachRoles';
+import { StaffingRolesEditor } from './staffing/StaffingRolesEditor';
 import { useRanks } from '../hooks/useRanks';
 import { FIELD_ERROR_CLASS, FormField } from './ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
@@ -355,6 +358,36 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
   // while the type is Training, so a template of any other type makes no
   // such request.
   const isTraining = eventType === EventType.TRAINING;
+
+  // The volunteer signup sheet an outreach template opens on each event made
+  // from it (owner request 2026-12-11). Which types can carry one, and the
+  // roles on offer, are the server's to say; until they load the section is
+  // not drawn and a save leaves the template's stored roles alone.
+  const [outreachRoles, setOutreachRoles] = useState<OutreachRole[]>([]);
+  const [staffableTypes, setStaffableTypes] = useState<string[]>([]);
+  const [staffingNeeds, setStaffingNeeds] = useState<StaffingRoleNeed[]>(() =>
+    (initialData?.staffing_roles ?? []).map((need) => ({ ...need }))
+  );
+  useEffect(() => {
+    let cancelled = false;
+    const loadVocabulary = async () => {
+      try {
+        const vocabulary = await eventRequestService.getStaffingVocabulary();
+        if (cancelled) return;
+        setOutreachRoles(asArray<OutreachRole>(vocabulary.roles));
+        setStaffableTypes(asArray<string>(vocabulary.staffableEventTypes));
+      } catch {
+        /* the template saves without touching its signup sheet */
+      }
+    };
+    void loadVocabulary();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const staffingLoaded = outreachRoles.length > 0;
+  const canStaff = staffingLoaded && staffableTypes.includes(eventType);
+  const plannedRoles = configuredRoleNeeds(staffingNeeds, outreachRoles);
   const [seededTraining, setSeededTraining] = useState<TrainingDetailsForm | undefined>(() =>
     initialData?.event_type === EventType.TRAINING && initialData.training_details
       ? fromTemplateTrainingDetails(initialData.training_details)
@@ -458,6 +491,14 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     // Training template stored; left out on a create.
     if (isTraining) data.training_details = toTemplateTrainingDetails(training);
     else if (isEdit) data.training_details = null;
+    // The signup sheet: the whole list on every save, null on an edit that
+    // removed it or moved the template to a type with no sheet. Left out
+    // while the vocabulary has not loaded, so a save cannot clear roles the
+    // form never showed.
+    if (staffingLoaded) {
+      if (canStaff && plannedRoles.length > 0) data.staffing_roles = sheetPayload(plannedRoles);
+      else if (isEdit) data.staffing_roles = null;
+    }
 
     // A caller that lets a failed save reject has its 422 shown on the field
     // it names, and anything else inside the form rather than lost.
@@ -554,6 +595,17 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
           eventTitle={defaultTitle}
           durationHours={templateHours}
         />
+      )}
+
+      {canStaff && (
+        <div className="space-y-3">
+          <h3 className="text-theme-text-primary text-sm font-semibold tracking-wider uppercase">Volunteer Sign-Up</h3>
+          <p className="text-theme-text-muted text-sm">
+            Roles an event made from this template asks members to fill. Its signup sheet opens with the event; leave
+            this empty for no sheet.
+          </p>
+          <StaffingRolesEditor roles={outreachRoles} needs={plannedRoles} onChange={setStaffingNeeds} />
+        </div>
       )}
 
       {/* Default Event Values */}

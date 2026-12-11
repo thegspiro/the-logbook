@@ -8,9 +8,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import toast from 'react-hot-toast';
-import { FileText, Plus, Pencil, Archive, ToggleLeft, ToggleRight, Clock } from 'lucide-react';
+import { FileText, Plus, Pencil, Archive, ToggleLeft, ToggleRight, Clock, Sparkles, Users } from 'lucide-react';
 import { eventService } from '../services/api';
-import type { EventTemplate, EventTemplateCreate } from '../types/event';
+import type { EventTemplate, EventTemplateCreate, EventTemplateStarter } from '../types/event';
+import { asArray } from '../utils/asArray';
+import { getErrorMessage } from '../utils/errorHandling';
 import { getEventTypeLabel } from '../utils/eventHelpers';
 import { EmptyState, ConfirmDialog } from '../components/ux';
 import { EventsPageHeader } from '../components/events/EventsPageHeader';
@@ -32,6 +34,32 @@ export const EventTemplatesPage: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<EventTemplate | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Ready-made outreach templates to add (owner request 2026-12-11). Optional:
+  // when they cannot be read the page is the department's own list, as before.
+  const [starters, setStarters] = useState<EventTemplateStarter[]>([]);
+  const [addingStarter, setAddingStarter] = useState<string | null>(null);
+
+  const fetchStarters = useCallback(async () => {
+    try {
+      setStarters(asArray<EventTemplateStarter>(await eventService.getTemplateStarters()));
+    } catch {
+      setStarters([]);
+    }
+  }, []);
+
+  const handleAddStarter = async (starter: EventTemplateStarter) => {
+    setAddingStarter(starter.key);
+    try {
+      await eventService.addTemplateStarter(starter.key);
+      toast.success(`${starter.name} added to your templates`);
+      await Promise.all([fetchTemplates(), fetchStarters()]);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not add the template.'));
+    } finally {
+      setAddingStarter(null);
+    }
+  };
+
   const fetchTemplates = useCallback(async () => {
     try {
       setLoading(true);
@@ -47,7 +75,8 @@ export const EventTemplatesPage: React.FC = () => {
 
   useEffect(() => {
     void fetchTemplates();
-  }, [fetchTemplates]);
+    void fetchStarters();
+  }, [fetchTemplates, fetchStarters]);
 
   const handleCreate = () => {
     setEditingTemplate(null);
@@ -176,6 +205,66 @@ export const EventTemplatesPage: React.FC = () => {
       <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {header}
 
+        {starters.length > 0 && (
+          <section className="card mb-6 p-5" aria-labelledby="starter-templates-heading">
+            <h2
+              id="starter-templates-heading"
+              className="text-theme-text-primary flex items-center gap-2 text-lg font-semibold"
+            >
+              <Sparkles className="h-5 w-5 text-red-700" aria-hidden="true" />
+              Starter templates
+            </h2>
+            <p className="text-theme-text-secondary mt-1 mb-4 text-sm">
+              Common outreach events, ready to use. Adding one copies it into your templates, where you can change
+              anything about it. Each opens a volunteer signup sheet with the event.
+            </p>
+            <ul className="card-grid">
+              {starters.map((starter) => (
+                <li key={starter.key} className="card-secondary flex flex-col gap-2 p-4">
+                  <h3 className="text-theme-text-primary font-medium">{starter.name}</h3>
+                  <p className="text-theme-text-secondary text-sm">{starter.description}</p>
+                  <p className="text-theme-text-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      {starter.default_duration_minutes} min
+                    </span>
+                    {starter.roles_summary && (
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        {starter.roles_summary}
+                      </span>
+                    )}
+                  </p>
+                  {starter.unavailable_roles.length > 0 && (
+                    <p className="text-theme-text-muted text-xs">
+                      Leaves out {starter.unavailable_roles.join(', ')}, which{' '}
+                      {starter.unavailable_roles.length === 1 ? 'is' : 'are'} not in your outreach roles.
+                    </p>
+                  )}
+                  <div className="mt-auto pt-1">
+                    {starter.already_added ? (
+                      <span className="text-theme-text-secondary text-sm font-medium">In your templates</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleAddStarter(starter);
+                        }}
+                        disabled={addingStarter !== null}
+                        className="btn-primary inline-flex items-center gap-1.5 text-sm"
+                        aria-label={`Add ${starter.name} to your templates`}
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        {addingStarter === starter.key ? 'Adding…' : 'Add'}
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* Template List */}
         {templates.length === 0 ? (
           <EmptyState
@@ -227,6 +316,12 @@ export const EventTemplatesPage: React.FC = () => {
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                           {template.default_duration_minutes} min
+                        </span>
+                      )}
+                      {(template.staffing_roles?.length ?? 0) > 0 && (
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                          Signup sheet for {(template.staffing_roles ?? []).reduce((sum, need) => sum + need.count, 0)}
                         </span>
                       )}
                       {template.requires_rsvp && (

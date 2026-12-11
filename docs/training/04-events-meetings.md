@@ -1812,11 +1812,29 @@ there; each can still be changed.
 - Under a library course, a blank **Lead Instructor** or **Expiration** is
   still saved as the course's, as on any training event.
 
+**An outreach template also saves the volunteer signup sheet**
+_(2026-12-11)_: for a **Public Education**, **Fundraiser**, **Ceremony** or
+**Social** template, the roles members are asked to fill, how many of each,
+and which are essential. An event made from the template opens that sheet in
+the same step, so there is no second trip to the **Volunteer staffing** card.
+A role the department has since removed from its outreach roles is left out,
+with a note saying so on **Create Event**.
+
+**Starter templates** _(2026-12-11)_: the **Event Templates** page offers
+ready-made outreach templates — **Station Tour**, **School Visit**, **CPR
+Class**, **Smoke Alarm Install** and **Open House** — each with a length and
+a signup sheet. **Add** copies one into your own templates, where you can
+change anything about it; nothing is added until you ask. A starter you
+already have reads **In your templates**, and a suggested role your
+department does not have is named and left out.
+
 **Making one:**
 
 - On an event's page, select **More → Save as Template**. On a Training
   event this saves its training details too. If they cannot be read, the
-  template is not saved and a message says so; try again; or
+  template is not saved and a message says so; try again. On an outreach
+  event it saves the signup sheet's roles, and on every event the event's
+  own length _(2026-12-11)_; or
 - on the Events page, open the **⋯** menu → **Event Templates** and select
   **Create Template**. With **Event Type** set to **Training**, a **Training
   Details** section offers the course, type, hours, lead instructor,
@@ -3166,15 +3184,15 @@ someone edits them.
 and show their count ("Motions (3)"); open one to add to it. Attendance, the
 suggestions and the sections stay open.
 
-| Panel                 | What it holds                                                                                                                                                                                                                                                                                                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Attendance**        | Roll call with six statuses: present, late, left early, excused, absent, guest (a seventh, **Represented by proxy**, if your department turns it on). **Present always counts toward quorum**; late, left early and proxy count as the department's quorum settings say (below); excused, absent and guests never do. A suggested roll is built from the event's check-ins, or the member list if there is no event |
-| **Motions**           | Mover, seconder and result; a motion can link to the election or ballot item that decided it                                                                                                                                                                                                                                                                                                                        |
-| **Closed sessions**   | Reason, legal basis, start and end times, who stayed (someone who stepped out is recorded), a summary, and the motion that moved into it                                                                                                                                                                                                                                                                            |
-| **Election results**  | A closed election's certified tally, frozen into the minutes. If the election ends after minutes are circulated, the result is filed as a permanent, labelled **addendum**                                                                                                                                                                                                                                          |
-| **Action items**      | Items, with **Carry forward open items** to bring open ones from earlier adopted minutes of the same meeting type (tick **Include items from other kinds of meetings** for the rest; an item is open in only one place). _(2026-11-30)_ If the carry works but the page cannot reload afterwards, it still says **Carried … forward** and closes, with a separate error for the reload: do not carry again, reload the page                                                                                                                                                                                                                                                             |
-| **Attachments**       | Reports, handouts and the signed copy. Files are scanned and stored encrypted; members see them only once the minutes are adopted. The scanned **signed copy** can be added after adoption and cannot be removed                                                                                                                                                                                                    |
-| **Approved versions** | One entry per adoption, with a SHA-256 fingerprint. It opens itself and says **Needs attention** if the record no longer matches the adopted version                                                                                                                                                                                                                                                                |
+| Panel                 | What it holds                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Attendance**        | Roll call with six statuses: present, late, left early, excused, absent, guest (a seventh, **Represented by proxy**, if your department turns it on). **Present always counts toward quorum**; late, left early and proxy count as the department's quorum settings say (below); excused, absent and guests never do. A suggested roll is built from the event's check-ins, or the member list if there is no event         |
+| **Motions**           | Mover, seconder and result; a motion can link to the election or ballot item that decided it                                                                                                                                                                                                                                                                                                                                |
+| **Closed sessions**   | Reason, legal basis, start and end times, who stayed (someone who stepped out is recorded), a summary, and the motion that moved into it                                                                                                                                                                                                                                                                                    |
+| **Election results**  | A closed election's certified tally, frozen into the minutes. If the election ends after minutes are circulated, the result is filed as a permanent, labelled **addendum**                                                                                                                                                                                                                                                  |
+| **Action items**      | Items, with **Carry forward open items** to bring open ones from earlier adopted minutes of the same meeting type (tick **Include items from other kinds of meetings** for the rest; an item is open in only one place). _(2026-11-30)_ If the carry works but the page cannot reload afterwards, it still says **Carried … forward** and closes, with a separate error for the reload: do not carry again, reload the page |
+| **Attachments**       | Reports, handouts and the signed copy. Files are scanned and stored encrypted; members see them only once the minutes are adopted. The scanned **signed copy** can be added after adoption and cannot be removed                                                                                                                                                                                                            |
+| **Approved versions** | One entry per adoption, with a SHA-256 fingerprint. It opens itself and says **Needs attention** if the record no longer matches the adopted version                                                                                                                                                                                                                                                                        |
 
 ![Below the sections of circulated minutes, the folded panels with their counts: Motions (1), Closed sessions (1), Election results (0) and Action Items (0)](./images/04-66-minutes-folded-panels.png)
 
@@ -3880,6 +3898,7 @@ On the request's page you can also:
    [Duplicating an event](#duplicating-an-event)). To list a visit publicly
    under its own name, give a copy its own title and description, or create
    a separate event.
+
 4. **Open volunteer signups** and **Email the Membership**, on a scheduled
    request, under **Volunteer Staffing**. The roles start from the request
    type's role preset, when it has one, or one of the first role; change
@@ -3979,6 +3998,15 @@ open the same volunteer signup sheet a request can.
    most 50 people in all). Untick **Essential** on a role the event can run
    without, such as a second greeter _(2026-11-23)_.
 3. Select **Open signups**.
+
+You can also set the roles when you create the event _(2026-12-11)_: **Create
+Event** shows a **Volunteer Sign-Up** section for an outreach type, filled in
+already when you start from a template that carries a sheet. Signups open as
+soon as the event is saved; for a draft they open when you publish it. A
+duplicate carries the roles too and, being a draft, opens them on publish.
+Events created as a repeating series open no sheets; open each from its own
+page. If a sheet cannot be opened, the event is still saved and its roles
+wait on the **Volunteer staffing** card for you to open.
 
 The card then lists every seat on the sheet, one row each, the way the shift
 crew board does _(2026-11-23)_: the member holding it, or **Open position**
@@ -4276,8 +4304,10 @@ child, so think before sharing the printed summary.
 **Who can do this:** any member, within the sheet's signup rules.
 
 An outreach signup sheet asks what job you will do — tour guide, educator,
-greeter — rather than which seat you ride. There are three places to sign up,
-and they all work the same way:
+greeter — rather than which seat you ride. On the Events page, an event still
+short of volunteers carries a **Volunteers needed · 3 open** badge
+_(2026-12-11)_, and selecting it opens the event on its signup sheet. There
+are three places to sign up, and they all work the same way:
 
 - **On the event's page.** An outreach event with an open sheet shows a
   **Volunteer staffing** card with one row per seat _(2026-11-23)_, on the

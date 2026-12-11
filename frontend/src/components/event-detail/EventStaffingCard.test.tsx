@@ -44,11 +44,11 @@ const EMPTY = { slots_total: 0, slots_filled: 0, roles: [], volunteers: [], requ
 
 // ConfirmProvider as the app root mounts it: the seat board asks before a
 // member gives their spot up.
-const renderCard = () =>
+const renderCard = (props: { isDraft?: boolean } = {}) =>
   render(
     <MemoryRouter>
       <ConfirmProvider>
-        <EventStaffingCard eventId="ev-1" />
+        <EventStaffingCard eventId="ev-1" {...props} />
       </ConfirmProvider>
     </MemoryRouter>
   );
@@ -91,6 +91,65 @@ describe('EventStaffingCard', () => {
     await waitFor(() => expect(openStaffing).toHaveBeenCalledWith('ev-1', { roles: [{ role: 'educator', count: 2 }] }));
     expect(await screen.findByText('0 of 2 signed up')).toBeInTheDocument();
     expect(screen.getByText('2 open')).toBeInTheDocument();
+  });
+
+  // Owner request 2026-12-11: roles set when the event was created, or
+  // carried by a template or a duplicate, wait here until the sheet opens.
+  describe('roles the event is waiting to open', () => {
+    const WAITING = {
+      ...EMPTY,
+      planned_roles: [
+        { role: 'educator', count: 3, essential: true },
+        { role: 'greeter', count: 1, essential: false },
+        // Removed from the department's settings since.
+        { role: 'cook', count: 2, essential: true },
+      ],
+    };
+
+    it('fills the form with them, without a role the department removed', async () => {
+      const user = userEvent.setup();
+      getStaffing.mockResolvedValue(WAITING);
+      openStaffing.mockResolvedValue({ ...EMPTY, shift_id: 'sh-1', slots_total: 4 });
+      getVolunteerSeats.mockResolvedValue({ shift_id: 'sh-1', seats: [], signed_up: false });
+      renderCard();
+
+      expect(await screen.findByTestId('planned-staffing-note')).toHaveTextContent(
+        'These roles were set when the event was created, but signups are not open. Open them when you are ready.'
+      );
+      expect(screen.getByRole('combobox', { name: 'Role 1' })).toHaveValue('educator');
+      expect(screen.getByRole('spinbutton', { name: 'How many for role 1' })).toHaveValue(3);
+      expect(screen.getByRole('combobox', { name: 'Role 2' })).toHaveValue('greeter');
+      expect(screen.getByRole('checkbox', { name: 'Role 2 is essential' })).not.toBeChecked();
+      expect(screen.queryByRole('combobox', { name: 'Role 3' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Open signups' }));
+
+      await waitFor(() =>
+        expect(openStaffing).toHaveBeenCalledWith('ev-1', {
+          roles: [
+            { role: 'educator', count: 3, essential: true },
+            { role: 'greeter', count: 1, essential: false },
+          ],
+        })
+      );
+    });
+
+    it('tells the organizer of a draft that publishing opens them', async () => {
+      getStaffing.mockResolvedValue(WAITING);
+      renderCard({ isDraft: true });
+
+      expect(await screen.findByTestId('planned-staffing-note')).toHaveTextContent(
+        'Signups open on their own when you publish it, or you can open them now.'
+      );
+    });
+
+    it('says nothing of waiting roles when the event has none', async () => {
+      getStaffing.mockResolvedValue(EMPTY);
+      renderCard();
+
+      await screen.findByRole('combobox', { name: 'Role 1' });
+      expect(screen.queryByTestId('planned-staffing-note')).not.toBeInTheDocument();
+    });
   });
 
   it('starts from the first configured role without a preset', async () => {

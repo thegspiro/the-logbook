@@ -11,6 +11,8 @@ import userEvent from '@testing-library/user-event';
 const mockGetTemplates = vi.fn();
 const mockDeleteTemplate = vi.fn();
 const mockCreateTemplate = vi.fn();
+const mockGetTemplateStarters = vi.fn();
+const mockAddTemplateStarter = vi.fn();
 
 vi.mock('../services/api', () => ({
   eventService: {
@@ -18,12 +20,24 @@ vi.mock('../services/api', () => ({
     deleteTemplate: (...a: unknown[]) => mockDeleteTemplate(...a) as unknown,
     updateTemplate: vi.fn(),
     createTemplate: (...a: unknown[]) => mockCreateTemplate(...a) as unknown,
+    getTemplateStarters: (...a: unknown[]) => mockGetTemplateStarters(...a) as unknown,
+    addTemplateStarter: (...a: unknown[]) => mockAddTemplateStarter(...a) as unknown,
   },
 }));
+
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import EventTemplatesPage from './EventTemplatesPage';
 import { renderWithRouter } from '../test/utils';
 import { useAuthStore } from '../stores/authStore';
+import toast from 'react-hot-toast';
+
+// The starter gallery is optional; every block but its own runs without it.
+beforeEach(() => {
+  mockGetTemplateStarters.mockReset();
+  mockGetTemplateStarters.mockResolvedValue([]);
+  mockAddTemplateStarter.mockReset();
+});
 
 const base = {
   organization_id: 'org-1',
@@ -133,5 +147,104 @@ describe('EventTemplatesPage header', () => {
     const sections = screen.getByRole('navigation', { name: 'Events sections' });
     expect(within(sections).getByRole('link', { name: 'Event Templates' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument();
+  });
+});
+
+// Owner request 2026-12-11: ready-made outreach templates a manager adds with
+// one click, each carrying a volunteer signup sheet.
+describe('EventTemplatesPage starter templates', () => {
+  const tour = {
+    key: 'station_tour',
+    name: 'Station Tour',
+    description: 'A group visits the station.',
+    event_type: 'public_education',
+    default_duration_minutes: 60,
+    staffing_roles: [
+      { role: 'tour_guide', count: 2, essential: true },
+      { role: 'greeter', count: 1, essential: false },
+    ],
+    roles_summary: '2 × Tour Guide, 1 × Greeter (optional)',
+    unavailable_roles: [],
+    already_added: false,
+  };
+  const cpr = {
+    key: 'cpr_class',
+    name: 'CPR Class',
+    description: 'A hands-only CPR class.',
+    event_type: 'public_education',
+    default_duration_minutes: 180,
+    staffing_roles: [{ role: 'educator', count: 2, essential: true }],
+    roles_summary: '2 × Educator',
+    unavailable_roles: ['Medic'],
+    already_added: false,
+  };
+  const added = {
+    ...base,
+    id: 't-9',
+    name: 'Station Tour',
+    event_type: 'public_education',
+    is_active: true,
+    staffing_roles: tour.staffing_roles,
+  };
+
+  beforeEach(() => {
+    mockGetTemplates.mockReset();
+    mockGetTemplates.mockResolvedValue([]);
+    mockGetTemplateStarters.mockResolvedValue([tour, cpr]);
+    vi.mocked(toast.success).mockReset();
+    vi.mocked(toast.error).mockReset();
+  });
+
+  it('offers each starter with its length, its roles and what it leaves out', async () => {
+    renderWithRouter(<EventTemplatesPage />);
+
+    const gallery = await screen.findByRole('region', { name: 'Starter templates' });
+    expect(within(gallery).getByRole('heading', { level: 3, name: 'Station Tour' })).toBeInTheDocument();
+    expect(within(gallery).getByText('2 × Tour Guide, 1 × Greeter (optional)')).toBeInTheDocument();
+    expect(within(gallery).getByText('60 min')).toBeInTheDocument();
+    expect(within(gallery).getByText('Leaves out Medic, which is not in your outreach roles.')).toBeInTheDocument();
+  });
+
+  it('adds a starter by its key, then shows it among the templates', async () => {
+    const user = userEvent.setup();
+    mockAddTemplateStarter.mockResolvedValue(added);
+    renderWithRouter(<EventTemplatesPage />);
+    const add = await screen.findByRole('button', { name: 'Add Station Tour to your templates' });
+    mockGetTemplates.mockResolvedValue([added]);
+    mockGetTemplateStarters.mockResolvedValue([{ ...tour, already_added: true }, cpr]);
+
+    await user.click(add);
+
+    expect(mockAddTemplateStarter).toHaveBeenCalledWith('station_tour');
+    expect(await screen.findByText('In your templates')).toBeInTheDocument();
+    expect(toast.success).toHaveBeenCalledWith('Station Tour added to your templates');
+    expect(screen.queryByRole('button', { name: 'Add Station Tour to your templates' })).not.toBeInTheDocument();
+    // The department's own copy says how many people its sheet asks for.
+    expect(screen.getByText('Signup sheet for 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add CPR Class to your templates' })).toBeInTheDocument();
+  });
+
+  it("reports the server's reason when a starter cannot be added", async () => {
+    const user = userEvent.setup();
+    mockAddTemplateStarter.mockRejectedValue({
+      response: { status: 400, data: { detail: 'None of the roles this template suggests are configured.' } },
+    });
+    renderWithRouter(<EventTemplatesPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Add CPR Class to your templates' }));
+
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('None of the roles this template suggests are configured.')
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Add CPR Class to your templates' })).toBeEnabled();
+  });
+
+  it('is the plain template list when the starters cannot be read', async () => {
+    mockGetTemplateStarters.mockRejectedValue(new Error('offline'));
+    renderWithRouter(<EventTemplatesPage />);
+
+    expect(await screen.findByText('No templates yet')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Starter templates' })).not.toBeInTheDocument();
   });
 });

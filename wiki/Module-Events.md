@@ -1333,6 +1333,29 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   member is cleared, and a category, program, phase or requirement no longer
   active is dropped (`reconcileTemplateLinks`, against
   `useTrainingLinkageData`'s lists), each with a note on Training Info.
+- **An outreach template carries the volunteer signup sheet** _(owner request
+  2026-12-11)_ in `event_templates.staffing_roles`, the same
+  `[{role, count, essential}]` list an event keeps, checked against the
+  department's outreach roles on every write and cleared when the template
+  moves to a type that cannot open a sheet. `POST /events` takes
+  `staffing_roles` for an outreach type and opens the sheet in the same
+  request (`open_planned_staffing`); a draft keeps the roles and opens them on
+  publish, a duplicate copies them, and a recurring series opens none. A sheet
+  that cannot be opened never fails the create or the publish: the roles stay
+  on the event and `GET /events/{id}/staffing` returns them as `planned_roles`.
+  **Save as Template** saves an outreach event's roles and every event's
+  length (`default_duration_minutes`).
+- **Starter templates** _(2026-12-11)_ — `GET /events/templates/starters`
+  lists ready-made outreach templates (`event_template_starters.py`: Station
+  Tour, School Visit, CPR Class, Smoke Alarm Install, Open House) with their
+  roles in the department's labels; `POST /events/templates/starters/{key}`
+  copies one into the department's templates, leaving out roles it does not
+  have. Both need `events.manage`. Nothing is seeded.
+- **Volunteers needed** _(2026-12-11)_ — `EventListItem.volunteer_seats_open`
+  counts open seats on a published, upcoming event's sheet
+  (`open_volunteer_seats`); the list card shows it as a badge and links to
+  `?tab=staffing`. `GET /event-requests/outreach-roles` also returns
+  `staffable_event_types`, so the forms do not keep their own list of types.
 
 ---
 
