@@ -13814,6 +13814,30 @@ and tests pin it.
 **The decision:** keep the spec's dates, or start both from the day after, so
 that every source dates the first day out.
 
+## Finance — Decisions From App Review B20 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/finance.md` → Pass 9.
+
+### FIN2-55 (LOW) — Submitting an expense report checks the lines it read before its lock
+
+`submit_expense_report` locks the report row, which refreshes the report and
+its total. Its lines come from a separate, plain SELECT, and under REPEATABLE
+READ that answers from the snapshot the request's first read opened. A line
+added in another tab, or by the finance office, while the submit waited for
+the report's lock is not in that list. The submit then skips three checks on
+that line: the receipt check, the substantiation deadline, and the open-budget
+check. The report goes to approval with the line, and its total includes it.
+Found by reading; not reproduced.
+
+The fix is to read the lines again under the report's lock, as the receipt
+upload and the line edit now do. But `get_expense_report(for_update=True)` has
+nine callers, among them cancellation, the reimbursement check and the
+receipt upload, so this changes what those paths lock. It needs its own change and its own race tests,
+not a fix in a review pass.
+
+**The decision:** whether to read the lines under the lock in
+`get_expense_report` for every locked caller, or only in `submit_expense_report`.
+
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/training.md` → Pass 8.
