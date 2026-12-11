@@ -43,7 +43,7 @@ New since pass 8 (`a3658500c`), every change read:
 Then pass 8's flagged and open items, then every route in `events.py` (72),
 `event_requests.py` (31), `event_attendance_petitions.py` (7) and the
 public guest-link router (4) for its gate, org scoping, client FKs and rate
-limit. Ids run EV2-60 to EV2-68. Each fix has a test that was red on the
+limit. Ids run EV2-60 to EV2-69. Each fix has a test that was red on the
 unfixed code.
 
 ### Fixed
@@ -139,6 +139,14 @@ red; the other-address case guards against over-reach).
 - **EV2-68 —** `GET /events/public-calendar` answers for a department that
   has been deactivated (`upcoming_public_events` checks only the id), unlike
   `GET /event-requests/types/labels`.
+- **EV2-69 (Devin, on #5134) —** The attendance CSV is written from the
+  roster the page loaded, but `record_attendance_export`
+  (`events.py:2823`) counts requests from the database at export time. An
+  RSVP that changes in between makes the audit count disagree with the
+  file. Before EV2-60 it over-counted a member who declined; since then it
+  under-counts one. Closing it means building the file and its count
+  from one server-side roster, which is a new export endpoint and
+  contract and more than this pass should change.
 - `EventService.cancellation_told` is set to everyone the cancellation notice
   is addressed to before it is sent. A notice that then fails is not retried
   by the sheet's notice. Both notices are non-fatal by design.
