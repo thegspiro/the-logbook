@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8W",
+  "title": "Sign Your Notices With the Right Officer's Name",
+  "callout": "Officer variables sign a notice with whoever holds the office.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A notice sent by a clerk, or by a nightly job, can go out with nobody's name on it. Or the wrong name.",
+      "caption": "Signed by nobody"
+    },
+    {
+      "id": "variables",
+      "say": "Every template can use officer variables. President, Chief, Secretary, Treasurer, and more, with a name, title, email and phone for each.",
+      "caption": "Officer signature variables"
+    },
+    {
+      "id": "preview",
+      "say": "They fill in whoever holds the office right now.",
+      "caption": "Whoever holds the office"
+    },
+    {
+      "id": "officers",
+      "say": "You probably don't have to set anything up. It finds each holder from the positions your members already carry. Open the Officers tab only if it got one wrong, or an office is vacant.",
+      "caption": "Found from positions"
+    }
+  ]
+}
