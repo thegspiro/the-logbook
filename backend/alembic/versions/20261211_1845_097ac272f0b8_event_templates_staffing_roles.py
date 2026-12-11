@@ -1,7 +1,7 @@
 """Event templates: add staffing roles
 
 Revision ID: 097ac272f0b8
-Revises: 9aceacfc6cb1
+Revises: afa94e7fe535
 Create Date: 2026-12-11 18:45:00.000000
 
 Adds ``event_templates.staffing_roles`` (JSON, nullable): the volunteer signup
@@ -27,7 +27,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "097ac272f0b8"
-down_revision: Union[str, None] = "9aceacfc6cb1"
+down_revision: Union[str, None] = "afa94e7fe535"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
