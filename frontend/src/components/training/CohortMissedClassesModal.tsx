@@ -70,6 +70,8 @@ export const CohortMissedClassesModal: React.FC<CohortMissedClassesModalProps> =
       message: `${memberName} will get a completed training record for "${item.title}", dated the day it was held, and its hours count toward their pipeline. Use this when they covered the material elsewhere.`,
       confirmLabel: 'Credit as completed',
       cancelLabel: 'Keep deciding',
+      // Not the danger default: crediting adds a record and deletes nothing.
+      variant: 'info',
     });
     if (!ok) return;
     setBusyId(item.cohort_class_id);
