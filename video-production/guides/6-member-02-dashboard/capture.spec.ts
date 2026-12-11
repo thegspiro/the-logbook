@@ -411,7 +411,11 @@ test('capture 6-member-02-dashboard', async ({ page }) => {
       const row = seen(main.getByRole('button', { name: 'Acknowledge' }));
       await centre(page, row);
       await tap(page, row);
-      await seen(main.getByText('Updated SCBA cylinder fill procedure')).waitFor({ state: 'hidden' });
+      // Only from Needs you: once acknowledged, the message joins My Updates.
+      await main
+        .getByRole('region', { name: 'Needs you' })
+        .getByText('Updated SCBA cylinder fill procedure', { exact: true })
+        .waitFor({ state: 'hidden' });
       await settle(page);
     });
     await shot('actions', async () => {
