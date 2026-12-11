@@ -386,7 +386,7 @@ class AdminHoursService:
         await self.db.flush()
         await self.db.refresh(entry, ["created_at", "updated_at"])
 
-        logger.info("User {} clocked in to category {}", user_id, category.name)
+        logger.info("User {} clocked in to category {}", user_id, category_id)
         return entry
 
     async def clock_out(
@@ -1440,8 +1440,10 @@ class AdminHoursService:
         # caller happened to list them, could lock in opposite sequences and
         # deadlock — the same lock-order-inversion shape AH-11 hit on
         # event-hour-mapping percentage locking. A fixed ascending order means
-        # every caller acquires the same rows in the same sequence.
-        for entry_id in sorted(entry_ids):
+        # every caller acquires the same rows in the same sequence. De-duplicated
+        # because a self-owned entry stays PENDING: a repeated id was found
+        # again and counted again, and the counts are what the screen reports.
+        for entry_id in sorted(set(entry_ids)):
             # Locking read (Pitfall #27): without it, this can race a single
             # approve/reject or an edit on the same entry the same way
             # `approve_or_reject` does.

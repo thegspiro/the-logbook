@@ -1252,6 +1252,36 @@ async def mark_feedback_followed_up(
     return await service.for_request(str(org.id), str(request_id))
 
 
+@router.patch(
+    "/{request_id}/feedback/follow-up", response_model=EventRequestFeedbackResponse
+)
+async def change_feedback_follow_up_note(
+    request_id: str,
+    body: FeedbackFollowUpMark,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("events.manage")),
+):
+    """
+    Change the note on a low rating already marked as followed up, keeping who
+    followed up and when. An empty note removes it. 400 when the rating has
+    not been marked; 404 when the request is not this department's or has no
+    feedback.
+
+    **Requires permission: events.manage**
+    """
+    org_id = str(current_user.organization_id)
+    service = OutreachFeedbackService(db)
+    try:
+        changed = await service.change_follow_up_note(
+            org_id, str(request_id), str(current_user.id), body.note
+        )
+    except FeedbackError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    if not changed:
+        raise HTTPException(status_code=404, detail="Feedback not found")
+    return await service.for_request(org_id, str(request_id))
+
+
 @router.delete(
     "/{request_id}/feedback/follow-up", response_model=EventRequestFeedbackResponse
 )

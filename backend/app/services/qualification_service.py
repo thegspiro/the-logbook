@@ -73,7 +73,36 @@ QUALIFICATIONS: Dict[str, Dict[str, Any]] = {
         # grantable).
         "positions": ["ems", "paramedic"],
     },
+    # The two trainer designations (owner decision, 2026-12-10). A trainer is
+    # the qualified member in the real seat while a trainee rides the training
+    # seat beside it, there to take over if something goes wrong. The card
+    # includes the seat itself -- a driver trainer is a driver -- the way
+    # Paramedic includes what EMT clears, so a trainer needs only the one card.
+    "driver_trainer": {
+        "label": "Driver Trainer",
+        "positions": ["driver"],
+    },
+    "officer_trainer": {
+        "label": "Officer Trainer",
+        # ``OFFICER_SEATS``, as for ``officer_in_charge`` above.
+        "positions": ["officer", "captain", "lieutenant"],
+    },
 }
+
+# seat -> the qualification a member must hold to be that seat's trainer.
+#
+# Keyed by the seat a training seat is opened for (``training:<seat>``). Only
+# these two seats have a trainer rule; a training seat a department opens for
+# any other seat has none, and its crew seat is filled as on any shift.
+TRAINER_QUALIFICATIONS: Dict[str, str] = {
+    "driver": "driver_trainer",
+    "officer": "officer_trainer",
+}
+
+
+def trainer_qualification(seat: Any) -> Optional[str]:
+    """The trainer card for ``seat``, or None when the seat has no trainer rule."""
+    return TRAINER_QUALIFICATIONS.get(str(seat or "").strip().casefold())
 
 
 def qualification_label(code: str) -> str:

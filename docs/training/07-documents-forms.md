@@ -241,7 +241,11 @@ access** kind; a department can make it required under notification settings.
 **What you can upload:** PDF, Word, Excel, PowerPoint, text, CSV, images (JPEG,
 PNG, GIF, WebP, HEIC) and ZIP files, up to **50 MB** each. The Logbook checks
 what the file really is, not just its name. A HEIC photo (an iPhone's usual
-format) is kept as a JPEG.
+format) is kept as a JPEG, named `.jpg` (`IMG_1234.HEIC` is listed as
+`IMG_1234.jpg`) _(2026-12-09)_. Every JPEG, PNG, WebP or GIF photo is kept
+without the hidden details a phone records, such as where it was taken, and a
+damaged one is refused with "We couldn't read this photo. Save it again and
+retry." See [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload).
 
 ![Document upload dialog with the file box, name, description and folder fields](./images/07-03-upload-documents.png)
 

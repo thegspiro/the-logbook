@@ -3,7 +3,7 @@
 **Prefix:** `ORU2` · **Iteration:** B21 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-25 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-11 (pass 9)
 
 **Backend:** the privilege-management surface — `endpoints/roles.py` +
 `role_service.py` + `core/permissions.py`, `endpoints/organizations.py` +
@@ -15,6 +15,209 @@ module read), ORU-6, ORU-8 (PII), ORU-9 fixed; ORU-7 (role-edit ceiling, last-ad
 member-role guard) left open.
 
 ---
+
+## Pass 9 (2026-12-11) — the ID-card tabs pass 8 left open, touch targets, and the welcome email's log lines: 7 fixed, 1 flagged
+
+### Scope
+
+New since pass 8 (`2f43588c9..origin/main`), restricted to this module's
+paths. All of it was read:
+
+- `600c24f1a`: `PUT /users/me/event-needs` now copies the saved needs onto
+  the member's own RSVPs to events not yet over
+  (`EventService.apply_saved_needs_to_upcoming_rsvps`), and the Event Needs
+  settings card says so. The rest of that change is B17's.
+- `387266065`: two `== True  # noqa: E712` leave lookups in
+  `member_leave_service.py` became `.is_(True)`. Same rows.
+- `a51da698f`: a comment on `Session.token` in `models/user.py`. The hashing
+  itself is B23's.
+- `710fb7d1b` (AP2-33, AP2-44): EVOC levels refuse to delete a level members
+  hold, and a failed refresh after a save no longer reads as a failed save.
+  This touches pass 8's ORU2-48 screen.
+- `5c741e126`, `f05393259`: `break-all` and `wrap-break-word` on a file name
+  in member import and on the contact-email error in Settings.
+
+No change in the delta touched `roles.py`, `organizations.py`,
+`member_status.py`, `core/permissions.py`, the role, organization or user
+services, or a schema. No permission grant changed.
+
+The pass then took up pass 8's open list, re-checked its flags, and ran the
+rule sweeps. Each fix has a test that was red on the unfixed code.
+
+### Fixed — frontend
+
+#### ORU2-54 — MED-LOW — A failed ID-card settings load left the retention field open to save — ✅ FIXED
+
+**Where:** `frontend/src/modules/membership/components/idCardsAdmin/IdCardSettingsTab.tsx`.
+
+**Before:** when the settings could not be read, the field stayed on screen,
+blank, with Save enabled for any valid number (`months === saved` is never
+true against a `null`). Saving replaced a retention period nobody had seen,
+and a shorter one deletes taps overnight. Pass 8 recorded only the missing
+`role="alert"`.
+
+**Now:** the field and Save appear only after a successful load. A failed load
+is an alert with Try again. A skeleton shows while it loads.
+
+**Test:** `MemberIdCardsAdminPage.test.tsx` → "does not offer the retention
+field when the settings could not be read".
+
+#### ORU2-55 — LOW-MED — Coverage kept the previous window's cards after a failed load — ✅ FIXED
+
+**Where:** `idCardsAdmin/CoverageTab.tsx`.
+
+**Before:** changing "Treat a card as unused after" from 180 to 365 days and
+failing to load left the 180-day lists, member count and Revoke buttons under
+the 365-day label. The error had no `role="alert"` or Try again.
+
+**Now:** a failed load clears the lists, and the error is an alert with Try
+again.
+
+**Test:** "drops the previous window's cards when coverage for a new one
+fails".
+
+#### ORU2-56 — LOW — The card roster kept old cards and their selection beside a reload error — ✅ FIXED
+
+**Where:** `idCardsAdmin/CardRosterTab.tsx`.
+
+**Before:** a reload that failed after a bulk change left the previous cards
+on screen, still selected, with the bulk-action bar live.
+
+**Now:** a failed load clears the cards and the selection, and the error is an
+alert with Try again.
+
+**Test:** "drops the old roster and its selection when a reload fails".
+
+#### ORU2-57 — LOW — The storage location panel's load error had no Try again — ✅ FIXED
+
+**Where:** `frontend/src/components/settings/StorageLocationPanel.tsx`.
+
+**Now:** the alert carries a Try again button.
+
+**Test:** `StorageLocationPanel.test.tsx` → "offers Try again when where files
+are stored could not be read".
+
+#### ORU2-58 — LOW — The credential show and hide toggles were about 16px on a phone — ✅ FIXED
+
+**Where:** `AuthSettingsSection.tsx` (3), `EmailSettingsSection.tsx` (4),
+`StorageSettingsSection.tsx` (3).
+
+**Now:** each toggle carries `touch-target-phone`, centred on the input's
+right edge, and the inputs' right padding is `pr-12` so typed text does not
+run under the larger box. A mouse still gets the compact icon.
+
+**Tests:** "credential toggles meet the touch minimum" in the three section
+test files (ten cases).
+
+#### ORU2-59 — LOW — The label printers' Edit, Remove and close buttons were below the touch minimum — ✅ FIXED
+
+**Where:** `frontend/src/components/settings/LabelPrintersSection.tsx`.
+
+**Now:** each carries `touch-target-phone`.
+
+**Test:** `LabelPrintersSection.test.tsx` → "gives each printer's icon buttons
+the touch minimum".
+
+### Fixed — backend
+
+#### ORU2-60 — LOW — The welcome email's log lines carried the member's username and email address — ✅ FIXED
+
+**Where:** `backend/app/api/v1/endpoints/users.py:756` and `:838`
+(`create_member`).
+
+**Before:** "Welcome email requested for new user: {username}" and "Failed to
+send welcome email to {address}: {error}". Pass 6 recorded this (pitfall
+#33, second half).
+
+**Now:** both lines name the new member by id.
+
+**Test:** `test_orgs_roles_users_pass9_integration.py` → "the welcome email
+logs name the member by id". It drives `create_member` with a welcome email
+whose send fails, runs the background task and reads the log.
+
+### Flagged (`KNOWN_LIMITATIONS.md`)
+
+- **ORU2-61 (LOW) — The welcome email's failure line still carries the
+  provider's error text.** A refused recipient's error usually names the
+  address, so ORU2-60 keeps it out of the line's own wording but not out of
+  the error. Logging the exception's class alone would keep it out and lose
+  the reason (a refused address, a failed sign-in to the mail server, a
+  timeout).
+- ORU2-34 to ORU2-36 (pass 7) and ORU2-5 to ORU2-10 (pass 6) are unchanged:
+  nothing in the delta touched those paths. ORU2-5 was re-read:
+  `POST /users/{id}/reactivate` still needs only `members.manage`, with no
+  account ceiling or step-up.
+
+### Open (LOW, recorded here only)
+
+- `users.py:619` logs the `IntegrityError` of a member create that hit a
+  unique index. MySQL's duplicate-entry message quotes the duplicate value,
+  which is a username, an email address or a member number.
+- `GET /roles/{id}/users` returns each holder's email and is not in
+  `UNCACHEABLE_PREFIXES`. No screen calls it today, so nothing is cached; a
+  screen that starts calling it should add the prefix.
+- Still present from pass 6:
+  - Members Admin's profile drawer is unreachable (nothing opens it).
+  - `useMembershipStore` has no consumer outside its own test.
+  - The Role Management route requires `positions.manage_permissions`, while
+    `GET /roles` needs only `positions.view`.
+  - The other pass-6 log lines (`role_service.py`, the departure clearance)
+    were not re-read.
+
+### Verified good ✅
+
+- **Event needs (`600c24f1a`):** the RSVP sync is self-scoped and
+  org-scoped. It updates only the caller's RSVPs in their own department,
+  only ones the member answered themselves (a host's addition is untouched),
+  never a declined one, and dietary only where the event asks. It flushes
+  inside the route's one commit. The route stays unaudited by design.
+- **Leave lookups (`387266065`):** `.is_(True)` selects the same rows, and no
+  suppression is left in the file.
+- **EVOC levels (`710fb7d1b`):** the delete refusal is org-scoped, and the
+  screen's pass-8 behaviour holds: a levels failure hides the ladder, a
+  programs failure does not.
+- **Gates:** `check_endpoint_permissions.py --strict` checked 2,439
+  handlers with 0 errors and 0 warnings. Only the changed handlers above were
+  read by hand.
+- **Rules:** the LIKE, CSV, log-call-shape, account-status and org-scoping
+  sweeps pass.
+- **PII caching:** `/users`, `/roles/user/`, `/roles/my/`,
+  `/roles/admin-access`, `/organization/`, `/nfc-tags` and `/nfc-activity`
+  are in `UNCACHEABLE_PREFIXES`. The member-status, service-history,
+  supervisor, qualification, leave and leave-request routes all sit under
+  `/users`.
+- **Payloads:** no update path changed, so pass 8's finding stands: updates
+  send null to clear and creates omit blanks.
+
+### Not read
+
+- The member profile's failed inventory, training and admin-hours loads
+  (pass 6's open item) were not re-checked.
+- `roles.py`, `organizations.py` and the user services were not re-read
+  beyond the delta and the ORU2-5 check.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8`, `black --check` and `isort --check-only` are clean on
+    `users.py` and the new test file.
+  - `scripts/mypy_ratchet.py` reports 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict` checked 2,439 handlers: 0
+    errors, 0 warnings.
+  - The member-create, welcome-email, logging, pass 6 to 9 and sweep tests:
+    191 passed. Every `test_user*`, `test_member*`, `test_role*`,
+    `test_organization*`, `test_permission*` and `test_position*` file (94
+    files): 1,552 passed. Both runs used `DB_NAME=intranet_test`.
+  - The new file collects no tests for the unit job.
+- **Frontend:**
+  - `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0` are
+    clean.
+  - `components/settings`, `modules/membership`, the Settings page tests and
+    the touch-target, hover-reveal and dialog-scroll scans: 403 passed in 37
+    files. The 29 source-scan tests at `src/` root: 192 passed.
+  - `npm run build` is clean. `check-initial-bundle.mjs` reports 404.7 KB
+    gzipped, inside the 407.0 KB budget.
+  - `prettier --check` is clean on every changed file.
 
 ## Pass 8 (2026-12-05) — concurrent writes, failed loads read as empty, and member screens that showed another member: 10 fixed, 0 new flags
 

@@ -206,7 +206,10 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
 4. Otherwise the union of: the rank's `eligible_positions`, positions the
    member is qualified for as of the shift date (`QUALIFICATIONS` in
    `app/services/qualification_service.py`; `officer_in_charge` clears the
-   three `OFFICER_SEATS`), positions unlocked by completed training, and
+   three `OFFICER_SEATS`; `driver_trainer` and `officer_trainer` clear the
+   seat they train for and, via `TRAINER_QUALIFICATIONS`, are what
+   `_validate_assignment_candidate` asks of a member signing themselves into
+   that seat while a trainee holds its training seat), positions unlocked by completed training, and
    org-wide open positions. A held RBAC position confers nothing.
 5. With a shift given, the result is intersected with the seats that shift
    actually has.
@@ -926,8 +929,15 @@ and bulk assignment is org-scoped and audited as `platoon_bulk_assigned`.
 Scheduled tasks run in the backend's built-in asyncio task runner; no external
 cron is required.
 
-Every task runs on the loop's first pass after the backend starts, then on its
-interval _(2026-12-06, #5007)_. Before, the loop seeded each task's last run
+A task that repeats every few minutes or hours runs on the loop's first pass
+after the backend starts, then on its interval _(2026-12-06, #5007)_. A daily,
+weekly or monthly task runs at the time in its `SCHEDULE` cron entry, read on
+the department's timezone _(2026-12-09, #5092,
+`app/services/scheduled_task_timetable.py`)_: at startup it catches up once if
+that time has already passed today, and otherwise waits for it, so
+`trainee_report_escalation` sends at 08:00 department time rather than at
+whatever hour the backend last restarted. The paragraph below describes the
+2026-12-06 fix, which still applies to the short-interval tasks. Before, the loop seeded each task's last run
 at `0.0` against `time.monotonic()`, so on a host booted less than a task's
 interval ago (a fresh VM or container host) every task waited out its whole
 interval first: an overdue election close, the calendar scan and the daily

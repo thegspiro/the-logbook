@@ -156,6 +156,8 @@ const UNCACHEABLE_PREFIXES = [
   '/admin-hub/', // module attention queues: medical-screening lapses, applicant backlogs (PHI/PII-adjacent)
   '/equipment-checks', // reporter/member names, free-text restock notes, deployed-lot detail (PII)
   '/analytics/export', // raw analytics events: per-event user_id + free-form metadata
+  '/analytics/metrics', // not PII: the analytics dashboard polls it every 10s, and a 30s fresh
+  // copy answered two polls in three from memory, so the figures it calls live lagged (RPT2-75)
   '/evaluations', // member performance evaluations: ratings, the evaluator's free-text
   // comments, signatures and deletion/amendment records (evaluator_name,
   // display_name, amended_by_name, deleted_by_name, signed_name — none of which

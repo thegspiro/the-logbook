@@ -474,6 +474,31 @@ class TestBulkApproveSeparationOfDuties:
         assert own_a.status == AdminHoursEntryStatus.PENDING
         assert own_b.status == AdminHoursEntryStatus.PENDING
 
+    async def test_a_repeated_id_is_counted_once(self):
+        # AH2-47: the counts are what the screen reports back, so an id sent
+        # twice must not read as two entries left for another approver. A
+        # self-owned entry stays PENDING, so the second pass over the same id
+        # found it again and counted it again.
+        approver = "officer-1"
+        own = self._pending("e-own", approver)
+        db = _db(
+            [
+                _owner_lookup([approver]),
+                MagicMock(),  # officer-1's User-row lock
+                _one(own),
+                _one(None),  # review rules
+                _one(own),  # the same id a second time, if it is re-read
+            ]
+        )
+
+        approved_count, skipped_self = await AdminHoursService(db).bulk_approve(
+            entry_ids=["e-own", "e-own"],
+            organization_id="org-1",
+            approver_id=approver,
+        )
+
+        assert (approved_count, skipped_self) == (0, 1)
+
 
 class TestClockOutOrgScoped:
     """`clock_out` used to filter only id + user_id; `clock_out_by_category`
@@ -528,6 +553,20 @@ class TestClockInLocking:
         assert "users" in str(captured[1]).lower()
         assert "FOR UPDATE" in str(captured[2])
         assert "admin_hours_entries" in str(captured[2]).lower()
+
+    async def test_log_line_names_the_category_by_id(self, monkeypatch):
+        # AH2-36 (pitfall #33): a category name is officer-typed free text;
+        # the id answers "which category" without carrying it into the log.
+        logged = []
+        monkeypatch.setattr(
+            "app.services.admin_hours_service.logger.info",
+            lambda *args: logged.append(args),
+        )
+        db = _db([_one(_category()), MagicMock(), _one(None)])
+
+        await AdminHoursService(db).clock_in("cat-1", "u1", "org-1")
+
+        assert logged == [("User {} clocked in to category {}", "u1", "cat-1")]
 
 
 class TestUpdateCategoryNullabilityGuard:

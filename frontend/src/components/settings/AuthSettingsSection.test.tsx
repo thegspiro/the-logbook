@@ -52,3 +52,12 @@ describe('AuthSettingsSection — every field has a name', () => {
     expect(screen.getByRole('button', { name: 'Hide client secret' })).toBeInTheDocument();
   });
 });
+
+// A ~16px eye icon was the only way to check a pasted secret on a phone.
+describe('AuthSettingsSection — app review B21 pass 9: the secret toggle meets the touch minimum', () => {
+  it.each(['google', 'microsoft', 'authentik'] as const)('on %s', (provider) => {
+    renderSection({ provider });
+    expect(screen.getByRole('button', { name: 'Show client secret' })).toHaveClass('touch-target-phone');
+    expect(screen.getByLabelText('Client Secret')).toHaveClass('pr-12');
+  });
+});

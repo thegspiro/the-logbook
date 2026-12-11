@@ -72,7 +72,7 @@ POST   /events/recurring                         # Create recurring series (mana
 POST   /events/import-csv                        # Bulk create from CSV (manage)
 GET    /events/missed-mandatory                  # Caller's missed mandatory events
 GET    /events/visible-event-types               # Visible types, custom categories, mandatory RSVP window
-GET    /events/public-calendar                   # Public calendar feed (no auth)
+GET    /events/public-calendar                   # Public calendar feed (no auth; 240 a minute per address)
 GET    /events/analytics/summary                 # analytics.view or manage
 GET    /events/settings                          # Event settings (manage)
 PATCH  /events/settings                          # Update event settings (manage)
@@ -487,6 +487,7 @@ POST   /event-requests/{id}/volunteer-call            # Email members for volunt
 POST   /event-requests/{id}/apparatus-crew            # Put an apparatus event template's crew on the request's event (manage + apparatus_events.manage)
 GET    /event-requests/{id}/feedback                  # The requester's response, question by question; Sensitive answers only counted (manage)
 PUT    /event-requests/{id}/feedback/follow-up        # Mark a low rating followed up, {"note"} <= 2000 chars; 400 when not low (manage)
+PATCH  /event-requests/{id}/feedback/follow-up        # Change the note only, keeping who/when; empty removes it; 400 when not followed up (manage)
 DELETE /event-requests/{id}/feedback/follow-up        # Clear a mark made in error; a no-op when unmarked (manage)
 GET    /events/settings/feedback-forms                # Published forms usable as the feedback form (manage)
 POST   /events/settings/feedback-forms/starter        # Create the starter feedback form; returns the existing one on a repeat (manage)

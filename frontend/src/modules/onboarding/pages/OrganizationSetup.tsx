@@ -205,6 +205,11 @@ const SectionHeader: React.FC<{
   </button>
 );
 
+// A field's hint and its error, in the order they are shown, as the ids that
+// describe it to a screen reader.
+const describedBy = (id: string, helpText?: string, error?: string): string | undefined =>
+  [helpText ? `${id}-help` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined;
+
 // Input Field Component
 const InputField: React.FC<{
   label: string;
@@ -234,9 +239,13 @@ const InputField: React.FC<{
       className={`form-input px-3 focus:border-transparent ${error ? 'border-theme-accent-red' : 'border-theme-input-border'}`}
       aria-required={required}
       aria-invalid={!!error}
-      aria-describedby={error ? `${id}-error` : undefined}
+      aria-describedby={describedBy(id, helpText, error)}
     />
-    {helpText && <p className="text-theme-text-muted mt-1 text-xs">{helpText}</p>}
+    {helpText && (
+      <p id={`${id}-help`} className="text-theme-text-muted mt-1 text-xs">
+        {helpText}
+      </p>
+    )}
     {error && (
       <p id={`${id}-error`} className="text-theme-accent-red mt-1 text-xs">
         {error}
@@ -267,7 +276,7 @@ const SelectField: React.FC<{
       className={`form-input px-3 focus:border-transparent ${error ? 'border-theme-accent-red' : 'border-theme-input-border'}`}
       aria-required={required}
       aria-invalid={!!error}
-      aria-describedby={error ? `${id}-error` : undefined}
+      aria-describedby={describedBy(id, helpText, error)}
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>
@@ -275,7 +284,11 @@ const SelectField: React.FC<{
         </option>
       ))}
     </select>
-    {helpText && <p className="text-theme-text-muted mt-1 text-xs">{helpText}</p>}
+    {helpText && (
+      <p id={`${id}-help`} className="text-theme-text-muted mt-1 text-xs">
+        {helpText}
+      </p>
+    )}
     {error && (
       <p id={`${id}-error`} className="text-theme-accent-red mt-1 text-xs">
         {error}

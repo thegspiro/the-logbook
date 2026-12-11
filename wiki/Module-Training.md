@@ -1791,8 +1791,12 @@ switch and the officer's duty-email setting).
   `asyncio.to_thread`, crosses scans and fill bytes with compiled regular
   expressions, and joins its output once from views of the upload. Pure
   Python, no dependency. Files stored earlier, and
-  PDFs, stay as filed; other upload paths are not covered (see
-  `docs/KNOWN_LIMITATIONS.md`).
+  PDFs, stay as filed. The waiver path refuses WebP and GIF as types not
+  allowed. Every other member upload path, the self-report and record
+  attachments included, strips JPEG and PNG the same way since 2026-12-02,
+  WebP and GIF since 2026-12-09 where its allowlist takes them, and converts
+  HEIC to a metadata-free `.jpg` since 2026-12-09
+  ([Security & Privacy](Security-Privacy), "Photo Location Metadata").
 
 **Waiver requests, 2026-11-30** (#4829 defect fixes; #4833 owner decisions):
 

@@ -459,3 +459,20 @@ describe('EmailSettingsSection — app review B21 pass 8: every field has a name
     expect(screen.getByRole('alert')).toHaveTextContent(/no platform is selected/);
   });
 });
+
+// A ~16px eye icon was the only way to check a pasted secret on a phone.
+describe('EmailSettingsSection — app review B21 pass 9: credential toggles meet the touch minimum', () => {
+  it.each([
+    [
+      'Microsoft 365 app registration',
+      settings({ platform: 'microsoft', microsoft_auth_method: 'oauth' }),
+      'Show client secret',
+    ],
+    ['Gmail App Password', settings({ platform: 'gmail' }), 'Show password'],
+    ['SMTP', settings({ platform: 'selfhosted' }), 'Show password'],
+    ['Cloudflare', settings({ platform: 'cloudflare' }), 'Show API token'],
+  ])('on %s', (_label, emailSettings, name) => {
+    renderSection(emailSettings);
+    expect(screen.getByRole('button', { name })).toHaveClass('touch-target-phone');
+  });
+});

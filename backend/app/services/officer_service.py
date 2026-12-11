@@ -326,12 +326,31 @@ class OfficerService:
         if existing.get(ORG_SETTINGS_OFFICER_KEY) == directory:
             return directory
 
+        # The whole JSON is rewritten from what is read, as the footer and
+        # member email policy saves rewrite it, so the write is built on a
+        # re-read under their row lock: the read above may predate one of
+        # their saves, and writing from it would undo that save. Only a sync
+        # that changes something locks, so loading the officers screen does
+        # not queue behind a settings save.
+        locked_result = await self.db.execute(
+            select(Organization)
+            .where(Organization.id == organization_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        locked = locked_result.scalar_one_or_none()
+        if locked is None:
+            return directory
+        current = locked.settings or {}
+        if current.get(ORG_SETTINGS_OFFICER_KEY) == directory:
+            return directory
+
         # Deep copy before reassigning: a shallow dict() shares the nested
         # values with SQLAlchemy's committed state, and the UPDATE is skipped
         # when the comparison sees old == new (see CLAUDE.md pitfall #12).
-        updated = copy.deepcopy(dict(existing))
+        updated = copy.deepcopy(dict(current))
         updated[ORG_SETTINGS_OFFICER_KEY] = directory
-        organization.settings = updated
+        locked.settings = updated
         return directory
 
     async def set_officer(

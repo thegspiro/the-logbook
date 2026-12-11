@@ -160,7 +160,7 @@ async def verify_webhook_signature(
     lowered = {k.lower(): v for k, v in headers.items()}
     missing = [h for h in _SIGNATURE_HEADERS if not lowered.get(h)]
     if missing:
-        logger.warning(f"PayPal webhook missing signature headers: {missing}")
+        logger.warning("PayPal webhook missing signature headers: {}", missing)
         return False
 
     try:
@@ -183,14 +183,28 @@ async def verify_webhook_signature(
                 },
             )
     except PayPalError as exc:
-        logger.error(f"PayPal signature verification could not authenticate: {exc}")
+        # PayPalError messages are written here and carry no provider text.
+        logger.error(
+            "PayPal signature verification could not authenticate for "
+            "integration {}: {}",
+            integration.id,
+            exc,
+        )
         return False
     except Exception as exc:
-        logger.error(f"PayPal signature verification failed: {exc}")
+        # A transport error's text can carry the request URL; the type and
+        # the integration are enough to find it.
+        logger.error(
+            "PayPal signature verification failed for integration {}: {}",
+            integration.id,
+            type(exc).__name__,
+        )
         return False
 
     if response.status_code >= 400:
-        logger.error(f"PayPal verify-webhook-signature returned {response.status_code}")
+        logger.error(
+            "PayPal verify-webhook-signature returned {}", response.status_code
+        )
         return False
     return bool(response.json().get("verification_status") == "SUCCESS")
 

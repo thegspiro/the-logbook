@@ -18,6 +18,114 @@ feature. The rotation cannot outrun its own review queue.
 
 **None, pending this pass's own PR.** Step 0 (`gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
+filtered to `claude/security-review-*`) returned zero results, run fresh at
+the start of this iteration (2026-12-10) and again immediately before this
+pass's own PR; both times it found a mix of unrelated open PRs, none from
+this rotation. `git fetch origin main` showed `03fe0dcf0` (PR #5121 —
+Feature 09 Medical screening pass 21 — merged) as an ancestor of
+`origin/main`'s tip `36d8b1434`. Row 10 (Documents & legal) was confirmed
+the next `⬜` row and flipped to `🔄`, now `✅ (pending this PR's merge)`.
+
+This iteration worked **10 (Documents & legal), pass 21**. Prior art loaded
+first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own pass 22
+section, `docs/module-audit/documents.md`, `docs/app-review/documents.md`'s
+own passes 8 (2026-12-05) and 9 (2026-12-10), and
+`DOC-10-documents-legal.md`'s own pass 20 section, all in full. Baseline
+`d2c5ed87d` (PR #4934's merge, pass 20's own head) → head `36d8b1434`
+(`origin/main`'s tip at the start of this iteration): 1481 commits. Real
+delta, scope-file diff: 528 insertions/158 deletions across 12 files — filed
+minutes are now viewable and downloadable from Documents (a sandboxed
+preview iframe, and a generated-HTML download path with its own
+`Content-Security-Policy: sandbox` header), backing-file cleanup on document
+and folder delete is now queued and retried durably rather than attempted
+once inline, and three commits landed a HEIC-upload owner decision
+(2026-12-09) extended to Documents — none of the three in either prior
+review's declared scope, since they merged through a separate branch after
+app-review's pass 9 branch point despite being authored the same day
+(confirmed by `git merge-base --is-ancestor`). All of it read directly
+against the current code rather than trusted from either prior pass's
+write-up: the preview's `sandbox` attribute string carries no
+`allow-scripts`/`allow-same-origin`/`allow-forms`/`allow-top-navigation`;
+the generated-download branch applies the identical org-scoped,
+folder-ACL'd `can_access_document` gate as the uploaded-file branch before
+either branch runs, and its filename is RFC-5987-encoded into the
+`Content-Disposition` header; the HEIC conversion scans the original bytes
+for malware _before_ converting and scans the converted JPEG _again_ before
+writing it, and `without_heic(rules)` refuses a HEIC that somehow skips
+conversion rather than storing it; the reordered upload path (prepare before
+folder resolution) does not move past the `require_permission` dependency,
+which FastAPI evaluates before the handler body regardless; the
+unnamed-upload naming fix reads from the converter's own sanitized name, not
+from any uploader-controlled path segment; the queued-deletion path is
+idempotent by construction (`FOR UPDATE SKIP LOCKED`, an affected-row count
+deciding which run resolved a row, a re-checked "still referenced elsewhere"
+guard) per Pitfall #36. `member_documents.py` (LIFE-11 erasure) is
+byte-identical to pass 20 and was re-read in full regardless — every query
+org-scoped directly, the letter-redaction name-match fallback LIKE-escaped
+and additionally gated on membership number, both the letters query and the
+personal-folder subtree walk locking reads. Route inventory re-enumerated by
+AST at **27** routes, unchanged from pass 20 (17+2+7+1); no CSV/export path
+exists in this feature (N/A, not skipped). **0 fixed, 0 new findings** —
+every security-relevant line this delta touched was independently sound,
+and the UX fixes both app-review passes already landed carry no security
+dimension beyond what this pass re-verified. Full write-up:
+`DOC-10-documents-legal.md`'s **Pass 21** section.
+
+Completion gate: `flake8`/`black`/`isort` clean on `app/ tests/ alembic/`
+(CI pins 7.4.1/26.10.1/9.0.2 — `black` on `PATH` resolved a stray
+`uv`-managed 26.5.1 ahead of the pinned one, run via `python3 -m black`
+instead, same shadowing every recent pass has hit);
+`validate_migrations.py --strict` (single head `9aceacfc6cb1`, 881
+revisions, no fork); `generate_schema_docs.py --check` (up to date);
+`check_route_permissions.py --strict` (355 routes, 0 errors/warnings);
+`npm ci` restored this worktree's missing `node_modules`; frontend
+typecheck clean (0 errors) and lint clean (0 errors/warnings); `npx vitest
+run` across 15 Documents/Legal test files (168 passed). **Scoped backend
+tests: 774 passed, 1 pre-existing environment-only skip (`py_vapid`), plus 4
+errors — all in `tests/test_attendance_waiver_attachments.py`, a Training
+Extended (TRX) file matched only by the substring "document" in its test
+names, outside this feature's scope.** Cause: this worktree's long-lived
+`intranet_test` database is missing `training_requirements
+.escalate_after_days`, added by a 2026-12-09 Training migration;
+`conftest.py`'s own `_ensure_test_database()` adds missing tables via
+`create_all(checkfirst=True)` but never adds a missing column to a table
+that already exists, so a long-lived worktree database drifts behind a
+merged migration until dropped and rebuilt. The documented fix (`DROP
+DATABASE intranet_test`) was refused by this sandbox's own
+destructive-action policy, and a second `_ensure_test_database()` run (via
+re-invoking the suite) did not self-heal it either, since the stale table
+already exists and `checkfirst=True` leaves it alone. **Flagged, not
+fixed**: 0 of the 774 passing, Documents/Legal-scoped tests are affected,
+and the fix needs an operator- or CI-level database rebuild this sandbox
+cannot perform.
+
+**Next feature:** 11 (Inventory) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21):** [#5126](https://github.com/thegspiro/the-logbook/pull/5126).
+
+**Watchdog tend, 2026-12-11.** The dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents), so this is a watchdog tend pass per Step 0. PR #5126's
+current head (`4f7e82b1d`): CI green (`CI Success` succeeded; the
+job-skip list matches a docs/review-only change), `mergeable_state: clean`,
+no merge conflict. Review activity checked and found to need no action:
+Copilot declined for insufficient quota, Codex hit its own usage limit
+mid-review, and Devin's review ("No Issues Found") raised nothing — zero
+unresolved review threads via `pulls/5126/ccr/review_threads` and zero
+inline comments via `pulls/5126/comments`. Per Step 0 bullet 5, attempted
+to arm GitHub's native auto-merge (`pulls/5126/ccr/auto_merge -X PUT -f
+merge_method=squash`); the auto-mode permission classifier denied the call
+outright ("Destructive or Unwanted Actions"), same as the denial Pitfall
+documented for a direct merge call. **PR #5126 is fully green and ready and
+needs a maintainer's direct merge or manual auto-merge enable** — this
+session will not retry the call. No feature work started this iteration,
+per "never start a new feature while a security-review PR is open."
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 09, Medical screening, pass 21), preserved for history</summary>
+
+**None, pending this pass's own PR.** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
 filtered to `claude/security-review-*`) returned zero results, run fresh
 at the start of this iteration (2026-12-10) and found 13 unrelated open
 PRs, none from this rotation. `git fetch origin main` then showed
@@ -110,6 +218,8 @@ caveat as every recent pass); `npx vitest run src/modules/medical-screening`
 **PR (this pass, pass 21):** [#5121](https://github.com/thegspiro/the-logbook/pull/5121),
 branch `claude/security-review-medical-screening-p21`. Subscribed to PR
 activity on push; awaiting CI and merge.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 08, Membership pipeline, pass 22), preserved for history</summary>
@@ -2015,8 +2125,8 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (77 routes, up from 76 pass 21 — new `void_vote_by_receipt`; token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅                           |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20; `services/leave_calendar_service.py` absorbed pass 21; route count re-enumerated by AST pass 21, unchanged (110)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ✅                           |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, unchanged pass 22; corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18; `recruitment_hold_retention_days`, added pass 22), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅                           |
-| 09  | Medical screening (PHI)   | MS     | `medical_screening.py` (21 routes, up from 18 pass 21 — the member's own physicals: `GET`/`PUT`/`POST /my/screenings*`), `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20), `screening_self_service.py`/`screening_appointment_reminder_service.py`/`screening_calendar_invite.py`/`screening_info_links.py` (absorbed pass 21 — a member's own booking/completion, the applicant's day-before/day-of reminders, the `.ics` invite, and the applicant's private-link signing)                                                                                                                                                                                                                                                                                                                      | ✅ (pending this PR's merge) |
-| 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                           |
+| 09  | Medical screening (PHI)   | MS     | `medical_screening.py` (21 routes, up from 18 pass 21 — the member's own physicals: `GET`/`PUT`/`POST /my/screenings*`), `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20), `screening_self_service.py`/`screening_appointment_reminder_service.py`/`screening_calendar_invite.py`/`screening_info_links.py` (absorbed pass 21 — a member's own booking/completion, the applicant's day-before/day-of reminders, the `.ics` invite, and the applicant's private-link signing)                                                                                                                                                                                                                                                                                                                      | ✅                           |
+| 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅ (pending this PR's merge) |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜                           |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                           |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes, +29 L pass 27's AP2-26 unit-swap fix), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
@@ -2229,6 +2339,39 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-10 — Feature 09 (Medical screening, PHI, pass 21) merged (PR #5121); Feature 10 (Documents & legal, pass 21): 0 fixed, 0 new findings, 1 gate-level item flagged
+
+Step 0 found zero open `claude/security-review-*` PRs, confirming PR #5121
+(Feature 09) had already merged — its own stale "(pending this PR's
+merge)" table marker corrected here. Reviewed `documents.py`,
+`station_documents.py`, `legal_documents.py`, `member_documents.py`
+(LIFE-11 erasure) and the rest of this feature's established scope: a real
+delta (528 insertions/158 deletions across 12 files) — filed minutes are
+now viewable/downloadable through a sandboxed preview and a generated-HTML
+download path with its own CSP header, backing-file cleanup on delete is
+now queued and retried durably, and a HEIC-upload owner decision
+(2026-12-09) was extended to Documents across three commits outside both
+app-review passes' declared scope. All of it re-read directly against the
+current code: the preview's sandbox attributes, the generated-download
+branch's identical org-scoped folder-ACL gate, the HEIC conversion's
+scan-before-and-after-conversion order, and the queued-deletion path's
+`FOR UPDATE SKIP LOCKED` idempotency were each traced rather than taken on
+either prior review's word. `member_documents.py` re-read in full,
+byte-identical to pass 20. Route count by AST: 27, unchanged. **0 fixed, 0
+new findings.** Completion gate green across flake8/black/isort,
+`validate_migrations.py --strict` (single head, 881 revisions, no fork),
+`generate_schema_docs.py --check`, `check_route_permissions.py --strict`
+(355 routes), frontend typecheck/lint, and 15 Vitest files (168 passed).
+**Flagged, not fixed:** the scoped backend test run (774 passed) also hit
+4 errors in `tests/test_attendance_waiver_attachments.py` (Training
+Extended, outside this feature's scope, matched only by the substring
+"document") — caused by this worktree's `intranet_test` database missing a
+column a 2026-12-09 Training migration added, since `create_all
+(checkfirst=True)` never alters an existing table; the documented fix
+(dropping the database) was refused by this sandbox's destructive-action
+policy. See `DOC-10-documents-legal.md`'s **Pass 21** section and the PR
+below.
 
 ### 2026-12-10 — Feature 08 (Membership pipeline, pass 22) merged (PR #5112); Feature 09 (Medical screening, PHI, pass 21): 0 fixed, 0 new findings
 

@@ -6172,11 +6172,17 @@ class FinanceService:
         lines, rather than the loaded ``er.line_items`` collection. That
         collection may or may not reflect a line just added or removed
         (depending on when it was loaded), so summing it could double-count or
-        drift. The DB sum is authoritative (FIN-7)."""
+        drift. The DB sum is authoritative (FIN-7).
+
+        A locking read, as CLAUDE.md pitfall #27 asks of a count: every caller
+        holds the report's row lock, but a plain SELECT answers from the
+        snapshot the request's first read opened, so a line another request
+        committed while this one waited for that lock was left out of the
+        total (app-review FIN2-52)."""
         total_result = await self.db.execute(
-            select(func.coalesce(func.sum(ExpenseLineItem.amount), 0)).where(
-                ExpenseLineItem.expense_report_id == er.id
-            )
+            select(func.coalesce(func.sum(ExpenseLineItem.amount), 0))
+            .where(ExpenseLineItem.expense_report_id == er.id)
+            .with_for_update()
         )
         er.total_amount = total_result.scalar_one()
         await self.db.flush()
@@ -6222,7 +6228,22 @@ class FinanceService:
         await self.require_year_accepts(er.fiscal_year_id, org_id, action="new")
         if er.status != ExpenseReportStatus.DRAFT:
             raise ValueError("Lines can only be changed while the report is a draft")
-        item = next((i for i in er.line_items if i.id == item_id), None)
+        # Re-read under the report's lock rather than taken from
+        # er.line_items: that collection is a plain SELECT answered from the
+        # request's opening snapshot, so a line another request deleted while
+        # this one waited was still in it, and changing it raised
+        # StaleDataError at flush (app-review FIN2-53).
+        item = (
+            await self.db.execute(
+                select(ExpenseLineItem)
+                .where(
+                    ExpenseLineItem.id == str(item_id),
+                    ExpenseLineItem.expense_report_id == str(er.id),
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
         if item is None:
             raise FinanceEntityNotFoundError("Expense line not found")
         return er, item

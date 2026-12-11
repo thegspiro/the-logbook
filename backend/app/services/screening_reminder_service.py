@@ -297,8 +297,12 @@ class ScreeningReminderService:
                     await self._release(org)
                     counts["errors"] += 1
             except Exception as exc:
+                # The type, not the text: a refused recipient's exception
+                # text is the address (pitfall #33).
                 logger.error(
-                    "Screening reminder failed for record {}: {}", item.record_id, exc
+                    "Screening reminder failed for record {}: {}",
+                    item.record_id,
+                    type(exc).__name__,
                 )
                 await self._release(org)
                 counts["errors"] += 1

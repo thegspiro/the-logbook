@@ -258,7 +258,12 @@ already saved without it.
 A HEIC photo (an iPhone's usual format) is the exception: it is turned into a
 JPEG, which re-saves the picture, with nothing hidden in it. That happens on
 a training waiver request since 2026-11-26, and everywhere listed above since
-2026-12-09. The file you download afterwards is a JPEG.
+2026-12-09. The file you download afterwards is a JPEG, under the name you
+uploaded with `.jpg` at the end: `IMG_1234.HEIC` is listed and downloaded as
+`IMG_1234.jpg`. A HEIC over 25 megapixels (an iPhone's optional 48 MP setting)
+is refused; the phone's usual 24 MP photo is accepted. Profile photos,
+equipment-check photos, Department Store pictures, suggestion screenshots and
+the department logo do not take HEIC at all: choose JPEG, PNG or WebP there.
 
 **What is not changed:** PDFs, Word and Excel files are kept as you upload
 them. The History module keeps the original of each archive photo on
@@ -773,7 +778,11 @@ putting her name back into it would defeat the purpose.
 | Old message history is not being deleted even though retention is set    | The job runs daily. Check the class is not set to _keep forever_, and that the records really are older than the retention period. The period is counted from the date the message was sent.   |
 | Documents older than our retention schedule are still present            | Intentional. Documents and meeting minutes are never deleted automatically. Disposing of official records is a decision for a person.                                                          |
 | An export is missing a module we use                                     | The export covers every record holding personal details about the member. If something is really missing, report it as a bug.                                                                  |
-| A photo upload is refused with "We couldn't read this photo. Save it again and retry." | The file is damaged or not really a JPEG or PNG. Open it, save it again (or take a screenshot), and upload the new file. See [Location in the Photos You Upload](#location-in-the-photos-you-upload). _(2026-12-02)_ |
+| A photo upload is refused with "We couldn't read this photo. Save it again and retry." | The file is damaged or not really a JPEG, PNG, WebP or GIF _(WebP and GIF since 2026-12-09)_. Open it, save it again (or take a screenshot), and upload the new file. See [Location in the Photos You Upload](#location-in-the-photos-you-upload). _(2026-12-02)_ |
+| An iPhone (HEIC) photo is refused with "We couldn't read this photo. Save it as a JPEG and try again (on an iPhone, choose Most Compatible under Settings, Camera, Formats)." | The Logbook could not turn that HEIC into a JPEG. Choose **Most Compatible** on the phone, or share the photo as a JPEG, and upload it again. See [Location in the Photos You Upload](#location-in-the-photos-you-upload). _(2026-12-09)_ |
+| A HEIC photo is refused with "This photo is too large to accept. Save a smaller copy as a JPEG and try again" | The photo is over 25 megapixels (an iPhone's optional 48 MP setting, for example). The phone's usual 24 MP photo is accepted. Save a smaller copy and upload that. _(2026-12-09)_ |
+| An upload says "Photos are being converted for other uploads. Please try again in a moment." | Someone else's HEIC photo is being converted at that moment. Send yours again after a few seconds. If uploads keep saying "Photo conversion is temporarily unavailable.", tell your IT administrator. _(2026-12-09)_ |
+| My iPhone photo downloads as a `.jpg`, not the `.HEIC` I uploaded | Expected. A HEIC photo is kept as a JPEG, under the same name with `.jpg` at the end (`IMG_1234.HEIC` becomes `IMG_1234.jpg`). _(2026-12-09)_ |
 
 ---
 
@@ -800,6 +809,11 @@ work differently from what they may say.
   submission or the other places above was kept exactly as uploaded, location
   included, and a damaged one was accepted. Files uploaded before then are
   unchanged.
+- **WebP, GIF and iPhone (HEIC) photos too** _(2026-12-09)_. Until then a WebP
+  or GIF was kept as uploaded, hidden details included, and a HEIC was kept as
+  a HEIC everywhere but a training waiver request. Now a WebP or GIF loses its
+  hidden details (a damaged one is refused), and a HEIC is kept as a JPEG
+  named `.jpg`. Files uploaded before then are unchanged.
 
 ---
 

@@ -453,17 +453,12 @@ async def update_email_footers(
     per-footer save could leave ``default_key`` naming a footer the same
     request deleted.
     """
-
-    from app.models.user import Organization
-
-    org_result = await db.execute(
-        select(Organization).where(Organization.id == current_user.organization_id)
-    )
-    organization = org_result.scalar_one_or_none()
-    if not organization:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found"
-        )
+    # Locked, as the member email policy writers lock it: every one of them
+    # rewrites the whole settings JSON from what it read, so an unlocked read
+    # here let an overlapping policy save be written back over with the
+    # value from before it.
+    organization = await _locked_org(db, current_user)
+    before = email_footers.read_library(organization)
 
     # Deep copy before touching a nested key: Organization.settings is a
     # MutableDict that tracks top-level assignment only, and a shallow copy
@@ -474,6 +469,23 @@ async def update_email_footers(
     organization.settings = settings
 
     await db.commit()
+    # Keys, not the footer text: what changed is answerable from them, and
+    # the lines themselves are back in the library for anyone who can read
+    # this event.
+    await log_audit_event(
+        db=db,
+        event_type="email_footers_updated",
+        event_category="settings",
+        severity="info",
+        event_data={
+            "default_key_before": before["default_key"],
+            "default_key_after": payload.default_key,
+            "footer_keys_before": sorted(f["key"] for f in before["footers"]),
+            "footer_keys_after": sorted(f.key for f in payload.footers),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
     logger.info(
         "Email footers updated org={} by={} count={}",
         current_user.organization_id,

@@ -111,6 +111,7 @@ export const InlineEdit: React.FC<InlineEditProps> = ({
         ) : (
           <>
             <button
+              type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 restoreFocus.current = true;
@@ -122,6 +123,7 @@ export const InlineEdit: React.FC<InlineEditProps> = ({
               <Check className="h-3.5 w-3.5" />
             </button>
             <button
+              type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 restoreFocus.current = true;

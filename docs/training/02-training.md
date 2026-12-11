@@ -431,8 +431,11 @@ else. The page is titled **Submit External Training**.
 6. If the training earned a certification, tick **This training earned a
    certification** and fill in its details.
 7. If required, or if you have supporting evidence, attach it on the same
-   form. It can be a PDF, JPG, PNG or HEIC (an iPhone photo, kept as a JPEG),
-   up to 10 MB.
+   form. It can be a PDF, JPG, PNG or HEIC (an iPhone photo, kept as a JPEG
+   named `.jpg`), up to 10 MB. A photo is kept without the hidden details a
+   phone records, such as where it was taken; see
+   [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload). If the form says _"Attach a
+   PDF, JPG, PNG, or HEIC."_, the file is another type.
 8. Select **Submit Training**.
 
 Your department decides which fields are required. Required fields are marked
@@ -5727,8 +5730,10 @@ later.
 1. On the member's **Training History** page, find the record and select its
    **Files** action to open its attachments.
 2. Select **Upload certificate** and choose the file. Allowed types are PDF,
-   JPEG, PNG, GIF, WEBP, HEIC (kept as a JPEG), DOC and DOCX, up to **25 MB**
-   each.
+   JPEG, PNG, GIF, WEBP, HEIC (kept as a JPEG named `.jpg`), DOC and DOCX, up
+   to **25 MB** each. Photos are kept without their hidden location details
+   _(WebP and GIF since 2026-12-09)_; see
+   [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload).
 3. The file appears in the list. Select **Download** beside any attachment to
    get it.
 

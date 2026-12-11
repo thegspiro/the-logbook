@@ -465,12 +465,13 @@ so archived members still appear in member pickers that read it.
 
 ---
 
-## Photo Location Metadata _(2026-11-26, every upload path 2026-12-02)_
+## Photo Location Metadata _(2026-11-26, every upload path 2026-12-02, WebP, GIF and HEIC 2026-12-09)_
 
-A JPEG or PNG a member uploads is stored without its EXIF, XMP, IPTC, text
-chunks and trailers, so a phone's GPS position, capture time and device are
-not kept (owner decisions of 2026-11-26 for waiver photos and 2026-12-02 for
-the rest). The strip is lossless: `app/utils/photo_metadata.py` rewrites the
+A JPEG, PNG, WebP or GIF a member uploads is stored without its EXIF, XMP,
+IPTC, comments, text chunks and trailers, so a phone's GPS position, capture
+time and device are not kept (owner decisions of 2026-11-26 for waiver photos,
+2026-12-02 for JPEG and PNG on the rest, and 2026-12-09 for WebP and GIF). A
+HEIC is converted to a JPEG with no metadata (below). The strip is lossless: `app/utils/photo_metadata.py` rewrites the
 file from its own segments or chunks and copies the compressed image data
 byte for byte, keeping only the colour profile and, when it is not upright,
 the EXIF orientation.

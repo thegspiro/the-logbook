@@ -148,6 +148,27 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Fundraising campaigns get public web addresses; donor names move off the Support page (2026-12-09)
+
+Nothing blocks a restart. Migration `d80173a8e14e` adds the nullable
+`donations.public_name_requested` (the gift's **Name to show publicly**);
+existing gifts are untouched and keep their review decisions. Migration
+`45cdfe858df7`, building on it, adds the nullable
+`fundraising_campaigns.public_slug`, gives every existing campaign an address
+cut from its name (oldest first, `-2` for a repeated name, deleted campaigns
+included), and only then adds a unique constraint on
+(`organization_id`, `public_slug`), so rows already there cannot break it.
+Both skip a step that is already done, and a database without the table. A
+downgrade drops the constraint and both columns; rolling back the image alone
+needs no database restore, because the older code ignores the new columns.
+
+- **Approved donor names leave the Support page.** A department that showed
+  them under **With thanks to** will find them on each campaign's own page,
+  `/support/<address>`, linked from its card. The count of gifts still shows
+  on the Support page. Tell whoever looks after the website before upgrading.
+- The new pages go through the public listener's existing `location /`; no
+  proxy change is needed. The sitemap names each listed campaign's page.
+
 ### The built-in scheduler runs daily jobs at their set times (2026-12-09)
 
 Nothing blocks a restart, and nothing changes for a deployment that drives
@@ -167,8 +188,23 @@ the times without a restart.
   already passed today runs once, in case the backend was down when it was
   due; the rest wait for their time. A weekly task restarted on any other day
   waits for its next weekday, so one that was due while the backend was down
-  for the whole of that day is skipped until the following week. Tasks that
-  repeat every few minutes or hours are unchanged.
+  for the whole of that day is skipped until the following week. The one
+  monthly task, membership tier advancement (08:00 on the 1st), likewise
+  waits for the next 1st, so a backend down from before 08:00 on the 1st
+  until the next day advances no tiers that month. Tasks that repeat every
+  few minutes or hours are unchanged.
+- **A restart after a task's time runs it again.** Nothing records that
+  today's run already happened, so a restart at 15:00 runs every daily task
+  whose time has passed, including those that ran at their time that morning.
+  A task that does not record what it sent, such as the low-stock alert
+  email, sends it a second time that day. The same happens when another
+  worker takes over the scheduler.
+- **Medical screening appointment reminders are hourly now** (#5093). The
+  `medical_screening_appointment_reminders` task is checked every hour and
+  sends only between 06:00 and 12:00 on the department's clock; repeat runs
+  in that window send nothing new. An external crontab still on the old daily
+  06:20 line keeps working, since 06:20 is inside the window; the header of
+  `backend/app/services/scheduled_tasks.py` now gives an hourly line.
 
 ### Monthly training emails (2026-12-09)
 
@@ -446,9 +482,9 @@ scripts now include them.
 
 **New scheduled task** `youth_firesetter_retention`, daily, which clears the
 identifying details of cases closed longer ago than the department's retention
-period (24 months by default). The built-in scheduler runs it every 24 hours
-from startup; a deployment that drives tasks from an external cron needs the
-line
+period (24 months by default). The built-in scheduler ran it every 24 hours
+from startup until 2026-12-09, and has run it at 04:05 department time since;
+a deployment that drives tasks from an external cron needs the line
 `5 4 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=youth_firesetter_retention`.
 Until it runs, nothing is cleared; as no case exists before the upgrade, there
 is nothing to catch up.
@@ -1401,6 +1437,9 @@ Nothing blocks a restart and no migration is involved.
   start** (#5007), instead of waiting out its interval. Expect one batch of
   due reminders, election closes and calendar checks shortly after each
   restart. Each task's own markers still stop a notice going out twice.
+  _Narrowed on 2026-12-09:_ this now holds for tasks that repeat every few
+  minutes or hours; a daily, weekly or monthly task runs at its set time (see
+  "The built-in scheduler runs daily jobs at their set times" above).
 - **A finalized shift's crew cannot be changed, even by `scheduling.manage`
   holders** (#5019). Assigning, removing, editing, confirming, declining and
   withdrawing answer "Shift was finalized", and Shift Details hides those
@@ -1908,7 +1947,8 @@ Admin Hours, and change no existing row except the stored positions below.
   president. A position the
   department created is not changed. The downgrade revokes both.
 - **Resident details are cleared on a schedule.** A daily task (03:55 UTC
-  when run from cron; every 24 hours from startup under the built-in scheduler)
+  when run from cron; under the built-in scheduler, every 24 hours from startup
+  until 2026-12-09 and at 03:55 department time since)
   clears the address, name, phone, email and notes of CRR activities older
   than the department's period, 24 months unless changed under Events
   Settings → CRR Catalogue. The ZIP code and counts are kept. What it clears

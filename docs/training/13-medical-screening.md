@@ -66,6 +66,10 @@ The page has four tabs:
 
 When any screening expires in the next 30 days, an amber line above the tabs
 says how many, for example "2 screenings expiring in the next 30 days".
+_(2026-12-09)_ If that check fails, the line instead reads "Screenings
+expiring in the next 30 days could not be checked." with a **Check again**
+button. Before, a failed check showed no line at all, which looked the same as
+nothing expiring.
 
 ![Medical Screening landing page with its four tabs: Requirements, Records, Compliance and Info Page](./images/13-01-medical-landing.png)
 
@@ -482,7 +486,11 @@ When the record has an **Appointment time**, the date reads, for example,
   again. A record saved as something other than **Scheduled** forgets its
   date, so scheduling it again on the same day sends a new email. Before
   2026-12-05, moving back to a date already sent once sent nothing, and the
-  member was left holding the later date.
+  member was left holding the later date. _(2026-12-09)_ This also holds when
+  the move away was saved without an email: with **Email the member a
+  confirmation** cleared, by the member moving it themselves with their email
+  box unticked, or by the member marking it done. Before 2026-12-09, moving it
+  back to the 10th after such a save sent nothing.
 - **A failed email is not retried by itself.** If the mail server refused it,
   saving the record again with the same date sends nothing. To send it again,
   change the date, or save the status as something else and then back to
@@ -506,8 +514,9 @@ no office posted, the email gives only the screening, the date and the link.
 
 #### The reminder the day before _(2026-12-05)_
 
-Once a day, The Logbook emails every member and applicant whose screening is
-**Scheduled** for the next day, in your department's timezone. The subject is
+Once a day, in the morning (between 06:00 and noon on your department's
+clock, since 2026-12-09), The Logbook emails every member and applicant whose
+screening is **Scheduled** for the next day, in your department's timezone. The subject is
 "Reminder: your appointment is tomorrow". The body names the screening, the
 date (with the time, when one is set) and the office, and has an **Open the
 Information Page** button. It carries no calendar invite; the confirmation
@@ -685,6 +694,19 @@ member with no requirement that applies to them does not see the box.
 
 Booking again moves your existing appointment; it does not add a second one.
 
+_(2026-12-09)_ **Your physicals** stays on the page even when the rest of the
+Physicals page cannot be loaded. The office details and forms are then
+replaced by an error (usually "The physicals information could not be
+loaded.") and **Try again**, but you can still book and mark done. Before, a failed load hid the
+box too.
+
+> **Screenshot needed** (`13-43-physicals-page-load-failed.png`): the
+> **Physicals** page as a regular member after the page itself failed to
+> load: **Your physicals** with one requirement and its **Set date** / **Mark
+> done** buttons at the top, and below it the red "The physicals information
+> could not be loaded." notice with **Try again** in place of the office
+> details and forms.
+
 **To mark it done:**
 
 1. Select **Mark done**.
@@ -692,7 +714,10 @@ Booking again moves your existing appointment; it does not add a second one.
 3. If your department credits physicals to admin hours, you can tick **Claim
    the time as admin hours** and enter when it **Started** and **Finished**.
    The entry says only "Department physical", never which screening or its
-   result, and waits for approval like any hours you type in.
+   result, and waits for approval like any hours you type in. _(2026-12-09)_
+   The times must fall on the **Date it was done**, in your department's
+   timezone; a window on another day, or one running past midnight, is
+   refused and nothing is saved.
 4. Select **Mark done**. The message is **Marked done.**, or **Marked done.
    Your hours are waiting for approval.** when you claimed hours.
 
@@ -750,8 +775,13 @@ editor does not count as a change. 5. Select **Save page**. The message **Inform
   mark it done. Only active categories are listed. Left at **Don't offer admin
   hours**, members are not offered hours. A category deactivated since it was
   chosen reads **A deactivated category (offers no hours)**; choose another.
-  If the categories cannot be loaded, the picker is greyed out and the rest of
-  the page still saves.
+  If the categories cannot be loaded, the picker is greyed out, the line "The
+  admin hours categories could not be loaded." appears under it, and the rest
+  of the page still saves. _(2026-12-09)_ While the list is loading, or after
+  it fails, a saved category reads **The saved category (loading the list)**
+  or **The saved category (the list could not be loaded)**. Before, it read
+  **Don't offer admin hours** at those moments although members were still
+  offered hours, and "could not be loaded" showed during an ordinary load.
 - Leaving the page with unsaved changes asks you first.
 - Each save is written to the audit log.
 - A role that can only **view** screenings sees, on this tab, that editing

@@ -584,12 +584,41 @@ it, campaign by campaign and figure by figure.
      received. Names nobody." The page reads, for example, "42 gifts so far".
    - **Show the names you have approved** — "Each name is shown only after it
      is approved below. Never an amount, and never a gift marked anonymous."
-     The names are listed under **With thanks to**.
+     The names are listed under **With thanks to** on the campaign's own page
+     _(2026-12-09)_, not on the Support page itself.
 5. Select **Save**. The message **Campaign is marked for the public website**
    confirms it.
 
 A marked campaign carries a **Marked for the public website** badge on its
-card.
+card. _(2026-12-09)_ Beneath it the card also gives the campaign's own page
+address, for example **Its own page on the website: /support/a-new-engine**.
+
+**Each campaign has a page of its own** _(2026-12-09)_. On the Support page,
+the campaign's name is a link, and its card ends with **More about** and the
+campaign's name. Both open the campaign's own page, at `/support/` followed by
+words from the campaign's name. That page shows the same name, description and
+figures you chose, the department's **Give with …** buttons, and, if you chose
+**Show the names you have approved**, the approved names under **With thanks
+to**. The approved names are printed only there now; before 2026-12-09 they
+were on the Support page.
+
+- **The address never changes.** It is made from the campaign's name when the
+  campaign is created, and renaming the campaign later keeps the old address,
+  so a link printed on a flyer or shared on social media keeps working. A
+  second campaign with the same name gets `-2` on the end. Campaigns created
+  before the upgrade were given an address by it.
+- **The page follows the same rules as the Support page.** It is there only
+  while the campaign is listed. The moment the campaign is paused, completed,
+  cancelled, unmarked or deleted, or **List fundraising goals** or the Support
+  page is switched off, the address shows "Page not found".
+- A deleted campaign keeps its address, so the address can never come to show
+  a different campaign.
+
+> **Screenshot needed** (`12-25-campaign-public-page.png`): a campaign's own
+> page on the public website (`/support/<address>`), with its name and
+> description, the amount raised and progress bar, the **Give with …**
+> buttons, the **With thanks to** list of approved names, and **All the ways
+> to support us** at the foot.
 
 - **It is listed only while it is Active.** A draft, paused, completed or
   cancelled campaign is not listed, and its card says "Listed there only while
@@ -632,8 +661,9 @@ donor at a payment provider, so no name reaches the website until somebody has
 read it. When **Show the names you have approved** is chosen, the dialog shows
 **Names to review** below the choices.
 
-- Each completed gift that carries a name is listed once: the name typed on
-  the gift, or the linked donor's name where the gift has none, with "Gift of"
+- Each completed gift that carries a name is listed once: the gift's **Name
+  to show publicly** if one was typed _(2026-12-09)_, otherwise the name typed
+  on the gift, otherwise the linked donor's name, with "Gift of"
   and its date and a badge: **Waiting for review**, **Approved** or
   **Declined**. A line above the list says how many are waiting, or "Every
   name has been reviewed."
@@ -645,15 +675,18 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
   message says how many were approved or declined.
 - Gifts marked anonymous, or from a donor marked anonymous, are never listed
   and never named, even one approved before it was marked.
-- **A decision belongs to the exact name you read.** If the gift's name is
-  edited later, it goes back to **Waiting for review** and leaves the website
+- **A decision belongs to the exact name you read.** If the gift's name, or
+  its **Name to show publicly**, is edited or cleared later, it goes back to
+  **Waiting for review** and leaves the website
   until it is approved again. In a batch, a name that changed after the list
   was loaded (or whose gift was marked anonymous or refunded meanwhile) is
   left as it was; the others are saved, a message says how many were left,
   and the list reloads.
 - The website lists approved names alphabetically, each once, so the order
-  says nothing about who gave what or when. At most 500 gifts per campaign are
-  read.
+  says nothing about who gave what or when. _(2026-12-09)_ The newest 2,000
+  gifts of each campaign are read (it was 500), and each campaign is read on
+  its own, so a busy campaign cannot push a quieter one's approved names off
+  the website. A batch decision takes up to 2,000 names at once.
 - _(2026-12-07)_ **You are told when names are waiting.** See
   [When names are waiting](#when-names-are-waiting-2026-12-07) below.
 
@@ -700,13 +733,15 @@ selected.
 
 ### Edge Cases
 
-| Situation                                  | What happens                                                                                                                                                                                                      |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A campaign passes its goal or its end date | Nothing changes by itself. The campaign keeps its status                                                                                                                                                          |
-| A campaign's status needs to change        | Use the **Status** list on the campaign's card (managers only). Nothing moves it by itself                                                                                                                        |
-| A donation is not linked to a campaign     | It does not count toward any campaign's total                                                                                                                                                                     |
-| The list cannot be loaded                  | _(2026-12-01)_ The page says _"The campaigns could not be loaded."_ with **Try again**. Before, it looked like you had no campaigns                                                                               |
-| A marked campaign is not on the website    | It must be **Active**, the website's **List fundraising goals** must be on, and the Support page must be on. See [Showing a campaign on the public website](#showing-a-campaign-on-the-public-website-2026-12-05) |
+| Situation                                       | What happens                                                                                                                                                                                                      |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A campaign passes its goal or its end date      | Nothing changes by itself. The campaign keeps its status                                                                                                                                                          |
+| A campaign's status needs to change             | Use the **Status** list on the campaign's card (managers only). Nothing moves it by itself                                                                                                                        |
+| A donation is not linked to a campaign          | It does not count toward any campaign's total                                                                                                                                                                     |
+| The list cannot be loaded                       | _(2026-12-01)_ The page says _"The campaigns could not be loaded."_ with **Try again**. Before, it looked like you had no campaigns                                                                               |
+| A marked campaign is not on the website         | It must be **Active**, the website's **List fundraising goals** must be on, and the Support page must be on. See [Showing a campaign on the public website](#showing-a-campaign-on-the-public-website-2026-12-05) |
+| Approved names are not on the Support page      | _(2026-12-09)_ Expected. They are printed on the campaign's own page, linked from its card on the Support page                                                                                                    |
+| A campaign's web address still has its old name | _(2026-12-09)_ Expected. The address is fixed when the campaign is created, so links already shared keep working                                                                                                  |
 
 ---
 
@@ -800,10 +835,22 @@ gift is dated the day it was given.
      Donations list and the dashboard's recent donations show **Anonymous**.
      Officers who can manage fundraising still see the donor, so receipts and
      thank-you letters can go out
+   - _(2026-12-09)_ **Name to show publicly (optional)** — how the donor asked
+     to be named on the public website, such as "The Smith Family", when that
+     differs from the donor's own name. The hint reads: "Leave it blank to
+     offer the donor's own name. Either way a name appears only after it is
+     approved, and an anonymous gift is never named." It changes nothing on
+     receipts or in the donor list, which keep the donor's own name. See
+     [Approving donor names](#approving-donor-names-2026-12-06)
    - **Dedication** — In honor of or In memory of, with the name
    - **Tax deductible** — on by default
    - **Notes**
 3. Select **Record donation**. You return to the Donations list.
+
+> **Screenshot needed** (`12-26-donation-public-name.png`): the **Record
+> Donation** form's donor section with **Anonymous** unticked and **Name to
+> show publicly (optional)** filled in as "The Smith Family", its hint text
+> beneath.
 
 The form has no place for a recurring-gift schedule, a check number or a
 transaction ID. Put a check number in **Notes**.

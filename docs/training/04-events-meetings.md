@@ -2243,12 +2243,30 @@ request to a new date moves the crew with it, and cancelling it stands the crew
 down. Manage the crew on that event's page.
 
 > **Postponed to a date TBD?** That cancels the request's calendar event. When
-> you schedule the request again, a new calendar event is created and the crew
-> comes back on it, with the same apparatus, seats and rules as before, but
-> every seat open: members signed up for the old date, so they sign up again.
-> Use **Email members** on the crew card to ask them. If you schedule without a
-> calendar entry, there is nothing to put the crew on; add one from the request
-> later.
+> you schedule the request again (**Confirm & Create Calendar Event**), a new
+> calendar event is created and the crew comes back on it _(2026-12-10)_, with
+> the same apparatus, seats, notes and rules as the cancelled night had,
+> including anything changed there with **Edit this night**, but every seat
+> open: members signed up for the old date, so they sign up again. Use
+> **Email members** on the crew card to ask them; nobody is emailed
+> automatically, because the cancellation already told everyone marked going.
+> The new date is checked for apparatus conflicts first, exactly as a move is
+> (see below). The request's **Comments & Activity** records "Brought the
+> apparatus crew over from the postponed date, with every seat open", and the
+> cancelled night keeps its own crew as a record of who was on it.
+>
+> Bringing the crew back needs the right to manage apparatus events as well as
+> events. If whoever schedules the request does not have it, the crew stays on
+> the cancelled night, the activity log says "The apparatus crew stayed on the
+> postponed date: bringing it over needs Apparatus Events management", and
+> someone who has it adds a crew from the request's **Apparatus Crew**
+> section.
+
+> **Screenshot needed** (`04-165-request-crew-carried-over.png`): a public
+> request re-scheduled after a postponement to a date TBD, its **Apparatus
+> Crew** section showing the crew back on the new calendar event,
+> and **Comments & Activity** showing "Brought the apparatus crew over from the
+> postponed date, with every seat open".
 
 > **Moving a request that has a crew.** When you schedule or postpone it to a
 > new date, the apparatus is checked on that date. If it is already on another
@@ -2804,6 +2822,19 @@ Record each formal motion with:
 - the seconder;
 - the result (Passed, Failed, Tabled).
 
+**The vote and what it suggests.** A vote can be entered as totals or as a roll
+call, with the threshold the motion needed (majority of votes cast, majority of
+members present, or two thirds). When the counts point to a different result
+from the one you recorded, the motion says so: "The counts support passed, but
+the result is recorded as failed." with **Change it to passed**. It is a
+suggestion only; the result you record stands.
+
+_(2026-12-10)_ A motion that needed a **majority of members present** gets no
+suggestion until the roll call has someone marked present, because there is
+nobody to count against. Before, with no roll taken, any yes vote counted as a
+majority: a motion recorded as failed 1–10 was shown "The counts support
+passed". Take the roll first, and the suggestion appears.
+
 **Prepared motions, and accepting the previous minutes.** _(2026-10-18)_ A
 section marked **Needs a motion and a second** has its motion from the moment the
 minutes are made, so you record who moved and the vote instead of building the
@@ -3238,6 +3269,21 @@ Each action item has:
 **Assignee** list of every active member (or **Unassigned**). Only an item
 assigned this way appears under **Assigned to me**.
 
+**Assigned to me on the Minutes page.** The Minutes page lists your own open
+items from adopted minutes under **Assigned to me (_n_)**, each with **Start**
+and **Mark done**. _(2026-12-10)_ If the list cannot be refreshed after you
+mark an item done or start it, it keeps your other items and shows the change
+you made: a finished item leaves the list and a started one reads **In
+progress**. Before, a failed refresh emptied the list, as if nothing were
+assigned to you.
+
+**Deleting from the minutes.** While minutes can still be edited, each motion
+and action item has its own **Delete**, and a linked event has **Unlink**.
+_(2026-12-10)_ They are now a darker red that is easier to read, and large
+enough to tap on a phone. A screen reader names what each **Delete** removes
+("Delete motion: …", "Delete action item: …") instead of reading "Delete" once
+per row.
+
 **Closing your own item.** If an item is assigned to you, the Action Items
 page shows **Update status** beside it, even if you cannot open the minutes
 it came from. Set it to Pending, In Progress, Completed or Cancelled, and add
@@ -3258,6 +3304,13 @@ adopted again do not re-send finished or cancelled items.
 
 **Reopening an item.** Setting a completed meeting item back to open or in
 progress clears its completion date _(2026-11-26)_.
+
+**Editing a finished item keeps its completion date** _(2026-12-10)_. Saving a
+completed item again, for example to add a receipt number to its completion
+notes, no longer moves its completion date to the day of the edit. The date is
+set only when the item becomes completed. Before, every save of a completed
+minutes item restamped it, on adopted minutes too. Dates moved before this
+change are not put back; check the minutes' history if one looks too late.
 
 **Reminder emails.** _(2026-10-15)_ Assignees also get an email, one per member
 per day, listing their items that are due soon or overdue. It covers items on
@@ -4105,7 +4158,8 @@ at a resident's home, a home safety survey:
    see resident details see neither the message nor the badge _(2026-11-29)_.
    **Edit** on an activity checks the same way when you change its street
    address or ZIP code, and says how many other visits that address has on
-   record; the activity you are editing is not counted. The event page's
+   record; the activity you are editing is not counted, and an address you did
+   not change is not looked up. The event page's
    **CRR activities** card shows the **Repeat visit** badge too
    _(2026-12-09)_.
 5. Under **Who took part**, list the members and their minutes. You are listed
@@ -4118,6 +4172,11 @@ at a resident's home, a home safety survey:
 ![The resident details for a fictional address show two earlier CRR visits and the latest activity type](./images/04-126-crr-repeat-visit.png)
 
 ![The CRR activity list shows a repeat visit to a fictional address and an earlier visit without that badge](./images/04-127-crr-repeat-visit-card.png)
+
+> **Screenshot needed** (`04-164-crr-edit-repeat-visit.png`): **Edit** on a
+> CRR activity whose street address has just been changed to a fictional
+> address visited before, with the notice "This address has 2 other visits on
+> record, most recently on …" under the resident details.
 
 **At an event,** an outreach event's page has a **CRR activities** card on
 its **Staffing & outreach** tab:
@@ -4168,7 +4227,8 @@ age** — never a surname or birth date — a parent or guardian's name, phone a
 email, where the child was **Referred on to**, and **Notes (optional)**, then
 **Open case**. Only **Referred on** and **Referred by** are required; the age
 must be 0 to 17, and the referral cannot be dated in the future. The child's
-name, the guardian's details and the notes are stored encrypted.
+name and age, the guardian's details and the notes are stored encrypted (the
+age since 2026-12-10).
 
 Sessions and closing come once the case exists. **Open** on a case's card
 works it:
@@ -4558,14 +4618,23 @@ request then shows who marked it and when, with your note, and the change is
 listed in its **Comments & Activity**, with the note. If it was marked by
 mistake, select **Not followed up after all** and confirm with **Mark as
 open**; the mark and its note are removed, and the rating reads as open
-again. To change the note, do the same and mark it again. If a save fails,
-the page says the follow-up could not be saved and nothing changes. A rating
+again. To change the note afterwards, select **Edit note** (or **Add a note**
+if there is none), change it and select **Save note**; emptying the box
+removes it. Who followed up and when stay as they were, and **Comments &
+Activity** lists the change and who made it. If a save fails, the page says
+so and nothing changes. A rating
 above the low range has no follow-up panel.
 
 In the **Feedback** list, low ratings not yet followed up come first, then the
 ones already followed up, marked **Low rating · followed up**. Only members
 who manage events can mark a rating, and only a low one: 3 or less out of 5, or
 the bottom three-fifths of whatever scale the rating question uses.
+
+The list holds at most 500 responses. _(2026-12-09)_ Low ratings not yet
+followed up are always kept, however old: when a period (usually **All time**)
+has more than 500 responses, it is the oldest ordinary ratings that are left
+off. Before, the 500 newest were kept whatever their rating, so an old low
+rating nobody had followed up could drop off the list without notice.
 
 ![Outreach feedback for This year lists two low ratings, including one followed up, and two ordinary ratings](./images/04-128-outreach-feedback-list.png)
 

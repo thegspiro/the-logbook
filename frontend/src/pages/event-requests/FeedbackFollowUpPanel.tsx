@@ -5,7 +5,10 @@
  * Only a low rating is followed up (owner decision 2026-11-29); the backend
  * says which ratings are low and refuses a mark on any other, so this panel
  * renders nothing for a good one (pitfall #29). A mark records who, when and,
- * optionally, what was done; one made in error can be cleared.
+ * optionally, what was done; one made in error can be cleared. The note can
+ * be changed afterwards without changing who followed up or when (owner
+ * decision 2026-12-10) — the request's activity history records the edit and
+ * its author.
  */
 
 import React, { useState } from 'react';
@@ -32,6 +35,9 @@ const FeedbackFollowUpPanel: React.FC<FeedbackFollowUpPanelProps> = ({ requestId
   const { confirm } = useConfirm();
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  // null while not editing; the draft is seeded from the stored note on open,
+  // so a cancelled edit leaves nothing behind for the next one.
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
 
   if (!feedback.low_rating) return null;
 
@@ -43,6 +49,20 @@ const FeedbackFollowUpPanel: React.FC<FeedbackFollowUpPanelProps> = ({ requestId
       toast.success('Marked as followed up');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'The follow-up could not be saved'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveNote = async () => {
+    if (noteDraft === null) return;
+    setSaving(true);
+    try {
+      onChange(await outreachFeedbackService.changeFollowUpNote(requestId, noteDraft.trim() || undefined));
+      setNoteDraft(null);
+      toast.success('Note saved');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'The note could not be saved'));
     } finally {
       setSaving(false);
     }
@@ -79,10 +99,58 @@ const FeedbackFollowUpPanel: React.FC<FeedbackFollowUpPanelProps> = ({ requestId
             {followUp.followed_up_by_name ? `${followUp.followed_up_by_name} · ` : ''}
             {formatDateTime(followUp.followed_up_at, tz)}
           </p>
-          {followUp.note && <p className="text-theme-text-primary whitespace-pre-wrap">{followUp.note}</p>}
-          <button type="button" className="btn-secondary text-sm" disabled={saving} onClick={() => void clear()}>
-            Not followed up after all
-          </button>
+          {noteDraft === null ? (
+            <>
+              {followUp.note && <p className="text-theme-text-primary whitespace-pre-wrap">{followUp.note}</p>}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary text-sm"
+                  disabled={saving}
+                  onClick={() => setNoteDraft(followUp.note ?? '')}
+                >
+                  {followUp.note ? 'Edit note' : 'Add a note'}
+                </button>
+                <button type="button" className="btn-secondary text-sm" disabled={saving} onClick={() => void clear()}>
+                  Not followed up after all
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <FormField
+                label="What was done"
+                optional
+                maxLength={NOTE_MAX}
+                count={noteDraft.length}
+                hint="Who followed up and when stay as they are."
+              >
+                {(field) => (
+                  <textarea
+                    {...field}
+                    value={noteDraft}
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                    maxLength={NOTE_MAX}
+                    rows={2}
+                    className="form-input"
+                  />
+                )}
+              </FormField>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-primary text-sm" disabled={saving} onClick={() => void saveNote()}>
+                  Save note
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary text-sm"
+                  disabled={saving}
+                  onClick={() => setNoteDraft(null)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </>
+          )}
         </div>
       ) : (
         <div className="space-y-2">

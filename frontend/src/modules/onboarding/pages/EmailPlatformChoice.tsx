@@ -183,6 +183,7 @@ const EmailPlatformChoice: React.FC = () => {
               <button
                 key={platform.id}
                 onClick={() => setEmailPlatform(platform.id)}
+                disabled={isLoading}
                 className={`group bg-theme-surface relative rounded-lg border-2 text-left backdrop-blur-xs transition-all duration-300 ${
                   emailPlatform === platform.id
                     ? 'border-theme-accent-red shadow-lg'

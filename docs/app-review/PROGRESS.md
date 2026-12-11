@@ -48,24 +48,24 @@ from its open list.
 | B7  | equipment-check            | EC2    | ✅     |
 | B8  | documents                  | DOC2   | ✅     |
 | B9  | membership pipeline        | MP2    | ✅     |
-| B10 | messaging & communications | MSG2   | ⬜     |
-| B11 | notifications              | NOTIF2 | ⬜     |
-| B12 | integrations               | INT2   | ⬜     |
-| B13 | forms                      | FORM2  | ⬜     |
-| B14 | grants & fundraising       | GF2    | ⬜     |
-| B15 | admin-hours                | AH2    | ⬜     |
-| B16 | reports & analytics        | RPT2   | ⬜     |
-| B17 | events                     | EV2    | ⬜     |
-| B18 | training                   | TR2    | ⬜     |
-| B19 | scheduling                 | SCH2   | ⬜     |
-| B20 | finance                    | FIN2   | ⬜     |
-| B21 | orgs, roles & users        | ORU2   | ⬜     |
-| B22 | compliance & skills        | CS2    | ⬜     |
-| B23 | security, audit & IP       | SEC2   | ⬜     |
-| B24 | core infra                 | CI2    | ⬜     |
-| B25 | onboarding                 | ONB2   | ⬜     |
-| B26 | public-portal              | PP2    | ⬜     |
-| B27 | frontend shared            | FE2    | ⬜     |
+| B10 | messaging & communications | MSG2   | ✅     |
+| B11 | notifications              | NOTIF2 | ✅     |
+| B12 | integrations               | INT2   | ✅     |
+| B13 | forms                      | FORM2  | ✅     |
+| B14 | grants & fundraising       | GF2    | ✅     |
+| B15 | admin-hours                | AH2    | ✅     |
+| B16 | reports & analytics        | RPT2   | ✅     |
+| B17 | events                     | EV2    | ✅     |
+| B18 | training                   | TR2    | ✅     |
+| B19 | scheduling                 | SCH2   | ✅     |
+| B20 | finance                    | FIN2   | ✅     |
+| B21 | orgs, roles & users        | ORU2   | ✅     |
+| B22 | compliance & skills        | CS2    | ✅     |
+| B23 | security, audit & IP       | SEC2   | ✅     |
+| B24 | core infra                 | CI2    | ✅     |
+| B25 | onboarding                 | ONB2   | ✅     |
+| B26 | public-portal              | PP2    | ✅     |
+| B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
 
@@ -4524,6 +4524,358 @@ secrets redacted for non-admins. See
 
 ### Pass 9 log
 
+- **B26 public-portal ✅ (pass 9).** Read the delta since pass 8: the
+  members' preview of the website (`preview_router`, behind `settings.manage`
+  and the module gate), the news feed, a time to appear for a news post, and a
+  page for each listed campaign. Every unauthenticated route and every admin
+  route was enumerated again: each public one is rate limited and resolves its
+  department from a key, a token or the one-department rule, and all 24 admin
+  routes are permission-gated. No code defect, no leak to an anonymous visitor
+  and no unscoped query. **2 fixed (docs):**
+  - PP9-1: the preview's feed, sitemap and `robots.txt` are what the public
+    would see once the website is published, not while it is off.
+  - PP9-2: the API reference now lists the preview routes.
+
+  Flagged PP9-3 (LOW): PP8-4's derivable hidden goal applies to each campaign's
+  own page too. Flagged PP9-4 (LOW): each campaign page view reads up to 2,000
+  gifts, uncached (the PP7-6 class). Open PP9-F1 (LOW): a scheduled post's
+  editor goes stale once its time passes. Pass 8's flags still hold. No code
+  changed. Gate clean. See public-portal.md → Pass 9. Next: B27 frontend
+  shared.
+
+- **B27 frontend shared ✅ (pass 9).** Read the shared layer's delta since
+  pass 8 (40 commits; the feature folders were left to their own pass-9
+  reviews): `useLoadData`'s failure flag and request order, `RichTextEditor`'s
+  described-by attributes, the `check_in_open` urgency and every consumer of
+  `live`, the new service calls against their routes, the `/analytics/metrics`
+  cache exclusion and the HEIC accept list. Then every store against the
+  session-reset registry, and every shared component for a typeless button in
+  a form. **2 fixed, 1 flagged:**
+  - FE2-24 (MED): the shop store outlived the session. On a shared station the
+    next member was shown the previous member's cart for the same window
+    (personalization names included) and saved it as their own on the next
+    add; My Orders kept the previous member's orders. The store now registers
+    its reset, and a load answering after it is dropped.
+  - FE2-25 (LOW): `InlineEdit`'s Save and Cancel submitted a surrounding form;
+    both are `type="button"`.
+
+  Flagged FE2-26 (LOW): sixteen module stores are not in the session-reset
+  registry; register each, or reload the page on sign-out. FE2-10 to FE2-13
+  still hold. Gate clean. See frontend-shared.md → Pass 9. Pass 9 complete once
+  this merges.
+
+- **B24 core infra ✅ (pass 9).** Read the delta since pass 8: the
+  scheduler's set times (`scheduled_task_timetable.py` and the task loop in
+  `main.py`), the WebP and GIF metadata walk in `photo_metadata.py`, HEIC on
+  every upload path, `EncryptedInteger`, the ballot routes left out of the
+  access logs, and `is_deadlock_error`. The audit-chain commits were left to
+  B23. Set times survive DST and a timezone change, and the timetable tests
+  pass with the clock moved past midnight (#40). A mutation run of 20,000
+  damaged photos raised nothing but the 400 refusal. **1 fixed, 1 flagged:**
+  - CI2-10 (docs): UPGRADING now says the monthly tier advancement waits for
+    the next 1st after a restart on another day, and that a restart re-runs
+    today's passed tasks.
+
+  Flagged CI2-11 (LOW-MED): nothing records that today's run of a daily task
+  happened, so a restart or a claim takeover runs it again, and the 07:00
+  low-stock email goes out twice. CI2-5, CI2-6 and CI2-9 still hold, and the
+  `db_retry` write helpers stay OPEN. No code changed. See core-infra.md →
+  Pass 9. Next: B25 onboarding.
+
+- **B23 security, audit & IP ✅ (pass 9).** No commit since pass 8 touches
+  this module's own files. Read the shared changes around it: the scheduler's
+  set-time timetable (archival and the IP-exception sweep now run at their
+  cron times on the department's clock; the weekly report keeps its hourly
+  check) and the new `UNCACHEABLE_PREFIXES` entry. Then pass 8's open list and
+  its flags, and the rule sweeps; `check_endpoint_permissions.py --strict` is
+  clean on 2,439 handlers. No control was loosened and no failure direction
+  changed. **3 fixed, 1 flagged:**
+  - SEC8-5: a member could file a second IP exception request for the same
+    host under its IPv4-mapped or a legacy spelling. The duplicate check now
+    compares by host, as the allow decision does.
+  - SEC9-F1 (MED-LOW): on the member audit history, a Load More answering
+    after a filter change appended the old filter's entries and skipped a
+    page of the new one. Only the latest load now writes, and a failed first
+    load offers Try again.
+  - SEC9-F2: the IP exception request's Submit is a 44px `btn-primary`.
+
+  Flagged SEC9-1 (the audit-log severity filters keep two `type: ignore`
+  comments; typing them makes an unknown severity a 422). SEC2-11 to SEC2-14,
+  SEC7-6, SEC7-7 and SEC8-4 are unchanged. Still open (LOW): the error export's
+  silent 1000-row cap, and two small touch targets on the audit history's
+  failure screen. Gate clean. See security-audit-ip.md → Pass 9. Next: B24
+  core infra.
+
+- **B25 onboarding ✅ (pass 9).** No commit since pass 8 touches the
+  module's own files; the shared changes around it (the scheduler's timetable
+  reading the timezone the wizard writes, training-seat tokens, a new encrypted
+  integer type, the public-site preview router) do not reach it. Re-enumerated
+  all 26 routes and their gates by AST, then worked pass 8's open list and
+  flags; `check_endpoint_permissions.py --strict` is clean. **5 fixed, 0
+  flagged:**
+  - ONB2-13: a reset pressed while a Finish committed in another tab emptied
+    the just-completed install. The reset now re-checks completion under the
+    status row's lock before its first delete, and refuses.
+  - ONB2-26, ONB2-28: the sign-in, email, file storage and navigation choice
+    cards stayed clickable while their step saved, so the draft could name a
+    choice the server never received.
+  - ONB2-27, ONB2-29: field help on File Storage, Organization Setup and
+    Email Configuration is now tied to its field.
+
+  The IT contact prefill lost the module's last lint suppression, with no
+  behaviour change. ONB2-9, ONB2-10, ONB2-11, ONB2-14, ONB2-15 and ONB2-25 are
+  unchanged. Nothing left open. Gate clean. See onboarding.md → Pass 9. Next:
+  B26 public-portal.
+
+- **B21 orgs, roles & users ✅ (pass 9).** Read the delta since pass 8: the
+  event-needs sync from `PUT /users/me/event-needs` to the member's own
+  upcoming RSVPs (`600c24f1a`), the leave lookups' `.is_(True)`
+  (`387266065`), the EVOC level delete refusal (`710fb7d1b`) and two wrapping
+  classes. No role, organization, member-status or permission code changed.
+  Then pass 8's open list, its flags, and the rule sweeps;
+  `check_endpoint_permissions.py --strict` is clean on 2,439 handlers.
+  **7 fixed, 1 flagged:**
+  - ORU2-54 (MED-LOW): a failed ID-card settings load left the retention field
+    open, so Save could replace a period nobody saw, and a shorter one deletes
+    taps overnight.
+  - ORU2-55, ORU2-56: ID-card coverage and the card roster kept the previous
+    load's cards, with Revoke and bulk actions, beside a load error; both now
+    clear and offer Try again.
+  - ORU2-57: the storage location panel's load error gains Try again.
+  - ORU2-58, ORU2-59: the credential show and hide toggles and the label
+    printers' icon buttons meet the touch minimum.
+  - ORU2-60: the welcome email's log lines name the member by id, not by
+    username and email address.
+
+  Flagged ORU2-61 (the welcome email's failure line still carries the
+  provider's error text, which can name the address). ORU2-5 to ORU2-10 and
+  ORU2-34 to ORU2-36 are unchanged. Still open (LOW): a unique-index log line
+  quotes the duplicate value, and pass 6's dead code. Gate clean. See
+  orgs-roles-users.md → Pass 9. Next: B22 compliance & skills.
+
+- **B22 compliance & skills ✅ (pass 9).** Read the delta since pass 8: online
+  knowledge-test credit in the shared grader and its wiring into the annual
+  report and every other grader (`cf7240819`), the read-only template view,
+  the Training header on the skills-testing pages, the compliance-config side
+  of the monthly emails (the emails and the threshold inversion were B18's),
+  and scheduled-task timing. Then pass 8's open list and flags. Every grader
+  that loads evaluation credits also loads knowledge-test attempts (#29); the
+  loader is org-scoped; the preview's gate holds. **4 fixed, 1 flagged:**
+  - CS9-1: the attestation history added keys to the audit row's own
+    `event_data` in memory; it now builds a copy.
+  - CS9-F1: the read-only template view printed "Pass: null/10" and "nulls"
+    for empty values stored as null.
+  - CS8-F7: the builder's five checkboxes use `form-checkbox` (#17).
+  - CS8-F6: Start Skill Test's "Change" and "Remove" links have a touch
+    target.
+
+  Flagged CS9-2 (a failed online knowledge test reads "In progress" until the
+  window closes). CS6-3, CS6-4, CS6-8, CS6-9, CS6-F4, CS6-F9, CS6-F14, CS7-10,
+  CS7-11 and CS8-5 still hold. Still open (LOW): CS8-F8, the read-only view
+  omits the scoring and disclosure settings, and an online pass carries no
+  expiry. Gate clean. See compliance-skills.md → Pass 9. Next: B23 security,
+  audit & IP.
+
+- **B20 finance ✅ (pass 9).** Read the delta since pass 8: HEIC receipts,
+  the three receipt uploads now prepared before any lock, and the expense
+  line read under the report's lock (`74dbb5fe3`, `6d7e45ee3`, `bd2920829`,
+  `0ab3f778d`, `85986821b`). Then the other expense-line paths that work from
+  the same stale list, and pass 8's open list. The receipt uploads hold:
+  nothing is stored before the checks, HEIC is refused unless converted, and
+  the lock order is folder, record, line. **3 fixed, 1 flagged:**
+  - FIN2-52 (MED): an expense report's total left out a line another request
+    added while it waited for the lock (120.00 stored against lines of
+    150.00). The SUM is now a locking read.
+  - FIN2-53: an edit to a line deleted meanwhile was a 500; the line is now
+    read under the report's lock.
+  - FIN2-54: the chart of accounts' failed load has Try again.
+
+  Flagged FIN2-55 (a submit skips its receipt, deadline and budget checks for
+  a line added while it waited). FIN2-33 to FIN2-37 unchanged. Still open
+  (LOW): FIN2-56, a share onto a line deleted meanwhile; the delete
+  response's line list; pass 8's budget locks and `ExportMappingDialog`.
+  Gate clean. See finance.md → Pass 9. Next: B21 orgs, roles & users.
+
+- **B18 training ✅ (pass 9).** Read the delta since pass 8: the monthly
+  training emails (member summary, officer report and chief's escalation,
+  with their settings, preview, lapse dating and scheduled send), the
+  per-requirement escalation limit, the profile threshold inversion check,
+  and the training-seat routes and services. Then pass 8's open list and
+  flags. The emails hold: every figure is the shared grader's (#29), each
+  email is claimed before it is sent (#36), recipients are current members
+  (#32), and every name is escaped. **3 fixed, 2 flagged:**
+  - TR2-51: the Files dialog's upload could not be reached from the keyboard.
+  - TR2-52 (MED-LOW): duplicating a requirement dropped its escalation limit,
+    so the copy never reached the chief.
+  - TR2-53: two escalating requirements with one name shared a React key.
+
+  Flagged TR2-54 (a lapse date survives a spell when the requirement was not
+  graded, so a later lapse can reach the chief at once) and TR2-55 (expiry
+  and catch-up lapses are dated a day early). TR2-33 to TR2-35 are still
+  present. Still open (LOW): an overlapping manual run can fail one
+  department's run, and forecast grading cost. Gate clean. See training.md →
+  Pass 9. Next: B19 scheduling.
+
+- **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
+  follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync
+  to upcoming RSVPs, 30-day retention, the recorded export), the apparatus
+  crew carried over a TBD re-schedule (`445b663b2`, `e611c66ff`), the outreach
+  sheet's notices (`ea19003b8`, `35b7248a9`), outreach privacy on the public
+  calendar and in duplicates (`927dab11c`, `383cfd3c3`), check-out state, and
+  the grouped list counts (`6a48dda2c`). Then pass 8's open list, and all 114
+  routes for gate, org scoping and rate limit. **5 fixed, 2 flagged:**
+  - EV2-60: a declined member's leftover dietary or accessibility answer
+    still carried the roster's "Has a request" badge, showed in its menu, and
+    went into the export and its audit count. One rule now decides all of
+    them.
+  - EV2-61, EV2-62, EV2-63 (pass 8's open items): the request form's
+    remove-role button is a 44px `btn-icon` named for its row; the roster's
+    Check In names the member; "Respond anyway" names the event.
+  - EV2-65: `GET /events/public-calendar` was the one unlimited public events
+    route; 240 reads a minute per address now.
+
+  Flagged EV2-64 (a public request submitted twice is stored twice) and
+  EV2-67 (the department iCal feed names outreach requesters). EV2-59 closed
+  (`9fdbbe8d`). Still open (LOW): the move branch of `schedule_request`
+  commits early, and the public calendar answers for a deactivated
+  department. Gate clean. See events.md → Pass 9. Next: B18 training.
+
+- **B19 scheduling ✅ (pass 9).** Read the scheduling half of the
+  training-seat change (`a80959370`, `83b905d98`, `590fa3000`, `45f510100`),
+  which the training review had left to this pass. That covers the two new
+  routes, the candidate check's training branch, seat settling, the move, the
+  eligibility grants, and the panel, board and staffing-gap screens. Then
+  pass 8's open list, and every other reader of crew strength for a trainee
+  counted as crew. The outreach wording commits were read only in
+  `scheduling_service.py`. **5 fixed, 1 flagged:**
+  - SCH2-65 (LOW/MED): the scheduling widget counted a trainee as crew, so a
+    shift with an empty crew seat read as staffed.
+  - SCH2-66 (LOW/MED): an edit naming only `is_training` or
+    `training_program_id` could take a trainee out of the training slot, or
+    file the shift against another program.
+  - SCH2-67 (LOW): a move refused on a finalized or locked shift left its
+    added training seat in the transaction.
+  - SCH2-68 (LOW): Open Shifts' Join button was about 32px tall on a phone.
+  - SCH2-69 (LOW): a failed re-read after the close-out wizard finalized was
+    silent.
+  - Flagged SCH2-70 (LOW): a trainee keeps a training seat after their
+    enrollment ends.
+
+  SCH2-39 to SCH2-44 are unchanged. Still open (LOW): one of two empty
+  training seats of a type cannot be removed alone, Call Volume's raw slugs,
+  the template page's casts, and the check-out concurrency test. Gate clean.
+  See scheduling.md → Pass 9. Next: B20 finance.
+
+- **B15 admin-hours ✅ (pass 9).** Read the delta since pass 8: security
+  review pass 19's bulk-approve `skipped_self` count (`411244d3f`) and the
+  physicals self-service, which claims a visit's time through
+  `create_manual_entry` and so gets every manual-entry rule and always lands
+  pending. Then pass 8's open list, and all 30 routes again for gate, org
+  scoping and the caller's own id. **5 fixed, 0 flagged:**
+  - AH2-47: a repeated id in a bulk approve counted a self-owned entry twice.
+  - AH2-48: the bulk-approve toast left out entries another officer had
+    reviewed, or a member withdrawn, since the page loaded.
+  - AH2-49: Active Sessions showed a start time without its day past the
+    department's midnight.
+  - AH2-50: End Session could send a second force clock-out while the first
+    ran.
+  - AH2-36 (INFO): the clock-in log line named the category, not its id.
+
+  AH2-35 closed: no path un-checks-in one attendee. AH2-2 to AH2-5 and AH2-27
+  to AH2-29 still match their flags. Still open (LOW): the elapsed time does
+  not tick, the retired-category filter, and the hidden requirements section.
+  Gate clean. See admin-hours.md → Pass 9. Next: B16 reports & analytics.
+
+- **B16 reports & analytics ✅ (pass 9).** Read the delta since pass 8: the
+  Excel download (`10fb797ea`, `7378eeaf9`), the PDF's added headline figures
+  (`85b7e3924`), and these evaluation changes: discarding a draft response,
+  printed scoring ranges, handing over a hard-deleted evaluator's work, and
+  keeping a grade picked by name. Then re-checked pass 8's open list and
+  every route in `reports.py`, `analytics.py` and `platform_analytics.py`
+  for gate, PII permission, org scoping, LIKE, CSV, log shape, status gates,
+  reporting timezone and the frontend cache. The Excel download takes the
+  CSV's path, re-run under the PII gate and audited. Formula cells are inert
+  text. **2 fixed, 0 flagged:**
+  - RPT2-75 (LOW-MED): the analytics dashboard polls every ten seconds, but
+    a 30-second cached copy answered two polls in three. `/analytics/metrics`
+    is now uncacheable. FE2-34's test asserting it cacheable was changed,
+    with the reason stated.
+  - RPT2-76 (LOW): the Excel download answered 500 when a saved report's
+    name or a call-type label held a control character, and wrote NaN as a
+    damaged cell.
+
+  RPT2-59 to RPT2-62 and RPT2-30 to RPT2-36 are unchanged. Still open (LOW):
+  RPT2-65 (`/analytics/track` takes any event id), the new-template dialog's
+  Escape, and RPT2-77 (PDF figures without thousands separators). Gate clean.
+  See reports-analytics.md → Pass 9. Next: B17 events.
+
+- **B12 integrations ✅ (pass 9).** Read the delta since pass 8: secrets
+  compared as bytes (`288a7476a`), iCal lines folded at 75 octets, and a
+  wrapped file name. Checked the gate, organization scoping and response
+  secrets of every integrations route, the public webhooks and both iCal
+  feeds. Then took up pass 8's open list. **4 fixed, 1 flagged:**
+  - INT2-44 (LOW-MED): Slack, Discord and Teams printed event and shift times
+    as raw UTC. They now use the department's zone, through the helper
+    emailed times use. The generic webhook still gets ISO text.
+  - INT2-45: the calendar connection test dropped a refresh token the
+    provider rotated. Test and Retry now keep it, locked against a disconnect
+    made during the test.
+  - INT2-46 (INFO): PayPal's signature check logged the exception text.
+  - INT2-47: one integration's pending save showed as busy on another's
+    dialog.
+
+  Flagged INT2-43 (LOW): the generic webhook URL is public config and is
+  returned in full. INT2-13, INT2-41, INT2-42 and INT2-25 to INT2-28
+  re-verified and stay flagged. Still open (LOW), with reasons: the page
+  origin in URLs, the Outlook orphan, and mapping rows left after a
+  disconnect. Gate clean. See integrations.md → Pass 9. Next: B13 forms.
+
+- **B14 grants & fundraising ✅ (pass 9).** The delta since pass 8 was one
+  feature: a campaign can show its gift count, or donor names approved one by
+  one, on the public website, and each listed campaign has its own page. Read
+  the name review service and its four routes, the campaign page and sitemap,
+  the three migrations, the daily names-waiting notice and the screens, then
+  pass 8's open list, and all 59 routes plus the Zeffy webhook for their gate.
+  The review holds: anonymity is re-read on every request, a decision is
+  bound to the exact text under a row lock, every route is org-scoped, and no
+  money path changed. **3 fixed, 2 flagged:**
+  - GF2-45 (LOW-MED): choosing to print donors' names was the one public
+    choice not audited.
+  - GF2-46 (LOW): every campaign card's "Public website" button had the same
+    name; it now names the campaign.
+  - GF2-47 (LOW): two quick name decisions could leave the older waiting
+    count on screen.
+
+  Flagged GF2-48 (an approval survives a campaign move and an anonymity round
+  trip) and GF2-49 (a campaign's address keeps the name it was created
+  under); GF2-32 now covers the campaign pages too. GF2-27 to GF2-30 and
+  GF2-33 to GF2-35 are still present. Still open (LOW): the notice reads its
+  whole sent-log daily, and the review list has no stale-response guard.
+  Gate clean. See grants-fundraising.md → Pass 9. Next: B15 admin-hours.
+
+- **B13 forms ✅ (pass 9).** Read the four forms commits since pass 8: the
+  refusal to put a form with a required Member Lookup on its link, the
+  honeypot reply (PP8-3), Unpublish, and the Membership Interest template's
+  options. Re-checked the gate and organization scoping of all 28 forms
+  routes, authenticated and public. **5 fixed, 1 flagged:**
+  - FORM2-54: the honeypot still answered 201 where a person's submission got
+    a 400. It is now checked after the answers are validated.
+  - FORM2-55: publishing and archiving through their own routes wrote no
+    audit row.
+  - FORM2-56 (LOW-MED): 35 choice questions across all seven starter
+    templates had no options. 31 of them were required, so a form made from
+    a template could not be submitted.
+  - FORM2-57 and FORM2-58, from pass 8's open list: a failed delete or
+    reprocess replaced the submissions list, and half- and third-width
+    questions stayed narrow on phones.
+
+  Flagged FORM2-59: at the daily limit, a person gets 429 and a caught bot
+  still gets 201. FORM2-36 to FORM2-39 are unchanged; Unpublish is a new
+  one-click route into FORM2-38. Still open (LOW): the form list is not
+  paged, the Integrations dialog's 500-submission health count, and option
+  length limits. Gate clean. See forms.md → Pass 9. Next: B14 grants &
+  fundraising.
+
 - **B9 membership pipeline ✅ (pass 9).** Little had changed since pass 8, so
   this pass read the delta and took up pass 8's open list. The delta was HEIC
   for applicant documents, the closed-mode honeypot answer, and `b248e33e1`,
@@ -4545,6 +4897,43 @@ secrets redacted for non-admins. See
   match their flags. Still open (LOW): the form check's gate is narrower than
   the stage editor's. Gate clean. See membership-pipeline.md → Pass 9. Next:
   B10 messaging & communications.
+
+- **B11 notifications ✅ (pass 9).** The module itself did not change since
+  pass 8. Re-verified security review pass 18's two commits (the push worker
+  logs an id and an exception type, and a scheduled email cannot copy a
+  never-copied template). Read the senders that changed since: the new
+  monthly training emails, the donor-names-waiting notice, the per-event and
+  per-shift commits, and outreach reminders. Each is email-first, org-scoped,
+  safe to run twice and limited to current members. Swept all 20
+  notifications routes plus the preference and CC writers. **1 fixed, 0
+  flagged:**
+  - NOTIF2-39 (LOW): the CC box lost focus each time an address was saved.
+    It gets its focus back when the save ends.
+
+  NOTIF2-37 is still open. NOTIF2-38 and NOTIF2-27 were resolved upstream by
+  1d9ac67f7, and their `KNOWN_LIMITATIONS.md` entries now say so. Still open
+  (LOW): the departed member's enrollment-expired notice, which waits on
+  NOTIF2-37. Gate clean. See notifications.md → Pass 9. Next: B12
+  integrations.
+
+- **B10 messaging & communications ✅ (pass 9).** Read the delta since pass 8
+  that touches this module: the messages search debounce, the day-before and
+  day-of screening reminders and their templates, the due reminder as a
+  template, and the one-kind email policy endpoint. Then pass 8's open list,
+  and all 65 routes again for gate and org scoping. **4 fixed, 0 flagged:**
+  - MSG2-38: the screening reminders, the scheduled confirmation and the
+    department message fan-out logged the exception's text, which for a
+    refused recipient is the address.
+  - MSG2-39: the footer save wrote no audit event, and read the organization
+    without the lock the policy writers take, so it could write an older
+    required list back.
+  - MSG2-40: the officer directory sync rewrote the same settings JSON from an
+    unlocked read.
+  - MSG2-41: a recipient list too long for its column failed as a 500; it is
+    now a 422, bounded at what the column stores.
+
+  MSG2-23 to MSG2-26 are still accurate and stay with the owner. Gate clean.
+  See messaging.md → Pass 9. Next: B11 notifications.
 
 - **B6 meetings & minutes ✅ (pass 9).** Little had changed since pass 8 (two
   display tweaks and the untitled-contest label), so the pass enumerated the

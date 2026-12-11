@@ -1757,7 +1757,10 @@ Two guards, and the second is the one an API caller will not expect:
 
 - **Refused after completion** — `Cannot reset after onboarding is completed.
 Use the admin panel to manage settings.` So it is a bootstrap-only escape
-  hatch, not a factory reset.
+  hatch, not a factory reset. The check is made twice: once on arrival, and
+  again under the onboarding status row's lock just before the first delete,
+  so a **Finish** that commits in another tab while the reset is on its way
+  is seen and the reset is refused with the same message (ONB2-13).
 - **Once a System Owner exists, only that user may call it.** The owner is
   identified by the wildcard position `create_system_owner` grants, and the
   caller must be authenticated as them; anyone else gets

@@ -843,6 +843,11 @@ as it stands. The Website News limit is under the Public Website section above.
   only under **All time**), an older low rating that was never followed up
   drops off without notice. **The decision:** accept it at one department's
   volume, or put open low ratings first in the query.
+- **Decided and fixed 2026-12-10.** Owner decision: an edit changes the note
+  and keeps who followed up and when. **Edit note** (or **Add a note**) saves
+  through `PATCH /event-requests/{id}/feedback/follow-up`, and the request's
+  activity records "Changed the follow-up note" with who changed it. As
+  recorded:
 - **A follow-up note cannot be edited.** Changing it means **Not followed up
   after all** (which deletes the note) and marking again. The API accepts a
   re-mark; the screen does not offer one.
@@ -12730,6 +12735,8 @@ shared label service and every module that prints labels.
 
 ## Facilities — Decisions From App Review B4 Pass 9 (2026-12-10)
 
+Details in `docs/app-review/facilities.md` → Pass 9.
+
 ### FAC2-49 — Most facility writes are not audited
 
 Facility type and access-key writes are audited, and so are uploads. Facility
@@ -12886,6 +12893,12 @@ before the shifts age out.
 stamp before sending (a crash then sends nothing). Decide together with
 NOTIF2-27, which has the same shape for reminders.
 
+**Resolved 2026-12-06 (1d9ac67f7), re-verified in B11 pass 9.** The summary
+run now commits each shift's stamps before the next shift, so a later error
+no longer rolls back an earlier shift's. The at-least-once residue (a crash
+between the send and its commit) is the "Scheduled reminder delivery is not
+atomic with its database stamp" entry above.
+
 ## Notifications — Decisions From App Review B11 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/notifications.md` → Pass 7.
@@ -12911,6 +12924,9 @@ emails every member again. This was open from pass 6.
 **The decision:** commit per event (a crash then re-sends one event's
 reminders at most), or confirm the current at-least-once behaviour and say so
 in the code (pitfall #36).
+
+**Resolved 2026-12-06 (1d9ac67f7), re-verified in B11 pass 9.** Commit per
+event was chosen; the residue is the same entry NOTIF2-38 points to.
 
 ## Forms — Decisions From App Review B13 Pass 7 (2026-12-01)
 
@@ -13133,6 +13149,36 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
+## Events — Decisions From App Review B17 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/events.md` → Pass 9.
+
+### EV2-64 (LOW/MED) — A public event request submitted twice is stored twice
+
+`POST /event-requests/public` has no idempotency key. A double submit, or a
+browser retrying a request that timed out after it was processed, stores two
+requests, sends the requester two confirmations, notifies the coordinator
+twice and spends two of the department's daily allowance. Pitfall 36 asks for
+a key that makes a second run a no-op.
+
+**The decision:** which key — the same contact email, type and preferred
+dates within a few minutes, or a request id the form sends — given that one
+school can genuinely ask for two visits.
+
+### EV2-67 (LOW) — The department iCal feed names outreach requesters
+
+The department's subscribed calendar (`/public/v1/calendar/org/{token}.ics`)
+lists an outreach event with its generated title ("Station Tour — {requester
+or organisation}") and the venue address the requester gave. Since
+`927dab11c` the public calendar and website show such an event as "Community
+outreach event" with no description or location. The feed needs its token
+and is meant for the department's own calendars, but nothing stops a
+department publishing the link, for example on its website.
+
+**The decision:** apply the public calendar's masking to the feed too, add a
+switch for it on the iCal integration, or leave the feed as the members'
+full calendar.
+
 ## Events — Decisions From App Review B17 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/events.md` → Pass 8.
@@ -13177,6 +13223,9 @@ That commit landed 20 minutes before this entry was written, so the finding
 was probably made against a tree without it. Unless the next Events pass
 finds a case that path does not cover (it applies only when the event offers
 the excuse box and has a series workflow), the entry can be closed.
+
+**Closed 2026-12-11 (B17 pass 9):** confirmed on `main`; `useRSVPForm`
+sends a request for each allowed occurrence.
 
 ## Events — Decisions From App Review B17 Pass 7 (2026-12-01)
 
@@ -13399,6 +13448,35 @@ The historical import already truncates to 5,000 characters.
 
 **The decision:** the limit. A limit refuses input that is accepted today.
 
+## Grants & Fundraising — Decisions From App Review B14 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/grants-fundraising.md` → Pass 9.
+
+### GF2-48 (LOW) — An approved donor name outlives a campaign move, and an anonymity round trip
+
+A name approved for the public website is stored against the exact text
+reviewed. Moving the gift to another donor sends it back to review. Moving it
+to another campaign does not, so the name appears on the second campaign's
+page without anybody reviewing it there. And a gift (or donor) marked
+anonymous and later un-marked shows its approved name again without a fresh
+review, although whatever prompted the anonymity may still apply.
+
+**The decision:** reset the review on a campaign move, on any change to
+anonymity, on both, or keep the approval as an approval of the text alone.
+Resetting means some names drop off a live page until approved again.
+
+### GF2-49 (LOW) — A campaign's public address keeps the name it was created under
+
+`public_slug` is cut from the campaign's name when it is made and never
+changes, so a printed link keeps working after a rename. A campaign created
+under a working title and renamed before it is listed publishes the old title
+in its address and in the sitemap, and nothing in the application can change
+it.
+
+**The decision:** let a `fundraising.manage` holder change the address while
+the campaign has never been listed (or at any time, accepting broken links),
+or keep it fixed.
+
 ## Grants & Fundraising — Decisions From App Review B14 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/grants-fundraising.md` → Pass 8.
@@ -13412,6 +13490,10 @@ to end". The dashboard widget does respect the dates, so the two disagree.
 
 **The decision:** hide campaigns outside their dates on the public page, close
 them automatically at their end date, or keep "while it is Active" as the rule.
+
+_Pass 9 (2026-12-10):_ each listed campaign now also has a page of its own
+(`/support/<public_slug>`) and a sitemap entry, under the same rule, so an
+ended campaign keeps those too.
 
 ### GF2-33 — A pledge's donor can change under linked gifts
 
@@ -13558,6 +13640,23 @@ scheduled emails and history all accept `settings.manage` or
 
 **The decision:** open the screen to `organization.update_settings` as well,
 in the route, the navigation and the three route registries.
+
+## Integrations — Decisions From App Review B12 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/integrations.md` → Pass 9.
+
+### INT2-43 — A generic webhook's URL is shown back; a chat webhook's is not
+
+A Slack, Discord or Teams webhook URL is stored encrypted and never returned.
+A generic webhook's `url` is stored in public config, so the integrations list
+and detail responses return it in full to everyone holding
+`integrations.manage`. Such URLs often carry a token in the path, which is why
+pass 7 stopped logging them (INT2-23). Moving `url` into the encrypted keys
+needs a migration of the stored rows, and the settings form would then have to
+treat a blank URL as "keep the saved one", as it does for the chat webhooks.
+
+**The decision:** encrypt the generic webhook URL (a migration and a settings
+change), or keep showing it to the administrators who can already change it.
 
 ## Integrations — Decisions From App Review B12 Pass 8 (2026-12-05)
 
@@ -13724,6 +13823,255 @@ Moving an approved report to flagged hides it from the trainee but leaves the
 requirement credit it released.
 
 **The decision:** whether flagging an approved report withdraws its credit.
+
+## Training — Decisions From App Review B18 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/training.md` → Pass 9.
+
+### TR2-54 (LOW-MED) — A monthly-email lapse date survives a spell when the requirement was not graded
+
+`build_monthly_report` clears a member's `training_unmet_since` row only when
+the requirement is graded met. A spell when it reads catch-up or not yet held,
+or no longer applies to the member at all, leaves the row in place. A member
+unmet in October, out of the requirement's scope from November to February,
+and unmet again in March is reported as "out since October 31". With a limit
+under about 150 days, they go straight onto the chief's "past the limit" list.
+
+**The decision:** whether a spell without grading ends a lapse, so that the
+next one starts a new clock (clear the row whenever the requirement is not
+graded unmet), or whether only being met does.
+
+### TR2-55 (LOW) — A lapse from an expiry or a catch-up deadline is dated a day early
+
+The monthly emails date an expired certificate's lapse from its expiry date,
+and a passed catch-up deadline's from the deadline day. On both days the
+compliance matrix still shows the member as met (TR2-11). A rolling lapse is
+dated from the first day out. So "Out since" names a day the member was in
+good standing, and these lapses reach the chief's escalation limit one day
+sooner than a rolling one. The design spec names `expiry_date` as the start,
+and tests pin it.
+
+**The decision:** keep the spec's dates, or start both from the day after, so
+that every source dates the first day out.
+
+## Scheduling — Decisions From App Review B19 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/scheduling.md` → Pass 9.
+
+### SCH2-70 (LOW) — A trainee keeps a training seat after their enrollment ends
+
+A training seat is granted on an active enrollment, and only when the member
+signs up or is assigned. Nothing looks at the seat again. A driver candidate
+who is withdrawn, put on hold or fails the program keeps every training seat
+they already hold on future shifts. One who completes it stays a trainee
+beside the qualified driver, and close-out still asks for a trainee report
+against the program they have finished. No code path that changes an
+enrollment's status reads `shifts.training_positions` or a `training:` seat.
+
+**The decision:** what happens to future training seats when an enrollment
+leaves active. The options are to leave them (today's behaviour, with the
+officer moving the member by hand), to tell the shift officer, or to release
+the seat. Completing the program might also offer the member the real seat.
+
+## Orgs, Roles & Users — Decisions From App Review B21 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/orgs-roles-users.md` → Pass 9.
+
+### ORU2-61 (LOW) — The welcome email's failure log still carries the provider's error text
+
+When a new member's welcome email cannot be sent, `create_member` logs a line
+naming the member by id (ORU2-60) followed by the error. A mail server that
+refuses the recipient usually quotes the address in that error, so the address
+can still reach the log. Logging only the error's class would keep it out, but
+an operator would no longer see why the email failed: a refused address, a
+failed sign-in to the mail server, or a timeout.
+
+**The decision:** keep the error text for diagnosis, or log only its class and
+give up the reason.
+
+ORU2-34 to ORU2-36 (pass 7) and ORU2-5 to ORU2-10 (pass 6) are unchanged.
+
+## Compliance & Skills — Decisions From App Review B22 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/compliance-skills.md` → Pass 9.
+
+### CS9-2 (LOW) — A failed online knowledge test reads "In progress" on every compliance screen
+
+Since #5016 the shared grader credits a `knowledge_test` requirement from the
+member's online attempts (`_grade_member_requirement` in
+`backend/app/services/training_compliance.py`). A submitted, passed attempt in
+the window grades the requirement completed. Any other attempt in the window,
+a submitted failure included, grades it `in_progress`. So a member who sat the
+annual exam in March and failed reads "In progress" on the compliance matrix,
+the member's own requirements and the officer reports until the window
+closes, even once they have no attempts left under `max_attempts`.
+Reproduced: one attempt `(2026-03-01, submitted, failed)` graded on
+2026-05-15 returns `in_progress`. Either way the member counts as not
+compliant; only the label differs.
+
+**The decision:** whether a failed attempt means "In progress" (the member has
+started), or the requirement reads as not started (or a failed state) until a
+pass, perhaps "In progress" only while an attempt is open or attempts remain.
+
+## Finance — Decisions From App Review B20 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/finance.md` → Pass 9.
+
+### FIN2-55 (LOW) — Submitting an expense report checks the lines it read before its lock
+
+`submit_expense_report` locks the report row, which refreshes the report and
+its total. Its lines come from a separate, plain SELECT, and under REPEATABLE
+READ that answers from the snapshot the request's first read opened. A line
+added in another tab, or by the finance office, while the submit waited for
+the report's lock is not in that list. The submit then skips three checks on
+that line: the receipt check, the substantiation deadline, and the open-budget
+check. The report goes to approval with the line, and its total includes it.
+Found by reading; not reproduced.
+
+The fix is to read the lines again under the report's lock, as the receipt
+upload and the line edit now do. But `get_expense_report(for_update=True)` has
+nine callers, among them cancellation, the reimbursement check and the
+receipt upload, so this changes what those paths lock. It needs its own change and its own race tests,
+not a fix in a review pass.
+
+**The decision:** whether to read the lines under the lock in
+`get_expense_report` for every locked caller, or only in `submit_expense_report`.
+
+## Core Infra — Decisions From App Review B24 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/core-infra.md` → Pass 9.
+
+### CI2-11 (LOW-MED) — The built-in scheduler does not record that today's run of a daily task happened
+
+Since 2026-12-09 the built-in scheduler runs each daily, weekly and monthly
+task at its set time on the department's clock
+(`backend/app/services/scheduled_task_timetable.py`). The day of a task's
+last run is kept only in the memory of the worker that ran it. At startup,
+and when a worker takes the scheduler claim from another, every task whose
+time has already passed today runs. That covers a backend that was down when
+a task was due, as decided, but it also re-runs a task that did run at its
+time. A restart at 15:00, a deploy for example, runs again every daily task
+from 00:30 to 13:40. A task that keeps no record of what it sent sends again:
+`run_inventory_low_stock_alerts` emails the quartermasters the 07:00 low-stock
+list a second time and adds second bell entries. Tasks that claim their send
+(the open-ended leave digest, the NFC audit digest) do not.
+
+A worker can also take the claim while the holder is still alive. The claim
+lasts 180 seconds and is renewed after each task, so a single task that runs
+longer than that lets a standby worker in, and that worker runs today's
+passed tasks again.
+
+Before 2026-12-09 a restart ran every task, so this is less than it was. It is
+recorded because "runs once, in case the backend was down" reads as if a task
+that already ran is not run again.
+
+**The decision:** keep re-running today's passed tasks on a restart or a
+takeover, relying on each task to be safe to run twice (Pitfall #36), or record
+the day of each task's last run where every worker can read it, such as a
+Redis key per task beside the scheduler claim, so that only a run that did not
+happen is caught up.
+
+CI2-9 (pass 8), CI2-5 and CI2-6 (pass 6) are unchanged.
+
+## Security, Audit & IP — Decisions From App Review B23 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/security-audit-ip.md` → Pass 9.
+
+### SEC9-1 (LOW) — The audit-log severity filters compare an enum column with a free string
+
+`GET /security/audit-log/entries` and `GET /security/audit-log/export` take
+`severity` as any string and compare it with the `SeverityLevel` column, under
+two `# type: ignore[arg-type]` comments (`security_monitoring.py:510`, `:511`
+and `:598`). Today an unknown value returns an empty list, and a value in
+another case (`INFO`) can match through the column's case-insensitive
+collation. Typing the parameter as `SeverityLevel` removes the suppressions,
+but an unknown or differently cased value would then be refused with a 422.
+No screen sends this filter; an API caller or script might.
+
+**The decision:** type the parameter and accept the 422 (lower-casing the
+value first would keep `INFO` working), or keep today's lenient filter and
+convert the string to the enum by hand, answering an unknown value with an
+empty list.
+
+SEC8-4 (pass 8), SEC7-6 and SEC7-7 (pass 7), and SEC2-11 to SEC2-14 (pass 6)
+are unchanged.
+
+## Public Portal — Decisions From App Review B26 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/public-portal.md` → Pass 9.
+
+### PP9-3 (LOW) — A hidden fundraising goal can be worked out on the campaign's own page too
+
+Each listed campaign now has a page of its own (`/support/<address>`). It prints
+the same three figures as the Support page, so PP8-4 applies to it as well: a
+campaign that shows the amount raised and the progress bar but hides the goal
+gives the goal away (goal ≈ raised × 100 / percent).
+
+**The decision:** the one PP8-4 asks for. Whatever is chosen there applies to
+both pages, because both read `goal_view` in
+`backend/app/services/public_site_fundraising.py`.
+
+### PP9-4 (LOW) — Each view of a campaign page reads up to 2,000 gifts
+
+For a campaign that shows donors' names, every anonymous view of its page loads
+up to 2,000 completed gifts with their donors (`offered_donations`,
+`backend/app/services/campaign_public_names.py`) to find the approved names.
+Nothing is cached. The page is limited only by the website's 240 requests a
+minute per address. This is the same class as PP7-6. It is acceptable at one
+department's scale.
+
+**The decision:** accept it, or cache the approved names per campaign (for
+example until the next review or the next completed gift).
+
+PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4, PP7-6 and PP2-8 to PP2-11 are unchanged.
+
+## Onboarding — Decisions From App Review B25 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/onboarding.md` → Pass 9.
+
+No new decision. The pass fixed five LOW findings and raised none for the
+owner. One fix changes what an operator can see, and is recorded here for that
+reason: `POST /onboarding/reset` now checks completion a second time, under the
+onboarding status row's lock, just before it deletes anything. A Finish that
+commits in another tab while a reset is on its way now refuses the reset with
+the same 400 as the opening check ("Cannot reset after onboarding is
+completed"), and the audit log records `onboarding.reset_failed` after the
+`onboarding.reset_initiated` it had already written. Before, the reset went on
+and emptied the installation that had just been completed (ONB2-13).
+
+ONB2-11, ONB2-14, ONB2-15 and ONB2-25 (pass 8) and ONB2-9 and ONB2-10
+(pass 6) were re-read against the code and are unchanged.
+
+## Frontend Shared — Decisions From App Review B27 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/frontend-shared.md` → Pass 9.
+
+### FE2-26 (LOW) — Sixteen module stores keep the previous member's view after sign-out
+
+Signing out navigates within the app rather than reloading the page, so
+in-memory stores survive it unless they register with the session-reset
+registry (`frontend/src/utils/sessionReset.ts`), which the auth store runs at
+sign-in and sign-out. Admin hours, IP security, skills testing and, since this
+pass, the storefront are registered; scheduling is reset by name, and learning
+progress is keyed by member. Sixteen are not: footers, email templates,
+officers and scheduled emails (communications), medical screening, org chart,
+legal documents, membership, finance, grants, prospective members, facilities,
+onboarding, reports, minutes and apparatus.
+
+On a shared station, the next member who opens one of those screens sees what
+the previous member had loaded until their own load answers, and in some keeps
+it if that load fails. Each screen needs a module permission, and with one department
+per installation a member holding it can read the same department-wide lists,
+so the exposure is the previous member's selected record (a member's profile,
+a screening record or a prospect's detail) and their filters.
+
+**The decision:** give each of the sixteen stores a reset and register it (a
+change in every module, each needing a request guard like the storefront's), or
+reload the page on sign-out, which clears every store at once but also drops
+the API cache's warm entries and every loaded module chunk, so the next sign-in
+loads the app afresh.
+
+FE2-10 to FE2-13 (pass 6) are unchanged.
 
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
@@ -14356,3 +14704,25 @@ out.
 
 **The decision:** whether to schedule a sweep, rule by rule, or to accept the
 documented `exhaustive-deps` cases as an exception in CLAUDE.md.
+
+## Forms — Decisions From App Review B13 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/forms.md` → Pass 9.
+
+### FORM2-59 (LOW) — At the daily limit, a honeypot-caught submission is still told it succeeded
+
+A public form takes at most `PUBLIC_FORM_DAILY_LIMIT` submissions a day. Once
+that is reached, a person's submission is refused with a 429. A submission the
+honeypot catches is dropped before the allowance is reserved, so it still gets
+the fake 201. Comparing the two replies on a day the form is at its limit
+therefore shows which field is the trap. PP8-3 and FORM2-54 made the two replies
+match in every other case.
+
+The allowance is reserved by an atomic Redis `INCR`, so checking it spends a
+slot.
+
+**The decision:** whether to have caught submissions spend the allowance as
+well, so both are refused alike at the limit but bots can use up the day's
+submissions for people; to read the counter without incrementing it on the
+caught path, at the cost of a second Redis call; or to accept this, since it
+only appears once the form is already at its limit.
