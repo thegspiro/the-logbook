@@ -13847,6 +13847,25 @@ and tests pin it.
 **The decision:** keep the spec's dates, or start both from the day after, so
 that every source dates the first day out.
 
+## Scheduling — Decisions From App Review B19 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/scheduling.md` → Pass 9.
+
+### SCH2-70 (LOW) — A trainee keeps a training seat after their enrollment ends
+
+A training seat is granted on an active enrollment, and only when the member
+signs up or is assigned. Nothing looks at the seat again. A driver candidate
+who is withdrawn, put on hold or fails the program keeps every training seat
+they already hold on future shifts. One who completes it stays a trainee
+beside the qualified driver, and close-out still asks for a trainee report
+against the program they have finished. No code path that changes an
+enrollment's status reads `shifts.training_positions` or a `training:` seat.
+
+**The decision:** what happens to future training seats when an enrollment
+leaves active. The options are to leave them (today's behaviour, with the
+officer moving the member by hand), to tell the shift officer, or to release
+the seat. Completing the program might also offer the member the real seat.
+
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/training.md` → Pass 8.

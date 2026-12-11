@@ -98,3 +98,45 @@ async def test_widget_preferences_offer_only_filters_the_department_has():
     assert result["available_station_ids"] == ["station-1", "station-2"]
     assert result["available_platoons"] == ["A", "B"]
     assert result["widgets"] == {"open_slots": {"platoon": "A", "horizon_days": 7}}
+
+
+async def test_a_trainee_does_not_fill_a_crew_gap():
+    """SCH2-65: the widget counted a trainee in a training seat as crew.
+
+    A two-seat shift with one firefighter and a driver trainee has one crew
+    seat empty. The shift list, calendar, staffing-gap list and coverage
+    report all leave the trainee out of the crew; the widget's open-seat and
+    gap figures must agree with them.
+    """
+    db = MagicMock()
+    db.get = AsyncMock(
+        return_value=SimpleNamespace(timezone="UTC", settings={"modules": {}})
+    )
+    shift = SimpleNamespace(
+        id="shift-1",
+        start_time=datetime(2099, 8, 21, 8),
+        end_time=datetime(2099, 8, 21, 20),
+        positions=None,
+        training_positions=[{"position": "driver"}],
+        min_staffing=2,
+        is_finalized=False,
+        activities={},
+    )
+    crew = SimpleNamespace(
+        shift_id="shift-1",
+        user_id="user-1",
+        position="firefighter",
+        assignment_status="assigned",
+    )
+    trainee = SimpleNamespace(
+        shift_id="shift-1",
+        user_id="user-2",
+        position="training:driver",
+        assignment_status="confirmed",
+    )
+    db.execute = AsyncMock(side_effect=[_rows([shift]), _rows([crew, trainee])])
+    result = await SchedulingWidgetService(db).summarize(
+        "org-1", date(2099, 8, 20), date(2099, 8, 27)
+    )
+    assert result["open_slots"] == 1
+    assert result["future_coverage_gaps"] == 1
