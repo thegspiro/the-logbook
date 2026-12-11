@@ -24,9 +24,18 @@ lapses before the shift qualifies nobody to work it.
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.sql import func
+from sqlalchemy.sql import expression, func
 
 from app.core.database import Base
 from app.core.utils import generate_uuid
@@ -73,6 +82,20 @@ class MemberQualification(Base):
     expires_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True, index=True)
 
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # The window completed training supports, kept beside the one above on a
+    # card an officer entered by hand (owner decision, 2026-12-11). The member
+    # is qualified while either is in force. Kept apart so that voiding the
+    # training takes back training's dates and leaves the officer's as they
+    # verified them; written over the officer's dates, the two could not be
+    # told apart afterwards. A card that came from training alone does not use
+    # these: its dates are ``granted_on`` and ``expires_on``. The flag is
+    # needed because NULL dates mean "unbounded", not "absent".
+    training_supported: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=expression.false()
+    )
+    training_granted_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    training_expires_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

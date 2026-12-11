@@ -706,13 +706,14 @@ class TestARecordKeepsWhatItConferred:
         )
         assert card.notes == "Verified against the state registry"
 
-    async def test_a_later_completion_lengthens_an_officers_card(self, db_session):
+    async def _verified_then_trained(self, db_session):
+        """An officer's card good to mid-2026, then a completion good to 2028."""
         from app.models.training import TrainingStatus
         from app.services.qualification_service import QualificationService
 
         org_id, user_id, course = await self._fixture(db_session)
         service = QualificationService(db_session)
-        await service.grant(
+        await service.grant_manual(
             user_id,
             org_id,
             "paramedic",
@@ -729,14 +730,119 @@ class TestARecordKeepsWhatItConferred:
         )
         db_session.add(record)
         await db_session.flush()
-
         card = await service.sync_from_training_record(record)
+        return service, org_id, user_id, record, card
 
+    async def test_a_later_completion_is_kept_beside_an_officers_card(self, db_session):
+        """Owner decision, 2026-12-11: both windows are kept and either is
+        enough. The officer's dates are not written over."""
+        service, org_id, user_id, _record, card = await self._verified_then_trained(
+            db_session
+        )
+
+        assert (card.granted_on, card.expires_on) == (
+            date(2024, 6, 1),
+            date(2026, 6, 1),
+        )
+        assert card.notes == "Verified against the state registry"
+        assert (
+            card.training_supported,
+            card.training_granted_on,
+            card.training_expires_on,
+        ) == (True, date(2026, 1, 5), date(2028, 1, 5))
+        # After the officer's date and inside training's.
+        assert await service.get_member_codes(user_id, org_id, date(2027, 3, 1)) == [
+            "paramedic"
+        ]
+        windows = await service.get_member_code_windows(user_id, org_id)
+        assert service.codes_in_force(windows, date(2027, 3, 1)) == ["paramedic"]
+        assert service.codes_in_force(windows, date(2028, 3, 1)) == []
+        current = await service.get_current_by_member(org_id, date(2026, 3, 1))
+        assert current[user_id] == [
+            {"code": "paramedic", "expires_on": date(2028, 1, 5)}
+        ]
+
+    async def test_voiding_the_completion_takes_back_only_trainings_dates(
+        self, db_session
+    ):
+        """Found in review: written over the officer's dates, the longer
+        expiry stayed on the card with nothing behind it."""
+        service, org_id, user_id, record, _card = await self._verified_then_trained(
+            db_session
+        )
+
+        await self._void(db_session, record)
+
+        (card,) = await service.list_for_member(user_id, org_id)
+        await db_session.refresh(card)
+        assert (card.granted_on, card.expires_on) == (
+            date(2024, 6, 1),
+            date(2026, 6, 1),
+        )
+        assert (
+            card.training_supported,
+            card.training_granted_on,
+            card.training_expires_on,
+        ) == (False, None, None)
+        assert await service.get_member_codes(user_id, org_id, date(2027, 3, 1)) == []
+        assert await service.get_member_codes(user_id, org_id, date(2026, 3, 1)) == [
+            "paramedic"
+        ]
+
+    async def test_removing_the_officers_entry_leaves_what_training_supports(
+        self, db_session
+    ):
+        service, org_id, user_id, record, _card = await self._verified_then_trained(
+            db_session
+        )
+
+        assert await service.revoke(user_id, org_id, "paramedic") is True
+
+        (card,) = await service.list_for_member(user_id, org_id)
+        await db_session.refresh(card)
+        assert service.is_record_sourced(card)
         assert (card.granted_on, card.expires_on) == (
             date(2026, 1, 5),
             date(2028, 1, 5),
         )
-        assert card.notes == "Verified against the state registry"
+        assert card.training_supported is False
+        # And it now follows the record, like any card training gave.
+        await self._void(db_session, record)
+        assert await service.list_for_member(user_id, org_id) == []
+
+    async def test_an_officer_taking_over_a_training_card_keeps_trainings_dates(
+        self, db_session
+    ):
+        """Editing a card that came from training makes it the officer's.
+        The completions behind it go on counting beside the new dates."""
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        record = await self._completed(db_session, org_id, user_id, course)
+        service = QualificationService(db_session)
+
+        card = await service.grant_manual(
+            user_id,
+            org_id,
+            "paramedic",
+            granted_on=date(2025, 1, 1),
+            expires_on=date(2025, 12, 31),
+            notes="Card number 4471",
+        )
+
+        assert not service.is_record_sourced(card)
+        assert (card.training_supported, card.training_granted_on) == (
+            True,
+            date(2026, 1, 5),
+        )
+        assert await service.get_member_codes(user_id, org_id, date(2026, 6, 1)) == [
+            "paramedic"
+        ]
+        await self._void(db_session, record)
+        assert await service.get_member_codes(user_id, org_id, date(2026, 6, 1)) == []
+        assert await service.get_member_codes(user_id, org_id, date(2025, 6, 1)) == [
+            "paramedic"
+        ]
 
     async def test_a_card_an_officer_entered_with_no_expiry_stays_that_way(
         self, db_session

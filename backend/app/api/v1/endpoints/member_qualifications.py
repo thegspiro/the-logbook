@@ -98,7 +98,8 @@ async def _list_response(
     # panel can never call a card current that the scheduler would refuse.
     in_force = set(
         QualificationService.codes_in_force(
-            [(r.qualification_code, r.granted_on, r.expires_on) for r in rows], today
+            [window for r in rows for window in QualificationService.windows_of(r)],
+            today,
         )
     )
     department_labels = await department_qualification_labels(
@@ -119,6 +120,9 @@ async def _list_response(
             notes=None if service.is_record_sourced(r) else r.notes,
             source="training_record" if service.is_record_sourced(r) else "manual",
             in_force=r.qualification_code in in_force,
+            training_supported=bool(r.training_supported),
+            training_granted_on=r.training_granted_on,
+            training_expires_on=r.training_expires_on,
         )
         for r in rows
     ]

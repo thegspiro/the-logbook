@@ -664,6 +664,13 @@ export interface MemberQualification {
   in_force: boolean;
   /** One the department defined for itself, rather than a built-in one. */
   department_defined?: boolean;
+  /**
+   * On a card entered directly: completed training also supports it, for the
+   * dates below. The card is in force while either window is.
+   */
+  training_supported?: boolean;
+  training_granted_on?: string | null;
+  training_expires_on?: string | null;
 }
 
 /** A qualification every department has. */
