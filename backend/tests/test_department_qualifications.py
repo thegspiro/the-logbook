@@ -42,6 +42,7 @@ from app.services.qualification_service import (
     QualificationService,
     custom_qualification_seats,
     department_codes_listed,
+    is_built_in_seat,
     is_department_code,
     known_qualification_codes,
     positions_for_qualifications,
@@ -134,6 +135,29 @@ class TestTheSeatList:
         # No built-in seat can be reached: the code is not in QUALIFICATIONS,
         # and the only other source is a custom seat's own list.
         assert positions_for_qualifications(["dept_rescue_swimmer"], {}) == set()
+
+    @pytest.mark.parametrize(
+        "borrowed", ["officer", "Officer", "driver", "EMT", "ems", "training:driver"]
+    )
+    def test_an_entry_borrowing_a_built_in_seats_value_confers_it_on_no_holder(
+        self, borrowed
+    ):
+        # Position Names stores any value it is sent. An entry valued
+        # "officer" is the officer's seat, and a department qualification
+        # ticked for it must not become a way into that seat.
+        positions = [
+            {"value": borrowed, "qualifications": ["dept_rescue_swimmer", "emt"]},
+            {"value": SEAT, "qualifications": ["dept_rescue_swimmer"]},
+        ]
+        seats = custom_qualification_seats(positions, {"dept_rescue_swimmer"})
+        assert seats["dept_rescue_swimmer"] == {SEAT}
+        # A built-in code on such an entry is left as it was before.
+        assert seats["emt"] == {borrowed}
+
+    def test_a_seat_of_the_departments_is_not_a_built_in_one(self):
+        assert not is_built_in_seat(SEAT)
+        assert not is_built_in_seat("Engineer")
+        assert not is_built_in_seat("")
 
     def test_the_schema_lets_a_department_shaped_code_through(self):
         seat = CustomPositionSchema(
@@ -535,6 +559,62 @@ class TestClearingASeat:
                 [{"value": SEAT, "label": "S", "qualifications": [row.code]}],
             )
 
+    @pytest.mark.parametrize("borrowed", ["officer", "EMT", "training:driver"])
+    async def test_it_cannot_be_ticked_for_an_entry_with_a_built_in_seats_value(
+        self, db_session, borrowed
+    ):
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id)
+        with pytest.raises(ValueError, match="built-in seat's name"):
+            await _save_seats(
+                db_session,
+                org_id,
+                [{"value": borrowed, "label": "Boss", "qualifications": [row.code]}],
+            )
+        # The same entry with a built-in code saves as it always did.
+        await _save_seats(
+            db_session,
+            org_id,
+            [{"value": borrowed, "label": "Boss", "qualifications": ["emt"]}],
+        )
+
+    async def test_one_already_stored_against_a_built_in_value_clears_nobody(
+        self, db_session
+    ):
+        # The save refuses this, so it is written the way a row from outside
+        # the service would be: straight into the column.
+        org_id = await _add_org(db_session)
+        member_id = await _add_member(db_session, org_id)
+        row = await _define(db_session, org_id)
+        await _save_seats(db_session, org_id, [{"value": SEAT, "label": "S"}])
+        await db_session.execute(
+            text(
+                "UPDATE scheduling_module_configs SET custom_positions = :cp "
+                "WHERE organization_id = :org"
+            ),
+            {
+                "cp": json.dumps(
+                    [
+                        {
+                            "value": "officer",
+                            "label": "Boss",
+                            "qualifications": [row.code],
+                        }
+                    ]
+                ),
+                "org": org_id,
+            },
+        )
+        await db_session.flush()
+        await _grant(
+            db_session, org_id, member_id, row.code, _caller(org_id, "training.manage")
+        )
+
+        seats = await ShiftEligibilityService(db_session)._get_qualification_positions(
+            member_id, org_id, date(2026, 6, 1)
+        )
+        assert seats == set()
+
     async def test_the_holder_is_cleared_for_that_seat_and_no_built_in_one(
         self, db_session
     ):
@@ -685,6 +765,48 @@ class TestDeleting:
             )
         )
         assert remaining.scalars().all() == []
+
+    async def test_a_deleted_accounts_grant_does_not_block_it_and_goes_with_it(
+        self, db_session
+    ):
+        # An anonymized member keeps their grant rows, and no screen can
+        # remove one from a deleted account.
+        org_id = await _add_org(db_session)
+        gone = await _add_member(db_session, org_id)
+        row = await _define(db_session, org_id)
+        await _grant(
+            db_session, org_id, gone, row.code, _caller(org_id, "training.manage")
+        )
+        await db_session.execute(
+            text("UPDATE users SET deleted_at = NOW() WHERE id = :id"), {"id": gone}
+        )
+        await db_session.flush()
+
+        service = DepartmentQualificationService(db_session)
+        assert (await service.list_definitions(org_id))[0]["holders"] == 0
+        assert await service.delete(org_id, row.id) is not None
+        left = await db_session.execute(
+            select(MemberQualification).where(MemberQualification.user_id == gone)
+        )
+        assert left.scalars().all() == []
+
+    async def test_a_deleted_accounts_grant_does_not_hide_a_current_holder(
+        self, db_session
+    ):
+        org_id = await _add_org(db_session)
+        gone = await _add_member(db_session, org_id)
+        current = await _add_member(db_session, org_id)
+        row = await _define(db_session, org_id)
+        trainer = _caller(org_id, "training.manage")
+        await _grant(db_session, org_id, gone, row.code, trainer)
+        await _grant(db_session, org_id, current, row.code, trainer)
+        await db_session.execute(
+            text("UPDATE users SET deleted_at = NOW() WHERE id = :id"), {"id": gone}
+        )
+        await db_session.flush()
+
+        with pytest.raises(QualificationInUse, match="1 member has it on record"):
+            await DepartmentQualificationService(db_session).delete(org_id, row.id)
 
     async def test_another_departments_holders_do_not_block_it(self, db_session):
         ours = await _add_org(db_session, "Ours")

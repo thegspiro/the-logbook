@@ -635,11 +635,14 @@ Each qualification on the page shows how many members have it and which seats
 require it.
 
 **Renaming.** Select the pencil. The new name appears everywhere. Members who
-hold it and seats that require it keep it.
+hold it and seats that require it keep it. If the new name cannot be used (it
+is blank, or another qualification already has it), the qualification keeps
+its current name, a change to the description is still saved, and the name
+stays flagged until you fix it.
 
 **Deleting.** Select the bin. A qualification cannot be deleted while a member
 has it on record or a seat requires it. Remove it from those members and
-seats first.
+seats first. Members whose accounts have been deleted do not count.
 
 Not yet covered: a course's **Certifies** field and **Import Qualifications**
 offer the built-in qualifications only.

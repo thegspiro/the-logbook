@@ -17,7 +17,7 @@ import toast from 'react-hot-toast';
 import { qualificationCatalogueService } from '../../services/api';
 import type { DepartmentQualification, QualificationCatalogue } from '../../types/user';
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { getErrorMessage } from '../../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../../utils/errorHandling';
 import { blankToNull } from '../../utils/formValues';
 
 interface DraftState {
@@ -64,22 +64,67 @@ export const DepartmentQualificationsPanel: React.FC = () => {
   const save = async () => {
     if (!draft) return;
     const label = draft.label.trim();
-    if (!label) {
-      setSaveError('Give the qualification a name.');
+    // Both fields on every save: a cleared description is an explicit null.
+    const description = blankToNull(draft.description);
+    const existing = draft.existing;
+
+    if (!existing) {
+      // A new qualification is its name; there is nothing to save without one.
+      if (!label) {
+        setSaveError('Give the qualification a name.');
+        return;
+      }
+      setSaving(true);
+      setSaveError(null);
+      try {
+        setCatalogue(await qualificationCatalogueService.create({ label, description }));
+        setDraft(null);
+        toast.success('Qualification added');
+      } catch (err: unknown) {
+        setSaveError(getErrorMessage(err, 'Unable to save the qualification.'));
+      } finally {
+        setSaving(false);
+      }
       return;
     }
+
+    // An edit is a single-save form (owner decision, 2026-11-05): a name the
+    // record cannot hold is not written, the description still saves under
+    // the name it has, and the name stays as typed, flagged, until fixed.
+    const keepName = async (reason: string) => {
+      const descriptionChanged = description !== (existing.description ?? null);
+      if (descriptionChanged) {
+        const saved = await qualificationCatalogueService.update(existing.id, {
+          label: existing.label,
+          description,
+        });
+        setCatalogue(saved);
+        setDraft({ ...draft, existing: saved.department.find((q) => q.id === existing.id) ?? existing });
+      }
+      setSaveError(
+        `${reason} It is still called “${existing.label}”.${descriptionChanged ? ' The description was saved.' : ''}`
+      );
+    };
+
     setSaving(true);
     setSaveError(null);
     try {
-      // Both fields on every save: a cleared description is an explicit null.
-      const data = { label, description: blankToNull(draft.description) };
-      setCatalogue(
-        draft.existing
-          ? await qualificationCatalogueService.update(draft.existing.id, data)
-          : await qualificationCatalogueService.create(data)
-      );
+      if (!label) {
+        await keepName('A qualification needs a name.');
+        return;
+      }
+      try {
+        setCatalogue(await qualificationCatalogueService.update(existing.id, { label, description }));
+      } catch (err: unknown) {
+        // 400 and 422 are the server refusing what was sent. Only the name
+        // can be refused, so a refusal while renaming is about the name.
+        const { status } = toAppError(err);
+        if ((status !== 400 && status !== 422) || label === existing.label) throw err;
+        await keepName(getErrorMessage(err, 'That name cannot be used.'));
+        return;
+      }
       setDraft(null);
-      toast.success(draft.existing ? 'Qualification saved' : 'Qualification added');
+      toast.success('Qualification saved');
     } catch (err: unknown) {
       setSaveError(getErrorMessage(err, 'Unable to save the qualification.'));
     } finally {

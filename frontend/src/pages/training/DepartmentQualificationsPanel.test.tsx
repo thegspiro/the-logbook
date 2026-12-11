@@ -137,6 +137,97 @@ describe('DepartmentQualificationsPanel', () => {
     expect(await screen.findByText('Swiftwater Swimmer')).toBeInTheDocument();
   });
 
+  // Owner decision, 2026-11-05: on a single-save form a value the record
+  // cannot hold is not written, the rest saves, and the field stays flagged.
+  describe('a rename the record cannot hold', () => {
+    const edited = { ...SWIMMER, description: 'Annual practical' };
+
+    const editDescription = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+      await user.click(await screen.findByRole('button', { name: 'Edit Rescue Swimmer' }));
+      const nameField = screen.getByLabelText('Name');
+      await user.clear(nameField);
+      if (name) await user.type(nameField, name);
+      const description = screen.getByLabelText(/Description/);
+      await user.clear(description);
+      await user.type(description, 'Annual practical');
+      await user.click(screen.getByRole('button', { name: 'Save qualification' }));
+    };
+
+    it('saves the description under the stored name when the name is cleared, and flags the name', async () => {
+      mockUpdate.mockResolvedValue(catalogue(edited, TILLER));
+      const user = userEvent.setup();
+      renderWithRouter(<DepartmentQualificationsPanel />);
+
+      await editDescription(user, '');
+
+      await waitFor(() =>
+        expect(mockUpdate).toHaveBeenCalledWith('d1', { label: 'Rescue Swimmer', description: 'Annual practical' })
+      );
+      expect(mockUpdate).toHaveBeenCalledTimes(1);
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('A qualification needs a name.');
+      expect(alert).toHaveTextContent('still called “Rescue Swimmer”');
+      expect(alert).toHaveTextContent('The description was saved.');
+      // The form stays open with what was typed.
+      expect(screen.getByLabelText('Name')).toHaveValue('');
+      expect(screen.getByLabelText(/Description/)).toHaveValue('Annual practical');
+    });
+
+    it('resends without the name when the server refuses it, and shows the server’s reason', async () => {
+      mockUpdate
+        .mockRejectedValueOnce({
+          response: {
+            status: 400,
+            data: { detail: "This department already has a qualification named 'Tiller Operator'." },
+          },
+        })
+        .mockResolvedValueOnce(catalogue(edited, TILLER));
+      const user = userEvent.setup();
+      renderWithRouter(<DepartmentQualificationsPanel />);
+
+      await editDescription(user, 'Tiller Operator');
+
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(2));
+      expect(mockUpdate).toHaveBeenNthCalledWith(1, 'd1', {
+        label: 'Tiller Operator',
+        description: 'Annual practical',
+      });
+      expect(mockUpdate).toHaveBeenNthCalledWith(2, 'd1', {
+        label: 'Rescue Swimmer',
+        description: 'Annual practical',
+      });
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent("already has a qualification named 'Tiller Operator'");
+      expect(alert).toHaveTextContent('The description was saved.');
+      expect(screen.getByLabelText('Name')).toHaveValue('Tiller Operator');
+    });
+
+    it('sends nothing when only the name was cleared', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<DepartmentQualificationsPanel />);
+
+      await user.click(await screen.findByRole('button', { name: 'Edit Rescue Swimmer' }));
+      await user.clear(screen.getByLabelText('Name'));
+      await user.click(screen.getByRole('button', { name: 'Save qualification' }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('still called “Rescue Swimmer”');
+      expect(alert).not.toHaveTextContent('The description was saved.');
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it('does not resend when the failure is not a refusal', async () => {
+      mockUpdate.mockRejectedValue({ response: { status: 500, data: { detail: 'Server error' } } });
+      const user = userEvent.setup();
+      renderWithRouter(<DepartmentQualificationsPanel />);
+
+      await editDescription(user, 'Swiftwater Swimmer');
+
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(mockUpdate).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('does not offer to delete one that a member holds or a seat requires', async () => {
     renderWithRouter(<DepartmentQualificationsPanel />);
 

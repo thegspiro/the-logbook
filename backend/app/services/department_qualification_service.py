@@ -10,12 +10,14 @@ created can list it.
 import re
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import delete as sa_delete
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.qualification import MemberQualification, OrganizationQualification
 from app.models.scheduling_module_config import SchedulingModuleConfig
+from app.models.user import User
 from app.services.qualification_service import (
     DEPARTMENT_CODE_PREFIX,
     MAX_QUALIFICATION_CODE_LENGTH,
@@ -111,36 +113,33 @@ class DepartmentQualificationService:
     async def _holder_counts(
         self, organization_id: str, lock: bool = False
     ) -> Dict[str, int]:
-        """code -> how many members have it on record, lapsed ones included."""
-        if lock:
-            # A locking read answers from what is committed now, not from this
-            # transaction's snapshot, and so sees a grant that landed after
-            # the request began.
-            result = await self.db.execute(
-                select(MemberQualification.qualification_code)
-                .where(
-                    MemberQualification.organization_id == organization_id,
-                    MemberQualification.qualification_code.like(
-                        f"{DEPARTMENT_CODE_PREFIX}%"
-                    ),
-                )
-                .with_for_update(read=True)
-            )
-            counts: Dict[str, int] = {}
-            for (code,) in result.all():
-                counts[str(code)] = counts.get(str(code), 0) + 1
-            return counts
-        grouped = await self.db.execute(
-            select(MemberQualification.qualification_code, func.count())
+        """code -> how many members have it on record, lapsed grants included.
+
+        Members whose account is deleted are not counted. An anonymized
+        member keeps their grant rows, and no screen can remove one from a
+        deleted account, so counting them would leave a definition nobody can
+        ever delete; ``delete`` removes those rows with the definition.
+        """
+        query = (
+            select(MemberQualification.qualification_code)
+            .join(User, User.id == MemberQualification.user_id)
             .where(
                 MemberQualification.organization_id == organization_id,
                 MemberQualification.qualification_code.like(
                     f"{DEPARTMENT_CODE_PREFIX}%"
                 ),
+                User.deleted_at.is_(None),
             )
-            .group_by(MemberQualification.qualification_code)
         )
-        return {str(code): int(count) for code, count in grouped.all()}
+        if lock:
+            # A locking read answers from what is committed now, not from this
+            # transaction's snapshot, and so sees a grant that landed after
+            # the request began.
+            query = query.with_for_update(read=True, of=MemberQualification)
+        counts: Dict[str, int] = {}
+        for (code,) in (await self.db.execute(query)).all():
+            counts[str(code)] = counts.get(str(code), 0) + 1
+        return counts
 
     async def list_definitions(self, organization_id: str) -> List[Dict[str, Any]]:
         """Every qualification the department defined, with who uses it.
@@ -281,6 +280,15 @@ class DepartmentQualificationService:
                 f"'{row.label}' cannot be deleted while {' and '.join(reasons)}. "
                 "Remove it from them first."
             )
+        # What is left can only belong to deleted accounts, which the count
+        # above leaves out. Removed with the definition so no row keeps a
+        # code nobody defined.
+        await self.db.execute(
+            sa_delete(MemberQualification).where(
+                MemberQualification.organization_id == organization_id,
+                MemberQualification.qualification_code == row.code,
+            )
+        )
         await self.db.delete(row)
         await self.db.flush()
         return row

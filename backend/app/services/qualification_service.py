@@ -23,6 +23,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.qualification import MemberQualification, OrganizationQualification
 from app.utils.org_timezone import resolve_org_today
+from app.utils.positions import (
+    CANONICAL_POSITIONS,
+    canonical_position,
+    training_seat_base,
+)
 
 # code -> (label, shift positions it clears the holder for)
 #
@@ -232,6 +237,22 @@ async def department_qualification_labels(
     return {str(code): str(label) for code, label in result.all()}
 
 
+def is_built_in_seat(seat: Any) -> bool:
+    """Whether ``seat`` names one of the system's seats, in any spelling.
+
+    Position Names stores whatever value it is sent, and nothing stops an
+    entry from being given a built-in seat's value ("officer", "EMT"), or a
+    training seat's (``training:driver``). Such an entry is not a seat the
+    department created, whatever list it is stored in.
+    """
+    name = str(seat or "").strip()
+    if not name:
+        return False
+    if training_seat_base(name) is not None:
+        return True
+    return canonical_position(name) in CANONICAL_POSITIONS
+
+
 def custom_qualification_seats(
     custom_positions: Any, department_codes: Iterable[str] = ()
 ) -> Dict[str, Set[str]]:
@@ -249,7 +270,13 @@ def custom_qualification_seats(
     ``department_codes`` are the department's own qualifications, which a
     custom seat may list beside the built-in ones. This is the only place one
     of them reaches a seat, and the seat is always the department's: a
-    built-in seat has no entry here to list it in.
+    built-in seat has no entry here to list it in -- and an entry that
+    borrows a built-in seat's value (``is_built_in_seat``) confers that seat
+    on no holder of a department code. Without that, ticking a department
+    qualification for an entry valued "officer" would clear its holders for
+    the officer's seat, and with it for everything that asks "could this
+    member be a shift officer". A built-in code listed on such an entry
+    confers it as it did before this rule.
     """
     mapping: Dict[str, Set[str]] = {}
     department = set(department_codes)
@@ -261,7 +288,10 @@ def custom_qualification_seats(
         seat = str(entry.get("value") or "").strip()
         if not seat:
             continue
+        built_in_seat = is_built_in_seat(seat)
         for code in known_qualification_codes(entry.get("qualifications"), department):
+            if built_in_seat and code in department:
+                continue
             mapping.setdefault(code, set()).add(seat)
     return mapping
 
