@@ -116,11 +116,19 @@ for (const viewport of [
       const steps = page.getByRole('list', { name: 'Steps in Purchases' });
       await expect(steps.getByText('Chief approval')).toBeVisible({ timeout: 10000 });
 
-      for (const text of ['Position: Treasurer', 'Position: Fire Chief', 'No active member can act on this step']) {
+      for (const text of ['Position: Treasurer', 'Position: Fire Chief']) {
         const el = steps.getByText(text, { exact: true });
         await expect(el).toBeVisible();
         expect(await el.evaluate(lineCount), `"${text}" should sit on one line`).toBe(1);
       }
+      // A sentence longer than a small phone's card may wrap once; what the
+      // crushed column did was run it one word to a line.
+      const warning = steps.getByText('No active member can act on this step', { exact: true });
+      await expect(warning).toBeVisible();
+      expect(
+        await warning.evaluate(lineCount),
+        'the coverage warning should take at most two lines'
+      ).toBeLessThanOrEqual(2);
       // The buttons are all still there and still full size.
       for (const label of ['Move Chief approval up', 'Edit Chief approval', 'Delete Chief approval']) {
         const box = await steps.getByRole('button', { name: label }).boundingBox();
