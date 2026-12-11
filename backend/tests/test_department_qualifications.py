@@ -1574,3 +1574,31 @@ class TestACourseThatChangesWhatItCertifies:
         )
 
         assert await _cards(db_session, org_id, member) == {"emt": None}
+
+    async def test_a_settled_completion_that_leaves_and_returns_earns_it(
+        self, db_session
+    ):
+        """Found in review: the mark that a completion was settled with
+        nothing earned stayed on it after it left the course. Brought back --
+        a provider course unmapped and mapped again -- it still read as
+        settled, and the member got nothing."""
+        org_id = await _add_org(db_session)
+        member = await _add_member(db_session, org_id)
+        both = _caller(org_id, "training.manage", "members.manage")
+        course = await _create_course(db_session, both, None)
+        record = await _completed_on(db_session, org_id, member, course)
+        await _update_course(db_session, both, course, grants_qualification="emt")
+        service = QualificationService(db_session)
+
+        await db_session.refresh(record)
+        record.course_id = None
+        await db_session.flush()
+        await service.settle(org_id, member, None, record_ids=[record.id])
+        await db_session.refresh(record)
+        assert record.granted_by_course_id is None
+
+        record.course_id = course.id
+        await db_session.flush()
+        await service.settle(org_id, member, course.id, record_ids=[record.id])
+
+        assert list(await _cards(db_session, org_id, member)) == ["emt"]

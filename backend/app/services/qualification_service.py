@@ -764,22 +764,40 @@ class QualificationService:
         """
         from app.models.training import TrainingRecord
 
+        # A stamp with a code, or the bare course a completion was settled
+        # under with nothing earned (``settle_course_change``). The second
+        # says nothing to recompute, but left behind it would still read
+        # "already settled" if the record came back to that course -- found
+        # in review: a provider course unmapped and mapped again granted
+        # nothing.
         stale = (
             TrainingRecord.user_id == str(user_id),
             TrainingRecord.organization_id == str(organization_id),
-            TrainingRecord.granted_qualification.isnot(None),
             or_(
-                TrainingRecord.course_id.is_(None),
-                TrainingRecord.granted_by_course_id.is_(None),
-                TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
+                and_(
+                    TrainingRecord.granted_qualification.isnot(None),
+                    or_(
+                        TrainingRecord.course_id.is_(None),
+                        TrainingRecord.granted_by_course_id.is_(None),
+                        TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
+                    ),
+                ),
+                and_(
+                    TrainingRecord.granted_by_course_id.isnot(None),
+                    or_(
+                        TrainingRecord.course_id.is_(None),
+                        TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
+                    ),
+                ),
             ),
         )
         found = await self.db.execute(
             select(TrainingRecord.granted_qualification).where(*stale).with_for_update()
         )
-        codes = sorted({str(code) for (code,) in found.all() if code})
-        if not codes:
+        rows = found.all()
+        if not rows:
             return []
+        codes = sorted({str(code) for (code,) in rows if code})
         await self.db.execute(
             update(TrainingRecord)
             .where(*stale)
