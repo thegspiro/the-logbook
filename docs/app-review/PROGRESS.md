@@ -51,7 +51,7 @@ from its open list.
 | B10 | messaging & communications | MSG2   | ✅     |
 | B11 | notifications              | NOTIF2 | ✅     |
 | B12 | integrations               | INT2   | ✅     |
-| B13 | forms                      | FORM2  | ⬜     |
+| B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
@@ -4611,6 +4611,29 @@ secrets redacted for non-admins. See
   GF2-33 to GF2-35 are still present. Still open (LOW): the notice reads its
   whole sent-log daily, and the review list has no stale-response guard.
   Gate clean. See grants-fundraising.md → Pass 9. Next: B15 admin-hours.
+
+- **B13 forms ✅ (pass 9).** Read the four forms commits since pass 8: the
+  refusal to put a form with a required Member Lookup on its link, the
+  honeypot reply (PP8-3), Unpublish, and the Membership Interest template's
+  options. Re-checked the gate and organization scoping of all 28 forms
+  routes, authenticated and public. **5 fixed, 1 flagged:**
+  - FORM2-54: the honeypot still answered 201 where a person's submission got
+    a 400. It is now checked after the answers are validated.
+  - FORM2-55: publishing and archiving through their own routes wrote no
+    audit row.
+  - FORM2-56 (LOW-MED): 35 choice questions across all seven starter
+    templates had no options. 31 of them were required, so a form made from
+    a template could not be submitted.
+  - FORM2-57 and FORM2-58, from pass 8's open list: a failed delete or
+    reprocess replaced the submissions list, and half- and third-width
+    questions stayed narrow on phones.
+
+  Flagged FORM2-59: at the daily limit, a person gets 429 and a caught bot
+  still gets 201. FORM2-36 to FORM2-39 are unchanged; Unpublish is a new
+  one-click route into FORM2-38. Still open (LOW): the form list is not
+  paged, the Integrations dialog's 500-submission health count, and option
+  length limits. Gate clean. See forms.md → Pass 9. Next: B14 grants &
+  fundraising.
 
 - **B9 membership pipeline ✅ (pass 9).** Little had changed since pass 8, so
   this pass read the delta and took up pass 8's open list. The delta was HEIC
