@@ -418,8 +418,9 @@ test('capture 6-member-07-profile', async ({ page }) => {
       await toTop();
       await navTo('Members');
       await page.waitForURL('**/members**');
-      await tap(page, seen(main.getByRole('link', { name: 'Alex Tester', exact: true })));
-      await page.waitForURL(`**/members/${ME}`);
+      const link = seen(main.getByRole('link', { name: 'Alex Tester', exact: true }));
+      await link.waitFor();
+      await tapUntil(link, () => Promise.resolve(page.url().includes(`/members/${ME}`)));
       await seen(main.getByRole('heading', { name: 'Alex Tester' })).waitFor();
       await settle(page);
     });
