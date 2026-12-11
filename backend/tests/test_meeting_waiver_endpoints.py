@@ -154,6 +154,27 @@ class TestRoutes:
         assert approved.status_code == 200, approved.text
         assert approved.json()["status"] == "approved"
 
+    async def test_one_request_carries_the_members_cap_usage(
+        self, as_user, db_session, dept
+    ):
+        await set_meeting_policy(
+            db_session, dept.org, cap=1, cap_period="rolling_12_months"
+        )
+        async with as_user(dept.member) as client:
+            request_id = (
+                await client.post(BASE, json={"event_id": dept.meeting})
+            ).json()["id"]
+        async with as_user(dept.secretary) as client:
+            detail = await client.get(f"{BASE}/{request_id}")
+        assert detail.status_code == 200, detail.text
+        body = detail.json()
+        assert (
+            body["cap"],
+            body["cap_period"],
+            body["cap_used"],
+            body["cap_remaining"],
+        ) == (1, "rolling_12_months", 0, 1)
+
     async def test_a_training_request_route_does_not_serve_it(self, as_user, dept):
         async with as_user(dept.member) as client:
             created = await client.post(BASE, json={"event_id": dept.meeting})

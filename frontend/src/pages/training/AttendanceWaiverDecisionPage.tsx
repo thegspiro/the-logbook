@@ -47,7 +47,9 @@ import {
 import { getErrorMessage, toAppError } from '../../utils/errorHandling';
 import {
   ATTENDANCE_WAIVER_ACTION_LABELS,
+  capPeriodWords,
   closesUndecidedText,
+  deciderCapSummary,
   WAIVER_TEXT_MAX_LENGTH,
   awaitsReconfirmation,
   waiverConversation,
@@ -168,10 +170,14 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
     decision.clear();
     const approving = choice === 'approve';
     const who = request.member_name ?? 'the member';
+    const lastOne =
+      request.cap != null && request.cap_remaining === 1
+        ? ` This uses ${request.cap === 1 ? 'their only waiver' : `the last of their ${request.cap} waivers`} ${capPeriodWords(request.cap_period, request.session_date)}.`
+        : '';
     const confirmed = await confirm({
       title: approving ? 'Approve this request?' : 'Deny this request?',
       message: approving
-        ? `${who} will be excused from ${request.event_title}, and it will no longer count toward their attendance requirement. No other decider can change this; if the session moves, ${who} is asked to confirm and it is decided again.`
+        ? `${who} will be excused from ${request.event_title}, and it will no longer count toward their attendance requirement.${lastOne} No other decider can change this; if the session moves, ${who} is asked to confirm and it is decided again.`
         : `${request.event_title} will still count toward ${who}'s attendance requirement, and they cannot ask again for it. Only the Chief can overturn a denial.`,
       confirmLabel: approving ? 'Approve' : 'Deny',
       cancelLabel: 'Go back',
@@ -311,6 +317,10 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
     }
   };
 
+  const capText = request ? deciderCapSummary(request) : null;
+  // The same test the approval makes; the server still has the last word.
+  const atCap = request?.cap != null && request.cap_remaining === 0;
+
   const header = (
     <workflow.PageHeader
       icon={CalendarX}
@@ -386,6 +396,7 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
             {closesUndecidedText(request, tz) && (
               <Detail label="If nobody decides">{closesUndecidedText(request, tz)}</Detail>
             )}
+            {capText && <Detail label="Waivers used">{capText}</Detail>}
             {request.category && <Detail label="Category">{request.category}</Detail>}
             {request.reason && <Detail label="Reason">{request.reason}</Detail>}
           </dl>
@@ -517,6 +528,14 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
               focusKey={decisionFocus}
               title="Fix these before deciding"
             />
+            {atCap && (
+              <div className="alert-warning rounded-lg p-4 text-sm" role="status">
+                {request.member_name ?? 'The member'} has used{' '}
+                {request.cap === 1 ? 'their only waiver' : `all ${request.cap} waivers`}{' '}
+                {capPeriodWords(request.cap_period, request.session_date)}. Approving this would go past the
+                department’s limit and will be refused. You can deny it; a Chief can still approve a denial on override.
+              </div>
+            )}
             <fieldset aria-describedby={decision.errors.choice ? 'waiver-decision-choice-error' : undefined}>
               <legend className="form-label">Decision</legend>
               <div className="flex flex-wrap gap-3">

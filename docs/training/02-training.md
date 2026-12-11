@@ -3639,6 +3639,18 @@ Chief and the President):
    without one through the API or an email link)_.
 3. Select **Record decision** and confirm.
 
+**The member's limit is on the request's page** _(2026-12-10)_. Under a
+policy with a limit, a pending request you may decide shows **Waivers used**,
+for example _"Pat Doe has had 1 of 3 waivers approved for 2026 (2 left)."_ It
+counts the member's approved requests for this session's year, or under a
+rolling limit the fullest 12 months that include the session, and leaves
+this request out. When nothing is left, **Decide** warns _"Approving this
+would go past the department's limit and will be refused."_ before you
+choose: deny it, or the Chief can approve a denial on override. When
+approving uses the member's last waiver, the confirmation says so. The figure
+is not on the **Waiver Requests** list, and the member does not see it here:
+they see their own count on the request form.
+
 The first decision stands: another decider cannot change it. It is decided
 again only if the session moves (see
 [When a session you asked about is moved](#when-a-session-you-asked-about-is-moved-2026-11-13)).
