@@ -298,6 +298,7 @@ const FileStorageConfiguration: React.FC = () => {
                   {field.multiline ? (
                     <textarea
                       id={field.key}
+                      {...(field.help ? { 'aria-describedby': `${field.key}-help` } : {})}
                       rows={5}
                       spellCheck={false}
                       autoComplete="off"
@@ -309,6 +310,7 @@ const FileStorageConfiguration: React.FC = () => {
                   ) : (
                     <input
                       id={field.key}
+                      {...(field.help ? { 'aria-describedby': `${field.key}-help` } : {})}
                       type={field.secret ? 'password' : 'text'}
                       autoComplete={field.secret ? 'new-password' : 'off'}
                       className={inputClass}
@@ -317,7 +319,11 @@ const FileStorageConfiguration: React.FC = () => {
                       {...(field.placeholder ? { placeholder: field.placeholder } : {})}
                     />
                   )}
-                  {field.help && <p className="text-theme-text-muted mt-1 text-[11px]">{field.help}</p>}
+                  {field.help && (
+                    <p id={`${field.key}-help`} className="text-theme-text-muted mt-1 text-[11px]">
+                      {field.help}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>

@@ -150,6 +150,7 @@ const NavigationChoice: React.FC = () => {
             {/* Top Navigation Option */}
             <button
               onClick={() => setNavigationLayout('top')}
+              disabled={isSaving}
               className={`group bg-theme-surface relative overflow-hidden rounded-lg border-2 backdrop-blur-xs transition-all duration-300 ${
                 navigationLayout === 'top'
                   ? 'border-theme-accent-red shadow-lg'
@@ -225,6 +226,7 @@ const NavigationChoice: React.FC = () => {
             {/* Left Sidebar Option */}
             <button
               onClick={() => setNavigationLayout('left')}
+              disabled={isSaving}
               className={`group bg-theme-surface relative overflow-hidden rounded-lg border-2 backdrop-blur-xs transition-all duration-300 ${
                 navigationLayout === 'left'
                   ? 'border-theme-accent-red shadow-lg'

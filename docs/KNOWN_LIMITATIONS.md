@@ -14018,6 +14018,23 @@ example until the next review or the next completed gift).
 
 PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4, PP7-6 and PP2-8 to PP2-11 are unchanged.
 
+## Onboarding — Decisions From App Review B25 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/onboarding.md` → Pass 9.
+
+No new decision. The pass fixed five LOW findings and raised none for the
+owner. One fix changes what an operator can see, and is recorded here for that
+reason: `POST /onboarding/reset` now checks completion a second time, under the
+onboarding status row's lock, just before it deletes anything. A Finish that
+commits in another tab while a reset is on its way now refuses the reset with
+the same 400 as the opening check ("Cannot reset after onboarding is
+completed"), and the audit log records `onboarding.reset_failed` after the
+`onboarding.reset_initiated` it had already written. Before, the reset went on
+and emptied the installation that had just been completed (ONB2-13).
+
+ONB2-11, ONB2-14, ONB2-15 and ONB2-25 (pass 8) and ONB2-9 and ONB2-10
+(pass 6) were re-read against the code and are unchanged.
+
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/training.md` → Pass 8.
