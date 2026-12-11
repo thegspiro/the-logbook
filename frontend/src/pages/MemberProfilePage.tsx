@@ -1265,8 +1265,11 @@ export const MemberProfilePage: React.FC = () => {
                 </div>
                 {!editingAddress ? (
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
+                    {/* Wraps for the reason ContactInfoSection's rows do: the
+                        marker never shrinks, and in this side column it left
+                        the address no width at all. */}
+                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                      <div className="min-w-0 flex-[1_1_14rem]">
                         <p className="text-theme-text-muted text-xs font-medium uppercase">Mailing Address</p>
                         {hasAddressData ? (
                           <p className="text-theme-text-primary mt-1 text-sm">
