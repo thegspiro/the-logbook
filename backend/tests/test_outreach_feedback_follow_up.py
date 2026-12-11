@@ -291,6 +291,32 @@ class TestChangingTheNote:
             str(org.id), str(req.id), str(officer.id), "Called"
         )
 
+    def test_the_change_must_name_the_note(self):
+        # An omitted key on an update means "leave it alone" (CLAUDE.md
+        # pitfall #1), so a change that omits the note is refused rather than
+        # read as a removal; an explicit null is the removal.
+        from app.schemas.event_request import FeedbackFollowUpNoteChange
+
+        with pytest.raises(ValidationError):
+            FeedbackFollowUpNoteChange()
+        assert FeedbackFollowUpNoteChange(note=None).note is None
+        assert FeedbackFollowUpNoteChange(note="x" * 2000).note == "x" * 2000
+        with pytest.raises(ValidationError):
+            FeedbackFollowUpNoteChange(note="x" * 2001)
+
+    def test_the_patch_route_takes_the_note_change_body(self):
+        from app.api.v1.endpoints import event_requests
+        from app.schemas.event_request import FeedbackFollowUpNoteChange
+
+        (route,) = [
+            r
+            for r in event_requests.router.routes
+            if getattr(r, "path", "")
+            == "/event-requests/{request_id}/feedback/follow-up"
+            and "PATCH" in r.methods
+        ]
+        assert route.body_field.field_info.annotation is FeedbackFollowUpNoteChange
+
 
 class TestTheList:
     async def test_open_low_ratings_lead_followed_up_ones(self, db_session, dept):

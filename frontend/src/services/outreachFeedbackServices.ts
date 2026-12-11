@@ -55,9 +55,10 @@ export const outreachFeedbackService = {
   },
   /**
    * Change the note on a rating already followed up, keeping who followed it up
-   * and when; an empty note removes it (events.manage).
+   * and when; null removes it (events.manage). The note is always sent: the
+   * backend refuses a body without it rather than read the omission as a clear.
    */
-  async changeFollowUpNote(requestId: string, note: string | undefined): Promise<EventRequestFeedback> {
+  async changeFollowUpNote(requestId: string, note: string | null): Promise<EventRequestFeedback> {
     const response = await api.patch<EventRequestFeedback>(`/event-requests/${requestId}/feedback/follow-up`, {
       note,
     });
