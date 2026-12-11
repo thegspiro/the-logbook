@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AB",
+  "title": "You Used the Last One — Tell the Truck",
+  "callout": "Any member can do this.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Three in the morning, you use the last of something on the truck. Usually that waits for the morning check, which is exactly when it goes out short.",
+      "caption": "Used the last one?"
+    },
+    {
+      "id": "open",
+      "say": "You don't need a whole equipment check. Apparatus Inventory is a standing view of the truck, open any time.",
+      "caption": "Apparatus Inventory"
+    },
+    {
+      "id": "minus",
+      "say": "Find the item, and tap minus for each one you used.",
+      "caption": "Tap minus"
+    },
+    {
+      "id": "report",
+      "say": "The count comes down, and a restock report goes to whoever handles supply, with your name and the time on it. No officer needed.",
+      "caption": "Supply sees it now"
+    }
+  ]
+}
