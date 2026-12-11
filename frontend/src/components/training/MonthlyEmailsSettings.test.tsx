@@ -148,6 +148,28 @@ describe('MonthlyEmailsSettings', () => {
     expect(screen.getByText('CPR / BLS (30 days)')).toBeInTheDocument();
   });
 
+  it('lists two requirements that share a name as two entries', () => {
+    // App review B18 pass 9 (TR2-53): requirement names are not unique, and
+    // the badges were keyed by name, which React reports and may mis-render.
+    const consoleError = vi.spyOn(console, 'error');
+    try {
+      setup({
+        escalatingRequirements: [
+          { name: 'Annual SCBA Fit Test', days: 30 },
+          { name: 'Annual SCBA Fit Test', days: 60 },
+        ],
+      });
+      expect(screen.getByText('Annual SCBA Fit Test (30 days)')).toBeInTheDocument();
+      expect(screen.getByText('Annual SCBA Fit Test (60 days)')).toBeInTheDocument();
+      const keyWarnings = consoleError.mock.calls.filter((call) =>
+        call.some((arg) => typeof arg === 'string' && arg.includes('same key'))
+      );
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it('adds a position to the officer report', async () => {
     const { onChange } = setup();
     const group = screen.getByRole('group', { name: 'Training officer report positions' });
