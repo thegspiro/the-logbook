@@ -442,6 +442,7 @@ class TrainingCourseLinkService:
                 TrainingRecord.course_id,
                 TrainingRecord.updated_at,
                 TrainingRecord.user_id,
+                TrainingRecord.granted_qualification,
             )
             .join(
                 TrainingRecord, TrainingRecord.id == TrainingCourseLinkRecord.record_id
@@ -453,8 +454,19 @@ class TrainingCourseLinkService:
         )
         restore: Dict[Tuple[Optional[str], Optional[str]], List[str]] = {}
         users: set[str] = set()
+        # What the records conferred while linked. The course may certify
+        # something else by now, and it is the old card the undo withdraws.
+        conferred: set[Tuple[str, str]] = set()
         candidates = 0
-        for rid, category, training_type, course_id, updated_at, user_id in rows.all():
+        for (
+            rid,
+            category,
+            training_type,
+            course_id,
+            updated_at,
+            user_id,
+            stamp,
+        ) in rows.all():
             candidates += 1
             if str(course_id or "") != str(link.course_id or "") or changed_since(
                 updated_at, link.linked_at
@@ -462,6 +474,8 @@ class TrainingCourseLinkService:
                 continue
             restore.setdefault((category, training_type), []).append(str(rid))
             users.add(str(user_id))
+            if stamp:
+                conferred.add((str(user_id), str(stamp)))
         # The read above is a snapshot, so the UPDATE re-checks the same test
         # against the row as committed (pitfall #27): a record an officer
         # re-linked or edited after the read keeps their change. Anything the
@@ -477,7 +491,15 @@ class TrainingCourseLinkService:
         untouched_until = linked_at + EDIT_TOLERANCE
         reverted = 0
         for (category, training_type), ids in restore.items():
-            values: Dict[str, object] = {"course_id": None, "category_id": category}
+            # Off the course, the record keeps nothing the course conferred:
+            # linked to it again, it earns what the course certifies then.
+            values: Dict[str, object] = {
+                "course_id": None,
+                "category_id": category,
+                "granted_qualification": None,
+                "granted_by_course_id": None,
+                "granted_expiration_months": None,
+            }
             if training_type:
                 values["training_type"] = training_type
             for start in range(0, len(ids), _NAME_CHUNK):
@@ -509,6 +531,10 @@ class TrainingCourseLinkService:
                         course_id=link.course_id,
                     )
                 )
+        if conferred:
+            service = QualificationService(self.db)
+            for user_id, code in sorted(conferred):
+                await service.recompute(org_id, user_id, code)
         link.undone_at = datetime.now(timezone.utc)
         link.undone_by = str(undone_by)
         await self.db.flush()

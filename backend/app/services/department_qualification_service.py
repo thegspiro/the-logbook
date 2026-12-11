@@ -12,13 +12,14 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import select
+from sqlalchemy import update as sa_update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import list_within_detail_limit
 from app.models.qualification import MemberQualification, OrganizationQualification
 from app.models.scheduling_module_config import SchedulingModuleConfig
-from app.models.training import TrainingCourse
+from app.models.training import TrainingCourse, TrainingRecord
 from app.models.user import User
 from app.services.qualification_service import (
     DEPARTMENT_CODE_PREFIX,
@@ -377,6 +378,24 @@ class DepartmentQualificationService:
                 MemberQualification.organization_id == organization_id,
                 MemberQualification.qualification_code == row.code,
             )
+        )
+        # Nor may a completion go on saying it conferred this code. Codes are
+        # made from names and a freed one is handed out again, so a later
+        # qualification of the same name would be granted on the strength of
+        # training for this one. ``updated_at`` is held: nobody edited these.
+        await self.db.execute(
+            sa_update(TrainingRecord)
+            .where(
+                TrainingRecord.organization_id == organization_id,
+                TrainingRecord.granted_qualification == row.code,
+            )
+            .values(
+                granted_qualification=None,
+                granted_by_course_id=None,
+                granted_expiration_months=None,
+                updated_at=TrainingRecord.updated_at,
+            )
+            .execution_options(synchronize_session=False)
         )
         await self.db.delete(row)
         await self.db.flush()

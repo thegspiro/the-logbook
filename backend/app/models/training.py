@@ -412,6 +412,14 @@ class TrainingRecord(Base):
     granted_by_course_id: Mapped[Optional[str]] = mapped_column(
         String(36), nullable=True
     )
+    # That course's renewal cycle, as of the last recompute while it still
+    # certified the qualification. Where the record carries no expiry of its
+    # own, the card's is worked out from this and not from the course as it
+    # reads now, which may have been given another qualification's cycle.
+    # NULL means the card does not lapse.
+    granted_expiration_months: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
 
     # Training category for recertification tracking (e.g., NCCR areas)
     category_id: Mapped[Optional[str]] = mapped_column(

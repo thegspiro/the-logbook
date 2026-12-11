@@ -644,3 +644,89 @@ class TestARecordKeepsWhatItConferred:
         await self._void(db_session, record)
 
         assert await self._held(db_session, org_id, user_id) == ["paramedic"]
+
+    async def test_taking_a_record_off_its_course_forgets_the_stamp(self, db_session):
+        """Otherwise putting it back would revive what the course certified
+        the first time, whatever it certifies by then."""
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        record = await self._completed(db_session, org_id, user_id, course)
+        service = QualificationService(db_session)
+
+        record.course_id = None
+        await db_session.flush()
+        await service.sync_from_training_record(record)
+
+        assert await self._held(db_session, org_id, user_id) == []
+        await db_session.refresh(record)
+        assert record.granted_qualification is None
+
+        course.grants_qualification = "emt"
+        record.course_id = course.id
+        await db_session.flush()
+        await service.sync_from_training_record(record)
+
+        assert await self._held(db_session, org_id, user_id) == ["emt"]
+
+    async def test_another_qualifications_cycle_does_not_lapse_the_old_card(
+        self, db_session
+    ):
+        """Two completions with no expiry, on a course with no cycle. The
+        course is then given another qualification and a 12-month cycle;
+        voiding one completion must leave the other's card permanent."""
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        first = await self._completed(db_session, org_id, user_id, course)
+        await self._completed(db_session, org_id, user_id, course)
+        course.grants_qualification = "emt"
+        course.expiration_months = 12
+        await db_session.flush()
+
+        await self._void(db_session, first)
+
+        rows = await QualificationService(db_session).list_for_member(user_id, org_id)
+        assert [(r.qualification_code, r.expires_on) for r in rows] == [
+            ("paramedic", None)
+        ]
+
+    async def test_a_corrected_cycle_reaches_cards_while_the_course_still_certifies(
+        self, db_session
+    ):
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session, months=12)
+        record = await self._completed(db_session, org_id, user_id, course)
+        assert record.granted_expiration_months == 12
+        course.expiration_months = 24
+        await db_session.flush()
+
+        held = await QualificationService(db_session).sync_from_training_record(record)
+
+        assert held.expires_on == date(2028, 1, 5)
+
+    async def test_stamping_leaves_updated_at_alone(self, db_session):
+        from datetime import datetime, timedelta, timezone
+
+        from sqlalchemy import update
+
+        from app.models.training import TrainingRecord, TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        record = self._record(org_id, user_id, course, status=TrainingStatus.COMPLETED)
+        db_session.add(record)
+        await db_session.flush()
+        long_ago = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=3)
+        await db_session.execute(
+            update(TrainingRecord)
+            .where(TrainingRecord.id == record.id)
+            .values(updated_at=long_ago)
+        )
+
+        await QualificationService(db_session).recompute(org_id, user_id, "paramedic")
+
+        await db_session.refresh(record)
+        assert record.granted_qualification == "paramedic"
+        assert record.updated_at.replace(tzinfo=timezone.utc) == long_ago

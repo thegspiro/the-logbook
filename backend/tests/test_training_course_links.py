@@ -512,3 +512,100 @@ class TestUndoingALink:
 
         call = synced.await_args_list[0].args[0]
         assert (call.user_id, call.course_id) == (member.id, emt.id)
+
+
+class TestWhatALinkedRecordConferred:
+    """Found in review of the stamp each record carries. These go through the
+    real qualification service: the row it writes is the point."""
+
+    async def _held(self, db_session, org_id, member):
+        from app.services.qualification_service import QualificationService
+
+        rows = await QualificationService(db_session).list_for_member(member.id, org_id)
+        return sorted(row.qualification_code for row in rows)
+
+    async def test_relinking_earns_what_the_course_certifies_now(
+        self, db_session, setup_org_and_admin
+    ):
+        """Undo left the stamp on the record, so linking it to the same course
+        again brought back what the course used to certify."""
+        org_id, _admin = setup_org_and_admin
+        member = await _member(db_session, org_id)
+        course = await _course(
+            db_session, org_id, "Medic Class", grants_qualification="paramedic"
+        )
+        record = await _record(
+            db_session, org_id, member.id, "Medic Class", date(2019, 5, 1)
+        )
+        service = TrainingCourseLinkService(db_session)
+        await service.link(org_id, name_key("Medic Class"), course.id, member.id)
+        assert await self._held(db_session, org_id, member) == ["paramedic"]
+        links, _total = await service.history(org_id, 0, 10)
+
+        await service.unlink(org_id, links[0].id, member.id)
+
+        assert await self._held(db_session, org_id, member) == []
+        record = await _reload(db_session, record)
+        assert record.granted_qualification is None
+        assert record.granted_by_course_id is None
+
+        course.grants_qualification = "emt"
+        await db_session.flush()
+        await service.link(org_id, name_key("Medic Class"), course.id, member.id)
+
+        assert await self._held(db_session, org_id, member) == ["emt"]
+
+    async def test_undoing_withdraws_what_was_conferred_not_what_is_certified_now(
+        self, db_session, setup_org_and_admin
+    ):
+        org_id, _admin = setup_org_and_admin
+        member = await _member(db_session, org_id)
+        course = await _course(
+            db_session, org_id, "Medic Class", grants_qualification="paramedic"
+        )
+        await _record(db_session, org_id, member.id, "Medic Class", date(2019, 5, 1))
+        service = TrainingCourseLinkService(db_session)
+        await service.link(org_id, name_key("Medic Class"), course.id, member.id)
+        links, _total = await service.history(org_id, 0, 10)
+        course.grants_qualification = None
+        await db_session.flush()
+
+        await service.unlink(org_id, links[0].id, member.id)
+
+        assert await self._held(db_session, org_id, member) == []
+
+    async def test_a_stamp_written_later_does_not_read_as_an_edit(
+        self, db_session, setup_org_and_admin
+    ):
+        """Stamping moved ``updated_at``, and undo then took the record for
+        one an officer had edited since the link and left it linked."""
+        from app.services.qualification_service import QualificationService
+
+        org_id, _admin = setup_org_and_admin
+        member = await _member(db_session, org_id)
+        course = await _course(db_session, org_id, "Rope Class")
+        record = await _record(
+            db_session, org_id, member.id, "Rope Class", date(2019, 5, 1)
+        )
+        service = TrainingCourseLinkService(db_session)
+        await service.link(org_id, name_key("Rope Class"), course.id, member.id)
+        links, _total = await service.history(org_id, 0, 10)
+        long_ago = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=2)
+        await db_session.execute(
+            update(TrainingRecord)
+            .where(TrainingRecord.id == record.id)
+            .values(updated_at=long_ago)
+        )
+        links[0].linked_at = long_ago
+        course.grants_qualification = "emt"
+        await db_session.flush()
+
+        await QualificationService(db_session).recompute(org_id, member.id, "emt")
+
+        record = await _reload(db_session, record)
+        assert record.granted_qualification == "emt"
+        stored = record.updated_at
+        assert stored.replace(tzinfo=timezone.utc) == long_ago
+        result = await service.unlink(org_id, links[0].id, member.id)
+        assert (result.reverted, result.kept) == (1, 0)
+        assert await self._held(db_session, org_id, member) == []

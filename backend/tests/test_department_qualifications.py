@@ -891,6 +891,96 @@ class TestDeleting:
 
 
 @pytest.mark.integration
+class TestADeletedCodeHandedOutAgain:
+    """Found in review: a completion went on saying it conferred a deleted
+    qualification's code. Codes come from names, so a new qualification of
+    the same name took the code and was granted on the old training."""
+
+    async def test_old_completions_do_not_confer_the_replacement(self, db_session):
+        import uuid
+        from datetime import date
+
+        from app.models.training import (
+            TrainingCourse,
+            TrainingRecord,
+            TrainingStatus,
+            TrainingType,
+        )
+
+        org_id = await _add_org(db_session)
+        member_id = await _add_member(db_session, org_id)
+        first = await _define(db_session, org_id)
+        code = first.code
+        course = TrainingCourse(
+            id=str(uuid.uuid4()),
+            organization_id=org_id,
+            name="Swim Class",
+            training_type=TrainingType.CERTIFICATION,
+            grants_qualification=code,
+        )
+        record = TrainingRecord(
+            id=str(uuid.uuid4()),
+            organization_id=org_id,
+            user_id=member_id,
+            course_id=course.id,
+            course_name=course.name,
+            training_type=TrainingType.CERTIFICATION,
+            hours_completed=8.0,
+            status=TrainingStatus.COMPLETED,
+            completion_date=date(2026, 1, 5),
+        )
+        db_session.add_all([course, record])
+        await db_session.flush()
+        qualifications = QualificationService(db_session)
+        await qualifications.sync_from_training_record(record)
+        await db_session.refresh(record)
+        assert record.granted_qualification == code
+
+        course.grants_qualification = None
+        await db_session.flush()
+        await qualifications.revoke(member_id, org_id, code)
+        service = DepartmentQualificationService(db_session)
+        await service.delete(org_id, first.id)
+        await db_session.refresh(record)
+        assert record.granted_qualification is None
+
+        second = await _define(db_session, org_id)
+        assert second.code == code
+        await qualifications.sync_from_training_record(record)
+
+        assert await qualifications.list_for_member(member_id, org_id) == []
+
+    async def test_another_departments_stamps_are_left(self, db_session):
+        import uuid
+        from datetime import date
+
+        from app.models.training import TrainingRecord, TrainingStatus, TrainingType
+
+        ours = await _add_org(db_session)
+        theirs = await _add_org(db_session, "Other")
+        member_id = await _add_member(db_session, theirs)
+        row = await _define(db_session, ours)
+        await _define(db_session, theirs)
+        record = TrainingRecord(
+            id=str(uuid.uuid4()),
+            organization_id=theirs,
+            user_id=member_id,
+            course_name="Swim Class",
+            training_type=TrainingType.CERTIFICATION,
+            hours_completed=8.0,
+            status=TrainingStatus.COMPLETED,
+            completion_date=date(2026, 1, 5),
+            granted_qualification=row.code,
+        )
+        db_session.add(record)
+        await db_session.flush()
+
+        await DepartmentQualificationService(db_session).delete(ours, row.id)
+
+        await db_session.refresh(record)
+        assert record.granted_qualification == row.code
+
+
 class TestTheNameInTheDatabase:
     """The check in code reads the other names, then writes. Two requests at
     once each read before the other writes, so the database has the last
@@ -969,7 +1059,7 @@ class TestANameThatReadsAsACode:
     async def test_refused_on_create(self, db_session, label):
         org_id = await _add_org(db_session)
         service = DepartmentQualificationService(db_session)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="import file|built-in"):
             await service.create(org_id, label, None, None)
         assert await service.list_definitions(org_id) == []
 
@@ -1324,7 +1414,7 @@ class TestImportingTheDepartmentsOwn:
         org_id = await _add_org(db_session)
         service = DepartmentQualificationService(db_session)
         for code in QUALIFICATIONS:
-            with pytest.raises(ValueError):
+            with pytest.raises(ValueError, match="import file|built-in"):
                 await service.create(org_id, code.upper(), None, None)
 
     async def test_another_departments_is_unknown_here(self, db_session):

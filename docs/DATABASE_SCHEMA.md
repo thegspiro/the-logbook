@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**449 tables · 6857 columns · 1478 foreign keys**
+**449 tables · 6858 columns · 1478 foreign keys**
 
 ---
 
@@ -936,7 +936,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`training_effectiveness_evaluations`](#training_effectiveness_evaluations) | `TrainingEffectivenessEvaluation` | 20 | Training Effectiveness Evaluation model |
 | [`training_module_configs`](#training_module_configs) | `TrainingModuleConfig` | 50 | Training Module Configuration model |
 | [`training_programs`](#training_programs) | `TrainingProgram` | 24 | Training Program model |
-| [`training_records`](#training_records) | `TrainingRecord` | 46 | Training Record model |
+| [`training_records`](#training_records) | `TrainingRecord` | 47 | Training Record model |
 | [`training_requirement_overrides`](#training_requirement_overrides) | `TrainingRequirementOverride` | 11 | A Chief's ruling that a member meets a requirement over a period. |
 | [`training_requirements`](#training_requirements) | `TrainingRequirement` | 54 | Training Requirement model |
 | [`training_session_requirements`](#training_session_requirements) | `TrainingSessionRequirement` | 5 | A session that counts toward a SESSION_ATTENDANCE requirement. |
@@ -14109,6 +14109,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `course_id` | VARCHAR(36) | yes | FK, IDX |  | → `training_courses.id` ON DELETE SET NULL |
 | `granted_qualification` | VARCHAR(50) | yes |  |  |  |
 | `granted_by_course_id` | VARCHAR(36) | yes |  |  |  |
+| `granted_expiration_months` | INTEGER | yes |  |  |  |
 | `category_id` | VARCHAR(36) | yes | FK, IDX |  | → `training_categories.id` ON DELETE SET NULL |
 | `course_name` | VARCHAR(255) | no |  |  |  |
 | `course_code` | VARCHAR(50) | yes |  |  |  |

@@ -54,6 +54,7 @@ class TestTheShapeIsTheModels:
         assert columns[MIGRATION.COLUMN].nullable
         assert columns[MIGRATION.COURSE_COLUMN].type.length == 36
         assert columns[MIGRATION.COURSE_COLUMN].nullable
+        assert columns[MIGRATION.MONTHS_COLUMN].nullable
         # Wide enough for anything a course can certify.
         assert (
             columns[MIGRATION.COLUMN].type.length
@@ -71,20 +72,24 @@ def scratch(monkeypatch):
         conn.exec_driver_sql(
             f"CREATE TABLE {MIGRATION.COURSES} (id VARCHAR(36) PRIMARY KEY, "
             "organization_id VARCHAR(36) NOT NULL, "
-            "grants_qualification VARCHAR(50) NULL) ENGINE=InnoDB"
+            "grants_qualification VARCHAR(50) NULL, "
+            "expiration_months INT NULL) ENGINE=InnoDB"
         )
         conn.exec_driver_sql(
             f"CREATE TABLE {MIGRATION.RECORDS} (id VARCHAR(36) PRIMARY KEY, "
             "organization_id VARCHAR(36) NOT NULL, course_id VARCHAR(36) NULL, "
-            "status VARCHAR(20) NOT NULL, passed TINYINT(1) NULL) ENGINE=InnoDB"
+            "status VARCHAR(20) NOT NULL, passed TINYINT(1) NULL, "
+            "updated_at DATETIME NULL DEFAULT CURRENT_TIMESTAMP "
+            "ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB"
         )
         conn.exec_driver_sql(
             f"INSERT INTO {MIGRATION.COURSES} VALUES "
-            "('emt', 'org1', 'emt'), ('cpr', 'org1', NULL), "
-            "('theirs', 'org2', 'paramedic')"
+            "('emt', 'org1', 'emt', 24), ('cpr', 'org1', NULL, 12), "
+            "('theirs', 'org2', 'paramedic', NULL)"
         )
         conn.exec_driver_sql(
-            f"INSERT INTO {MIGRATION.RECORDS} VALUES "
+            f"INSERT INTO {MIGRATION.RECORDS} "
+            "(id, organization_id, course_id, status, passed) VALUES "
             "('done', 'org1', 'emt', 'completed', NULL), "
             "('passed', 'org1', 'emt', 'completed', 1), "
             "('failed', 'org1', 'emt', 'completed', 0), "
@@ -132,6 +137,7 @@ def _columns(engine) -> set:
 class TestAgainstARealDatabase:
     def test_only_a_standing_completion_is_stamped(self, scratch):
         _run(scratch.engine, MIGRATION.upgrade)
+        assert self._months(scratch.engine) == {"done": 24, "passed": 24}
         assert _stamps(scratch.engine) == {
             "done": ("emt", "emt"),
             "passed": ("emt", "emt"),
@@ -142,6 +148,30 @@ class TestAgainstARealDatabase:
             "loose": (None, None),
             "crossed": (None, None),
         }
+
+    @staticmethod
+    def _months(engine) -> dict:
+        m = MIGRATION
+        with engine.connect() as conn:
+            rows = conn.exec_driver_sql(
+                f"SELECT id, {m.MONTHS_COLUMN} FROM {m.RECORDS} "
+                f"WHERE {m.MONTHS_COLUMN} IS NOT NULL"
+            ).all()
+        return {row[0]: row[1] for row in rows}
+
+    def test_updated_at_is_left_where_it_was(self, scratch):
+        m = MIGRATION
+        with scratch.engine.connect() as conn:
+            conn.exec_driver_sql(
+                f"UPDATE {m.RECORDS} SET updated_at = '2020-01-02 03:04:05'"
+            )
+            conn.commit()
+        _run(scratch.engine, m.upgrade)
+        with scratch.engine.connect() as conn:
+            stamps = conn.exec_driver_sql(
+                f"SELECT DISTINCT updated_at FROM {m.RECORDS}"
+            ).all()
+        assert [str(row[0]) for row in stamps] == ["2020-01-02 03:04:05"]
 
     def test_a_rerun_keeps_what_is_there(self, scratch):
         m = MIGRATION
@@ -158,10 +188,11 @@ class TestAgainstARealDatabase:
     def test_runs_and_reruns_both_ways(self, scratch):
         m = MIGRATION
         _run(scratch.engine, m.upgrade)
-        assert {m.COLUMN, m.COURSE_COLUMN} <= _columns(scratch.engine)
+        added = {m.COLUMN, m.COURSE_COLUMN, m.MONTHS_COLUMN}
+        assert added <= _columns(scratch.engine)
         _run(scratch.engine, m.downgrade)
         _run(scratch.engine, m.downgrade)
-        assert not {m.COLUMN, m.COURSE_COLUMN} & _columns(scratch.engine)
+        assert not added & _columns(scratch.engine)
         _run(scratch.engine, m.upgrade)
         assert _stamps(scratch.engine)["done"] == ("emt", "emt")
 

@@ -674,6 +674,16 @@ later void or fail one of the earlier completions, the qualification it earned
 is removed, unless another completion or an entry on the member's profile
 still supports it.
 
+A completion with no expiry date of its own takes its expiry from the
+course's renewal cycle. If you correct the cycle, cards already earned follow
+it the next time one of that member's records for the course is saved. Once
+the course certifies something else, earlier cards keep the cycle they were
+earned under.
+
+Undoing a course link takes back any qualification the linked records earned
+through that course. If you link them again later, they earn what the course
+certifies at that time.
+
 ### Course Links — Records That Name No Course _(2026-11-16)_
 
 **Who can do this:** roles with `training.manage`.

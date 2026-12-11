@@ -543,9 +543,11 @@ class QualificationService:
         course_id = getattr(record, "course_id", None)
         codes: List[str] = []
         stamped = getattr(record, "granted_qualification", None)
-        stamped_by = getattr(record, "granted_by_course_id", None)
-        if stamped and (not course_id or str(stamped_by or "") == str(course_id)):
+        if stamped:
+            # Counted or not, it is recomputed: a record since moved off the
+            # course that conferred it no longer supports the card.
             codes.append(str(stamped))
+        await self._clear_stale_stamps(organization_id, user_id)
         if course_id:
             result = await self.db.execute(
                 select(TrainingCourse.grants_qualification).where(
@@ -562,6 +564,37 @@ class QualificationService:
             held = await self.recompute(organization_id, user_id, code)
             granted = granted or held
         return granted
+
+    async def _clear_stale_stamps(self, organization_id: str, user_id: str) -> None:
+        """Forget what a member's records conferred on a course they have
+        since left.
+
+        Such a stamp already counts for nothing. Left in place it would count
+        again if the record were put back on that course, for whatever the
+        course certified the first time and not what it certifies now.
+        """
+        from app.models.training import TrainingRecord
+
+        await self.db.execute(
+            update(TrainingRecord)
+            .where(
+                TrainingRecord.user_id == str(user_id),
+                TrainingRecord.organization_id == str(organization_id),
+                TrainingRecord.granted_qualification.isnot(None),
+                or_(
+                    TrainingRecord.course_id.is_(None),
+                    TrainingRecord.granted_by_course_id.is_(None),
+                    TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
+                ),
+            )
+            .values(
+                granted_qualification=None,
+                granted_by_course_id=None,
+                granted_expiration_months=None,
+                updated_at=TrainingRecord.updated_at,
+            )
+            .execution_options(synchronize_session=False)
+        )
 
     async def recompute(
         self, organization_id: str, user_id: str, code: str
@@ -594,7 +627,19 @@ class QualificationService:
         # A completion on a course that certifies the code today takes the
         # code, once: unstamped, or stamped while it sat on another course.
         # From then on the record says what it conferred, and a later change
-        # to the course neither adds to it nor takes it away.
+        # to the course neither adds to it nor takes it away. The course's
+        # cycle is taken with it and kept current for as long as the course
+        # still certifies this code, so a corrected cycle reaches the cards
+        # already earned and another qualification's cycle never does.
+        #
+        # ``updated_at`` is held where it was. The undo of a course link and
+        # of an import read a later one as an officer's edit and leave the
+        # record alone, and this is nobody's edit.
+        cycle = (
+            select(TrainingCourse.expiration_months)
+            .where(TrainingCourse.id == TrainingRecord.course_id)
+            .scalar_subquery()
+        )
         certifying = select(TrainingCourse.id).where(
             TrainingCourse.organization_id == organization_id,
             TrainingCourse.grants_qualification == code,
@@ -608,11 +653,14 @@ class QualificationService:
                     TrainingRecord.granted_qualification.is_(None),
                     TrainingRecord.granted_by_course_id.is_(None),
                     TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
+                    TrainingRecord.granted_qualification == code,
                 ),
             )
             .values(
                 granted_qualification=code,
                 granted_by_course_id=TrainingRecord.course_id,
+                granted_expiration_months=cycle,
+                updated_at=TrainingRecord.updated_at,
             )
             .execution_options(synchronize_session=False)
         )
@@ -624,7 +672,7 @@ class QualificationService:
             select(
                 TrainingRecord.completion_date,
                 TrainingRecord.expiration_date,
-                TrainingCourse.expiration_months,
+                TrainingRecord.granted_expiration_months,
             )
             .join(TrainingCourse, TrainingRecord.course_id == TrainingCourse.id)
             .where(
