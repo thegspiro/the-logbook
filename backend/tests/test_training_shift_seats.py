@@ -692,6 +692,74 @@ class TestConvertingAFilledShift:
         assert err == "Member is already in that training seat"
 
 
+@pytest.mark.integration
+class TestWhatPassNineFound:
+    """App review B19 pass 9 (SCH2-66, SCH2-67)."""
+
+    async def test_an_edit_cannot_take_a_trainee_out_of_the_training_slot(
+        self, db_session, dept
+    ):
+        # SCH2-66: an edit naming only the training fields skipped the rule
+        # that a member in a training seat is in a training slot, against the
+        # program of their own enrollment.
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+        seated, err = await _sign_up(svc, dept, shift, "cody", "training:driver")
+        assert err is None, err
+
+        edited, err = await svc.update_assignment(
+            uuid.UUID(seated.id),
+            dept.org,
+            {"is_training": False, "training_program_id": dept.programs["officer"]},
+        )
+
+        assert err is None, err
+        assert edited.position == "training:driver"
+        assert edited.is_training is True
+        assert edited.training_program_id == dept.programs["driver"]
+
+    async def test_a_crew_members_training_fields_still_edit(self, db_session, dept):
+        # The rule binds training seats only: a crew seat keeps its own
+        # training flag, as before.
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW)
+        seated, err = await _assign(svc, dept, shift, "fern", "firefighter")
+        assert err is None, err
+
+        edited, err = await svc.update_assignment(
+            uuid.UUID(seated.id), dept.org, {"is_training": True}
+        )
+
+        assert err is None, err
+        assert edited.is_training is True
+
+    async def test_no_training_seat_is_left_on_a_finalized_shift(
+        self, db_session, dept
+    ):
+        # SCH2-67: the seat was flushed before update_assignment refused the
+        # finalized shift, and that refusal does not roll back, so the added
+        # seat was left in the session's transaction. Only the request's own
+        # rollback kept it out of the database.
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, dept, positions=["driver", "firefighter"])
+        seated, err = await _assign(svc, dept, shift, "cody", "firefighter")
+        assert err is None, err
+        await db_session.execute(
+            text("UPDATE shifts SET is_finalized = 1 WHERE id = :id"),
+            {"id": shift.id},
+        )
+        await db_session.commit()
+
+        moved, err = await svc.move_to_training_seat(
+            uuid.UUID(seated.id), dept.org, "driver"
+        )
+
+        assert moved is None
+        assert err == "Shift was finalized"
+        await db_session.refresh(shift)
+        assert shift.training_positions is None
+
+
 def _migration():
     versions = Path(__file__).resolve().parents[1] / "alembic" / "versions"
     path = next(versions.glob("*_shift_training_positions.py"))

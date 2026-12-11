@@ -180,6 +180,14 @@ describe('OpenShiftsTab', () => {
     expect(input.className).toMatch(/sm:w-\S+/);
   });
 
+  it('gives the sign-up button a 44px touch target on a phone or touch screen', async () => {
+    renderWithRouter(<OpenShiftsTab />);
+
+    const signupButtons = await screen.findAllByLabelText(/^Sign up for shift on /);
+    // The text-xs py-2 button measured about 32px tall on a phone.
+    for (const button of signupButtons) expect(button).toHaveClass('touch:min-h-11');
+  });
+
   it('submits the only non-firefighter position a member is eligible for', async () => {
     const user = userEvent.setup();
     mockGetEligiblePositions.mockImplementation((shiftId?: string) =>
