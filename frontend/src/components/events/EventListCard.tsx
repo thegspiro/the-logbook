@@ -21,6 +21,7 @@ import {
   QrCode,
   Repeat,
   Square,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
@@ -117,6 +118,9 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
   const allowedStatuses = event.allowed_rsvp_statuses ?? [RSVPStatusEnum.GOING, RSVPStatusEnum.NOT_GOING];
   const canAnswerGoing = allowedStatuses.includes(RSVPStatusEnum.GOING);
   const canAnswerNotGoing = allowedStatuses.includes(RSVPStatusEnum.NOT_GOING);
+  // Open seats on the event's volunteer signup sheet, as the server counted
+  // them: absent unless a member can still sign up.
+  const seatsOpen = event.volunteer_seats_open ?? 0;
   const rsvpAvailable = !event.is_cancelled && !event.is_draft && !rsvpClosed && (canAnswerGoing || canAnswerNotGoing);
   const showRsvpPair = rsvpAvailable && (!event.user_rsvp_status || isChangingRsvp);
 
@@ -225,7 +229,9 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
         </div>
       )}
 
-      <Link to={`/events/${event.id}`} className="block flex-1">
+      {/* An event still short of volunteers opens on its signup sheet, which
+          is what its badge promises; every other card opens on the details. */}
+      <Link to={seatsOpen > 0 ? `/events/${event.id}?tab=staffing` : `/events/${event.id}`} className="block flex-1">
         <div
           className={`flex flex-col gap-3 p-5 ${selectionMode && canManage ? 'pl-10' : ''} ${
             urgency === 'declined' ? 'opacity-75' : ''
@@ -276,6 +282,12 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
                 {event.is_mandatory && (
                   <span className="bg-theme-alert-warning-bg text-theme-alert-warning-title inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">
                     Mandatory
+                  </span>
+                )}
+                {seatsOpen > 0 && (
+                  <span className="bg-theme-alert-info-bg text-theme-alert-info-title inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium">
+                    <UserPlus className="h-3 w-3" aria-hidden="true" />
+                    Volunteers needed · {seatsOpen} open
                   </span>
                 )}
                 {event.counts_toward_attendance && (

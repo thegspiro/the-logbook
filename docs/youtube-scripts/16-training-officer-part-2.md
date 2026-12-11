@@ -369,6 +369,29 @@ Say nothing about a specific percentage.]**
 > "One thing this never touches: certifications that are expiring soon are
 > always flagged against the real calendar date, no matter how you set this."
 
+**[SCREEN: Thresholds tab, scrolled to Monthly training emails: the Member
+summary, Training officer report and Chief's escalation cards, each with its
+switch, Required — recipients cannot turn this off, and Send me a preview.]**
+
+> "At the bottom of the same tab: **Monthly training emails**. Three of them,
+> each off until you switch it on. The **Member summary** tells every member
+> where they stood at the end of last month. The **Training officer report**
+> lists everyone out of compliance and since when, what's expiring, and who came
+> back. And the **Chief's escalation** names members who've been out of
+> compliance on a requirement longer than you allow — you set that limit on each
+> requirement, under **Tell the chief after this many days out of compliance**.
+> Tick **Required** and recipients can't turn it off. **Send me a preview**
+> before you switch one on."
+
+**[CALLOUT: "Monthly emails: off until you switch them on"]**
+
+**[PRODUCTION NOTE — 2026-12-11. New beat, about 35 seconds (#5095); re-time
+Chapter 3 and the clip table. They go out in the first week of the month,
+graded as of the month before's last day. Switching the chief's escalation on
+ticks Required for it. Previewing the officer report or the chief's
+escalation needs training management access, because they name members.
+Details: docs/training/02-training.md, "Monthly Training Emails".]**
+
 ### GENERATING COMPLIANCE REPORTS (7:15 – 8:15)
 
 > "When it's time for an annual report, a state inspection, or an insurance
@@ -736,8 +759,12 @@ green and amber linkage tags on skills._
 > skills testing records if practical evaluations were conducted. File shift
 > completion reports with skill scores for any on-shift training observations."
 
-> "**Monthly:** Review the Compliance Matrix. Identify members falling behind.
-> Plan next month's training calendar to address gaps."
+> "**Monthly:** Review the Compliance Matrix — or, if you switched it on, the
+> training officer report that lands in your inbox on the first. Identify
+> members falling behind. Plan next month's training calendar to address gaps."
+
+**[PRODUCTION NOTE — 2026-12-11. Line extended for the monthly training emails
+(#5095); keep the original if the take predates them.]**
 
 > "**Quarterly:** Generate compliance reports for the Chief and officers.
 > Review and update training requirements if state mandates have changed."

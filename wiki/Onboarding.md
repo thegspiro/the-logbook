@@ -336,6 +336,24 @@ a tight loop until it hit the rate limit (W01-10).
 While the reset runs, Escape no longer closes the dialog _(2026-12-05)_, so a
 failed reset is reported in the dialog you are looking at.
 
+**A reset cannot erase a finished setup** _(2026-12-11, ONB2-13)_. A reset is
+refused once setup is complete, and that check is now made twice: when the
+reset arrives, and again under the onboarding status row's lock just before
+anything is deleted. If someone selects **Finish setup** in another tab while the
+reset is on its way, the reset now stops with the same message as the first
+check ("Cannot reset after onboarding is completed. Use the admin panel to
+manage settings."), nothing is deleted, and the audit log records
+`onboarding.reset_failed` after the `onboarding.reset_initiated` it had already
+written. Before, the reset went on and emptied the installation that had just
+been completed.
+
+The **authentication**, **email platform**, **file storage** and
+**navigation** choice cards are disabled while their step saves, so a second
+tap cannot change the choice after it was sent (ONB2-26, ONB2-28). Field hints
+on **File Storage Configuration**, **Organization Setup** and
+**Email Configuration** are now read out by screen readers with the field they
+belong to (ONB2-27, ONB2-29).
+
 ### 4. Post-Onboarding Checklist
 
 After completing onboarding, a checklist is automatically created with critical tasks:

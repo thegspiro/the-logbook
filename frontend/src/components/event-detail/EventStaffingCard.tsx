@@ -15,7 +15,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
-import { Megaphone, Plus, Send, Trash2, UserPlus } from 'lucide-react';
+import { Megaphone, Send, UserPlus } from 'lucide-react';
 import { eventRequestService, eventService } from '../../services/api';
 import MemberAudiencePicker from '../member-audience/MemberAudiencePicker';
 import { EMPTY_AUDIENCE, type MemberAudienceChoice } from '../../types/memberAudience';
@@ -23,24 +23,29 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { formatShortDateTime } from '../../utils/dateFormatting';
 import type { EventStaffing, OutreachEventTypeConfig, OutreachRole, StaffingRoleNeed } from '../../types/event';
 import VolunteerSeatBoard from './VolunteerSeatBoard';
+import { StaffingRolesEditor } from '../staffing/StaffingRolesEditor';
 import { asArray } from '../../utils/asArray';
 import { getErrorMessage } from '../../utils/errorHandling';
-import { initialRoleNeeds } from '../../utils/outreachRoles';
+import { initialRoleNeeds, staffingNeedsInvalid } from '../../utils/outreachRoles';
 import { requestPagePath } from '../../pages/event-requests/requestInbox';
 
 interface EventStaffingCardProps {
   eventId: string;
   /** The event has ended, so the board offers no seat. */
   isPast?: boolean;
+  /** An unpublished event: its planned sheet opens when it is published. */
+  isDraft?: boolean;
 }
 
-const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast = false }) => {
+const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast = false, isDraft = false }) => {
   const [staffing, setStaffing] = useState<EventStaffing | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roles, setRoles] = useState<OutreachRole[]>([]);
   const [types, setTypes] = useState<OutreachEventTypeConfig[]>([]);
   const [presetType, setPresetType] = useState('');
-  const [needs, setNeeds] = useState<StaffingRoleNeed[]>([]);
+  // The rows as the organizer left them; null until they touch the form, so
+  // the starting rows below can follow whatever loads last.
+  const [editedNeeds, setNeeds] = useState<StaffingRoleNeed[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [showCall, setShowCall] = useState(false);
   const [callMessage, setCallMessage] = useState('');
@@ -68,7 +73,6 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
         const configured = asArray<OutreachRole>(roleList);
         setRoles(configured);
         setTypes(asArray<OutreachEventTypeConfig>(settings?.outreach_event_types ?? []));
-        setNeeds(initialRoleNeeds([], null, configured));
       } catch {
         // Without the vocabulary the form offers nothing to pick; the sheet
         // itself still loads above.
@@ -77,17 +81,18 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
     void loadConfig();
   }, [load]);
 
+  // Roles the event was created with (or a template or duplicate carried),
+  // less any the department has since removed from its settings.
+  const planned = (staffing?.planned_roles ?? []).filter((need) => roles.some((r) => r.value === need.role));
+  // Until the organizer edits, the form shows the roles the event is waiting
+  // to open, or else one of the first configured role. Derived on render
+  // rather than copied into state by an effect, which drew the fallback row
+  // for a frame before the waiting roles replaced it.
+  const needs = editedNeeds ?? (planned.length > 0 ? planned : initialRoleNeeds([], null, roles));
+
   const choosePreset = (value: string) => {
     setPresetType(value);
     setNeeds(initialRoleNeeds(types, value, roles));
-  };
-
-  const update = (index: number, patch: Partial<StaffingRoleNeed>) =>
-    setNeeds((prev) => prev.map((need, i) => (i === index ? { ...need, ...patch } : need)));
-
-  const addRow = () => {
-    const unused = roles.find((r) => !needs.some((need) => need.role === r.value));
-    if (unused) setNeeds((prev) => [...prev, { role: unused.value, count: 1 }]);
   };
 
   const open = async () => {
@@ -122,7 +127,6 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
   };
 
   const presets = types.filter((t) => (t.default_roles?.length ?? 0) > 0);
-  const total = needs.reduce((sum, need) => sum + need.count, 0);
 
   return (
     <section className="card p-6" aria-labelledby="event-staffing-heading">
@@ -218,6 +222,13 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
             <p className="text-theme-text-secondary text-sm">
               Say what help you need and members can claim a role from Scheduling → Open Shifts.
             </p>
+            {planned.length > 0 && (
+              <p className="text-theme-text-secondary text-sm" data-testid="planned-staffing-note">
+                {isDraft
+                  ? 'These roles were set when the event was created. Signups open on their own when you publish it, or you can open them now.'
+                  : 'These roles were set when the event was created, but signups are not open. Open them when you are ready.'}
+              </p>
+            )}
             {presets.length > 0 && (
               <div>
                 <label htmlFor="event-staffing-preset" className="form-label">
@@ -238,87 +249,21 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
                 </select>
               </div>
             )}
-            {/* Keyed by position, not by role: the role is what the row's
-                select edits, and a key that changes with it rebuilt the row
-                and dropped the select's focus. */}
-            {needs.map((need, index) => (
-              <div key={index} className="flex flex-wrap items-center gap-2">
-                <select
-                  value={need.role}
-                  onChange={(e) => update(index, { role: e.target.value })}
-                  aria-label={`Role ${index + 1}`}
-                  className="form-input min-w-0 flex-1"
-                >
-                  {roles
-                    .filter((r) => r.value === need.role || !needs.some((other) => other.role === r.value))
-                    .map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
-                    ))}
-                </select>
-                <input
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={need.count || ''}
-                  onChange={(e) =>
-                    update(index, {
-                      count: e.target.value === '' ? 0 : Math.max(1, Math.min(50, Number(e.target.value) || 1)),
-                    })
-                  }
-                  aria-label={`How many for role ${index + 1}`}
-                  className="form-input w-20"
-                />
-                <label className="text-theme-text-secondary flex shrink-0 items-center gap-1.5 text-sm">
-                  <input
-                    type="checkbox"
-                    className="form-checkbox"
-                    checked={need.essential !== false}
-                    onChange={(e) => update(index, { essential: e.target.checked })}
-                    aria-label={`Role ${index + 1} is essential`}
-                  />
-                  Essential
-                </label>
+            <StaffingRolesEditor
+              roles={roles}
+              needs={needs}
+              onChange={setNeeds}
+              action={
                 <button
                   type="button"
-                  onClick={() => setNeeds((prev) => prev.filter((_, i) => i !== index))}
-                  className="btn-icon text-theme-text-muted hover:text-red-700"
-                  aria-label={`Remove role ${index + 1}`}
+                  onClick={() => void open()}
+                  disabled={busy || needs.length === 0 || staffingNeedsInvalid(needs)}
+                  className="btn-primary"
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  {busy ? 'Opening…' : 'Open signups'}
                 </button>
-              </div>
-            ))}
-            {roles.length === 0 && (
-              <p className="text-theme-text-muted text-sm">
-                No outreach roles are configured. Add them in Event settings → Public Requests → Types &amp; roles.
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              {needs.length < roles.length && (
-                <button
-                  type="button"
-                  onClick={addRow}
-                  className="touch-target-phone inline-flex items-center gap-1 text-sm font-medium text-red-700 dark:text-red-400"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Add a role
-                </button>
-              )}
-              <span className="flex-1" />
-              <button
-                type="button"
-                onClick={() => void open()}
-                disabled={busy || needs.length === 0 || total > 50 || needs.some((n) => n.count < 1)}
-                className="btn-primary"
-              >
-                {busy ? 'Opening…' : 'Open signups'}
-              </button>
-            </div>
-            {total > 50 && (
-              <p className="text-sm text-red-800 dark:text-red-300">A signup sheet holds at most 50 people.</p>
-            )}
+              }
+            />
           </div>
         )
       )}

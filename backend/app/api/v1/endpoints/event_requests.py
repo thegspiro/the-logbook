@@ -83,6 +83,7 @@ from app.services.apparatus_event_service import (
     ApparatusEventService,
     ConflictsNotAcknowledged,
 )
+from app.services.dashboard_widget_service import PUBLIC_EVENT_TYPES
 from app.services.event_request_service import (
     AUTOMATIC_TASK_HINTS,
     apply_default_assignee,
@@ -1090,11 +1091,18 @@ async def list_outreach_roles(
     Any signed-in member, not ``events.manage``: this is what the Open Shifts
     signup picker reads to label the seats on an outreach sheet, and the member
     filling one is not an events administrator.
+
+    ``staffable_event_types`` names the event types that can open a signup
+    sheet, so the event and template forms offer one for exactly the types the
+    server will accept rather than keeping a list of their own (pitfall #29).
     """
     org = await db.scalar(
         select(Organization).where(Organization.id == current_user.organization_id)
     )
-    return {"roles": get_outreach_roles(org)}
+    return {
+        "roles": get_outreach_roles(org),
+        "staffable_event_types": list(PUBLIC_EVENT_TYPES),
+    }
 
 
 # Declared above the catch-all `/{request_id}` on purpose: FastAPI

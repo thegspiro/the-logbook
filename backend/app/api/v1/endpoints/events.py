@@ -86,6 +86,7 @@ from app.schemas.event import (
     EventStats,
     EventTemplateCreate,
     EventTemplateResponse,
+    EventTemplateStarter,
     EventTemplateUpdate,
     EventTransferRequest,
     EventTransferResponse,
@@ -153,8 +154,15 @@ from app.services.event_staffing_service import (
     get_event_staffing,
     member_signup_sheet,
     open_event_staffing,
+    open_planned_staffing,
+    open_volunteer_seats,
     seat_board,
     send_event_volunteer_call,
+)
+from app.services.event_template_starters import (
+    get_starter,
+    list_starters,
+    starter_template_data,
 )
 from app.services.file_storage_service import (
     FileRules,
@@ -773,9 +781,13 @@ async def _list_items(
         event_ids, organization_id
     )
     imported = await imported_event_ids(db, organization_id, event_ids)
+    seats_open = await open_volunteer_seats(
+        db, organization_id, [row["event"] for row in rows]
+    )
     items = []
     for row in rows:
         item = _to_list_item(row, str(row["event"].id) in counted)
+        item.volunteer_seats_open = seats_open.get(str(row["event"].id))
         was_imported = str(row["event"].id) in imported
         item.source = kind_for(was_imported)
         item.source_label = label_for(was_imported)
@@ -969,6 +981,58 @@ def _announce_new_event(
     )
 
 
+async def _open_planned_sheet(db: AsyncSession, current_user: User, event: Event):
+    """Open the signup sheet a new or newly published event carries roles for.
+
+    Returns the event to answer with. The event is already saved, so a sheet
+    that cannot open is logged and left for the organizer to open from the
+    event page (``open_planned_staffing``).
+    """
+    if not event.staffing_roles or event.staffing_shift_id:
+        return event
+    # Read before opening: a sheet that cannot open rolls the session back,
+    # which expires every loaded row, the signed-in user included, and an
+    # expired attribute cannot be read from here without a server error.
+    event_id = str(event.id)
+    organization_id = str(current_user.organization_id)
+    user_id, username = str(current_user.id), current_user.username
+    org = await db.scalar(
+        select(Organization).where(Organization.id == organization_id)
+    )
+    opened, _error = await open_planned_staffing(db, event, org, user_id)
+    if not opened:
+        # The caller goes on reading the user (the announcement, the
+        # response), so the row the rollback expired is read again here.
+        await db.refresh(current_user)
+    # Opening commits or rolls back, and either one expires the instance the
+    # response is built from, its location included.
+    reloaded = (
+        await db.execute(
+            select(Event)
+            .where(
+                Event.id == event_id,
+                Event.organization_id == organization_id,
+            )
+            .options(selectinload(Event.location_obj))
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+    if opened:
+        await log_audit_event(
+            db=db,
+            event_type="event_staffing_opened",
+            event_category="events",
+            severity="info",
+            event_data={
+                "event_id": event_id,
+                "staffing_roles": reloaded.staffing_roles,
+            },
+            user_id=user_id,
+            username=username,
+        )
+    return reloaded
+
+
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
 async def create_event(
     event_data: EventCreate,
@@ -1008,6 +1072,9 @@ async def create_event(
             await _audit_training_details_created(
                 db, current_user, [event], event_data.training_details
             )
+
+        if not event.is_draft:
+            event = await _open_planned_sheet(db, current_user, event)
 
         _announce_new_event(background_tasks, current_user.organization_id, event)
 
@@ -1056,6 +1123,10 @@ async def publish_event(
             user_id=str(current_user.id),
             username=current_user.username,
         )
+
+        # A draft created with signup-sheet roles opens the sheet now, when
+        # members can open the event it is for.
+        event = await _open_planned_sheet(db, current_user, event)
 
         # A draft was not announced when it was created; it is now.
         _announce_new_event(background_tasks, current_user.organization_id, event)
@@ -1989,7 +2060,10 @@ async def update_event(
 
         # Snapshot old values and RSVPs before update
         old_values: dict = {}
-        rsvps_to_notify = []
+        # Plain ids, not RSVP rows: a planned signup sheet that cannot open
+        # rolls the session back before the notices go out, and a row loaded
+        # here would be expired by then.
+        notify_ids: list[str] = []
         if changed_significant:
             result = await service.get_event(
                 event_id=event_id,
@@ -2002,11 +2076,25 @@ async def update_event(
             if old_event_obj is not None:
                 for field in changed_significant:
                     old_values[field] = getattr(old_event_obj, field, None)
-                rsvps_to_notify = [
-                    rsvp
+                notify_ids = [
+                    str(rsvp.user_id)
                     for rsvp in old_event_obj.rsvps
                     if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
                 ]
+
+        # Unticking Save as Draft on Edit Event publishes the event as surely
+        # as Publish does, so it opens the planned signup sheet too. Read
+        # before the update: afterwards a draft just published and an event
+        # that was already published look the same, and an ordinary edit of
+        # the second must not open a sheet its organizer is holding back.
+        publishing = update_fields.get("is_draft") is False and bool(
+            await db.scalar(
+                select(Event.is_draft).where(
+                    Event.id == str(event_id),
+                    Event.organization_id == str(current_user.organization_id),
+                )
+            )
+        )
 
         event = await service.update_event(
             event_id=event_id,
@@ -2019,6 +2107,9 @@ async def update_event(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
             )
+
+        if publishing:
+            event = await _open_planned_sheet(db, current_user, event)
 
         await log_audit_event(
             db=db,
@@ -2038,7 +2129,7 @@ async def update_event(
         )
 
         # Notify RSVP'd members if significant fields changed
-        if changed_significant and rsvps_to_notify:
+        if changed_significant and notify_ids:
             # Check if values actually changed
             actually_changed = []
             for field in changed_significant:
@@ -2048,7 +2139,6 @@ async def update_event(
 
             if actually_changed:
                 changes_desc = ", ".join(f.replace("_", " ") for f in actually_changed)
-                notify_ids = [str(rsvp.user_id) for rsvp in rsvps_to_notify]
                 try:
                     # Inside the guard: the edit is already saved, and the
                     # email below filters to current members on its own.
@@ -4252,6 +4342,83 @@ async def get_check_in_monitoring(
 # ============================================
 # Event Template Endpoints
 # ============================================
+
+
+@router.get("/templates/starters", response_model=list[EventTemplateStarter])
+async def list_event_template_starters(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("events.manage")),
+):
+    """
+    The ready-made outreach templates a department can add to its own.
+
+    Each names the roles its signup sheet would ask for, less any the
+    department has removed from its outreach roles, and whether an active
+    template of that name already exists.
+
+    **Authentication required**
+    **Requires permission: events.manage**
+    """
+    org = await db.scalar(
+        select(Organization).where(Organization.id == current_user.organization_id)
+    )
+    templates = await EventService(db).list_templates(
+        current_user.organization_id, limit=500
+    )
+    return list_starters(org, [template.name for template in templates])
+
+
+@router.post(
+    "/templates/starters/{starter_key}",
+    response_model=EventTemplateResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def add_event_template_starter(
+    starter_key: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("events.manage")),
+):
+    """
+    Add a starter template to the department's own templates.
+
+    The copy is an ordinary template from then on: editable, and removable.
+
+    **Authentication required**
+    **Requires permission: events.manage**
+    """
+    starter = get_starter(starter_key)
+    if starter is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Starter template not found"
+        )
+    org = await db.scalar(
+        select(Organization).where(Organization.id == current_user.organization_id)
+    )
+    # The gallery offers Add only while no active template has the starter's
+    # name; the same rule is kept here, because the page can be showing an
+    # Add button from before a template of that name was made or reactivated.
+    active = await EventService(db).list_templates(
+        current_user.organization_id, limit=500
+    )
+    taken = starter["name"].casefold() in {
+        template.name.strip().casefold() for template in active
+    }
+    if taken:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"{starter['name']} is already in your templates.",
+        )
+    try:
+        template = await EventService(db).create_template(
+            template_data=starter_template_data(org, starter),
+            organization_id=current_user.organization_id,
+            created_by=current_user.id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+        )
+    return EventTemplateResponse.model_validate(template)
 
 
 @router.post(

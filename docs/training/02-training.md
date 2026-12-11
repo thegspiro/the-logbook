@@ -1455,6 +1455,13 @@ continues it instead of drawing a new set of questions.
 > **0/1** beside **Complete**. An attempt that did not pass, or is not yet
 > submitted, shows the requirement as **In progress**. The pass counts on the department's date it
 > was submitted, within the requirement's own period.
+>
+> **A failed attempt still reads In progress** (CS9-2, an open owner
+> decision). A member who submitted a failing attempt reads **In progress**
+> on the compliance matrix, My Training and the reports until the
+> requirement's period ends, even with no attempts left. They are graded not
+> compliant either way; only the label is misleading. Check the officer's
+> results list to see whether an **In progress** member has actually failed.
 
 > **What if an attempt is not recorded?** The result page says why: the member
 > is not enrolled in a program with the requirement, the requirement was
@@ -1704,7 +1711,9 @@ requirements and invited creating them again.
 one named "_name_ (Copy)" with the same settings. _(2026-11-27)_ It now also
 copies **Sessions to Attend (%)** and the Chief's-override setting, so a
 session-attendance requirement can be duplicated; before, that copy always
-failed with _"Failed to duplicate requirement"_. If the copy and another
+failed with _"Failed to duplicate requirement"_. _(2026-12-11)_ It also copies
+**Tell the chief after this many days out of compliance** (see
+[Monthly Training Emails](#monthly-training-emails-2026-12-09)). If the copy and another
 session-attendance requirement cover the same members, the overlap warning
 appears, as it does after a save.
 
@@ -3300,8 +3309,8 @@ month or stops at the end of last month.
 
 1. Open **Training Admin → Settings & Data → Compliance** and select
    **Open compliance settings** _(2026-11-04)_. This opens **Compliance
-   Requirements Configuration**. (**Configure** under **Compliance Reporting**
-   opens the same page.)
+   Settings**. (**Configure** under **Compliance Reporting** opens the same
+   page.)
 2. On the **Thresholds** tab, find **Evaluation Period**.
 3. Leave **Count the current (in-progress) month in compliance calculations**
    ticked to measure members against this month's training (the default). Or
@@ -3389,6 +3398,83 @@ Optional requirements are never in either email.
 > **Important.** If your department saved its compliance configuration with
 > `30, 14, 7` in the reminder box, reminders go out daily from then on. Clear
 > the box if you do not want them.
+
+### Monthly Training Emails _(2026-12-09)_
+
+Three emails go out in the first week of each month, each showing compliance
+as it stood on the last day of the month before, graded the way the Compliance
+Matrix grades it. They are set under **Monthly training emails**, at the foot
+of the **Thresholds** tab on **Compliance Settings**. Every one is off until
+you switch it on and select **Save**.
+
+| Email                       | Goes to                                                                | What it holds                                                                                                                                                                |
+| --------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Member summary**          | Every member graded on a requirement, compliant or not                 | Each requirement and its status, the hours and sessions logged in the month, and certificates expiring soon                                                                  |
+| **Training officer report** | The members holding the positions you tick (Training Officer to start) | Every member out of compliance at month end and since when, what expires before the next report, and who came back into compliance                                           |
+| **Chief's escalation**      | The members holding the positions you tick (Chief to start)            | Members out of compliance on a requirement longer than that requirement's limit, and those who will pass it before the next email. Not sent in a month when nobody qualifies |
+
+Each email has its own card with a switch and:
+
+- **Required — recipients cannot turn this off.** Ticked, members cannot
+  turn that email off in their own email settings. It saves the moment you
+  tick it, and only someone who can change **Member Emails & Texts** may tick
+  it; for anyone else it reads _"Changed on Member Emails & Texts by an
+  administrator"_. Switching **Chief's escalation** on ticks it for you.
+- **"Expiring soon" looks ahead (days)** (member summary only). Certificates
+  expiring within this many days of month end are listed. It starts at 90.
+- **Send to positions** (officer report and chief's escalation). A member
+  holding two of the ticked positions gets one copy. At least one position
+  must stay ticked.
+- **Requirements that escalate** (chief's escalation). The requirements that
+  have a limit, with the limit in days, or _"None yet — set a limit on a
+  requirement"_.
+- **Send me a preview** emails you this month's version, marked
+  "[Preview]", from the saved settings. It records nothing, so the real email
+  still goes out. The officer report and the chief's escalation name members,
+  so previewing them also needs training management access.
+
+**Setting a requirement's limit.** On a requirement's form, **Tell the chief
+after this many days out of compliance** sets how long a member may be out of
+compliance on it before the chief's escalation names them. Leave it blank to
+never escalate; 0 escalates at the next month end; the most is 365. Duplicating
+a requirement copies the limit _(2026-12-11; before, the copy had none)_.
+
+**How "out since" is worked out.** A lapse is dated from a certificate's
+expiry date, the day after a rolling requirement was last met, or a passed
+catch-up deadline. Otherwise it dates from the first month end the requirement
+was seen unmet. A periodic requirement whose period ended unmet in the month
+(an annual hours total, say) is listed once as missed, for example "Missed:
+38.5 of 48 hours", with no day count.
+
+**When it is sent.** Every day from the 1st to the 7th the email for the
+month just ended is sent to anyone who has not had it. A send the mail server
+refused is tried again the next day. No one gets the same month's email twice.
+
+**Turning them off as a member.** Unless the department made it required, a
+member turns off **Monthly training summary** under **My Account →
+Notifications → Emails you can turn off**, and an officer turns off **Monthly
+training officer report** or **Chief's training escalation** the same way. A
+required one is listed under **Always emailed to you** instead.
+
+> **Check it yourself (TR2-54, open).** A member's "out since" date is cleared
+> only when they meet the requirement. If the requirement stops applying to
+> them for a while (a catch-up deadline, or a profile change) and they later
+> fall short again, the email dates the new lapse from the old one, and the
+> member can land straight on the chief's list. Check a surprising "out since"
+> date against the member's history. See
+> [Known Limitations](../KNOWN_LIMITATIONS.md).
+
+> **Screenshot needed** (`02-203-monthly-training-emails-settings.png`): the
+> **Monthly training emails** section of the **Thresholds** tab, with the
+> **Member summary**, **Training officer report** and **Chief's escalation**
+> cards, the chief's card switched on with **Required — recipients cannot turn
+> this off** ticked, **Send to positions**, **Requirements that escalate**
+> listing one requirement with its days, and **Send me a preview**.
+
+> **Screenshot needed** (`02-204-requirement-escalation-limit.png`): the
+> requirement form's **Tell the chief after this many days out of
+> compliance** field with its hint, "Leave blank to never escalate. 0 means
+> at the next month-end."
 
 ### Requirements with several categories
 
@@ -3754,12 +3840,18 @@ policy with a limit, a pending request you may decide shows **Waivers used**,
 for example _"Pat Doe has had 1 of 3 waivers approved for 2026 (2 left)."_ It
 counts the member's approved requests for this session's year, or under a
 rolling limit the fullest 12 months that include the session, and leaves
-this request out. When nothing is left, **Decide** warns _"Approving this
-would go past the department's limit and will be refused."_ before you
-choose: deny it, or the Chief can approve a denial on override. When
-approving uses the member's last waiver, the confirmation says so. The figure
-is not on the **Waiver Requests** list, and the member does not see it here:
-they see their own count on the request form.
+this request out. When nothing is left, **Decide** warns before you choose
+that the member has used all their waivers: _"Approving this would go past the
+department's limit and will be refused. You can deny it; a Chief can still
+approve a denial on override."_ When approving uses the member's last
+waiver, the confirmation says so. The figure is not on the **Waiver
+Requests** list, and the member does not see it here: they see their own
+count on the request form.
+
+> **Screenshot needed** (`02-205-waiver-decision-limit-reached.png`): a
+> pending session waiver request's decision page with **Waivers used**
+> reading "… has had 3 of 3 waivers approved for 2026 (0 left)." and the amber
+> warning at the top of **Decide**.
 
 The first decision stands: another decider cannot change it. It is decided
 again only if the session moves (see
@@ -4312,6 +4404,19 @@ For the full steps — the checklist, the end-of-shift equipment-check rule,
 reopening a shift and the three-step wizard some departments use — see
 [Closing Out a Shift](./03-scheduling.md#closing-out-a-shift) in the
 scheduling guide.
+
+**Driver and officer trainees on a training shift** _(2026-12-10)_. A member
+in a driver or officer program can ride a **Driver/Operator (training)** or
+**Officer (training)** seat beside the qualified member, who should be a
+designated **Driver Trainer** or **Officer Trainer**. Only a member with an
+active enrollment in a program for that seat may take it, and the trainee's
+own program is recorded on the seat, so the draft made at close-out is filed
+against it. Once the trainer is seated, an officer is offered **Make … the
+evaluator for …'s report** when that trainer could finish the report. The
+trainee does not count toward the crew. See
+[Training shifts](./03-scheduling.md#training-shifts-a-training-seat-for-the-driver-or-officer)
+in the scheduling guide; give trainers their qualification on the member's
+profile.
 
 ![The pre-finalization checklist with attendance hours, call count, pass-down notes and the Finalize Shift button](./images/02-39-finalize-checklist.png)
 

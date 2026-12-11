@@ -4,9 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getCourses = vi.fn();
 const getUsers = vi.fn();
+const getStaffingVocabulary = vi.fn();
 vi.mock('../services/api', () => ({
   trainingService: { getCourses: (...args: unknown[]) => getCourses(...args) as unknown },
   userService: { getUsers: (...args: unknown[]) => getUsers(...args) as unknown },
+  eventRequestService: {
+    getStaffingVocabulary: (...args: unknown[]) => getStaffingVocabulary(...args) as unknown,
+  },
 }));
 vi.mock('../hooks/useRanks', () => ({ useRanks: () => ({ formatRank: (rank: string) => rank }) }));
 // The category, program, phase and requirement lists a template's links are
@@ -43,6 +47,10 @@ beforeEach(() => {
   getCourses.mockResolvedValue([]);
   getUsers.mockReset();
   getUsers.mockResolvedValue([]);
+  // Unreadable unless a block says otherwise: the form then draws no signup
+  // sheet and a save leaves the template's stored roles alone.
+  getStaffingVocabulary.mockReset();
+  getStaffingVocabulary.mockRejectedValue(new Error('unavailable'));
   linkage.value = offering({});
 });
 
@@ -636,5 +644,110 @@ describe('EventTemplateForm training details', () => {
 
     const field = await screen.findByRole('textbox', { description: /Value is too long\./ });
     expect(field).toHaveAccessibleName(/Course Name/);
+  });
+});
+
+// Owner request 2026-12-11: an outreach template carries the volunteer signup
+// sheet every event made from it opens.
+describe('EventTemplateForm volunteer signup sheet', () => {
+  const outreach: EventTemplate = {
+    id: 'tpl-tour',
+    organization_id: 'org-1',
+    name: 'Station Tour',
+    event_type: 'public_education',
+    requires_rsvp: false,
+    is_mandatory: false,
+    allow_guests: false,
+    require_checkout: false,
+    send_reminders: false,
+    reminder_target: 'going',
+    reminder_schedule: [24],
+    is_active: true,
+    created_at: '',
+    updated_at: '',
+    staffing_roles: [
+      { role: 'tour_guide', count: 2, essential: true },
+      // Removed from the department's settings since the template was saved.
+      { role: 'cook', count: 1, essential: true },
+    ],
+  };
+  const submitted = (onSubmit: ReturnType<typeof vi.fn>) => onSubmit.mock.calls[0]?.[0] as EventTemplateCreate;
+
+  beforeEach(() => {
+    getStaffingVocabulary.mockResolvedValue({
+      roles: [
+        { value: 'tour_guide', label: 'Tour Guide' },
+        { value: 'greeter', label: 'Greeter' },
+      ],
+      staffableEventTypes: ['public_education', 'fundraiser'],
+    });
+  });
+
+  it('is offered only for a type that can open a sheet, and saves the roles added', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await user.type(screen.getByLabelText(/template name/i), 'Open House');
+    await waitFor(() => expect(getStaffingVocabulary).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('heading', { name: 'Volunteer Sign-Up' })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Event Type'), 'public_education');
+    expect(await screen.findByRole('heading', { name: 'Volunteer Sign-Up' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add a role' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Role 1' }), 'greeter');
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit).staffing_roles).toEqual([{ role: 'greeter', count: 1 }]);
+  });
+
+  it("shows a template's roles, less one the department removed, and saves what is shown", async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={outreach} onSubmit={onSubmit} onCancel={vi.fn()} />);
+
+    expect(await screen.findByRole('combobox', { name: 'Role 1' })).toHaveValue('tour_guide');
+    expect(screen.getByRole('spinbutton', { name: 'How many for role 1' })).toHaveValue(2);
+    expect(screen.queryByRole('combobox', { name: 'Role 2' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit).staffing_roles).toEqual([{ role: 'tour_guide', count: 2, essential: true }]);
+  });
+
+  it('clears the sheet with null when the last role is removed', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={outreach} onSubmit={onSubmit} onCancel={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Remove role 1' }));
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit).staffing_roles).toBeNull();
+  });
+
+  it('clears the sheet with null when the template moves to a type with no sheet', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={outreach} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await screen.findByRole('combobox', { name: 'Role 1' });
+
+    await user.selectOptions(screen.getByLabelText('Event Type'), 'business_meeting');
+    expect(screen.queryByRole('heading', { name: 'Volunteer Sign-Up' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit).staffing_roles).toBeNull();
+  });
+
+  it("leaves the template's roles alone when the roles on offer cannot be read", async () => {
+    getStaffingVocabulary.mockRejectedValue(new Error('offline'));
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={outreach} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await waitFor(() => expect(getStaffingVocabulary).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('heading', { name: 'Volunteer Sign-Up' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(submitted(onSubmit)).not.toHaveProperty('staffing_roles');
   });
 });
