@@ -3,7 +3,122 @@
 **Prefix:** `CI2` · **Iteration:** B24 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-29 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-11 (pass 9)
+
+## Pass 9 (2026-12-11) — the scheduler's set times, and the WebP and GIF metadata walk: 1 fixed (docs), 1 flagged
+
+### Scope
+
+New since pass 8 (`c92207a5e..origin/main` under `backend/app/core/`,
+`backend/app/utils/`, `backend/main.py` and `backend/alembic/env.py`), all
+read:
+
+- **The scheduler's set times** (`b4fbfe8fb`, `7d2fe76ef`): the new
+  `services/scheduled_task_timetable.py` in full, the task loop in `main.py`,
+  `timezone_named` in `utils/org_timezone.py`, and `result_activity_total` in
+  `scheduled_tasks.py`.
+- **WebP and GIF metadata removal** (`d9679f6fc` to `f8f7839b4`):
+  `utils/photo_metadata.py` in full, JPEG and PNG included.
+- **HEIC on every upload path** (`74dbb5fe3`, `6d7e45ee3`, `9f687c4fa`): the
+  HEIC types in `utils/mime_validation.py`, the measured peaks in
+  `utils/heic_to_jpeg.py`, and `FileStorageService.photo_for_storage`, which
+  calls both.
+- `EncryptedInteger` (`e4510d977`, `01eb2aeb6`), the ballot routes left out
+  of the access logs (`41119ac6e`), `is_deadlock_error` (`7f6e91251`), the
+  exported `FORMULA_PREFIXES` (`10fb797ea`) and the new org lock name
+  (`6dabeda84`).
+
+The audit-chain commits (`8401e57f3`, `d3cc3cbc7`, `edfca0364`) are B23's
+fixes and were left to it. `utils/positions.py` (training seats) and
+`utils/motion_votes.py` were reviewed by B19 and B6. `alembic/env.py`,
+`core/config.py` and `core/database.py` did not change. The shared frontend
+is B27's.
+
+### Fixed
+
+#### CI2-10 — LOW — UPGRADING did not say the monthly task can be skipped, or that a restart re-runs today's tasks — ✅ FIXED (docs)
+
+**Where:** `docs/UPGRADING.md`, "The built-in scheduler runs daily jobs at
+their set times".
+
+**Before:** the entry said a weekly task restarted on another day waits for
+its next weekday. The one monthly task, `membership_tier_advance` (08:00 on
+the 1st), does the same: a backend booted on the 2nd counts the 1st's run as
+done and waits for the next 1st. It also said a task whose time has passed
+"runs once, in case the backend was down", which does not tell an operator
+that a restart re-runs tasks that did run that morning (CI2-11).
+
+**Now:** both are stated. Checked against `build_timetable`: booted at 09:00
+on 2 January, the monthly task is not due on 31 January and is due at 08:01 on
+1 February; booted at 09:00 on any day, the 07:00 low-stock alert is due. This
+is prose only, so there is no test to see fail.
+
+### Flagged (`KNOWN_LIMITATIONS.md`)
+
+- **CI2-11 (LOW-MED) — the scheduler does not record that today's run of a
+  daily task happened.** The day of each task's last run lives only in the
+  memory of the worker that ran it (`TimetableEntry.last_slot_day`). A
+  restart, or a worker taking the claim, runs every task whose time has
+  passed today, including those that already ran. A restart at 15:00 sends
+  `run_inventory_low_stock_alerts`'s 07:00 email again. The claim lasts 180
+  seconds and is renewed between tasks, so one task longer than that also
+  lets a standby worker in. Less than before 2026-12-09, when a restart ran
+  every task. Whether to record each task's last run day where every worker
+  can read it is a decision about the scheduler, so it was not changed.
+
+### Checked and left alone
+
+- **Set times.** Cron weekdays map correctly (0 and 7 are Sunday). A time in
+  the spring-forward gap stays on its day, and one repeated in autumn is one
+  slot. A changed department timezone neither re-runs yesterday's slot nor
+  delays today's, and an unreachable database keeps the last zone. Every
+  task of a day or longer in `SCHEDULE` parses. The timetable and cold-boot
+  tests pass with the clock moved to 00:30, 05:30 and 23:55 (Pitfall #40). A
+  task that raises is still marked run, as under the interval scheduler.
+- **The metadata walk.** Each WebP and GIF read is bounds-checked before it
+  is made, the chunk and block budgets bound the work, and nothing grows
+  without bound (Pitfall #9). A mutation run of 20,000 damaged JPEG, PNG,
+  WebP and GIF files raised nothing but the 400 refusal. The refusal logs a
+  fixed label only (Pitfall #33).
+- **`EncryptedInteger`.** Values are padded to 20 characters before
+  encryption, so the stored length does not reveal the number of digits; a
+  legacy row of plain digits reads back as its number; the column cannot be
+  compared in SQL.
+- **Ballot routes.** The pattern matches the member and token ballot routes
+  (`/{id}/ballot`, `/{id}/vote`, `/{id}/vote/bulk`, `/{id}/proxy-vote`,
+  `/ballot/vote`, `/ballot/vote/bulk`) and not `/ballot/lookup`; error
+  reporting still sees them, as the comment says.
+- **`is_deadlock_error`.** PyMySQL raises 1213 as `OperationalError`, which
+  this checks; the apparatus retry it serves has its own tests.
+- No `BaseHTTPMiddleware` anywhere (Pitfall #4).
+- Pass 8's open items still hold: CI2-9 (`bot\b` in the click heuristic),
+  CI2-5 (one HEIC conversion per worker), CI2-6 (the fallback limiter's
+  per-account key with Redis down). The `db_retry` write helpers still have no
+  caller in `app/` and stay OPEN for the owner; the new `is_deadlock_error` is
+  a classifier and changes nothing about them.
+
+### Not done
+
+- `scheduled_tasks.py` was read only for `result_activity_total`, the
+  `SCHEDULE` entries and two runners (low-stock alerts, the open-ended leave
+  digest). Whether each daily task is safe to run twice was not checked task
+  by task; CI2-11 asks the owner instead.
+- The deadlock retry in `endpoints/apparatus.py` belongs to B2.
+
+**Completion gate (pass 9):** only `docs/` changed; no Python, TypeScript or
+test file.
+
+- `mypy_ratchet.py` 0 errors, matching the baseline;
+  `check_endpoint_permissions.py --strict` 0 errors, 0 warnings on 2,439
+  handlers.
+- The timetable and cold-boot tests (52), and the photo metadata, HEIC,
+  encrypted types, `db_retry`, unlogged paths, log call shape, clock sweep
+  and CSV sweep tests (278) pass; the 18 backend test files that name a
+  changed document pass under the unit job's marker expression (491).
+- Frontend: `npm run typecheck` and `npm run typecheck:tests` clean;
+  `npx eslint src --max-warnings 0` clean; the two Vitest files that read
+  docs from disk pass (7).
+- `npx prettier --check` clean on the four changed documents.
 
 ## Pass 8 (2026-12-05) — the delta since pass 7, and Short Links' shared parts (1 fixed, 1 flagged)
 

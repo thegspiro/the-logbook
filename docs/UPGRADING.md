@@ -167,8 +167,17 @@ the times without a restart.
   already passed today runs once, in case the backend was down when it was
   due; the rest wait for their time. A weekly task restarted on any other day
   waits for its next weekday, so one that was due while the backend was down
-  for the whole of that day is skipped until the following week. Tasks that
-  repeat every few minutes or hours are unchanged.
+  for the whole of that day is skipped until the following week. The one
+  monthly task, membership tier advancement (08:00 on the 1st), likewise
+  waits for the next 1st, so a backend down from before 08:00 on the 1st
+  until the next day advances no tiers that month. Tasks that repeat every
+  few minutes or hours are unchanged.
+- **A restart after a task's time runs it again.** Nothing records that
+  today's run already happened, so a restart at 15:00 runs every daily task
+  whose time has passed, including those that ran at their time that morning.
+  A task that does not record what it sent, such as the low-stock alert
+  email, sends it a second time that day. The same happens when another
+  worker takes over the scheduler.
 
 ### Monthly training emails (2026-12-09)
 
