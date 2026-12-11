@@ -13866,6 +13866,24 @@ leaves active. The options are to leave them (today's behaviour, with the
 officer moving the member by hand), to tell the shift officer, or to release
 the seat. Completing the program might also offer the member the real seat.
 
+## Orgs, Roles & Users — Decisions From App Review B21 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/orgs-roles-users.md` → Pass 9.
+
+### ORU2-61 (LOW) — The welcome email's failure log still carries the provider's error text
+
+When a new member's welcome email cannot be sent, `create_member` logs a line
+naming the member by id (ORU2-60) followed by the error. A mail server that
+refuses the recipient usually quotes the address in that error, so the address
+can still reach the log. Logging only the error's class would keep it out, but
+an operator would no longer see why the email failed: a refused address, a
+failed sign-in to the mail server, or a timeout.
+
+**The decision:** keep the error text for diagnosis, or log only its class and
+give up the reason.
+
+ORU2-34 to ORU2-36 (pass 7) and ORU2-5 to ORU2-10 (pass 6) are unchanged.
+
 ## Compliance & Skills — Decisions From App Review B22 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/compliance-skills.md` → Pass 9.

@@ -49,6 +49,9 @@ export const CoverageTab: React.FC<CoverageTabProps> = ({ refreshToken, onChange
       setError(null);
       setData(await nfcCardService.coverage(unusedDays));
     } catch (err: unknown) {
+      // The previous window's lists would sit under the new window's label,
+      // each card with its Revoke button.
+      setData(null);
       setError(getErrorMessage(err, 'Unable to load card coverage'));
     } finally {
       setLoading(false);
@@ -129,9 +132,12 @@ export const CoverageTab: React.FC<CoverageTabProps> = ({ refreshToken, onChange
       </div>
 
       {error && (
-        <div className="alert-danger flex items-start gap-2">
+        <div className="alert-danger flex flex-wrap items-start gap-2" role="alert">
           <AlertTriangle className="text-theme-alert-danger-icon mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p className="text-theme-alert-danger-text text-sm">{error}</p>
+          <p className="text-theme-alert-danger-text flex-1 text-sm">{error}</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+            Try again
+          </button>
         </div>
       )}
 
