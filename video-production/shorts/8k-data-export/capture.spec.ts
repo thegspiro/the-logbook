@@ -10,7 +10,8 @@ import { SCALE, SCREEN, centre, prepare, recordShots, settle, tap } from '../../
  * with an invented file laid out like the real one (the section names are
  * `data_export_service.py`'s), and after the download the short opens that
  * same file so the viewer sees what is in it. Every value is made up; the
- * address uses the reserved .invalid domain.
+ * email is the shared demo user's, on the reserved example.com domain, so it
+ * matches what My Account shows.
  */
 
 const ME = 'e2e-user-id';
@@ -22,7 +23,7 @@ const EXPORT = {
     id: ME,
     first_name: 'Alex',
     last_name: 'Tester',
-    email: 'alex.tester@your-department.invalid',
+    email: 'e2e@example.com',
     rank: 'lieutenant',
     station: 'Station 1',
     service_since: '2016-04-11',
