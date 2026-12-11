@@ -54,7 +54,7 @@ from its open list.
 | B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
-| B16 | reports & analytics        | RPT2   | ⬜     |
+| B16 | reports & analytics        | RPT2   | ✅     |
 | B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ⬜     |
 | B19 | scheduling                 | SCH2   | ⬜     |
@@ -4567,6 +4567,29 @@ secrets redacted for non-admins. See
   to AH2-29 still match their flags. Still open (LOW): the elapsed time does
   not tick, the retired-category filter, and the hidden requirements section.
   Gate clean. See admin-hours.md → Pass 9. Next: B16 reports & analytics.
+
+- **B16 reports & analytics ✅ (pass 9).** Read the delta since pass 8: the
+  Excel download (`10fb797ea`, `7378eeaf9`), the PDF's added headline figures
+  (`85b7e3924`), and these evaluation changes: discarding a draft response,
+  printed scoring ranges, handing over a hard-deleted evaluator's work, and
+  keeping a grade picked by name. Then re-checked pass 8's open list and
+  every route in `reports.py`, `analytics.py` and `platform_analytics.py`
+  for gate, PII permission, org scoping, LIKE, CSV, log shape, status gates,
+  reporting timezone and the frontend cache. The Excel download takes the
+  CSV's path, re-run under the PII gate and audited. Formula cells are inert
+  text. **2 fixed, 0 flagged:**
+  - RPT2-75 (LOW-MED): the analytics dashboard polls every ten seconds, but
+    a 30-second cached copy answered two polls in three. `/analytics/metrics`
+    is now uncacheable. FE2-34's test asserting it cacheable was changed,
+    with the reason stated.
+  - RPT2-76 (LOW): the Excel download answered 500 when a saved report's
+    name or a call-type label held a control character, and wrote NaN as a
+    damaged cell.
+
+  RPT2-59 to RPT2-62 and RPT2-30 to RPT2-36 are unchanged. Still open (LOW):
+  RPT2-65 (`/analytics/track` takes any event id), the new-template dialog's
+  Escape, and RPT2-77 (PDF figures without thousands separators). Gate clean.
+  See reports-analytics.md → Pass 9. Next: B17 events.
 
 - **B12 integrations ✅ (pass 9).** Read the delta since pass 8: secrets
   compared as bytes (`288a7476a`), iCal lines folded at 75 octets, and a

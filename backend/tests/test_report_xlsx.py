@@ -221,3 +221,40 @@ def test_excels_reserved_sheet_name_falls_back(reserved):
 )
 def test_a_sheet_name_never_starts_or_ends_with_an_apostrophe(title, expected):
     assert _sheet(render_report_xlsx(_table([], title=title))).title == expected
+
+
+def test_a_control_character_in_the_title_does_not_refuse_the_file():
+    # A saved report's name is any text up to 255 characters, and it is the
+    # workbook's title and sheet name. openpyxl refused the whole file on one
+    # control character there, so the download answered 500 (RPT2-76).
+    content = render_report_xlsx(_table([{"name": "Ann"}], title="Q1\x0broster\x01"))
+    workbook = load_workbook(io.BytesIO(content))
+
+    assert workbook.active.title == "Q1roster"
+    assert workbook.properties.title == "Q1roster"
+
+
+def test_a_control_character_in_a_header_does_not_refuse_the_file():
+    # Call Volume's columns are the department's own call-type labels.
+    table = ExportTable(
+        report_type="call_volume",
+        title="Call Volume",
+        columns=[ExportColumn("date", "Date"), ExportColumn("type_x", "Fire\x07")],
+        rows=[{"date": "2026-01-05", "type_x": 2}],
+    )
+
+    sheet = _sheet(render_report_xlsx(table))
+
+    assert [c.value for c in sheet[1]] == ["Date", "Fire"]
+    assert sheet["B2"].value == 2
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_a_non_finite_number_is_a_blank_cell_not_a_corrupt_one(value):
+    # openpyxl writes NaN as an empty numeric value, which Excel reports as a
+    # damaged file and offers to repair.
+    content = render_report_xlsx(_table([{"name": "Ann", "hours": value}]))
+
+    assert _sheet(content)["B2"].value is None
+    assert '<c r="B2" t="n"><v></v></c>' not in _sheet_xml(content)
+    assert "inf" not in _sheet_xml(content).lower()
