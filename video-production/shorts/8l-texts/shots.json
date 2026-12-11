@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8L",
+  "title": "Not Getting Department Texts?",
+  "callout": "Not answered = no. Silence is never consent.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Everyone else got the text, and you didn't? Here is the fix.",
+      "caption": "Not getting department texts?"
+    },
+    {
+      "id": "choices",
+      "say": "Open My Account, then Privacy, and find Privacy Choices.",
+      "caption": "My Account → Privacy"
+    },
+    {
+      "id": "notanswered",
+      "say": "See not answered? That counts as no. Your silence is never permission.",
+      "caption": "Not answered = no"
+    },
+    {
+      "id": "law",
+      "say": "A text needs your clear yes. That is the law, not the software being difficult. The same goes for using your photo, and for the public roster.",
+      "caption": "Texts need your yes"
+    },
+    {
+      "id": "check",
+      "say": "Tick Text message notifications. It saves straight away.",
+      "caption": "Tick the box"
+    },
+    {
+      "id": "same",
+      "say": "Under Notifications, Urgent Text Messages is the same setting. Turning on either one turns on both.",
+      "caption": "One setting, two places"
+    },
+    {
+      "id": "mobile",
+      "say": "You also need a mobile number on file, on the Account tab.",
+      "caption": "Mobile number on file"
+    },
+    {
+      "id": "outro",
+      "say": "None of these are required to be a member. Change them any time.",
+      "caption": "Change it any time"
+    }
+  ]
+}
