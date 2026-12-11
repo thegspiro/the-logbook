@@ -24,10 +24,14 @@ export interface OnboardingError {
 
 /**
  * Draft rows for the stations and apparatus steps. `id` is a client-side key
- * for list rendering only — the server assigns the real record ids.
+ * for list rendering only. `recordId` is the id the server returned when the
+ * row was last saved; it is sent back so a resave after the setup session
+ * renewed replaces that record, even when its name or number was edited,
+ * rather than adding a copy.
  */
 export interface OnboardingStationDraft {
   id: string;
+  recordId?: string | undefined;
   name: string;
   stationNumber: string;
   address: string;
@@ -40,6 +44,7 @@ export interface OnboardingStationDraft {
 
 export interface OnboardingApparatusDraft {
   id: string;
+  recordId?: string | undefined;
   unitNumber: string;
   name: string;
   apparatusType: string;

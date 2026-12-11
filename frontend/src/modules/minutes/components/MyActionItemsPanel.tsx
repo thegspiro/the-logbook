@@ -21,11 +21,15 @@ export const MyActionItemsPanel: React.FC = () => {
   const [items, setItems] = useState<MyActionItem[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  // A failed first load renders nothing, as for a member with no items (the
+  // list may be one they cannot read). A failed reload keeps what is shown:
+  // emptying it read as "nothing is assigned to you" (MM9-6).
+  const load = useCallback(async (): Promise<boolean> => {
     try {
       setItems(await minutesService.getMyActionItems());
+      return true;
     } catch {
-      setItems([]);
+      return false;
     }
   }, []);
 
@@ -37,7 +41,15 @@ export const MyActionItemsPanel: React.FC = () => {
     setBusy(item.id);
     try {
       await minutesService.updateActionItem(item.minutes_id, item.id, { status });
-      await load();
+      if (!(await load())) {
+        // The update was saved; show it without the reload. A finished item
+        // leaves this list, which shows open items only.
+        setItems((prev) =>
+          status === 'completed'
+            ? prev.filter((i) => i.id !== item.id)
+            : prev.map((i) => (i.id === item.id ? { ...i, status } : i))
+        );
+      }
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to update the action item'));
     } finally {

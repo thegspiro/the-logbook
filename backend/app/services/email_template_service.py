@@ -74,6 +74,7 @@ from app.services.email_theme import (  # noqa: F401  (re-exported: many service
     with_message,
     with_subline,
 )
+from app.services.shift_wording import DUTY
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import ZONED_DATE_TIME_FORMAT
 
@@ -1071,6 +1072,46 @@ TEMPLATE_VARIABLES.update(_minutes_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_leave_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_leave_workflow_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_outreach_templates.TEMPLATE_VARIABLES)
+
+# The four shift emails are also sent about a community outreach signup sheet,
+# which is an event to the people on it (owner decision, 2026-12-07). These
+# variables carry the wording, so one template serves both; the values come
+# from ``ShiftWording.template_context``.
+_SHIFT_WORDING_VARIABLES: List[Dict[str, str]] = [
+    {
+        "name": "shift_noun",
+        "description": "'shift', or 'event' on a community outreach sheet",
+    },
+    {
+        "name": "shift_noun_title",
+        "description": "'Shift' or 'Event', for a title or a button",
+    },
+    {
+        "name": "shift_officer_label",
+        "description": "'shift officer', or 'event lead' on an outreach sheet",
+    },
+    {
+        "name": "arrival_place",
+        "description": "'the station', or 'the event' on an outreach sheet",
+    },
+    {
+        "name": "event_html",
+        "description": (
+            "A line naming the event an outreach sheet staffs, omitted "
+            "entirely on a duty shift"
+        ),
+    },
+    {"name": "event_text", "description": "Plain-text event line"},
+]
+for _shift_template in (
+    "shift_assignment",
+    "shift_decline",
+    "shift_reminder",
+    "post_shift_validation",
+):
+    TEMPLATE_VARIABLES[_shift_template] = (
+        TEMPLATE_VARIABLES[_shift_template] + _SHIFT_WORDING_VARIABLES
+    )
 TEMPLATE_VARIABLES.update(_approval_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_program_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_screening_templates.TEMPLATE_VARIABLES)
@@ -1289,6 +1330,7 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
     ),
     "post_shift_validation": _sample(
         {
+            **DUTY.template_context(),
             "recipient_name": "Capt. Mike Davis",
             "shift_date": "March 14, 2026",
             "shift_name": "Engine 1 \u2014 Night Shift",
@@ -1744,6 +1786,7 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
     ),
     "shift_assignment": _sample(
         {
+            **DUTY.template_context(),
             "recipient_name": "John Doe",
             "position": "Driver",
             "shift_date": "March 18, 2026",
@@ -1760,6 +1803,7 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
     ),
     "shift_decline": _sample(
         {
+            **DUTY.template_context(),
             "member_name": "John Doe",
             "action": "declined",
             "position": "Driver",
@@ -1769,6 +1813,7 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
     ),
     "shift_reminder": _sample(
         {
+            **DUTY.template_context(),
             "recipient_name": "John",
             "position": "Driver",
             "shift_date": "Mar 18, 2026",
@@ -2520,43 +2565,43 @@ DEFAULT_POST_EVENT_VALIDATION_SUBJECT = "Attendance Validation Needed: {{event_t
 
 # Default post-shift validation email
 DEFAULT_POST_SHIFT_VALIDATION_HTML = build_shell(
-    "Shift Attendance Validation",
-    """        <p>Hello {{recipient_name}}, the following shift has ended and needs attendance validation.</p>
+    "{{shift_noun_title}} Attendance Validation",
+    """        <p>Hello {{recipient_name}}, the following {{shift_noun}} has ended and needs attendance validation.</p>
 """
     + facts(
         [
-            [fact("Shift", "{{shift_name}}")],
+            [fact("{{shift_noun_title}}", "{{shift_name}}")],
             [
                 fact("Date", "{{shift_date}}"),
-                fact("Members on shift", "{{attendee_count}}"),
+                fact("Members on {{shift_noun}}", "{{attendee_count}}"),
             ],
         ]
     )
-    + """        <p>Please review and confirm the shift attendance.</p>
+    + """        <p>Please review and confirm the {{shift_noun}} attendance.</p>
 """
-    + action("{{validation_url}}", "Validate Shift"),
+    + action("{{validation_url}}", "Validate {{shift_noun_title}}"),
     accent=ACCENT_GREEN,
     chip="Action required",
 )
 
-DEFAULT_POST_SHIFT_VALIDATION_TEXT = """Shift Attendance Validation
+DEFAULT_POST_SHIFT_VALIDATION_TEXT = """{{shift_noun_title}} Attendance Validation
 
 Hello {{recipient_name}},
 
-The following shift has ended and needs attendance validation:
+The following {{shift_noun}} has ended and needs attendance validation:
 
-Shift: {{shift_name}}
+{{shift_noun_title}}: {{shift_name}}
 Date: {{shift_date}}
-Members on Shift: {{attendee_count}}
+Members on {{shift_noun_title}}: {{attendee_count}}
 
-Please review and confirm the shift attendance.
+Please review and confirm the {{shift_noun}} attendance.
 
-Validate shift: {{validation_url}}
+Validate {{shift_noun}}: {{validation_url}}
 
 {{footer_text}}"""
 
 DEFAULT_POST_SHIFT_VALIDATION_SUBJECT = (
-    "Shift Validation Needed: {{shift_name}} — {{shift_date}}"
+    "{{shift_noun_title}} Validation Needed: {{shift_name}} — {{shift_date}}"
 )
 
 # Default property return reminder email
@@ -3845,8 +3890,9 @@ DEFAULT_TRAINING_APPROVAL_SUBJECT = (
 # rather than inside a labelled panel row where an empty value would leave a
 # dangling "Checklists:".
 DEFAULT_SHIFT_ASSIGNMENT_HTML = build_shell(
-    "New shift assignment",
-    """        <p>Hello {{recipient_name}}, you have been assigned to an upcoming shift.</p>
+    "New {{shift_noun}} assignment",
+    """        <p>Hello {{recipient_name}}, you have been assigned to an upcoming {{shift_noun}}.</p>
+        {{event_html}}
 """
     + facts(
         [
@@ -3855,47 +3901,51 @@ DEFAULT_SHIFT_ASSIGNMENT_HTML = build_shell(
         ]
     )
     + """        {{checklist_html}}
-        <p>Please confirm or decline this assignment so the shift officer knows
+        <p>Please confirm or decline this assignment so the {{shift_officer_label}} knows
         whether the position is covered.</p>
 """
-    + action("{{shift_url}}", "View Shift"),
+    + action("{{shift_url}}", "View {{shift_noun_title}}"),
     accent=ACCENT_GREEN,
     chip="Assignment",
     subtitle="{{shift_date}}",
     tab_note="Please respond",
 )
 
-DEFAULT_SHIFT_ASSIGNMENT_TEXT = """New Shift Assignment
+DEFAULT_SHIFT_ASSIGNMENT_TEXT = """New {{shift_noun_title}} Assignment
 
 Hello {{recipient_name}},
 
-You have been assigned to an upcoming shift:
+You have been assigned to an upcoming {{shift_noun}}:
 
+{{event_text}}
 Position: {{position}}
 Date: {{shift_date}}
 Starts: {{shift_start}}
 
 {{checklist_text}}
 
-Please confirm or decline this assignment so the shift officer knows whether
+Please confirm or decline this assignment so the {{shift_officer_label}} knows whether
 the position is covered.
 
-View shift: {{shift_url}}
+View {{shift_noun}}: {{shift_url}}
 
 {{footer_text}}"""
 
-DEFAULT_SHIFT_ASSIGNMENT_SUBJECT = "Shift Assignment: {{position}} on {{shift_date}}"
+DEFAULT_SHIFT_ASSIGNMENT_SUBJECT = (
+    "{{shift_noun_title}} Assignment: {{position}} on {{shift_date}}"
+)
 
 DEFAULT_SHIFT_DECLINE_HTML = build_shell(
-    "Shift Coverage Needed",
+    "{{shift_noun_title}} Coverage Needed",
     """        <p><strong>{{member_name}}</strong> {{action}} the following position. It is now open.</p>
+        {{event_html}}
 """
     + facts(
         [
             [fact("Date", "{{shift_date}}"), fact("Position", "{{position}}")],
         ]
     )
-    + """        <p>Please assign a replacement so the shift is not left short.</p>
+    + """        <p>Please assign a replacement so the {{shift_noun}} is not left short.</p>
 """
     + action("{{shift_url}}", "Open the Schedule"),
     accent=ACCENT_AMBER,
@@ -3903,25 +3953,29 @@ DEFAULT_SHIFT_DECLINE_HTML = build_shell(
     subtitle="{{shift_date}}",
 )
 
-DEFAULT_SHIFT_DECLINE_TEXT = """Shift Coverage Needed
+DEFAULT_SHIFT_DECLINE_TEXT = """{{shift_noun_title}} Coverage Needed
 
 {{member_name}} {{action}} the following position. It is now open:
 
+{{event_text}}
 Position: {{position}}
 Date: {{shift_date}}
 
-Please assign a replacement so the shift is not left short.
+Please assign a replacement so the {{shift_noun}} is not left short.
 
 Open the schedule: {{shift_url}}
 
 {{footer_text}}"""
 
-DEFAULT_SHIFT_DECLINE_SUBJECT = "Shift Coverage Needed: {{position}} on {{shift_date}}"
+DEFAULT_SHIFT_DECLINE_SUBJECT = (
+    "{{shift_noun_title}} Coverage Needed: {{position}} on {{shift_date}}"
+)
 
 DEFAULT_SHIFT_REMINDER_HTML = build_shell(
-    "Start-of-Shift Reminder",
-    """        <p>Hello {{recipient_name}}, your upcoming shift briefing is below. Please arrive on time and mark
-        your arrival when you get to the station.</p>
+    "Start-of-{{shift_noun_title}} Reminder",
+    """        <p>Hello {{recipient_name}}, your upcoming {{shift_noun}} briefing is below. Please arrive on time and mark
+        your arrival when you get to {{arrival_place}}.</p>
+        {{event_html}}
 """
     + facts(
         [
@@ -3939,13 +3993,14 @@ DEFAULT_SHIFT_REMINDER_HTML = build_shell(
     subtitle="{{shift_date}} at {{shift_start}}",
 )
 
-DEFAULT_SHIFT_REMINDER_TEXT = """Start-of-Shift Reminder
+DEFAULT_SHIFT_REMINDER_TEXT = """Start-of-{{shift_noun_title}} Reminder
 
 Hello {{recipient_name}},
 
-Your upcoming shift briefing is below. Please arrive on time and mark your
-arrival when you get to the station.
+Your upcoming {{shift_noun}} briefing is below. Please arrive on time and mark your
+arrival when you get to {{arrival_place}}.
 
+{{event_text}}
 Date: {{shift_date}}
 Time: {{time_range}}
 Your position: {{position}}
@@ -3957,7 +4012,9 @@ Mark arrival: {{arrival_url}}
 
 {{footer_text}}"""
 
-DEFAULT_SHIFT_REMINDER_SUBJECT = "Shift Reminder — {{shift_date}} at {{shift_start}}"
+DEFAULT_SHIFT_REMINDER_SUBJECT = (
+    "{{shift_noun_title}} Reminder — {{shift_date}} at {{shift_start}}"
+)
 
 
 def build_items_list_html(
@@ -4152,6 +4209,7 @@ RECIPIENT_ONLY_TYPES: frozenset = frozenset(
     {
         EmailTemplateType.SCREENING_SCHEDULED,
         EmailTemplateType.SCREENING_APPOINTMENT_REMINDER,
+        EmailTemplateType.SCREENING_APPOINTMENT_DAY_OF,
         EmailTemplateType.SCREENING_EXPIRY_REMINDER,
     }
 )
@@ -5027,6 +5085,11 @@ class EmailTemplateService:
         Caller-supplied values always win; every key here is a ``setdefault``.
         """
         ctx = dict(context)
+        # The shift templates take their wording from these. A render that
+        # supplies none of them is about a duty shift, so it reads as one
+        # rather than printing a literal "{{shift_noun}}".
+        for _name, _value in DUTY.template_context().items():
+            ctx.setdefault(_name, _value)
         if organization:
             for column, variable in ORGANIZATION_FIELD_VARIABLES.items():
                 value = getattr(organization, column, None)
@@ -5353,6 +5416,8 @@ class EmailTemplateService:
             "apparatus_html",
             "roster_html",
             "checklist_html",
+            # Built by ShiftWording.template_context, which escapes the title.
+            "event_html",
         }
         | _storefront_templates.RAW_HTML_VARIABLES
         | _waiver_templates.RAW_HTML_VARIABLES

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { MapPin, Plus, Trash2, Building2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -14,6 +14,7 @@ import { useOnboardingStore, type OnboardingStationDraft } from '../store';
 import { useApiRequest } from '../hooks';
 import { apiClient } from '../services/api-client';
 import { nextStepPath, previousStepPath } from '../config/steps';
+import { withRecordIds } from '../utils/recordIds';
 
 const inputClass = 'form-input px-3';
 const labelClass = 'form-label-sm';
@@ -51,6 +52,9 @@ const StationSetup: React.FC = () => {
 
   const [rows, setRows] = useState<OnboardingStationDraft[]>(savedStations.length > 0 ? savedStations : []);
   const [invalidRowIds, setInvalidRowIds] = useState<string[]>([]);
+  // Which action the error banner's Retry repeats. A failed Skip retried as
+  // Continue saved the very stations being skipped.
+  const lastAction = useRef<'continue' | 'skip'>('continue');
   const { execute, error, canRetry, clearError, isLoading } = useApiRequest();
 
   useEffect(() => {
@@ -70,14 +74,17 @@ const StationSetup: React.FC = () => {
 
   const namedRows = rows.filter((row) => row.name.trim());
   const rowHasData = (row: OnboardingStationDraft) =>
-    Object.entries(row).some(([field, value]) => field !== 'id' && typeof value === 'string' && value.trim());
+    Object.entries(row).some(
+      ([field, value]) => field !== 'id' && field !== 'recordId' && typeof value === 'string' && value.trim()
+    );
 
   const persist = async (stationRows: OnboardingStationDraft[]) => {
-    const { error: apiError } = await execute(
+    const { data, error: apiError } = await execute(
       async () => {
         const response = await apiClient.saveStations(
           stationRows.map((row) => ({
             name: row.name.trim(),
+            record_id: row.recordId || undefined,
             // `||` not `??`: an untouched field is '' and must be omitted,
             // not sent as an empty string the API would reject.
             station_number: row.stationNumber.trim() || undefined,
@@ -96,12 +103,19 @@ const StationSetup: React.FC = () => {
       },
       { step: 'Stations', action: 'Save stations' }
     );
+    if (apiError) return false;
 
-    return !apiError;
+    // Keep the returned ids in the draft so a resave after the session renews
+    // replaces these stations, even renamed, instead of adding copies.
+    const savedRows = withRecordIds(stationRows, data?.data?.record_ids);
+    setRows(savedRows);
+    setStations(savedRows);
+    return true;
   };
 
   const handleContinue = async () => {
     clearError();
+    lastAction.current = 'continue';
     const incompleteRows = rows.filter((row) => !row.name.trim() && rowHasData(row));
     if (incompleteRows.length > 0) {
       setInvalidRowIds(incompleteRows.map((row) => row.id));
@@ -120,6 +134,7 @@ const StationSetup: React.FC = () => {
 
   const handleSkip = async () => {
     clearError();
+    lastAction.current = 'skip';
     setStations([]);
     // Persist the empty list so a previous pass's stations are cleared if the
     // admin came back and decided against them.
@@ -149,7 +164,7 @@ const StationSetup: React.FC = () => {
               <ErrorAlert
                 message={error}
                 canRetry={canRetry}
-                onRetry={() => void handleContinue()}
+                onRetry={() => void (lastAction.current === 'skip' ? handleSkip() : handleContinue())}
                 onDismiss={clearError}
               />
             </div>

@@ -168,6 +168,9 @@ app/api/v1/endpoints/evaluations.py::list_my_evaluations
 # the template's response window; anyone else gets 404 or 403.
 app/api/v1/endpoints/evaluations.py::save_evaluation_response
 app/api/v1/endpoints/evaluations.py::submit_evaluation_response
+# Discarding that draft (2026-12-07): the same _respondable gate as saving,
+# so only the evaluated member, inside the window, and never once submitted.
+app/api/v1/endpoints/evaluations.py::discard_evaluation_response
 app/api/v1/endpoints/evaluations.py::refresh_evaluation_data
 app/api/v1/endpoints/evaluations.py::save_evaluation_part
 app/api/v1/endpoints/evaluations.py::sign_evaluation
@@ -485,6 +488,10 @@ app/api/v1/endpoints/scheduling.py::list_standing_shifts
 app/api/v1/endpoints/scheduling.py::list_trade_candidates
 app/api/v1/endpoints/scheduling.py::member_check_in
 app/api/v1/endpoints/scheduling.py::member_check_out
+# scheduling.assign or the shift's own officer, checked first in the body by
+# _authorize_shift_management (as create_assignment is); the officer
+# half is per-shift, so no permission dependency can express it.
+app/api/v1/endpoints/scheduling.py::move_assignment_to_training_seat
 app/api/v1/endpoints/scheduling.py::open_late_signup
 app/api/v1/endpoints/scheduling.py::preview_standing_shift
 app/api/v1/endpoints/scheduling.py::reopen_shift
@@ -493,6 +500,10 @@ app/api/v1/endpoints/scheduling.py::review_pre_shift_work
 app/api/v1/endpoints/scheduling.py::rotate_calendar_feed
 app/api/v1/endpoints/scheduling.py::save_shift_closeout_attendance
 app/api/v1/endpoints/scheduling.py::save_shift_closeout_calls
+# scheduling.assign or the shift's own officer, checked first in the body by
+# _authorize_shift_management (as create_assignment is); the officer
+# half is per-shift, so no permission dependency can express it.
+app/api/v1/endpoints/scheduling.py::set_shift_training_seats
 app/api/v1/endpoints/scheduling.py::signup_for_shift
 app/api/v1/endpoints/scheduling.py::start_pre_shift_work
 app/api/v1/endpoints/scheduling.py::update_assignment
@@ -766,6 +777,16 @@ app/api/v1/endpoints/history_articles.py::export_article
 app/api/v1/endpoints/history_articles.py::get_article
 app/api/v1/endpoints/history_articles.py::list_article_revisions
 app/api/v1/endpoints/history_articles.py::list_articles
+
+# History phase 8 (stations): reading a published station needs no permission,
+# as for apparatus. The list, the station and its timeline go through
+# Viewer.of(current_user): a member sees only stations published to members or
+# the public, and drafts only with history.view/manage/publish. The revision
+# list answers only a keeper or a clearance-step holder (_may_read_revisions).
+app/api/v1/endpoints/history_stations.py::browse_stations
+app/api/v1/endpoints/history_stations.py::get_station
+app/api/v1/endpoints/history_stations.py::list_station_revisions
+app/api/v1/endpoints/history_stations.py::station_timeline
 
 # Added 2026-11-04 (owner decisions of 2026-11-01). Each is meant for every
 # member and scoped inside the handler:

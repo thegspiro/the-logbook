@@ -258,6 +258,53 @@ describe('AttendanceWaiverDecisionPage', () => {
     expect(mockApprove).toHaveBeenCalledWith('req-1', undefined);
   });
 
+  // The server sends the member's usage of the cap on a pending request the
+  // viewer may decide, so a request past the limit is known before Approve.
+  describe('the member’s waiver limit', () => {
+    const capped = (used: number, cap: number) =>
+      request({ cap, cap_period: 'calendar_year', cap_used: used, cap_remaining: Math.max(cap - used, 0) });
+
+    it('shows how many the member has had approved for the session’s period', async () => {
+      mockGet.mockResolvedValue(capped(1, 3));
+      renderAt('/attendance-waivers/req-1');
+      expect(await screen.findByText('Pat Doe has had 1 of 3 waivers approved for 2026 (2 left).')).toBeInTheDocument();
+      expect(screen.queryByText(/would go past/)).not.toBeInTheDocument();
+    });
+
+    it('warns before deciding when approving would go past the limit', async () => {
+      mockGet.mockResolvedValue(capped(2, 2));
+      renderAt('/attendance-waivers/req-1?action=approve');
+      const warning = await screen.findByText(/Approving this would go past the department’s limit/);
+      expect(warning).toHaveTextContent(
+        'Pat Doe has used all 2 waivers for 2026. Approving this would go past the department’s limit and will be refused.'
+      );
+    });
+
+    it('words a limit of one', async () => {
+      mockGet.mockResolvedValue(capped(1, 1));
+      renderAt('/attendance-waivers/req-1');
+      expect(await screen.findByText(/Approving this would go past/)).toHaveTextContent(
+        'Pat Doe has used their only waiver for 2026.'
+      );
+    });
+
+    it('says when approving uses the last waiver', async () => {
+      mockGet.mockResolvedValue(capped(1, 2));
+      mockApprove.mockResolvedValue(request({ status: 'approved', can_decide: false }));
+      const user = userEvent.setup();
+      renderAt('/attendance-waivers/req-1?action=approve');
+      await user.click(await screen.findByRole('button', { name: 'Record decision' }));
+      const confirmDialog = await screen.findByRole('dialog', { name: 'Approve this request?' });
+      expect(confirmDialog).toHaveTextContent('This uses the last of their 2 waivers for 2026.');
+    });
+
+    it('shows nothing about a limit when the server sent none', async () => {
+      renderAt('/attendance-waivers/req-1');
+      await screen.findByText('Flu');
+      expect(screen.queryByText(/waivers? approved/)).not.toBeInTheDocument();
+    });
+  });
+
   it('asks for a choice when the link carried none', async () => {
     const user = userEvent.setup();
     renderAt('/attendance-waivers/req-1');

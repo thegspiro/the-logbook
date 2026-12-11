@@ -88,8 +88,11 @@ const StorageLocationPanel: React.FC<StorageLocationPanelProps> = ({ savingStora
 
   if (loadError) {
     return (
-      <div className="alert-danger text-theme-text-primary text-sm" role="alert">
-        {loadError}
+      <div className="alert-danger text-theme-text-primary flex flex-wrap items-start gap-2 text-sm" role="alert">
+        <p className="flex-1">{loadError}</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+          Try again
+        </button>
       </div>
     );
   }

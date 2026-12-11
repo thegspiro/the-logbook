@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, type AxiosResponse } from 'axios';
 
@@ -17,6 +17,8 @@ const toastError = vi.fn();
 const sendVolunteerCall = vi.fn();
 const getAudienceOptions = vi.fn();
 const previewAudience = vi.fn();
+// The department's outreach roles; none unless a block sets them.
+let outreachRoles: { value: string; label: string }[] = [];
 
 vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), {
@@ -37,7 +39,7 @@ vi.mock('../services/api', () => ({
     updateTaskCompletion: (...args: unknown[]) => updateTaskCompletion(...args) as unknown,
     getOutreachTypeLabels: () => getOutreachTypeLabels(),
     listEmailTemplates: () => Promise.resolve([]),
-    getOutreachRoles: () => Promise.resolve([]),
+    getOutreachRoles: () => Promise.resolve(outreachRoles),
     getStaffing: () => Promise.resolve(null),
     sendVolunteerCall: (...args: unknown[]) => sendVolunteerCall(...args) as unknown,
   },
@@ -1054,5 +1056,169 @@ describe('EventRequestsTab checklist steps the request ticks itself', () => {
 
     await user.click(confirm);
     expect(updateTaskCompletion).not.toHaveBeenCalled();
+  });
+});
+
+// App review B17 pass 8 (EV2-54): one request page to another (the back
+// button, a link) reused the page, keeping a comment or a postpone reason
+// typed for the first request and showing whichever answered last.
+describe('EventRequestsTab moving from one request page to another', () => {
+  const second = { ...request, id: 'req-2', contact_name: 'Robin Second' };
+  const renderRequestPage = () =>
+    render(
+      <MemoryRouter initialEntries={['/events/admin/requests/req-1']}>
+        <ConfirmProvider>
+          <Link to="/events/admin/requests/req-2">Next request</Link>
+          <Routes>
+            <Route path="/events/admin/requests/:requestId" element={<EventRequestPage />} />
+          </Routes>
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+
+  beforeEach(() => {
+    getRequest.mockReset();
+    getRequest.mockImplementation((id: string) =>
+      Promise.resolve(id === 'req-2' ? { ...second, activity_log: [] } : { ...request, activity_log: [] })
+    );
+  });
+
+  it('does not carry a comment typed for the first request onto the second', async () => {
+    const user = userEvent.setup();
+    renderRequestPage();
+    await screen.findByRole('article', { name: 'Pat Requester' });
+    await user.type(screen.getByPlaceholderText('Add a comment...'), 'Call the scout leader back');
+
+    await user.click(screen.getByRole('link', { name: 'Next request' }));
+    await screen.findByRole('article', { name: 'Robin Second' });
+
+    expect(screen.getByPlaceholderText('Add a comment...')).toHaveValue('');
+  });
+
+  it('shows the request at the address when the previous one answers last', async () => {
+    let answerFirst: (detail: unknown) => void = () => undefined;
+    getRequest.mockImplementation((id: string) =>
+      id === 'req-2'
+        ? Promise.resolve({ ...second, activity_log: [] })
+        : new Promise((resolve) => {
+            answerFirst = resolve;
+          })
+    );
+    const user = userEvent.setup();
+    renderRequestPage();
+
+    await user.click(screen.getByRole('link', { name: 'Next request' }));
+    await screen.findByRole('article', { name: 'Robin Second' });
+    answerFirst({ ...request, activity_log: [] });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.queryByRole('article', { name: 'Pat Requester' })).not.toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Robin Second' })).toBeInTheDocument();
+  });
+});
+
+// App review B17 pass 8 (EV2-55): the postpone date had a visible label tied
+// to nothing, its time selects all read "Time", and a time picked before a
+// date took the browser's today rather than the department's.
+describe('EventRequestsTab postpone date and comment box', () => {
+  beforeEach(() => {
+    listRequests.mockReset();
+    getRequest.mockReset();
+    postponeRequest.mockReset();
+    listRequests.mockResolvedValue([request]);
+    getRequest.mockResolvedValue({ ...request, activity_log: [] });
+    postponeRequest.mockResolvedValue({ status: 'postponed' });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const openPostpone = async (user: ReturnType<typeof userEvent.setup>) => {
+    renderBoard();
+    await user.click(await screen.findByRole('button', { name: /Pat Requester/ }));
+    await user.click(await screen.findByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('button', { name: 'Postpone' }));
+  };
+
+  it('names the date and the time controls', async () => {
+    const user = userEvent.setup();
+    await openPostpone(user);
+
+    expect(screen.getByLabelText(/New tentative date/)).toHaveAttribute('type', 'date');
+    expect(screen.getByRole('combobox', { name: 'New tentative time hour' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Add a comment' })).toBeInTheDocument();
+  });
+
+  it("dates a time picked first on the department's today", async () => {
+    // 04:30 UTC on 1 January is still 31 December in New York, the
+    // department's zone in this file.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-01T04:30:00Z'));
+    const user = userEvent.setup();
+    await openPostpone(user);
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'New tentative time hour' }), '9');
+    await user.click(screen.getByRole('button', { name: 'Confirm Postpone' }));
+
+    await waitFor(() => expect(postponeRequest).toHaveBeenCalledTimes(1));
+    expect(postponeRequest).toHaveBeenCalledWith(
+      'req-1',
+      expect.objectContaining({ new_event_date: expect.stringMatching(/^2026-12-31T14:00/) as unknown })
+    );
+  });
+});
+
+// App review B17 pass 8 (EV2-57): each role row was keyed by its role, so
+// choosing another role rebuilt the row and the keyboard focus was lost.
+describe('EventRequestsTab editing a signup role', () => {
+  beforeEach(() => {
+    listRequests.mockReset();
+    getRequest.mockReset();
+    listRequests.mockResolvedValue([]);
+    outreachRoles = [
+      { value: 'greeter', label: 'Greeter' },
+      { value: 'educator', label: 'Educator' },
+    ];
+    getRequest.mockResolvedValue({
+      id: 'sched-1',
+      contact_name: 'Kevin Wu',
+      contact_email: 'kwu@example.org',
+      organization_name: 'Scout Troop 12',
+      outreach_type: 'station_tour',
+      status: 'scheduled',
+      description: 'A station tour.',
+      date_flexibility: 'flexible',
+      event_date: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+      created_at: '2026-11-01T00:00:00Z',
+      activity_log: [],
+    });
+  });
+
+  afterEach(() => {
+    outreachRoles = [];
+  });
+
+  it('keeps the same select, and its focus, when the role changes', async () => {
+    const user = userEvent.setup();
+    renderBoard('/events/admin/requests/sched-1');
+    const select = await screen.findByRole('combobox', { name: 'Role needed' });
+    await waitFor(() => expect(select).toHaveValue('greeter'));
+
+    await user.selectOptions(select, 'educator');
+
+    expect(select).toBeInTheDocument();
+    expect(select).toHaveValue('educator');
+    expect(select).toHaveFocus();
+  });
+
+  // EV2-61: the remove button's only name was a `title`, and it was about
+  // 32px on a phone; `btn-icon` carries the 44px touch target.
+  it('names the remove button for its row and gives it a touch-size target', async () => {
+    renderBoard('/events/admin/requests/sched-1');
+    await screen.findByRole('combobox', { name: 'Role needed' });
+
+    const remove = screen.getByRole('button', { name: 'Remove role 1' });
+    expect(remove).toHaveClass('btn-icon');
   });
 });

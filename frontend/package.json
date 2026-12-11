@@ -1,6 +1,6 @@
 {
   "name": "intranet-platform-frontend",
-  "version": "1.0.0",
+  "version": "1.0.0-rc.1",
   "description": "Frontend application for intranet platform",
   "type": "module",
   "scripts": {

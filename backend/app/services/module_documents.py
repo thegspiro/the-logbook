@@ -28,6 +28,7 @@ from app.services.documents_service import DocumentsService
 from app.services.file_storage_service import (
     FileRules,
     FileStorageService,
+    PreparedUpload,
     StorageArea,
 )
 from app.utils import download_names
@@ -42,32 +43,49 @@ IMAGE_FILE_RULES = FileRules(
         "image/png": ".png",
         "image/gif": ".gif",
         "image/webp": ".webp",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
     },
     max_bytes=20 * 1024 * 1024,
-    description="JPEG, PNG, GIF or WebP images",
+    description="JPEG, PNG, GIF, WebP or HEIC images",
 )
 
 RECEIPT_FILE_RULES = FileRules(
     allowed_types={**IMAGE_FILE_RULES.allowed_types, "application/pdf": ".pdf"},
     max_bytes=20 * 1024 * 1024,
-    description="a PDF or a JPEG, PNG, GIF or WebP image",
+    description="a PDF or a JPEG, PNG, GIF, WebP or HEIC image",
 )
+
+
+async def prepare_document_upload(
+    db: AsyncSession,
+    upload: UploadFile,
+    *,
+    rules: FileRules,
+    upload_kind: str,
+    user: User,
+) -> PreparedUpload:
+    """*upload* read, scanned and its photo converted or stripped, for
+    :func:`store_as_document`. A caller that locks a folder or a record before
+    filing calls this first, so a HEIC conversion never runs under its lock."""
+    return await FileStorageService(db).prepare_upload(
+        upload, rules=rules, upload_kind=upload_kind, user=user
+    )
 
 
 async def store_as_document(
     db: AsyncSession,
-    upload: UploadFile,
+    upload: PreparedUpload,
     *,
     user: User,
     folder: DocumentFolder,
     name: str,
-    rules: FileRules,
-    upload_kind: str,
     source_type: str,
     source_id: str,
     description: Optional[str] = None,
 ) -> Document:
-    """Scan and store *upload*, and add a ``Document`` for it in *folder*.
+    """Store *upload*, made by :func:`prepare_document_upload`, and add a
+    ``Document`` for it in *folder*.
 
     Flushes, does not commit: the caller adds its own link row in the same
     transaction. If that transaction fails the caller removes the file with
@@ -77,15 +95,12 @@ async def store_as_document(
     # Chosen before the write so the file is filed under its own document
     # (<org>/documents/<document_id>/).
     document_id = generate_uuid()
-    stored = await FileStorageService(db).store_upload(
+    stored = await FileStorageService(db).store_prepared(
         upload,
         organization_id=organization_id,
         area=StorageArea.DOCUMENTS,
-        rules=rules,
         user=user,
         record_id=document_id,
-        upload_kind=upload_kind,
-        drop_photo_metadata=True,
     )
     document = Document(
         id=document_id,

@@ -7,6 +7,7 @@ Combines all API route modules into a single router.
 from fastapi import APIRouter, Depends
 
 from app.api.dependencies import require_module
+from app.api.public import site as public_site_pages
 
 # Import route modules
 from app.api.v1 import onboarding, public_portal_admin
@@ -51,6 +52,7 @@ from app.api.v1.endpoints import (
     history_import,
     history_media,
     history_public,
+    history_stations,
     integrations,
     inventory,
     inventory_kiosk,
@@ -452,6 +454,12 @@ api_router.include_router(
     tags=["history"],
     dependencies=module_gate("history", "History"),
 )
+api_router.include_router(
+    history_stations.router,
+    prefix="/history",
+    tags=["history"],
+    dependencies=module_gate("history", "History"),
+)
 api_router.include_router(documents.router, prefix="/documents", tags=["documents"])
 # Ahead of the meetings router: its /{meeting_id} also matches
 # /meetings/waiver-requests, and would answer the GET with a 422 for a
@@ -710,6 +718,10 @@ api_router.include_router(
     public_site.router,
     prefix="/public-site",
     tags=["public-site"],
+    dependencies=module_gate("public_info", "Public Information"),
+)
+api_router.include_router(
+    public_site_pages.preview_router,
     dependencies=module_gate("public_info", "Public Information"),
 )
 

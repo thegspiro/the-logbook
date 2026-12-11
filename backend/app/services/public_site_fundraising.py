@@ -15,15 +15,22 @@ What is said about donors is the campaign's own choice too
 (``public_donor_display``): nothing, the number of completed gifts, or the
 names somebody approved one by one (``campaign_public_names``). Never an
 amount beside a name, and never a gift marked anonymous.
+
+Each listed campaign also has a page of its own (``/support/<public_slug>``),
+under exactly the rule that lists it: the page is there while the campaign is
+on the Support page and gone the moment it is not. The approved names are
+printed on that page only, so the Support page stays short however many
+people gave.
 """
 
 from decimal import ROUND_DOWN, Decimal
-from typing import Any, Iterable
+from typing import Any, Iterable, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.grant import (
+    CAMPAIGN_SLUG_MAX_LENGTH,
     CampaignStatus,
     Donation,
     FundraisingCampaign,
@@ -31,18 +38,57 @@ from app.models.grant import (
 )
 from app.services.campaign_public_names import (
     APPROVED,
+    DISPLAY_NAMES,
     offered_donations,
     review_status,
 )
+from app.services.public_site_news_service import SLUG_PATTERN, slugify
 from app.services.public_site_service import paragraphs
 
 FUNDRAISING_MODULE = "grants"
 
 DISPLAY_COUNT = "count"
-DISPLAY_NAMES = "names"
 
 #: The most campaigns the Support page lists.
 MAX_GOALS = 24
+
+#: The most campaign pages the sitemap names.
+MAX_SITEMAP_GOALS = 1000
+
+
+def campaign_slug(name: str) -> str:
+    """A campaign's name as the last part of its address."""
+    return slugify(name, fallback="campaign")
+
+
+def is_campaign_slug(value: str) -> bool:
+    return len(value) <= CAMPAIGN_SLUG_MAX_LENGTH and bool(
+        SLUG_PATTERN.fullmatch(value)
+    )
+
+
+async def free_campaign_slug(db: AsyncSession, organization_id: str, name: str) -> str:
+    """The address for a new campaign called ``name``: its slug, or that with
+    "-2", "-3" where the department already has one.
+
+    A deleted campaign keeps its address, so a link to it can never come to
+    show a different campaign.
+    """
+    base = campaign_slug(name)
+    slug, number = base, 1
+    # One equality lookup per candidate rather than a prefix search: a
+    # department has few campaigns sharing a name, and this needs no LIKE.
+    while (
+        await db.scalar(
+            select(FundraisingCampaign.id).where(
+                FundraisingCampaign.organization_id == str(organization_id),
+                FundraisingCampaign.public_slug == slug,
+            )
+        )
+    ) is not None:
+        number += 1
+        slug = f"{base}-{number}"
+    return slug
 
 
 def _money(value: Any) -> str:
@@ -76,6 +122,7 @@ def goal_view(
     raised = Decimal(campaign.current_amount or 0)
     view: dict[str, Any] = {
         "name": campaign.name,
+        "path": (f"/support/{campaign.public_slug}" if campaign.public_slug else None),
         "description": paragraphs(campaign.description),
         "goal": _money(goal) if campaign.public_show_goal and goal > 0 else None,
         "raised": _money(raised) if campaign.public_show_raised else None,
@@ -93,21 +140,28 @@ def goal_view(
     return view
 
 
+def _listed(organization_id: str) -> Select[FundraisingCampaign]:
+    # The one rule for what the website may show of Fundraising. The Support
+    # page's list and each campaign's own page both read it, so a campaign
+    # cannot be on one and off the other.
+    return select(FundraisingCampaign).where(
+        FundraisingCampaign.organization_id == organization_id,
+        FundraisingCampaign.public_page_enabled.is_(True),
+        FundraisingCampaign.active.is_(True),
+        FundraisingCampaign.status == CampaignStatus.ACTIVE.value,
+    )
+
+
 async def website_goals(
     db: AsyncSession, organization_id: str, enabled_modules: Iterable[str]
 ) -> list[dict[str, Any]]:
     """The campaigns the website may list right now, soonest to end first.
-    Empty while the Fundraising module is off."""
+    Empty while the Fundraising module is off. Donors' names are left to each
+    campaign's own page (``website_goal``)."""
     if FUNDRAISING_MODULE not in enabled_modules:
         return []
     result = await db.execute(
-        select(FundraisingCampaign)
-        .where(
-            FundraisingCampaign.organization_id == organization_id,
-            FundraisingCampaign.public_page_enabled.is_(True),
-            FundraisingCampaign.active.is_(True),
-            FundraisingCampaign.status == CampaignStatus.ACTIVE.value,
-        )
+        _listed(organization_id)
         .order_by(
             FundraisingCampaign.end_date.is_(None),
             FundraisingCampaign.end_date,
@@ -121,15 +175,56 @@ async def website_goals(
         organization_id,
         [c.id for c in campaigns if c.public_donor_display == DISPLAY_COUNT],
     )
-    names = await _approved_names(
-        db,
-        organization_id,
-        [c.id for c in campaigns if c.public_donor_display == DISPLAY_NAMES],
+    return [goal_view(campaign, counts.get(campaign.id, 0)) for campaign in campaigns]
+
+
+async def website_goal(
+    db: AsyncSession,
+    organization_id: str,
+    enabled_modules: Iterable[str],
+    slug: str,
+) -> Optional[dict[str, Any]]:
+    """One listed campaign by its address, with the names approved for it, or
+    ``None`` where the website may not show it."""
+    if FUNDRAISING_MODULE not in enabled_modules or not is_campaign_slug(slug):
+        return None
+    campaign = await db.scalar(
+        _listed(organization_id).where(FundraisingCampaign.public_slug == slug)
     )
-    return [
-        goal_view(campaign, counts.get(campaign.id, 0), names.get(campaign.id, ()))
-        for campaign in campaigns
-    ]
+    if campaign is None:
+        return None
+    count = (
+        (await _gift_counts(db, organization_id, [campaign.id])).get(campaign.id, 0)
+        if campaign.public_donor_display == DISPLAY_COUNT
+        else 0
+    )
+    names = (
+        await _approved_names(db, organization_id, campaign.id)
+        if campaign.public_donor_display == DISPLAY_NAMES
+        else []
+    )
+    return goal_view(campaign, count, names)
+
+
+async def website_goal_paths(
+    db: AsyncSession, organization_id: str, enabled_modules: Iterable[str]
+) -> list[str]:
+    """The address of every listed campaign's page, for the sitemap.
+
+    Every one, not only the ``MAX_GOALS`` the Support page has room for: a
+    campaign past that number still has its page, and the sitemap is then the
+    only place that names it.
+    """
+    if FUNDRAISING_MODULE not in enabled_modules:
+        return []
+    result = await db.execute(
+        _listed(organization_id)
+        .with_only_columns(FundraisingCampaign.public_slug)
+        .where(FundraisingCampaign.public_slug.is_not(None))
+        .order_by(FundraisingCampaign.public_slug)
+        .limit(MAX_SITEMAP_GOALS)
+    )
+    return [f"/support/{slug}" for slug in result.scalars().all()]
 
 
 async def _gift_counts(
@@ -152,10 +247,10 @@ async def _gift_counts(
 
 
 async def _approved_names(
-    db: AsyncSession, organization_id: str, campaign_ids: list[str]
-) -> dict[str, list[str]]:
-    names: dict[str, list[str]] = {}
-    for donation, name in await offered_donations(db, organization_id, campaign_ids):
-        if review_status(donation, name) == APPROVED:
-            names.setdefault(str(donation.campaign_id), []).append(name)
-    return names
+    db: AsyncSession, organization_id: str, campaign_id: str
+) -> list[str]:
+    return [
+        name
+        for donation, name in await offered_donations(db, organization_id, campaign_id)
+        if review_status(donation, name) == APPROVED
+    ]

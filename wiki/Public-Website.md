@@ -23,6 +23,17 @@ hero photographs: the owner chose fixed sections with switches.
   education, fundraiser, ceremony and social. An event is public by its type;
   there is no per-event switch, so drafts and cancelled events are the only
   ones of those types held back. The home page shows the next three.
+  _(2026-12-07, #5010)_ An event linked to an outreach request, or whose
+  description still begins "Public outreach event request from " (a copy of
+  one), is listed as **Community outreach event** with no description,
+  location or location details, on the Events page, the home preview and
+  the anonymous calendar API (`public_events.private_outreach_event`).
+  Scheduling copies the requester's name and intake text into that event, and
+  the public site was showing them. Nothing is stored differently, so no
+  migration; admin and member views are unchanged. **Duplicate Event** on
+  such an event now gives a draft titled `Community outreach event` with no
+  description or location (`EventService.duplicate_event`), since a copy is
+  not linked to the request.
 - **News** lists published posts newest first, ten to a page, each with a page
   of its own at `/news/<address>`. The home page shows the latest three.
 - **Join us** shows the department's join text and, optionally, a button to a
@@ -35,7 +46,7 @@ hero photographs: the owner chose fixed sections with switches.
 - **History** _(2026-12-02, completed 2026-12-03)_ shows whatever the
   [History](Module-History) module has made public, under its own **public
   website settings**: Today in history, the timeline, the honor roll, people,
-  articles, events, photos, documents and apparatus. One website switch
+  articles, events, photos, documents, apparatus and _(2026-12-07)_ stations. One website switch
   covers them all; which parts and which records is decided in History, and
   only each record's cleared public copy is shown. Photos, document copies
   and article PDFs are served through History's day-long signed links;
@@ -49,7 +60,14 @@ hero photographs: the owner chose fixed sections with switches.
   are raising for**: the department's **Active** fundraising campaigns marked
   for the website on their own card in Grants & Fundraising, each with its
   name and description and only the figures chosen for it (goal, amount
-  raised, progress bar). Nothing about a donor is shown. Needs the Grants &
+  raised, progress bar). _(2026-12-06)_ Each campaign also chooses what is
+  said about donors: nothing (the default), "42 gifts so far", or **With
+  thanks to** and the names a `fundraising.manage` holder approved one by one,
+  alphabetically and never with an amount or a gift marked anonymous.
+  _(2026-12-09)_ Each listed campaign has a page of its own
+  (`/support/<address>`, cut from its name once and never changed), linked
+  from its card; the approved names are printed there and no longer on the
+  Support page. The page is gone the moment the campaign stops being listed. Needs the Grants &
   Fundraising module on. See
   [PUBLIC_WEBSITE.md](https://github.com/thegspiro/the-logbook/blob/main/docs/PUBLIC_WEBSITE.md#fundraising-goals).
 
@@ -83,7 +101,11 @@ audited (which fields changed, not the text).
 - **Text is plain.** A blank line starts a new paragraph.
 - **One department only.** On an installation holding more than one
   department, the website is not served and the page says so.
-- **No preview in the app.** Check the pages at the public address.
+- **Preview website** on the settings screen opens the website in its own tab,
+  published or not, as it was last saved. A band across the top says it is a
+  preview. A draft or scheduled news post has its own **Preview** button on
+  the News posts screen. If a preview tab says "Could not validate credentials", open the
+  preview again from the settings screen.
 - **Linked forms.** The two form pickers offer only published, public forms
   (Forms module). A public form opens at the members' address, so linking one
   makes that address public. The button disappears by itself if the form is
@@ -93,7 +115,8 @@ audited (which fields changed, not the text).
 - **Website address.** Type the public address (for example
   `https://www.yourdepartment.org`, nothing after the domain name) once the
   server points it at the website. Each page then carries its canonical
-  address and the website publishes `/sitemap.xml`, named in `robots.txt`.
+  address and the website publishes `/sitemap.xml`, named in `robots.txt`,
+  and the news feed (`/news/feed.xml`) while the News page is on.
   Empty, the website still works without them. It does not change where the
   website is served.
 
@@ -111,7 +134,14 @@ audited (which fields changed, not the text).
   changes**; a second post with the same title gets `-2`.
 - Its date is the first time it was published; republishing keeps it.
 - It is on the website only while published **and** the News page is on.
-- No pictures, formatting, scheduled publishing or RSS feed.
+- _(2026-12-09)_ With **Status** **Published**, **Appears on the website**
+  takes a date and time; the post is listed as **Scheduled for …** and stays
+  off the website until then. **Publish now** takes the time off. A post that
+  has already been on the website keeps its date.
+- _(2026-12-09)_ The newest twenty posts are also an RSS feed at
+  `/news/feed.xml`, once **Website address** is set. The News page links to
+  it.
+- No pictures or formatting.
 - The screen lists only the 50 most recently written posts, with no paging
   (an open item in `docs/KNOWN_LIMITATIONS.md`).
 - Creating, editing and deleting are audited by post id, address and state,

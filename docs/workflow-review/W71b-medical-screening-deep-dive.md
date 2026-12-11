@@ -215,7 +215,6 @@ would be email-first. Mirrored to KNOWN_LIMITATIONS.
 **Fix (2026-11-08):** One-time starts unticked for a new requirement;
 `ScreeningRequirementForm.recurringDefault.test.tsx`.
 
-
 **Did:** Add Requirement, typed "Annual Physical (NFPA 1582)", chose Physical
 Exam, saved.
 **Saw:** "Physical Exam — **One-time**". The One-time box starts ticked for a
@@ -280,7 +279,7 @@ Test: `ScreeningForms.touchTargets.test.tsx` fails on the old forms.
 | 5. Coming back to it    | ✅ delete checked after a reload                                                                                                        |
 | 6. On a phone           | ❌ → ✅ panel off-screen and 36px buttons fixed                                                                                         |
 | 7. Everyone can use it  | ✅ focus now moves to the opened panel                                                                                                  |
-| 8. What happens around  | ❌ the admin hub disagrees (W71b-3); expiry reminders since 2026-11-08 (W71b-4)                                                                       |
+| 8. What happens around  | ❌ the admin hub disagrees (W71b-3); expiry reminders since 2026-11-08 (W71b-4)                                                         |
 
 ## Completion gate
 

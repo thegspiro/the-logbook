@@ -419,6 +419,8 @@ async def create_record(
     )
     if data.notify_member:
         await ScreeningScheduleNotices(db).notify(record)
+    else:
+        await ScreeningScheduleNotices(db).withheld(record)
     await service.attach_record_names(current_user.organization_id, [record])
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.
@@ -473,6 +475,8 @@ async def update_record(
     )
     if data.notify_member:
         await ScreeningScheduleNotices(db).notify(record, before)
+    else:
+        await ScreeningScheduleNotices(db).withheld(record, before)
     await service.attach_record_names(current_user.organization_id, [record])
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.
@@ -671,6 +675,8 @@ async def set_my_appointment(
     await db.commit()
     if data.notify:
         await ScreeningScheduleNotices(db).notify(saved.record, saved.before)
+    else:
+        await ScreeningScheduleNotices(db).withheld(saved.record, saved.before)
     return await service.list_mine(org_id, str(current_user.id))
 
 
@@ -732,6 +738,9 @@ async def complete_my_screening(
         username=current_user.username,
     )
     await db.commit()
+    # Done is not scheduled: a confirmation row left on the record would make
+    # an officer's later re-schedule on that date report already-sent.
+    await ScreeningScheduleNotices(db).withheld(done.record)
     mine = await service.list_mine(org_id, str(current_user.id))
     return MyScreeningCompleted(
         **mine.model_dump(), hours_claimed=done.hours_entry is not None

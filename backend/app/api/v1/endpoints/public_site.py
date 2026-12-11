@@ -203,6 +203,8 @@ async def create_public_site_post(
     """
     Write a news post, as a draft unless it is sent as published. Its address
     is cut from the title now and does not change afterwards.
+    A published post sent with a ``publish_at`` still to come stays off the
+    website until then.
 
     **Requires permission: settings.manage**
     """
@@ -258,6 +260,8 @@ async def update_public_site_post(
     """
     Change a news post's title or text, publish it, or take it back to draft.
     Only the fields sent change, and its address stays as it is.
+    ``publish_at`` sets when a post that has not yet been on the website
+    appears; null publishes it now.
 
     **Requires permission: settings.manage**
     """

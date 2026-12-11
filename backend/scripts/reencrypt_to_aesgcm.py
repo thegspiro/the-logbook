@@ -34,9 +34,9 @@ Safety
 ------
 - Idempotent: values already in `$gcm1$` form are skipped.
 - Dry-run by DEFAULT — pass --commit to persist.
-- The commit run requires application and worker writes to the covered fields
-  to be stopped. Updates are computed from previously read values, so concurrent
-  writes could otherwise be overwritten. Reads may continue.
+- Safe beside a running application: a value edited after this run read it
+  (a column, a member's backup codes, the organization settings) is left as
+  edited, and the next run migrates it.
 - **Untested against a live database in the authoring environment.** Take a DB
   backup and run against staging first, then production. Values are only ever
   rewritten to a form that `decrypt_data` can read, so a partial run is safe to
@@ -53,6 +53,7 @@ docs/AES256_GCM_BACKFILL_RUNBOOK.md
 
 import argparse
 import asyncio
+import copy
 import json
 import os
 import sys
@@ -191,6 +192,7 @@ _PLAIN_COLUMNS = [
         "id",
         [
             "child_first_name",
+            "child_age",
             "guardian_name",
             "guardian_phone",
             "guardian_email",
@@ -224,6 +226,7 @@ _PLAIN_COLUMNS = [
     ("history_apparatus", "id", ["research_notes"]),
     ("history_events", "id", ["research_notes"]),
     ("history_articles", "id", ["research_notes"]),
+    ("history_stations", "id", ["research_notes"]),
     ("integrations", "id", ["encrypted_config"]),
     (
         "quickbooks_connections",
@@ -279,16 +282,50 @@ async def _migrate_plain(db, commit: bool) -> tuple[int, int]:
                 scanned += 1
                 if _needs_migration(raw):
                     updates[col] = _reencrypt(raw)
-            if updates:
+            if updates and commit:
+                # Written only where the stored value is still the one read,
+                # so an edit saved while this runs is kept; a skipped value
+                # is found again by the next run.
+                set_clause = ", ".join(f"{c} = :{c}" for c in updates)
+                read = {c: row[i] for i, c in enumerate(columns, start=1)}
+                unchanged = " AND ".join(f"{c} = :read_{c}" for c in updates)
+                result = await db.execute(
+                    text(
+                        f"UPDATE {table} SET {set_clause} "
+                        f"WHERE {pk} = :pk AND {unchanged}"
+                    ),
+                    {
+                        **updates,
+                        **{f"read_{c}": read[c] for c in updates},
+                        "pk": row_id,
+                    },
+                )
+                if result.rowcount:
+                    migrated += len(updates)
+            elif updates:
                 migrated += len(updates)
-                if commit:
-                    set_clause = ", ".join(f"{c} = :{c}" for c in updates)
-                    await db.execute(
-                        text(f"UPDATE {table} SET {set_clause} WHERE {pk} = :pk"),
-                        {**updates, "pk": row_id},
-                    )
         print(f"  {table}: scanned {len(rows)} row(s)")
     return scanned, migrated
+
+
+async def _json_unchanged(session, table: str, column: str, pk, read) -> bool:
+    """Whether a JSON column still holds the value the drain read.
+
+    The value is compared after parsing rather than in the UPDATE's WHERE
+    clause because MySQL stores these columns as JSON and MariaDB as
+    LONGTEXT, so no one comparison works on both. The locking read holds the
+    row until the transaction commits, so nothing can change it between this
+    check and the write that follows.
+    """
+    current = (
+        await session.execute(
+            text(f"SELECT {column} FROM {table} WHERE id = :pk FOR UPDATE"),
+            {"pk": pk},
+        )
+    ).scalar_one_or_none()
+    if isinstance(current, str):
+        current = json.loads(current)
+    return current == read
 
 
 async def _migrate_mfa_backup_codes(db, commit: bool) -> tuple[int, int]:
@@ -307,14 +344,19 @@ async def _migrate_mfa_backup_codes(db, commit: bool) -> tuple[int, int]:
             continue
         scanned += len(codes)
         new_codes = [_reencrypt(c) if _needs_migration(c) else c for c in codes]
-        if new_codes != codes:
-            changed = sum(1 for a, b in zip(codes, new_codes) if a != b)
-            migrated += changed
-            if commit:
-                await db.execute(
-                    text("UPDATE users SET mfa_backup_codes = :v WHERE id = :pk"),
-                    {"v": json.dumps(new_codes), "pk": row_id},
-                )
+        if new_codes == codes:
+            continue
+        changed = sum(1 for a, b in zip(codes, new_codes) if a != b)
+        if commit:
+            if not await _json_unchanged(
+                db, "users", "mfa_backup_codes", row_id, codes
+            ):
+                continue
+            await db.execute(
+                text("UPDATE users SET mfa_backup_codes = :v WHERE id = :pk"),
+                {"v": json.dumps(new_codes), "pk": row_id},
+            )
+        migrated += changed
     print(f"  users.mfa_backup_codes: scanned {len(rows)} row(s)")
     return scanned, migrated
 
@@ -353,14 +395,18 @@ async def _migrate_org_settings(db, commit: bool) -> tuple[int, int]:
         settings = (
             raw_json if isinstance(raw_json, dict) else json.loads(raw_json or "{}")
         )
+        read = copy.deepcopy(settings)
         changed = _reencrypt_enc_fields(settings)
-        if changed:
-            migrated += changed
-            if commit:
-                await db.execute(
-                    text("UPDATE organizations SET settings = :v WHERE id = :pk"),
-                    {"v": json.dumps(settings), "pk": row_id},
-                )
+        if not changed:
+            continue
+        if commit:
+            if not await _json_unchanged(db, "organizations", "settings", row_id, read):
+                continue
+            await db.execute(
+                text("UPDATE organizations SET settings = :v WHERE id = :pk"),
+                {"v": json.dumps(settings), "pk": row_id},
+            )
+        migrated += changed
     print(f"  organizations.settings: scanned {len(rows)} row(s)")
     return len(rows), migrated
 

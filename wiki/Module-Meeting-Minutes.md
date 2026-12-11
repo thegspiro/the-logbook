@@ -92,7 +92,10 @@ Draft ──Circulate for Review──> Circulated ──Adopt Minutes──> Ad
    adopted version by typing their name and confirming their password. A
    single-sign-on account with no password cannot sign.
 6. **Publish to Documents** files a copy in the library's **Meeting Minutes**
-   folder, and a public copy if allowed.
+   folder, and a public copy if allowed. _(2026-12-06)_ In **Documents**,
+   selecting the copy's name opens it in place, and **Download** saves it as an
+   `.html` file; its size is shown and counted in **Total Size**. Before, the
+   copy could not be opened or downloaded there and read 0 B.
 
 **Adopted minutes are locked**, including the quorum settings. The one thing
 that still changes is action-item progress: an assignee updates their own item's
@@ -142,7 +145,9 @@ existed before keeps naming everyone until it changes the setting.
   call** of those present, from which the totals are counted. Each motion carries
   its threshold — majority of votes cast, majority of members present, or two
   thirds — and the screen shows the result the counts suggest. The secretary's
-  recorded result stands.
+  recorded result stands. _(2026-12-10, MM9-3)_ Majority of members present
+  suggests nothing until the roll has someone present; before, any yes vote
+  read as a majority of nobody.
 - **How each member voted is never printed or published** — the PDF and the
   published copies show totals and the result only.
 - A motion can link to the election and ballot item that decided it.
@@ -212,6 +217,18 @@ copies are re-rendered to show the correction.
   did, and now include items marked overdue. Adopting minutes emails assignees
   only about items still open, so a re-adoption after a reopen does not resend
   finished ones. Reopening a completed meeting item clears its completion date.
+- _(2026-12-10, app review B6 pass 9)_ Re-saving a completed minutes item no
+  longer restamps its completion date; it is set only on the change to
+  completed (MM9-1; dates moved earlier are not rewritten). Clearing an item's
+  assignee through the API also clears the stored assignee name, unless a
+  free-text name is sent with it or the item never had a member id (MM9-4).
+  Motion and action-item edits take the minutes row lock, so none can land
+  after a submit or approval (MM9-2). Retyping the default outline to another
+  meeting type clears that type's old default (MM9-5). The Minutes page's
+  **Assigned to me** keeps its list, with the saved change applied, when the
+  reload after **Mark done** or **Start** fails (MM9-6). The detail page's
+  **Unlink** and **Delete** links meet AA contrast, have a touch-size target,
+  and each **Delete** is named for its motion or item (MM9-7).
 - **Wording** _(2026-11-14)_: the minutes and action-item emails are editable
   templates under **Communications → Email Templates → Meetings & Minutes**.
 

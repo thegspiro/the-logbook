@@ -7,7 +7,7 @@ from the Public Portal (``public_portal.py``), which is a keyed JSON API for a
 website the department hosts somewhere else.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
@@ -242,7 +242,9 @@ class PublicSitePost(Base):
         server_default=PublicSitePostStatus.DRAFT.value,
     )
     # When the post first went on the website. Kept when a post is taken back
-    # to draft, so publishing it again does not move it to the top.
+    # to draft, so publishing it again does not move it to the top. On a
+    # published post it may be a time still to come: the post is then off the
+    # website until that time (PublicSiteNewsService).
     published_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -261,6 +263,18 @@ class PublicSitePost(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+
+    @property
+    def scheduled(self) -> bool:
+        """Published, for a time that has not come yet."""
+        if self.status != PublicSitePostStatus.PUBLISHED.value:
+            return False
+        if self.published_at is None:
+            return False
+        at = self.published_at
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=timezone.utc)
+        return at > datetime.now(timezone.utc)
 
     def __repr__(self) -> str:
         return f"<PublicSitePost(id={self.id}, status={self.status})>"

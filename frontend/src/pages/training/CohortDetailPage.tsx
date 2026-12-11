@@ -38,7 +38,6 @@ import { courseCohortService } from '../../services/api';
 import { MAX_COHORT_SHIFT_DAYS, MEMBER_SEARCH_MIN_CHARS } from '../../constants/config';
 import { shiftDaysError } from '../../utils/cohortShift';
 import { SkeletonPage } from '../../components/ux/Skeleton';
-import { Breadcrumbs } from '../../components/ux/Breadcrumbs';
 import { TrainingPageHeader } from '../../components/training/TrainingPageHeader';
 import { EmptyState } from '../../components/ux/EmptyState';
 import { ConfirmDialog } from '../../components/ux/ConfirmDialog';
@@ -288,21 +287,20 @@ export const CohortDetailPage: React.FC = () => {
       }
     });
 
-  // Explicit items: /training/cohorts/:cohortId skips the id, and the one crumb
-  // left over would suppress the trail entirely. One definition, all three
-  // branches — the not-found branch most of all, since a removed cohort is
-  // exactly where a member arrives from a stale link.
-  // A member's trail skips Cohorts: that list is officer-only.
-  const trail = [
-    { label: 'Training', path: '/training' },
-    ...(canManage ? [{ label: 'Cohorts', path: '/training/cohorts' }] : []),
-    { label: cohort?.name || 'Cohort' },
-  ];
+  // One trail for every state, the not-found one most of all, since a removed
+  // cohort is exactly where a member arrives from a stale link. An officer's
+  // runs through the hub and the cohort list (named as that list names
+  // itself); a member's starts from My Training, since that list is
+  // officer-only.
+  const trail = canManage
+    ? { underHub: '/training/admin', parentCrumbs: [{ label: 'Course Cohorts', path: '/training/cohorts' }] }
+    : { section: '/training/my-training' };
+  const placeholderHeader = <TrainingPageHeader icon={GraduationCap} title="Cohort" {...trail} />;
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <Breadcrumbs items={trail} />
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {placeholderHeader}
         <SkeletonPage />
       </div>
     );
@@ -310,8 +308,8 @@ export const CohortDetailPage: React.FC = () => {
 
   if (!cohort) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12">
-        <Breadcrumbs items={trail} />
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {placeholderHeader}
         <EmptyState
           icon={AlertTriangle}
           title="Cohort not found"
@@ -354,9 +352,7 @@ export const CohortDetailPage: React.FC = () => {
             {cohort.program_name ? ` · ${cohort.program_name}` : ''}
           </>
         }
-        {...(canManage
-          ? { underHub: '/training/admin', parentCrumbs: [{ label: 'Cohorts', path: '/training/cohorts' }] }
-          : { section: '/training/my-training' })}
+        {...trail}
         actions={
           canManage && (
             <>

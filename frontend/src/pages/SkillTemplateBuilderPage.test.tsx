@@ -97,6 +97,18 @@ describe('SkillTemplateBuilderPage', () => {
       expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
     });
 
+    // Pitfall #17: the shared checkbox utility, not a re-typed class string.
+    it('draws every checkbox with the form-checkbox utility', () => {
+      renderWithRouter(<SkillTemplateBuilderPage />);
+
+      expect(screen.getByRole('checkbox', { name: 'Require all critical criteria to pass' })).toBeInTheDocument();
+      const boxes = screen.getAllByRole('checkbox');
+      expect(boxes.length).toBeGreaterThanOrEqual(3);
+      for (const box of boxes) {
+        expect(box).toHaveClass('form-checkbox');
+      }
+    });
+
     it('should display the evaluation sections header', () => {
       renderWithRouter(<SkillTemplateBuilderPage />);
 
@@ -748,6 +760,90 @@ describe('SkillTemplateBuilderPage', () => {
       await user.click(screen.getByRole('button', { name: /try again/i }));
       await waitFor(() => expect(mockLoadTemplate).toHaveBeenCalledTimes(2));
       expect(mockLoadTemplate).toHaveBeenLastCalledWith('tpl-1');
+    });
+  });
+
+  describe('read-only view mode', () => {
+    it('renders a read-only summary for a published template without editor controls', async () => {
+      mockRouteId = 'tpl-1';
+      currentMockTemplate = {
+        id: 'tpl-1',
+        name: 'SCBA Donning',
+        description: 'Don SCBA in under a minute',
+        category: 'SCBA',
+        status: 'published',
+        visibility: 'all_members',
+        time_limit_seconds: 120,
+        passing_percentage: 80,
+        valid_for_months: 24,
+        require_all_critical: true,
+        requirement_id: 'req-1',
+        tags: ['scba', 'ppe'],
+        sections: [
+          {
+            name: 'Donning',
+            description: 'Initial donning steps',
+            sort_order: 0,
+            criteria: [
+              {
+                label: 'Mask seal',
+                description: 'Verify positive pressure seal',
+                type: 'pass_fail',
+                required: true,
+              },
+            ],
+          },
+        ],
+      };
+      mockGetRequirements.mockResolvedValue([{ id: 'req-1', name: 'SCBA Proficiency' }]);
+      const user = userEvent.setup();
+      renderWithRouter(<SkillTemplateBuilderPage readOnly />);
+
+      expect(await screen.findByRole('heading', { name: 'SCBA Donning' })).toBeInTheDocument();
+      expect(screen.getByText(/published/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /Donning/i })).toBeInTheDocument();
+      expect(screen.getByText(/Mask seal/)).toBeInTheDocument();
+      expect(screen.getByText('Critical')).toBeInTheDocument();
+      expect(screen.getByText('SCBA Proficiency')).toBeInTheDocument();
+
+      // Editor actions and form inputs must not be rendered in View mode.
+      expect(screen.queryByRole('button', { name: /save draft/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^publish$/i })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/template name/i)).not.toBeInTheDocument();
+
+      // Explicit Edit Template button navigates to the edit route.
+      await user.click(screen.getByRole('button', { name: /edit template/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/training/skills-testing/templates/tpl-1/edit');
+    });
+
+    // The API stores each criterion with model_dump(), so a value the builder
+    // left empty arrives as null, not as a missing key.
+    it('shows nothing for a score or time limit stored as null', async () => {
+      mockRouteId = 'tpl-2';
+      currentMockTemplate = {
+        id: 'tpl-2',
+        name: 'Ladder Raise',
+        status: 'published',
+        visibility: 'all_members',
+        require_all_critical: true,
+        sections: [
+          {
+            name: 'Raise',
+            sort_order: 0,
+            criteria: [
+              { label: 'Footing', type: 'score', required: false, max_score: 10, passing_score: null },
+              { label: 'Unscored step', type: 'score', required: false, max_score: null, passing_score: null },
+              { label: 'Raise in time', type: 'time_limit', required: false, time_limit_seconds: null },
+            ],
+          },
+        ],
+      };
+      renderWithRouter(<SkillTemplateBuilderPage readOnly />);
+
+      expect(await screen.findByRole('heading', { name: 'Ladder Raise' })).toBeInTheDocument();
+      expect(screen.getByText('Max: 10')).toBeInTheDocument();
+      expect(screen.queryByText(/null/)).not.toBeInTheDocument();
     });
   });
 });

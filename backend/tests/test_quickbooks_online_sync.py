@@ -26,7 +26,7 @@ import jwt
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user
@@ -1087,3 +1087,119 @@ class TestKeepingTheConnection:
         await _run(db_session, org_id, intuit)
 
         assert intuit.requests == []
+
+    async def test_a_disconnect_during_a_token_refresh_keeps_no_tokens(
+        self, db_session, books, configured, intuit, monkeypatch
+    ):
+        """App review B20 pass 8 (FIN2-40): ``_access_token`` lets go of the
+        connection's lock while Intuit refreshes the token, then writes the
+        new tokens back. A disconnect that committed in between was undone:
+        the tokens the Treasurer had just discarded were stored again on the
+        disconnected connection, and the run went on with them."""
+        await _connect(db_session, books["org_id"], expires_in=timedelta(minutes=1))
+        original = sync.qbo.refresh_tokens
+
+        async def disconnected_meanwhile(http, credentials, refresh_token):
+            tokens = await original(http, credentials, refresh_token)
+            await sync.disconnect(db_session, http, books["org_id"])
+            return tokens
+
+        monkeypatch.setattr(sync.qbo, "refresh_tokens", disconnected_meanwhile)
+
+        await _run(db_session, books["org_id"], intuit)
+
+        assert intuit.refresh_count == 1
+        connection = await _connection(db_session, books["org_id"])
+        assert connection.status == sync.DISCONNECTED
+        assert connection.access_token is None
+        assert connection.refresh_token is None
+
+    async def test_a_company_switched_by_another_session_is_not_sent_its_token(
+        self, db_session, books, configured, intuit, monkeypatch
+    ):
+        """App review B20 pass 8, follow-up to FIN2-40 (Devin review on
+        #4978): a finance manager connects another company after a sync has
+        read the first company but before it takes the token lock. The
+        locked read handed the sync the new company's token, which was sent
+        to the old company, refused, refreshed, refused again, and the new
+        connection was marked as needing reconnection. The switch is written
+        straight to the row, as another session's commit would be."""
+        await _connect(db_session, books["org_id"])
+        await db_session.commit()
+        original = sync.load_connection
+        switched = False
+
+        async def switch_before_the_token_lock(db, org_id, *, lock=False):
+            nonlocal switched
+            if lock and not switched:
+                switched = True
+                await db.execute(
+                    update(QuickBooksConnection)
+                    .where(QuickBooksConnection.organization_id == org_id)
+                    .values(
+                        realm_id="9341455000000",
+                        access_token="access-b",
+                        refresh_token="refresh-b",
+                    )
+                    .execution_options(synchronize_session=False)
+                )
+                await db.commit()
+            return await original(db, org_id, lock=lock)
+
+        monkeypatch.setattr(sync, "load_connection", switch_before_the_token_lock)
+
+        await _run(db_session, books["org_id"], intuit)
+
+        assert switched
+        sent = [
+            r.headers.get("Authorization")
+            for r in intuit.requests
+            if "/v3/company/" in r.url.path
+        ]
+        assert "Bearer access-b" not in sent
+        connection = await _connection(db_session, books["org_id"])
+        assert connection.status == sync.CONNECTED
+        assert connection.realm_id == "9341455000000"
+        assert connection.access_token == "access-b"
+        assert connection.refresh_token == "refresh-b"
+
+    async def test_a_disconnect_from_another_session_during_a_refresh_keeps_no_tokens(
+        self, db_session, books, configured, intuit, monkeypatch
+    ):
+        """App review B20 pass 8, follow-up to FIN2-40: the Treasurer's
+        disconnect runs in its own request and session. The sync's session
+        does not expire objects on commit, so re-locking the row returned the
+        cached connection still reading ``connected``, and the guard let the
+        refreshed tokens be written back. The disconnect here is written
+        straight to the row, as another session's commit would be, leaving
+        the sync's cached object untouched."""
+        await _connect(db_session, books["org_id"], expires_in=timedelta(minutes=1))
+        original = sync.qbo.refresh_tokens
+
+        async def disconnected_elsewhere(http, credentials, refresh_token):
+            tokens = await original(http, credentials, refresh_token)
+            await db_session.execute(
+                update(QuickBooksConnection)
+                .where(QuickBooksConnection.organization_id == books["org_id"])
+                .values(
+                    status=sync.DISCONNECTED,
+                    access_token=None,
+                    refresh_token=None,
+                    access_token_expires_at=None,
+                    refresh_token_expires_at=None,
+                )
+                .execution_options(synchronize_session=False)
+            )
+            await db_session.commit()
+            return tokens
+
+        monkeypatch.setattr(sync.qbo, "refresh_tokens", disconnected_elsewhere)
+
+        await _run(db_session, books["org_id"], intuit)
+
+        assert intuit.refresh_count == 1
+        connection = await _connection(db_session, books["org_id"])
+        assert connection.status == sync.DISCONNECTED
+        assert connection.access_token is None
+        assert connection.refresh_token is None
+        assert intuit.calls("/purchase") == []

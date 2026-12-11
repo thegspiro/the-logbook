@@ -3,7 +3,116 @@
 **Prefix:** `EC2` · **Iteration:** B7 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-14 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
+
+---
+
+## Pass 9 (2026-12-10) — pass 8's open list, and the prefill's truck (3 fixed, 1 flagged)
+
+**Backend:** `services/equipment_check_service.py`
+**Frontend:** `modules/inventory/components/MoveNfcTagDialog.tsx`,
+`pages/MyChecklistsPage.tsx`
+
+### Scope
+
+Since pass 8 (`0ed01ee69`), equipment-check code changed in two places only:
+`5c741e126` lets a long serial number wrap on the check form, and My
+Checklists shows a failed item's note in the detail view. Both are correct.
+`78c8dbc58` locks shift reports in `shift_completion_service.py`, which is
+B-scheduling's (SCH2-47) and was not re-reviewed here.
+
+This pass took pass 8's open list, re-enumerated the 54 routes in
+`endpoints/equipment_check.py` (every one carries a permission gate, is
+self-scoped, or scopes itself by permission, as recorded under EC-7), and
+re-read the write paths (`submit_check`, `submit_standalone_check`,
+`complete_incomplete_check`, the photo upload), the prefill, My Checklists and
+the report tabs. No `== UserStatus.ACTIVE` gate is in the module. Each fix has
+a test that was seen red on the unfixed code.
+
+### Fixed
+
+#### EC2-48 — LOW — Move tag sent the earlier choice while a search loaded — ✅ FIXED
+
+`MoveNfcTagDialog.tsx:144`. EC2-47 drops a choice once new results arrive
+without it, but until they arrive the old choice stood and Move tag sent it,
+so an officer who searched again and tapped Move straight away moved the tag
+onto a place the new search was about to take off the screen. Move tag is now
+disabled while a search is loading. Test: `MoveNfcTagDialog.test.tsx` → "does
+not move the tag while a new search is still loading".
+
+#### EC2-50 — LOW — A failed history load read "No check history found." — ✅ FIXED
+
+`MyChecklistsPage.tsx:769`. The completed-checks panel showed the empty state
+when its load failed, telling a member their checks were never filed. It now
+says the history could not be loaded and offers Try again, the way the
+active list already does. Test: `MyChecklistsPage.historyError.test.tsx`.
+
+#### EC2-51 — LOW — Finishing a draft raised restock reports that named nobody — ✅ FIXED
+
+`equipment_check_service.py:2811`. `complete_incomplete_check` recounted a
+line already on the draft without the member's id, so a restock report the
+count raised had no `restock_reported_by`, and the apparatus inventory showed
+no reporter. A first submit and a newly answered line on a draft both passed
+it; `test_every_submit_path_passes_the_submitter` inspects the source for
+`_create_check_items` calls only, so it missed this direct call. Test:
+`test_equipment_check_service.py` → `TestCompletingADraftNamesWhoCountedShort`
+(unit, mocked session).
+
+### Stale record corrected
+
+Pass 8 listed `run_post_shift_validation` and `run_end_of_shift_summary` as
+committing once per organization. Both commit after each shift
+(`scheduled_tasks.py`, "Send, then commit this shift's stamp"), so an error on
+one shift no longer resends the others. A failing shift still ends that
+organization's run, and the shifts after it go out on the next run, inside the
+lookback window. The event-reminder runner belongs to the events review.
+
+### Flagged
+
+- **EC2-49 (LOW) — A type-level checklist prefills from whichever truck ran it
+  last.** Pass 8's first open item. The form sends the template's apparatus,
+  which a type-level checklist does not have, so Engine 2's "last count" can
+  be Engine 1's. A fix was written this pass and withdrawn on review. It
+  scoped the last-check results and seals to the shift's truck, but Devin
+  pointed out on the pull request that the running quantity on a shared
+  template item is one value for every truck, and the count prefill prefers
+  it. A truck-scoped seal then matched this truck's bag while the displayed
+  count was another truck's, and confirming the seal filed that count without
+  a recount. Making the prefill per truck means deciding whether a shared
+  checklist keeps one running quantity or one per truck, so it is left to the
+  owner (`KNOWN_LIMITATIONS.md`).
+
+EC2-21 (completing one check twice at once) stays flagged. A row
+lock on the check alone would not close it: the draft's lines are then read
+by a plain select from the request's snapshot, and locking them is a range
+lock on `check_id` that would be taken before the template-item writes. The
+unique key on (check, template item) recorded there is still the fix.
+
+### Open (LOW, not fixed this pass)
+
+- The trends tab's template list has no retry when it fails to load, and its
+  item list offers header and text rows, which have no results.
+- `get_my_checklist_history` bounds `start_date` / `end_date` at UTC midnight
+  rather than the department's. No screen sends them today.
+
+### Completion gate
+
+- Frontend:
+  - `npm run typecheck`, `npm run typecheck:tests`,
+    `npx eslint src --max-warnings 0`: clean.
+  - `npx prettier --check` on the changed files and docs: clean.
+  - `npx vitest run src/modules/inventory src/*.test.ts`: 167 files, 2,295
+    tests passed. Each new test failed before its fix.
+  - `npm run build` and `node scripts/check-initial-bundle.mjs`: clean.
+- Backend:
+  - `python -m flake8 app/ tests/`, `black --check app tests`,
+    `isort --check-only app tests`: clean.
+  - `pytest -q tests/ -k "equipment_check or equipment"` with
+    `DB_NAME=intranet_test`: 791 passed, 1 skipped (`py_vapid`).
+  - `python3 scripts/check_endpoint_permissions.py --strict`: 0 errors, 0
+    warnings.
+- After withdrawing EC2-49: the files it touched are back to main's, and the
+  remaining fixes' tests, flake8, black, isort and typecheck re-ran clean.
 
 ---
 

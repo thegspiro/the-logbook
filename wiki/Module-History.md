@@ -3,7 +3,7 @@
 _(Phase 1 2026-11-03; roster import and merge, photos and media 2026-11-13;
 documents 2026-11-14; events, apparatus, timelines and "Today in history"
 2026-11-21; articles with PDF and Word export 2026-11-23; the public website
-and widget 2026-11-24)_
+and widget 2026-11-24; station records 2026-12-07)_
 
 > The full engineering reference is [docs/HISTORY_MODULE.md](https://github.com/thegspiro/the-logbook/blob/main/docs/HISTORY_MODULE.md).
 > The step-by-step guide to past members, the Honor Roll, titles and clearance
@@ -14,7 +14,7 @@ and widget 2026-11-24)_
 
 The department archive: everyone who served, the Honor Roll, photos,
 recordings and papers, the department's past events and apparatus, a timeline,
-written articles, and a review list before anything goes public, which the
+written articles, the department's stations, and a review list before anything goes public, which the
 department's own website can then show. **Off by default.**
 
 ---
@@ -28,8 +28,8 @@ Modules**.
 Once it is on, **History** appears in the menu with **Overview**, **Past
 Members** and **Honor Roll**. The **Department History** overview has cards
 for **Past members**, **Photos and media**, **Documents**, **Honor Roll**,
-**Timeline**, **Events** and **Apparatus** _(2026-11-21)_ and **Articles**
-_(2026-11-23)_, plus **Import a roster** for the historian and **Titles, lists and clearance** for anyone who
+**Timeline**, **Events** and **Apparatus** _(2026-11-21)_, **Articles**
+_(2026-11-23)_ and **Stations** _(2026-12-07)_, plus **Import a roster** for the historian and **Titles, lists and clearance** for anyone who
 can configure the module. Below the cards is **Today in history** (see
 [below](#today-in-history-2026-11-21)), and **Latest articles** lists up to
 five published articles when there are any. The menu itself still lists only
@@ -38,18 +38,18 @@ Overview, Past Members and Honor Roll; reach the rest from the overview.
 Every signed-in member can read what has been published. Nothing else needs a
 permission.
 
-| Permission        | What it lets you do                                                                                                                                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `history.view`    | Read drafts, the research fields and each record's change history                                                                                                                                                 |
-| `history.manage`  | Add and edit people, photos, documents, events, apparatus and articles; import, merge, albums, titles, the managed lists (sources, document types, stations, apparatus types, event types) and **Public website** |
-| `history.publish` | Publish to members or to the public                                                                                                                                                                               |
+| Permission        | What it lets you do                                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `history.view`    | Read drafts, the research fields and each record's change history                                                                                                                                                           |
+| `history.manage`  | Add and edit people, photos, documents, events, apparatus, stations and articles; import, merge, albums, titles, the managed lists (sources, document types, stations, apparatus types, event types) and **Public website** |
+| `history.publish` | Publish to members or to the public                                                                                                                                                                                         |
 
 The seeded **Historian** position holds all three. Officers with
 `settings.manage` can also open **Titles and clearance** to edit the clearance
 list and **Public website**.
 
 Restricted fields — birth date, addresses, verification sources and research
-notes (on people, events, apparatus and articles) — are encrypted and never shown
+notes (on people, events, apparatus, stations and articles) — are encrypted and never shown
 outside the keepers.
 
 ## Past members
@@ -72,8 +72,8 @@ their own **Timeline**.
 
 ## Publication levels
 
-People, photos, recordings, documents, events, apparatus and articles share
-one model:
+People, photos, recordings, documents, events, apparatus, stations and
+articles share one model:
 
 | Level                    | Who can read it                                                                                                                          |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -232,11 +232,12 @@ links.
 another to load it. Milestones are read from the records each time, so
 correcting a record corrects the timeline:
 
-| Milestone                                        | Shown to members when                                                                                            |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| **Apparatus into service** / **out of service**  | the apparatus is published to members                                                                            |
-| **Line-of-duty death**                           | the person is published **and** their **Date of death shown to** is Members or Public                            |
-| **Title** (a title's start, e.g. a chief's term) | the title is switched **On the timeline** in settings (off by default) and the held title has a "held from" date |
+| Milestone                                              | Shown to members when                                                                                            |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| **Apparatus into service** / **out of service**        | the apparatus is published to members                                                                            |
+| **Line-of-duty death**                                 | the person is published **and** their **Date of death shown to** is Members or Public                            |
+| **Title** (a title's start, e.g. a chief's term)       | the title is switched **On the timeline** in settings (off by default) and the held title has a "held from" date |
+| **Station opened** / **Station closed** _(2026-12-07)_ | the station is published to members; a closing says what became of the building                                  |
 
 Filters: **Event type** (narrows events only), **Show milestones as well as
 events**, and a **Milestones** box for each kind. Your choices are remembered
@@ -278,8 +279,8 @@ article**, is a list of blocks:
   leaves its block reading **This photo is no longer in the archive** in the
   editor; readers skip it.
 
-**In this article** links **People**, **Events**, **Apparatus** and
-**Documents**. **Sources** lists the linked documents and events and the
+**In this article** links **People**, **Events**, **Apparatus**,
+**Stations** _(2026-12-07)_ and **Documents**. **Sources** lists the linked documents and events and the
 photos shown by itself; **Add a reference** adds a book, a newspaper of a
 given date or an interview. **Research notes (Historian only)** are never
 shown to readers and never printed.
@@ -300,6 +301,63 @@ Person, event, apparatus, document and photo pages gain an **Articles**
 section listing the articles that link to or show them. Articles are not on
 the timeline or in "Today in history".
 
+## Stations _(2026-12-07)_
+
+**Stations** (`/history/stations`) holds the department's firehouses, past and
+present. The old managed list of station names became these records in place:
+every entry kept its id, so every event and unit number kept its station.
+**Every existing station starts as a draft** after the upgrade, so members
+cannot open its page until the Historian publishes it; its name keeps showing
+on events and apparatus meanwhile. Stations publish like every other record
+(draft, members, public through the clearance list), with no new permission.
+
+**Browse.** **Search** (name, number, street, the names over time, the
+description and current use), **Open during** (a decade) and, for the keepers,
+**Publication**.
+
+**Add a station** (`history.manage`): **Name** (required), **Number**,
+**Address**, **Opened** and **Closed** (partial or approximate), **What became
+of it** (**Still a fire station**, **Sold**, **Demolished**, **Put to another
+use**, **A museum**, **Not known**), **In use today as**, **Description**,
+**Source or donor** and **Research notes (Historian only)**. **Names over
+time** holds each earlier or later name and number with **From** and **To**
+(**Add a name**); search finds the station by any of them. Changing anything a
+reader sees, names over time included, is substantial, and so is a rename
+from the settings list, so a public station's new name waits for clearance.
+A station is made from its name first, then given its details: if the details
+are refused (a closing before the opening), the draft exists with its name,
+the form keeps what was typed, and the next save finishes it.
+
+**From Facilities.** With the Facilities module on, **Start from a Facilities
+record** copies a building's name, number and address once (**Start
+record**); a building already used reads **already in History**. The edit
+page's **Facilities record** section links an existing station to a building
+(**Save link**, or **Not linked**). One station per building; nothing syncs;
+only the keepers see the link, and it clears if the facility is deleted.
+
+**The station page** shows the details and names over time, a **Timeline**
+(opened, closed, the events held there), the **Apparatus** with a unit number
+there, the **Photos and media** and **Documents** tagged with it, and the
+**Articles** that link it, each as far as the reader may open them, a page at
+a time (**Show more …**).
+
+**Tags and links.** Photo and document edit pages gain a **Stations** section
+and the article form a **Stations** picker under **In this article** (**Add a
+station**); each change is substantial. An event's station and each unit
+number's station link to the station page only for a reader who may open it;
+anyone else sees the name as text.
+
+**Delete and merge.** **Delete** works only on a draft nothing uses. Only a
+draft can be merged away: its uses, tags, article links and names over time
+move to the kept station, and its address, dates, description, notes and
+change history are dropped.
+
+**Public.** A **Stations** switch under **Public website**, off by default,
+opens the portal's `/stations` routes and a Stations section on the built-in
+public website. An event or apparatus made public before the upgrade names its
+station as text until its public copy is refreshed: a minor edit does that
+without new clearance.
+
 ## Public website _(2026-11-24)_
 
 The department's own website reads History through the **Public Portal**
@@ -312,8 +370,8 @@ record's cleared public copy is served, never the live record.
 - A note with **Open Public Portal settings** while the portal is off or
   has no active API key.
 - **Show on the website**: **People**, **Honor Roll**, **Photos**,
-  **Documents**, **Events**, **Apparatus**, **Articles**, **Timeline** and
-  **Today in history**, all off to start. A part that is off answers 404.
+  **Documents**, **Events**, **Apparatus**, **Stations** _(2026-12-07)_,
+  **Articles**, **Timeline** and **Today in history**, all off to start. A part that is off answers 404.
 - **What a website can call**: the feed, list and timeline addresses.
 
 **"Today in history" widget**: one `<iframe>` line for the website, showing
@@ -339,8 +397,10 @@ and donors** (shared by photos, documents, events and apparatus),
 and **Event types**. Each of the managed lists is kept like sources: renaming an
 entry corrects every record, an entry in use is retired or merged, never
 deleted, and each row shows how many records use it. A department starts
-with a set of apparatus and event types; stations start empty. Stations are
-names only for now, with no address or photos of their own.
+with a set of apparatus and event types; stations start empty. Since
+2026-12-07 each station is also a record ([Stations](#stations-2026-12-07));
+the **Stations** list gains **Open record** on each row and, beside
+**Merge**, a warning that a merged draft's own details are dropped.
 
 Each historical title has an **On the timeline** box, off for every title
 until you tick it, which puts that title's start on the department timeline
@@ -348,12 +408,15 @@ for each person whose record dates it.
 
 ## Not yet
 
-- No public pages inside the app: the department's website shows the
-  records, and only the widget is served by The Logbook. Website lists filter
-  by decade only, with no text search and no RSS.
+- No public pages inside the app: a website built on the Public Portal, or
+  the built-in [Public Website](Public-Website) _(2026-12-03)_, shows the
+  records. Website lists filter by decade only, with no text search and no
+  RSS.
 - Only the keepers write articles: no member submissions, no series.
 - Apparatus and events cannot be merged: delete a duplicate while it is a
-  draft. Stations are not full records yet.
+  draft.
+- Stations do not record which members served there (owner decision, left
+  for later).
 
 ---
 

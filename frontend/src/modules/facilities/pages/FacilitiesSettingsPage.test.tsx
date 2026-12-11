@@ -158,3 +158,30 @@ describe('FacilitiesSettingsPage', () => {
     );
   });
 });
+
+describe('FacilitiesSettingsPage when the load fails', () => {
+  beforeEach(() => {
+    mocks.getTypes.mockReset();
+    mocks.getStatuses.mockReset();
+    mocks.getMaintenanceTypes.mockReset();
+    mocks.getTypes.mockRejectedValueOnce(new Error('Network Error'));
+    mocks.getTypes.mockResolvedValue([
+      { id: 'free', name: 'Annex', isActive: true, isSystem: false, sortOrder: 1, usageCount: 0 },
+    ]);
+    mocks.getStatuses.mockResolvedValue([]);
+    mocks.getMaintenanceTypes.mockResolvedValue([]);
+  });
+
+  it('says so with Try again instead of empty editors offering Add, and recovers', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load facility settings.');
+    expect(screen.queryByRole('button', { name: /Add/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Annex')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(mocks.getTypes).toHaveBeenCalledTimes(2);
+  });
+});

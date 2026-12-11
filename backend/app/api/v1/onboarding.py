@@ -11,7 +11,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from functools import partial
-from typing import Annotated, Any, Iterable, Optional
+from typing import Annotated, Any, Iterable, NamedTuple, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from loguru import logger
@@ -48,11 +48,13 @@ from app.core.permissions import (
     position_kind_for,
 )
 from app.core.security_middleware import check_rate_limit, get_client_ip
-from app.core.utils import safe_error_detail
+from app.core.utils import list_within_detail_limit, safe_error_detail
+from app.models.facilities import Facility
 from app.models.onboarding import (
     OnboardingSessionModel,
     OnboardingStatus,
 )
+from app.models.training import BasicApparatus
 from app.models.user import User, UserStatus
 from app.schemas.organization import OrganizationSetupCreate, OrganizationSetupResponse
 from app.schemas.system_notices import KeyCustodyConfirm, KeyCustodyStatus
@@ -63,6 +65,8 @@ from app.services.onboarding import (
     ONBOARDING_POSITION_EDITOR_MODULE_IDS,
     OnboardingService,
     modules_from_setup_answers,
+    onboarding_apparatus_columns,
+    onboarding_station_columns,
 )
 from app.services.upload_scanning import scan_and_validate_logo
 from app.utils.constant_time import text_equals
@@ -538,6 +542,10 @@ class StationRequest(BaseModel):
     """A single additional station collected during onboarding"""
 
     name: str = Field(..., min_length=1, max_length=255)
+    # The id an earlier save returned for this row, so a resave after the
+    # session renewed replaces it rather than adding a copy. Only honoured for
+    # an id the session carries (_plan_row_step).
+    record_id: str | None = Field(None, max_length=36)
     station_number: str | None = Field(None, max_length=50)
     address: str | None = Field(None, max_length=255)
     city: str | None = Field(None, max_length=100)
@@ -563,6 +571,8 @@ class ApparatusRequest(BaseModel):
     """A single apparatus collected during onboarding"""
 
     unit_number: str = Field(..., min_length=1, max_length=20)
+    # See StationRequest.record_id.
+    record_id: str | None = Field(None, max_length=36)
     name: str | None = Field(None, max_length=100)
     apparatus_type: str = Field(default="engine", max_length=50)
     min_staffing: int = Field(default=1, ge=1, le=20)
@@ -708,6 +718,9 @@ class SessionDataResponse(BaseModel):
     success: bool
     message: str
     step: str | None = None
+    # Stations and apparatus: the created record ids, in the order the rows
+    # were submitted, for the wizard to keep in its draft and send back.
+    record_ids: list[str] | None = None
 
 
 # ============================================
@@ -781,6 +794,265 @@ async def _rehydrate_department_org_id(
     # column clean and the UPDATE would never be issued.
     session.data = {**data, "department": department}
     await db.commit()
+
+
+# Steps that write real rows and replace their own on a re-save, keyed by the
+# ids they recorded in the session. Only this bookkeeping crosses into a fresh
+# session: the configuration other steps saved (some of it encrypted
+# credentials) does not, which is ONB2-11 and an owner decision.
+_ROW_STEP_KEYS = {"stations": "facility_ids", "apparatus": "apparatus_ids"}
+
+
+async def _carry_row_step_ids(
+    session: OnboardingSessionModel, db: AsyncSession
+) -> None:
+    """Give a freshly minted session the row ids an earlier session recorded.
+
+    ``/session/stations`` and ``/session/apparatus`` delete the rows the
+    session says they created before inserting the new set. A session minted
+    after a lapse started with none, so re-saving either step after the
+    restart stacked a second copy of the department's stations or units, and
+    the first copy was in no session's list to be replaced (ONB2-12).
+
+    The newest earlier session of the same organization that saved the step
+    holds the live ids: each save deletes the rows its predecessor recorded.
+
+    The ids arrive marked ``carried_ids``. This session's form never loaded
+    those rows -- it may be a second tab with a stale or empty draft -- so a
+    save edits or replaces a carried row only when the draft sends its record
+    id; otherwise the row is kept (``_plan_row_step``).
+    """
+    data = session.data or {}
+    organization_id = (data.get("department") or {}).get("organization_id")
+    missing = [key for key in _ROW_STEP_KEYS if key not in data]
+    if not organization_id or not missing:
+        return
+
+    earlier = await db.execute(
+        select(OnboardingSessionModel.data)
+        .where(OnboardingSessionModel.id != session.id)
+        .order_by(
+            OnboardingSessionModel.created_at.desc(),
+            OnboardingSessionModel.id.desc(),
+        )
+    )
+    carried: dict[str, Any] = {}
+    for earlier_data in earlier.scalars():
+        earlier_data = earlier_data or {}
+        earlier_org = (earlier_data.get("department") or {}).get("organization_id")
+        if earlier_org != organization_id:
+            continue
+        for key in missing:
+            if key not in carried and isinstance(earlier_data.get(key), dict):
+                record = copy.deepcopy(earlier_data[key])
+                record["carried_ids"] = list(record.get(_ROW_STEP_KEYS[key]) or [])
+                carried[key] = record
+        if len(carried) == len(missing):
+            break
+    if not carried:
+        return
+
+    session.data = {**data, **carried}
+    await db.commit()
+
+
+class _RowConflict(ValueError):
+    """A submitted station or unit that cannot be saved without changing or
+    deleting a saved one it has no leave to touch. Its message is composed
+    here, from the department's own names and numbers, for the wizard to
+    show."""
+
+
+def _norm(value: Optional[str]) -> str:
+    return (value or "").strip().casefold()
+
+
+def _stored(value: Any) -> Any:
+    """A column value as the replay check compares it: text stripped, and a
+    blank the same as no value."""
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
+
+
+_ROW_KEY_LABELS = {
+    "name": "name",
+    "facility_number": "station number",
+    "unit_number": "unit number",
+}
+
+
+class _RowPlan(NamedTuple):
+    previous_ids: list[str]
+    """Recorded rows this save deletes."""
+    kept_ids: list[str]
+    """Carried rows this save keeps, still carried."""
+    replayed: list[Optional[str]]
+    """Per submitted row: the carried row it replays unchanged (and is not
+    inserted again), or None."""
+
+
+async def _plan_row_step(
+    db: AsyncSession,
+    organization_id: str,
+    record: dict[str, Any],
+    ids_key: str,
+    model: type[Facility] | type[BasicApparatus],
+    submitted: list[tuple[Optional[str], dict[str, Any]]],
+    keys: tuple[str, ...],
+    noun: str,
+    edit_elsewhere: str,
+) -> _RowPlan:
+    """Decide what a stations or apparatus save does to the rows already saved.
+
+    ``submitted`` holds, per row, the record id the draft sent and the columns
+    the row is stored as (``onboarding_station_columns`` and its apparatus
+    twin). ``keys`` are the columns that say two rows are meant to be the same
+    station or unit.
+
+    * Rows this session wrote itself are replaced: its form showed them.
+    * Rows carried from an earlier session (``carried_ids``) were never loaded
+      into this session's form, which may be a stale draft in another tab.
+      Only a record id naming one of them gives leave to edit or replace it;
+      a client id that is not one of this session's carried ids in this
+      organization is ignored (Pitfall #14c) and the row is new.
+    * A row without such an id that shares a key with a carried row is that
+      row only as an unchanged replay -- every stored column equal -- and the
+      saved row is left exactly as it is. If it differs in anything, the
+      draft is out of date: the row is refused rather than overwriting what
+      another tab saved. Reloading does not help -- the browser's draft may
+      be this tab's own -- so the owner is told to drop the row (the saved
+      one is kept) and change it ``edit_elsewhere`` after setup.
+    * A row to be inserted whose number a kept carried row holds is refused,
+      rather than deleting that row to make room.
+
+    Raises:
+        _RowConflict: for either refusal, before anything is deleted.
+    """
+    recorded = [str(i) for i in record.get(ids_key) or []]
+    carried_ids = {str(i) for i in record.get("carried_ids") or []}
+    previous = [i for i in recorded if i not in carried_ids]
+    replayed: list[Optional[str]] = [None] * len(submitted)
+    if not carried_ids:
+        return _RowPlan(previous, [], replayed)
+
+    columns = list(submitted[0][1]) if submitted else list(keys)
+    rows = await db.execute(
+        select(model.id, *(getattr(model, c) for c in columns)).where(
+            model.organization_id == organization_id,
+            model.id.in_(carried_ids),
+        )
+    )
+    carried = {
+        str(row_id): {c: _stored(v) for c, v in zip(columns, values)}
+        for row_id, *values in rows.all()
+    }
+
+    def describe(row_id: str) -> str:
+        saved = carried[row_id]
+        extra = [f"{_ROW_KEY_LABELS[k]} {saved[k]}" for k in keys[1:] if saved[k]]
+        return f'"{saved[keys[0]]}"' + (f" ({', '.join(extra)})" if extra else "")
+
+    edited = {str(i) for i, _ in submitted if i and str(i) in carried}
+    for index, (record_id, values) in enumerate(submitted):
+        if record_id and str(record_id) in carried:
+            continue
+        sharing = [
+            row_id
+            for row_id, saved in carried.items()
+            if row_id not in edited
+            and any(
+                _norm(values[k]) and _norm(values[k]) == _norm(saved[k]) for k in keys
+            )
+        ]
+        if not sharing:
+            continue
+        stored = {c: _stored(values[c]) for c in columns}
+        same = [i for i in sharing if carried[i] == stored]
+        unclaimed = [i for i in same if i not in replayed]
+        if unclaimed:
+            replayed[index] = unclaimed[0]
+            continue
+        if same:
+            # A second identical row in the same draft: the owner asked for
+            # two, and the first already replays the saved one.
+            continue
+        raise _RowConflict(
+            list_within_detail_limit(
+                f'"{values[keys[0]]}" matches ',
+                [describe(i) for i in sharing],
+                f", saved earlier and changed elsewhere since. Remove this row "
+                f"to continue; the saved {noun} is kept, and can be edited "
+                f"{edit_elsewhere} after setup.",
+            )
+        )
+
+    kept = [i for i in carried if i not in edited]
+    guard = keys[-1]
+    for index, (_record_id, values) in enumerate(submitted):
+        wanted = _norm(values[guard])
+        if replayed[index] or not wanted:
+            continue
+        for row_id in kept:
+            if _norm(carried[row_id][guard]) == wanted:
+                raise _RowConflict(
+                    f'{_ROW_KEY_LABELS[guard].capitalize()} "{values[guard]}" is '
+                    f"already used by {describe(row_id)}, a {noun} saved earlier "
+                    f"in setup. Choose a different {_ROW_KEY_LABELS[guard]}."
+                )
+
+    return _RowPlan(previous + sorted(edited), kept, replayed)
+
+
+def _saved_record_ids(
+    replayed: list[Optional[str]], created: list[str], inserted: int
+) -> Optional[list[str]]:
+    """The record id of each submitted row, in order, for the draft to keep.
+    None when a row was skipped on insert, so ids cannot be paired safely."""
+    if len(created) != inserted:
+        return None
+    fresh = iter(created)
+    return [row_id or next(fresh) for row_id in replayed]
+
+
+async def _refuse_taken_station_numbers(
+    db: AsyncSession,
+    organization_id: str,
+    inserting: list[dict[str, Any]],
+    replaced_ids: list[str],
+) -> None:
+    """A station number is unique within the organization
+    (``idx_facilities_org_number``). Refuse a clash as a 409 the wizard can
+    show, rather than letting the insert fail as a 500: two new rows sharing a
+    number, or a number held by a station this save does not replace -- the
+    headquarters, one added under Facilities, or one a row replays.
+    """
+    numbers: dict[str, str] = {}
+    for station in inserting:
+        number = station["facility_number"]
+        if not number:
+            continue
+        if _norm(number) in numbers:
+            raise _RowConflict(
+                f'Two stations have station number "{number}". Give each '
+                "station its own number."
+            )
+        numbers[_norm(number)] = number
+    if not numbers:
+        return
+    query = select(Facility.name, Facility.facility_number).where(
+        Facility.organization_id == organization_id,
+        Facility.facility_number.in_(list(numbers.values())),
+    )
+    if replaced_ids:
+        query = query.where(Facility.id.not_in(replaced_ids))
+    for taken_name, taken_number in (await db.execute(query)).all():
+        if _norm(taken_number) in numbers:
+            raise _RowConflict(
+                f'Station number "{taken_number}" is already used by '
+                f'"{taken_name}". '
+                "Choose a different station number."
+            )
 
 
 async def _require_owner_authority(
@@ -892,6 +1164,7 @@ async def get_or_create_session(
     await db.refresh(new_session)
 
     await _rehydrate_department_org_id(new_session, db)
+    await _carry_row_step_ids(new_session, db)
 
     return new_session
 
@@ -2250,13 +2523,39 @@ async def save_session_stations(
             error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
         )
 
-    previous_ids = (session.data or {}).get("stations", {}).get("facility_ids", [])
+    rows = [s.model_dump() for s in data.stations]
+    # The messages are composed from the department's own station names, for
+    # the wizard's error banner; safe_error_detail would log each at ERROR.
+    try:
+        plan = await _plan_row_step(
+            db,
+            organization_id,
+            (session.data or {}).get("stations") or {},
+            "facility_ids",
+            Facility,
+            [
+                (s.record_id, onboarding_station_columns(r))
+                for s, r in zip(data.stations, rows)
+            ],
+            ("name", "facility_number"),
+            noun="station",
+            edit_elsewhere="under Facilities",
+        )
+        inserting = [r for r, replay in zip(rows, plan.replayed) if not replay]
+        await _refuse_taken_station_numbers(
+            db,
+            organization_id,
+            [onboarding_station_columns(r) for r in inserting],
+            plan.previous_ids,
+        )
+    except _RowConflict as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
     try:
         created_ids = await service.replace_onboarding_stations(
             organization_id=organization_id,
-            stations=[s.model_dump() for s in data.stations],
-            previous_facility_ids=previous_ids,
+            stations=inserting,
+            previous_facility_ids=plan.previous_ids,
         )
     except ValueError as e:
         raise HTTPException(
@@ -2265,8 +2564,9 @@ async def save_session_stations(
 
     session.data = session.data or {}
     session.data["stations"] = {
-        "facility_ids": created_ids,
-        "count": len(created_ids),
+        "facility_ids": created_ids + plan.kept_ids,
+        "carried_ids": plan.kept_ids,
+        "count": len(created_ids) + len(plan.kept_ids),
         "saved_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -2276,10 +2576,12 @@ async def save_session_stations(
 
     await db.commit()
 
+    record_ids = _saved_record_ids(plan.replayed, created_ids, len(inserting))
     return SessionDataResponse(
         success=True,
-        message=f"Saved {len(created_ids)} station(s)",
+        message=f"Saved {len(rows)} station(s)",
         step="stations",
+        record_ids=record_ids,
     )
 
 
@@ -2398,13 +2700,32 @@ async def save_session_apparatus(
             error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
         )
 
-    previous_ids = (session.data or {}).get("apparatus", {}).get("apparatus_ids", [])
+    rows = [a.model_dump() for a in data.apparatus]
+    try:
+        plan = await _plan_row_step(
+            db,
+            organization_id,
+            (session.data or {}).get("apparatus") or {},
+            "apparatus_ids",
+            BasicApparatus,
+            [
+                (a.record_id, onboarding_apparatus_columns(r))
+                for a, r in zip(data.apparatus, rows)
+            ],
+            ("unit_number",),
+            noun="unit",
+            edit_elsewhere="under Scheduling",
+        )
+    except _RowConflict as e:
+        # See save_session_stations.
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    inserting = [r for r, replay in zip(rows, plan.replayed) if not replay]
 
     try:
         created_ids = await service.replace_onboarding_apparatus(
             organization_id=organization_id,
-            apparatus=[a.model_dump() for a in data.apparatus],
-            previous_apparatus_ids=previous_ids,
+            apparatus=inserting,
+            previous_apparatus_ids=plan.previous_ids,
         )
     except ValueError as e:
         raise HTTPException(
@@ -2413,8 +2734,9 @@ async def save_session_apparatus(
 
     session.data = session.data or {}
     session.data["apparatus"] = {
-        "apparatus_ids": created_ids,
-        "count": len(created_ids),
+        "apparatus_ids": created_ids + plan.kept_ids,
+        "carried_ids": plan.kept_ids,
+        "count": len(created_ids) + len(plan.kept_ids),
         "saved_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -2424,10 +2746,12 @@ async def save_session_apparatus(
 
     await db.commit()
 
+    record_ids = _saved_record_ids(plan.replayed, created_ids, len(inserting))
     return SessionDataResponse(
         success=True,
-        message=f"Saved {len(created_ids)} apparatus",
+        message=f"Saved {len(rows)} apparatus",
         step="apparatus",
+        record_ids=record_ids,
     )
 
 
@@ -3126,6 +3450,10 @@ async def get_session_data(request: Request, db: AsyncSession = Depends(get_db))
     }
 
 
+class _ResetRefusedAfterCompletion(Exception):
+    """Setup was completed while a reset was waiting for the status lock."""
+
+
 async def _audit_reset_durably(event_type: str, client_ip: str, message: str) -> None:
     """Write one reset audit event in a transaction of its own, and commit it."""
     from app.core.audit import log_audit_event
@@ -3172,7 +3500,6 @@ async def reset_onboarding(
     await validate_session(request, db)
 
     # Import models for deletion
-    from app.models.facilities import Facility
     from app.models.location import Location
 
     # OnboardingStatus and OnboardingSessionModel are already imported at module level
@@ -3210,6 +3537,29 @@ async def reset_onboarding(
         from sqlalchemy import delete
 
         from app.core.audit import log_audit_event
+
+        # The check at the top ran before the owner lookup and the audit
+        # write, and a Finish in another tab can commit in between; deleting
+        # then erases a just-completed install (ONB2-13). Re-check under the
+        # status row's lock, which completion takes before its own check.
+        # The commit ends the transaction whose REPEATABLE READ snapshot
+        # (opened by the owner lookup) predates the lock. The flag is read as
+        # a column by the locking statement itself, not through the ORM
+        # object loaded at the top (expire_on_commit is off, so that would be
+        # handed back stale), and not through get_onboarding_status(), which
+        # answers a database error with None: a connection lost here must
+        # stop the reset, not read as "not completed" and let it delete.
+        await db.commit()
+        completed = (
+            await db.execute(
+                select(OnboardingStatus.is_completed)
+                .order_by(OnboardingStatus.created_at.desc())
+                .limit(1)
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if completed:
+            raise _ResetRefusedAfterCompletion()
 
         # Delete in order to respect foreign key constraints
         # 1. Delete onboarding sessions
@@ -3303,6 +3653,25 @@ async def reset_onboarding(
         )
         _clear_auth_cookies(reset_response)
         return reset_response
+
+    except _ResetRefusedAfterCompletion:
+        await db.rollback()
+        try:
+            await _audit_reset_durably(
+                "onboarding.reset_failed",
+                client_ip,
+                "Onboarding reset refused - setup was completed meanwhile; "
+                "nothing was deleted",
+            )
+        except Exception as audit_error:
+            logger.error(
+                "Could not record the refused onboarding reset: {}",
+                type(audit_error).__name__,
+            )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot reset after onboarding is completed. Use the admin panel to manage settings.",
+        )
 
     except Exception as e:
         await db.rollback()

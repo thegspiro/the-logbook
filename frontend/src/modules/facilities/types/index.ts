@@ -1,4 +1,5 @@
 export type {
+  ApiDecimal,
   Facility,
   FacilityType,
   FacilityStatus,

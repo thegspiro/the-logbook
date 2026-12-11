@@ -10,7 +10,7 @@ import html as _html
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from enum import Enum
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Collection, Dict, List, Optional, Sequence, Set, Tuple
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -78,11 +78,13 @@ from app.services.member_leave_service import MemberLeaveService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.notifications_service import NotificationsService
 from app.services.position_recipients import current_holder_ids
+from app.services.qualification_service import trainer_qualification
 from app.services.scheduling_module_config_service import department_seat_labels
 from app.services.shift_eligibility_service import (
     DEFAULT_LATE_SIGNUP_GRACE_MINUTES,
     DEFAULT_SIGNUP_CLOSES_MINUTES_BEFORE,
 )
+from app.services.shift_wording import shift_wording
 from app.services.training_compliance import (
     ComplianceGrading,
     CreditedHours,
@@ -111,11 +113,17 @@ from app.utils.org_scoping import assert_all_in_org, assert_in_org
 from app.utils.org_timezone import resolve_org_today, resolve_scheduling_timezone
 from app.utils.positions import (
     CANONICAL_POSITIONS,
+    MAX_TRAINING_SEATS,
+    SEAT_NAME_MAX_LENGTH,
     UnknownSeatError,
     normalize_stored_positions,
+    normalize_training_positions,
     position_label,
     resolve_department_seat,
     resolve_seat,
+    training_seat_base,
+    training_seat_token,
+    training_seat_tokens,
 )
 from app.utils.shift_seats import member_seat_on_shift, seat_key, seat_matches
 
@@ -439,6 +447,11 @@ class OpenSeats:
 
     #: Position names, casefolded, with at least one unclaimed seat.
     positions: Set[str] = field(default_factory=set)
+    #: Training-seat tokens ("training:driver"), casefolded, with an unclaimed
+    #: seat. Apart from ``positions`` because a training seat is open or taken
+    #: on its own count whatever shape the crew's seats have: a shift judged on
+    #: headcount, or one whose crew is full, can still have room for a trainee.
+    training: Set[str] = field(default_factory=set)
     #: For a shift that names no seats: whether the crew is still short of its
     #: stated size. ``None`` means no size was ever stated, which is not the
     #: same as full — see ``open_positions_by_shift``.
@@ -733,11 +746,54 @@ class SchedulingService:
         cap and the eligibility intersection read — so a seat is accepted
         exactly where it can also be counted and granted. See
         ``app.utils.positions.resolve_seat`` for the rule.
+
+        A training shift's training seats are seats on it too, named by their
+        ``training:`` token.
         """
         return resolve_seat(
             position,
-            [slot.get("position") for slot in cls.normalize_positions(shift.positions)],
+            [
+                *[
+                    slot.get("position")
+                    for slot in cls.normalize_positions(shift.positions)
+                ],
+                *cls._training_tokens(shift),
+            ],
         )
+
+    @classmethod
+    def training_seat_on_shift(cls, shift: Shift, position: Any) -> Optional[str]:
+        """The seat ``position`` trains for, when it names a training seat.
+
+        None for every ordinary seat. A crew seat the shift itself lists wins
+        over the token's shape: nothing stops a department naming its own seat
+        "training:something", and a seat in ``positions`` is counted and
+        granted as the crew seat it is.
+        """
+        base = training_seat_base(position)
+        if base is None:
+            return None
+        folded = str(getattr(position, "value", position)).strip().casefold()
+        for slot in cls.normalize_positions(shift.positions):
+            if str(slot.get("position") or "").strip().casefold() == folded:
+                return None
+        return base
+
+    @staticmethod
+    def _training_seat_capacity(shift: Shift, base: str) -> int:
+        """How many training seats ``shift`` has for the seat ``base``."""
+        folded = base.casefold()
+        return sum(
+            seat["position"].casefold() == folded
+            for seat in normalize_training_positions(
+                getattr(shift, "training_positions", None)
+            )
+        )
+
+    @staticmethod
+    def _training_tokens(shift: Any) -> List[str]:
+        """The ``training:`` tokens of a shift's training seats, one per seat."""
+        return training_seat_tokens(getattr(shift, "training_positions", None))
 
     async def department_seat_names(self, organization_id: Any) -> List[str]:
         """Every seat this department has defined beyond the built-ins.
@@ -936,6 +992,15 @@ class SchedulingService:
         # Normalize positions to structured format
         shift_slots = self.normalize_positions(shift_dict.get("positions"))
         shift_dict["positions"] = shift_slots or None
+        shift_dict["training_positions"] = [
+            {
+                "position": seat["position"],
+                "seat": training_seat_token(seat["position"]),
+            }
+            for seat in normalize_training_positions(
+                shift_dict.get("training_positions")
+            )
+        ]
         if aid and aid in apparatus_map:
             a = apparatus_map[aid]
             shift_dict["apparatus_name"] = a.name
@@ -1776,7 +1841,12 @@ class SchedulingService:
                     min_staff = apparatus_min_staffing.get(shift.apparatus_id)
                 if min_staff is None:
                     min_staff = 1
-                has_open = len(active_pos) < min_staff
+                # A trainee rides beside the crew and is not counted in it.
+                trainee_seats = {
+                    token.casefold() for token in self._training_tokens(shift)
+                }
+                crew = [ap for ap in active_pos if ap.casefold() not in trainee_seats]
+                has_open = len(crew) < min_staff
             if has_open:
                 open_shifts.append(shift)
         return open_shifts
@@ -1880,6 +1950,22 @@ class SchedulingService:
                 continue
             counts = held.get(key, {})
             slots = slots_by_shift[key]
+            # Training seats are counted on their own, whichever shape the
+            # crew's seats take, and a trainee is left out of the headcount.
+            training_capacity: Dict[str, int] = {}
+            for token in self._training_tokens(shift):
+                folded = token.casefold()
+                if not any(
+                    str(slot.get("position", "") or "").casefold() == folded
+                    for slot in slots
+                ):
+                    training_capacity[folded] = training_capacity.get(folded, 0) + 1
+            open_training = {
+                token
+                for token, seats in training_capacity.items()
+                if seats > counts.get(token, 0)
+            }
+            trainees = sum(counts.get(token, 0) for token in training_capacity)
             if slots:
                 capacity: Dict[str, int] = {}
                 for slot in slots:
@@ -1892,6 +1978,7 @@ class SchedulingService:
                         for name, seats in capacity.items()
                         if seats > counts.get(name, 0)
                     },
+                    training=open_training,
                     has_named_seats=True,
                 )
                 continue
@@ -1904,9 +1991,12 @@ class SchedulingService:
             # and inventing a limit here would hide a shift a member could
             # genuinely join because nobody has finished configuring it.
             result[key] = OpenSeats(
+                training=open_training,
                 unnamed_headroom=(
-                    None if min_staff is None else held_total.get(key, 0) < min_staff
-                )
+                    None
+                    if min_staff is None
+                    else held_total.get(key, 0) - trainees < min_staff
+                ),
             )
         return result
 
@@ -2093,6 +2183,11 @@ class SchedulingService:
             [str(shift.id) for shift in candidates],
         )
 
+        # A seat beside a trainee is a designated trainer's, so for a member
+        # without the card it is not a seat they can claim, and a shift whose
+        # only opening is that seat is not listed for them.
+        trainer_only = await self.trainer_gated_seats(user.id, organization_id, duty)
+
         keep: List[Shift] = []
         for shift in candidates:
             key = str(shift.id)
@@ -2105,11 +2200,24 @@ class SchedulingService:
             seats = open_seats.get(key)
             if seats is None or seats.member_already_assigned:
                 continue
+            eligible = {str(value).lower() for value in eligibility[key] if value}
+            # An open training seat the member is in the program for is a
+            # seat they can claim, however full the crew is.
+            if eligible & seats.training:
+                keep.append(shift)
+                continue
+            # Past this point only the crew's seats are on offer, so a member
+            # whose one eligibility here is a taken training seat has nothing.
+            crew_eligible = {
+                seat
+                for seat in eligible
+                if self.training_seat_on_shift(shift, seat) is None
+                and seat.casefold() not in trainer_only.get(key, set())
+            }
             if seats.has_named_seats:
-                eligible = {str(value).lower() for value in eligibility[key] if value}
-                if eligible & seats.positions:
+                if crew_eligible & seats.positions:
                     keep.append(shift)
-            elif seats.unnamed_headroom is not False:
+            elif crew_eligible and seats.unnamed_headroom is not False:
                 keep.append(shift)
         return await self._drop_leave_days(user, organization_id, keep)
 
@@ -3120,12 +3228,29 @@ class SchedulingService:
             await self.db.rollback()
             return None, str(e)
 
+    async def _sheet_event_still_on(
+        self, shift: Shift, organization_id: UUID | str
+    ) -> bool:
+        """Whether an outreach sheet's event exists and is not cancelled.
+
+        False for a duty shift, for a sheet whose request has no event yet,
+        and for one whose event was cancelled or deleted before the sheet.
+        """
+        if shift.is_outreach is not True:
+            return False
+        from app.services.event_staffing_service import sheet_event
+
+        event = await sheet_event(self.db, str(shift.id), str(organization_id))
+        return event is not None and not event.is_cancelled
+
     async def cancel_shift(
         self,
         shift_id: UUID | str,
         organization_id: UUID | str,
         cancelled_by_user_id: Optional[str] = None,
         reason: Optional[str] = None,
+        *,
+        told_by_event: Collection[str] = (),
     ) -> Tuple[Optional[Shift], Optional[str]]:
         """Cancel a shift without deleting it.
 
@@ -3133,6 +3258,10 @@ class SchedulingService:
         marks all active assignments cancelled, and notifies the assigned
         crew in the app and by email. A finalized shift cannot be cancelled — its data is locked for
         training-requirement tracking.
+
+        ``told_by_event`` is the members an event's own cancellation notice
+        is telling in the same operation; they are not told a second time
+        here. Only the event cancellation that sends that notice passes it.
         """
         try:
             shift = await self.get_shift_by_id(shift_id, organization_id)
@@ -3174,9 +3303,31 @@ class SchedulingService:
             # emails the crew. The bell entry and the email (Shift notices, on
             # unless the member turned it off) go out together: a member who
             # reads only email would otherwise turn up for a shift that is off.
+            wording = await shift_wording(self.db, shift)
+            # A volunteer the event's cancellation notice is telling is not
+            # told again as a shift (owner decision, 2026-12-07). Everyone
+            # else on the sheet still is: a sheet cancelled from Scheduling
+            # leaves its event standing, and an event cancelled without
+            # notices tells nobody, so the event existing is no evidence that
+            # anybody was told.
+            recipient_ids -= {str(user_id) for user_id in told_by_event}
             if recipient_ids:
                 shift_date_str = _notice_date(shift.shift_date, "the scheduled date")
-                message = f"Your shift on {shift_date_str} has been cancelled."
+                subject = f"{wording.noun_title} Cancelled"
+                email_subject = f"{wording.noun_title} cancelled — {shift_date_str}"
+                message = f"{wording.yours_on(shift_date_str)} has been cancelled."
+                if await self._sheet_event_still_on(shift, organization_id):
+                    # Only the signup sheet went: Scheduling cancels a sheet
+                    # without touching its event. Saying the event was
+                    # cancelled would keep its volunteers, and anyone they
+                    # tell, away from a tour that is going ahead.
+                    subject = "Volunteer Seat Cancelled"
+                    email_subject = f"Volunteer seat cancelled — {shift_date_str}"
+                    seat = wording.yours(shift_date_str)
+                    message = (
+                        f"{seat[:1].upper()}{seat[1:]} has been cancelled. "
+                        f"The event itself is still on the calendar."
+                    )
                 if reason:
                     message += f" Reason: {reason}"
                 org = (
@@ -3188,7 +3339,7 @@ class SchedulingService:
                 ).scalar_one_or_none()
                 await self._send_notification(
                     recipient_ids=recipient_ids,
-                    subject="Shift Cancelled",
+                    subject=subject,
                     message=message,
                     category="shift_cancelled",
                     organization_id=organization_id,
@@ -3196,7 +3347,7 @@ class SchedulingService:
                     notification_metadata={"shift_id": str(shift_id)},
                     send_email=True,
                     email_kind=EmailKind.SHIFT_NOTICES,
-                    email_subject=f"Shift cancelled — {shift_date_str}",
+                    email_subject=email_subject,
                     org=org,
                 )
                 await self.db.commit()
@@ -5367,8 +5518,17 @@ class SchedulingService:
         context: str = "shift",
         seat_override: Optional[bool] = None,
         allow_on_leave: bool = False,
+        trainer_waived: bool = False,
     ) -> Optional[str]:
         """Validate the live state needed to place a member in a shift seat.
+
+        ``trainer_waived`` is the officer's call (owner decision, 2026-12-10).
+        While a trainee rides a driver or officer training seat, the real seat
+        beside it is for a designated trainer, and a member cannot put
+        themselves in it without the card: not by signup, standing claim,
+        swap or pickup. An officer assigning from the roster may still seat a
+        qualified member who is not a trainer, and the shift goes on saying a
+        trainer is needed.
 
         ``allow_on_leave`` is for a member signing themselves up (owner
         decision 2026-12-01): a member on a leave of absence may still choose
@@ -5523,6 +5683,51 @@ class SchedulingService:
             else None
         )
         slots = self.normalize_positions(shift.positions)
+        # A training seat is capped and granted on its own terms: one member
+        # per seat the shift lists in ``training_positions``, and only a
+        # member enrolled in the program that leads to the seat. It is never
+        # one of the crew's seats, so neither crew cap below applies to it.
+        training_base = (
+            self.training_seat_on_shift(shift, position_value)
+            if position_value
+            else None
+        )
+        training_tokens = self._training_tokens(shift)
+        if (
+            not trainer_waived
+            and position_value
+            and training_base is None
+            and trainer_qualification(position_value)
+        ):
+            seat_key = str(position_value).casefold()
+            # A locking read, for the reason given on filled_query below: the
+            # trainee who signed up a moment ago committed after this
+            # transaction's snapshot was taken, and a plain read would not
+            # see them.
+            awaiting = await self._seats_with_trainees(
+                organization_id,
+                [shift],
+                exclude_assignment_ids=excluded,
+                locking=True,
+            )
+            if seat_key in awaiting.get(str(shift.id), set()):
+                from app.services.shift_eligibility_service import (
+                    ShiftEligibilityService,
+                )
+
+                if not await ShiftEligibilityService(self.db).holds_trainer_card(
+                    str(user_id), str(organization_id), seat_key, shift
+                ):
+                    seat = position_label(
+                        seat_key,
+                        await department_seat_labels(self.db, organization_id),
+                    )
+                    return (
+                        f"A trainee is riding the {seat} training seat on this "
+                        f"{context}, so the {seat} seat is for a designated "
+                        f"{seat} trainer. An officer can assign you if no "
+                        f"trainer is available"
+                    )
         candidate: Optional[User] = None
         if enforce_position_eligibility:
             user_result = await self.db.execute(
@@ -5536,7 +5741,12 @@ class SchedulingService:
         # Headcount cap for a shift with no named seats. Without this a member
         # can keep claiming a shift the calendar already shows as full: the UI
         # reads min_staffing as the seat count, and nothing on the server did.
-        if enforce_capacity and not slots and shift.min_staffing:
+        if (
+            enforce_capacity
+            and not slots
+            and shift.min_staffing
+            and training_base is None
+        ):
             filled_query = (
                 select(func.count())
                 .select_from(ShiftAssignment)
@@ -5546,6 +5756,11 @@ class SchedulingService:
                     active,
                 )
             )
+            # A trainee is an extra body beside the crew, not one of it.
+            if training_tokens:
+                filled_query = filled_query.where(
+                    ShiftAssignment.position.notin_(training_tokens)
+                )
             if excluded:
                 filled_query = filled_query.where(ShiftAssignment.id.notin_(excluded))
             # FOR UPDATE, not for the locks but for the *read*: under InnoDB's
@@ -5560,7 +5775,46 @@ class SchedulingService:
             if filled >= shift.min_staffing:
                 return f"The last seat on this {context} was just claimed"
 
-        if slots and position_value:
+        if training_base is not None:
+            training_capacity = self._training_seat_capacity(shift, training_base)
+            if not training_capacity:
+                return f"Position is no longer available on the {context}"
+            # Asked here as well as in the eligibility branch below, because
+            # that branch is skipped when a reviewer waives qualifications on
+            # an exchange (``enforce_position_eligibility=False``). A waiver
+            # covers the crew's qualifications; it never puts a member who is
+            # not in the program into the program's seat.
+            from app.services.shift_eligibility_service import (
+                ShiftEligibilityService,
+            )
+
+            in_training = await ShiftEligibilityService(
+                self.db
+            ).get_training_seat_programs(str(user_id), str(organization_id))
+            if training_base.casefold() not in in_training:
+                return await self._not_in_training_refusal(
+                    organization_id, training_base
+                )
+            trainees_query = (
+                select(func.count())
+                .select_from(ShiftAssignment)
+                .where(
+                    ShiftAssignment.shift_id == str(shift.id),
+                    ShiftAssignment.organization_id == str(organization_id),
+                    ShiftAssignment.position == position_value,
+                    active,
+                )
+            )
+            if excluded:
+                trainees_query = trainees_query.where(
+                    ShiftAssignment.id.notin_(excluded)
+                )
+            # Locking read — see the note on filled_query above.
+            trainees_query = trainees_query.with_for_update()
+            trainees = (await self.db.execute(trainees_query)).scalar() or 0
+            if trainees >= training_capacity:
+                return "Position was filled after this request was submitted"
+        elif slots and position_value:
             matching_slots = [
                 slot
                 for slot in slots
@@ -5651,6 +5905,13 @@ class SchedulingService:
             elif position_value and not self._seat_in(eligible, position_value):
                 refusal = (
                     f"Member is no longer eligible for the {position_value} position"
+                )
+            if refusal and training_base is not None:
+                # Never overridable (owner decision, 2026-12-10): the seat
+                # exists for members in the program, and the report and
+                # evaluation a training seat draws are filed against it.
+                return await self._not_in_training_refusal(
+                    organization_id, training_base
                 )
             if refusal:
                 overridable = (
@@ -5768,6 +6029,9 @@ class SchedulingService:
                 assignment_data["position"] = self.resolve_shift_seat(
                     shift, assignment_data["position"]
                 )
+                await self._settle_training_seat(
+                    shift, assignment_data, user_id, organization_id
+                )
 
             training_error = await self._validate_training_slot_fields(
                 assignment_data, organization_id
@@ -5792,6 +6056,9 @@ class SchedulingService:
                 enforce_position_eligibility=True,
                 enforce_capacity=self_signup,
                 seat_override=None if self_signup else seat_override,
+                # An officer may seat a non-trainer beside a trainee; a member
+                # may not seat themselves there.
+                trainer_waived=not self_signup,
                 # A member on leave may sign themselves up; an officer may
                 # not assign them (owner decision 2026-12-01).
                 allow_on_leave=self_signup and allow_on_leave,
@@ -6092,6 +6359,26 @@ class SchedulingService:
                 update_data["position"] = self.resolve_shift_seat(
                     shift, update_data["position"]
                 )
+                await self._settle_training_seat(
+                    shift,
+                    update_data,
+                    assignment.user_id,
+                    organization_id,
+                    previous_position=assignment.position,
+                )
+            elif {"is_training", "training_program_id"} & update_data.keys():
+                # An edit of the training fields alone is held to the same
+                # rule as a seat change: a member who stays in a training seat
+                # stays in its training slot, against their own enrollment
+                # (SCH2-66). Close-out's trainee report and the swap rules
+                # read these fields.
+                settled: Dict[str, Any] = {"position": assignment.position}
+                await self._settle_training_seat(
+                    shift, settled, assignment.user_id, organization_id
+                )
+                for key in ("is_training", "training_program_id"):
+                    if key in settled:
+                        update_data[key] = settled[key]
 
             reject_null_for_required(
                 assignment, update_data, skip=self.PROTECTED_FIELDS
@@ -6226,9 +6513,428 @@ class SchedulingService:
             require_mutable=actor != SignupActor.MANAGER,
             enforce_position_eligibility=True,
             seat_override=seat_override,
+            # An edit from the roster is the officer's, as an assignment is.
+            trainer_waived=True,
         )
         if error:
             raise ValueError(error)
+
+    async def _not_in_training_refusal(
+        self, organization_id: UUID | str, training_base: str
+    ) -> str:
+        """Why a member outside the program cannot take its training seat."""
+        seat = position_label(
+            training_base,
+            await department_seat_labels(self.db, organization_id),
+        )
+        return (
+            f"Member is not enrolled in an active training program "
+            f"for the {seat} seat, so they cannot take its training seat"
+        )
+
+    async def _settle_training_seat(
+        self,
+        shift: Shift,
+        data: Dict[str, Any],
+        user_id: Any,
+        organization_id: UUID | str,
+        previous_position: Any = None,
+    ) -> None:
+        """Make an assignment's training fields agree with the seat it names.
+
+        A member in a training seat is in a training slot by definition, so
+        ``is_training`` is set here rather than left to each caller: the
+        trainee-report requirement at closeout, and the swap and trade rules,
+        all read that flag. The program is filled in from the member's own
+        active enrollment in the program for this seat, whatever program the
+        caller named: finalization drafts the trainee's report against the
+        stored program, and a member enrolled in two programs would otherwise
+        have a driver-training shift filed against their officer enrollment
+        because the wrong one was picked on the form.
+
+        Leaving a training seat for one of the crew's ends the training slot,
+        unless the same edit says otherwise.
+        """
+        position = data.get("position")
+        if not position:
+            return
+        base = self.training_seat_on_shift(shift, position)
+        if base is None:
+            if (
+                previous_position is not None
+                and self.training_seat_on_shift(shift, previous_position) is not None
+                and "is_training" not in data
+            ):
+                data["is_training"] = False
+                data.setdefault("training_program_id", None)
+                data.setdefault("training_evaluator_id", None)
+            return
+        data["is_training"] = True
+        if user_id:
+            # Imported here: the eligibility service imports this module.
+            from app.services.shift_eligibility_service import (
+                ShiftEligibilityService,
+            )
+
+            programs = await ShiftEligibilityService(
+                self.db
+            ).get_training_seat_programs(str(user_id), str(organization_id))
+            program_id = programs.get(base.casefold())
+            if program_id:
+                data["training_program_id"] = program_id
+
+    async def _seats_with_trainees(
+        self,
+        organization_id: UUID | str,
+        shifts: Sequence[Any],
+        exclude_assignment_ids: Optional[Set[str]] = None,
+        locking: bool = False,
+    ) -> Dict[str, Set[str]]:
+        """shift id -> the seats (casefolded) whose training seat holds a trainee.
+
+        ``locking`` makes the roster read a locking one, for the caller that
+        decides a signup on the answer and already holds the shift's row
+        lock: under REPEATABLE READ only a locking read sees a trainee who
+        committed after the transaction's first read. The calendar and the
+        roster's status line read without it.
+
+        Only seats that have a trainer rule (driver, officer): those are the
+        ones where a trainee on board changes who may hold the real seat. A
+        shift with no such training seat costs no query.
+        """
+        governed: Dict[str, Dict[str, str]] = {}
+        for shift in shifts:
+            tokens: Dict[str, str] = {}
+            for seat in normalize_training_positions(
+                getattr(shift, "training_positions", None)
+            ):
+                token = training_seat_token(seat["position"])
+                if (
+                    token
+                    and trainer_qualification(seat["position"])
+                    and self.training_seat_on_shift(shift, token) is not None
+                ):
+                    tokens[token.casefold()] = seat["position"].casefold()
+            if tokens:
+                governed[str(shift.id)] = tokens
+        if not governed:
+            return {}
+        roster_query = select(
+            ShiftAssignment.id, ShiftAssignment.shift_id, ShiftAssignment.position
+        ).where(
+            ShiftAssignment.shift_id.in_(list(governed)),
+            ShiftAssignment.organization_id == str(organization_id),
+            ShiftAssignment.assignment_status.notin_(self.INACTIVE_ASSIGNMENT_STATUSES),
+        )
+        if locking:
+            roster_query = roster_query.with_for_update()
+        rows = await self.db.execute(roster_query)
+        excluded = {str(value) for value in (exclude_assignment_ids or set())}
+        found: Dict[str, Set[str]] = {}
+        for assignment_id, shift_id, position in rows.all():
+            if str(assignment_id) in excluded:
+                continue
+            token = str(getattr(position, "value", position) or "").casefold()
+            base = governed.get(str(shift_id), {}).get(token)
+            if base:
+                found.setdefault(str(shift_id), set()).add(base)
+        return found
+
+    async def training_trainer_status(
+        self, organization_id: UUID | str, shifts: Sequence[Any]
+    ) -> Dict[str, Dict[str, Optional[str]]]:
+        """shift id -> seat -> the trainer in it, for seats with a trainee on board.
+
+        A seat appears only while a trainee holds its training seat. Its value
+        is the user id of the designated trainer in the real seat, or None
+        when that seat is empty or held by a member without the trainer card:
+        the "trainer needed" state the roster flags. Where several members
+        hold the seat, the first seated trainer is the one named.
+        """
+        with_trainees = await self._seats_with_trainees(organization_id, shifts)
+        if not with_trainees:
+            return {}
+        # Imported here: the eligibility service imports this module.
+        from app.services.shift_eligibility_service import ShiftEligibilityService
+
+        eligibility = ShiftEligibilityService(self.db)
+        by_id = {str(shift.id): shift for shift in shifts}
+        rows = await self.db.execute(
+            select(
+                ShiftAssignment.shift_id,
+                ShiftAssignment.user_id,
+                ShiftAssignment.position,
+            )
+            .where(
+                ShiftAssignment.shift_id.in_(list(with_trainees)),
+                ShiftAssignment.organization_id == str(organization_id),
+                ShiftAssignment.assignment_status.notin_(
+                    self.INACTIVE_ASSIGNMENT_STATUSES
+                ),
+            )
+            .order_by(ShiftAssignment.created_at)
+        )
+        status: Dict[str, Dict[str, Optional[str]]] = {
+            shift_id: {seat: None for seat in seats}
+            for shift_id, seats in with_trainees.items()
+        }
+        for shift_id, user_id, position in rows.all():
+            seat = str(getattr(position, "value", position) or "").casefold()
+            seats = status.get(str(shift_id), {})
+            if seat not in seats or seats[seat] is not None or not user_id:
+                continue
+            if await eligibility.holds_trainer_card(
+                str(user_id), str(organization_id), seat, by_id[str(shift_id)]
+            ):
+                seats[seat] = str(user_id)
+        return status
+
+    async def trainer_gated_seats(
+        self, user_id: Any, organization_id: UUID | str, shifts: Sequence[Any]
+    ) -> Dict[str, Set[str]]:
+        """shift id -> seats this member cannot claim for want of the trainer card.
+
+        What a signup picker takes out of its offer, so the member is not
+        shown a button whose only outcome is the refusal in
+        ``_validate_assignment_candidate``.
+        """
+        with_trainees = await self._seats_with_trainees(organization_id, shifts)
+        if not with_trainees:
+            return {}
+        from app.services.shift_eligibility_service import ShiftEligibilityService
+
+        eligibility = ShiftEligibilityService(self.db)
+        by_id = {str(shift.id): shift for shift in shifts}
+        gated: Dict[str, Set[str]] = {}
+        for shift_id, seats in with_trainees.items():
+            for seat in seats:
+                if not await eligibility.holds_trainer_card(
+                    str(user_id), str(organization_id), seat, by_id[shift_id]
+                ):
+                    gated.setdefault(shift_id, set()).add(seat)
+        return gated
+
+    async def _trainable_seat(
+        self, shift: Shift, organization_id: UUID | str, position: Any
+    ) -> str:
+        """The seat a training seat may be opened for, or ``UnknownSeatError``.
+
+        A built-in seat, one the shift carries, or one the department has
+        defined — the same vocabulary a standing claim is held to. A training
+        token is refused: there is no training seat for a training seat.
+        """
+        crew_seats = [
+            slot.get("position") for slot in self.normalize_positions(shift.positions)
+        ]
+        seat = resolve_department_seat(
+            position,
+            [*crew_seats, *await self.department_seat_names(organization_id)],
+        )
+        if training_seat_base(seat) is not None or (
+            len(training_seat_token(seat)) > SEAT_NAME_MAX_LENGTH
+        ):
+            raise UnknownSeatError(
+                f"'{seat}' cannot have a training seat. Choose one of the "
+                "shift's own seats, such as Driver/Operator or Officer."
+            )
+        return seat
+
+    async def _trainee_counts(
+        self,
+        shift: Shift,
+        organization_id: UUID | str,
+        exclude_assignment_id: Optional[str] = None,
+    ) -> Dict[str, int]:
+        """Training-seat token (casefolded) -> members seated in it.
+
+        A locking read, for the reason given in
+        ``_validate_assignment_candidate``: the caller holds the shift row
+        lock, and a plain SELECT would still answer from a snapshot taken
+        before a concurrent signup committed.
+        """
+        tokens = self._training_tokens(shift)
+        if not tokens:
+            return {}
+        query = (
+            select(ShiftAssignment.id, ShiftAssignment.position)
+            .where(
+                ShiftAssignment.shift_id == str(shift.id),
+                ShiftAssignment.organization_id == str(organization_id),
+                ShiftAssignment.position.in_(tokens),
+                ShiftAssignment.assignment_status.notin_(
+                    self.INACTIVE_ASSIGNMENT_STATUSES
+                ),
+            )
+            .with_for_update()
+        )
+        counts: Dict[str, int] = {}
+        for assignment_id, position in (await self.db.execute(query)).all():
+            if exclude_assignment_id and str(assignment_id) == exclude_assignment_id:
+                continue
+            key = str(getattr(position, "value", position)).casefold()
+            counts[key] = counts.get(key, 0) + 1
+        return counts
+
+    async def set_training_seats(
+        self,
+        shift_id: UUID | str,
+        organization_id: UUID | str,
+        positions: List[Any],
+        actor: SignupActor = SignupActor.MANAGER,
+    ) -> Tuple[Optional[Shift], Optional[str]]:
+        """Set which training seats a shift carries — what makes it a training shift.
+
+        ``positions`` is the whole list, one entry per training seat, naming
+        the seat each trains for; an empty list makes it an ordinary shift
+        again. A training seat somebody is sitting in cannot be taken away:
+        the request is refused and names the seat, rather than leaving a
+        member assigned to a seat the shift no longer has.
+
+        Locks the shift row, as every seat-cap decision does (Pitfall #27): a
+        candidate signing up for the seat being removed must be serialized
+        against the removal.
+        """
+        try:
+            shift = await self.get_shift_by_id(
+                shift_id, organization_id, for_update=True
+            )
+            if not shift:
+                return None, "Shift not found"
+            if shift.status == ShiftStatus.CANCELLED:
+                return None, "Shift was cancelled"
+            if locked := await self._roster_locked_error(shift, organization_id, actor):
+                return None, locked
+            if getattr(shift, "is_outreach", False):
+                return (
+                    None,
+                    "A community outreach signup sheet has no crew seats to "
+                    "train for",
+                )
+
+            requested = normalize_training_positions(positions)
+            if len(requested) > MAX_TRAINING_SEATS:
+                return (
+                    None,
+                    f"A shift can carry at most {MAX_TRAINING_SEATS} training seats",
+                )
+            seats = [
+                {
+                    "position": await self._trainable_seat(
+                        shift, organization_id, seat["position"]
+                    )
+                }
+                for seat in requested
+            ]
+
+            capacity: Dict[str, int] = {}
+            for seat in seats:
+                token = training_seat_token(seat["position"]).casefold()
+                capacity[token] = capacity.get(token, 0) + 1
+            labels = await department_seat_labels(self.db, organization_id)
+            for token, held in (
+                await self._trainee_counts(shift, organization_id)
+            ).items():
+                if held > capacity.get(token, 0):
+                    return (
+                        None,
+                        f"The {position_label(token, labels)} seat is taken. "
+                        f"Move or remove the member in it before taking the "
+                        f"seat off the shift.",
+                    )
+
+            # A fresh list, never the stored one edited in place (Pitfall #12).
+            shift.training_positions = seats or None
+            await self.db.commit()
+            await self.db.refresh(shift)
+            return shift, None
+        except CodedValueError:
+            await self.db.rollback()
+            raise
+        except Exception as e:
+            await self.db.rollback()
+            return None, str(e)
+
+    async def move_to_training_seat(
+        self,
+        assignment_id: UUID,
+        organization_id: UUID | str,
+        position: Any,
+        actor: SignupActor = SignupActor.MANAGER,
+    ) -> Tuple[Optional[ShiftAssignment], Optional[str]]:
+        """Move a seated member into the training seat for ``position``.
+
+        The one-step conversion of a shift that is already filled (owner
+        decision, 2026-12-10): if the shift has no free training seat for
+        ``position`` one is added, and the member's existing assignment is
+        moved into it. The assignment row is kept — its confirmation, notes
+        and history stay — and the crew seat the member leaves reads as open
+        again, because nothing holds it.
+
+        The seat is added and the member moved in one transaction. The move is
+        ``update_assignment``'s, so the member is held to everything a new
+        assignment to that seat would be (enrollment in the program above
+        all); when it is refused the rollback takes the added seat with it,
+        and the shift is left exactly as it was.
+        """
+        try:
+            assignment = await self.get_assignment_by_id(assignment_id, organization_id)
+            if not assignment:
+                return None, "Shift assignment not found"
+            shift = await self.get_shift_by_id(
+                assignment.shift_id, organization_id, for_update=True
+            )
+            if shift is None:
+                return None, "Shift not found"
+            # Asked before a seat is added, not left to update_assignment: its
+            # refusal returns without a rollback, which would leave the seat
+            # added below flushed into the transaction (SCH2-67).
+            if locked := await self._roster_locked_error(shift, organization_id, actor):
+                return None, locked
+            if getattr(shift, "is_outreach", False):
+                return (
+                    None,
+                    "A community outreach signup sheet has no crew seats to "
+                    "train for",
+                )
+            if assignment.assignment_status in self.INACTIVE_ASSIGNMENT_STATUSES:
+                return None, "Member is no longer on this shift"
+
+            seat = await self._trainable_seat(shift, organization_id, position)
+            token = training_seat_token(seat)
+            current = str(getattr(assignment.position, "value", assignment.position))
+            if current.casefold() == token.casefold():
+                return None, "Member is already in that training seat"
+
+            trainees = await self._trainee_counts(
+                shift, organization_id, exclude_assignment_id=str(assignment.id)
+            )
+            if trainees.get(token.casefold(), 0) >= self._training_seat_capacity(
+                shift, seat
+            ):
+                seats = normalize_training_positions(
+                    getattr(shift, "training_positions", None)
+                )
+                if len(seats) >= MAX_TRAINING_SEATS:
+                    return (
+                        None,
+                        f"A shift can carry at most {MAX_TRAINING_SEATS} "
+                        f"training seats",
+                    )
+                shift.training_positions = [*seats, {"position": seat}]
+                # Written before update_assignment re-reads the locked row:
+                # that read refreshes the object from the database, and an
+                # unflushed change would be overwritten by it.
+                await self.db.flush()
+        except CodedValueError:
+            await self.db.rollback()
+            raise
+        except Exception as e:
+            await self.db.rollback()
+            return None, str(e)
+
+        return await self.update_assignment(
+            assignment_id, organization_id, {"position": token}, actor=actor
+        )
 
     #: Prefixed to an assignment's notes when an officer seats a member in a
     #: custom seat nothing grants. The roster shows it; the audit log has the
@@ -6633,9 +7339,10 @@ class SchedulingService:
             position_label = _position_label(
                 position, await department_seat_labels(self.db, organization_id)
             )
+            wording = await shift_wording(self.db, shift)
             message = (
                 f"{user_name} {action} the {position_label} position "
-                f"on the {shift_date_str} shift. "
+                f"on {wording.dated(shift_date_str)}. "
                 f"This position is now open."
             )
 
@@ -6650,7 +7357,7 @@ class SchedulingService:
 
             await self._send_notification(
                 recipient_ids=recipient_ids,
-                subject="Shift Coverage Needed",
+                subject=f"{wording.noun_title} Coverage Needed",
                 message=message,
                 category="shift_decline",
                 organization_id=organization_id,
@@ -6666,6 +7373,7 @@ class SchedulingService:
                     "position": position,
                     "shift_date": shift_date_str,
                     "shift_url": f"{self._frontend_url()}/scheduling?shift={shift_id}",
+                    **wording.template_context(),
                 },
                 email_defaults=(
                     DEFAULT_SHIFT_DECLINE_SUBJECT,
@@ -6730,17 +7438,21 @@ class SchedulingService:
 
             org_tz = ZoneInfo(org.timezone if org.timezone else "America/New_York")
 
-            message = (
-                f"You have been assigned to the {position_label} position "
-                f"on the {shift_date_str} shift."
-            )
+            wording = await shift_wording(self.db, shift)
+            if wording.is_outreach:
+                lead_in = (
+                    f"You are signed up as {position_label} for "
+                    f"{wording.dated(shift_date_str)}"
+                )
+            else:
+                lead_in = (
+                    f"You have been assigned to the {position_label} position "
+                    f"on {wording.dated(shift_date_str)}"
+                )
+            message = f"{lead_in}."
             if shift.start_time:
                 local_start = shift.start_time.astimezone(org_tz)
-                message = (
-                    f"You have been assigned to the {position_label} position "
-                    f"on the {shift_date_str} shift "
-                    f"(starts {local_start.strftime('%H:%M')})."
-                )
+                message = f"{lead_in} (starts {local_start.strftime('%H:%M')})."
 
             checklist_names: list[str] = []
             # A shift whose template names checklists has them whether or not
@@ -6778,7 +7490,7 @@ class SchedulingService:
 
             await self._send_notification(
                 recipient_ids={str(user_id)},
-                subject="New Shift Assignment",
+                subject=f"New {wording.noun_title} Assignment",
                 message=message,
                 category="shift_assignment",
                 organization_id=organization_id,
@@ -6818,6 +7530,7 @@ class SchedulingService:
                         else ""
                     ),
                     "shift_url": f"{self._frontend_url()}/scheduling?shift={shift_id}",
+                    **wording.template_context(),
                 },
                 email_defaults=(
                     DEFAULT_SHIFT_ASSIGNMENT_SUBJECT,
@@ -6867,23 +7580,25 @@ class SchedulingService:
             # An open swap is completed by a member picking it up, not by the
             # shift officer's review, so asking them to "review and respond"
             # would send them to an Approve that is not offered (W33-4).
+            wording = await shift_wording(self.db, offering_shift)
             message = (
                 (
-                    f"{req_name} has asked for cover for the {shift_date_str} "
-                    f"shift. Members cleared for the seat can pick it up from "
+                    f"{req_name} has asked for cover for "
+                    f"{wording.dated(shift_date_str)}. "
+                    f"Members cleared for the seat can pick it up from "
                     f"their Requests tab; it stays theirs until one does."
                 )
                 if self._is_open_swap(swap_request)
                 else (
-                    f"{req_name} has requested a shift swap "
-                    f"for the {shift_date_str} shift. "
+                    f"{req_name} has requested a {wording.swap} "
+                    f"for {wording.dated(shift_date_str)}. "
                     f"Please review and respond."
                 )
             )
 
             await self._send_notification(
                 recipient_ids=recipient_ids,
-                subject="Shift Swap Request",
+                subject=f"{wording.swap_title} Request",
                 message=message,
                 category="shift_swap",
                 organization_id=organization_id,
@@ -6913,9 +7628,10 @@ class SchedulingService:
                 offering_shift.shift_date if offering_shift else None, "unknown date"
             )
 
+            wording = await shift_wording(self.db, offering_shift)
             message = (
-                f"Your shift swap request for the {shift_date_str} "
-                f"shift has been {status_label}."
+                f"Your {wording.swap} request for "
+                f"{wording.dated(shift_date_str)} has been {status_label}."
             )
 
             await self._send_notification(
@@ -6933,11 +7649,11 @@ class SchedulingService:
             if status == SwapRequestStatus.APPROVED and swap_request.target_user_id:
                 await self._send_notification(
                     recipient_ids={str(swap_request.target_user_id)},
-                    subject="Shift Swap Approved",
+                    subject=f"{wording.swap_title} Approved",
                     message=(
-                        f"A duty officer approved a shift swap involving you for "
-                        f"the {shift_date_str} shift. Check My Shifts for your "
-                        f"updated schedule."
+                        f"A duty officer approved a {wording.swap} involving you "
+                        f"for {wording.dated(shift_date_str)}. Check My Shifts for "
+                        f"your updated schedule."
                     ),
                     category="shift_swap",
                     organization_id=organization_id,
@@ -6978,15 +7694,16 @@ class SchedulingService:
                 await department_seat_labels(self.db, assignment.organization_id),
             )
 
+            wording = await shift_wording(self.db, shift)
             message = (
                 f"{user_name} has confirmed the "
                 f"{position_label} position "
-                f"on the {shift_date_str} shift."
+                f"on {wording.dated(shift_date_str)}."
             )
 
             await self._send_notification(
                 recipient_ids={str(shift.shift_officer_id)},
-                subject="Shift Assignment Confirmed",
+                subject=f"{wording.noun_title} Assignment Confirmed",
                 message=message,
                 category="shift_confirmation",
                 organization_id=organization_id,
@@ -7755,6 +8472,9 @@ class SchedulingService:
                         require_mutable=True,
                         reject_past=True,
                         enforce_position_eligibility=not waive_eligibility,
+                        # The reviewer's qualification override is the one
+                        # officer decision on this path.
+                        trainer_waived=override_qualification,
                         context=context,
                     )
                     if error:
@@ -8078,18 +8798,19 @@ class SchedulingService:
             names = await self._get_user_name_map([str(swap_request.target_user_id)])
             who = names.get(str(swap_request.target_user_id)) or "The member you asked"
 
+            wording = await shift_wording(self.db, shift)
             subject = (
-                f"{who} took your {when} shift"
+                f"{who} took {wording.yours(when)}"
                 if accepted
-                else f"{who} turned down your {when} shift"
+                else f"{who} turned down {wording.yours(when)}"
             )
             message = (
                 f"{who} accepted your offer, so {when} is off your roster."
                 if accepted
                 else (
-                    f"{who} declined your offer for {when}. The shift is still "
-                    f"yours — you can offer it to someone else or release it to "
-                    f"the open list."
+                    f"{who} declined your offer for {when}. The {wording.held} "
+                    f"is still yours — you can offer it to someone else or "
+                    f"release it to the open list."
                 )
             )
             self.db.add(
@@ -8278,9 +8999,10 @@ class SchedulingService:
         names = await self._get_user_name_map([offerer_id])
         offerer = names.get(offerer_id) or "A member"
         date_str = _notice_date(shift.shift_date, "an upcoming")
+        wording = await shift_wording(self.db, shift)
         message = (
-            f"{offerer} is looking for cover on the {date_str} shift, in a seat "
-            "you are cleared for. Pick it up from your Requests tab."
+            f"{offerer} is looking for cover on {wording.dated(date_str)}, in a "
+            "seat you are cleared for. Pick it up from your Requests tab."
         )
         action_url = "/scheduling?tab=requests"
 
@@ -8303,7 +9025,7 @@ class SchedulingService:
                         recipient_id=rid,
                         channel="in_app",
                         category=self.OPEN_SWAP_NOTICE_CATEGORY,
-                        subject="Open shift you can pick up",
+                        subject=f"Open {wording.held} you can pick up",
                         message=message,
                         action_url=action_url,
                         notification_metadata={
@@ -8697,25 +9419,37 @@ class SchedulingService:
         from app.models.notification import NotificationChannel
 
         shift_ids = sorted({str(sr.offering_shift_id) for sr in cancelled})
+        # Whole rows, not just the dates: an outreach sheet's notice names
+        # its event, which is resolved from the row.
         shift_rows = await self.db.execute(
-            select(Shift.id, Shift.shift_date).where(
+            select(Shift).where(
                 Shift.id.in_(shift_ids),
                 Shift.organization_id == str(organization_id),
             )
         )
-        dates = {str(row.id): row.shift_date for row in shift_rows.all()}
+        shifts_by_id = {str(row.id): row for row in shift_rows.scalars().all()}
+        wordings = {
+            shift_id: await shift_wording(self.db, row)
+            for shift_id, row in shifts_by_id.items()
+        }
 
         for swap_request in cancelled:
-            shift_date = dates.get(str(swap_request.offering_shift_id))
-            shift_label = (
-                f"the {shift_date.strftime('%b %d, %Y')} shift"
-                if shift_date
-                else "a shift"
-            )
-            subject = "Shift swap request cancelled"
+            sheet_id = str(swap_request.offering_shift_id)
+            row = shifts_by_id.get(sheet_id)
+            wording = wordings.get(sheet_id)
+            shift_date = row.shift_date if row is not None else None
+            if wording is not None and shift_date:
+                shift_label = wording.dated(shift_date.strftime("%b %d, %Y"))
+            elif wording is not None and wording.is_outreach:
+                shift_label = str(wording.title)
+            else:
+                shift_label = "a shift"
+            noun = wording.noun if wording is not None else "shift"
+            swap_title = wording.swap_title if wording is not None else "Shift Swap"
+            subject = f"{swap_title[0]}{swap_title[1:].lower()} request cancelled"
             message = (
                 f"The swap request for {shift_label} was cancelled because a "
-                f"member it involved is no longer on the shift. No action is "
+                f"member it involved is no longer on the {noun}. No action is "
                 f"needed."
             )
             recipients = {str(swap_request.requesting_user_id)}
@@ -8846,17 +9580,20 @@ class SchedulingService:
         shift_date_str = (
             shift.shift_date.strftime("%b %d, %Y") if shift.shift_date else "the shift"
         )
+        wording = await shift_wording(self.db, shift)
+        yours = wording.yours(shift_date_str)
+        offer = wording.offer
         recipients: List[Tuple[str, str, str]] = []
 
         if swap_request.requesting_user_id:
             recipients.append(
                 (
                     str(swap_request.requesting_user_id),
-                    f"Your {shift_date_str} shift is still yours",
+                    f"{yours[0].upper()}{yours[1:]} is still yours",
                     (
                         f"Nobody accepted your offer to cover {shift_date_str}, "
-                        f"so the shift stays on your roster. The duty officer "
-                        f"has been notified."
+                        f"so the {wording.held} stays on your roster. The duty "
+                        f"officer has been notified."
                     ),
                 )
             )
@@ -8864,10 +9601,10 @@ class SchedulingService:
             recipients.append(
                 (
                     str(swap_request.target_user_id),
-                    f"Shift offer for {shift_date_str} expired",
+                    f"{offer[0].upper()}{offer[1:]} for {shift_date_str} expired",
                     (
-                        f"The offer to cover the {shift_date_str} shift expired "
-                        f"before you responded. No action is needed."
+                        f"The offer to cover {wording.dated(shift_date_str)} "
+                        f"expired before you responded. No action is needed."
                     ),
                 )
             )
@@ -8875,7 +9612,7 @@ class SchedulingService:
             recipients.append(
                 (
                     str(shift.shift_officer_id),
-                    f"Unaccepted shift offer for {shift_date_str}",
+                    f"Unaccepted {offer} for {shift_date_str}",
                     (
                         f"A member's offer to give up their seat on "
                         f"{shift_date_str} expired unaccepted. They remain on "
@@ -10934,7 +11671,16 @@ class SchedulingService:
                         min_staff = apparatus_min_staffing.get(shift.apparatus_id)
                     if min_staff is None:
                         min_staff = 1
-                    is_understaffed = assigned_count < min_staff
+                    # A trainee rides beside the crew and is not counted in it.
+                    trainee_seats = {
+                        token.casefold() for token in self._training_tokens(shift)
+                    }
+                    crew_count = sum(
+                        str(getattr(a.position, "value", a.position)).casefold()
+                        not in trainee_seats
+                        for a in active
+                    )
+                    is_understaffed = crew_count < min_staff
                 if is_understaffed:
                     understaffed_shifts += 1
 

@@ -7,8 +7,8 @@ a valid reference; one nothing points at is hard-deleted.
 A hard delete is not harmless here even where the database allows it.
 ``program_requirements``, ``requirement_progress`` (and the credits under it),
 ``recertification_pathways``, ``training_session_requirements``,
-``training_requirement_overrides`` and ``rolling_requirement_last_met``
-cascade, so the delete would erase members'
+``training_requirement_overrides``, ``rolling_requirement_last_met`` and
+``training_unmet_since`` cascade, so the delete would erase members'
 progress, pipeline structure and Chief overrides; the skills-testing,
 knowledge-test, session and course-class links are SET NULL, so those records
 would silently lose which requirement they satisfied; and compliance profiles
@@ -45,6 +45,7 @@ from app.models.training import (
     TrainingRequirementOverride,
     TrainingSession,
     TrainingSessionRequirement,
+    TrainingUnmetSince,
     TrainingWaiver,
 )
 from app.utils.json_ids import json_array_contains
@@ -106,6 +107,14 @@ _FOREIGN_KEY_REFERENCES: Sequence[_ForeignKeyReference] = (
         "rolling_requirement_last_met",
         "Compliance notice dates (last met)",
         RollingRequirementLastMet.requirement_id,
+        REMOVED,
+    ),
+    # The same kind of bookkeeping for the monthly training emails: the first
+    # month-end a member was seen unmet where nothing else dates the lapse.
+    _ForeignKeyReference(
+        "training_unmet_since",
+        "Monthly email lapse dates (unmet since)",
+        TrainingUnmetSince.requirement_id,
         REMOVED,
     ),
     _ForeignKeyReference(

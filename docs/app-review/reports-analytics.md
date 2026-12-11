@@ -2,7 +2,8 @@
 
 **Prefix:** `RPT2` · **Iteration:** B16 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-20 (pass 5), 2026-11-26 (pass 6)
+2026-10-20 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
 
 **Backend:** `endpoints/reports.py` (7), `analytics.py` (3), `platform_analytics.py`
 (1), `services/reports_service.py` (1,952 L)
@@ -12,6 +13,294 @@
 `reports.view`), RPT-4 (org-id typing), RPT-5 (aggregate correctness) left open.
 
 ---
+
+## Pass 9 (2026-12-10) — the Excel download, evaluation drafts and handover, every route's gate: 2 fixed, 0 new flags
+
+### Scope
+
+The delta since pass 8 (`acbe52e32`), on the reports, analytics and
+evaluations paths:
+
+- `10fb797ea` and `7378eeaf9`: a report downloads as an Excel workbook.
+- `85b7e3924`: the PDF's headline figures now carry every tile the page shows.
+- `bd15c0afc` and `e99d88e31`: a member can discard their draft response.
+- `e1d3c8969`: the form and the preview PDF print the scoring range behind a
+  suggested rating.
+- `fbac5f951` and `028df3e32`: work left by a hard-deleted evaluator can be
+  handed over.
+- `d6ee68955`: a grade the evaluator picks by name is kept.
+- `cf7240819`: the evaluation data counts linked knowledge-test credit.
+
+Pass 8's follow-up commits (`2b51bb8ac`, `ede2e3472`) are recorded under
+RPT2-71. `reports_service.py`, `saved_report_schedule.py`, `analytics.py` and
+`platform_analytics.py` did not change.
+
+The pass then re-checked pass 8's open list and every route in `reports.py`,
+`analytics.py` and `platform_analytics.py`. For each route it checked the
+gate, the PII permission, org scoping, `LIKE` escaping, CSV writing, log call
+shape, status gates, reporting-timezone ranges and the frontend cache.
+
+Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### RPT2-75 — LOW-MED — The analytics dashboard's ten-second refresh read from the cache — ✅ FIXED
+
+`frontend/src/utils/apiCache.ts`. The dashboard polls `GET /analytics/metrics`
+every ten seconds. The global client keeps a GET fresh for 30 seconds and
+answers from memory without a request, so two polls in three showed the
+figures the first one fetched. The page calls those figures live. RPT2-53's
+"may be out of date" notice could not fire on those polls either. The figures
+are aggregates, not PII, but they are now uncacheable, with that reason
+beside the entry. The export was already excluded (FE2-34).
+
+Test: `apiCache.test.ts` → "returns false for the polled analytics figures
+(RPT2-75)". Red before the fix.
+
+**Existing test changed.** FE2-34's test asserted that `/analytics/metrics`
+_is_ cacheable, as an aggregate, not per-user. That reasoning still holds for
+PII. The entry is excluded for freshness, not for PII, so that one assertion
+was dropped and its export assertion kept.
+
+#### RPT2-76 — LOW — The Excel download could fail on a typed name — ✅ FIXED
+
+`backend/app/services/report_export.py` (`render_report_xlsx`). Two kinds of
+typed text reach the workbook without the control-character filter its cells
+get:
+
+- A saved report's name (any text up to 255 characters) becomes the
+  workbook's title and sheet name.
+- Call Volume's column headers are the department's own call-type labels.
+
+openpyxl refuses the whole file on one control character in either place, so
+the download answered 500 where CSV and PDF worked. A NaN or infinite figure
+was also written as an empty numeric cell, which Excel reports as a damaged
+file.
+
+Now titles and headers go through the same filter as cells (`_xml_text`), and
+a non-finite number is a blank cell.
+
+Tests: `test_report_xlsx.py` → `test_a_control_character_in_the_title_…`,
+`test_a_control_character_in_a_header_…` and
+`test_a_non_finite_number_is_a_blank_cell_…` (3 cases). All 5 were red before
+the fix.
+
+### Flagged — owner decisions
+
+No new flags. RPT2-59 to RPT2-62 and RPT2-30 to RPT2-36 are unchanged.
+
+### Open (LOW, recorded here only)
+
+- **RPT2-65 is still present.** `POST /analytics/track` accepts any
+  `event_id` and event type from a signed-in member.
+- **The new-template dialog still discards typed fields** on Escape or the
+  close button without asking (`EvaluationsPage.tsx`).
+- **RPT2-77 — the PDF's headline figures print counts as plain integers**
+  (`str()` in `report_tables._kpis`), so a department with 1,234 check-ins
+  reads `1234` on paper. The page's `StatCard` prints `1,234`. The values
+  agree; only the spelling differs. This includes the new "Total Attended"
+  and "Members Tracked".
+
+### Verified good ✅ (this pass)
+
+- **Excel download (`/reports/export`, `format: "xlsx"`).**
+  - It takes the same path as CSV and PDF: the report is re-run under
+    `reports.view` plus the PII permission (`_enforce_report_pii_permission`).
+  - It is audited with the format and ids only. The file is named by the
+    department's date.
+  - A formula-shaped string is a text cell with a quote prefix, the
+    workbook's form of `SafeCsvWriter`.
+  - Only the contract's calendar-date columns become date cells.
+  - The schema accepts only `pdf`, `csv` and `xlsx`.
+  - A refused download's JSON message reaches the toast (FE2-15).
+  - `openpyxl==3.1.5` was already pinned.
+- **PDF headline figures (`85b7e3924`).**
+  - Annual Training's Total Hours sums the displayed rows' quarter-rounded
+    hours, as the page does (`sumHoursToQuarter`).
+  - Admin Hours' `summary.total_hours` is already summed from the rounded
+    entries, so it matches the page's tile. The frontend comment saying the
+    backend uses raw minutes is out of date, but harmless.
+  - Compliance Status shows Not Applicable only when it is above zero, as
+    the page does.
+- **Evaluation draft discard (`DELETE /evaluations/{id}/response`).**
+  - It goes through `_respondable`, so it is locked and org-scoped, open only
+    to the member and only inside the window, and refused once submitted.
+  - With no draft it changes nothing.
+  - The panel follows the server's copy, so unsaved edits clear too, as the
+    confirmation says (`useConfirm`).
+- **Hard-deleted evaluator handover.**
+  - `no-evaluator` is not a UUID, so it cannot match a user.
+  - Only an open evaluator step with a NULL `evaluator_id` moves.
+  - The same `_reassignment_problem` checks apply.
+  - It stays behind `evaluations.manage` and `require_stepup`, and is audited
+    at `warning`.
+- **Suggested ranges.**
+  - The detail view reads `suggested_ranges` with `.get`, so a snapshot from
+    before this change shows none.
+  - The preview builds a fresh snapshot.
+  - Ranges are hidden wherever the data is.
+- **Routes.**
+  - All 8 in `reports.py` are gated (`reports.view`, or `reports.manage` for
+    the saved-report writes), with the PII map applied on generate, export,
+    run, save and the scheduled send.
+  - The three analytics routes are gated (`/track` takes any signed-in
+    member, as RPT2-65 records).
+  - Platform analytics takes `settings.manage`.
+  - `check_endpoint_permissions.py --strict`: 0 errors, 0 warnings.
+- **Sweeps.**
+  - No `== UserStatus.ACTIVE` in the report paths; the `== "active"` hits
+    are prospect statuses.
+  - No `LIKE`, no raw `csv.writer`, and no f-string log calls in them.
+  - The log-shape, LIKE, CSV, status-gate, org-scoping and import-clock
+    sweeps pass.
+- **Frontend cache.**
+  - The reports and evaluations modules use `createApiClient`, which never
+    caches.
+  - `/evaluations` and `/analytics/export` are excluded anyway.
+
+### Not read
+
+The PDF layout itself, and `training_compliance.load_knowledge_test_attempts`
+beyond its call site (training's B18).
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `check_endpoint_permissions.py --strict`: 0 errors, 0 warnings.
+  - `-k "report or analytic or evaluation"` against `intranet_test`: 2,754
+    passed, 1 skipped (py_vapid).
+  - The log-shape, LIKE, CSV, status-gate, org-scoping and import-clock
+    sweeps, and `test_api_cache_pii_exclusions.py`: passed.
+  - `test_report_xlsx.py` stays `unit`; it needs no database.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0`: exit 0.
+  - `npm run build`: clean. Initial-bundle check: 404.7 KB of a 407.0 KB
+    budget.
+  - `vitest`: `apiCache`, `apiClient`, `analytics` and the analytics
+    dashboard passed (141 tests); `modules/reports` plus the dashboard
+    passed (40 files, 360 tests).
+- `prettier --check` on the changed TypeScript and Markdown: clean.
+
+## Pass 8 (2026-12-05) — amend re-verification, pass 7's open list, Compare and stale reports: 11 fixed, 0 new flags
+
+### Scope
+
+New since pass 7: `ac6c73f6d` (amending an evaluation asks the manager to
+confirm their identity), `dfd7d4946` (training summary Total Hours counts
+completed records only — correct), `dab7c7b66` (page gutters) and `f2d7be475`
+(a comment). This pass reviewed the re-verification first, then pass 7's open
+list. Both reads were delegated, and every finding was re-checked against the
+code before it was recorded. Each fix has a test that was red on the unfixed
+code. `check_endpoint_permissions.py --strict` reports 0 errors.
+
+**Amend re-verification holds.** `POST /evaluations/{id}/amend` depends on
+`require_stepup` after `require_permission("evaluations.manage")`, reading the
+re-verification time from the caller's server-side session, so the screen
+cannot skip it; no other route amends. `/auth/step-up` is rate limited per
+address and per account before the secret is checked; passwords, TOTP and
+passkeys are compared in constant time; the audit row records the method only.
+The shared prompt clears what was typed on close and ignores a second submit.
+
+### Fixed — backend
+
+#### RPT2-63 — LOW — Platform analytics counted check-ins on cancelled events — ✅ FIXED
+
+The event totals left cancelled events out; the check-in count beside them did
+not. It now joins `Event` and excludes `is_cancelled`.
+
+#### RPT2-64 — MED — A scheduled report could be emailed twice — ✅ FIXED
+
+A manual `/scheduled/run-task` overlapping the background loop saw a report as
+due in both runs (pitfall #36). `_send_if_due` reads the report under a lock
+held until its commit (pitfall #27); the second run waits, sees the moved
+`next_run_date` and skips, and the loop commits after each report. A run that
+waits past InnoDB's lock-wait timeout records an error and leaves the report
+due for the next run — never sent twice. Test:
+`test_saved_report_delivery_race.py`, two real connections.
+
+### Fixed — frontend
+
+#### RPT2-66 — LOW-MED — The builder's number boxes snapped back while typing — ✅ FIXED
+
+Emptying a weight or "From" put a 0 back, and emptying a day box put the old
+value back, so "14" after "7" became 714. `DraftNumberInput` keeps the typed
+text and passes on only a parsed, clamped number; due days are held to 0–365,
+the server's limit.
+
+#### RPT2-67 — LOW — Removing an item did not ask — ✅ FIXED
+
+It asks through `useConfirm`, as removing a section does.
+
+#### RPT2-68 — LOW — A starter overwrote a typed name — ✅ FIXED
+
+Typed text is kept; a blank field, or one still holding a starter's text,
+follows the starter chosen.
+
+#### RPT2-69 — LOW-MED — The evaluation list had no stale-response guard — ✅ FIXED
+
+Only the newest request updates the list, a failed reload clears the previous
+filter's rows, and its errors carry `role="alert"`.
+
+#### RPT2-70 — LOW — Evaluation load errors were not announced, or hid each other — ✅ FIXED
+
+My Evaluations and the detail page announce their errors; a failed
+deleted-evaluations load no longer hides a failed figures load; the detail
+error links back to the list.
+
+#### RPT2-71 — MED — Compare chose the wrong previous period east of UTC — ✅ FIXED
+
+The arithmetic ran on timestamps read in the department's zone, so in Berlin
+January was compared with 2 December – 1 January. It uses `addCalendarDays`
+and `calendarDaysBetween`.
+
+Follow-up (PR review): a report run with either date left blank runs
+open-ended, so there is no previous period of the same length, and Compare
+stayed offered and ignored the click. Compare now reads the period the open
+report was run for (`activeReportExport`), not the picker's current dates; when
+either end is missing it is disabled and a line beneath it, linked by
+`aria-describedby`, says a start and an end date are needed.
+`ReportsPage.comparison.test.tsx` covers it.
+
+#### RPT2-72 — LOW-MED — A failed comparison was invisible — ✅ FIXED
+
+Its error went to the page banner, hidden while a report is open. It shows in
+the open report with `role="alert"`.
+
+#### RPT2-73 — LOW — Compare could run twice or land on the wrong report — ✅ FIXED
+
+It is disabled while running, one comparison runs at a time, and closing the
+report discards a pending answer.
+
+#### RPT2-74 — LOW-MED — The report asked for last was not always the one shown — ✅ FIXED
+
+An earlier answer could replace a later report and clear its spinner.
+`generateReport` and `runSavedReport` share a request counter; only the newest
+updates the screen.
+
+### Flagged — owner decisions
+
+No new flags. RPT2-59 to RPT2-62 are unchanged.
+
+### Open (LOW)
+
+- **RPT2-65 —** `POST /analytics/track` accepts any `event_id` and event type
+  from a signed-in member. Rows carry the member's own department, so nothing
+  crosses departments, but a member can inflate their department's QR and
+  check-in figures.
+- The new-template dialog drops typed fields on Escape or the close button
+  without asking.
+
+### Completion gate
+
+- Backend: `flake8`, `black`, `isort` clean on changed files; `mypy_ratchet.py`
+  0 errors; `-k "report or analytic or evaluation"` 2604 passed, 1 skipped
+  (py_vapid). Both new test files are marked `integration`.
+- Frontend: `typecheck`, `typecheck:tests`, `eslint src --max-warnings 0`
+  (exit 0), build and the initial-bundle check (406.7 KB) clean; 41 files, 354
+  tests passed.
 
 ## Pass 7 (2026-12-01) — platform analytics, the remaining report builders, the evaluation builder and the analytics dashboard: 9 fixed, 4 flagged
 

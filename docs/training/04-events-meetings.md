@@ -115,6 +115,21 @@ than two days away is listed whenever it starts. A member who joined after an
 event ran, or who was not in its audience, is never listed as having missed
 it.
 
+**Check-in open, or happening now** _(2026-12-07)_. An event whose check-in
+has opened but which has not started yet is marked **Check-in open**, with a
+**Check In** button and the time check-in closes. In the band it reads
+"Check-in is open for _event_". **Happening now** is kept for an event between
+its start and its end. A **Window** event that keeps taking check-ins after it
+ends goes back to **Check-in open** for those minutes. Before this change an
+event read **Happening now** from the moment its early check-in opened, which
+could be an hour before anyone arrived.
+
+> **Screenshot needed** (`04-163-needs-you-check-in-open.png`): the Events
+> list with an event whose check-in opened before its start. The **Needs You**
+> band row reads "Check-in is open for _event_" with **Check-in closes at …**
+> and **Check In**, and the event's card shows the green **Check-in open**
+> strip.
+
 **How far ahead a mandatory event asks for your answer** _(2026-11-17)_. An
 unanswered mandatory event joins the band, with the card's **Response needed**
 strip, once it starts within your department's response window, so a recurring
@@ -299,9 +314,24 @@ profiles began holding these. If you answered an event before then and later
 changed your RSVP, check with its organizer that your request is still on it.
 On **Event Needs**, a box left empty and saved clears that need.
 
+**Saving Event Needs updates your upcoming RSVPs** _(2026-12-07)_. When you
+save **Event Needs**, the events you have already answered and that have not
+ended pick up the new text, so their organizers plan from what you entered
+last. Accessibility needs go to every such RSVP; dietary restrictions only to
+events that ask about food. An RSVP of **Not Going** is left alone, and so is
+a roster an organizer added you to without you answering. Before this change
+a later edit on your profile reached only the RSVPs you sent after it.
+
+**Your answers are cleared 30 days after an event ends** _(2026-12-07)_. The
+RSVP and your attendance are kept; only the dietary and accessibility text on
+that event's RSVP is removed. The copy on your profile stays. **Event Needs**
+says both of these in a note: "Saving here also updates your RSVPs to events
+that have not ended yet. An event stops showing what you entered 30 days
+after it ends."
+
 ![The Event Needs tab with dietary and accessibility requests filled in, the sharing note, and Save](./images/04-144-account-event-needs.png)
 
-![RSVP modal with its dietary and accessibility fields](./images/04-09-rsvp-modal.png)
+![RSVP modal for an event that serves no food: Going or Not Going, Notes, and Accessibility Needs with the line saying who sees it and that it is saved to your profile](./images/04-09-rsvp-modal.png)
 
 > **When can I RSVP?** Only on a **published** event that has not ended and
 > whose **RSVP deadline** has not passed. A **draft** event (one an officer is
@@ -389,6 +419,8 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
   line showed the email and all its buttons. _(2026-12-03)_ The open menu now
   sits above the **RSVP Activity** card below the list; it used to open
   behind that card, which hid and blocked its lower items.
+- _(2026-12-07)_ After a member checks out, their badge reads **Checked
+  Out** next to the **Out** time. Before, it kept saying **Checked In**.
 - **Has a request** beside a name means the member shared dietary
   restrictions or accessibility needs. See
   [Members' requests on the attendance list](#members-requests-on-the-attendance-list-2026-12-03).
@@ -403,7 +435,12 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
   reads **Imported** for a check-in the Historical Data Import wrote and **The
   Logbook** for the rest. _(2026-12-03)_ It also has **Dietary Restrictions**
   and **Accessibility Needs** columns, and asks first when any attendee
-  shared one (see below).
+  shared one (see below). _(2026-12-07)_ The export is written to the audit
+  log before the file is made. If that record cannot be written, for example
+  because the connection dropped, no file is made and the message reads "The
+  export could not be recorded, so no file was made. Try again."
+- **Check In** on a line is held while that member's check-in is being
+  saved _(2026-12-05)_, so a double tap sends one check-in, not two.
 - **More → Remind Non-respondents** sends a reminder to everyone who has not
   answered, and **More → Remind All Members** to the whole membership. Each
   member gets a notification, and an email unless they turned that kind of
@@ -436,9 +473,38 @@ this change no screen showed it.
   leaves The Logbook, so you are told before it is made.
 - **Print Roster** never includes them.
 
-> **Hint:** for a meal head count, export the CSV and count the **Dietary
-> Restrictions** column, or open the **⋮** on each line marked **Has a
-> request**.
+**Planning from the requests** _(2026-12-07)_:
+
+- **A count above the list.** When anyone has a request, a line reads, for
+  example, **Requests:** 3 dietary, 1 accessibility. It gives numbers only;
+  what each member asked for stays in their line's **⋮** menu.
+- **A Has a request filter.** Beside **All**, **Checked in** and **Not
+  checked in**, **Has a request (_n_)** lists only the members with one. It
+  shows as soon as one member has a request, even before anyone checks in.
+- **Not Going does not count.** A member who said **Not Going** may still
+  have text saved from an earlier answer. It is not counted or filtered,
+  because nobody plans a meal for someone who is not coming.
+- **When the event does not ask about food**, the list says "This event does
+  not ask about food, so members were not asked for dietary restrictions." An
+  empty dietary column there means nobody was asked, not that nobody has a
+  restriction.
+- **The ⋮ menu opens upward** when there is no room below it, such as on the
+  last line above a phone's bottom bar. It takes keyboard focus when it opens,
+  the arrow keys move between its items, and **Escape** closes it and returns
+  focus to the **⋮** button.
+- **Requests are cleared 30 days after the event ends.** After that the
+  count, the filter and the **Has a request** labels are gone from that
+  event's list, and its CSV has empty request columns. Export the list before
+  then if you need it for your records.
+
+> **Hint:** for a meal head count, read the **Requests** line, or select
+> **Has a request** and open the **⋮** on each line.
+
+> **Screenshot needed** (`04-153-attendance-requests-summary.png`): the
+> **Attendance** tab of an event that asks about food, with one member
+> checked in, **Requests:** 2 dietary, 1 accessibility above the list and the filter row reading **All**,
+> **Checked in**, **Not checked in** and **Has a request (3)**, with **Has a
+> request** selected.
 
 #### Who asked to be excused _(2026-12-05)_
 
@@ -599,7 +665,9 @@ in."_
 
 You can also check in from the event page itself. While check-in is open the page
 offers **Check In**; afterwards it reads **You're checked in** and states the hours
-and category credited, as the event card does. **View QR Code** is shown only to
+and category credited, as the event card does. _(2026-12-07)_ Once you check
+out it reads **You're checked out**; before this date it kept saying
+**You're checked in**. **View QR Code** is shown only to
 people who can manage the event or are its organizers, because it opens the page
 meant to be put up at the door. The optional RSVP button on an event that does
 not require a response reads **Going**. The attendee list is requested only when
@@ -1063,6 +1131,16 @@ the event's member QR code.
 A guest who confirms a second time sees "You're already checked in, Jane S."
 and nothing changes.
 
+> **What if guests are told "Too many sign-in attempts. Please try again in a
+> few minutes."?** _(2026-12-06)_ The guest page allows 10 sign-ins, and
+> separately 10 email lookups, a minute from one network address, then
+> refuses that address for 10 minutes. Guests sharing a venue's wi-fi share
+> one address, so a rush of more than 10 a minute can trip it. Ask guests to
+> switch to mobile data, or sign them in from the event page with **Add
+> guest**, which is not limited this way. The 10-minute wait now holds on
+> every installation; before, it only applied while the server's Redis cache
+> was down.
+
 ### Where the guest ends up
 
 | Record                                             | When                                                                                                      |
@@ -1513,6 +1591,12 @@ Fire Chief, Deputy Chief, Assistant Chief and President hold it. On a
 **Training** event, a training manager (**training.manage**) can also reopen
 it, including one they finalized themselves; the audit log records who did.
 **Reopen Attendance** asks for a reason (**Reopen for corrections**).
+
+_(2026-12-06)_ When you correct a member's times on a reopened event so that
+they are credited nothing (for example, the check-out set to the same time as
+the check-in), the admin hours the earlier close-out credited them are
+removed when you finalize again. Before, the old credit stayed. An entry an
+officer has already edited by hand in Admin Hours is left alone.
 
 **A change refused because attendance is finalized** says so in one sentence:
 _"Attendance for this event has been finalized, so … is no longer available.
@@ -2158,9 +2242,31 @@ calendar event — there is still one event for the visit — so moving the
 request to a new date moves the crew with it, and cancelling it stands the crew
 down. Manage the crew on that event's page.
 
-> **Postponed to a date TBD?** That cancels the request's calendar event, and
-> rescheduling the request later opens a new one. The crew stayed on the
-> cancelled event, so add it again from the request once it is rescheduled.
+> **Postponed to a date TBD?** That cancels the request's calendar event. When
+> you schedule the request again (**Confirm & Create Calendar Event**), a new
+> calendar event is created and the crew comes back on it _(2026-12-10)_, with
+> the same apparatus, seats, notes and rules as the cancelled night had,
+> including anything changed there with **Edit this night**, but every seat
+> open: members signed up for the old date, so they sign up again. Use
+> **Email members** on the crew card to ask them; nobody is emailed
+> automatically, because the cancellation already told everyone marked going.
+> The new date is checked for apparatus conflicts first, exactly as a move is
+> (see below). The request's **Comments & Activity** records "Brought the
+> apparatus crew over from the postponed date, with every seat open", and the
+> cancelled night keeps its own crew as a record of who was on it.
+>
+> Bringing the crew back needs the right to manage apparatus events as well as
+> events. If whoever schedules the request does not have it, the crew stays on
+> the cancelled night, the activity log says "The apparatus crew stayed on the
+> postponed date: bringing it over needs Apparatus Events management", and
+> someone who has it adds a crew from the request's **Apparatus Crew**
+> section.
+
+> **Screenshot needed** (`04-165-request-crew-carried-over.png`): a public
+> request re-scheduled after a postponement to a date TBD, its **Apparatus
+> Crew** section showing the crew back on the new calendar event,
+> and **Comments & Activity** showing "Brought the apparatus crew over from the
+> postponed date, with every seat open".
 
 > **Moving a request that has a crew.** When you schedule or postpone it to a
 > new date, the apparatus is checked on that date. If it is already on another
@@ -2294,6 +2400,13 @@ The copy is saved as a **draft**, whether or not the original was published,
 so members do not see it until you untick **Draft** and save. It keeps the
 original's organizer and alternate; if either can no longer run an event, you
 become the organizer in their place.
+
+**A copy of an event scheduled from an outreach request** _(2026-12-07)_ is
+titled **Community outreach event** and starts with no description and no
+location. The original's title and description carry the requester's name
+and what they wrote on the request form, and a copy is not linked to the
+request, so publishing it would have put those on the public website. Give
+the copy its own title, description and place before you publish it.
 
 ### Selecting several events
 
@@ -2709,6 +2822,19 @@ Record each formal motion with:
 - the seconder;
 - the result (Passed, Failed, Tabled).
 
+**The vote and what it suggests.** A vote can be entered as totals or as a roll
+call, with the threshold the motion needed (majority of votes cast, majority of
+members present, or two thirds). When the counts point to a different result
+from the one you recorded, the motion says so: "The counts support passed, but
+the result is recorded as failed." with **Change it to passed**. It is a
+suggestion only; the result you record stands.
+
+_(2026-12-10)_ A motion that needed a **majority of members present** gets no
+suggestion until the roll call has someone marked present, because there is
+nobody to count against. Before, with no roll taken, any yes vote counted as a
+majority: a motion recorded as failed 1–10 was shown "The counts support
+passed". Take the roll first, and the suggestion appears.
+
 **Prepared motions, and accepting the previous minutes.** _(2026-10-18)_ A
 section marked **Needs a motion and a second** has its motion from the moment the
 minutes are made, so you record who moved and the vote instead of building the
@@ -2888,7 +3014,10 @@ departments are unchanged.
 **Published copies and the PDF.** Publishing now lists the minutes' attachments
 in the library copy; whoever can open that document sees them, so an executive
 copy's files stay in its leadership-only folder. Documents shows a paperclip on
-published minutes. A signed copy filed after publishing appears at the next
+published minutes. _(2026-12-06)_ In Documents, select the published minutes'
+name to read them in place, or **Download** to save them as an `.html` file;
+before, the library copy could not be opened or downloaded there and showed
+a size of 0 B. A signed copy filed after publishing appears at the next
 publish. The public copy never carries attachments. The minutes PDF embeds
 image attachments and appends PDF attachments, within size and page limits.
 _(2026-11-16)_ The minutes PDF shows the department's logo beside the heading
@@ -3140,6 +3269,21 @@ Each action item has:
 **Assignee** list of every active member (or **Unassigned**). Only an item
 assigned this way appears under **Assigned to me**.
 
+**Assigned to me on the Minutes page.** The Minutes page lists your own open
+items from adopted minutes under **Assigned to me (_n_)**, each with **Start**
+and **Mark done**. _(2026-12-10)_ If the list cannot be refreshed after you
+mark an item done or start it, it keeps your other items and shows the change
+you made: a finished item leaves the list and a started one reads **In
+progress**. Before, a failed refresh emptied the list, as if nothing were
+assigned to you.
+
+**Deleting from the minutes.** While minutes can still be edited, each motion
+and action item has its own **Delete**, and a linked event has **Unlink**.
+_(2026-12-10)_ They are now a darker red that is easier to read, and large
+enough to tap on a phone. A screen reader names what each **Delete** removes
+("Delete motion: …", "Delete action item: …") instead of reading "Delete" once
+per row.
+
 **Closing your own item.** If an item is assigned to you, the Action Items
 page shows **Update status** beside it, even if you cannot open the minutes
 it came from. Set it to Pending, In Progress, Completed or Cancelled, and add
@@ -3160,6 +3304,13 @@ adopted again do not re-send finished or cancelled items.
 
 **Reopening an item.** Setting a completed meeting item back to open or in
 progress clears its completion date _(2026-11-26)_.
+
+**Editing a finished item keeps its completion date** _(2026-12-10)_. Saving a
+completed item again, for example to add a receipt number to its completion
+notes, no longer moves its completion date to the day of the edit. The date is
+set only when the item becomes completed. Before, every save of a completed
+minutes item restamped it, on adopted minutes too. Dates moved before this
+change are not put back; check the minutes' history if one looks too late.
 
 **Reminder emails.** _(2026-10-15)_ Assignees also get an email, one per member
 per day, listing their items that are due soon or overdue. It covers items on
@@ -3272,7 +3423,9 @@ President or Secretary, as the alternate, or by managing meetings), with the
 number waiting on you badged on it at the top of every Governance page. It is
 also on Meeting Attendance as **Waiver requests**. Each request opens the same
 decision page as a training request. An approved request is written onto the meeting's minutes
-roll call as an excused absence.
+roll call as an excused absence. Under a limit, the page shows how many
+meeting waivers the member has had approved for that period, and warns before
+an approval that would go past it _(2026-12-10)_.
 
 _(2026-11-21)_ The **Approve** and **Deny** buttons in the email, and the
 member's **Open the request** link, open the meeting request's page. Before,
@@ -3712,6 +3865,21 @@ On the request's page you can also:
    refused. _(2026-11-22)_ Under the two dates, **Quick Duration** buttons —
    **1 hour**, **2 hours**, **4 hours**, **8 hours** — set the end from the
    start, as on the event form. They are greyed out until a start is set.
+
+   **What the public sees** _(2026-12-07)_. A **Public Education** event is
+   listed on your public website's Events page. For an event scheduled from a
+   request, that listing reads only **Community outreach event** with its
+   date and time: no description, location or room. The event's own title
+   and description name the requester and repeat what they wrote on the
+   form, and a school or family did not ask for that to be posted. Members
+   and officers still see the full event inside The Logbook. This also
+   covers events scheduled before the change, and copies made before it
+   (they still carry the "Public outreach event request from …"
+   description). A copy made now starts as **Community outreach event** with
+   no description or location (see
+   [Duplicating an event](#duplicating-an-event)). To list a visit publicly
+   under its own name, give a copy its own title and description, or create
+   a separate event.
 4. **Open volunteer signups** and **Email the Membership**, on a scheduled
    request, under **Volunteer Staffing**. The roles start from the request
    type's role preset, when it has one, or one of the first role; change
@@ -3743,7 +3911,7 @@ On the request's page you can also:
    the requester gave no email, **Contact** reads **No email given**, and
    **Email requester** offers their phone number instead.
 
-![An outreach request on its own page: All requests above the title, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist](./images/04-102-event-request-page.png)
+![An outreach request on its own page: the breadcrumb back to Outreach Requests, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist](./images/04-102-event-request-page.png)
 
 > **Send the requester their status link yourself.** Neither the confirmation
 > screen nor the default acknowledgement email gives the requester the status
@@ -3986,6 +4154,12 @@ at a resident's home, a home safety survey:
    different ZIP code, or a different house number, does not. A visit whose
    resident details have been cleared no longer counts. Members who cannot
    see resident details see neither the message nor the badge _(2026-11-29)_.
+   **Edit** on an activity checks the same way when you change its street
+   address or ZIP code, and says how many other visits that address has on
+   record; the activity you are editing is not counted, and an address you did
+   not change is not looked up. The event page's
+   **CRR activities** card shows the **Repeat visit** badge too
+   _(2026-12-09)_.
 5. Under **Who took part**, list the members and their minutes. You are listed
    with 60 minutes to start with. Each member's time is credited to Admin
    Hours, in the category the activity type names. A member can be listed
@@ -3996,6 +4170,11 @@ at a resident's home, a home safety survey:
 ![The resident details for a fictional address show two earlier CRR visits and the latest activity type](./images/04-126-crr-repeat-visit.png)
 
 ![The CRR activity list shows a repeat visit to a fictional address and an earlier visit without that badge](./images/04-127-crr-repeat-visit-card.png)
+
+> **Screenshot needed** (`04-164-crr-edit-repeat-visit.png`): **Edit** on a
+> CRR activity whose street address has just been changed to a fictional
+> address visited before, with the notice "This address has 2 other visits on
+> record, most recently on …" under the resident details.
 
 **At an event,** an outreach event's page has a **CRR activities** card on
 its **Staffing & outreach** tab:
@@ -4030,7 +4209,9 @@ sees these cases, events managers and the President included: the records
 concern children. The Interventionist position is created for you but
 assigned to nobody; assign it to the trained members who work these referrals
 in **Manage Positions**, as you would any other office. Every list and case opened is recorded in the audit
-log, under the case's reference rather than the child's name.
+log, under the case's reference rather than the child's name. The child's
+first name and age, the guardian's details and the notes are stored
+encrypted.
 
 **Events → Youth Firesetter Cases** (in the strip of Events pages; anyone who
 also manages events finds it under **Manage Events → Community Outreach**)
@@ -4044,7 +4225,8 @@ age** — never a surname or birth date — a parent or guardian's name, phone a
 email, where the child was **Referred on to**, and **Notes (optional)**, then
 **Open case**. Only **Referred on** and **Referred by** are required; the age
 must be 0 to 17, and the referral cannot be dated in the future. The child's
-name, the guardian's details and the notes are stored encrypted.
+name and age, the guardian's details and the notes are stored encrypted (the
+age since 2026-12-10).
 
 Sessions and closing come once the case exists. **Open** on a case's card
 works it:
@@ -4133,6 +4315,34 @@ a move, an offer is accepted, or an open swap is picked up, the member who
 gave the seat up goes back to **Not going** and the member who took it is
 marked **Going**. Before, the event's attendance list kept the old name until
 the sheet next changed.
+
+**What you are sent says "event"** _(2026-12-07)_. The bell entries and emails
+about an outreach sheet name the event, for example "You are signed up as Tour
+Guide for Station Tour for Lincoln Elementary on Dec 5", where they used to
+say "New Shift Assignment … on the Dec 5 shift". This covers the signup
+confirmation, the check-out reminder, swap and offer notices ("Open seat you
+can pick up", "your seat at _event_"), the notices officers get, and the
+summary sent when the sheet ends. That summary gives the time the sheet
+recorded and says your outreach hours are credited through the event, so the
+two can differ. A duty shift's messages are unchanged.
+
+**One reminder, one cancellation notice.** The event already sends its own
+"Reminder: _title_" and "Event Cancelled: _title_". The sheet no longer sends
+you a second one when the event's has reached you:
+
+- **Reminders.** The sheet reminds only volunteers the event has not already
+  reminded for its current time, such as someone who signed up after the
+  event's last reminder went out, or everyone when the event sends none.
+- **Cancellations.** If the event is cancelled with notices on, its notice is
+  the one you get. If only the sheet is cancelled, from **Scheduling**, the
+  event still stands, and every volunteer gets **Volunteer Seat Cancelled**,
+  which says the event itself is still on the calendar. A deleted event, or
+  one cancelled with notices off, also leaves the sheet to tell everyone.
+
+The two kinds of email have separate settings (**Event changes and
+cancellations** and **Shift notices**). If you turned the event one off, you
+see the event's bell entry but get no email for it. A volunteer who signs up
+after the sheet's own reminder has gone out is not reminded by the sheet.
 
 ![A member sees two filled seats, two open Tour Guide seats and an optional seat on an outreach volunteer sheet](./images/04-109-event-volunteer-signup.png)
 
@@ -4406,14 +4616,23 @@ request then shows who marked it and when, with your note, and the change is
 listed in its **Comments & Activity**, with the note. If it was marked by
 mistake, select **Not followed up after all** and confirm with **Mark as
 open**; the mark and its note are removed, and the rating reads as open
-again. To change the note, do the same and mark it again. If a save fails,
-the page says the follow-up could not be saved and nothing changes. A rating
+again. To change the note afterwards, select **Edit note** (or **Add a note**
+if there is none), change it and select **Save note**; emptying the box
+removes it. Who followed up and when stay as they were, and **Comments &
+Activity** lists the change and who made it. If a save fails, the page says
+so and nothing changes. A rating
 above the low range has no follow-up panel.
 
 In the **Feedback** list, low ratings not yet followed up come first, then the
 ones already followed up, marked **Low rating · followed up**. Only members
 who manage events can mark a rating, and only a low one: 3 or less out of 5, or
 the bottom three-fifths of whatever scale the rating question uses.
+
+The list holds at most 500 responses. _(2026-12-09)_ Low ratings not yet
+followed up are always kept, however old: when a period (usually **All time**)
+has more than 500 responses, it is the oldest ordinary ratings that are left
+off. Before, the 500 newest were kept whatever their rating, so an old low
+rating nobody had followed up could drop off the list without notice.
 
 ![Outreach feedback for This year lists two low ratings, including one followed up, and two ordinary ratings](./images/04-128-outreach-feedback-list.png)
 
@@ -4435,7 +4654,7 @@ reword it, edit **Requester Feedback Received** under **Email Templates**.
 
 ![The Feedback From Requesters block in Request Handling: Outreach feedback chosen as the Feedback form and How did the visit go? as the Rating question, with the link to Forms where the questions and their branches are built](./images/04-114-feedback-form-setting.png)
 
-![A completed request's page with its Requester feedback section: rated 3, when it was sent and on which form, and the answers to What went well? and What could we do better?](./images/04-115-requester-feedback.png)
+![A completed request's page with its Requester feedback section: rated 3, when it was sent and on which form, the Low rating badge reading Not yet followed up with the What was done box and Mark followed up, and the answers to What went well? and What could we do better?](./images/04-115-requester-feedback.png)
 
 ### Public Request Form
 
@@ -4492,6 +4711,13 @@ Each request has its own private status page. It needs no sign-in.
   requester whose phone or laptop is set to another zone sees the time you
   will turn up.
 - If you allow it, it shows the pipeline tasks too.
+- _(2026-12-05)_ **A link opened many times in a minute is paused briefly.**
+  One status link can be loaded 30 times a minute. Past that, the page shows
+  **Request Not Found** ("Check that you opened the full status link, then
+  try again.") for the rest of the minute, even though the request is still
+  there. Waiting a minute and reloading brings it back. A requester checking
+  now and then never reaches the limit; it is there to slow down anyone
+  guessing at links.
 - A postponed request shows the new date, or that it is awaiting a new date.
 - The requester can **cancel** while the request is submitted, in progress,
   scheduled or postponed, with an optional reason. **Keep Request** backs
@@ -4519,7 +4745,7 @@ Programs departments commonly set up:
 For program descriptions, suggested pipeline tasks and sample email
 templates, see [Public Programs How-To](../../wiki/Public-Programs.md).
 
-![The Outreach Requests page: requests grouped under status headings such as Needs a reply, In progress and Scheduled](./images/04-20-event-requests.png)
+![The Outreach Requests page: the Requests and Feedback toggle, and requests grouped under status headings such as Needs a reply, In progress and Scheduled](./images/04-20-event-requests.png)
 
 ---
 

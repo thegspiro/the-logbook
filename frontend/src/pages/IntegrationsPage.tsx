@@ -440,7 +440,18 @@ const IntegrationsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [showConnectModal, setShowConnectModal] = useState<string | null>(null);
-  const [connecting, setConnecting] = useState(false);
+  // Per integration, like the Test buttons: a save still in flight for a
+  // closed dialog must not show as busy on the next integration's dialog.
+  const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const connecting = showConnectModal !== null && savingIds.has(showConnectModal);
+  const setSaving = (integrationId: string, saving: boolean) => {
+    setSavingIds((prev) => {
+      const next = new Set(prev);
+      if (saving) next.add(integrationId);
+      else next.delete(integrationId);
+      return next;
+    });
+  };
   // Which dialog is open when a save answers. The dialog can be closed while
   // the save is in flight and another integration's opened, and closing and
   // resetting then would discard that second form.
@@ -886,7 +897,7 @@ const IntegrationsPage: React.FC = () => {
     const integration = integrations.find((i) => i.id === integrationId);
     if (!integration) return;
 
-    setConnecting(true);
+    setSaving(integrationId, true);
     try {
       const config = getConfigFromForm(integration.integration_type);
       const updated = await integrationsService.connectIntegration(integrationId, config);
@@ -908,7 +919,7 @@ const IntegrationsPage: React.FC = () => {
         )
       );
     } finally {
-      setConnecting(false);
+      setSaving(integrationId, false);
     }
   };
 
@@ -951,7 +962,7 @@ const IntegrationsPage: React.FC = () => {
       }
     }
 
-    setConnecting(true);
+    setSaving(integrationId, true);
     try {
       const updated = await integrationsService.updateIntegration(
         integrationId,
@@ -967,7 +978,7 @@ const IntegrationsPage: React.FC = () => {
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to save the settings'));
     } finally {
-      setConnecting(false);
+      setSaving(integrationId, false);
     }
   };
 
@@ -1190,7 +1201,7 @@ const IntegrationsPage: React.FC = () => {
       return;
     }
     if (salesforceCredentialsMismatched('salesforce')) return;
-    setConnecting(true);
+    setSaving(integrationId, true);
     try {
       // Persist the entered config (instance URL, environment, match strategy,
       // and any Connected App credentials) so the authorize endpoint can read
@@ -1200,7 +1211,7 @@ const IntegrationsPage: React.FC = () => {
       window.location.href = integrationsService.getSalesforceOAuthUrl();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to start Salesforce connection'));
-      setConnecting(false);
+      setSaving(integrationId, false);
     }
   };
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { HardDrive, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -165,6 +165,9 @@ const FileStorageConfiguration: React.FC = () => {
 
   const [config, setConfig] = useState<FileStorageConfig>({});
   const { execute, isLoading, error, canRetry, clearError } = useApiRequest();
+  // Which action the error banner's Retry repeats. A failed Skip retried as
+  // Continue saved whatever credentials were typed, or refused for the blank ones.
+  const lastAction = useRef<'continue' | 'skip'>('continue');
 
   const platform = storedPlatform || 'local';
   const spec = PLATFORM_FIELDS[platform];
@@ -210,6 +213,7 @@ const FileStorageConfiguration: React.FC = () => {
 
   const handleContinue = async () => {
     clearError();
+    lastAction.current = 'continue';
     if (missingRequired.length > 0) {
       toast.error(`Fill in ${missingRequired.map((f) => f.label).join(', ')}`);
       return;
@@ -231,6 +235,7 @@ const FileStorageConfiguration: React.FC = () => {
 
   const handleSkip = async () => {
     clearError();
+    lastAction.current = 'skip';
     // Record the platform choice with no credentials rather than dropping the
     // step: an admin who skips still gets their platform saved, and the
     // Settings page shows exactly what is missing.
@@ -276,7 +281,7 @@ const FileStorageConfiguration: React.FC = () => {
               <ErrorAlert
                 message={error}
                 canRetry={canRetry}
-                onRetry={() => void handleContinue()}
+                onRetry={() => void (lastAction.current === 'skip' ? handleSkip() : handleContinue())}
                 onDismiss={clearError}
               />
             </div>
@@ -293,6 +298,7 @@ const FileStorageConfiguration: React.FC = () => {
                   {field.multiline ? (
                     <textarea
                       id={field.key}
+                      {...(field.help ? { 'aria-describedby': `${field.key}-help` } : {})}
                       rows={5}
                       spellCheck={false}
                       autoComplete="off"
@@ -304,6 +310,7 @@ const FileStorageConfiguration: React.FC = () => {
                   ) : (
                     <input
                       id={field.key}
+                      {...(field.help ? { 'aria-describedby': `${field.key}-help` } : {})}
                       type={field.secret ? 'password' : 'text'}
                       autoComplete={field.secret ? 'new-password' : 'off'}
                       className={inputClass}
@@ -312,7 +319,11 @@ const FileStorageConfiguration: React.FC = () => {
                       {...(field.placeholder ? { placeholder: field.placeholder } : {})}
                     />
                   )}
-                  {field.help && <p className="text-theme-text-muted mt-1 text-[11px]">{field.help}</p>}
+                  {field.help && (
+                    <p id={`${field.key}-help`} className="text-theme-text-muted mt-1 text-[11px]">
+                      {field.help}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>

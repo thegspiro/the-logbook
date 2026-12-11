@@ -16,6 +16,1143 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
+filtered to `claude/security-review-*`) returned zero results, run fresh at
+the start of this iteration (2026-12-10) and again immediately before this
+pass's own PR; both times it found a mix of unrelated open PRs, none from
+this rotation. `git fetch origin main` showed `03fe0dcf0` (PR #5121 —
+Feature 09 Medical screening pass 21 — merged) as an ancestor of
+`origin/main`'s tip `36d8b1434`. Row 10 (Documents & legal) was confirmed
+the next `⬜` row and flipped to `🔄`, now `✅ (pending this PR's merge)`.
+
+This iteration worked **10 (Documents & legal), pass 21**. Prior art loaded
+first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own pass 22
+section, `docs/module-audit/documents.md`, `docs/app-review/documents.md`'s
+own passes 8 (2026-12-05) and 9 (2026-12-10), and
+`DOC-10-documents-legal.md`'s own pass 20 section, all in full. Baseline
+`d2c5ed87d` (PR #4934's merge, pass 20's own head) → head `36d8b1434`
+(`origin/main`'s tip at the start of this iteration): 1481 commits. Real
+delta, scope-file diff: 528 insertions/158 deletions across 12 files — filed
+minutes are now viewable and downloadable from Documents (a sandboxed
+preview iframe, and a generated-HTML download path with its own
+`Content-Security-Policy: sandbox` header), backing-file cleanup on document
+and folder delete is now queued and retried durably rather than attempted
+once inline, and three commits landed a HEIC-upload owner decision
+(2026-12-09) extended to Documents — none of the three in either prior
+review's declared scope, since they merged through a separate branch after
+app-review's pass 9 branch point despite being authored the same day
+(confirmed by `git merge-base --is-ancestor`). All of it read directly
+against the current code rather than trusted from either prior pass's
+write-up: the preview's `sandbox` attribute string carries no
+`allow-scripts`/`allow-same-origin`/`allow-forms`/`allow-top-navigation`;
+the generated-download branch applies the identical org-scoped,
+folder-ACL'd `can_access_document` gate as the uploaded-file branch before
+either branch runs, and its filename is RFC-5987-encoded into the
+`Content-Disposition` header; the HEIC conversion scans the original bytes
+for malware _before_ converting and scans the converted JPEG _again_ before
+writing it, and `without_heic(rules)` refuses a HEIC that somehow skips
+conversion rather than storing it; the reordered upload path (prepare before
+folder resolution) does not move past the `require_permission` dependency,
+which FastAPI evaluates before the handler body regardless; the
+unnamed-upload naming fix reads from the converter's own sanitized name, not
+from any uploader-controlled path segment; the queued-deletion path is
+idempotent by construction (`FOR UPDATE SKIP LOCKED`, an affected-row count
+deciding which run resolved a row, a re-checked "still referenced elsewhere"
+guard) per Pitfall #36. `member_documents.py` (LIFE-11 erasure) is
+byte-identical to pass 20 and was re-read in full regardless — every query
+org-scoped directly, the letter-redaction name-match fallback LIKE-escaped
+and additionally gated on membership number, both the letters query and the
+personal-folder subtree walk locking reads. Route inventory re-enumerated by
+AST at **27** routes, unchanged from pass 20 (17+2+7+1); no CSV/export path
+exists in this feature (N/A, not skipped). **0 fixed, 0 new findings** —
+every security-relevant line this delta touched was independently sound,
+and the UX fixes both app-review passes already landed carry no security
+dimension beyond what this pass re-verified. Full write-up:
+`DOC-10-documents-legal.md`'s **Pass 21** section.
+
+Completion gate: `flake8`/`black`/`isort` clean on `app/ tests/ alembic/`
+(CI pins 7.4.1/26.10.1/9.0.2 — `black` on `PATH` resolved a stray
+`uv`-managed 26.5.1 ahead of the pinned one, run via `python3 -m black`
+instead, same shadowing every recent pass has hit);
+`validate_migrations.py --strict` (single head `9aceacfc6cb1`, 881
+revisions, no fork); `generate_schema_docs.py --check` (up to date);
+`check_route_permissions.py --strict` (355 routes, 0 errors/warnings);
+`npm ci` restored this worktree's missing `node_modules`; frontend
+typecheck clean (0 errors) and lint clean (0 errors/warnings); `npx vitest
+run` across 15 Documents/Legal test files (168 passed). **Scoped backend
+tests: 774 passed, 1 pre-existing environment-only skip (`py_vapid`), plus 4
+errors — all in `tests/test_attendance_waiver_attachments.py`, a Training
+Extended (TRX) file matched only by the substring "document" in its test
+names, outside this feature's scope.** Cause: this worktree's long-lived
+`intranet_test` database is missing `training_requirements
+.escalate_after_days`, added by a 2026-12-09 Training migration;
+`conftest.py`'s own `_ensure_test_database()` adds missing tables via
+`create_all(checkfirst=True)` but never adds a missing column to a table
+that already exists, so a long-lived worktree database drifts behind a
+merged migration until dropped and rebuilt. The documented fix (`DROP
+DATABASE intranet_test`) was refused by this sandbox's own
+destructive-action policy, and a second `_ensure_test_database()` run (via
+re-invoking the suite) did not self-heal it either, since the stale table
+already exists and `checkfirst=True` leaves it alone. **Flagged, not
+fixed**: 0 of the 774 passing, Documents/Legal-scoped tests are affected,
+and the fix needs an operator- or CI-level database rebuild this sandbox
+cannot perform.
+
+**Next feature:** 11 (Inventory) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21):** [#5126](https://github.com/thegspiro/the-logbook/pull/5126).
+
+**Watchdog tend, 2026-12-11.** The dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents), so this is a watchdog tend pass per Step 0. PR #5126's
+current head (`4f7e82b1d`): CI green (`CI Success` succeeded; the
+job-skip list matches a docs/review-only change), `mergeable_state: clean`,
+no merge conflict. Review activity checked and found to need no action:
+Copilot declined for insufficient quota, Codex hit its own usage limit
+mid-review, and Devin's review ("No Issues Found") raised nothing — zero
+unresolved review threads via `pulls/5126/ccr/review_threads` and zero
+inline comments via `pulls/5126/comments`. Per Step 0 bullet 5, attempted
+to arm GitHub's native auto-merge (`pulls/5126/ccr/auto_merge -X PUT -f
+merge_method=squash`); the auto-mode permission classifier denied the call
+outright ("Destructive or Unwanted Actions"), same as the denial Pitfall
+documented for a direct merge call. **PR #5126 is fully green and ready and
+needs a maintainer's direct merge or manual auto-merge enable** — this
+session will not retry the call. No feature work started this iteration,
+per "never start a new feature while a security-review PR is open."
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 09, Medical screening, pass 21), preserved for history</summary>
+
+**None, pending this pass's own PR.** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
+filtered to `claude/security-review-*`) returned zero results, run fresh
+at the start of this iteration (2026-12-10) and found 13 unrelated open
+PRs, none from this rotation. `git fetch origin main` then showed
+`4c7d394d0` (PR #5112 — Feature 08 Membership pipeline pass 22 — merged)
+as `origin/main`'s tip, so that pass's "pending this PR's merge" note
+below is now stale; both it and Feature 07's identical stale marker
+(carried unresolved through pass 22, which only cleared its own "Open PR"
+section and not the table's row 07) are corrected to plain `✅` in this
+pass's own working-tree edit, per the "ride along" rule — neither gets a
+PR of its own. Row 09 (Medical screening, PHI) was confirmed the next `⬜`
+row and flipped to `🔄`.
+
+This iteration worked **09 (Medical screening, PHI), pass 21**. Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own
+pass 22 section, `docs/module-audit/medical-screening.md` (a stale
+iteration-1 doc — its one open item, MS-1/plaintext PHI, was already
+superseded by MS-18's `EncryptedType` conversion, confirmed still in place
+below, not re-opened here), `docs/app-review/medical-screening.md`'s own
+pass 9 (2026-12-09), and `MS-09-medical-screening.md`'s own pass 20
+section, all in full. Baseline `bef23e7fa` (PR #4931's merge, pass 20's
+own head) → head `4c7d394d0` (origin/main's tip at the start of this
+iteration): 1430 commits. Real delta, scope-file diff: 29 files, 3478
+insertions/410 deletions across 15 non-merge commits (plus a long chain of
+migration re-point merges from concurrent feature branches, not counted
+as this feature's own commits) — a genuinely new sub-feature, not a
+zero-diff pass: a member may now book or move their own physical's
+appointment and mark it done from the physicals page (claiming the visit
+as admin hours when the department names a category), an applicant gets
+the same "scheduled"/day-before/day-of reminders a member does through
+their private link, every confirmation now carries a generic-titled `.ics`
+calendar invite, and the information page's instructions/FAQ may be
+formatted rich text. Four sibling files new since pass 20 and absorbed
+into this feature's scope for the first time —
+`services/screening_self_service.py`,
+`services/screening_appointment_reminder_service.py`,
+`services/screening_calendar_invite.py`, and
+`services/screening_info_links.py` — plus `api/public/screening_info.py`
+(already noted under row 03's own cell as belonging here). Almost all of
+this delta was already found and fixed by `docs/app-review/medical-screening.md`'s
+own pass 9 (7 fixes, MS2-27 through MS2-33, one same-day follow-up commit
+for a stale 30-day-vs-60-day retry bug a Devin review caught on #5093) —
+every one of those re-read directly against current code rather than
+trusted from the commit message. Read in full against all seven checklist
+dimensions, independently of app-review's own list: route inventory
+re-enumerated by AST at **21** routes (up from 18 — the three new
+`GET`/`PUT`/`POST /my/screenings*` self-service routes), all 21 carrying a
+`Depends`, the 5 self-scoped bare-`get_current_user` ones (including the 3
+new) each with a dated justification entry in
+`tests/permissionless_route_baseline.txt`; the applicant's private-link
+token (HMAC-SHA256 under a purpose-derived key, 90-day expiry,
+constant-time compare, re-checked every request against pipeline status
+and module enablement, rate-limited, 404 for every failure) and its
+self-service org-scoping (every write resolves the requirement through
+the member's own `applicable_requirements`, locks the member's row before
+a locking read of their records, per pitfalls #14c/#27) read line by line
+rather than trusted from app-review's "verified good"; the `.ics` invite's
+deliberately generic title ("Medical appointment", never the requirement
+name) read directly against the HIPAA-adjacent bystander-disclosure
+concern this pass was asked to weight; every new email template's subject
+and body re-confirmed to name neither the member nor the result, escaped
+through the same `EmailTemplateService` path as the existing confirmation
+template; the six new migrations all `create_all`-guarded, the one new
+`SET NULL` FK (`screening_info_pages.admin_hours_category_id`) nullable,
+and the notice-table unique-key widening settled with a `server_default`
+and order-of-operations (new index before dropping the old) that avoids
+even a momentary gap in the duplicate-send guard. Standing item **MS-15**
+(unbounded `get_compliance_roster`) re-confirmed OPEN, unchanged — its two
+call sites moved in the file (now `medical_screening_service.py:998/1005`)
+but are untouched by this delta. **0 fixed, 0 new findings** — every
+defect this delta introduced was already found and fixed by app-review's
+own pass before this iteration began, and this pass's independent read
+reached the same "sound" verdict by a different route. Full write-up:
+`MS-09-medical-screening.md`'s **Pass 21** section.
+
+Completion gate, all green: `flake8`/`black`/`isort` clean on
+`app/ tests/ alembic/` (CI pins 7.4.1/26.10.1/9.0.2 — a stray `uv`-managed
+`flake8` 7.5.0 on `PATH` was pinned down to 7.4.1 first, the same
+shadowing every recent pass has hit); `validate_migrations.py --strict`
+(single head `e4a7c2b9d1f3`, 880 revisions — no fork this time);
+`generate_schema_docs.py --check` (up to date); `check_route_permissions.py
+--strict` (355 routes, 0 errors/warnings); scoped backend tests (435
+passed, 1 pre-existing environment-only skip, `py_vapid`); frontend
+typecheck clean (0 errors) and lint clean (0 errors/warnings) once `npm
+ci` restored this worktree's missing `node_modules` (same worktree
+caveat as every recent pass); `npx vitest run src/modules/medical-screening`
+(165 passed, 23 files).
+
+**Next feature:** 10 (Documents & legal) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21):** [#5121](https://github.com/thegspiro/the-logbook/pull/5121),
+branch `claude/security-review-medical-screening-p21`. Subscribed to PR
+activity on push; awaiting CI and merge.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 08, Membership pipeline, pass 22), preserved for history</summary>
+
+**None, pending this pass's own PR.** Step 0 re-run via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-10, run at the start of this iteration and again immediately
+before opening this pass's own PR) returned zero `claude/security-review-*`
+results both times. `git log origin/main -1` showed `a28a66bfa1` (PR
+#5105 — Feature 07 Users & organizations pass 21 — merged). Row 08
+(Membership pipeline) was confirmed the next `⬜` row and flipped to `🔄`,
+now `✅ (pending this PR's merge)`.
+
+This iteration worked **08 (Membership pipeline), pass 22** (this file's
+own per-feature counter runs one ahead of the rotation-lap number — its
+own last section was already "Pass 21") — a watchdog pickup. Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own
+pass 22 section, `docs/module-audit/membership-pipeline.md`,
+`docs/app-review/membership-pipeline.md`'s own pass 8 (2026-12-05), and
+`MP-08-membership-pipeline.md`'s own pass 21 section, all in full.
+Baseline `4773d5daf6` (PR #4929's merge, pass 21's own head) → head
+`a28a66bfa1` (origin/main's tip at the start of this iteration): 1365
+commits. Real delta, scope-file diff only: 27 files, 1128
+insertions/137 deletions across 7 commits. One is a genuinely new feature
+— a per-pipeline retention limit on how long a paused recruitment keeps an
+application on file before making it inactive, with a coordinator warning
+email a week ahead — read in full against all seven checklist dimensions:
+org-scoped at every query, re-checks each applicant under a row lock
+before acting (idempotent against a crash or a double run on both its
+expiry and warning halves), escapes every interpolated value in its HTML
+email, cannot be set through the generic pipeline-update endpoint
+(the new column joined the service's existing pause-fields protected
+set), and the migration is additive/nullable/`create_all`-guarded with a
+real downgrade. The other six commits are five already-merged app-review
+pass 8 fixes (event-link races, re-pause-mid-release, convert/resume gaps,
+four frontend stale-answer bugs — all re-read here and confirmed to
+preserve org-scoping and locking order) plus one dead-code removal.
+Route inventory re-enumerated by AST: **67** routes, unchanged from pass
+21 (the retention limit is a new field on an existing endpoint, not a new
+route). Standing items MP-10 (listing half) and MP-22 both re-confirmed
+OPEN, unchanged — neither's call sites appear in this pass's diff. **0
+fixed, 0 new findings.** Full write-up:
+`MP-08-membership-pipeline.md`'s **Pass 22** section.
+
+Completion gate: flake8/black/isort clean on `app/ tests/ alembic/` (CI
+pins 7.4.1/26.10.1/9.0.2 — `black` on `PATH` resolved a stray
+`uv`-managed 26.5.1 ahead of the pinned one, same shadowing every recent
+pass has hit, run via `python3 -m black` instead); `generate_schema_docs.py
+--check` (up to date); `check_route_permissions.py --strict` (355 routes,
+0 errors/warnings); scoped backend tests (557 passed, 1 pre-existing
+environment-only skip); frontend typecheck clean (0 errors) and lint
+clean (0 errors/warnings) once `npm ci` restored this worktree's missing
+`node_modules` (same worktree/`node_modules` caveat as every recent pass).
+**`validate_migrations.py --strict` failed** — the chain has forked into
+two heads (`30d60af55561`/`af6e88cf0190`), both independently rejoining
+the same two unrelated features' heads (campaign public slug; youth
+firesetter child-age encryption) about 90 minutes apart (PRs #5103 and
+#5106), neither touching this feature's scope. Not fixed here — PR #5111
+(open at review time) already carries the rejoin this needs, and a second
+independent merge from this branch would only create a third head once
+both land. Recorded as an open completion-gate failure in the findings
+file rather than silently worked around or folded into this PR's own fix
+set.
+
+**Next feature:** 09 (Medical screening) — ⬜, once this PR merges.
+
+**PR (this pass, pass 22)** — opened below once pushed. Subscribed to PR
+activity on push; awaiting CI and merge.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 07, Users & organizations, pass 21), preserved for history</summary>
+
+**None, pending this pass's own PR.** Step 0 re-run via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-10, run at the start of this iteration and again immediately
+before opening this pass's own PR) returned zero `claude/security-review-*`
+results both times (one unrelated open PR, #5103 "Merge the two migration
+heads left on main", branch `claude/merge-migration-heads-1be182a0` — does
+not block this rotation). `git log origin/main -1` showed `ac536d31b` (PR
+#5099 — Feature 06 Elections & ballots pass 21 — merged). Row 07 (Users &
+organizations) was confirmed the next `⬜` row and flipped to `🔄`, now `✅
+(pending this PR's merge)`.
+
+This iteration worked **07 (Users & organizations), pass 21** — a watchdog
+pickup. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`'s own pass 22 section,
+`docs/module-audit/orgs-roles-users.md`,
+`docs/app-review/orgs-roles-users.md`'s own pass 8 (2026-12-05), and
+`USR-07-users-organizations.md`'s own pass 20 section, all in full.
+Baseline `a63f58603` (PR #4927's merge, pass 20's own head) → head
+`ac536d31b` (origin/main's tip at the start of this iteration): 1321
+commits. Real delta, scope-file diff only: `endpoints/organizations.py`
+(+7/−1), `endpoints/users.py` (+9/−2), `models/user.py` (+1),
+`services/member_anonymization_service.py` (+10),
+`services/member_leave_service.py` (+4/−2),
+`services/organization_service.py` (+6/−2) — the other eight of the
+fourteen scope files byte-identical to pass 20. Five commits carry the
+whole delta, all already merged by other sessions and all already reviewed
+by app-review's own pass 8 or a cross-cutting pass before this iteration
+ran: the setup-checklist locked-read fix (ORU2-39 — `for_update` added to
+`get_organization_settings`/`get_organization`, the same lock-then-read
+shape this feature's existing locking fixes already use); a one-line
+documenting comment on `Session.token` from Feature 01's session-token-
+hashing change (no behavior in this feature's files); a `PushSubscription`
+delete added to member anonymization, both scoping columns confirmed
+`nullable=False` on the model directly; a cosmetic `# noqa: E712` removal
+in the leave lookups; and an Events-owned RSVP-needs follow-up whose only
+touch here is `set_my_event_needs` also calling
+`EventService.apply_saved_needs_to_upcoming_rsvps`, read in full and
+confirmed self- and org-scoped on every `UPDATE`. One sibling file was
+newly absorbed into scope and read whole for the first time —
+`services/leave_calendar_service.py` (the service behind the leave
+calendar and CSV export routes, previously uncounted in the scope-file
+list despite its two routes already being in every prior pass's route
+total) — org-scoped throughout, `SafeCsvWriter`-based export, bounded,
+never serializes a leave's reason. Route inventory re-enumerated by AST:
+**110** routes total (`users.py` 36 / `organizations.py` 30 /
+`member_status.py` 17 / `member_leaves.py` 7 / `leave_requests.py` 20),
+unchanged from pass 20. Standing items USR-5, USR-8, ORU-1's role-grant
+ceiling, and Pitfall #32/#14c's own invariants all re-confirmed by reading
+the live source, not inherited from the prior pass's note. **0 fixed, 0
+new findings.** Full write-up: `USR-07-users-organizations.md`'s **Pass
+21** section.
+
+Completion gate: flake8/black/isort clean on `app/ tests/ alembic/` (CI
+pins 7.4.1/26.10.1/9.0.2 — `black` resolved a stray `uv`-managed 26.5.1
+ahead of the pinned one on `PATH`, same shadowing as pass 21's own
+elections review, run via `/usr/local/bin/black` directly instead);
+`generate_schema_docs.py --check` (up to date); `check_route_permissions.py
+--strict` (355 routes, 0 errors/warnings); scoped backend tests (1262
+passed, 2 pre-existing environment-only skips); frontend typecheck clean
+(0 errors) and lint clean (0 errors/warnings) once `npm ci` restored this
+worktree's missing `node_modules` (same worktree/`node_modules` caveat as
+every recent pass). **`validate_migrations.py --strict` failed** — the
+chain has forked into two heads (`45cdfe858df7`/`585c20727398`, 876
+revisions), from two unrelated features (campaign public slug; youth
+firesetter child-age encryption), neither touching this feature's scope.
+Not fixed here — PR #5103 (noted above) already carries the merge
+revision this needs, and a second independent merge from this branch
+would only create a third head once both land. Recorded as an open
+completion-gate failure in the findings file rather than silently worked
+around or folded into this PR's own fix set.
+
+**Next feature:** 08 (Membership pipeline) — ⬜, once this PR merges.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 06, Elections & ballots, pass 21), preserved for history</summary>
+
+**None, pending this pass's own PR.** Step 0 re-run via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-10, run at the start of this iteration and again immediately
+before opening this pass's own PR) returned zero `claude/security-review-*`
+results both times. Row 06 (Elections & ballots) was confirmed the next
+`⬜` row (05 already `✅` from the prior iteration's watchdog pickup of
+PR #5091's merge) and flipped to `🔄`, now `✅` pending this PR's merge.
+
+This iteration worked **06 (Elections & ballots), pass 21**. Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own
+pass 22 section, `docs/module-audit/elections.md`,
+`docs/app-review/elections.md`'s own pass 9 (2026-12-05), and
+`ELEC-06-elections-ballots.md`'s own pass 20 section, all in full.
+Baseline `b45741cca` (PR #4923's merge, pass 20's own head) → head
+`2489ebd0b` (PR #5091's merge, Feature 05 Finance & approvals pass 21):
+1287 commits. Real delta, scope-file diff only: `elections.py` (+60/−3),
+`election_service.py` (+332/−118), and the shared PDF layout helper
+`election_pdf_style.py` (+28/−7, whose own hunks belong to Feature 29's
+evaluation PDFs). Six commits landed in the window, none previously
+reviewed by this rotation or by app-review's own pass 9: the per-item
+voting-method fix app-review pass 9 already tested (ELEC2-33/34); a
+timing-linkability reduction for anonymous ballots (buckets `voted_at`/
+`first_accessed_at`/`used_at` to the UTC hour, drops access-log lines for
+ballot-submission paths) plus its own same-day rounding-direction
+follow-up; a new `POST /{election_id}/votes/void-by-receipt` letting an
+officer void a vote from the voter's own receipt without learning their
+identity or choice, plus its own same-day results-visibility-gate
+follow-up; and the repo-wide `compare_digest` → `text_equals` sweep's
+three call sites inside this file. All six were already shipped with
+their own tests before this review ran. Route inventory re-enumerated by
+AST: **77** routes in `elections.py` (up from 76 — the one new receipt-
+void route, gated `elections.manage` like the by-id void it shares an
+implementation with); the same 5 public token-scoped and 7 self-scoped
+sign-in-only routes as pass 20, unchanged. Checked the new receipt-void
+path against all seven checklist dimensions with extra weight on ballot
+secrecy and the close-of-polls race (this feature's own named focus): the
+`Election` row is locked before the status check, the void is rejected
+whenever results could be visible (the logical complement of
+`get_election_results`'s own visibility test, compared line by line), the
+bucketed timestamps apply only to anonymous elections and are
+authenticated inside the vote's HMAC signature, and the officer-facing
+forensics report reads the same bucketed values rather than a path that
+could bypass them. **0 fixed, 0 new findings — all six changes already
+correct.** Full write-up: `ELEC-06-elections-ballots.md`'s **Pass 21**
+section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(CI pins 7.4.1/26.10.1/9.0.2, via their full paths — a stray
+`uv`-managed `black` at 26.5.1 shadowed the pinned one earlier in `PATH`,
+the same shadowing CLAUDE.md's completion-gate guidance warns about);
+`validate_migrations.py --strict` (873 revisions, single head
+`bb4e71b335a0`); `generate_schema_docs.py --check` (up to date);
+`check_route_permissions.py --strict` (355 routes, 0 errors/warnings);
+scoped backend tests (1662 passed, 1 pre-existing environment-only skip,
+`py_vapid`); frontend typecheck clean (0 errors) and lint clean (0
+errors/warnings) once `npm ci` restored this worktree's missing
+`node_modules` (a plain git worktree does not inherit the main checkout's
+`node_modules`, and `frontend/node_modules/react-hot-toast` in particular
+is not reachable by Node's directory-walk-up resolution from a worktree
+path — recorded in the findings file rather than silently worked around);
+`vitest run` on the elections/ballot frontend surface (63 files, 309
+tests passed).
+
+**Next feature:** 07 (Users & organizations) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21)** —
+[#5099](https://github.com/thegspiro/the-logbook/pull/5099),
+branch `claude/security-review-elections-ballots-p21`. Subscribed to PR
+activity; awaiting CI and merge.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 06, Elections & ballots, pass 21, this PR), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5091 (Feature 05, Finance &
+approvals, pass 21) merged into `main` as `2489ebd0bb25` — confirmed via `gh
+api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-09, run at the start of this iteration) returning zero
+`claude/security-review-*` results, while `git log origin/main -1` showed
+the merge commit directly (this is a watchdog pickup: the PR had already
+merged by the time this iteration ran, so the merge is recorded here rather
+than tended). Per the rotation's own rule, a docs-only change is not itself
+recordable, but this PR's merge is the one that closes out Feature 05 for
+pass 21, so the row and this section both move. Row 06 (Elections &
+ballots) was confirmed the next `⬜` row in the table and flipped to `🔄`.
+
+**Next feature:** 06 (Elections & ballots) — 🔄, this iteration.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 05, Finance & approvals, pass 21, PR #5091, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5077 (Feature 04, Storefront &
+payments, pass 21) merged into `main` as `dad5de38792a` — confirmed via `gh
+api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-09, re-run both before this iteration started and again before
+opening this pass's own PR, per this rotation's race-guard pattern)
+returning zero `claude/security-review-*` results both times. Row 05 (this
+feature) was confirmed the next `⬜` row and flipped to `🔄`.
+
+This iteration worked **05 (Finance & approvals), pass 21** — a watchdog
+pickup. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`'s own pass 22 section (merged as PR
+#5069), and `FIN-05-finance-approvals.md`'s own pass 20 section, all in
+full. Baseline `b45741cca` (PR #4923's merge, pass 20's own head) → head
+`dad5de387` (this iteration's start, also carrying an unrelated PR, #5079):
+1367 commits. Real delta, scope-file diff only: `finance_service.py` (+11),
+`quickbooks_sync_service.py` (+46/−11), and 7 frontend files. All six
+diffed files read in full against the checklist. Three are the second half
+of a locking fix (`.execution_options(populate_existing=True)` added
+beside three existing `.with_for_update()` reads, so a row already in the
+session's identity map cannot keep its pre-lock values — FIN2-38/39, plus
+the same pattern in `load_connection`). One is the pass's most
+consequential fix: a QuickBooks OAuth race (FIN2-40) where a
+disconnect-and-reconnect to a _different_ company landing mid-refresh could
+hand a caller, or write back, the wrong company's access/refresh token;
+`_access_token` now takes the `realm` it is about to use and refuses
+(raising a new `_GrantChanged`, not marking for reconnect) if the locked
+connection's `realm_id` no longer matches, checked both before and after
+the token-refresh round-trip to Intuit. The same commit also swapped
+`secrets.compare_digest` for the repo-wide `text_equals` helper
+(`app/utils/constant_time.py`, CLAUDE.md's PR #5041) on both of
+`complete_connect`'s nonce comparisons. The remaining three are frontend
+stale-response races (FIN2-48/50/51), the same shape pass 19 reviewed for
+FIN2-18/21 — a sequence counter or captured-id guard drops an answer older
+than what the same caller's own later action already put on screen; none
+substitutes another user's or org's data. 53 migrations landed in the
+window; 3 matched a content grep for approval-related terms, all three
+confirmed (by direct read) to be the same false-positive shape prior passes
+already classified — an unrelated seed migration's email-template-kind enum
+literal list repeating `training_approval`/`training_approval_reminder`
+verbatim. Route inventory re-enumerated by AST: **150** routes in
+`finance.py`, **8** in `quickbooks_online.py`, **3** in
+`public/finance_approvals.py` — all unchanged from pass 20 (none of those
+three endpoint files has a diff this pass). Standing items FIN-30,
+FIN8-05-1 and FIN2-9 re-confirmed unaffected by this pass's diff. **0
+fixed, 0 new findings.** Full write-up: `FIN-05-finance-approvals.md`'s
+**Pass 21** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(via `python3 -m`); `validate_migrations.py --strict` (873 revisions,
+single head `bb4e71b335a0`); `check_route_permissions.py --strict` (355
+routes, 0 errors/warnings); scoped backend tests (1775 passed, 2
+pre-existing environment-only skips); frontend typecheck clean (0 errors);
+frontend lint clean (0 errors/warnings); `npx vitest run
+src/modules/finance` (76 files, 915 passed).
+
+**Next feature:** 06 (Elections & ballots) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21)** —
+[#5091](https://github.com/thegspiro/the-logbook/pull/5091), branch
+`claude/security-review-finance-approvals-p21`. Subscribed to PR activity;
+awaiting CI and merge.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 04, Storefront & payments, pass 21, PR #5077, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5074 (Feature 03, Public surface &
+webhooks, pass 21) merged into `main` as `a18b8f1f2a45` — confirmed via `gh
+api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-09, re-run both before this iteration started and again before
+opening this pass's own PR, per this rotation's race-guard pattern,
+following the Feature 02 race described in the superseded block below)
+returning zero `claude/security-review-*` results both times. Row 04 (this
+feature) was confirmed the next `⬜` row and flipped to `🔄`.
+
+This iteration worked **04 (Storefront & payments), pass 21** — a watchdog
+pickup. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`'s own pass 22 section (merged as PR
+#5069, no storefront/payment mentions), and
+`SF-04-storefront-payments.md`'s own pass 20 section, all in full. Baseline
+`106d7f2d9` (PR #4921's merge, pass 20's own head) → head `a18b8f1f2` (this
+iteration's start, also carrying an unrelated docs PR, #5076): 1370
+commits. The backend half of this feature's tracked scope is a true zero
+delta — `git diff --stat` across all 11 backend files returns nothing. The
+frontend half has a narrow, cosmetic/a11y-only diff across 6 files: two add
+`min-w-0`/`wrap-break-word` to prevent a long customer/payer email from
+overflowing its card (text-wrapping only, nothing newly rendered), three add
+a `data-page-main` test-tooling attribute, and one adds a keyboard-focus-trap
+test to the notification preview modal. None touch an API call, a
+permission check, or a rendered field. 16 migrations landed in the window;
+4 matched a content grep for storefront-related terms, all four confirmed
+(by direct read) to be the same false-positive shape passes 3/4/7/14/15/20
+already classified — an unrelated seed migration's email-template-kind enum
+literal list repeating the ten `storefront_*` strings verbatim. No
+storefront/payment table or column changed. Route inventory re-enumerated
+by AST: **49 routes**, unchanged from pass 20. Every standing payment-path
+invariant (webhook signature verification before trust, provider-id unique
+constraint plus `IntegrityError` re-query on the webhook path, locked-row
+stock caps in organisation → window → products → tallies order, org-scoped
+by-id queries, server-side pricing, `assert_different_person` at 5 sites,
+`SafeCsvChunks` CSV export, `escape=LIKE_ESCAPE_CHAR` at 6 sites)
+re-verified against the unchanged files directly. **0 fixed, 0 new
+findings.** Full write-up: `SF-04-storefront-payments.md`'s **Pass 21**
+section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(via `python3 -m`); `validate_migrations.py --strict` (873 revisions,
+single head `bb4e71b335a0`); `check_route_permissions.py --strict` (355
+routes, 0 errors/warnings); scoped backend tests (1008 passed, 1
+pre-existing environment-only skip); frontend typecheck clean (0 errors);
+frontend lint clean (0 errors/warnings).
+
+**Next feature:** 05 (Finance & approvals) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21)** —
+[#5077](https://github.com/thegspiro/the-logbook/pull/5077), branch
+`claude/security-review-storefront-payments`. Subscribed to PR activity;
+awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 03, Public surface & webhooks, pass 21, PR #5074, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5071 (Feature 02, Permissions &
+roles, pass 21) merged into `main` as `aa9ea3936fa1` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-08, re-run both before this iteration started and again before
+opening this pass's own PR, per this rotation's race-guard pattern)
+returning zero `claude/security-review-*` results both times. Row 03 (this
+feature) was confirmed the next `⬜` row and flipped to `🔄`.
+
+**A race landed on Feature 02 between the two checks above.** A second,
+concurrent watchdog pickup reviewed the same feature at essentially the same
+moment and opened PR #5072 (same branch-name family, no `-p21` suffix) about
+nine seconds after #5071; #5071 merged first, and #5072 — a true duplicate,
+same disposition (0 fixed, 0 new findings) — was closed with a comment
+pointing to #5071 as the superseding PR, per the security-review skill's own
+Step 0 duplicate-PR rule. This means another watchdog session (possibly the
+dedicated loop session for this rotation, `session_011T1ZyyLrD5HagusgK9uDw2`,
+or a second parallel one) may be active concurrently with this rotation
+right now; this iteration's own Step 0 re-checks were widened to cover that.
+
+This iteration worked **03 (Public surface & webhooks), pass 21** — a
+watchdog pickup. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`'s own pass 22 section (merged as PR
+#5069), and `PUB-03-public-surface-webhooks.md`'s own pass 20 section, all
+in full. Baseline `106d7f2d9` (PR #4921's merge, pass 20's own head) → head
+`aa9ea3936` (this iteration's start): 1357 commits. Of this feature's
+tracked files, twelve had a real diff since pass 20, the largest being two
+previously-unreviewed public History Stations routes
+(`GET /history/stations`, `GET /history/stations/{station_id}` —
+authenticated-by-API-key, org-scoped and publication-gated exactly like
+every sibling History route, 0 findings), a public-outreach-event privacy
+redaction in `public_events.py` that closes a real address-exposure gap
+(an event generated from a private outreach request now shows a generic
+title with no description/location, rather than the requester's free text,
+whenever it is linked to its originating `EventRequest` or still carries
+the generating description prefix), and a new Fundraising goals feed for the
+Support page (`show_fundraising` switch, additive-only, narrows only;
+donor-name display excludes anonymous gifts and re-validates a name against
+its current text before trusting a stale approval). Two brand-new files
+physically under `api/public/` — `screening_info.py` (Feature 09's own
+scope per SEC-00 pass 22) and `short_links.py` (already reviewed fresh by
+SEC-00 pass 22 itself, confirmed unchanged since) — were counted in this
+pass's route total but not re-reviewed, per Pitfall #29. Route inventory
+re-enumerated by AST: **99 routes**, up from pass 20's certified 97 (the two
+new Stations routes; the new files' own routes were already accounted for
+by SEC-00's separate review). **0 fixed, 0 new findings.** Full write-up:
+`PUB-03-public-surface-webhooks.md`'s **Pass 21** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(via `python3 -m` to avoid the PATH-shadowing issue noted in prior passes);
+`validate_migrations.py --strict` (873 revisions, single head
+`bb4e71b335a0`); `check_route_permissions.py --strict` (355 routes, 0
+errors/warnings); `check_endpoint_permissions.py --strict` (2439 handlers, 0
+errors/warnings); scoped backend tests (868 passed, 1 pre-existing
+environment-only skip); frontend typecheck clean (0 errors); frontend
+lint clean (0 errors/warnings).
+
+**Next feature:** 04 (Storefront & payments) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21)** —
+[#5074](https://github.com/thegspiro/the-logbook/pull/5074), branch
+`claude/security-review-public-surface-webhooks-p21`. Subscribed to PR
+activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 02, Permissions & roles, pass 21, PR #5071, merged; duplicate PR #5072 closed), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5068 (Feature 34, Frontend
+shared, pass 20) merged into `main` as `3eeff95b586d` — confirmed via
+`gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
+per_page=100` (2026-12-08, re-run both before this iteration started and
+again before opening this pass's own PR, per this rotation's race-guard
+pattern) returning zero `claude/security-review-*` results both times.
+Every row of the rotation table was `✅` — rows 01–34 have been reset to
+`⬜` in this same commit, and this iteration continued straight to Feature
+00 per Step 1 and the standing convention (the reset rides along
+uncommitted into Feature 00's own PR rather than getting a PR of its own;
+see `SEC-00-cross-cutting-baseline.md`'s own precedent at every prior
+lap-wrap).
+
+This iteration worked **00 (Cross-cutting baseline), pass 22** — a
+watchdog pickup (the dedicated loop session for this rotation,
+`session_011T1ZyyLrD5HagusgK9uDw2`, was reported unreachable via
+`ListAgents`). Prior art loaded first: `CHECKLIST.md` and
+`SEC-00-cross-cutting-baseline.md`'s own prior passes (21, 20, 19) in full.
+Baseline `71ec8a6a` (pass 21's own head) → head `3eeff95b` (this
+iteration's start): 1190 commits (785 non-merge), 366 backend files, 605
+frontend files — re-ran all 13 standing sweep classes, all clean. Full
+write-up: `SEC-00-cross-cutting-baseline.md`'s **Pass 22** section.
+
+**Two new orphaned modules found with no rotation row — read whole,
+found sound, flagged in `KNOWN_LIMITATIONS.md` for a rotation-row decision
+rather than guessed into an existing row:** `history_stations.py` (a sixth
+History-family sibling; **0 findings**) and Short Links
+(`endpoints/short_links.py`/`api/public/short_links.py`/
+`short_link_service.py`/`models/short_link.py`, flagged unclaimed since
+Feature 25's pass 18; **0 findings**). Neither's permission prefix points
+at an existing feature row the way CRR's or Historical Data Import's did.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`;
+`validate_migrations.py --strict` (872 revisions, single head
+`9d800ce9510b`); `check_route_permissions.py --strict` (355 routes, 0
+errors/warnings); the 16-file cross-cutting guard suite (227 passed,
+identical to pass 21); migration/clock extras (97 passed, unchanged);
+frontend typecheck clean (0 errors); frontend lint clean (0
+errors/warnings); 6 frontend-wide integrity specs (29 passed).
+
+**Next feature:** 01 (Auth & session lifecycle) — ⬜, once this PR merges.
+
+**PR (this pass, pass 22)** —
+[#5069](https://github.com/thegspiro/the-logbook/pull/5069), branch
+`claude/security-review-cross-cutting-baseline`. Subscribed to PR activity;
+awaiting CI and merge.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 34, Frontend shared, pass 20, PR #5068, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5067 (Feature 33, Core
+infrastructure, pass 19) merged into `main` as `8ba82ff4d932` — confirmed
+via `gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
+per_page=100` (2026-12-08, re-run both before this iteration started and
+immediately before opening this pass's own PR, per this rotation's
+race-guard pattern) returning zero `claude/security-review-*` results both
+times. Row 34 (Frontend shared) confirmed as the next `⬜` row in
+`PROGRESS.md`'s rotation table on a freshly fast-forwarded `origin/main`
+(head `8ba82ff4d932`). See the superseded block below for pass 19's own
+Feature 33 write-up.
+
+This iteration worked **34 (Frontend shared), pass 20** — a watchdog
+pickup (the dedicated loop session for this rotation,
+`session_011T1ZyyLrD5HagusgK9uDw2`, was reported unreachable via
+`ListAgents`). Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`, and `FE19-34-frontend-shared.md` (pass 19) in full.
+
+**Scope check.** `git diff 1a2d1695..origin/main` (pass 19's merge),
+restricted to this feature's declared scope, found real deltas this pass
+in 11 files plus one brand-new module client (`modules/links/services/api.ts`,
+the module count re-enumerated at 15, up from 14). The two client-wiring
+changes — `apiClient.ts`/`createApiClient.ts` both replacing an
+unconditional `handleExpiredSession()` on any refresh failure with the new
+`shouldEndSessionAfterRefreshFailure()` gate — were read in full against
+CLAUDE.md's own documented three-way auth-failure policy and found to be
+that policy's first real implementation (not a regression); `createApiClient.ts`'s
+version also fixed an independent pre-existing bug (rejecting with the
+stale original error instead of the refresh failure). A new XSS sink
+(`components/ux/RichText.tsx`) and a new raw-`axios` call site
+(`medical-screening`'s `publicScreeningInfoService`) were both traced to
+source and found safe — the former behind a fixed `DOMPurify` allowlist
+matching its backend mirror, the latter the same established
+token-in-URL public-page pattern three other services already use. **0
+fixes, 0 new findings.** FE19-2 (LOW, a thrown session reset during sign-in
+skipping cleanup, no live trigger today) re-confirmed OPEN, unchanged.
+
+**No AST route count for this pass** — this feature owns no HTTP routes
+(frontend-only); `check_route_permissions.py --strict`: 355 routes
+repo-wide, unchanged from pass 19.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(no backend source in scope, re-verification only); `validate_migrations.py
+--strict` (872 revisions, single head `9d800ce9510b`);
+`check_route_permissions.py --strict` (355 routes, 0 errors/warnings);
+`test_api_cache_pii_exclusions.py` (4 passed); frontend typecheck clean (0
+errors); frontend lint clean (0 errors/warnings); scoped frontend suite (13
+files, 396 passed).
+
+**Next feature:** 00 (Cross-cutting baseline) — once this PR merges, the
+rotation table is entirely `✅` and the next iteration resets every row to
+`⬜` per Step 1 and wraps to Feature 00, per the standing convention
+`SEC-00-cross-cutting-baseline.md` has followed every lap since pass 8.
+
+**PR (this pass, pass 20)** —
+[#5068](https://github.com/thegspiro/the-logbook/pull/5068), branch
+`claude/security-review-frontend-shared`. Subscribed to PR activity;
+awaiting CI and merge.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 33, Core infrastructure, pass 19, PR #5067, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5065 (Feature 31, Scheduled tasks,
+pass 18) merged into `main` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-08, a watchdog pickup's own Step 0 check, run before this
+iteration started, and re-run immediately before opening this pass's own
+PR) returning zero `claude/security-review-*` results. Row 32 (Locations &
+kiosk) confirmed as the next `⬜` row in `PROGRESS.md`'s rotation table on a
+freshly fast-forwarded `origin/main` (head `2fe9f9f83d8`). See the
+superseded block below for pass 18's own Feature 31 write-up.
+
+This iteration worked **32 (Locations & kiosk), pass 18** — a watchdog
+pickup (the dedicated loop session for this rotation,
+`session_011T1ZyyLrD5HagusgK9uDw2`, was reported unreachable). Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+`LOC17-32-locations-kiosk.md` (pass 17), and `docs/app-review/locations-kiosk.md`
+in full.
+
+**Scope check.** `git diff e89c36e82..origin/main` (pass 17's merge),
+restricted to this feature's declared scope, found a real diff this pass
+(unlike pass 17's zero-diff baseline) in two files — `guest_check_in_service.py`
+(+17 lines: `check_in_guest`/`lookup_guest` now no-op cleanly, rather than
+raising, when recruitment is paused, via the independently-landed
+recruitment-pause feature; org-scoped, no new finding) and
+`LocationsPage.tsx` (+17/−7 lines: the "Other Locations" bucket now groups
+by building name instead of one flat list — pure display grouping over
+already org-scoped data, no new finding). Every other file in scope —
+`locations.py`, `admin_hub.py`, `display.py`, both service files, both
+model files, both schema files, and the remaining 6 frontend files — is
+byte-identical to the pass-17 baseline. **0 new findings.**
+
+**Route inventory re-enumerated by AST from source**: `locations.py` 8,
+`admin_hub.py` 3, `display.py` 6 — **17/17, unchanged** from pass 17.
+`check_route_permissions.py --strict`: 355 routes repo-wide (up from 351,
+consistent with unrelated feature growth since pass 31's own count).
+
+**Still OPEN, re-confirmed unchanged:** **LOC10-2** (a test fixture in
+`test_guest_email_first_sign_in.py` still builds its rows with a raw
+`text()` INSERT rather than through the ORM's encrypted-column bind path —
+a test-fixture-convention decision, not a one-line fix). **LOC10-4**
+re-confirmed still fixed (by a different track's commit, before pass 17).
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`; `validate_migrations.py --strict` (871
+revisions, single head `face10790cf7`); `check_route_permissions.py
+--strict` (355 routes, 0 errors/warnings); scoped backend unit suite (763
+passed, 1 pre-existing environment-only skip `py_vapid`); frontend
+typecheck clean (0 errors); frontend lint clean (0 errors/warnings);
+relevant vitest (`LocationsPage`, `RoomQRCodesPage`, `LocationKioskPage`,
+`RoomCheckInPage`, `AdminHubFrame`, `GuestCheckInPage`) 107 passed, 6
+files. No application source file needed a change this pass — both real
+deltas since pass 17 were already correct, independently-landed changes;
+the files this pass touches are its own findings doc and `PROGRESS.md`.
+
+**Next feature:** 33 (Core infrastructure) — ⬜, once this PR merges.
+
+**PR (this pass, pass 18)** —
+[#5066](https://github.com/thegspiro/the-logbook/pull/5066), branch
+`claude/security-review-locations-kiosk`. Subscribed to PR activity;
+merged.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 31, Scheduled tasks, pass 18, PR #5065, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5064 (Feature 30, Onboarding,
+pass 18) merged into `main` as `a1a29abcd` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-08, a watchdog pickup's own Step 0 check, run before this
+iteration started) returning zero `claude/security-review-*` results. Row
+31 (Scheduled tasks) confirmed as the next `⬜` row in `PROGRESS.md`'s
+rotation table on a freshly fetched `origin/main` (head `82b6a5ed9`,
+carrying PR #5064's merge plus several unrelated feature merges — none in
+this rotation). See the superseded block below for pass 18's own Feature
+30 write-up (0 fixes; no application source file needed a change).
+
+This iteration worked **31 (Scheduled tasks), pass 18** — a watchdog
+pickup (the dedicated loop session for this rotation,
+`session_011T1ZyyLrD5HagusgK9uDw2`, was reported unreachable). Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`, and
+`CRON17-31-scheduled-tasks.md` (pass 17) in full.
+
+**Scope check.** `git diff da7e190cc..origin/main` (pass 17's merge),
+restricted to this feature's declared scope, found a real diff this pass
+(unlike pass 17's zero-diff baseline) — four new task runners
+(`run_medical_screening_appointment_reminders`,
+`run_membership_recruitment_reopen`, `run_event_rsvp_needs_retention`,
+`run_prune_short_link_clicks`), a shared `_shift_apparatus_names` helper
+fixing a real cross-tenant apparatus-naming bug, a pitfall-#36 per-item-
+commit hardening pass across four reminder runners, and a scheduler-loop
+cold-start sentinel fix in `main.py` — all independently landed by other
+work, none by this rotation. Each read in full against its security
+properties: org-scoping confirmed on every new runner (via `_for_each_org`
+or, for the deliberately platform-wide `prune_short_link_clicks`, its own
+stated reason), idempotency confirmed against a real DB unique constraint
+for the new screening-appointment reminder, and row-locking confirmed for
+the recruitment-pause reopen. **0 new findings.**
+
+**Route inventory re-enumerated by AST from source**: **2 routes**,
+byte-identical to pass 4–17's file. **Registry re-count, not trusted from
+pass 17's number**: `SCHEDULE`/`TASK_RUNNERS` now 98/98 (up from 94/94),
+symmetric difference empty; `TASK_INTERVALS_SECONDS`'s one documented
+exception (`scheduled_emails`, driven by its own loop) unchanged.
+`check_route_permissions.py --strict`: 351 routes repo-wide (unchanged).
+
+**Still OPEN, re-confirmed unchanged:** the three carried-forward items —
+**CRON16-1** (`attendance_waiver_decline_reminders.sweep` still doesn't
+filter `Organization.active`), **App-review CRON-4** (raw exception
+strings returned to the `/run-task` caller, now 15 sites, up from 12 —
+all inherited from `_for_each_org`'s existing pattern, no new bespoke
+site), and **App-review CRON-42** (three officer email digests with no
+sent-log, unchanged — none of the three runners appears in this pass's
+diff) — all re-verified present by direct read, none touched by this
+pass's diff.
+
+Completion gate green: flake8 (7.4.1, reinstalled over this sandbox's
+7.5.0) / black (26.10.1) / isort (9.0.2) clean on `app/ tests/ alembic/`;
+`validate_migrations.py --strict` (870 revisions, single head
+`3aa46a733fcb`); `check_route_permissions.py --strict` (351 routes, 0
+errors/warnings); `test_scheduled_task_coverage.py` (5 passed); scoped
+backend unit suite (551 passed, 1 environment-only skip `py_vapid`);
+frontend typecheck clean (0 errors); frontend lint clean (0
+errors/warnings). No application source file needed a change this pass —
+every real delta since pass 17 was already a correct fix landed by other
+work; the files this pass touched are its own findings doc and
+`PROGRESS.md`.
+
+**Next feature:** 32 (Locations & kiosk) — ⬜, once this PR merges.
+
+**PR (this pass, pass 18)** —
+[#5065](https://github.com/thegspiro/the-logbook/pull/5065),
+branch `claude/security-review-scheduled-tasks`. Subscribed to PR activity;
+awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 30, Onboarding, pass 18, PR #5064, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5052 (Feature 29, Reports &
+analytics, pass 20) merged into `main` as `54059598a` — confirmed via `gh
+api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
+(2026-12-07, a watchdog pickup's own Step 0 check, run before this
+iteration started, and re-run immediately before opening this pass's own
+PR to guard against a race) returning zero `claude/security-review-*`
+results. Row 30 (Onboarding) confirmed as the next `⬜` row in
+`PROGRESS.md`'s rotation table on a freshly fast-forwarded `origin/main`
+(head `507f7730d`, carrying PR #5052's merge plus several unrelated
+dependabot/feature merges — none in this rotation). See the superseded
+block below for pass 20's own Feature 29 write-up (0 fixes by this
+rotation's own files; `evaluations.py` folded into scope).
+
+This iteration worked **30 (Onboarding), pass 18** — a watchdog pickup
+(the dedicated loop session for this rotation,
+`session_011T1ZyyLrD5HagusgK9uDw2`, was unreachable via `ListAgents`, and
+no PR had appeared in the ~2h since PR #5052 merged). Prior art loaded
+first: `CHECKLIST.md`, the two most recent passes (17, 16) of
+`ONB5-30-onboarding.md` (2,050 L — read in full; the four earlier files
+`ONB`/`ONB2`/`ONB3`/`ONB4` were not re-read, since passes 13–17 already
+carry forward and re-confirm everything in them), and
+`docs/app-review/onboarding.md` + `docs/KNOWN_LIMITATIONS.md` for the two
+standing cross-rotation owner-decision flags.
+
+**Scope check.** `git diff --stat 6e83bf816..HEAD` (pass 17's merge),
+restricted to this feature's full declared file list, found a real diff in
+six files, all independently landed (none by this rotation): a repo-wide
+constant-time-comparison helper (`text_equals`) adopted at this feature's
+one remaining bare `secrets.compare_digest` site; a new, unrelated `links`
+(Link Shortener) module flag correctly added to the settings-only module
+list that keeps it off the wizard's ask-screen; `OnboardingGate` moved to
+lazy-loading; and the pre-session startup-health splash screen
+(`OnboardingCheck.tsx` + `api-client.ts`) now distinguishing a
+backend-authored "unhealthy" 503 from one a proxy could emit, plus
+replacing `docker compose down -v` guidance with backup-first recovery
+guidance for a schema-inconsistent database (a correctness fix: the old
+copy's "no data will be lost" premise doesn't hold for a failed in-place
+upgrade). Each read in full against its security properties — none
+touches authentication, tenant isolation, or a credential; the splash
+screen runs before any onboarding session exists and only calls the
+public `/health` endpoint. **0 new findings.**
+
+**Route inventory re-enumerated by AST from source**: **26 routes**,
+unchanged method/path/function set from passes 7–17.
+`check_route_permissions.py --strict`: 351 routes repo-wide (unchanged
+from pass 20's count — no other feature added a route in this window
+either), 0 errors/warnings.
+
+**Still OPEN, re-confirmed unchanged:** the three by-design items this
+feature has carried since pass 13+ (the `/session/roles` rate-cap note,
+`ITTeamMemberRequest.email` as `str`, `/test/email`'s uniform-error
+mitigation), plus two cross-rotation owner-decision items from
+`docs/KNOWN_LIMITATIONS.md` → "Onboarding — Decisions From App Review B25
+Pass 6": **ONB2-9** (five read routes still answer a valid setup session
+for up to 24h post-completion, and `/security-check` discloses whether
+`SECRET_KEY`/`ENCRYPTION_KEY`/the DB password are still at defaults) and
+**ONB2-10** (Back-then-Continue on File Storage can overwrite saved
+credentials with `{}`) — both re-verified present by direct read, neither
+touched by this pass's diff, both still correctly left as owner decisions
+rather than guessed at.
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`; `validate_migrations.py --strict` (870
+revisions, single head `3aa46a733fcb`); `check_route_permissions.py
+--strict` (351 routes, 0 errors/warnings); scoped backend unit suite (644
+passed, 1 environment-only skip `py_vapid`); frontend typecheck clean (0
+errors); frontend lint clean (0 errors/warnings); `npx vitest run
+src/modules/onboarding` (527 passed, 47 files). No application source file
+needed a change this pass — the files this pass touched are its own
+findings doc and `PROGRESS.md`.
+
+**Next feature:** 31 (Scheduled tasks) — ⬜, once this PR merges.
+
+**PR (this pass, pass 18)** —
+[#5064](https://github.com/thegspiro/the-logbook/pull/5064),
+branch `claude/security-review-onboarding-p18`. Subscribed to PR activity;
+awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 29, Reports & analytics, pass 20, PR #5052, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5046 (Feature 28, Security, audit
+& IP, pass 18) merged into `main` as `435f8e63b` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls?state=open&per_page=100` (2026-12-07, a
+watchdog pickup's own Step 0 check, run before this iteration started)
+returning zero `claude/security-review-*` results. Row 29 (Reports &
+analytics) confirmed as the next `⬜` row in `PROGRESS.md`'s rotation table
+on a freshly fetched `origin/main` (head `435f8e63b`, carrying PR #5046's
+merge plus PR #5039/#5042's unrelated feature merges — the most recent
+merges overall, none in this rotation). See the superseded block below for
+pass 18's own Feature 28 write-up (0 fixes by this rotation's own files; one
+cross-rotation cross-reference to app-review's open PR #4982).
+
+This iteration worked **29 (Reports & analytics), pass 20** — a watchdog
+pickup. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md` (its pass 21 already flagged
+`evaluations.py`'s unabsorbed route growth — see below), and
+`RPT6-29-reports-analytics.md`'s own 19-pass history (pass 19: 0 fixed, 0
+new findings, 1 documentation correction).
+
+**This pass formally folds `evaluations.py` (50 routes) into the feature's
+declared scope**, closing a gap `PROGRESS.md`'s own prose had carried open
+since pass 17: the module grew from the 34 routes SEC-00 reviewed at its
+introduction to 49 (then 50), with only 6 of the new routes given even a
+light check. Its entire frontend was already routed under
+`/reports/evaluations/*` inside this feature's own `modules/reports/`, so
+rather than defer the fold-in to a future pass again, this pass read
+`evaluations.py` (1,421 L, all 50 handlers) and `evaluation_service.py`
+(3,741 L, every public method) in full against all seven checklist
+dimensions — the access-control core (`_roles`/`detail`), every
+object-level and self-scoped route's backing service method, separation of
+duties (`_acts_on`/`_approved_another`/`_may_calibrate`/`_signable`/
+`_excluded_from`/`_reassignment_problem`), every client-supplied FK's
+in-org validation on `create`/`assign_step`/`_reassignment_inputs`, the zip
+export's org-scoped file resolution and zip-entry sanitization
+(`evaluation_document_service.py`), and `evaluation_template_service.py`'s
+own org-scoping and `_assert_references_in_org`.
+
+**0 new findings in `evaluations.py`.** The module's access-control core
+and FK-validation/separation-of-duties helpers are consistently applied
+across every one of its 50 handlers — no defect surfaced despite the full
+read. The eight original scope files (`reports.py` through
+`youth_firesetter.py`, 70 routes, unchanged) were confirmed byte-identical
+to pass 19's baseline (`f64f1e416`) rather than re-read; pass 19's own
+seven-dimension conclusions for them stand. This pass's real delta — all
+independently landed by other tracks — was two evaluations features (a
+goal-review item's figures, reassigning a hard-deleted evaluator's orphaned
+work) plus `amend_evaluation` gaining `require_stepup` (closing the one gap
+between it and its sibling `/delete`/`/sign`), a `reports_service.py`
+correctness fix (course-level hours now counting only completed records,
+matching the member-level table on the same report), and Dashboard.tsx
+module-enablement gating — all read in full and clean. The four items pass
+19 left open (`LBL-29-2`, `LBL-29-4`, `RPT-5c`/`RPT-6`/`RPT-7`, `DASH-2`) were
+re-confirmed unchanged. Full write-up:
+[`RPT7-29-reports-analytics.md`](./RPT7-29-reports-analytics.md) (a new file
+— `RPT6-29-reports-analytics.md` was approaching the 256KB single-file read
+limit after 19 passes' accumulated history).
+
+Completion gate green: flake8 (7.4.1, CI's pin — the sandbox's own installed
+7.5.0 was reinstalled to CI's pin first) / black (26.10.1, CI's pin;
+`python3 -m black` used directly since a stale `~/.local/bin/black` 26.5.1
+shadowed the correct install on `PATH`) / isort (9.0.2) clean on
+`app/ tests/ alembic/`; `validate_migrations.py --strict` (870 revisions,
+single head `3aa46a733fcb`); `check_route_permissions.py --strict` (351
+routes, 0 errors/warnings); scoped backend unit suite (2,202 passed, 1
+environment-only skip `py_vapid` — one transient failure traced to this
+sandbox's dev database predating PR #5046's own just-merged migration,
+fixed with `alembic upgrade head`, not a code change); frontend typecheck
+clean (0 errors); frontend lint clean (0 errors, 5 pre-existing warnings in
+an unrelated scheduling test file, within the max-warnings-10 gate);
+`npx vitest run src/modules/reports src/pages/AnalyticsDashboardPage.test.tsx
+src/pages/Dashboard.test.tsx src/components/labels/{LabelPrintPage.test.tsx,
+barcodeGeometry.test.ts,printerDpi.test.ts} src/pages/PlatformAnalyticsPage.test.tsx
+src/pages/crr src/pages/youth-firesetter` (565 passed, 46 files). No
+application source file needed a change this pass — the files this pass
+touched are its own findings doc and `PROGRESS.md`.
+
+**Next feature:** 30 (Onboarding) — ⬜, once this PR merges.
+
+**PR (this pass, pass 20)** —
+[#5052](https://github.com/thegspiro/the-logbook/pull/5052), branch
+`claude/security-review-reports-analytics-p20`. Subscribed to PR activity;
+awaiting CI and merge.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 28, Security, audit & IP, pass 18, PR #5046, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5044 (Feature 27, Integrations,
+pass 18) merged into `main` as `f6e6fab69` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open` (2026-12-07, a
+watchdog pickup's own Step 0 check, run before this iteration started)
+returning zero `claude/security-review-*` results (18 other open PRs, none
+in this rotation). Row 28 (Security, audit & IP) confirmed as the next `⬜`
+row in `PROGRESS.md`'s rotation table on a freshly fetched `origin/main`
+(head `4dfe82989`, carrying PR #4987's merge — the most recent merge
+overall, unrelated to this rotation). See the superseded block below for
+pass 18's own Feature 27 write-up (0 fixes, 0 new findings).
+
+This iteration worked **28 (Security, audit & IP), pass 18** — a watchdog
+pickup. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md` (clean through its own pass 21,
+2026-12-04), and `SEC2-28-security-audit-ip.md`'s own 17-pass history.
+
+**All nine backend scope files, the IP-enforcement path of
+`core/security_middleware.py`, and the three frontend surfaces diffed
+directly against pass 17's merge (`4dcf321e3`), not trusted from the commit
+list:** exactly one commit touches anything in this list —
+`288a7476a`, a cross-cutting constant-time-comparison hardening
+(`text_equals`, the same one noted in the Integrations pass 18 write-up
+above) that routes 4 hash/attestation-compare call sites in `core/audit.py`
+through it, closing a request-triggerable 500 on non-ASCII tampered-hash
+input rather than a bypass. Verified directly against this feature's own
+code (not trusted from the other doc): correct, constant-time, no
+behavior change for ASCII input. Every other byte of the nine files is
+identical to pass 17.
+
+**0 fixed by this rotation's own files, 0 new findings of its own — but one
+cross-rotation cross-reference, not duplicated.** A parallel rotation
+(app-review B23 pass 8, 2026-12-05–06) found three real, currently-present
+bugs in this feature's own files — SEC8-1 (HIGH: `verify_integrity` misses
+the single largest truncation a checkpoint exists to catch, an entire
+chain deleted under an attesting checkpoint, because the empty-chain branch
+returns `verified: True` before the tail check ever runs), SEC8-2 (MEDIUM:
+`/audit-logs`'s date filters are naive UTC instants, dropping a
+department's evening rows and excluding the named end day), and SEC8-3
+(MEDIUM: the IP-allowlist lookup compares addresses as plain strings, so an
+approved IPv4 exception fails to match the same peer reported in
+IPv4-mapped IPv6 form by a dual-stack listener — fail-closed, not
+fail-open). All three confirmed present on `main` by direct read. Their
+fixes are drafted, tested, and sitting on an **open, unmerged** PR (#4982,
+`ccr-ab43fd77-app-review-p8-b23`) — confirmed not an ancestor of `HEAD` via
+`git merge-base --is-ancestor`. Deliberately not re-implemented here to
+avoid a conflicting duplicate edit to the same lines when #4982 merges;
+documented with disposition OPEN and a cross-reference instead. All
+prior findings (SEC2-28-1 through -11, SEC7-6/7-7) re-verified intact, no
+regression. Route count re-enumerated by a fresh, independent AST walk:
+unchanged at 37 across all four endpoint files. Full write-up:
+[`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md) (Pass 18
+section).
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`, `validate_migrations.py --strict` (869
+revisions, single head `d3cdca675759`), `check_route_permissions.py
+--strict` (351 routes, 0 errors/warnings), `check_endpoint_permissions.py
+--strict` (2,417 handlers, 0 errors/warnings), `generate_schema_docs.py
+--check` (up to date), scoped backend unit suite (334 passed, 1
+environment-only skip `py_vapid`), frontend typecheck clean (0 errors),
+frontend lint clean (0 errors, 5 pre-existing warnings in an unrelated
+scheduling test file, within the max-warnings-10 gate),
+`npx vitest run src/modules/ip-security src/pages/AuditLogPage.test.tsx
+src/pages/ErrorMonitoringPage.test.tsx src/pages/SecurityAlertsPage.test.tsx`
+(90 passed, 8 files). No backend or frontend source file needed a change
+this pass — the one file this pass touched is its own findings doc.
+
+**Next feature:** 29 (Reports & analytics) — ⬜, once this PR merges.
+
+**PR (this pass, pass 18)** —
+[#5046](https://github.com/thegspiro/the-logbook/pull/5046), branch
+`claude/security-review-security-audit-ip-p18`. Subscribed to PR activity;
+awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 27, Integrations, pass 18, PR #5044, merged), preserved for history</summary>
+
 **None, pending this pass's own PR.** PR #5043 (Feature 26, Forms, pass 18)
 merged into `main` as `90946a57d` — confirmed via `gh api
 repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`
@@ -969,43 +2106,51 @@ last to close out this lap, with this PR (`FE19-34-frontend-shared.md`).
 Reset to ⬜ for pass 20 — each row's prior PR is recorded in the Log, not
 repeated here.
 
-| #   | Feature                   | Prefix | Principal code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Status |
-| --- | ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ✅     |
-| 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅     |
-| 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
-| 03  | Public surface & webhooks | PUB    | `api/public/*` (97 unauth routes — corrected pass 20 from a 3-route undercount carried since pass 17; added pass 20: the website's Minutes/Support/History pages, `site.py`, 11 new routes, plus `services/public_site_history.py`), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py` | ✅     |
-| 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅     |
-| 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                          | ✅     |
-| 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
-| 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20                                                                                                                                                                                                                                                                                           | ✅     |
-| 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                       | ✅     |
-| 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
-| 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅     |
-| 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅     |
-| 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅     |
-| 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes, +29 L pass 27's AP2-26 unit-swap fix), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                | ✅     |
-| 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,214 L), `shift_completion_service.py` (2,634 L)                                                                                                                                                                                                                                                                                                                                                                                                                                       | ✅     |
-| 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 19 (unchanged from pass 18); `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                                                                                        | ✅     |
-| 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (31 routes, +3 pass 18 — feedback follow-up; public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 113 total, re-enumerated by AST pass 19 (unchanged from pass 18); `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training)                                                                                                                                                        | ✅     |
-| 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/requirement_seat.py` (added pass 17, credited-seat rule)                                                                                                                                                                                                                    | ✅     |
-| 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (22, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19) — 131 total, re-enumerated by AST pass 19                                                                                                                                                                                                                            | ✅     |
-| 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,361 L, re-enumerated by AST pass 19, unchanged from pass 17/18), `services/skills_testing_service.py` (1,618 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
-| 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                               | ✅     |
-| 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 19, unchanged from pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                | ✅     |
-| 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 19 — unchanged from pass 18); `services/public_site_fundraising.py` (added pass 19 — feeds Feature 03's `site.py` `/support` route; no new route of its own); frontend `modules/grants-fundraising`                                                                                                   | ✅     |
-| 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 25, unchanged from pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                              | ✅     |
-| 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (19, `GET /series-eligibility` + `POST /declined-without-asking` added pass 19), `api/public/minutes.py` (2) — 100 total, re-enumerated by AST pass 19 (up from pass 14–18's constant 98); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                        | ✅     |
-| 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 18 (unchanged since pass 14); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                | ✅     |
-| 26  | Forms                     | FORM   | `endpoints/forms.py` (904 L, 22 routes), `public/forms.py` (324 L, 3 routes) — 25 total, re-enumerated by AST pass 18 (unchanged from pass 17); `forms_service.py` (3,959 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                      | ✅     |
-| 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 18 (unchanged since pass 16); `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14)                                                           | ✅     |
-| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 17 (unchanged from pass 16)                                                                                                                                                                                                                                                                                                                                                                     | ⬜     |
-| 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19                                                                                                                                                                                                                                                       | ⬜     |
-| 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 17); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                | ⬜     |
-| 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 17 — unchanged from pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
-| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 17 — unchanged from pass 16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜     |
-| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
-| 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜     |
+**Pass 20 complete (2026-12-04 → 2026-12-08, PR #5068 closing the lap):**
+every row below went ✅ again, see the Log for detail on each — row 34
+(Frontend shared) was the last to close out this lap, with PR #5068.
+Reset to ⬜ for pass 21 — each row's prior PR is recorded in the Log, not
+repeated here. Row 00's own pass-22 review
+(`SEC-00-cross-cutting-baseline.md`'s **Pass 22** section) rides along in
+this same reset, per the "folded into this iteration's commit" rule.
+
+| #   | Feature                   | Prefix | Principal code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Status                       |
+| --- | ------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅                           |
+| 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅                           |
+| 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅                           |
+| 03  | Public surface & webhooks | PUB    | `api/public/*` (99 unauth routes — corrected pass 21 from 97, two new public History Stations routes; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                                                                                                                                                                                                                                                                                                 | ✅                           |
+| 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅                           |
+| 05  | Finance & approvals       | FIN    | `endpoints/finance.py` (150 routes), `finance_service.py`, `public/finance_approvals.py` (3 routes), `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19); route counts re-enumerated by AST pass 21, unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅                           |
+| 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (77 routes, up from 76 pass 21 — new `void_vote_by_receipt`; token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅                           |
+| 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20; `services/leave_calendar_service.py` absorbed pass 21; route count re-enumerated by AST pass 21, unchanged (110)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ✅                           |
+| 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, unchanged pass 22; corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18; `recruitment_hold_retention_days`, added pass 22), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅                           |
+| 09  | Medical screening (PHI)   | MS     | `medical_screening.py` (21 routes, up from 18 pass 21 — the member's own physicals: `GET`/`PUT`/`POST /my/screenings*`), `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20), `screening_self_service.py`/`screening_appointment_reminder_service.py`/`screening_calendar_invite.py`/`screening_info_links.py` (absorbed pass 21 — a member's own booking/completion, the applicant's day-before/day-of reminders, the `.ics` invite, and the applicant's private-link signing)                                                                                                                                                                                                                                                                                                                      | ✅                           |
+| 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅ (pending this PR's merge) |
+| 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜                           |
+| 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                           |
+| 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes, +29 L pass 27's AP2-26 unit-swap fix), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
+| 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,214 L), `shift_completion_service.py` (2,634 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ⬜                           |
+| 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 19 (unchanged from pass 18); `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜                           |
+| 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (31 routes, +3 pass 18 — feedback follow-up; public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 113 total, re-enumerated by AST pass 19 (unchanged from pass 18); `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜                           |
+| 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/requirement_seat.py` (added pass 17, credited-seat rule)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                           |
+| 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (22, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19) — 131 total, re-enumerated by AST pass 19                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜                           |
+| 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,361 L, re-enumerated by AST pass 19, unchanged from pass 17/18), `services/skills_testing_service.py` (1,618 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                           |
+| 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                           |
+| 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 19, unchanged from pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
+| 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 19 — unchanged from pass 18); `services/public_site_fundraising.py` (added pass 19 — feeds Feature 03's `site.py` `/support` route; no new route of its own); frontend `modules/grants-fundraising`                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜                           |
+| 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 25, unchanged from pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | ⬜                           |
+| 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (19, `GET /series-eligibility` + `POST /declined-without-asking` added pass 19), `api/public/minutes.py` (2) — 100 total, re-enumerated by AST pass 19 (up from pass 14–18's constant 98); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜                           |
+| 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 18 (unchanged since pass 14); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
+| 26  | Forms                     | FORM   | `endpoints/forms.py` (904 L, 22 routes), `public/forms.py` (324 L, 3 routes) — 25 total, re-enumerated by AST pass 18 (unchanged from pass 17); `forms_service.py` (3,959 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                           |
+| 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 18 (unchanged since pass 16); `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14)                                                                                                                                                                                                                                                                                                                                                                                             | ⬜                           |
+| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 18 (unchanged from pass 17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ⬜                           |
+| 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19; `evaluations.py` (50 routes, `evaluation_service.py`/`evaluation_document_service.py`/`evaluation_template_service.py`/`evaluation_data_service.py`/`evaluation_notice_service.py`/`evaluation_grading.py`/`evaluation_starters.py`/`evaluation_data_sources.py`, `models/evaluation.py`, `schemas/evaluation.py`; frontend `modules/reports/pages/Evaluation*`, `services/evaluationsApi.ts`) formally folded in pass 20 — its frontend was already `modules/reports/*` and its route growth (34→50 since SEC-00's pass-13/14 introduction) had been flagged unabsorbed since pass 17 | ⬜                           |
+| 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 18); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
+| 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (98 registered tasks, re-enumerated by AST pass 18 — up from pass 17's 94: 4 new runners added)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜                           |
+| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 18 — unchanged from pass 17                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜                           |
+| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜                           |
+| 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances (15, up from 14 — `modules/links/services/api.ts` added pass 20), `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ⬜                           |
 
 **35 iterations per full pass.** After 34 the rotation wraps to 00, which
 re-runs the whole-codebase sweeps against whatever has landed since.
@@ -1194,6 +2339,472 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-10 — Feature 09 (Medical screening, PHI, pass 21) merged (PR #5121); Feature 10 (Documents & legal, pass 21): 0 fixed, 0 new findings, 1 gate-level item flagged
+
+Step 0 found zero open `claude/security-review-*` PRs, confirming PR #5121
+(Feature 09) had already merged — its own stale "(pending this PR's
+merge)" table marker corrected here. Reviewed `documents.py`,
+`station_documents.py`, `legal_documents.py`, `member_documents.py`
+(LIFE-11 erasure) and the rest of this feature's established scope: a real
+delta (528 insertions/158 deletions across 12 files) — filed minutes are
+now viewable/downloadable through a sandboxed preview and a generated-HTML
+download path with its own CSP header, backing-file cleanup on delete is
+now queued and retried durably, and a HEIC-upload owner decision
+(2026-12-09) was extended to Documents across three commits outside both
+app-review passes' declared scope. All of it re-read directly against the
+current code: the preview's sandbox attributes, the generated-download
+branch's identical org-scoped folder-ACL gate, the HEIC conversion's
+scan-before-and-after-conversion order, and the queued-deletion path's
+`FOR UPDATE SKIP LOCKED` idempotency were each traced rather than taken on
+either prior review's word. `member_documents.py` re-read in full,
+byte-identical to pass 20. Route count by AST: 27, unchanged. **0 fixed, 0
+new findings.** Completion gate green across flake8/black/isort,
+`validate_migrations.py --strict` (single head, 881 revisions, no fork),
+`generate_schema_docs.py --check`, `check_route_permissions.py --strict`
+(355 routes), frontend typecheck/lint, and 15 Vitest files (168 passed).
+**Flagged, not fixed:** the scoped backend test run (774 passed) also hit
+4 errors in `tests/test_attendance_waiver_attachments.py` (Training
+Extended, outside this feature's scope, matched only by the substring
+"document") — caused by this worktree's `intranet_test` database missing a
+column a 2026-12-09 Training migration added, since `create_all
+(checkfirst=True)` never alters an existing table; the documented fix
+(dropping the database) was refused by this sandbox's destructive-action
+policy. See `DOC-10-documents-legal.md`'s **Pass 21** section and the PR
+below.
+
+### 2026-12-10 — Feature 08 (Membership pipeline, pass 22) merged (PR #5112); Feature 09 (Medical screening, PHI, pass 21): 0 fixed, 0 new findings
+
+Step 0 found zero open `claude/security-review-*` PRs, confirming PR
+#5112 (Feature 08) had already merged — its own and Feature 07's stale
+"(pending this PR's merge)" table markers both corrected here. Reviewed
+`medical_screening.py`/`medical_screening_service.py` and the rest of this
+feature's established scope, absorbing four new sibling files
+(`screening_self_service.py`, `screening_appointment_reminder_service.py`,
+`screening_calendar_invite.py`, `screening_info_links.py`): a real delta
+(29 scope files, 3478 insertions/410 deletions) — a member's own physicals
+booking/completion with optional admin-hours claim, applicant day-before/
+day-of reminders through a private link, a generic-titled `.ics` calendar
+invite, and rich-text info-page content. Almost all of it was already
+found and fixed by `docs/app-review/medical-screening.md`'s own pass 9 (7
+fixes); re-read in full against all seven checklist dimensions
+independently and reached the same sound verdict. Route count by AST: 21
+(up from 18). Standing item MS-15 re-confirmed OPEN, unchanged. Completion
+gate green across flake8/black/isort, `validate_migrations.py --strict`
+(single head, no fork), `generate_schema_docs.py --check`,
+`check_route_permissions.py --strict` (355 routes), scoped backend tests
+(435 passed), frontend typecheck/lint, and the module's own Vitest suite
+(165 passed). See `MS-09-medical-screening.md`'s **Pass 21** section and
+PR #5121.
+
+### 2026-12-10 — Feature 07 (Users & organizations, pass 21) merged (PR #5105); Feature 08 (Membership pipeline, pass 22): watchdog pickup, 0 fixed, 0 new findings
+
+Watchdog pickup — Step 0 found zero open `claude/security-review-*` PRs,
+confirming PR #5105 (Feature 07) had already merged. Reviewed
+`membership_pipeline.py`/`membership_pipeline_service.py`/
+`recruitment_pause_service.py` and the rest of this feature's established
+scope: a real delta (27 scope files touched, 1128 insertions/137
+deletions), seven commits. One is a genuinely new feature — a per-pipeline
+retention limit on how long a paused recruitment keeps an application on
+file before making it inactive, with a coordinator warning email a week
+ahead — read in full against all seven checklist dimensions and found
+org-scoped, idempotent, properly escaped, and defended against the generic
+pipeline-update bypass. The other six are five already-merged app-review
+pass 8 fixes and one dead-code removal, re-confirmed to preserve
+org-scoping and locking order. Route count re-enumerated by AST: 67
+routes, unchanged. Standing items MP-10 and MP-22 re-confirmed OPEN,
+unchanged. **0 fixed, 0 new findings.** `validate_migrations.py --strict`
+failed on a pre-existing fork on `origin/main` (unrelated to this feature;
+PR #5111 already open to fix it), recorded rather than worked around.
+Full write-up: `MP-08-membership-pipeline.md`'s **Pass 22** section.
+
+### 2026-12-10 — Feature 06 (Elections & ballots, pass 21) merged (PR #5099); Feature 07 (Users & organizations, pass 21): watchdog pickup, 0 fixed, 0 new findings
+
+Watchdog pickup — the dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was checked for progress per its
+standing thirty-minute watchdog; Step 0 found zero open
+`claude/security-review-*` PRs, confirming PR #5099 (Feature 06) had
+already merged. Reviewed `users.py`/`organizations.py`/`member_status.py`/
+`member_leaves.py`/`leave_requests.py` and their services: a near-zero
+real delta (six scope files touched, 30 insertions/7 deletions), five
+commits, all already merged and already reviewed by app-review pass 8 or
+a cross-cutting pass — a setup-checklist locked-read fix (ORU2-39), a
+`PushSubscription` cleanup added to member anonymization (both scoping
+columns confirmed `nullable=False`), a documenting comment for Feature
+01's session-token hashing (no behavior change here), a cosmetic `# noqa`
+removal, and an Events-owned RSVP-needs follow-up whose only touch here
+is self- and org-scoped throughout. Newly absorbed
+`services/leave_calendar_service.py` into scope and read it whole for the
+first time: org-scoped, `SafeCsvWriter`-based, bounded, never serializes
+a leave reason. Route count 110, unchanged. USR-5/USR-8 (both
+owner-accepted, unbounded-list findings) and the role-grant ceiling
+(ORU-1) re-confirmed present by reading live source. **0 fixed, 0 new
+findings.** Completion gate otherwise green; `validate_migrations.py
+--strict` failed on a pre-existing, out-of-scope two-head fork (two
+unrelated features' migrations) already being resolved by open PR #5103 —
+not fixed here, to avoid racing that merge. Full write-up:
+`USR-07-users-organizations.md`'s **Pass 21** section.
+
+### 2026-12-10 — Feature 05 (Finance & approvals, pass 21) merged (PR #5091); Feature 06 (Elections & ballots, pass 21): 0 fixed, 0 new findings
+
+Watchdog pickup — Step 0 found zero open `claude/security-review-*` PRs,
+confirming PR #5091 (Feature 05) had already merged; that merge is
+recorded in this same commit per the "rides along" rule. Reviewed a real
+delta against `elections.py`/`election_service.py`: six commits, all
+already shipped with their own tests, none previously reviewed by this
+rotation or by app-review — a new `POST
+/{election_id}/votes/void-by-receipt` (officer voids a vote from the
+voter's own receipt, never learning their identity or choice, locked and
+gated to the OPEN-and-hidden-results window), an anonymous-ballot timing-
+linkability reduction (bucketing `voted_at`/token timestamps to the UTC
+hour, access-log suppression for ballot routes), the repo-wide
+`compare_digest` → `text_equals` sweep's three call sites in this file,
+and app-review pass 9's per-item voting-method fix. Route count 77 (up
+from 76, the one new receipt-void route, `elections.manage`-gated).
+Checked all seven checklist dimensions with extra weight on ballot
+secrecy and the close-of-polls race; found every change already correct.
+Full write-up: `ELEC-06-elections-ballots.md`'s **Pass 21** section.
+
+### 2026-12-08 — Feature 01 (Auth & session lifecycle, pass 21) merged (PR #5070); Feature 02 (Permissions & roles, pass 21): watchdog pickup, 0 fixed, 0 new findings
+
+Watchdog pickup — the dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was reported unreachable via
+`ListAgents`. Step 0 found zero open `claude/security-review-*` PRs,
+confirming PR #5070 had merged. Reviewed `core/permissions.py` (new
+`links.view`/`links.manage` grants, seeded to senior ranks/positions only
+and backed by a Pitfall #23-compliant migration), `officer_service.py`
+(an `is_active` filter in `_load_members`, already verified by pass 20,
+plus a second, independently-verified `is_active` check in `set_officer`
+that pass 20's own write-up hadn't described), and `users.py` (confirmed
+identical to the commit pass 20 already reviewed). Route inventory
+re-enumerated by AST: 28 routes, unchanged. 0 fixed, 0 new findings.
+Full write-up: `PERM-02-permissions-roles.md`'s **Pass 21** section.
+
+### 2026-12-08 — Feature 34 (Frontend shared, pass 20) merged (PR #5068), closing rotation lap "pass 20"; Feature 00 (Cross-cutting baseline, pass 22): watchdog pickup, reset folded into this commit, 0 fixed, 0 new findings, 2 new orphaned modules flagged for an owner decision
+
+Watchdog pickup — the dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was reported unreachable via
+`ListAgents`. Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls -X
+GET -f state=open -f per_page=100` found zero `claude/security-review-*`
+results, confirming PR #5068 (Feature 34, Frontend shared, pass 20) had
+merged into `main` as `3eeff95b586d`, closing out the "pass 20" lap. Every
+row of the rotation table was `✅`, so per Step 1 all 35 rows were reset to
+`⬜` in the working tree and the rotation wrapped to Feature 00 in this
+same iteration, continuing without a separate commit for the reset itself
+(it rides along in this commit, per `SEC-00-cross-cutting-baseline.md`'s
+own standing precedent at every prior lap-wrap).
+
+Worked **00 (Cross-cutting baseline), pass 22**. Prior art loaded first:
+`CHECKLIST.md` and `SEC-00-cross-cutting-baseline.md`'s own passes 19–21 in
+full. Baseline `71ec8a6a` (pass 21's own head, PR #4914's merge) → head
+`3eeff95b` (this iteration's start, PR #5068's merge): 1190 commits (785
+non-merge), 366 backend files, 605 frontend files — another full rotation
+lap. Re-ran all 13 standing sweep classes (formula injection, SET NULL
+FKs, proxy-IP attribution, Alembic chain, LIKE-wildcard escaping,
+`BaseHTTPMiddleware`, unbounded trackers, blocking browser dialogs, JSON
+shallow-copy mutation, org-scoping/IDOR ratchet, capacity-check locking,
+route auth coverage, raw exception text to the client) — all clean, each
+re-verified directly rather than trusted from the prior pass's prose
+(all 19 new/changed bare `except Exception` sites this delta introduced
+were read individually; every one only logs or re-raises, none reaches an
+HTTP response with raw exception text). The 16-file cross-cutting guard
+suite: **227 passed, identical to pass 21's own count** — confirmed no
+regression and no silently-dropped test. SEC12-1 (S3/MinIO DNS-rebinding
+TOCTOU) re-confirmed open, unchanged mechanism.
+
+**Two new orphaned modules found with no rotation row, read whole rather
+than left for a future pass to rediscover:** `history_stations.py` (436 L)
+— a sixth History-family sibling (first flagged at pass 15) — and Short
+Links (`endpoints/short_links.py`/`api/public/short_links.py`/
+`short_link_service.py`/`models/short_link.py`, flagged unclaimed since
+Feature 25's pass 18). Both found sound: `history_stations.py`'s
+client-supplied `facility_id` is validated in-org before use (Pitfall
+#14c), both its unique-constraint races are caught and mapped to 409
+rather than raced on a read-then-write check, and audit entries carry only
+ids; Short Links' public redirect destination is server-stored (not an
+open redirect), returns a uniform 404 for every refusal reason, is
+rate-limited, and its generated codes rely on the database's own unique
+constraint to decide a `secrets.choice` collision rather than a
+check-then-insert race, with its CSV export going through `SafeCsvWriter`
+(Pitfall #15). **0 findings for either.** Neither's permission prefix
+points at an existing feature row the way CRR's or Historical Data
+Import's did, so — rather than guessing — both are now recorded as owner
+decisions in `docs/KNOWN_LIMITATIONS.md` ("History Family — No Rotation
+Row Owns It, Flagged Six Times Now" and "Short Links — No Rotation Row
+Owns It Either") so the next lap can resolve them instead of SEC-00
+rediscovering the same gap a seventh time.
+
+Completion gate green: flake8 (7.4.1)/black (26.10.1)/isort (9.0.2) clean
+on `app/ tests/ alembic/`; `validate_migrations.py --strict` (872
+revisions, single head `9d800ce9510b`); `check_route_permissions.py
+--strict` (355 routes, 0 errors/warnings); the 16-file cross-cutting guard
+suite (227 passed) plus the migration/clock extras (97 passed, both
+unchanged from pass 21); frontend typecheck clean (0 errors); frontend
+lint clean (0 errors/warnings); 6 frontend-wide integrity specs (29
+passed). No application source file needed a change — only `PROGRESS.md`
+(this entry plus the reset), `KNOWN_LIMITATIONS.md` (the two new entries)
+and `SEC-00-cross-cutting-baseline.md` were touched.
+
+Row 00 → ✅ (pending this PR's merge); rows 01–34 are `⬜` for the new lap.
+Next is Feature 01 (Auth & session lifecycle) — re-check `gh api
+.../pulls` fresh rather than trusting this note.
+
+### 2026-12-08 — Feature 32 (Locations & kiosk, pass 18) merged (PR #5066); Feature 33 (Core infrastructure, pass 19): watchdog pickup, real diff since pass 18's zero-diff streak, 0 fixed, 0 new findings
+
+Watchdog pickup — the dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was reported unreachable via
+`ListAgents`. Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls -X
+GET -f state=open -f per_page=100` found zero `claude/security-review-*`
+results, confirming PR #5066 (Feature 32, Locations & kiosk, pass 18) had
+merged into `main` as `fc51d56488b4`. Row 33 (Core infrastructure) was the
+next `⬜` row per the rotation table, read fresh on a freshly fetched
+`origin/main`. Corrected this file's own "Open PR" narrative block, which
+still read PR #5066 as awaiting merge.
+
+Worked **33 (Core infrastructure), pass 19**. Prior art loaded first:
+`CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`, and
+`CI18-33-core-infra.md` (pass 18) in full. Unlike passes 15–18's byte-
+identical streak, `security_middleware.py` carried a real diff this pass
+(1987 → 2060 lines, 8 commits) — four independently-landed changes, each
+read in full against its specific security property: `CSRFProtection` and
+`verify_hash_chain`'s hash comparisons now go through
+`app/utils/constant_time.py`'s `text_equals` instead of a bare
+`secrets.compare_digest`, so a non-ASCII CSRF token or hash-chain value
+compares `False` instead of raising `TypeError` into an unhandled 500;
+`public_rate_limit` now actually enforces a requested lockout on the
+Redis-connected path via a new atomic `redis_rate_limit_with_lockout`
+Lua script, closing a real gap where every caller passing a non-zero
+`lockout_seconds` (forms, display, elections, and others) got no lockout
+at all while Redis was up — the lockout only fired once Redis was
+unreachable and the code fell back to the in-memory limiter, backwards
+from the control's intent; `RequestSizeLimitMiddleware` now also wraps
+`send`, substituting a 413 (with the app's own CORS headers carried over)
+for whatever the app answered an oversized streamed body with, and
+swallowing any further response data after the override; and two new,
+verified-real routes were added to the export-monitoring registry.
+`database.py` and `config.py` remain byte-identical to pass 18. **0 new
+findings.** One test-coverage gap flagged (no dedicated test for
+`redis_rate_limit_with_lockout`'s three branches) — not a security
+finding, no `KNOWN_LIMITATIONS.md` entry.
+
+Completion gate green: flake8 (7.5.0, already matched CI's pin, no
+reinstall needed this pass) / black (26.10.1) / isort (9.0.2) clean on
+`app/ tests/ alembic/`; `validate_migrations.py --strict` (872 revisions,
+single head `9d800ce9510b`); `check_route_permissions.py --strict` (355
+routes, 0 errors/warnings); feature-scoped backend suite (690 passed, 1
+pre-existing environment-only skip) plus 62 passed on tests specific to
+this pass's changed code; cross-cutting guard suite (258 passed); frontend
+typecheck and lint both clean (n/a — no frontend file in scope). No
+application source file needed a change; the files this pass touches are
+its own findings doc and `PROGRESS.md`.
+
+Row 33 → ✅ (pending this PR's merge). Next is Feature 34 (Frontend
+shared) — re-check `gh api .../pulls` fresh rather than trusting this note.
+
+### 2026-12-08 — Feature 30 (Onboarding, pass 18) merged (PR #5064); Feature 31 (Scheduled tasks, pass 18): 0 fixed, 0 new findings, 3 carried-forward items re-verified unchanged
+
+Watchdog pickup — the dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was reported unreachable/stalled.
+Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` found zero `claude/security-review-*` results,
+confirming PR #5064 (Feature 30, Onboarding, pass 18) had merged into
+`main` as `a1a29abcd`. Row 31 (Scheduled tasks) was the next `⬜` row per
+the rotation table, read fresh on a freshly fetched `origin/main` (head
+`82b6a5ed9`). Corrected this file's own "Open PR" narrative block, which
+still read PR #5064 as awaiting merge.
+
+Prior art loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+and `CRON17-31-scheduled-tasks.md` (pass 17) in full. Confirmed no newer
+`docs/module-audit/` or `docs/app-review/` file exists for this feature
+than what CRON17 already cited.
+
+**Baseline and delta, confirmed by diff, not narrative.** Pass 17's merge
+commit is `da7e190cc` (PR #4909). `git diff da7e190cc..origin/main`,
+restricted to this feature's declared scope, found a real diff this pass
+— unlike pass 17's zero-diff baseline — spanning 1,028 commits of
+unrelated work: four new task runners
+(`run_medical_screening_appointment_reminders`,
+`run_membership_recruitment_reopen`, `run_event_rsvp_needs_retention`,
+`run_prune_short_link_clicks`), a new shared helper
+(`_shift_apparatus_names`) that fixed a genuine cross-tenant bug (a shift's
+apparatus id could resolve to another department's unit name when it
+existed in the "other" apparatus table), a pitfall-#36 hardening pass
+committing each event's/shift's "sent" stamp immediately after delivery
+across four reminder runners instead of once per org-batch, and a
+scheduler cold-start sentinel fix (`0.0` → `None`) in `main.py` that made
+the first-pass-due behavior independent of host uptime. All independently
+landed by other work; none by this rotation. Each read in full: org-
+scoping confirmed on every new runner (via `_for_each_org`, or for the
+deliberately platform-wide `prune_short_link_clicks`, its own stated
+precedent), idempotency confirmed against a real DB unique constraint
+(`uq_screening_appointment_reminder`) for the new screening reminder, and
+row-locking (`lock_for_update=True`) confirmed for the recruitment-pause
+reopen. **0 new findings.**
+
+**Route inventory re-enumerated by AST from source**: 2 routes, byte-
+identical to the pass-4–17 file. **Registry re-count** (fresh `ast.walk`,
+handling both `Assign` and `AnnAssign`): `SCHEDULE`/`TASK_RUNNERS` now
+98/98 (up from 94/94 at pass 17), symmetric difference empty;
+`TASK_INTERVALS_SECONDS`'s one documented exception (`scheduled_emails`,
+driven by its own `main.py` loop, guarded by
+`tests/test_scheduled_task_coverage.py`) unchanged.
+`check_route_permissions.py --strict`: 351 routes repo-wide (unchanged).
+
+**Three carried-forward items re-verified unchanged:** CRON16-1
+(`attendance_waiver_decline_reminders.sweep` still doesn't filter
+`Organization.active`), App-review CRON-4 (raw exception strings reach the
+`/run-task` caller — now 15 sites, up from 12, all inherited from
+`_for_each_org`'s existing pattern, no new bespoke site), App-review
+CRON-42 (three officer email digests with no sent-log, unchanged — none of
+the three runners appears in this pass's diff).
+
+Full write-up:
+[`CRON18-31-scheduled-tasks.md`](./CRON18-31-scheduled-tasks.md).
+
+Completion gate: flake8 (7.4.1, reinstalled over this sandbox's 7.5.0) /
+black (26.10.1) / isort (9.0.2) clean on `app/ tests/ alembic/`;
+`validate_migrations.py --strict` (870 revisions, single head
+`3aa46a733fcb`); `check_route_permissions.py --strict` (351 routes, 0
+errors/warnings); `test_scheduled_task_coverage.py` (5 passed); scoped
+backend unit suite (551 passed, 1 environment-only skip `py_vapid`);
+frontend typecheck clean (0 errors); frontend lint clean (0
+errors/warnings, `eslint-heap.mjs --max-warnings 10`). No application
+source file needed a change — the files this pass touched are its own
+findings doc and `PROGRESS.md`.
+
+Next feature: **32 (Locations & kiosk)** — `⬜` in the table above, once
+this pass's own PR merges.
+
+### 2026-12-07 — Feature 28 (Security, audit & IP, pass 18) merged (PR #5046); Feature 29 (Reports & analytics, pass 20): 0 new findings; `evaluations.py` (50 routes) formally folded into this feature's scope, closing a gap flagged open since pass 17
+
+Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=100`
+found zero `claude/security-review-*` results, confirming PR #5046
+(Feature 28, Security, audit & IP, pass 18) had merged into `main` as
+`435f8e63b`. Row 29 (Reports & analytics) was the next `⬜` row per the
+rotation table, read fresh on a freshly pulled `main` (also carrying PR
+#5039/#5042's unrelated feature merges). A never-before-used branch name
+was picked (`claude/security-review-reports-analytics-p20`), per Pitfall
+#24.
+
+Prior art loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`
+(its own pass 21 recorded `evaluations.py`'s route growth, 34→49, as
+unabsorbed by any rotation row), and `RPT6-29-reports-analytics.md`'s own
+19-pass history (pass 19: 0 fixed, 0 new findings, 1 documentation
+correction restoring the "still flagged" list to the four items pass 17
+actually left open).
+
+**This pass's main work: formally folding `evaluations.py` into Feature
+29's scope and giving it the full seven-dimension read `PROGRESS.md` had
+flagged as owed since pass 17.** The module's frontend was already entirely
+inside this feature's own `frontend/src/modules/reports/` (confirmed:
+`grep -rn "reports/evaluations" frontend/src/modules/reports/routes.tsx`),
+so rather than defer the fold-in to a future absorbing pass again (as the
+pass-17/19 notes suggested might happen), this pass read `evaluations.py`
+(1,421 L, all 50 routes enumerated by AST) and `evaluation_service.py`
+(3,741 L, every public method) in full: the access-control core
+(`_roles`/`detail`, which every object-level and self-scoped route's
+backing method shares), separation-of-duties helpers
+(`_acts_on`/`_approved_another`/`_may_calibrate`/`_signable`/
+`_excluded_from`/`_reassignment_problem`), every client-supplied FK's
+in-org validation on `create`/`assign_step`/`_reassignment_inputs` (XC-1),
+and the zip export's org-scoped file resolution plus zip-entry
+sanitization (`evaluation_document_service.py`'s `period_bundle`/
+`_bundle_name`). Also read in full: `evaluation_template_service.py`
+(every public method's org-scoping and `_assert_references_in_org`),
+`member_supervisor_service.py`'s delegated-access methods
+(`is_current_supervisor`/`current_crew_ids`), and `models/evaluation.py`
+for Pitfall #2 (every `ondelete="SET NULL"` column is `nullable=True`).
+
+**0 new findings.** The module's access-control core and FK-validation/
+separation-of-duties helpers are consistently applied across all 50
+handlers — the full read surfaced nothing a lighter check had missed. The
+eight original scope files (70 routes) were confirmed byte-identical to
+pass 19's baseline (`f64f1e416`) via `git diff --stat`, so pass 19's own
+conclusions for them stand unre-derived. This pass's real delta — all
+independently landed by other tracks since pass 19 — was two evaluations
+features (a goal-review item showing the member's prior-review goals;
+reassigning a hard-deleted evaluator's orphaned work via a
+`NO_EVALUATOR_HOLDER` sentinel that can never collide with a real user id)
+plus `amend_evaluation` gaining `require_stepup` (closing the one gap
+between it and its sibling `/delete`/`/sign`, both already step-up gated),
+a `reports_service.py` correctness fix (course-level `total_hours` now
+counting only `COMPLETED` records, matching the member-level table on the
+same report), and `Dashboard.tsx` module-enablement gating for several
+tiles — all read in full and clean, no finding. The four items pass 19 left
+open (`LBL-29-2`, `LBL-29-4`, `RPT-5c`/`RPT-6`/`RPT-7`, `DASH-2`) were
+re-confirmed unchanged, byte-identical to pass 19.
+
+Full write-up: [`RPT7-29-reports-analytics.md`](./RPT7-29-reports-analytics.md)
+— a new file, since `RPT6-29-reports-analytics.md` (205KB after 19 passes'
+accumulated history) was approaching the 256KB single-file read limit.
+
+Completion gate: `flake8`/`black --check`/`isort --check-only` on
+`app/ tests/ alembic/` (CI's pins, 7.4.1/26.10.1/9.0.2, reinstalled over
+this sandbox's slightly different pre-installed versions) all clean;
+`validate_migrations.py --strict` (870 revisions, single head
+`3aa46a733fcb`); `check_route_permissions.py --strict` (351 routes, 0
+errors/warnings); scoped backend suite (2,202 passed, 1 pre-existing skip
+`py_vapid` — one transient failure in an unrelated module's test,
+`test_screening_self_service.py`, traced to this sandbox's dev database
+predating PR #5046's own just-landed migration and fixed with `alembic
+upgrade head`, not a code change — Pitfall #37 note: that test already
+passes on `main`'s own CI); `npm run typecheck` (0 errors); `npm run lint`
+(0 errors, 5 pre-existing warnings in an unrelated file, within the
+`--max-warnings 10` budget); `npx vitest run src/modules/reports
+src/pages/AnalyticsDashboardPage.test.tsx src/pages/Dashboard.test.tsx
+src/components/labels/{LabelPrintPage.test.tsx,barcodeGeometry.test.ts,
+printerDpi.test.ts} src/pages/PlatformAnalyticsPage.test.tsx src/pages/crr
+src/pages/youth-firesetter` (565 passed, 46 files).
+
+Row 29 → ✅ (pending this PR's merge); next is Feature 30 (Onboarding).
+
+### 2026-12-07 — Feature 27 (Integrations, pass 18) merged (PR #5044); Feature 28 (Security, audit & IP, pass 18): 0 fixed in this rotation's own files, 0 new findings of its own — one cross-rotation cross-reference (SEC8-1/2/3, app-review B23 pass 8) found real and currently present on `main` but deliberately not duplicated, since a tested fix for all three already sits on open PR #4982
+
+Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open` found zero `claude/security-review-*` results among 18 open
+PRs, confirming PR #5044 (Feature 27, Integrations, pass 18) had merged
+into `main` as `f6e6fab69`. Row 28 (Security, audit & IP) was the next `⬜`
+row per the rotation table, read fresh. A never-before-used branch name was
+picked (`claude/security-review-security-audit-ip-p18`), per Pitfall #24.
+
+All nine of this feature's backend scope files, `security_middleware.py`'s
+IP-enforcement path and the three frontend surfaces diffed directly
+against pass 17's merge (`4dcf321e3`): byte-identical except one
+cross-cutting `text_equals` constant-time-comparison hardening already
+verified correct by the Integrations pass 18 write-up and independently
+re-verified here against this feature's own 4 call sites in `core/audit.py`.
+A fresh, independent AST walk re-enumerated all 37 routes across the four
+endpoint files, matching pass 4 through 17 exactly, every one carrying an
+auth dependency with its permission string unchanged.
+
+The one real delta: `docs/app-review/security-audit-ip.md` on `main` still
+shows only Pass 7 (2026-12-01); its Pass 8 (2026-12-05–06, "13 fixed, 1
+flagged") exists only on an **open, unmerged** PR (#4982). Three of those
+thirteen fixes are in this feature's own files and are genuine,
+currently-present bugs on `main` — SEC8-1 (HIGH: the audit chain's
+empty-walk branch reports `verified: True` without running the
+tail-truncation check, so deleting the entire chain under an attesting
+checkpoint, the largest truncation a checkpoint exists to catch, goes
+undetected), SEC8-2 (MEDIUM: `/audit-logs`'s date filters are naive UTC
+instants, dropping a department's evening rows and excluding the named end
+day), and SEC8-3 (MEDIUM: the IP-allowlist lookup's plain string compare
+misses an approved IPv4 exception's IPv4-mapped IPv6 spelling, fail-closed
+rather than fail-open). All three confirmed present by direct read, cited
+by exact `file.py:line`. Each already has a drafted, tested fix sitting on
+PR #4982, read directly and confirmed correct; re-implementing them here
+would risk a conflicting duplicate edit to the same lines once that PR
+merges, so they are recorded with disposition OPEN and a cross-reference
+rather than redone. All eleven of this feature's own prior findings
+(SEC2-28-1 through -11) plus SEC7-6/7-7 re-verified intact, no regression.
+Full write-up:
+[`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md) (Pass 18).
+
+Completion gate green across all checks (flake8/black/isort, migrations,
+route/endpoint-permission registries, schema-docs generation, scoped
+backend pytest — 334 passed, frontend typecheck/lint, scoped vitest — 90
+passed). No source file needed a change; the only file this pass touched
+is its own findings doc. PR opened as ready for review, not draft, and
+subscribed to its activity.
 
 ### 2026-12-07 — Feature 26 (Forms, pass 18) merged (PR #5043); Feature 27 (Integrations, pass 18): 0 findings fixed by this rotation, 0 new findings — app-review's own pass 8 (13 fixed, 3 flagged) and an unrelated Devin-authored fix re-verified end to end against the current code
 
@@ -7088,4 +8699,60 @@ pre-existing environment-only skip (`py_vapid`). `npm run typecheck` — 0
 errors. `npm run lint` (`--max-warnings 10`) — 0 errors/warnings.
 
 Row 20 → ✅ (pending this PR's merge). Next is Feature 21 (Admin hours) —
+re-check `gh api .../pulls` fresh rather than trusting this note.
+
+### 2026-12-07 — Features 21–29 (Admin hours through Reports & analytics) merged across passes 18–20, no Log entries recorded in between; Feature 30 (Onboarding, pass 18): watchdog pickup, six independently-landed changes reviewed in full, 0 fixed, 0 new findings
+
+Features 21 (Admin hours), 22 (Grants & fundraising), 23 (Medical supplies),
+24 (Meetings & minutes), 25 (Messaging & notifications), 26 (Forms), 27
+(Integrations), 28 (Security, audit & IP) and 29 (Reports & analytics, folding
+`evaluations.py` into scope) all merged earlier on 2026-12-07 — see each PR
+(#5024 is unrelated; the rotation's own are #5031, #5043, #5044, #5046, #5052,
+plus earlier passes for 21–24) and the rotation table above, now all ✅. No
+Log entry was recorded for any of them individually; this entry exists only so
+the Log's own gap is visible rather than silent, per this file's error-handling
+rule applying to documentation drift once found.
+
+**Watchdog pickup.** The dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents). `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` returned zero PRs with a `claude/security-review-`
+head, re-checked both before starting and immediately before opening this
+pass's own PR. PR #5052 (Feature 29, pass 20) had merged as `54059598a`
+roughly two hours earlier — within this rotation's normal multi-hour cadence
+between passes, not itself a sign of a stall, but with no later PR having
+appeared. Row 30 (Onboarding) confirmed as the next `⬜` row on a freshly
+fast-forwarded `origin/main` (`507f7730d`).
+
+This iteration worked **30 (Onboarding), pass 18**. `git diff --stat
+6e83bf816..HEAD` (pass 17's merge) against the feature's full declared file
+list found a real diff in six files, all six independently landed by other
+work, none from this rotation: the repo-wide `text_equals` constant-time
+helper adopted at this feature's one remaining bare `secrets.compare_digest`
+call; a new, unrelated `links` module flag correctly excluded from the
+wizard's ask-screen; `OnboardingGate` moved to lazy-loading; and the
+pre-session startup-health splash screen distinguishing a backend-authored
+"unhealthy" 503 from a proxy's, plus replacing destructive
+`docker compose down -v` guidance with backup-first recovery guidance for a
+schema-inconsistent database. Each read in full; none touches authentication,
+tenant isolation or a credential. Routes re-enumerated by AST: 26, unchanged.
+Three by-design open items (the `/session/roles` rate-cap note,
+`ITTeamMemberRequest.email` as `str`, `/test/email`'s uniform-error
+mitigation) and two cross-rotation owner-decision items from
+`KNOWN_LIMITATIONS.md` (ONB2-9, ONB2-10) re-verified present and unchanged,
+neither touched by this pass's diff. Full write-up: `ONB5-30-onboarding.md`'s
+**Pass 18** section.
+
+**Completion gate:** `flake8`/`black --check`/`isort --check-only` (CI's pins)
+on `app/ tests/ alembic/` — all clean. `validate_migrations.py --strict` —
+single head `3aa46a733fcb`, 870 revisions. `check_route_permissions.py
+--strict` — 351 routes, 0 errors/warnings. Scoped backend pytest (`-k
+"onboard or org_template or template_service or key_custody or
+system_notices or gmail_service_account or email_provider or encrypt_email or
+position_kind or position_seeding or drive_restore or relink"`) — 644 passed,
+1 pre-existing environment-only skip (`py_vapid`). `npm run typecheck` — 0
+errors. `npm run lint` (`--max-warnings 10`) — 0 errors/warnings. `npx vitest
+run src/modules/onboarding` — 527 passed, 47 files.
+
+Row 30 → ✅ (pending this PR's merge). Next is Feature 31 (Scheduled tasks) —
 re-check `gh api .../pulls` fresh rather than trusting this note.

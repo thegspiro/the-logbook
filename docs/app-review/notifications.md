@@ -3,9 +3,133 @@
 **Prefix:** `NOTIF2` · **Iteration:** B11 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-15 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
 
 ---
+
+## Pass 9 (2026-12-10) — delta senders, the endpoint sweep and pass 8's open list: 1 fixed, 0 flagged
+
+### Scope
+
+- **Delta since pass 8 (ec1c5d244).** The notifications module itself did not
+  change. Re-verified the two security-review pass 18 commits, then read every
+  sender added or changed since then that writes the bell, a push, or a
+  notification-log email row:
+  - the monthly training emails (`monthly_training_emails.py`, new);
+  - the donor-names-waiting notice in `grant_reminder_notifications.py`;
+  - the per-event and per-shift commits in `scheduled_tasks.py`
+    (1d9ac67f7);
+  - the outreach-sheet shift reminders that skip volunteers the event
+    already reminded (`_reminded_by_event`).
+
+  No file gained or lost a call to `NotificationRuleResolver`,
+  `resolve_sms_recipients`, `SmsAlert`, `log_notification` or the push
+  senders since ec1c5d244.
+
+- **Every notifications endpoint**, all 20 routes in `notifications.py`: the
+  rules, the send log, the inbox and bell, the summary, push config, subscribe
+  and unsubscribe. Also the places that write notification preferences and
+  CC lists: `PATCH /users/{id}/contact-info`, the scheduling widget
+  preferences and `PATCH /organization/settings`.
+- **Pass 8's open list**, and NOTIF2-37 and NOTIF2-38 re-verified.
+
+### Fixed
+
+#### NOTIF2-39 — LOW — The CC box lost focus each time an address was saved — ✅ FIXED
+
+Each scheduling section's fieldset is disabled while it saves (NOTIF2-28). A
+browser moves focus from a control that becomes disabled to the page, so an
+officer adding several CC addresses had to click back into the box after each
+one. `CcEmailInput` (`SchedulingNotificationsPanel.tsx`) now gives the box its
+focus back when the save ends. It does so only when:
+
+- an add or remove that this box made started the save (a refused address
+  starts none, so it cannot pull focus on a later, unrelated save); and
+- focus was lost to the page, so it never takes focus from a control the
+  officer has moved to.
+
+Tests (`SchedulingNotificationsPanel.test.tsx`, CC addresses):
+
+- "gives the box its focus back once the address is saved" was red before the
+  fix.
+- "leaves focus alone when a save the box did not start finishes" went red
+  when the fix armed the refocus on a refused add.
+
+### Flagged
+
+None new.
+
+- **NOTIF2-37 — still open.** `run_due_expirations` and
+  `run_due_recert_resets` (`training_program_service.py`) still select
+  enrollments without the member's status.
+- **NOTIF2-38 — resolved upstream, not by this pass.** 1d9ac67f7 (2026-12-06)
+  commits each shift's summary stamps before the next shift. The same commit
+  did the same per event for NOTIF2-27 and per shift for post-shift validation.
+  `test_scheduled_reminder_delivery.py` covers all three. Both entries in
+  `docs/KNOWN_LIMITATIONS.md` now say so. The at-least-once residue (a crash
+  between a send and its commit) is recorded in that file's existing entry
+  "Scheduled reminder delivery is not atomic with its database stamp".
+
+### Open (LOW)
+
+- A departed member still receives one enrollment-expired bell notice. Not
+  fixed: whether it goes is part of NOTIF2-37's decision, since skipping
+  departed members in that run would also stop their enrollments expiring.
+
+### Verified
+
+- **Security review pass 18 holds.**
+  - `push_dispatch.py`'s worker logs the user id and the exception's type
+    only (stdlib `%s` formatting, one pass).
+  - `POST /email-templates/schedule` refuses CC or BCC on a never-copied
+    template, judged by the type `template_id` actually resolves to within
+    the organization (bbbf87e6d).
+  - `PATCH /scheduled/{id}` cannot change the copy list.
+- **Monthly training emails.**
+  - Email only (#18).
+  - The graded members and the officer and chief recipients are current
+    members (`grade_org_members` and `current_holder_ids` filter
+    `ACTIVE_ACCOUNT_STATUSES`).
+  - Every query is org-scoped.
+  - At most once per recipient, kind and period: the claim row is committed
+    before the send, and `uq_monthly_training_email_send` catches two runs
+    racing (#36).
+  - Logs carry the kind, the member id and the exception type (#33).
+- **Donor names waiting.**
+  - Email only, and the log row is an email-channel row the bell never lists.
+  - A name is stored only as an HMAC keyed with the server's secret, so the
+    send log does not reveal it.
+  - A repeat run sends nothing new: the sent-log is keyed per member and gift.
+- **Rules.** `ENFORCED_TRIGGERS` is still honest: each of its five triggers
+  has a reader (event reminders, cert alerts, suggestions, equipment requests,
+  screening reminders).
+- **Endpoints.**
+  - Rules: every route carries `notifications.view` or `.manage`, and every
+    by-id read or write filters `organization_id`. The create and update
+    schemas carry no foreign key a client could point at another
+    organization (14c).
+  - Inbox, bell and pin routes: always filtered to the caller's own
+    `recipient_id` and organization, and to the in-app channel.
+  - `/logs/{id}/read`: `notifications.manage`. The org-wide `/logs` scope also
+    requires `.manage`.
+  - Push subscribe takes no id from the client. Unsubscribe filters on the
+    endpoint hash, the organization and the caller.
+  - The preference writes merge into a deep copy. A colleague's preferences
+    need `members.manage`, and the row is resolved in-org.
+- **Outreach reminders.** `_reminded_by_event` reads only this organization's
+  event-reminder rows for the sheet's own volunteers.
+
+### Completion gate
+
+- Backend
+  `pytest -k "notification or push or scheduled_reminder_delivery or monthly_training_email or grant_reminder"`
+  (`DB_NAME=intranet_test`): 556 passed, 1 skipped (py_vapid not installed).
+  No backend file changed, so flake8, black and isort had nothing to check.
+- Frontend Vitest (scheduling, notifications module, `NotificationsPage`,
+  `useEmailListInput`): 44 files, 546 tests passed.
+- `npm run typecheck`, `npm run typecheck:tests` and
+  `eslint src --max-warnings 0`: clean. Prettier on the changed files: clean.
+- `npm run build`: clean. Initial-bundle check: 404.5 KB of a 407.0 KB budget.
 
 ## Pass 8 (2026-12-05) — in-flight saves, screen-reader state, erasure and bulk writes: 9 fixed, 2 flagged
 

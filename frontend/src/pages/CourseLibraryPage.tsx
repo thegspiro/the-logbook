@@ -762,7 +762,6 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             icon={BookOpen}
             title="Course Library"
             subtitle={`The classes your department runs or recognizes (${courses.length} course${courses.length !== 1 ? 's' : ''})`}
-            underHub="/training/admin"
             actions={addCourseButton}
           />
         )}

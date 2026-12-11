@@ -72,6 +72,8 @@ class TestAMalformedBlobStillSends:
         [
             "not a dict",
             {"footers": "not a list"},
+            {"footers": None},
+            {"footers": 42},
             {"footers": []},
             {"footers": [{"key": "x"}]},
             {"footers": [{"key": "UPPER", "name": "n", "lines": []}]},
@@ -86,6 +88,21 @@ class TestAMalformedBlobStillSends:
             _with_library(
                 {
                     "default_key": "deleted",
+                    "footers": [{"key": "only", "name": "Only", "lines": ["a"]}],
+                }
+            )
+        )
+        assert library["default_key"] == "only"
+
+    @pytest.mark.parametrize("default_key", [["only"], {"k": "only"}, 7, None])
+    def test_a_default_key_that_is_not_a_string_falls_back_to_a_real_footer(
+        self, default_key
+    ):
+        """A list or dict here is unhashable; checking it against the keys raised."""
+        library = email_footers.read_library(
+            _with_library(
+                {
+                    "default_key": default_key,
                     "footers": [{"key": "only", "name": "Only", "lines": ["a"]}],
                 }
             )

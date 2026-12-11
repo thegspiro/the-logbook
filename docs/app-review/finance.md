@@ -2,9 +2,341 @@
 
 **Prefix:** `FIN2` · **Iteration:** B20 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-25 (pass 5), 2026-11-26 (pass 6)
+2026-10-25 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8), 2026-12-11 (pass 9)
 
 ---
+
+## Pass 9 (2026-12-11) — receipts prepared before the lock, and expense lines read under it: 3 fixed, 1 flagged
+
+### Scope
+
+New since pass 8 (`2fe9f9f83..origin/main`), all read:
+
+- **HEIC receipts** (`74dbb5fe3`): a HEIC or HEIF receipt is converted to a
+  JPEG with no metadata. `RECEIPT_FILE_RULES` takes HEIC through the image
+  rules, and `ReceiptControl` offers it in the picker.
+- **Receipts prepared before any lock** (`6d7e45ee3`, `0ab3f778d`): the
+  purchase request, check request and expense line uploads read, scan and
+  convert the file through `_prepare_receipt` before they lock the receipts
+  folder and the record. `store_as_document` now takes only a prepared
+  upload. Read with `prepare_document_upload`, `prepare_upload`,
+  `store_prepared` and `without_heic`.
+- **The expense line read under the report's lock** (`bd2920829`,
+  `85986821b`): `_locked_expense_line_item` and
+  `test_finance_line_receipt_race.py`.
+
+The other finance-named commits in the range are documentation (security
+review FIN-05 pass 21, the training guide and the wiki). They were not read.
+
+`bd2920829` fixed a stale line in the receipt upload. That led this pass to
+the other expense-line paths that work from the same stale list: add, edit,
+delete, share, detach and submit, with `_recalculate_report_total` and
+`get_expense_report`. Pass 8's open list and flags were then re-checked. Each
+fix has a test that was red on the unfixed code.
+
+### Fixed — backend
+
+#### FIN2-52 — MED — An expense report's total left out a line added while it waited — ✅ FIXED
+
+**Where:** `backend/app/services/finance_service.py`
+(`_recalculate_report_total`).
+
+**Before:** adding, editing or deleting a line locks the report, then sets
+the report's total from a SUM over its lines. The lock serializes the
+writers, but the SUM was a plain SELECT. Under REPEATABLE READ it answered
+from the snapshot the request's first read opened. So a line that another
+request committed while this one waited for the lock was left out.
+
+Reproduced with two sessions: lines of 50, 50 and 30 were stored, and this
+request added 20. The total was stored as 120.00 against lines of 150.00.
+Submission then chose the approval chain, applied the cash advance and set
+the amount owed from that total.
+
+**Now:** the SUM is a locking read, which reads the latest committed lines
+(pitfall #27, the count's half).
+
+**Test:** `test_expense_report_total_race.py` → "a line committed while
+another waits is in the total".
+
+#### FIN2-53 — LOW — Editing, deleting or detaching a line used the request's stale copy of it — ✅ FIXED
+
+**Where:** `backend/app/services/finance_service.py` (`_draft_line`).
+
+**Before:** `_draft_line` took the line from `er.line_items`, which has the
+same snapshot problem as FIN2-52. Take an edit to a line that another request
+deleted while the edit waited for the report's lock. The edit found the line
+in the stale list, and its UPDATE matched no row: `StaleDataError`, a 500.
+This is the class `bd2920829` fixed in the receipt upload.
+
+**Now:** the line is read again under the report's lock, with
+`populate_existing`, as `_locked_expense_line_item` does. The lock order is
+the report, then the line, which is the receipt upload's order. A line that
+is gone is "Expense line not found" (404).
+
+**Test:** `test_expense_report_total_race.py` → "an edit to a line deleted
+while it waited is not found". It failed with `StaleDataError` on the
+unfixed code.
+
+### Fixed — frontend
+
+#### FIN2-54 — LOW — The chart of accounts showed a failed load with no Try again — ✅ FIXED
+
+**Where:** `frontend/src/modules/finance/components/ChartOfAccountsSection.tsx`.
+
+**Before:** this was pass 8's open item. A failed load showed its alert and
+nothing else. There was no status line and no Remove, even when a chart was
+stored, and the only way to load again was to leave the page.
+
+**Now:** a failed load's alert has Try again, as the QuickBooks export
+settings page has. A refused upload or removal does not offer it.
+
+**Tests:** `ChartOfAccountsSection.test.tsx` → "offers Try again when the
+chart cannot be loaded" (red on the unfixed code), and "does not offer Try
+again for a refused upload".
+
+### Flagged (`KNOWN_LIMITATIONS.md`)
+
+- **FIN2-55 (LOW) — Submitting checks the lines it read before its lock.**
+  `submit_expense_report` locks the report, which refreshes the report and
+  its total, but its lines are the stale list. A line added while the submit
+  waited is in the total, but the submit skips three checks on it: the
+  receipt check, the substantiation deadline and the open-budget check.
+  `get_expense_report(for_update=True)` has nine callers. Reading the lines
+  under the lock there changes what all nine lock, so it is flagged rather
+  than fixed here. Found by reading; not reproduced.
+- FIN2-33 to FIN2-37 are unchanged: none of the code they name changed in
+  this range. They were not re-read. FIN2-41 stands as pass 8's correction
+  describes.
+
+### Open (LOW, recorded here only)
+
+- **FIN2-56 —** `share_line_receipt` takes both lines from the stale list.
+  Take a share onto a line that another request deleted while the share
+  waited: it would raise `StaleDataError` (a 500), as FIN2-53 did. Not
+  reproduced. Its lock order is documents, then the report, so the fix needs
+  the same care as FIN2-53.
+- `delete_expense_line_item` answers with `er.line_items` refreshed by a
+  plain read, so a line added meanwhile is missing from the response. The
+  stored total is right (FIN2-52). Only the response is short until the next
+  load.
+- Carried from pass 8, with the code unchanged: `update_budget`, the
+  amendment add and reverse paths, and `_pending_amendment` lock without
+  `populate_existing`. They were not traced through the routes again. After
+  a save that kept all but one refused field, `ExportMappingDialog`'s discard
+  guard still compares against the original values.
+- A receipt is now prepared before the request is found and its owner
+  checked. A `finance.request` holder can therefore have a worker convert a
+  HEIC for a request that turns out not to be theirs. They could cost the
+  worker the same on their own draft, so this is not a new exposure. Nothing
+  is stored before the checks.
+
+### Verified good ✅
+
+- **The receipt uploads:**
+  - All three prepare the file before the folder lock and the record lock.
+    Preparing writes nothing.
+  - A refusal after preparing (404, or 400 for a closed status or year)
+    leaves no document and no file. The receipt race test asserts this.
+  - The prepared rules refuse HEIC, so a HEIC that skipped conversion is not
+    stored. Storing goes through `store_prepared`, which scans what it
+    writes.
+  - The gates and requester scopes are unchanged:
+    `finance.request` or `finance.manage` to upload; the record's own read
+    rule to download, with `folder_rights=False`.
+  - The audit row names the receipt replaced, from the line read under the
+    lock.
+- **Lock order:** receipts folder, then the record, then the line, for every
+  receipt path; the report, then the line, for `_draft_line`.
+- **Routes:** `check_endpoint_permissions.py --strict` checked every handler,
+  finance's 158 among them. No finance route was added or changed in this
+  range.
+- **Rules:** finance's one LIKE carries `escape=LIKE_ESCAPE_CHAR`. The LIKE,
+  CSV, org-scoping, capacity-locking, log-call-shape, account-status,
+  import-time-clock, upload-scan and photo-metadata sweeps pass.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8`, `black --check` and `isort --check-only` are clean on the two
+    changed files.
+  - `scripts/mypy_ratchet.py` reports 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict` checked 2,439 handlers: 0
+    errors, 0 warnings.
+  - The 93 finance, dues, budget, expense, advance, QuickBooks and
+    reimbursement test files, with the nine sweeps above, run serially with
+    `DB_NAME=intranet_test`: 2,234 passed and 1 skipped. The two new tests
+    each failed on the unfixed code.
+- **Frontend:**
+  - `typecheck` and `typecheck:tests` are clean.
+  - `eslint src --max-warnings 0` is clean.
+  - `prettier --check` is clean on the changed files.
+  - The finance module and `FinanceApprovalPage`: 926 passed in 77 files.
+  - `npm run build` is clean. `check-initial-bundle.mjs` reports a first
+    load of 404.7 KB gzipped, inside the 407.0 KB budget.
+
+## Pass 8 (2026-12-05) — the QuickBooks client and journal, the export sections, and stale reads: 7 fixed, 1 flagged
+
+### Scope
+
+No finance behaviour changed since pass 7. The only commits are pass 7's own
+follow-ups and a test-only change to a check number.
+
+This pass worked through pass 7's open list and read what pass 7 had not read
+closely:
+
+- the QuickBooks Online client;
+- the journal-line building in the QuickBooks export;
+- the dues export, the advance export and the chart of accounts, on both the
+  backend and the screens;
+- `ExportMappingDialog`.
+
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. Each fix has a test that was red on the unfixed code.
+FIN2-42 to FIN2-47 are unused.
+
+### Fixed — backend
+
+#### FIN2-38 — LOW — A budget change locked the line without refreshing it — ✅ FIXED
+
+`_mutate_budget` took `FOR UPDATE` on the budget line without
+`populate_existing`. It then decided from any copy of the line the session
+already held, so a commitment made in between could be lost and the ceiling
+checked against the wrong total. No path holds such a copy today; this is
+hardening.
+
+#### FIN2-39 — LOW — Approve and deny by link locked the step without refreshing it — ✅ FIXED
+
+This is the same class as FIN2-38. A stale pending copy let a step already
+approved by someone else be decided again through its link.
+
+#### FIN2-40 — LOW/MED — A disconnect during a token refresh stored the tokens again — ✅ FIXED
+
+`_access_token` commits, which releases the connection lock, before it calls
+Intuit to refresh. It then wrote the new tokens back without checking the
+connection. If a Treasurer disconnected during a sync's refresh, the
+encrypted tokens were stored on the disconnected row and the run carried on.
+It now stops when the connection is no longer connected.
+
+The first fix read the status back through the sync's own session, which does
+not expire objects on commit, so it still saw the cached `connected` when the
+disconnect came from the Treasurer's request. A Devin review on #4978 caught
+it. The locked read in `load_connection` now refreshes the row
+(`populate_existing`), and a second test writes the disconnect straight to the
+row, as another session's commit would.
+
+Refreshing the row exposed a second race, also from a Devin review: a
+finance manager connecting another company after a run had read the first one
+handed the run the new company's token, which went to the old company, was
+refused twice and marked the new connection for reconnecting. `_access_token`
+now takes the company the caller will send to, checks it and the refreshed
+tokens against the row under the lock, and stops the run without touching the
+new connection when they differ.
+
+#### Test collection under xdist — ✅ FIXED
+
+`test_finance_approver_enforcement.py` built one parameter with `uuid4()` at
+collection time, so parallel workers collected different tests and `pytest
+-n` refused to run. The case now uses a fixed id.
+
+### Fixed — frontend
+
+#### FIN2-48 — MED — The purchase request form kept a budget line from another year — ✅ FIXED
+
+This is FIN2-28's bug, in the purchase request form.
+
+- **The bug.** After a budget line was picked, changing the year showed "No
+  budget linked". The form still sent the old line with the new year,
+  charging a line the requester could no longer see.
+- **The fix.** A year change now clears the line. A restore guard, like the
+  expense report form's, keeps the line of a saved request or draft while it
+  loads.
+- **The guard's test.** Without the guard, opening a saved request cleared its
+  line, and a draft's autosave wrote the blank to the server. The test was
+  seen to fail that way.
+
+#### FIN2-49 — LOW — Deleting a step reported a failure when only the renumbering failed — ✅ FIXED
+
+This was pass 7's open item. The delete had succeeded, and a renumbering
+write after it had failed. The page now says the step was deleted and asks
+the user to check the order. It does not promise the order is unchanged,
+because of FIN2-34 and FIN2-36.
+
+#### FIN2-50 — LOW — The chart of accounts was overwritten by an older load — ✅ FIXED
+
+A chart uploaded before the section's first load answered was reported as
+missing, and Remove was hidden. A removal had the same problem. A load that
+started before a successful upload or removal is now dropped.
+
+#### FIN2-51 — LOW — QuickBooks export settings showed the reload that answered last — ✅ FIXED
+
+A deleted mapping could come back, with its Edit and Delete buttons, when an
+earlier reload answered last. Only the newest reload writes now.
+
+### Flagged (`KNOWN_LIMITATIONS.md`)
+
+- **FIN2-41 (LOW) —** A reconnect to a different QuickBooks company during a
+  sync's token refresh still has its new tokens overwritten by that refresh.
+  _Correction (2026-12-08):_ the follow-up commit described above under
+  FIN2-40 (`_GrantChanged`) also closes this: the refreshed tokens are not
+  written when the company changed, and the run stops. `KNOWN_LIMITATIONS.md`
+  says so; only a reconnect to the same company in that window is left.
+- FIN2-33 to FIN2-37 are unchanged.
+
+### Open (LOW, recorded here only)
+
+- `update_budget`, the amendment add and reverse paths, and
+  `_pending_amendment` also lock without `populate_existing`. No path holds a
+  stale copy across them.
+- The chart of accounts shows a failed load with no Try again.
+- After a save that kept all but one refused field, `ExportMappingDialog`'s
+  discard guard still compares against the original values.
+
+### Verified good ✅
+
+- **The QuickBooks Online client:**
+  - Query statements are fixed literals, and an unknown entity is refused.
+  - Tokens travel only in headers, are stored encrypted, and never appear in
+    a log, an error or a response.
+  - The OAuth state is a signed, double-submitted, single-use JWT.
+  - A create keeps its request id across transient failures (pitfall #36).
+- **The journal:**
+  - Every entry type balances, each line is rounded once, and all
+    arithmetic is Decimal.
+  - Every source is org-scoped.
+  - Rows go through `SafeCsvWriter`, and formula-leading account names are
+    refused.
+  - Payments are stamped only once the whole file is built, behind the export
+    lock.
+  - A missing account refuses the export before anything is written.
+- **The dues, advance and chart backends:**
+  - Payable and receivable accounts are refused.
+  - Settings are deep-copied before they change.
+  - The chart upload is size-capped, malware-scanned and bounded.
+  - Every route requires `finance.manage`.
+- **The screens:**
+  - Payloads follow the empty-string rules (pitfall #1).
+  - Saves are held while sending, and refusals show beside their fields.
+  - Remove asks through `useConfirm`.
+  - Dates use the department's timezone, and table cells are labelled.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8`, `black` and `isort` are clean on the changed files.
+  - `mypy_ratchet.py` reports 0 errors.
+  - `check_endpoint_permissions.py --strict` reports 0 errors.
+  - A serial run of 106 finance, dues, budget, expense, QuickBooks and advance
+    files, with the sweep tests, gave 2,076 passed and 1 skipped. Another 63
+    prospective-member tests the name filter caught failed only because the
+    shared local database was one migration behind main. With the database at
+    head, those three files pass (71 tests).
+  - `test_finance_approver_enforcement.py` passes under `-n 2` (47 tests).
+- **Frontend:**
+  - `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0` are
+    clean.
+  - The finance module: 76 files, 915 tests passed.
+  - The build is clean. The initial bundle is 407.0 KB, the same as main.
 
 ## Pass 7 (2026-12-01) — budget requests, approvals by link, cash advances, QuickBooks and the screens pass 6 left unread: 8 fixed, 5 flagged
 

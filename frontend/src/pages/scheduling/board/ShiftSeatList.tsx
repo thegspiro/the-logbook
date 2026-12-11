@@ -304,7 +304,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
             Give up this {noun}
           </button>
         )
-      ) : info.capacity !== null && info.openSeats === 0 ? (
+      ) : info.capacity !== null && info.openSeats === 0 && !claimable ? (
         <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-3 text-center text-[13px]">
           This crew is full. Nothing to claim here.
         </p>

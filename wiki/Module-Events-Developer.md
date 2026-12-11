@@ -72,7 +72,7 @@ POST   /events/recurring                         # Create recurring series (mana
 POST   /events/import-csv                        # Bulk create from CSV (manage)
 GET    /events/missed-mandatory                  # Caller's missed mandatory events
 GET    /events/visible-event-types               # Visible types, custom categories, mandatory RSVP window
-GET    /events/public-calendar                   # Public calendar feed (no auth)
+GET    /events/public-calendar                   # Public calendar feed (no auth; 240 a minute per address)
 GET    /events/analytics/summary                 # analytics.view or manage
 GET    /events/settings                          # Event settings (manage)
 PATCH  /events/settings                          # Update event settings (manage)
@@ -95,6 +95,18 @@ held before the member joined, during an approved leave of absence, or
 mandatory only for a membership type the member does not hold are excluded
 on the server. It is per member, so it is never served from the client API
 cache.
+
+**List RSVP counts** _(2026-12-06, #5029)_. `EventService.list_events` pages
+the event ids first (an `event_page` CTE carrying `id` and `max_attendees`,
+ordered by `start_datetime, id`), then computes `rsvp_count`, `going_count`,
+`waitlist_count` and `occupied_seats` for that page in one grouped aggregate
+over `event_rsvps` (joined on the organization too), and reads the caller's
+`user_rsvp_status` / `user_attended` from an outer join to their own RSVP
+row. It replaced four to six correlated subqueries per row. The counts'
+rules are unchanged: `waitlist_count` skips a party larger than the whole cap
+(as promotion and the detail endpoint do; a missing or zero cap is
+unlimited), `occupied_seats` counts guests, and `user_attended` honours
+`override_check_in_at`.
 
 **`user_on_leave`** _(2026-12-01, #4858)_. `EventResponse` and `EventListItem`
 carry a derived `user_on_leave` (default `false`, never stored), set by
@@ -140,6 +152,7 @@ first occurrence.
 ```
 POST   /events/{id}/rsvp                         # Create/update own RSVP
 GET    /events/{id}/rsvps                        # Full roster with details (attendance access)
+POST   /events/{id}/rsvps/export-record          # Audit-only (event_attendance_exported); the page calls it before building the CSV and makes no file on failure (attendance access; 2026-12-07)
 GET    /events/{id}/attendees                    # Going-only names (events.view or manage; per visibility)
 GET    /events/{id}/rsvp-history                 # RSVP activity (attendance access)
 GET    /events/{id}/eligible-members             # Active members for manual check-in (attendance access)
@@ -217,7 +230,7 @@ POST   /youth-firesetter/cases/{id}/sessions       # Record a session (youth_fir
 DELETE /youth-firesetter/cases/{id}/sessions/{sid} # Remove a session (youth_firesetter.manage)
 GET    /youth-firesetter/settings                  # Months a closed case keeps its details (youth_firesetter.manage)
 PUT    /youth-firesetter/settings                  # Set it, 1-120 (youth_firesetter.manage)
-POST   /crr/repeat-visits                        # Earlier visits to a street address + ZIP; body, not query string; audited when matched (view_contact)
+POST   /crr/repeat-visits                        # Earlier visits to a street address + ZIP; optional exclude_activity_id (the activity being edited); body, not query string; audited when matched (view_contact)
 PUT    /crr/settings                             # How many months resident details are kept, 1-120, default 24 (manage)
 GET    /crr/form-options                         # Active types, tags, members, the department's city and state, can_view_contact (record or manage)
 GET    /crr/activities                           # Newest first; start, end, activity_type_id, event_id, limit, offset (record or manage)
@@ -430,7 +443,7 @@ the description is withheld.
 
 | Condition                                         | Result                                                               |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
-| Per-IP rate limit exceeded                        | `429`                                                                |
+| Per-IP rate limit exceeded                        | `429` — 10 a minute, then a 10-minute lockout held in Redis (#5009)  |
 | Honeypot populated                                | `201` with a plausible success body, nothing written                 |
 | Outside the check-in window, or attendance closed | `400` with the reason                                                |
 | Per-event daily cap exceeded                      | `429` — `GUEST_CHECK_IN_DAILY_LIMIT`, default `300`, `0` disables it |
@@ -449,7 +462,7 @@ the staff-entered details and the kiosk only fills blanks.
 ```
 POST   /event-requests/public                         # Submit (public; CAPTCHA + rate limit)
 GET    /event-requests/types/labels                   # Outreach type labels (public)
-GET    /event-requests/status/{token}                 # Public status
+GET    /event-requests/status/{token}                 # Public status (429 past 300/min per address, 30/min per found link, 30 unknown tokens/min per address; EV2-43, 2026-12-05)
 POST   /event-requests/status/{token}/cancel          # Public self-cancel
 GET    /event-requests/status/{token}/feedback        # The department's feedback form for a Completed request (public; 404 when not open, 409 once sent)
 POST   /event-requests/status/{token}/feedback        # One response per request, Forms branching enforced (public; 409 once sent)
@@ -474,6 +487,7 @@ POST   /event-requests/{id}/volunteer-call            # Email members for volunt
 POST   /event-requests/{id}/apparatus-crew            # Put an apparatus event template's crew on the request's event (manage + apparatus_events.manage)
 GET    /event-requests/{id}/feedback                  # The requester's response, question by question; Sensitive answers only counted (manage)
 PUT    /event-requests/{id}/feedback/follow-up        # Mark a low rating followed up, {"note"} <= 2000 chars; 400 when not low (manage)
+PATCH  /event-requests/{id}/feedback/follow-up        # Change the note only, keeping who/when; empty removes it; 400 when not followed up (manage)
 DELETE /event-requests/{id}/feedback/follow-up        # Clear a mark made in error; a no-op when unmarked (manage)
 GET    /events/settings/feedback-forms                # Published forms usable as the feedback form (manage)
 POST   /events/settings/feedback-forms/starter        # Create the starter feedback form; returns the existing one on a repeat (manage)

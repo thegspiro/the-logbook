@@ -455,6 +455,12 @@ themselves, the label goes away.
 
 - The nominee must be an active member of your department. Duplicates are
   refused.
+
+  > **Check it yourself (ELEC2-48, open):** two members nominating the same
+  > person for the same position at the same moment can both succeed, so the
+  > nominee is listed twice. Before you select **Close Nominations**, look over
+  > the **Candidates** section and remove any duplicate.
+
 - One member may have at most **10** pending nominations of other people in
   one election.
 - Opening nominations emails an announcement to every opted-in active member,
@@ -471,6 +477,23 @@ themselves, the label goes away.
 - **Members see pending nominations only while nominations are open**, so
   nominees can find and answer theirs. After closing, members see accepted
   candidates only. Officers always see the full list.
+- **If the nominations cannot load** _(2026-12-10)_, the **Nominations**
+  section says "We couldn't load the nominations." with the reason and **Try
+  again**, in place of the form and the list. Before, it read "No nominations
+  yet." with a form that offered only **Myself**, so a failure looked like an
+  empty slate. If only the member list fails (it needs access to the member
+  directory, which the nomination itself does not), the nominee picker says
+  "We couldn't load the member list, so you can only nominate yourself." with
+  **Try again**, and the rest of the section still works.
+- **Closing the slate is final for answers that arrive late** _(2026-12-10)_.
+  A nomination, or a nominee's decline, that arrives while an officer is
+  closing nominations now waits for the close and is then refused. Before, it
+  could land just after the close and change a slate that was already frozen.
+
+> **Screenshot needed** (`14-37-nominations-load-failed.png`): the election's
+> **Nominations** section after the nominations failed to load: the red alert
+> "We couldn't load the nominations." with the reason and **Try again**, and no
+> nomination form or "No nominations yet." below it.
 
 ![Nominations tab with the nominate form and current nominations](./images/14-05-nominations-tab.png)
 
@@ -518,7 +541,13 @@ add or remove one.
 | You change a candidate's name, position or acceptance after votes | Refused: "Cannot change a candidate's name, position or acceptance once votes have been cast". A statement edit still saves |
 | You clear a candidate's statement                                 | It is cleared                                                                                                               |
 | A candidate declines                                              | The nomination is removed. They can be nominated again                                                                      |
-| A write-in name gets votes                                        | Saved exactly as typed and counted                                                                                          |
+
+> **Check it yourself (ELEC2-49, open):** **Add Candidate** still works after
+> **Close Nominations** has frozen the slate, and while voting is open, even
+> though removing a candidate is refused at those stages. A candidate added
+> once voting is open is missing from every ballot already cast. Add a late
+> candidate only if your bylaws allow it, and before voting opens.
+> | A write-in name gets votes | Saved exactly as typed and counted |
 
 ---
 
@@ -1232,6 +1261,14 @@ Things to know:
 - Confirming works only while voting is open. A batch still pending at close
   stays out of the certified results, and the close records a warning in the
   audit log.
+
+  > **Check it yourself (ELEC2-47, open):** if two officers select **Attest
+  > Count** on the same batch at the same moment, the batch can stay
+  > **Pending** with both confirmations on file. After the second officer
+  > confirms, check that the batch reads **Confirmed**. If it still reads
+  > **Pending** with enough confirmations listed, have a third officer attest
+  > before the election closes, or its votes stay out of the results.
+
 - **Void Batch** stays available after the close _(2026-11-24)_, so a
   mis-keyed batch can still be corrected. The correction is marked on the
   results (see [Corrections after close are marked](#what-the-results-the-report-and-the-certified-pdf-show)).
@@ -1534,6 +1571,33 @@ certify, combine them:
 3. Select **Merge _n_ Variants**. The results now count all of them for that
    candidate.
 
+You can merge only within one position: a write-in cannot be counted for
+another position's candidate, because neither contest would then count its
+votes. The screen already kept you to one contest; since 2026-12-10 The
+Logbook also refuses it with "… can only be merged into a candidate in the
+same contest".
+
+**Merging a write-in that already has variants** _(2026-12-10)_. If you merged
+"bob" into "Bob B" and then merge "Bob B" into "Bob Baker", "bob" moves to
+"Bob Baker" too, and all of their votes count for "Bob Baker". Before, the
+second merge left "bob"'s votes counting for no one: they followed "bob" to
+"Bob B", which had left the results.
+
+> **Check it yourself (ELEC2-50, open):** a two-step merge made **before**
+> 2026-12-10 still loses the first variant's votes. Its count is left as it
+> was on purpose, because recounting would change a closed election's result,
+> and perhaps its winner, after it was filed with the minutes. If you merged
+> write-ins in two steps in an earlier election, compare the merged
+> candidate's total with the paper or electronic record and raise any gap with
+> your administrator.
+
+While a merge is being saved, Escape does not close the window. The same goes
+for **Send Ballot Emails**, **Remind Non-Voters**, **Delete**, **Clone**,
+**Roll Back** and **Pre-Meeting Package** while they are working
+_(2026-12-10)_. Before, Escape closed them mid-request, so a failure landed in
+a closed window and you could not tell whether the ballots, reminder or
+package had gone; reopening and sending again could send it twice.
+
 The merge never edits the votes themselves, so the integrity check still
 passes. The merge is recorded in the audit log. _(2026-11-24)_ On a
 ranked-choice race, a paper ballot carrying a merged write-in still counts as
@@ -1598,6 +1662,36 @@ Each vote gets a **receipt**, shown when the voter submits. A receipt:
 
 If an officer voided the vote, the receipt reads "This vote was voided by an
 officer".
+
+**On an anonymous election the time is the hour, not the minute**
+_(2026-12-05)_. For a vote cast in the app or from a ballot link, the check
+reads, for example,
+"Recorded Dec 5, 2:00 PM" for any vote cast between 2:00 and 2:59. The exact
+second is no longer kept, so two members who voted a few seconds apart
+cannot be told apart by time after the close. Votes cast before this change
+keep their exact time and still verify. A vote in an election that is not
+anonymous keeps its exact time.
+
+**Voiding a vote from a member's receipt** _(2026-12-05)_. On an anonymous
+election an officer cannot tell which vote is a member's. If a member hands
+over their receipt (for example, they voted by mistake), the **Void a Vote**
+form in **Integrity & Audit** takes it: paste it into **Vote ID or voter
+receipt**, give a **Reason for voiding**, and select **Void Vote**. This
+works only **while the election is open and results are hidden**, because
+watching the tally change afterwards would show how that member voted.
+Otherwise the message reads "A receipt can only be used to void a vote while
+the election is open and results are hidden." A **Vote ID** works as before.
+
+**What anonymity protects, and what it does not.** Members, officers and the
+results and forensics screens cannot see who cast which anonymous ballot, and
+the close erases the anonymity key and every vote's internet address. It
+cannot reach copies made before the close. Whoever can read the server's
+database, or a backup or snapshot taken while voting was open, may still be
+able to link ballots to voters. In a small election even the hour can point
+to a voter. Limit who holds those copies, and let your IT manager know.
+_(2026-12-05)_ The server and the bundled web proxy no longer write an
+access-log line for a ballot being submitted; a proxy or load balancer your
+IT manager added in front needs the same change.
 
 ### Integrity & Audit
 
@@ -2009,6 +2103,7 @@ Results & Publishing panel sends it again, to whoever presses it. She forwards i
 | A member became active during voting but cannot vote  | The voter list froze at opening. Add an override                                                                                                                                                                  |
 | A tie shows with no winner                            | Expected for any tie rule except co-winners. Follow your bylaws                                                                                                                                                   |
 | Write-in spellings split the vote                     | Use **Merge Write-Ins** before certifying                                                                                                                                                                         |
+| The Nominations section says it couldn't load         | Select **Try again**. If only the member list failed, you can still nominate yourself and answer your own nominations                                                                                             |
 | You need a quorum                                     | Set **Quorum** under **Election Settings → Defaults** before you create the election. The create form has no quorum box of its own                                                                                |
 | A member is held back by a waiting period they served | Their date may be a best guess from the upgrade. On their profile, under **Voting eligibility**, set **Count the wait from** or tick **Waive the waiting period**, give a **Reason** and select **Save override** |
 | A Senior member gets no Regular ballot                | Set the tier's **Counts as** under **Members Admin → Settings → Membership Tiers**. Check the member's class is operational too                                                                                   |

@@ -28,11 +28,16 @@ from app.api.dependencies import (
     get_current_user,
     require_all_permissions,
     require_permission,
+    user_has_permission,
 )
 from app.core.captcha import require_captcha
 from app.core.database import get_db
 from app.core.public_portal_security import check_ip_rate_limit
-from app.core.security_middleware import daily_cap_exceeded, get_client_ip
+from app.core.security_middleware import (
+    daily_cap_exceeded,
+    get_client_ip,
+    public_rate_limit,
+)
 from app.core.utils import safe_error_detail
 from app.models.event_request import (
     EventRequest,
@@ -451,9 +456,76 @@ async def submit_public_event_request(
     }
 
 
-@router.get("/status/{token}", response_model=EventRequestPublicStatus)
+_STATUS_LOOKUPS_PER_MINUTE = 30
+# Looks a link up at all: far above what the people behind one address
+# reload in a minute, low enough to bound the database work of a guesser.
+_STATUS_ADDRESS_CEILING_PER_MINUTE = 300
+
+
+async def _refuse_if_limited(key: str, max_requests: int) -> None:
+    is_limited, _ = await public_rate_limit(
+        key=key, max_requests=max_requests, window_seconds=60
+    )
+    if is_limited:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many requests. Please try again later.",
+        )
+
+
+async def _rate_limit_status_address(request: Request) -> None:
+    """300 lookups a minute per address, before the token is looked up.
+
+    Defence in depth (EV2-43): the token is 256 bits and the response is
+    ``no-store``, but the page is unauthenticated and the token is the only
+    credential. This is the only counter spent before the lookup, and it is
+    set ten times the per-link and per-miss limits below: everyone behind
+    one NAT, or behind a proxy that ``TRUSTED_PROXY_IPS`` does not name,
+    shares an address, so a per-address counter is what lets one guesser
+    lock every real link behind it out. Its job is to bound the database
+    work a guesser causes, not to answer a guess. The address comes from
+    ``get_client_ip``, which honours ``TRUSTED_PROXY_IPS``. No lockout beyond
+    the window.
+    """
+    await _refuse_if_limited(
+        f"event_request_status_addr:{get_client_ip(request)}",
+        _STATUS_ADDRESS_CEILING_PER_MINUTE,
+    )
+
+
+async def _count_status_hit(token: str) -> None:
+    """30 lookups a minute of one link, counted once it has been found.
+
+    Keyed on the link (its hash, so the token never reaches the cache), and
+    only for a link that exists: counted before the lookup, every distinct
+    guess left a counter of its own behind.
+    """
+    await _refuse_if_limited(
+        f"event_request_status:{EventRequest.hash_status_token(token)}",
+        _STATUS_LOOKUPS_PER_MINUTE,
+    )
+
+
+async def _count_status_miss(request: Request) -> None:
+    """30 unknown tokens a minute per address, then 429 instead of 404.
+
+    Counted only after the lookup has missed, so a guesser spends this and
+    never the allowance of a real link reached from the same address.
+    """
+    await _refuse_if_limited(
+        f"event_request_status_miss:{get_client_ip(request)}",
+        _STATUS_LOOKUPS_PER_MINUTE,
+    )
+
+
+@router.get(
+    "/status/{token}",
+    response_model=EventRequestPublicStatus,
+    dependencies=[Depends(_rate_limit_status_address)],
+)
 async def check_request_status(
     token: str,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -469,7 +541,9 @@ async def check_request_status(
     )
     event_request = result.scalar_one_or_none()
     if not event_request:
+        await _count_status_miss(request)
         raise HTTPException(status_code=404, detail="Request not found")
+    await _count_status_hit(token)
 
     # Check if department wants to show progress publicly
     org_result = await db.execute(
@@ -693,13 +767,6 @@ async def public_cancel_request(
     )
     db.add(activity)
 
-    # The requester withdrawing is exactly when the crew most needs telling.
-    await sync_staffing_shift_cancelled(
-        db,
-        event_request,
-        actor_id=None,
-        reason="The requester cancelled this outreach event.",
-    )
     # The calendar entry is stood down only if the event has not started.
     #
     # This path is reached with a status token and no session, and
@@ -719,7 +786,16 @@ async def public_cancel_request(
         and linked_event.start_datetime is not None
         and _as_aware(linked_event.start_datetime) <= datetime.now(timezone.utc)
     )
+    told_by_event: list[str] = []
+    sheet_reason = "The requester cancelled this outreach event."
     if event_has_started:
+        # The sheet's notice says the event is still on the calendar when it
+        # is, and here it is only because nobody signed in has reviewed it
+        # yet. The reason has to say so, or the two sentences contradict.
+        sheet_reason = (
+            "The requester withdrew this outreach request after its start "
+            "time. The calendar entry is kept only until an officer reviews it."
+        )
         db.add(
             EventRequestActivity(
                 request_id=event_request.id,
@@ -732,12 +808,22 @@ async def public_cancel_request(
             )
         )
     else:
-        await sync_calendar_event_cancelled(
+        told_by_event = await sync_calendar_event_cancelled(
             db,
             event_request,
             actor_id=None,
             reason="The requester cancelled this outreach event.",
         )
+    # The requester withdrawing is exactly when the crew most needs telling.
+    # After the calendar entry, so the sheet's notice goes to whoever the
+    # event's did not reach: everyone, when the entry was left in place.
+    await sync_staffing_shift_cancelled(
+        db,
+        event_request,
+        actor_id=None,
+        reason=sheet_reason,
+        told_by_event=told_by_event,
+    )
 
     await db.commit()
 
@@ -1166,6 +1252,36 @@ async def mark_feedback_followed_up(
     return await service.for_request(str(org.id), str(request_id))
 
 
+@router.patch(
+    "/{request_id}/feedback/follow-up", response_model=EventRequestFeedbackResponse
+)
+async def change_feedback_follow_up_note(
+    request_id: str,
+    body: FeedbackFollowUpMark,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("events.manage")),
+):
+    """
+    Change the note on a low rating already marked as followed up, keeping who
+    followed up and when. An empty note removes it. 400 when the rating has
+    not been marked; 404 when the request is not this department's or has no
+    feedback.
+
+    **Requires permission: events.manage**
+    """
+    org_id = str(current_user.organization_id)
+    service = OutreachFeedbackService(db)
+    try:
+        changed = await service.change_follow_up_note(
+            org_id, str(request_id), str(current_user.id), body.note
+        )
+    except FeedbackError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    if not changed:
+        raise HTTPException(status_code=404, detail="Feedback not found")
+    return await service.for_request(org_id, str(request_id))
+
+
 @router.delete(
     "/{request_id}/feedback/follow-up", response_model=EventRequestFeedbackResponse
 )
@@ -1294,17 +1410,20 @@ async def update_event_request_status(
     # would keep its original time and keep taking volunteers for an event
     # nobody is running.
     if new_status in (EventRequestStatus.CANCELLED, EventRequestStatus.DECLINED):
-        await sync_staffing_shift_cancelled(
+        # The calendar entry first: it reports who its cancellation notice
+        # told, and the sheet's notice goes to the volunteers it did not.
+        told_by_event = await sync_calendar_event_cancelled(
             db,
             event_request,
             actor_id=current_user.id,
             reason=update.decline_reason or update.notes,
         )
-        await sync_calendar_event_cancelled(
+        await sync_staffing_shift_cancelled(
             db,
             event_request,
             actor_id=current_user.id,
             reason=update.decline_reason or update.notes,
+            told_by_event=told_by_event,
         )
 
     await db.commit()
@@ -1457,6 +1576,8 @@ async def _crew_move_conflicts(
     end: datetime,
     organization_id: str,
     acknowledged: bool,
+    *,
+    carry_over: bool = False,
 ) -> List[str]:
     """Refuse to carry an apparatus crew onto a date where its apparatus is
     committed, until the coordinator has seen why.
@@ -1470,12 +1591,19 @@ async def _crew_move_conflicts(
     Raises 409 with the conflicts listed, in the shape adding a crew answers,
     when there are any and they were not acknowledged. Returns the reasons
     that were acknowledged, for the activity log, or an empty list.
+
+    *carry_over* checks the crew of a stood-down (cancelled) event that is
+    about to be copied onto a new one, rather than a live event being moved.
     """
     if event is None:
         return []
-    conflicts = await ApparatusEventService(db).check_move_conflicts(
-        str(event.id), start, end, str(organization_id)
+    service = ApparatusEventService(db)
+    check = (
+        service.check_carry_over_conflicts
+        if carry_over
+        else service.check_move_conflicts
     )
+    conflicts = await check(str(event.id), start, end, str(organization_id))
     if not conflicts:
         return []
     if not acknowledged:
@@ -1571,7 +1699,18 @@ async def schedule_request(
     # postponement to a date TBD cancels it, and a cancelled event refuses
     # further edits by design).
     existing_event = await get_linked_calendar_event(db, event_request)
+    # Kept for its apparatus crew: a postponement to a date TBD cancelled this
+    # entry with the crew still on it, and the entry created below takes a
+    # copy of that crew (owner decisions of 2026-12-10).
+    stood_down_event = None
+    # Copying a crew puts an apparatus on the calendar, which adding one
+    # directly allows only with apparatus_events.manage as well. A request's
+    # link can be pointed at any event in the department, so without this the
+    # copy would let events.manage alone commit an apparatus.
+    may_carry_crew = False
     if existing_event is not None and existing_event.is_cancelled:
+        stood_down_event = existing_event
+        may_carry_crew = user_has_permission(current_user, "apparatus_events.manage")
         existing_event = None
         # Drop the stored link as well as the local value. A cancelled entry
         # cannot be moved to the new date, and the create branch below writes
@@ -1619,6 +1758,18 @@ async def schedule_request(
         str(current_user.organization_id),
         data.acknowledge_conflicts,
     )
+    # A stood-down crew comes back only on a new calendar entry; with none
+    # asked for there is nothing to put it on, so nothing to check either.
+    if stood_down_event is not None and data.create_calendar_event and may_carry_crew:
+        accepted_conflicts += await _crew_move_conflicts(
+            db,
+            stood_down_event,
+            data.event_date,
+            end_datetime,
+            str(current_user.organization_id),
+            data.acknowledge_conflicts,
+            carry_over=True,
+        )
 
     # Optionally create a calendar event
     if data.create_calendar_event:
@@ -1713,9 +1864,58 @@ async def schedule_request(
                 event_data=event_data,
                 organization_id=current_user.organization_id,
                 created_by=current_user.id,
+                # One commit for the event, its link and any crew copied onto
+                # it, at the end of this handler: committing here saved the
+                # request as scheduled with no calendar link whenever a
+                # later step failed.
+                defer_commit=True,
             )
             event_request.event_id = event.id
             event_id = event.id
+            if stood_down_event is not None and not may_carry_crew:
+                stranded = await ApparatusEventService(db).get_plan(
+                    str(stood_down_event.id), str(current_user.organization_id)
+                )
+                if stranded is not None:
+                    db.add(
+                        EventRequestActivity(
+                            request_id=event_request.id,
+                            action="apparatus_crew_not_carried_over",
+                            notes=(
+                                "The apparatus crew stayed on the postponed "
+                                "date: bringing it over needs Apparatus Events "
+                                "management. Someone who has it can add the "
+                                "crew from the request."
+                            ),
+                            details={
+                                "from_event_id": str(stood_down_event.id),
+                                "event_id": str(event.id),
+                            },
+                            performed_by=current_user.id,
+                        )
+                    )
+            elif stood_down_event is not None:
+                carried = await ApparatusEventService(db).carry_over_plan(
+                    str(stood_down_event.id),
+                    str(event.id),
+                    str(current_user.organization_id),
+                )
+                if carried is not None:
+                    db.add(
+                        EventRequestActivity(
+                            request_id=event_request.id,
+                            action="apparatus_crew_carried_over",
+                            notes=(
+                                "Brought the apparatus crew over from the "
+                                "postponed date, with every seat open"
+                            ),
+                            details={
+                                "from_event_id": str(stood_down_event.id),
+                                "event_id": str(event.id),
+                            },
+                            performed_by=current_user.id,
+                        )
+                    )
     elif existing_event is not None:
         # No new entry was asked for, but the confirmed date moved and the old
         # entry is still on the calendar. Same reasoning as the staffing sheet
@@ -1896,17 +2096,19 @@ async def postpone_request(
             )
         await sync_staffing_shift_date(db, event_request, org, current_user.id)
     else:
-        await sync_staffing_shift_cancelled(
+        # The calendar entry first, as on a cancelled or declined request.
+        told_by_event = await sync_calendar_event_cancelled(
             db,
             event_request,
             actor_id=current_user.id,
             reason=data.reason or "This outreach event was postponed to a date TBD.",
         )
-        await sync_calendar_event_cancelled(
+        await sync_staffing_shift_cancelled(
             db,
             event_request,
             actor_id=current_user.id,
             reason=data.reason or "This outreach event was postponed to a date TBD.",
+            told_by_event=told_by_event,
         )
 
     await db.commit()

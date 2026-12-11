@@ -20,6 +20,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
+from starlette.requests import Request
 
 from app.api.v1.endpoints.event_requests import (
     check_request_status,
@@ -203,6 +204,12 @@ class TestThePublicStatusPage:
             decline_reason=None,
         )
         db = _db(req, _org(public_progress_visible=True))
-        status = await check_request_status(token="t", db=db)
+        status = await check_request_status(
+            token="t",
+            request=Request(
+                {"type": "http", "headers": [], "client": ("203.0.113.9", 0)}
+            ),
+            db=db,
+        )
         assert status.task_progress["completed"] == 3
         assert status.task_progress["total"] == 6

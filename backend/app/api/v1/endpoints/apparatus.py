@@ -5,6 +5,8 @@ Endpoints for apparatus/vehicle management including CRUD operations,
 maintenance tracking, equipment, operators, and fleet management.
 """
 
+import asyncio
+import random
 from datetime import date, datetime
 from typing import Literal, Optional
 
@@ -19,10 +21,12 @@ from fastapi import (
     status,
 )
 from fastapi.exceptions import RequestValidationError
+from loguru import logger
 from pydantic import ValidationError
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
     PaginationParams,
@@ -116,8 +120,10 @@ from app.services.apparatus_service import (
 from app.services.documents_service import DocumentsService
 from app.services.driver_exception_service import DriverExceptionService
 from app.services.evoc_level_service import EvocLevelService
+from app.services.file_storage_service import PreparedUpload
 from app.utils import download_names
 from app.utils.apparatus_nfpa import apparatus_nfpa_state, require_apparatus_nfpa
+from app.utils.db_retry import is_deadlock_error
 from app.utils.org_timezone import resolve_scheduling_timezone
 
 router = APIRouter()
@@ -1796,23 +1802,124 @@ async def create_apparatus_photo(
     service = ApparatusService(db)
     apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
     photo_data.apparatus_id = str(apparatus.id)
-    document_id = await _referenced_document_id(
-        db, photo_data.file_path, apparatus, current_user, "photos"
+    user_id = str(current_user.id)
+    org_id = str(current_user.organization_id)
+    # A primary can deadlock with one chosen for another vehicle and be rolled
+    # back; see _file_apparatus_photo.
+    for attempt in range(1, _DEADLOCK_ATTEMPTS + 1):
+        try:
+            document_id = await _referenced_document_id(
+                db, photo_data.file_path, apparatus, current_user, "photos"
+            )
+            return await service.create_photo(
+                photo_data=photo_data,
+                organization_id=current_user.organization_id,
+                uploaded_by=current_user.id,
+                document_id=document_id,
+            )
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+            )
+        except OperationalError as exc:
+            if attempt == _DEADLOCK_ATTEMPTS or not is_deadlock_error(exc):
+                raise
+            logger.warning(
+                "Deadlock linking a photo for apparatus {} (attempt {}); retrying",
+                apparatus_id,
+                attempt,
+            )
+            await _reload_after_deadlock(db, user_id, org_id)
+            apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
+# Photo filings tried in all before a deadlock is raised. Two were not enough:
+# vehicles with no photos share one index gap, and with eight first-primary
+# uploads at once a retry started straight away often met the same cycle.
+_DEADLOCK_ATTEMPTS = 3
+# The most a retry waits, in seconds, after its rollback has released its
+# locks, so the uploads that deadlocked together do not start again together.
+_DEADLOCK_RETRY_JITTER = 0.05
+
+
+async def _reload_after_deadlock(
+    db: AsyncSession, user_id: str, organization_id: str
+) -> None:
+    """Make the session usable for another attempt after a deadlock.
+
+    InnoDB has rolled the whole transaction back, and the rollback expired
+    every object the session holds, the signed-in user among them; reading
+    an expired attribute would load it lazily, which an async session cannot
+    do. The user is loaded again in place, with the positions its folder
+    rights come from, as get_current_user loaded it. Whatever
+    get_current_user flushed earlier in the transaction (the session's last
+    activity, a notice stamp) is lost with the rollback, as it is from any
+    request that fails.
+    """
+    await db.rollback()
+    await asyncio.sleep(random.uniform(0, _DEADLOCK_RETRY_JITTER))
+    await db.execute(
+        select(User)
+        .where(User.id == user_id, User.organization_id == organization_id)
+        .options(selectinload(User.roles))
+        .execution_options(populate_existing=True)
     )
 
+
+async def _file_apparatus_photo(
+    db: AsyncSession,
+    apparatus,
+    prepared: PreparedUpload,
+    details: ApparatusPhotoBase,
+    current_user: User,
+):
+    """File *prepared* in the vehicle's Photos folder and record the photo.
+
+    A primary photo's locking read of the vehicle's primaries also locks the
+    index gap past the vehicle's entries, which the next vehicle in id order
+    shares (vehicles with no photos all share one), so primary uploads to
+    different vehicles can deadlock and InnoDB rolls one back (1213). No row
+    every upload could lock first avoids it without a cost elsewhere: a
+    document insert takes a shared lock through its foreign keys on its
+    organization, folder and uploader, and a photo insert on its
+    organization, apparatus, document and uploader. So the caller runs this
+    again on a deadlock, up to _DEADLOCK_ATTEMPTS times in all.
+
+    A failure in create_photo is rolled back here and the stored file
+    removed. An earlier one is not: store_as_document removes its own file if
+    its flush fails, and the caller, or get_db, rolls back.
+    """
+    folder = await _filing_folder(db, apparatus, current_user, "photos")
+    document = await module_documents.store_as_document(
+        db,
+        prepared,
+        user=current_user,
+        folder=folder,
+        name=details.title or prepared.original_name or "Apparatus photo",
+        source_type="apparatus_photo",
+        source_id=str(apparatus.id),
+        description=details.description,
+    )
     try:
-        photo = await service.create_photo(
-            photo_data=photo_data,
+        photo = await ApparatusService(db).create_photo(
+            photo_data=ApparatusPhotoCreate(
+                **details.model_dump(),
+                apparatus_id=str(apparatus.id),
+                file_path=f"{SHARED_DOCUMENT_PREFIX}{document.id}",
+                file_name=(document.file_name or "photo")[:255],
+                file_size=document.file_size,
+                mime_type=document.file_type,
+            ),
             organization_id=current_user.organization_id,
             uploaded_by=current_user.id,
-            document_id=document_id,
+            document_id=str(document.id),
         )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-
-    return photo
+    except Exception:
+        await db.rollback()
+        await module_documents.discard_file(document)
+        raise
+    return photo, document
 
 
 @router.post(
@@ -1852,37 +1959,32 @@ async def upload_apparatus_photo(
         is_primary=is_primary,
     )
     apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
-    folder = await _filing_folder(db, apparatus, current_user, "photos")
-    document = await module_documents.store_as_document(
+    # Before the folder is locked: a HEIC conversion can take 25 seconds.
+    prepared = await module_documents.prepare_document_upload(
         db,
         file,
-        user=current_user,
-        folder=folder,
-        name=details.title or file.filename or "Apparatus photo",
         rules=module_documents.IMAGE_FILE_RULES,
         upload_kind="apparatus_photo",
-        source_type="apparatus_photo",
-        source_id=str(apparatus.id),
-        description=details.description,
+        user=current_user,
     )
-    try:
-        photo = await ApparatusService(db).create_photo(
-            photo_data=ApparatusPhotoCreate(
-                **details.model_dump(),
-                apparatus_id=str(apparatus.id),
-                file_path=f"{SHARED_DOCUMENT_PREFIX}{document.id}",
-                file_name=(document.file_name or "photo")[:255],
-                file_size=document.file_size,
-                mime_type=document.file_type,
-            ),
-            organization_id=current_user.organization_id,
-            uploaded_by=current_user.id,
-            document_id=str(document.id),
-        )
-    except Exception:
-        await db.rollback()
-        await module_documents.discard_file(document)
-        raise
+    user_id = str(current_user.id)
+    org_id = str(current_user.organization_id)
+    for attempt in range(1, _DEADLOCK_ATTEMPTS + 1):
+        try:
+            photo, document = await _file_apparatus_photo(
+                db, apparatus, prepared, details, current_user
+            )
+            break
+        except OperationalError as exc:
+            if attempt == _DEADLOCK_ATTEMPTS or not is_deadlock_error(exc):
+                raise
+            logger.warning(
+                "Deadlock filing a photo for apparatus {} (attempt {}); retrying",
+                apparatus_id,
+                attempt,
+            )
+            await _reload_after_deadlock(db, user_id, org_id)
+            apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
 
     await log_audit_event(
         db=db,
@@ -2100,6 +2202,14 @@ async def upload_apparatus_document(
         document_date=document_date,
     )
     apparatus = await _apparatus_in_org(db, apparatus_id, current_user)
+    # Before the folder is locked: a HEIC conversion can take 25 seconds.
+    prepared = await module_documents.prepare_document_upload(
+        db,
+        file,
+        rules=DOCUMENT_FILE_RULES,
+        upload_kind="apparatus_document",
+        user=current_user,
+    )
     folder = await _filing_folder(
         db,
         apparatus,
@@ -2108,12 +2218,10 @@ async def upload_apparatus_document(
     )
     document = await module_documents.store_as_document(
         db,
-        file,
+        prepared,
         user=current_user,
         folder=folder,
         name=details.title,
-        rules=DOCUMENT_FILE_RULES,
-        upload_kind="apparatus_document",
         source_type="apparatus_document",
         source_id=str(apparatus.id),
         description=details.description,
@@ -2980,6 +3088,32 @@ async def delete_component(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Component not found"
         )
+
+
+@router.post(
+    "/components/{component_id}/restore",
+    response_model=ApparatusComponentResponse,
+    tags=["Components"],
+)
+async def restore_component(
+    component_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("apparatus.manage")),
+):
+    """
+    Restore an archived component back to active status.
+
+    **Permissions required:** apparatus.manage
+    """
+    service = ApparatusService(db)
+    component = await service.restore_component(
+        component_id, current_user.organization_id
+    )
+    if not component:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Component not found"
+        )
+    return component
 
 
 # ============================================================================

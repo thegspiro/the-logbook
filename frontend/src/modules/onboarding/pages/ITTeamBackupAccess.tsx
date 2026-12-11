@@ -51,9 +51,7 @@ const ITTeamBackupAccess: React.FC = () => {
   const secondaryAdminEmail = useOnboardingStore((state) => state.secondaryAdminEmail);
   const setSecondaryAdminEmail = useOnboardingStore((state) => state.setSecondaryAdminEmail);
 
-  // System Owner info for auto-populating primary IT contact
-  const systemOwnerFirstName = useOnboardingStore((state) => state.systemOwnerFirstName);
-  const systemOwnerLastName = useOnboardingStore((state) => state.systemOwnerLastName);
+  // The backup recovery address must differ from the System Owner's.
   const systemOwnerEmail = useOnboardingStore((state) => state.systemOwnerEmail);
 
   // The ladder as it stands now. The System Owner is signed in from the
@@ -73,20 +71,22 @@ const ITTeamBackupAccess: React.FC = () => {
       return;
     }
 
-    // Auto-populate primary IT contact from System Owner if the fields are empty
-    const primary = itTeam[0];
-    if (systemOwnerFirstName && primary) {
-      if (!primary.name && !primary.email) {
-        const updatedPrimary: ITTeamMember = {
-          ...primary,
-          name: `${systemOwnerFirstName} ${systemOwnerLastName}`.trim(),
-          email: systemOwnerEmail,
-          role: 'IT Manager',
-        };
-        setItTeam([updatedPrimary, ...itTeam.slice(1)]);
-      }
+    // Fill a blank first IT contact from the System Owner when the step opens.
+    // Read from the store rather than the render's values: the prefill must
+    // not run again as the contact list is edited, or clearing the first
+    // contact's name and email would put the owner straight back.
+    const state = useOnboardingStore.getState();
+    const members = state.itTeamMembers;
+    const primary = members[0];
+    if (state.systemOwnerFirstName && primary && !primary.name && !primary.email) {
+      const updatedPrimary: ITTeamMember = {
+        ...primary,
+        name: `${state.systemOwnerFirstName} ${state.systemOwnerLastName}`.trim(),
+        email: state.systemOwnerEmail,
+        role: 'IT Manager',
+      };
+      state.setITTeamMembers([updatedPrimary, ...members.slice(1)]);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, departmentName]);
 
   const addITMember = () => {

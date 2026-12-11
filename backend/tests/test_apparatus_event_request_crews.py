@@ -9,6 +9,7 @@ once; and attaching is refused where a crew cannot sensibly go.
 import json
 import uuid
 from datetime import timedelta
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy import func, select, text
@@ -420,10 +421,8 @@ def _iso(moment) -> str:
     return moment.isoformat()
 
 
-class TestMovingARequestWithACrew:
-    """A reschedule carries the crew to the new date, so the apparatus is
-    checked there first. A conflict is held back until the coordinator has
-    seen it, then accepted and noted, never refused outright."""
+class _RequestCrewSteps:
+    """Steps the request-move tests share; collects no tests of its own."""
 
     async def _crew_on_request(self, client, act_as, ids) -> None:
         await act_as("events.manage", "apparatus_events.manage")
@@ -461,6 +460,12 @@ class TestMovingARequestWithACrew:
             .execution_options(populate_existing=True)
         )
         return start.replace(tzinfo=None)
+
+
+class TestMovingARequestWithACrew(_RequestCrewSteps):
+    """A reschedule carries the crew to the new date, so the apparatus is
+    checked there first. A conflict is held back until the coordinator has
+    seen it, then accepted and noted, never refused outright."""
 
     async def test_postponing_onto_a_busy_date_waits_for_acknowledgement(
         self, bench, db_session: AsyncSession
@@ -633,3 +638,278 @@ class TestMoveConflictCheck:
         )
 
         assert conflicts == []
+
+
+# ---------------------------------------------------------------------------
+# Bringing the crew back after a postponement to a date TBD
+# (owner decisions of 2026-12-10)
+# ---------------------------------------------------------------------------
+
+
+class TestCarryingTheCrewOver(_RequestCrewSteps):
+    """Postponing to a date TBD cancels the request's calendar event with the
+    crew on it. Re-scheduling creates a new event, and the crew comes back on
+    it, copied from the night as it was, with every seat open."""
+
+    async def _postpone_tbd(self, client, act_as, ids) -> None:
+        await act_as("events.manage", "apparatus_events.manage")
+        response = await client.patch(
+            f"/event-requests/{ids['request']}/postpone", json={}
+        )
+        assert response.status_code == 200, response.text
+
+    async def _linked_event_id(self, db, ids) -> str:
+        return await db.scalar(
+            select(EventRequest.event_id)
+            .where(EventRequest.id == ids["request"])
+            .execution_options(populate_existing=True)
+        )
+
+    async def _seats(self, db, event_id):
+        return list(
+            (
+                await db.execute(
+                    select(EventApparatusSeat)
+                    .where(EventApparatusSeat.event_id == event_id)
+                    .order_by(EventApparatusSeat.sort_order)
+                    .execution_options(populate_existing=True)
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+    async def test_the_crew_comes_back_with_every_seat_open(
+        self, bench, db_session: AsyncSession
+    ):
+        client, act_as, ids = bench
+        await self._crew_on_request(client, act_as, ids)
+        # Someone held a seat, and the night was edited on its own.
+        await db_session.execute(
+            text(
+                "UPDATE event_apparatus_seats SET user_id = :u, note = 'Bring a hat' "
+                "WHERE event_id = :e AND name = 'Santa'"
+            ),
+            {"u": ids["coordinator"], "e": ids["event"]},
+        )
+        await db_session.execute(
+            text(
+                "UPDATE event_apparatus_plans SET evoc_mode = 'warn', "
+                "require_signup_approval = 1 WHERE event_id = :e"
+            ),
+            {"e": ids["event"]},
+        )
+        await db_session.commit()
+        await self._postpone_tbd(client, act_as, ids)
+
+        await act_as("events.manage", "apparatus_events.manage")
+        new_date = FUTURE + timedelta(days=60)
+        response = await client.patch(
+            f"/event-requests/{ids['request']}/schedule",
+            json={"event_date": _iso(new_date)},
+        )
+
+        assert response.status_code == 200, response.text
+        new_event = await self._linked_event_id(db_session, ids)
+        assert new_event != ids["event"]
+        old_seats = await self._seats(db_session, ids["event"])
+        new_seats = await self._seats(db_session, new_event)
+        assert [s.name for s in new_seats] == [s.name for s in old_seats]
+        assert [s.user_id for s in new_seats] == [None] * len(new_seats)
+        santa = next(s for s in new_seats if s.name == "Santa")
+        assert santa.note == "Bring a hat"
+        plan = await db_session.scalar(
+            select(EventApparatusPlan)
+            .where(EventApparatusPlan.event_id == new_event)
+            .execution_options(populate_existing=True)
+        )
+        assert (plan.evoc_mode, plan.require_signup_approval) == ("warn", True)
+        # The cancelled night keeps its own crew, as a record of it.
+        assert any(s.user_id == ids["coordinator"] for s in old_seats)
+        activity = await db_session.scalar(
+            select(EventRequestActivity).where(
+                EventRequestActivity.request_id == ids["request"],
+                EventRequestActivity.action == "apparatus_crew_carried_over",
+            )
+        )
+        assert activity.details["from_event_id"] == ids["event"]
+
+    async def test_a_busy_new_date_waits_for_acknowledgement(
+        self, bench, db_session: AsyncSession
+    ):
+        client, act_as, ids = bench
+        await self._crew_on_request(client, act_as, ids)
+        await self._postpone_tbd(client, act_as, ids)
+        busy = FUTURE + timedelta(days=62)
+        await self._engine_busy(db_session, ids, busy)
+        await act_as("events.manage", "apparatus_events.manage")
+
+        held = await client.patch(
+            f"/event-requests/{ids['request']}/schedule",
+            json={"event_date": _iso(busy)},
+        )
+        assert held.status_code == 409, held.text
+        assert held.json()["detail"]["conflicts"][0]["conflicting_title"] == (
+            "Holiday Parade"
+        )
+        assert await self._linked_event_id(db_session, ids) == ids["event"]
+
+        await act_as("events.manage", "apparatus_events.manage")
+        moved = await client.patch(
+            f"/event-requests/{ids['request']}/schedule",
+            json={"event_date": _iso(busy), "acknowledge_conflicts": True},
+        )
+        assert moved.status_code == 200, moved.text
+        new_event = await self._linked_event_id(db_session, ids)
+        assert len(await self._seats(db_session, new_event)) == 4
+
+    async def test_no_calendar_entry_means_no_crew_to_carry(
+        self, bench, db_session: AsyncSession
+    ):
+        client, act_as, ids = bench
+        await self._crew_on_request(client, act_as, ids)
+        await self._postpone_tbd(client, act_as, ids)
+        busy = FUTURE + timedelta(days=62)
+        await self._engine_busy(db_session, ids, busy)
+        await act_as("events.manage", "apparatus_events.manage")
+
+        response = await client.patch(
+            f"/event-requests/{ids['request']}/schedule",
+            json={"event_date": _iso(busy), "create_calendar_event": False},
+        )
+
+        # Not asked about the engine either: nothing will carry its crew.
+        assert response.status_code == 200, response.text
+        assert await self._linked_event_id(db_session, ids) is None
+
+
+class TestCarryOverPlan:
+    async def test_a_second_carry_over_does_not_add_a_second_crew(
+        self, db_session: AsyncSession
+    ):
+        w = await _world(db_session)
+        old = await _event(db_session, w)
+        new = await _event(
+            db_session,
+            w,
+            start_datetime=FUTURE + timedelta(days=70),
+            end_datetime=FUTURE + timedelta(days=70, hours=1),
+        )
+        template = await _template(w)
+        await w.service.attach_template(
+            old.id, template.id, w.org.id, acknowledge_conflicts=True
+        )
+
+        first = await w.service.carry_over_plan(old.id, new.id, w.org.id)
+        second = await w.service.carry_over_plan(old.id, new.id, w.org.id)
+
+        assert first is not None
+        assert second is None
+        plans = await db_session.scalar(
+            select(func.count(EventApparatusPlan.id)).where(
+                EventApparatusPlan.event_id == new.id
+            )
+        )
+        assert plans == 1
+
+    async def test_nothing_to_carry_from_an_event_without_a_crew(
+        self, db_session: AsyncSession
+    ):
+        w = await _world(db_session)
+        old = await _event(db_session, w)
+        new = await _event(db_session, w)
+
+        assert await w.service.carry_over_plan(old.id, new.id, w.org.id) is None
+
+
+class TestCarryOverIsSafe(_RequestCrewSteps):
+    """Review findings on #5101: the copy is all-or-nothing with the
+    scheduling it belongs to, and it needs the permission adding a crew
+    needs."""
+
+    async def _postpone_tbd(self, client, act_as, ids) -> None:
+        await act_as("events.manage", "apparatus_events.manage")
+        response = await client.patch(
+            f"/event-requests/{ids['request']}/postpone", json={}
+        )
+        assert response.status_code == 200, response.text
+
+    async def _request_row(self, db, ids):
+        return (
+            await db.execute(
+                select(EventRequest.status, EventRequest.event_id)
+                .where(EventRequest.id == ids["request"])
+                .execution_options(populate_existing=True)
+            )
+        ).one()
+
+    async def test_a_failed_copy_leaves_the_request_as_it_was(
+        self, bench, db_session: AsyncSession
+    ):
+        client, act_as, ids = bench
+        await self._crew_on_request(client, act_as, ids)
+        await self._postpone_tbd(client, act_as, ids)
+        await act_as("events.manage", "apparatus_events.manage")
+        events_before = await db_session.scalar(
+            select(func.count(Event.id)).where(Event.organization_id == ids["org"])
+        )
+
+        with patch(
+            "app.services.apparatus_event_service.ApparatusEventService"
+            ".carry_over_plan",
+            AsyncMock(side_effect=RuntimeError("connection lost")),
+        ):
+            failed = await client.patch(
+                f"/event-requests/{ids['request']}/schedule",
+                json={"event_date": _iso(FUTURE + timedelta(days=60))},
+            )
+
+        assert failed.status_code == 500
+        status, event_id = await self._request_row(db_session, ids)
+        # Still postponed and still pointing at its cancelled event, so the
+        # coordinator can press Schedule again.
+        assert (status, event_id) == (EventRequestStatus.POSTPONED, ids["event"])
+        assert (
+            await db_session.scalar(
+                select(func.count(Event.id)).where(Event.organization_id == ids["org"])
+            )
+            == events_before
+        )
+
+        await act_as("events.manage", "apparatus_events.manage")
+        retried = await client.patch(
+            f"/event-requests/{ids['request']}/schedule",
+            json={"event_date": _iso(FUTURE + timedelta(days=60))},
+        )
+        assert retried.status_code == 200, retried.text
+
+    async def test_without_apparatus_permission_the_crew_stays_behind(
+        self, bench, db_session: AsyncSession
+    ):
+        client, act_as, ids = bench
+        await self._crew_on_request(client, act_as, ids)
+        await self._postpone_tbd(client, act_as, ids)
+        await act_as("events.manage")
+
+        response = await client.patch(
+            f"/event-requests/{ids['request']}/schedule",
+            json={"event_date": _iso(FUTURE + timedelta(days=60))},
+        )
+
+        assert response.status_code == 200, response.text
+        status, new_event = await self._request_row(db_session, ids)
+        assert status == EventRequestStatus.SCHEDULED
+        assert new_event != ids["event"]
+        crews = await db_session.scalar(
+            select(func.count(EventApparatusPlan.id)).where(
+                EventApparatusPlan.event_id == new_event
+            )
+        )
+        assert crews == 0
+        note = await db_session.scalar(
+            select(EventRequestActivity).where(
+                EventRequestActivity.request_id == ids["request"],
+                EventRequestActivity.action == "apparatus_crew_not_carried_over",
+            )
+        )
+        assert note is not None

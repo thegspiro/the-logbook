@@ -210,6 +210,19 @@ not enough. A scan is a closer look-up than browsing the roster.
 - If you hold neither, the link is missing and the page refuses to open.
 - You can always open your own record, with or without these permissions.
 
+Select **Start Scanning** and point the camera at the code on the member's
+card; their profile opens once it is read. Without a camera, or when a card
+will not scan, type or paste the code into **Member ID code** and select
+**Look up member** _(2026-12-06)_. A code that matches nobody reads _No member
+found for "…"_.
+
+<!-- Screenshot needed (01-82-scan-member-id-manual-entry.png):
+The Scan Member ID page on a phone with no camera: Start Scanning, the
+Member ID code box below it with a code typed in and Look up member enabled,
+then the red "No camera was found on this device" banner and the How to use
+steps.
+-->
+
 ![The Administration section's Members group expanded, Scan Member ID among its links](./images/01-39-scan-member-id-nav.png)
 
 The picture above shows the officer's menu, with **Scan Member ID**. For an
@@ -1538,7 +1551,10 @@ The **Documents** area is in the applicant's drawer, below Linked Events.
 
 - **Upload** opens the file picker.
 - Each file can be up to **50 MB**. Allowed types are PDF, Word (DOC or DOCX),
-  JPEG, PNG and GIF.
+  JPEG, PNG, GIF and HEIC. A HEIC photo is kept as a JPEG named `.jpg`
+  _(2026-12-09)_, and every photo is kept without the hidden details a phone
+  records, such as where it was taken (GIF since 2026-12-09); see
+  [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload).
 - If the current stage needs certain documents, there is one button for each
   one. A green tick shows that document is filed.
 - Each file is listed with its type, its size and the date it arrived. Select
@@ -2216,7 +2232,7 @@ See [Former Members Who Rejoin](#former-members-who-rejoin).
 
 ![The Change Member Status dialog with a drop status selected and its property-return note](./images/01-29-status-change-modal.png)
 
-![Change Member Status for a member who left voluntarily, with Active selected: Earlier service with its recorded length, Continue prior service (marked as the department default) and Restart at zero, and the Return date](./images/01-51-rejoin-status-dialog.png)
+![Change Member Status for a member who left voluntarily, with Active selected: Earlier service with its recorded length, Continue prior service (marked as the department default) and Restart at zero, and the Return date with its hint to choose a date after the last day of previous service and no later than today](./images/01-51-rejoin-status-dialog.png)
 
 ### Undoing a Drop Made by Mistake
 
@@ -2950,6 +2966,16 @@ The dialog also asks for:
   previous service**. This is estimated from their last status change. Correct
   it if you know the real date.
 
+**The return date must be after the last day of previous service**
+_(2026-12-06)_. A member who left today cannot come back today: under
+**Return date** the dialog says _"There is no valid return date yet. The
+earliest return date is …"_, the date box is greyed out, and **Reactivate**
+(**Update Status** in the status dialog) cannot be selected. Come back on that
+date. When the last day was only estimated, correcting **Last day of previous
+service** to an earlier day makes today a valid return date again. Before
+2026-12-06 the dialog offered the day the member left, and saving failed with
+an error.
+
 **The Service History card.** The member can see their own card. Officers who
 can manage member profiles can see it for anyone, because it records how a
 member left. Those officers can select **Edit** to:
@@ -3060,6 +3086,22 @@ Each level has a number, a name and a code. Numbers follow the national 1–4
 convention. A level can be marked **Cumulative — grants all lower levels**:
 holding a cumulative level 3 also covers level 2. Leave it unticked for local
 exceptions.
+
+A level can also name a **Certifying training program**. Completing that
+program adds the member as an operator on every apparatus requiring the level.
+Choose **Not linked — certify operators manually** to add operators by hand.
+
+If the levels cannot be loaded, the section says _"Could not load the EVOC
+levels, so the ladder is not shown and no level can be added."_ with a **Try
+again** button, rather than showing an empty ladder _(2026-12-07)_. If only
+the training programs cannot be read, the ladder still shows:
+
+- a linked level reads "Linked to a training program, not shown because …"
+  rather than "No certifying program";
+- the **Certifying training program** list is locked, and saving a level keeps
+  its existing link;
+- when the Training module is off, that is the whole of it. Any other failure
+  also shows a **Try again** alert for the programs alone.
 
 The demo data defines three levels:
 
@@ -3284,7 +3326,8 @@ History is an optional module, and it is off until an administrator turns it
 on in **Settings → Modules → Additional Modules**.
 
 Once it is on, select **History** in the menu. Its overview leads to
-**Past members**, **Photos and media**, **Documents**, **Articles** and **Honor Roll**. You need no permission to
+**Past members**, **Photos and media**, **Documents**, **Articles**,
+**Stations** and **Honor Roll**. You need no permission to
 read published records. Being a signed-in member of the department is
 enough.
 
@@ -3292,8 +3335,8 @@ The **Department History** page shows:
 
 - cards for **Past members**, **Photos and media** _(2026-11-13)_,
   **Documents** _(2026-11-14)_, **Honor Roll**, and **Timeline**,
-  **Events** and **Apparatus** _(2026-11-21)_, and **Articles**
-  _(2026-11-23)_, plus **Import a roster** if
+  **Events** and **Apparatus** _(2026-11-21)_, **Articles**
+  _(2026-11-23)_ and **Stations** _(2026-12-07)_, plus **Import a roster** if
   you can edit records and **Titles, lists and clearance** if you can
   configure the module (the page it opens is headed **Titles and
   Clearance**);
@@ -3309,11 +3352,11 @@ The **Department History** page shows:
 Three permissions control the rest. The seeded **Historian** position holds
 all three.
 
-| Permission        | What it lets you do                                                                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `history.view`    | Read draft records, the research fields and each record's change history                                                                              |
-| `history.manage`  | Add and edit people, photos, documents, events, apparatus and articles, and edit titles, the managed lists, the clearance list and **Public website** |
-| `history.publish` | Publish a record to members or to the public                                                                                                          |
+| Permission        | What it lets you do                                                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `history.view`    | Read draft records, the research fields and each record's change history                                                                                        |
+| `history.manage`  | Add and edit people, photos, documents, events, apparatus, stations and articles, and edit titles, the managed lists, the clearance list and **Public website** |
+| `history.publish` | Publish a record to members or to the public                                                                                                                    |
 
 **Titles and clearance** also opens for officers with permission to manage
 the department's settings. They can edit the clearance list and **Public
@@ -3559,7 +3602,8 @@ hidden on a day with nothing.
 
 **Stations**, **Apparatus types** and **Event types** are kept on **Titles
 and Clearance** like sources: rename one to correct every record, retire or
-merge it, but you cannot delete one in use.
+merge it, but you cannot delete one in use. Since 2026-12-07 each station is
+also a record of its own; see [Stations](#stations-2026-12-07).
 
 ![History Timeline with the 1960s open and the Milestones filters above it.](./images/01-64-history-timeline.png)
 
@@ -3589,8 +3633,8 @@ writing one needs `history.manage`.
    gives it its own **Caption** and a **Width** of **Full width** or **Half
    width**. Each block has its own **Add text below** and **Add photo
    below**, and arrows to move it up or down.
-5. Under **In this article**, link the **People**, **Events**, **Apparatus**
-   and **Documents** it is about.
+5. Under **In this article**, link the **People**, **Events**, **Apparatus**,
+   **Stations** _(2026-12-07)_ and **Documents** it is about.
 6. Under **Sources**, select **Add a reference** for each book, newspaper or
    interview you used. The linked documents and events, and the photos shown,
    are listed as sources by themselves.
@@ -3627,6 +3671,108 @@ Each person, event, apparatus, document and photo page now has an
 **Articles** section listing the articles that link to it or show it.
 Articles are not placed on the timeline or in **Today in history**.
 
+### Stations _(2026-12-07)_
+
+**Stations** keeps the department's firehouses, past and present. Until now a
+station was only a name on a list, used by events and unit numbers. Each
+station is now a record with its own page. Every member reads the published
+ones; adding and editing needs `history.manage`, and publishing needs
+`history.publish`, as for any other record.
+
+**Your existing stations.** Every name already on the **Stations** list
+became a station record when your system was upgraded. Nothing was lost:
+events and unit numbers keep their station, and its name still shows on them.
+But each one starts as a **Draft**, so members cannot open a station's page
+until the historian publishes it.
+
+**Finding a station.** Open **History → Stations**. Search by name, number or
+street (**Search** also finds a station by its earlier names). Narrow the
+list with **Open during** (a decade). The archive's keepers also have a
+**Publication** filter and see a **Retired** badge on retired stations.
+
+**To add a station** (needs `history.manage`):
+
+1. On **Stations**, select **Add a station**.
+2. If your department uses the Facilities module, you can select a building
+   under **Start from a Facilities record** and select **Start record**. Its
+   name, number and address are copied once, as a draft. Nothing syncs
+   afterwards. A building already used is marked **already in History**.
+3. Otherwise fill in **Name** (the only required field), and what you know of
+   **Number**, **Address**, **Opened**, **Closed**, **What became of it**
+   (**Still a fire station**, **Sold**, **Demolished**, **Put to another
+   use**, **A museum** or **Not known**), **In use today as**,
+   **Description**, **Source or donor** and **Research notes (Historian
+   only)**. Dates can be a day, a month or a year, and approximate.
+4. Under **Names over time**, select **Add a name** for each earlier or later
+   name and number the station went by, with **From** and **To** dates.
+   Search finds the station by any of them.
+5. Select **Add station**. The station starts as a draft.
+
+If a detail is refused (for example a **Closed** date before **Opened**), the
+station is already saved as a draft with its name. The form keeps what you
+typed and tells you; correct it and save again to finish that draft.
+
+**Editing.** On the station's page, select **Edit**. As with every record,
+choose **Minor** or **Substantial**. Changing anything a reader sees,
+including the names over time, counts as substantial. Renaming a station from
+the **Stations** list on **Titles and Clearance** is also recorded as a
+substantial edit, so a public station's new name waits for clearance. With
+the Facilities module on, the edit page has a **Facilities record** section:
+choose the building under **Facility** and select **Save link** (or choose
+**Not linked** to remove it). The link copies nothing and only the keepers
+see it.
+
+**The station's page** shows its details and names over time, then:
+
+- a **Timeline** of its opening, its closing and the events held there;
+- the **Apparatus** that carried a unit number there;
+- the **Photos and media** and **Documents** tagged with it; and
+- the **Articles** that link to it.
+
+Long lists show a page at a time, with **Show more apparatus**, **Show more
+photos** or **Show more documents**. A member sees only what
+they could open themselves. The keepers also see the **Publication** panel,
+the **Change history** and a **Historian only** box with the research notes
+and the Facilities link.
+
+**Tagging and linking.** Photo and document edit pages have a **Stations**
+section, and the article form has **Stations** under **In this article**.
+Pick a station from **Add a station** to tag it, and select the **×** beside
+a name to remove it. Changing the stations is a substantial change.
+
+**Station names on other records.** An event's station, and the station of
+each unit number on an apparatus, is now a link to the station's page. A
+member who may not open the station (for example while it is still a draft)
+sees its name as plain text instead.
+
+**Timeline.** The department timeline and **Today in history** now include
+**Station opened** and **Station closed** milestones, with filter boxes of
+the same names. Members see them once the station is published to members. A
+closing says what became of the building.
+
+**Deleting and merging.** **Delete** is offered only on a draft, and works
+only while nothing uses the station. A station in use is retired or merged on **Titles
+and Clearance**. Only a draft can be merged into another station. Its uses,
+tags, article links and names over time move to the station you keep, but
+its own address, dates, description and notes are dropped. Copy anything
+worth keeping first; the settings page says this beside **Merge**. Each
+station on that list now has an **Open record** button.
+
+**Not recorded yet:** which members served at which station.
+
+> **Screenshot needed** (`01-84-history-station-page.png`): a published
+> station's page, showing its details (**Number**, **Address**, **Opened**,
+> **Closed**, **What became of it**), names over time, the **Timeline** with
+> **Station opened** and an event, and the **Apparatus** and **Photos and
+> media** sections; the **Publication** panel and **Change history** on the
+> right.
+
+> **Screenshot needed** (`01-94-history-station-form.png`): **Add a station**
+> with the Facilities module on: **Start from a Facilities record** at the
+> top with a **Facility** chosen and **Start record**, then the station
+> fields, **What became of it** open, and **Names over time** with one
+> earlier name and **Add a name**.
+
 ### The Public Website _(2026-11-24)_
 
 Your department's own website can show what History has published to the
@@ -3642,8 +3788,9 @@ Open **History → Titles, lists and clearance** and find **Public website**
   **Open Public Portal settings**.
 - Under **Show on the website**, tick each part the website may show:
   **People**, **Honor Roll**, **Photos**, **Documents**, **Events**,
-  **Apparatus**, **Articles**, **Timeline** and **Today in history**. Every
-  part starts unticked, and each saves as you tick it.
+  **Apparatus**, **Stations** _(2026-12-07)_, **Articles**, **Timeline** and
+  **Today in history**. Every part starts unticked, and each saves as you
+  tick it.
 - **What a website can call** lists the addresses your web developer needs.
 
 **The "Today in history" widget** puts the day's entries on your website
@@ -3672,9 +3819,13 @@ The Public Portal's **Configuration** tab points to this section.
 
 ### What History Does Not Do Yet
 
-- **No public pages inside the app.** Your department's own website shows
-  public records; only the **Today in history** widget is served by The
-  Logbook. The website lists filter by decade only, with no text search.
+- **No public pages inside the app.** Public records are shown by your
+  department's website: either one your web developer builds on the Public
+  Portal, or _(since 2026-12-03)_ the built-in public website, whose **History
+  pages** show each part switched on here. The website lists filter by decade
+  only, with no text search.
+- **No record of who served at which station.** A station's page lists its
+  apparatus, events, photos, documents and articles, but not its members.
 - **No text recognition for scans.** Type a transcription to make a scan's
   words searchable.
 - **Only the archive's keepers write articles.** There is no way for a
@@ -3788,8 +3939,8 @@ itself is pictured in
 
 1. Lt. Morrison moves Alex to **Stage 3: Background Check**, a document stage.
 2. The check takes three weeks. On January 31, the results are uploaded as a
-   PDF to Alex's record. Files can be up to 50 MB, as PDF, DOC, DOCX, JPEG, PNG
-   or GIF.
+   PDF to Alex's record. Files can be up to 50 MB, as PDF, DOC, DOCX, JPEG, PNG,
+   GIF or HEIC.
 3. Auto-advance is on for that stage, so once the document is uploaded Alex
    moves to **Stage 4: Interview**.
 

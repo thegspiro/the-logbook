@@ -274,7 +274,7 @@ describe('FolderManageDialog', () => {
     mockGetRoleOptions.mockRejectedValue(new Error('offline'));
     renderDialog(folder({ allowed_roles: ['pos-captain', 'quartermaster'] }));
 
-    expect(await screen.findByText('No positions could be loaded.')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/positions/i);
     expect(screen.queryByText(/no longer exists/)).not.toBeInTheDocument();
   });
 

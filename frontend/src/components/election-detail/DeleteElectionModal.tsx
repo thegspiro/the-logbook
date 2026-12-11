@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import type { Election } from '../../types/election';
 
@@ -19,18 +19,9 @@ const DeleteElectionModal: React.FC<DeleteElectionModalProps> = ({
   onSubmit,
   onClose,
 }) => {
-  const dialogRef = useDialog<HTMLDivElement>({ onClose });
+  const dialogRef = useDialog<HTMLDivElement>({ onClose, closeOnEscape: !deleting });
 
   const [deleteReason, setDeleteReason] = useState('');
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    },
-    [onClose]
-  );
 
   return (
     <div
@@ -38,7 +29,6 @@ const DeleteElectionModal: React.FC<DeleteElectionModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-election-modal-title"
-      onKeyDown={handleKeyDown}
     >
       <div ref={dialogRef} className="modal-panel modal-panel-scroll w-full max-w-lg">
         <div

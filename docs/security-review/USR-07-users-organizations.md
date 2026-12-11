@@ -1,6 +1,260 @@
 # Security Review 07 — Users & Organizations
 
-**Prefix:** `USR` · **Iteration:** 07 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-13 (pass 8, watchdog pickup), 2026-10-14 (pass 9, PR [#3250](https://github.com/thegspiro/the-logbook/pull/3250) — omitted from this line by that pass, corrected here), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-11-01 (pass 14, watchdog pickup), 2026-11-05 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-02 (pass 19, watchdog pickup), 2026-12-04 (pass 20) · **PR:** [#1814](https://github.com/thegspiro/the-logbook/pull/1814) (pass 1), [#1949](https://github.com/thegspiro/the-logbook/pull/1949) (pass 2), [#2402](https://github.com/thegspiro/the-logbook/pull/2402) (pass 4), [#2602](https://github.com/thegspiro/the-logbook/pull/2602) (pass 6), [#4871](https://github.com/thegspiro/the-logbook/pull/4871) (pass 19), pass 20 (this PR)
+**Prefix:** `USR` · **Iteration:** 07 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-13 (pass 8, watchdog pickup), 2026-10-14 (pass 9, PR [#3250](https://github.com/thegspiro/the-logbook/pull/3250) — omitted from this line by that pass, corrected here), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-11-01 (pass 14, watchdog pickup), 2026-11-05 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-02 (pass 19, watchdog pickup), 2026-12-04 (pass 20), 2026-12-10 (pass 21, watchdog pickup) · **PR:** [#1814](https://github.com/thegspiro/the-logbook/pull/1814) (pass 1), [#1949](https://github.com/thegspiro/the-logbook/pull/1949) (pass 2), [#2402](https://github.com/thegspiro/the-logbook/pull/2402) (pass 4), [#2602](https://github.com/thegspiro/the-logbook/pull/2602) (pass 6), [#4871](https://github.com/thegspiro/the-logbook/pull/4871) (pass 19), [#4927](https://github.com/thegspiro/the-logbook/pull/4927) (pass 20), pass 21 (this PR)
+
+---
+
+## Pass 21 (2026-12-10) — real delta: five small, already-reviewed commits (setup-checklist locking, a session-token-hashing comment, an RSVP-needs follow-up, notification-erasure push-row cleanup, a noqa removal) plus one newly-absorbed sibling file read whole — 0 fixed, 0 new findings; a pre-existing, out-of-scope migration fork flagged, not fixed
+
+**Step 0.** Fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` found zero open PRs with `head.ref` starting
+`claude/security-review-` (one open PR, #5103 "Merge the two migration heads
+left on main", branch `claude/merge-migration-heads-1be182a0` — a different,
+unrelated maintenance branch, so it does not block this iteration per Step
+0's own definition). `git fetch origin main` confirmed this worktree already
+at `main`'s tip (`ac536d31b`, PR #5099 — Feature 06 Elections & ballots pass
+21 — merged). Row 07 (Users & organizations) was confirmed the first `⬜`
+row in `PROGRESS.md`'s rotation table (00–06 all `✅`).
+
+**Baseline.** Pass 20's merge commit is `a63f58603` (PR #4927). Confirmed an
+ancestor of `HEAD` via `git merge-base --is-ancestor`. **Head:** `ac536d31b`
+(origin/main's tip at the start of this iteration). 1321 commits between
+baseline and head.
+
+**Scope:** the fourteen files pass 20 (inheriting pass 19) settled on, plus
+this pass's one addition (below): `endpoints/users.py`,
+`endpoints/organizations.py`, `endpoints/member_status.py`,
+`endpoints/member_leaves.py`, `endpoints/leave_requests.py`,
+`services/user_service.py`, `services/organization_service.py`,
+`services/member_leave_service.py`, `services/leave_request_service.py`,
+`services/member_anonymization_service.py`, `services/membership_tier_service.py`,
+`models/user.py`, `schemas/user.py`, `schemas/organization.py`,
+`app/mcp/tools/members.py`, `app/mcp/tools/organization.py`.
+
+**Real delta.** `git diff --stat a63f58603..HEAD` across the fourteen scope
+files: only six touched (30 insertions, 7 deletions) —
+`endpoints/organizations.py` (+7/−1), `endpoints/users.py` (+9/−2),
+`models/user.py` (+1), `services/member_anonymization_service.py` (+10),
+`services/member_leave_service.py` (+4/−2), `services/organization_service.py`
+(+6/−2). The other eight scope files are byte-identical to pass 20's own
+read — confirmed by an empty `git diff --stat`, not assumed. Five commits
+carry the whole delta, all already merged to `main` by other sessions before
+this iteration started, and all already reviewed by app-review's own pass 8
+(2026-12-05) or by a cross-cutting pass:
+
+- **`bd2163dfc`** — "fix(setup-checklist): acknowledging builds the list from
+  a locked read (ORU2-39)". `get_organization_settings` gained a `for_update`
+  parameter; `acknowledge_setup_checklist_item` now locks the org row before
+  reading the acknowledged-items list it writes back.
+- **`a51da698f`** — "Hash stored browser session tokens" (Feature 01's own
+  change — `auth_service.py`, a new migration). The only touch inside this
+  feature's scope is a one-line documenting comment on `Session.token` in
+  `models/user.py` ("Indexed SHA-256 hex digests, never bearer credentials").
+  No behavior in this feature's files changed; the comment matches the actual
+  mechanism (confirmed by reading `auth_service.py`'s hashing calls and the
+  migration's own name, `hash_session_tokens`). Full review of the hashing
+  mechanism itself belongs to Feature 01 (Auth & session lifecycle), not
+  re-derived here.
+- **`ed94820bf`** — "fix(notifications): erasure, alert wording, bulk
+  mark-read, push rows". Adds a `PushSubscription` delete to
+  `MemberAnonymizationService.anonymize_member`, scoped
+  `organization_id == str(user.organization_id), user_id == str(user.id)` —
+  both columns read directly off the model (`models/notification.py:625`),
+  both present on every row (`nullable=False`), so the delete cannot reach
+  another member's or another org's device endpoint.
+- **`387266065`** — "refactor(leave): drop two noqa E712 suppressions in the
+  leave lookups (SCH2-48)". `member_leave_service.py`'s two
+  `MemberLeaveOfAbsence.active == True  # noqa: E712` become
+  `MemberLeaveOfAbsence.active.is_(True)` — same query, no `# noqa` left
+  behind (CLAUDE.md's "no `# noqa` to silence a violation" preference);
+  cosmetic, no logic change.
+- **`600c24f1a`** — "Help hosts plan from event requests, and keep them
+  current and bounded" (owner decision 2026-12-05; principally Events'
+  scope). The only touch inside this feature's scope is `set_my_event_needs`
+  (`users.py`) now also calling
+  `EventService(db).apply_saved_needs_to_upcoming_rsvps(current_user)` after
+  saving the two profile columns.
+
+### Read in full against the checklist, not trusted from the commit messages
+
+- **`acknowledge_setup_checklist_item` + `get_organization_settings`'s new
+  `for_update` (§7, capacity-check locking pattern, Pitfall #27) — read
+  directly.** `get_organization` (the function `get_organization_settings`
+  delegates to) takes `for_update: bool = False`; when true it adds
+  `.with_for_update().execution_options(populate_existing=True)` — the same
+  lock-and-re-read-under-the-lock shape this feature's existing
+  `update_organization_settings` and `generate_next_membership_id` already
+  use (pass 1's own USR findings, re-confirmed present). The endpoint locks
+  before reading the list it is about to write back, closing exactly the
+  class of race `update_organization_settings`'s own locked read already
+  guards against on the opposite direction (a concurrent settings save
+  overwriting an acknowledgement, or vice versa) — both now take the same
+  row lock inside one transaction, so MySQL serializes them rather than
+  letting either's in-memory snapshot win. No new by-id query, no new
+  client-supplied FK — not a §3/§14 concern.
+- **`apply_saved_needs_to_upcoming_rsvps` (§3, §5) — read in full**
+  (`event_service.py:3337-3387`, outside this feature's file list but called
+  from a scope file's endpoint, so checked rather than assumed). Every
+  `UPDATE` filters `EventRSVP.user_id == str(user.id)` **and**
+  `EventRSVP.organization_id == str(user.organization_id)` — both the
+  member's own rows and the caller's own org, so a member cannot touch
+  another member's RSVP and a cross-org id collision cannot leak either
+  direction. Restricted to RSVPs the member answered themselves
+  (`RSVPHistory.changed_by.is_(None), is_automatic.is_(False)`) and to
+  events not yet over, matching the function's own stated intent (a host's
+  roster addition, or an RSVP to a past event, is never silently rewritten).
+  The dietary column is further restricted to events with
+  `ask_dietary_restrictions.is_(True)`, so a department that does not collect
+  dietary data never receives it through this side door. No reason or health
+  text crosses into an audit payload — the call sites and the function
+  itself write only row counts.
+- **The `PushSubscription` delete (§3, §5) — read in `models/notification.py`
+  directly** (lines 625–660, confirmed above): both scoping columns exist and
+  are `nullable=False`, so the delete's `WHERE` clause cannot silently widen
+  to "any org" or "any user" through a NULL comparison. `p256dh`/`auth` keys
+  are client device-encryption keys, not bearer credentials (unlike the
+  session tokens `a51da698f` hashes), but they are still a device identity
+  the department never needs once the member is erased — correct to remove,
+  matching the function's own documented reasoning in the diff and
+  `test_anonymization_pii_coverage.py`, which passed with this file
+  unchanged (the row is additive to the counts dict, not a new table the
+  test needs to learn about).
+
+### A newly-absorbed sibling file, read whole: `services/leave_calendar_service.py`
+
+Not previously named in this feature's scope-file list despite being the
+service behind two `leave_requests.py` routes
+(`GET /users/leave-requests/calendar`, `GET /users/leave-requests/export`),
+both already counted in every prior pass's 110/108/… route total. Absorbed
+into scope here, the way `member_anonymization_service.py` and
+`membership_tier_service.py` were absorbed at pass 19. Zero diff since the
+pass 20 baseline (confirmed via `git diff --stat`), so this is a first read,
+not a re-verification — and it reads sound on every applicable dimension:
+
+- **§1/§2** — both routes gate `require_permission("members.manage")`
+  (`leave_requests.py:317`, `:344`), matching the module's own "managers"
+  docstring comment.
+- **§3** — every query in the service (`_users`, `_leaves`, `_requests`,
+  `_covers`) filters `organization_id == org_id`, where `org_id` is always
+  `_org(current_user)` from the endpoint — no client-supplied org, no by-id
+  read that skips the filter.
+- **§4** — the CSV export (`export_csv`) writes through `SafeCsvWriter`
+  (`csv_export.py`'s helper, imported directly — confirmed by reading the
+  import line and the `writer = SafeCsvWriter(buffer)` call), the exact
+  mechanism Pitfall #15/Checklist §4 require; member names are free text and
+  are the only values interpolated into rows.
+- **§5** — neither the calendar response nor the export row ever includes a
+  leave's reason (the file's own module docstring states this as a design
+  invariant, and reading every field written into `LeaveCalendarEntry` and
+  the CSV row list confirms no `reason`/`notes` column is read from
+  `MemberLeaveOfAbsence` or `LeaveRequest` anywhere in the file); both routes
+  call `log_audit_event` after the read, consistent with "reading it is
+  audited, as it lists who is away".
+- **§6** — the export is bounded (`MAX_EXPORT_DAYS = 366 * 5`, checked before
+  any query runs, raising `ValueError` → 400 through `safe_error_detail`),
+  and the calendar is bounded to one month by construction
+  (`month_bounds`). Neither issues a per-row query (both batch-fetch users
+  once via `_users` for the whole result set).
+- **§7** — no model/migration surface of its own; reads three existing
+  tables.
+
+**0 findings.**
+
+### Re-enumeration (AST, not inherited from pass 20's count)
+
+`users.py` 36 / `organizations.py` 30 / `member_status.py` 17 /
+`member_leaves.py` 7 / `leave_requests.py` 20 — **110 routes total**,
+unchanged from pass 20 (no route added or removed this window). Every route
+decorator's function body contains a `Depends(` reference, confirmed by a
+fresh AST walk (not trusted from the prior pass's note).
+`scripts/check_route_permissions.py --strict`: **355** routes checked
+app-wide against `APPLICATION_PAGES.md` (up from 348 at pass 20 — growth
+across the whole application in the 1321-commit window, not this feature
+specifically), 0 errors, 0 warnings.
+
+**Permissionless-route baseline, re-counted directly:** 42 entries across
+these five files in `tests/permissionless_route_baseline.txt` (member_leaves
+2, organizations 7, users 16 — the 14 pass 20 counted plus
+`get_my_event_needs`/`set_my_event_needs`, which pass 20 itself added and
+registered — member_status 1, leave_requests 16), each one self-scoped by
+construction (`get_current_user`/`current_user` with no id parameter to point
+elsewhere) or, for the leave-request group, scoped to the caller's own
+leave/vote/question rows — re-read, not re-derived from pass 20's "41".
+
+**Standing items re-confirmed unchanged by reading, not by inheriting the
+note:**
+
+- **USR-5** (LOW/MED, unbounded lists; accepted) — `get_archived_members`
+  (`member_status.py:1160`) still a bare `.scalars().all()`, gated on
+  `members.manage`, no row cap. Unchanged.
+- **USR-8** (MED, `GET /users` full-record exposure; accepted) —
+  `list_users` (`users.py:185-189`) still gated
+  `require_permission("users.view", "members.view", "members.manage")`, no
+  row cap. Unchanged.
+- **Pitfall #32 (account-status gating)** — `grep -rn "== UserStatus.ACTIVE"`
+  across every scope file: 0 hits. None of these files appear in
+  `test_account_status_gates.py`'s `ALLOWED` exception list either, so there
+  is no literal-comparison exception being carried for this feature.
+- **Pitfall #14c (client-supplied FK validation)** —
+  `leave_request_service.set_cover` (unchanged, zero diff this window) still
+  resolves the client-supplied `approver_id` through a locked, org-scoped
+  read (`User.id == approver_id, User.organization_id == org_id`) before
+  trusting it, and validates `stand_in_id` against `pool.managers`, itself
+  derived from the org-scoped settings read above it — re-read directly to
+  confirm the shape pass 17's own review recorded still holds; not changed
+  this window.
+- **ORU-1 (create_member role-grant ceiling)** — `_enforce_role_grant_ceiling`
+  call confirmed still present at `users.py:552`, inside `create_member`.
+- **`member_anonymization_service.py`'s PII coverage** —
+  `test_anonymization_pii_coverage.py` (4 tests) passed directly against the
+  updated file, confirming the new `PushSubscription` delete did not
+  disturb the guard's existing assertions about the other scrubbed columns.
+- **USR-11, USR-12, USR-14, USR-15** — unchanged, still closed/fixed as pass
+  20 left them; outside this window's diff.
+
+**0 fixed by this review (nothing in the real delta needed a fix — all five
+commits were already careful: correctly locked, correctly org/user-scoped,
+correctly bounded, or a documenting comment with no behavior change), 0 new
+findings.**
+
+### A pre-existing, out-of-scope infrastructure issue — flagged, not fixed
+
+`python3 scripts/validate_migrations.py --strict` fails: the Alembic chain
+has **forked into two heads**, `45cdfe858df7`
+(`20261209_1900_..._campaign_public_slug.py`) and `585c20727398`
+(`20261209_1200_..._encrypt_youth_firesetter_child_age.py`) — 876 revisions
+total. Neither migration, nor either PR that added them, touches any file in
+this feature's scope (one is Grants & fundraising's campaign-slug work, the
+other is Youth firesetter encryption) — this is a cross-cutting repository
+defect, not a Users & Organizations code defect, and per CLAUDE.md Pitfall
+#24's own spirit (a shared resource gets one dedicated fix, not a race of
+independent ones) it is not fixed in this PR. It is **already being fixed**:
+PR [#5103](https://github.com/thegspiro/the-logbook/pull/5103) ("Merge the
+two migration heads left on main", branch
+`claude/merge-migration-heads-1be182a0`) was open and mergeable
+(`"mergeable": true`) at the time of this review, adding exactly the merge
+revision this situation needs. Attempting a second, independent merge
+revision from this branch would create a third head once both land, so the
+right action here is to record the state and let #5103 resolve it — this
+finding is a **completion-gate failure this pass could not close**, recorded
+rather than silently worked around, per CLAUDE.md's "escalate, don't skip"
+rule. `generate_schema_docs.py --check` is unaffected (it reads the models,
+not the migration chain) and passed clean.
+
+### Completion gate (pass 21)
+
+| Check                                                                                                                                                                                      | Result                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI pin 7.4.1, via its own `PATH` entry — confirmed `flake8 --version` already resolved 7.4.1 ahead of a stray `uv`-managed install)                         | ✅ 0 violations                                                                                                                                     |
+| `black --check app/ tests/ alembic/` (CI pin 26.10.1 — the plain `black` on `PATH` resolved a stray `uv`-managed 26.5.1, so run via `/usr/local/bin/black` directly, confirmed at 26.10.1) | ✅ 3792 files unchanged                                                                                                                             |
+| `isort --check-only app/ tests/ alembic/` (CI pin 9.0.2, confirmed on `PATH`)                                                                                                              | ✅ clean                                                                                                                                            |
+| `validate_migrations.py --strict`                                                                                                                                                          | ❌ **forked chain, 2 heads, 876 revisions — pre-existing, out of this feature's scope, already fixed by open PR #5103 (see above); not fixed here** |
+| `generate_schema_docs.py --check`                                                                                                                                                          | ✅ up to date                                                                                                                                       |
+| `check_route_permissions.py --strict` (repo root)                                                                                                                                          | ✅ 355 routes, 0 errors, 0 warnings                                                                                                                 |
+| `pytest tests/ -q -k "user or organization or member_status or member_leave or leave_request or anonymization or membership_tier"`                                                         | ✅ 1262 passed, 2 pre-existing environment-only skips (`py_vapid`, Docker Buildx Bake unavailable), 0 failed, 238s                                  |
+| `npm ci` (worktree's own `node_modules`, not inherited from the main checkout)                                                                                                             | ✅ 655 packages installed                                                                                                                           |
+| `npm run typecheck`                                                                                                                                                                        | ✅ 0 errors                                                                                                                                         |
+| `npm run lint`                                                                                                                                                                             | ✅ 0 errors, 0 warnings (`--max-warnings 10`)                                                                                                       |
 
 ---
 

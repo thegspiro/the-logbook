@@ -73,7 +73,11 @@ or `compliance.manage`).
   requirement ticked as both is required. A profile created through the API
   with no required list grades every requirement except its optional ones.
 - **Compliant / At-Risk Threshold Override** replace the department thresholds
-  for those members.
+  for those members, each half on its own: a profile overriding only one takes
+  the other from the department. A department save that would put such a
+  profile's at-risk above its compliant is refused, naming the profile
+  _(2026-12-10)_; see
+  [Compliance Configuration](Compliance-Configuration).
 - A member no profile matches is graded against every active requirement, at
   the department thresholds.
 
@@ -168,6 +172,12 @@ legacy records (on or before the requirement's `name_match_until`) — see
 [Compliance](Module-Compliance#one-definition-of-who-is-graded-and-how-2026-10-05)
 — for certifications and, since 2026-11-04, for skills evaluation, checklist
 and knowledge test too.
+
+_(2026-12-08, #5016)_ A **knowledge test** requirement is also met by a passed
+online attempt from a test that **Counts toward** it, dated on the
+department's day it was submitted and inside the requirement's window. A
+submitted attempt that did not pass, or one still open, makes it **In
+progress** when no record meets it.
 
 Names and codes are compared by **match key**, not as text: the record stores
 its course name and certificate number with case, spacing and punctuation

@@ -776,7 +776,7 @@ Enter the secret's **Expires** date as **Client secret expires on**. From 30 day
 
 **To change these later**, or to replace the client secret before it expires, an organization administrator selects **Settings** on that card. The form opens with the saved values except two: the secret, and the **Application (client) ID**, which is stored encrypted and is not shown again. _(2026-12-01)_ Its box reads **Leave blank to keep the saved ID**: leave it blank to keep the saved one, or enter a new ID to replace it. Before, a save with that box blank was refused, so the settings could not be saved at all. Leave **Client secret value** blank to keep the saved one. To replace it, enter the new secret and its new **Client secret expires on** date in the same save; clearing the date stops the expiry warnings. Clearing **License SKU ID** leaves licensing to your groups for accounts created after the save. As with Google Workspace, a save applies to the next member converted, existing accounts are not changed, and the domain must still match **Department Email**.
 
-![Microsoft 365 settings on a connected card: the saved tenant ID, the Application (client) ID box empty because it is never shown again, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted](./images/16-31-microsoft-365-settings.png)
+![Microsoft 365 settings on a connected card: the saved tenant ID, the Application (client) ID box empty and reading Leave blank to keep the saved ID, because it is never shown again, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted](./images/16-31-microsoft-365-settings.png)
 
 _(2026-11-26)_ Two faults in this integration were fixed. A directory connected through this screen failed **Test** and every account creation with a message that it was "missing its tenant ID, client ID or client secret"; it now works without reconnecting. And **Settings** could not be saved at all, because the **Client secret expires on** date came back hidden as dots; the date now shows as you entered it.
 
@@ -1217,6 +1217,12 @@ greyed out until a column is marked as training hours), then:
 - **Members** lists everyone in the file The Logbook could not match. Map each
   to an existing member, or choose **Create as an archived former member**
   (**Create all unmatched as archived** does every one at once).
+
+A row that names no member, or whose date cannot be read, is listed as a
+problem by its line number ("Line 2: the row has no date.") and **Import
+training records** stays greyed out until the file is fixed. _(2026-12-07)_ A
+row with no readable date is no longer counted in **records to import**
+either; before, the count included it.
 
 **Import training records** asks first, saying how many records it will write.
 To take the whole commit back, use **Undo this step** (see
@@ -1691,10 +1697,12 @@ kept.
 
 #### Uploading a report by hand
 
-A Target Solutions provider card always has **Upload Report**. It works whether
-or not the key and secret are set, and whether or not the last test passed. A
-deleted provider accepts no uploads. Use it when the connection is not set up
-yet, is not answering, or to load history older than 30 days.
+An active Target Solutions provider card always has **Upload Report**. It
+works whether or not the key and secret are set, and whether or not the last
+test passed. Use it when the connection is not set up yet, is not answering,
+or to load history older than 30 days. A deleted provider stays listed as
+**Inactive** and accepts no uploads; _(2026-12-07)_ its card no longer offers
+**Upload Report** or **Sync Now**.
 
 1. In Target Solutions, run the Training Records report link, or download the
    completions report. Save it as a **CSV** file. The title lines above the

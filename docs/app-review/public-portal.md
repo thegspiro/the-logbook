@@ -2,7 +2,277 @@
 
 **Prefix:** `PP2` · **Iteration:** B26 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-31 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7)
+2026-10-31 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7),
+2026-12-05 (pass 8), 2026-12-11 (pass 9)
+
+## Pass 9 (2026-12-11) — the preview, the news feed, scheduled posts and campaign pages (2 fixed, 2 flagged, 1 open)
+
+Lens for this pass: the delta since pass 8 (`f4580272b..bf415e44d`) on the public
+website and the portal. That is the members' preview of the website
+(`preview_router` in `api/public/site.py`, mounted in `api/v1/api.py` behind the
+Public Information module gate), the RSS feed at `/news/feed.xml`, a time to appear
+for a published news post (`publish_at`, `PublicSitePost.scheduled`), and a page of
+its own for each listed fundraising campaign (`/support/<public_slug>`), with the
+editor and settings screens that drive them (`PreviewButton`,
+`publicSitePreview.ts`, `PublicWebsiteNewsPage`). Nothing under the portal API
+(`api/public/portal.py`), `public_portal_admin.py` or the portal's frontend changed
+since pass 8. Backend and frontend were read in full for the delta; no defect was
+found in the code, and **no record leaks to an anonymous visitor and no route is
+unscoped.** The two fixes are documentation.
+
+### Every endpoint, re-enumerated
+
+- **Unauthenticated (`api/public/`, 79 routes plus the website's pages).** Every
+  route carries a rate limit, as a route dependency or as the first call of the
+  handler (`validate_ip_rate_limit`, `public_rate_limit`), except
+  `GET /public/v1/health`, the six OAuth discovery documents and
+  `/.well-known/security.txt`, which read nothing. The portal API's data routes
+  authenticate an API key (`authenticate_api_key`, which also rate limits per key);
+  token routes resolve the department from the signed token. The website's pages,
+  stylesheet, logo, `robots.txt`, `sitemap.xml` and the new `/news/feed.xml` and
+  `/support/{slug}` all go through `_rate_limit_site` (240 a minute per address)
+  and `_site()`, which serves only an installation with exactly one department.
+- **Members' API, permission-gated (24 routes).** `public_portal_admin.py`: 13
+  routes, each `settings.manage`. `endpoints/public_site.py`: 7 routes, each
+  `settings.manage`. `endpoints/history_public.py`: 4 routes, each
+  `history.manage` or `settings.manage`. All 24 sit behind the Public Information
+  module gate. `check_endpoint_permissions.py --strict`: 0 errors.
+- **The preview (new).** `GET`/`HEAD /api/v1/public-site/preview/…` (every address
+  of the website) and `/api/v1/public-site/post-preview/{post_id}`. The router's
+  own dependency, `_previewing` (`site.py:1577`), requires `settings.manage`, and
+  the module gate is added where `api.py` includes it. It is left out of the
+  OpenAPI schema.
+
+### Fixed (documentation)
+
+#### PP9-1 — LOW — The preview's feed, sitemap and `robots.txt` were described as what the public sees — ✅ FIXED
+
+`docs/PUBLIC_WEBSITE.md` (Previewing it) said the three are "what the public
+address would serve". That holds only once the website is published. A preview sets
+the Publish switch aside (`_site`, `site.py:282`), so while the website is off the
+preview's `robots.txt` lets search engines in and names the sitemap, where the
+public address answers `Disallow: /` and a bare 404 for the feed and the sitemap.
+The note now says "once the website is published" and what the public address
+answers until then.
+
+#### PP9-2 — LOW — The API reference did not list the preview routes — ✅ FIXED
+
+`wiki/API-Reference.md` listed `/api/v1/public-site` as settings and posts only. It
+now has a row for `/api/v1/public-site/preview/…` and `…/post-preview/{id}` under
+`settings.manage`.
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **PP9-3 — LOW — PP8-4 now applies to each campaign's own page as well.** The new
+  page (`templates/public_site/support_campaign.html:20`) prints the amount raised
+  and the percentage from the same `goal_view`
+  (`services/public_site_fundraising.py:136`), so a campaign that hides its goal
+  gives it away there too. One decision covers both pages.
+- **PP9-4 — LOW — each campaign page view reads up to 2,000 gifts.** For a
+  campaign that shows donors' names, `website_goal`
+  (`services/public_site_fundraising.py:181`) calls `offered_donations`
+  (`services/campaign_public_names.py:93`), which loads up to `MAX_NAMES` (2,000)
+  completed gifts with their donors on every anonymous request. Nothing is cached,
+  and the page is limited only by the website's 240 a minute per address. This is
+  the same class as PP7-6. It is acceptable at one department's scale, and caching
+  is the owner's call.
+
+### Open
+
+- **PP9-F1 — LOW — A scheduled post's editor goes stale once its time passes.**
+  `canBeTimed` (`PublicWebsiteNewsPage.tsx:63`) trusts the `scheduled` flag from
+  when the list was loaded. If the post's time passes while the page is open, the
+  editor still offers **Appears on the website** with the old time. Saving any
+  change then gets the client's "Choose a time that is still to come, or leave this
+  empty to publish now", although the post is already published. Clearing the field
+  saves correctly, because the backend keeps a published post's date when sent
+  `publish_at: null` (`_publication`). Comparing the time with the browser's clock
+  would re-derive the server's rule (Pitfall #29), so the fix belongs with a reload
+  of the post when the editor opens. It was left for a later pass.
+
+### Re-verified
+
+- PP8-4, PP8-5 and PP8-6 still hold: `goal_view` still shows the percentage beside
+  a hidden goal, `_listed` does not read `end_date`, and the History paths are
+  still path-bound (`site.py:1309`, `1372`, `1422–1423`). The new `/support/{slug}`
+  and `/news/{slug}` take an unbounded `str` and answer the website's Not Found, so
+  they add nothing to PP8-6.
+- PP8-F3 and PP8-F4 still hold: `PublicFormPage.tsx` formats `reopens_at` with no
+  timezone and reloads the form on a 409.
+- PP7-6 and PP2-8 to PP2-11 were re-checked against the current code and still
+  hold. Pass 8's key reveal (PP8-F1, PP8-F2) is unchanged.
+
+### Verified good ✅
+
+- **The preview.** Pages are rendered for the member's own department, by id
+  (`_Preview.organization_id` from `current_user`), never the first row. Only the
+  website's Publish switch is set aside; each page's switch, the module checks and
+  News' own rule still hold, so a draft or a scheduled post is on no page of it.
+  The mark is left on the request's own session (`db.info`) and removed in a
+  `finally`. A previewed HTML page carries a second Content-Security-Policy
+  (`default-src 'none'; style-src 'self'; img-src 'self' data:`, no script, form
+  or frame), `X-Robots-Tag: noindex`, a `noindex` meta and no canonical link, and
+  browsers enforce both policies, so any markup in department text cannot run on the
+  members' origin. Every link stays under the preview prefix, and no preview
+  address ends in an extension that `frontend/nginx.conf` serves from disk (hence
+  `/assets/site-stylesheet`). The public listener rewrites every path under
+  `/public-site`, so the preview is unreachable from the public port.
+  `post_preview` looks the post up by id within the member's department
+  (`get_post`). The button opens the tab inside the click and only points it at the
+  preview after an ordinary request, so an expired access token is refreshed
+  first. The module client reads no response cache, so that request reaches the
+  server.
+- **Scheduled posts.** `_published` (`public_site_news_service.py:52`) compares
+  `published_at` with the clock, and every public reader goes through it: the News
+  list, a post's page, the home page's three, the sitemap and the feed. Nothing
+  runs at the set time. `_publication` refuses a time on a draft and a new time on
+  a post that has been live; "now" is cut to the whole second so MySQL's rounding
+  cannot hold a post back. `publish_at` is `UTCDateTime`, so a naive and an aware
+  value compare safely, and the update path dumps `exclude_unset`, so an omitted
+  `publish_at` keeps a waiting post's time while `null` publishes it now.
+- **The feed.** Served only with the News page on and the website's address set.
+  It holds the twenty newest live posts, with the title, address, date and an
+  excerpt, as text. Characters XML forbids are dropped, the description is escaped
+  for HTML and then for XML, and the `guid` is the post's id.
+- **Campaign pages.** They are listed under exactly the Support page's rule
+  (`_listed`: org-scoped, marked for the website, active, status Active), and need
+  both website switches and the Fundraising module. The slug is pattern-checked
+  before the query. Approved names appear on this page only, alphabetically, with
+  no amount, and never for an anonymous gift. The sitemap names every listed
+  campaign. The migration settles existing rows before the unique constraint
+  (Pitfall #35) and skips a missing table (Pitfall #26).
+- Templates autoescape. The new templates hold no inline style or script.
+
+### Completion gate
+
+- Backend, from `backend/`: `python -m flake8` on `app/api/public/`, the public
+  site services, schema, endpoints and tests: 0. `black --check` and
+  `isort --check-only` on the same: clean. `python scripts/mypy_ratchet.py`: 0
+  errors, matching the baseline. From the repo root,
+  `python3 scripts/check_endpoint_permissions.py --strict`: 0 errors, 0 warnings.
+  The public site, portal, form, iCal, campaign-names and short-link suites:
+  816 passed, serially, against `intranet_test`.
+- Frontend, from `frontend/`: `npm run typecheck` and `npm run typecheck:tests`
+  clean; `npx eslint src --max-warnings 0` clean; `src/modules/public-portal`,
+  11 files and 129 tests passed. `npx prettier --check` is clean on the changed
+  Markdown. No frontend source changed, so the build and the bundle check were
+  not run.
+- No route was added, so the three route registries are unchanged.
+
+## Pass 8 (2026-12-05) — malformed website links, calendar line folding, the spam trap's reply, and a key reveal that could lose the key (5 fixed, 5 flagged)
+
+Lens for this pass: the delta since pass 7, which is the fundraising goals on the
+website's Support page (`88ba4f44d`), the physicals applicant links (`49ecf8772`),
+Short Links' public redirect (`96395c8df`) and the recruitment pause on the public
+form (`16bf7887f`). It also closes the two items passes 6 and 7 left not done:
+the JSON 422 on a malformed website link, and iCal line folding. Backend and
+frontend were read separately, and every fix was checked against the code before
+it was recorded. Each fix has a test committed before it and seen red on the
+unfixed code.
+
+### Fixed — backend
+
+#### PP8-1 — LOW — A mangled `?page=` or `?decade=` got the app's JSON 422 on the HTML website — ✅ FIXED
+
+`/news`, `/minutes` and the History people, section and timeline pages typed
+`page` and `decade` as bounded integers, so FastAPI answered `?page=abc`,
+`?page=0` or `?decade=1645` with `{"detail": [...]}` before the handler ran, even
+while the website was switched off. The values are now read as text and checked
+after the website-on check (`_page_number`, `_decade_year` in
+`api/public/site.py`): the visitor gets the website's own Not Found while it is
+on and the bare 404 while it is off. The accepted ranges are unchanged. 29 direct
+handler calls in three existing test files now pass `"1"` instead of `1`, because
+the parameter holds the query text; no assertion changed, and the commit says so.
+Test: `test_public_site_review_p8.py`.
+
+#### PP8-2 — LOW — iCal lines were not folded at 75 octets — ✅ FIXED
+
+RFC 5545 §3.1 says a content line SHOULD NOT exceed 75 octets. A long event
+description became a single line of thousands of octets, which strict readers and
+mail gateways can truncate or reject. `generate_ical_feed` now folds every line by
+UTF-8 octet count with CRLF and one space, cutting only between characters; the
+personal shift feed, the department feed and the next-meeting attachment all pass
+through it. Escaping still runs first. Test: `test_ical_line_folding.py`.
+
+#### PP8-3 — LOW/MED — A submission caught by the honeypot got a reply a bot could tell apart — ✅ FIXED
+
+The fake success exists "to not tip off the bot", but it said `form_name="Form"`
+where a person's reply names the form, said "Thank you for your submission!" where
+a person under a hold-mode recruitment pause is told it was kept on file, and got
+a 201 where a person under a closed pause gets a 409. Comparing the replies told a
+bot's author which field was the trap. The fake reply now uses the form's name and
+the same message, and a closed pause refuses both alike. Nothing is stored in any
+of these cases. Test: `test_public_form_honeypot_reply.py` (integration).
+
+### Fixed — frontend
+
+#### PP8-F1 — MED — Copy said "Copied!" when the copy had failed — ✅ FIXED
+
+The new-key reveal set "Copied!" before `navigator.clipboard.writeText` settled
+and ignored its failure; the write is refused without permission, and the
+Clipboard API does not exist on a page served over plain HTTP. An administrator
+who trusted the label and pressed "I've Saved the Key" lost the only showing of a
+live secret (the loss PP2-3 closed by another path). "Copied!" now appears only
+after the write succeeds, and a failure shows an alert telling them to select and
+copy the key themselves.
+
+#### PP8-F2 — LOW/MED — Escape or the header X closed the key reveal without asking — ✅ FIXED
+
+Escape and the X now ask "Close without saving the key?" ("Keep it open" /
+"Close"); "I've Saved the Key" still closes at once. A repeated Escape does not
+stack prompts, and the dialog is keyed by the secret so one key's copy state never
+shows on the next. Tests: four in `APIKeysTab.test.tsx`, "APIKeysTab new key
+reveal".
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **PP8-4 — LOW — a hidden fundraising goal can be worked out.** A campaign that
+  shows the amount raised and the progress bar but hides the goal gives it away:
+  goal ≈ raised × 100 / percent (`services/public_site_fundraising.py`).
+- **PP8-5 — LOW — an ended campaign stays on the Support page.** Nothing moves a
+  campaign to Completed when its end date passes, so an Active one stays listed.
+- **PP8-6 — LOW — over-long History paths still get the JSON 422.**
+  `/history/people/{member_id}` over 64 characters and `/history/{section}` over 32
+  are path-bound, the same class as PP8-1. The 422 holds nothing sensitive.
+- **PP8-F3 — LOW — the re-open date of a paused recruitment shows in the
+  visitor's timezone.** `PublicFormPage` formats `reopens_at` with no timezone,
+  because the public form response does not carry the department's; a visitor
+  elsewhere can see it a day off. Fixing it needs a backend field.
+- **PP8-F4 — LOW — a 409 on submit reloads the form and resets the answers.** If
+  the pause is lifted or changed to hold between the 409 and the reload, the
+  visitor sees a blank form with no message. The window is very small.
+- PP2-8 to PP2-11 and PP7-6 were re-checked against the current code and still
+  hold.
+
+### Verified good ✅
+
+- Fundraising goals: listed only with the module on, the site switch on and the
+  campaign public, active and Active, all org-scoped and capped at 24; every
+  figure defaults off; no donor data is read; templates autoescape.
+- Physicals links: HMAC-SHA256 under a purpose-derived key with a 90-day expiry;
+  malformed and over-long tokens refused before decoding; the applicant resolved
+  through the signed department (Pitfall #14) with status and module re-checked
+  per request and every failure the same 404; rate limited, `no-store`,
+  `noindex`, token redacted from error reports; downloads confined to the
+  department's storage. The page treats only 400/404/422 as a dead link.
+- Short Links' public redirect: codes pattern-checked, destination stored (no open
+  redirect), every miss the same 404, visitor hash an HMAC, referrer cut to host.
+- Recruitment pause: closed refuses before storing, hold keeps the application,
+  the notice holds only the mode, message and date, and the message is sanitized
+  on the page.
+- A new key's secret is never persisted and is cleared when the reveal closes.
+
+### Completion gate
+
+- Backend, from `backend/`: `flake8`, `black`, `isort` clean on the changed files;
+  `mypy_ratchet.py` 0 errors; `check_endpoint_permissions.py --strict` 0 errors.
+  The public site, portal, history, screening, short-link, recruitment-pause,
+  iCal and form suites plus the sweep tests: 1111 passed, serially. The two new
+  unit files run in the no-database job; the honeypot file is integration.
+- Frontend, from `frontend/`: `npm run typecheck`, `npm run typecheck:tests`,
+  `eslint src --max-warnings 0` clean; `src/modules/public-portal`, 9 files / 107
+  tests passed; each new test passes alone with `-t`; the build is clean and adds
+  nothing to the first load.
 
 ## Pass 7 (2026-12-03) — the portal's own edges, and the website's History pages (5 fixed, 1 flagged)
 

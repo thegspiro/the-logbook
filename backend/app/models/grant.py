@@ -13,15 +13,31 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any, Optional
 
-from sqlalchemy import JSON, Boolean, Date, DateTime
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+)
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import ForeignKey, Index, Integer, Numeric, String, Text
+from sqlalchemy import (
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
 from app.core.encrypted_types import EncryptedText, keep_email_fingerprint
 from app.core.utils import generate_uuid
+
+#: The longest address a campaign may have on the public website.
+CAMPAIGN_SLUG_MAX_LENGTH = 100
 
 # ---------------------------------------------------------------------------
 # Grant Enums
@@ -992,6 +1008,14 @@ class FundraisingCampaign(Base):
         Boolean, nullable=False, server_default="0"
     )
     public_page_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # The campaign's address on the department's public website
+    # (``/support/<public_slug>``). Cut from the name when the campaign is
+    # made and never changed after, so a link printed on a flyer keeps working
+    # when the campaign is renamed. Every campaign has one, listed or not;
+    # the page answers only while the campaign is listed.
+    public_slug: Mapped[Optional[str]] = mapped_column(
+        String(CAMPAIGN_SLUG_MAX_LENGTH), nullable=True
+    )
     hero_image_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     thank_you_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
@@ -1063,6 +1087,11 @@ class FundraisingCampaign(Base):
     )
 
     __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "public_slug",
+            name="uq_fundraising_campaigns_org_public_slug",
+        ),
         Index("idx_fundraising_campaigns_status", "organization_id", "status"),
         Index("idx_fundraising_campaigns_type", "organization_id", "campaign_type"),
         Index("idx_fundraising_campaigns_dates", "start_date", "end_date"),
@@ -1245,6 +1274,13 @@ class Donation(Base):
     # gift's name still reads as that text, so a name changed after approval
     # goes back to review instead of reaching the public unchecked.
     public_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # The wording the donor asked to be shown under on the public website,
+    # typed by whoever records the gift. Where set it is the name offered for
+    # review instead of the gift's own; it is published by nothing but an
+    # approval of that exact text.
+    public_name_requested: Mapped[Optional[str]] = mapped_column(
+        String(255), nullable=True
+    )
     public_name_decision: Mapped[Optional[str]] = mapped_column(
         String(10), nullable=True
     )

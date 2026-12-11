@@ -2,7 +2,7 @@
 
 **Script:** `backend/scripts/reencrypt_to_aesgcm.py`
 **Audience:** operator / DBA with shell access to the backend container
-**Estimated downtime:** a write-maintenance window is required (reads may continue)
+**Estimated downtime:** none. Since 2026-12-07 the script runs beside a live application (it no longer needs writes stopped)
 **Reversible:** the data change is one-directional, but safe — see
 [Rollback & safety](#6-rollback--safety).
 
@@ -71,9 +71,13 @@ different effective key than what wrote the data will fail to decrypt it.
 - [ ] Confirm `ENCRYPTION_KEY` / `ENCRYPTION_SALT` in the target env match what
       encrypted the existing data (i.e., unchanged from before).
 - [ ] Take a **full database backup** and confirm it restores.
-- [ ] Stop application and worker writes to the covered fields for the entire
-      `--commit` run. This is required for correctness: the script updates from
-      values read earlier and could otherwise overwrite a concurrent change.
+- [ ] _(Changed 2026-12-07.)_ Writes no longer need stopping. Before a value
+      is written, the `--commit` run re-reads its row under a lock and leaves
+      it alone if it changed since the scan (a field edit, a member's
+      regenerated backup codes, a change to the organization settings), so a
+      concurrent edit is kept as saved. Rows it locks stay locked until the run
+      commits at the end, so an edit to one of them waits for the run. A row
+      skipped this way is picked up by the next run (step 4c).
 - [ ] Run against **staging first**, verify, then production.
 
 ---
@@ -98,8 +102,7 @@ If it reports `0`, everything is already AES-256-GCM — you're done.
 
 ### 4b. Apply
 
-Confirm that application and worker writes to every field in the
-[fields-covered table](#fields-covered) remain stopped, then run:
+Run (the application can stay up):
 
 ```bash
 docker exec -it intranet-backend python scripts/reencrypt_to_aesgcm.py --commit
@@ -116,7 +119,9 @@ Re-run the **dry run** (4a). A healthy result is now:
 Would re-encrypt 0 value(s) to AES-256-GCM.
 ```
 
-`0` means every covered value is AES-256-GCM.
+`0` means every covered value is AES-256-GCM. A value someone edited while
+the commit run was going was left as they saved it; if the dry run still
+reports a few values, run `--commit` again.
 
 ---
 

@@ -20,6 +20,7 @@ from fastapi import (
 )
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
     PaginationParams,
@@ -70,6 +71,7 @@ from app.schemas.scheduling import (
     LateSignupOpenRequest,
     MemberHoursHistoryResponse,
     MemberShiftHistoryResponse,
+    MoveToTrainingSeatRequest,
     OpenSwapPickupResponse,
     OutreachCreditSummary,
     PlatoonBulkAssign,
@@ -123,6 +125,7 @@ from app.schemas.scheduling import (
     ShiftTimeOffRequestsPage,
     ShiftTimeOffResponse,
     ShiftTimeOffReview,
+    ShiftTrainingSeatsUpdate,
     ShiftUpdate,
     StandingShiftCreate,
     StandingShiftCreateResult,
@@ -169,6 +172,7 @@ from app.services.scheduling_widget_service import (
     MAX_WIDGET_WINDOW_DAYS,
     SchedulingWidgetService,
 )
+from app.services.shift_completion_service import reports_filed_by_shift_officer
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.standing_shift_service import MAX_SERIES_DAYS, StandingShiftService
@@ -562,9 +566,14 @@ async def _enrich_shifts(
         seat_name_map = await service._get_user_name_map(
             list({s.user_id for s in seats if s.user_id})
         )
+        shifts_by_id = {str(s.id): s for s in shifts}
         for seat in seats:
             key = str(seat.shift_id)
-            attendee_counts[key] = attendee_counts.get(key, 0) + 1
+            # attendee_count is the crew's strength: the calendar and the
+            # staffing-gap list measure it against the crew size. A trainee in
+            # a training seat is on the roster below but is not crew.
+            if service.training_seat_on_shift(shifts_by_id[key], seat.position) is None:
+                attendee_counts[key] = attendee_counts.get(key, 0) + 1
             rosters.setdefault(key, []).append(
                 {
                     "assignment_id": str(seat.id),
@@ -623,7 +632,84 @@ async def _enrich_shifts(
         d["call_count"] = call_counts.get(str(s.id), 0)
         d["total_hours"] = hours_map.get(str(s.id))
         enriched.append(d)
+    await _add_training_trainers(service, organization_id, shifts, enriched)
     return enriched
+
+
+async def _add_training_trainers(
+    service: SchedulingService, organization_id, shifts: list, shift_dicts: list
+) -> None:
+    """Say, on each training seat, whether its trainer is in place.
+
+    Written onto the ``training_positions`` entries ``_enrich_shift_dict``
+    built. A shift with no trainee on a driver or officer training seat is
+    left as it is, and costs no query.
+    """
+    status = await service.training_trainer_status(organization_id, shifts)
+    if not status:
+        return
+    trainer_ids = list(
+        {uid for seats in status.values() for uid in seats.values() if uid}
+    )
+    names = await service._get_user_name_map(trainer_ids)
+    can_file = await _trainers_who_can_file_reports(
+        service.db, organization_id, trainer_ids
+    )
+    officer_only = bool(trainer_ids) and await reports_filed_by_shift_officer(
+        service.db, organization_id
+    )
+    officers = {
+        str(shift.id): str(shift.shift_officer_id)
+        for shift in shifts
+        if getattr(shift, "shift_officer_id", None)
+    }
+    for d in shift_dicts:
+        seats = status.get(str(d.get("id")))
+        if not seats:
+            continue
+        for entry in d.get("training_positions") or []:
+            seat = str(entry.get("position") or "").casefold()
+            if seat not in seats:
+                continue
+            trainer_id = seats[seat]
+            entry["trainer_user_id"] = trainer_id
+            entry["trainer_name"] = names.get(trainer_id) if trainer_id else None
+            entry["trainer_needed"] = trainer_id is None
+            # A draft goes to the slot's evaluator only where the department
+            # has not reserved reports for the shift's officer, and only a
+            # training manager or that officer can then complete it. Offering
+            # the switch to anyone else would leave a draft nobody can finish.
+            is_shift_officer = bool(trainer_id) and officers.get(
+                str(d.get("id"))
+            ) == str(trainer_id)
+            entry["trainer_can_evaluate"] = bool(trainer_id) and (
+                is_shift_officer or (not officer_only and trainer_id in can_file)
+            )
+
+
+async def _trainers_who_can_file_reports(
+    db: AsyncSession, organization_id, user_ids: list
+) -> set:
+    """Which of these members hold ``training.manage``, by id."""
+    if not user_ids:
+        return set()
+    users = (
+        (
+            await db.execute(
+                select(User)
+                .where(
+                    User.id.in_([str(uid) for uid in user_ids]),
+                    User.organization_id == str(organization_id),
+                )
+                .options(selectinload(User.positions))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        str(user.id) for user in users if user_has_permission(user, "training.manage")
+    }
 
 
 async def _member_visible_shifts(
@@ -927,6 +1013,7 @@ async def get_shift(
     d = {c.key: getattr(shift, c.key) for c in shift.__table__.columns}
     d.pop("pass_down_notes", None)
     service._enrich_shift_dict(d, apparatus_map, user_name_map)
+    await _add_training_trainers(service, current_user.organization_id, [shift], [d])
 
     call_count = (
         await _shift_call_counts(service.db, current_user.organization_id, [shift])
@@ -1446,6 +1533,66 @@ async def open_late_signup(
             "late_signup_until": (
                 shift.late_signup_until.isoformat() if shift.late_signup_until else None
             ),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    enriched = await _enrich_shifts(service, current_user.organization_id, [shift])
+    return enriched[0]
+
+
+@router.put("/shifts/{shift_id}/training-seats", response_model=ShiftResponse)
+async def set_shift_training_seats(
+    shift_id: UUID,
+    body: ShiftTrainingSeatsUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Set the training seats on a shift, which is what makes it a training shift.
+
+    A training seat is an extra seat beside one of the crew's — a driver's or
+    an officer's — for a member still in the program that leads to it. The
+    qualified member keeps the real seat, and the trainee is not counted
+    toward the crew or its minimum staffing. Only a member with an active
+    enrollment in a program for that seat can take it, by signing up or by
+    being assigned.
+
+    The body is the whole list, one entry per seat; an empty list makes the
+    shift an ordinary one again. A training seat somebody holds cannot be
+    removed until they are moved or taken off the shift.
+
+    **Permissions required:** scheduling.assign, or being the shift's officer.
+    """
+    service = SchedulingService(db)
+    await _authorize_shift_management(
+        service, current_user, shift_id, "scheduling.assign"
+    )
+    try:
+        shift, error = await service.set_training_seats(
+            shift_id,
+            current_user.organization_id,
+            list(body.positions),
+            actor=_roster_actor(current_user),
+        )
+    except CodedValueError as e:
+        raise _curated_refusal(e)
+    if not shift:
+        raise HTTPException(
+            status_code=400,
+            detail=_safe_detail("Unable to change the training seats.", error),
+        )
+    await log_audit_event(
+        db=db,
+        event_type="shift_training_seats_changed",
+        event_category="scheduling",
+        severity="INFO",
+        event_data={
+            "organization_id": str(current_user.organization_id),
+            "shift_id": str(shift_id),
+            "training_positions": [
+                seat.get("position") for seat in shift.training_positions or []
+            ],
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -2977,6 +3124,66 @@ async def update_assignment(
     if service.last_assignment_warnings:
         response["evoc_warnings"] = service.last_assignment_warnings
     return response
+
+
+@router.post(
+    "/assignments/{assignment_id}/move-to-training",
+    response_model=ShiftAssignmentResponse,
+)
+async def move_assignment_to_training_seat(
+    assignment_id: UUID,
+    body: MoveToTrainingSeatRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Move a member already on a shift into a training seat.
+
+    Converts a filled shift in one step: the shift gains a training seat for
+    ``position`` if it has no free one, the member's assignment moves into
+    it, and the crew seat they held is open again. The member must have an
+    active enrollment in a program for that seat; when they do not, nothing
+    changes, the added seat included.
+
+    **Permissions required:** scheduling.assign, or being the shift's officer.
+    """
+    service = SchedulingService(db)
+    before = await _authorize_assignment_management(
+        service, current_user, assignment_id
+    )
+    previous_position = str(getattr(before.position, "value", before.position))
+    try:
+        result, error = await service.move_to_training_seat(
+            assignment_id,
+            current_user.organization_id,
+            body.position,
+            actor=_roster_actor(current_user),
+        )
+    except CodedValueError as e:
+        raise _curated_refusal(e)
+    if error or result is None:
+        raise HTTPException(
+            status_code=400,
+            detail=_safe_detail("Unable to move the member.", error),
+        )
+    await log_audit_event(
+        db=db,
+        event_type="shift_assignment_moved_to_training_seat",
+        event_category="scheduling",
+        severity="INFO",
+        event_data={
+            "organization_id": str(current_user.organization_id),
+            "assignment_id": str(result.id),
+            "shift_id": str(result.shift_id),
+            "member_id": str(result.user_id),
+            "from_position": previous_position,
+            "position": str(getattr(result.position, "value", result.position)),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    enriched = await service.enrich_assignments([result])
+    return enriched[0]
 
 
 @router.delete("/assignments/{assignment_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -4541,17 +4748,45 @@ async def get_eligible_positions(
                     current_user.organization_id, [shift]
                 )
             ).get(str(shift.id))
+            # A training seat is open or taken on its own count, whatever
+            # shape the crew's seats take, so it is answered apart from them.
+            crew_positions = [
+                position
+                for position in positions
+                if scheduling_service.training_seat_on_shift(shift, position) is None
+            ]
             if seats is None or not seats.has_named_seats:
                 # A shift that names no seats caps by headcount, not by
                 # position, so every eligible position stays on offer while the
                 # crew is short — and an unsized shift is capped at nothing.
                 if seats is None or seats.unnamed_headroom is not False:
-                    open_positions = list(positions)
+                    open_positions = list(crew_positions)
             else:
                 open_positions = [
                     position
-                    for position in positions
+                    for position in crew_positions
                     if str(position).lower() in seats.positions
+                ]
+            if seats is not None:
+                open_positions.extend(
+                    position
+                    for position in positions
+                    if position not in crew_positions
+                    and str(position).casefold() in seats.training
+                )
+            # While a trainee rides a training seat, the real seat beside it
+            # is a designated trainer's. Taken out of the offer for a member
+            # without the card, who would only be refused on signup.
+            trainer_only = (
+                await scheduling_service.trainer_gated_seats(
+                    current_user.id, current_user.organization_id, [shift]
+                )
+            ).get(str(shift.id), set())
+            if trainer_only:
+                open_positions = [
+                    position
+                    for position in open_positions
+                    if str(position).casefold() not in trainer_only
                 ]
 
     return EligiblePositionsResponse(
@@ -4600,11 +4835,42 @@ async def get_eligible_positions_bulk(
         )
 
     service = ShiftEligibilityService(db)
-    return await service.get_eligible_positions_bulk(
+    eligible = await service.get_eligible_positions_bulk(
         user=current_user,
         organization_id=current_user.organization_id,
         shift_ids=requested,
     )
+    # The calendar claims straight from this answer, so the trainer rule is
+    # applied here as it is to the single-shift picker above: a seat beside a
+    # trainee is offered only to a member holding the trainer card.
+    scheduling_service = SchedulingService(db)
+    training_shifts = (
+        list(
+            (
+                await db.execute(
+                    select(Shift).where(
+                        Shift.id.in_(list(eligible)),
+                        Shift.organization_id == str(current_user.organization_id),
+                        Shift.training_positions.isnot(None),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if eligible
+        else []
+    )
+    trainer_only = await scheduling_service.trainer_gated_seats(
+        current_user.id, current_user.organization_id, training_shifts
+    )
+    for shift_id, seats in trainer_only.items():
+        eligible[shift_id] = [
+            position
+            for position in eligible.get(shift_id, [])
+            if str(position).casefold() not in seats
+        ]
+    return eligible
 
 
 @router.get(

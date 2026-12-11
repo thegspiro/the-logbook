@@ -81,7 +81,14 @@ export const ResetProgressButton: React.FC<ResetProgressButtonProps> = ({ classN
     }
   };
 
-  const dialogRef = useDialog<HTMLDivElement>({ isOpen: showModal, onClose: () => setShowModal(false) });
+  // The panel's own onKeyDown already ignores Escape mid-reset, but useDialog
+  // listens on the document and would close it anyway: the reset carried on
+  // out of sight and a failure was reported in a dialog no longer shown.
+  const dialogRef = useDialog<HTMLDivElement>({
+    isOpen: showModal,
+    onClose: () => setShowModal(false),
+    closeOnEscape: !isResetting,
+  });
 
   return (
     <>
@@ -162,7 +169,7 @@ export const ResetProgressButton: React.FC<ResetProgressButtonProps> = ({ classN
 
             {/* Error Message */}
             {error && (
-              <div className="mb-4 rounded-lg border border-red-500 bg-red-500/20 p-3">
+              <div role="alert" className="mb-4 rounded-lg border border-red-500 bg-red-500/20 p-3">
                 <p className="text-center text-sm text-red-700 dark:text-red-200">{error}</p>
               </div>
             )}

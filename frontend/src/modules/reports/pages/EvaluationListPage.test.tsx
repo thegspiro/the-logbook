@@ -4,7 +4,7 @@
  * evaluator of what they draft and is not offered the choice.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { BulkDraftPreview, DraftOptions, EvaluationSummary } from '../types/evaluations';
@@ -404,6 +404,63 @@ describe('EvaluationListPage', () => {
 
       expect(screen.queryByRole('columnheader', { name: 'Overall grade' })).not.toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Period results' })).not.toBeInTheDocument();
+    });
+  });
+
+  // App review B16 pass 8 (open since pass 6): the list had no stale-response
+  // guard, and a failed reload left another filter's rows under the new one.
+  describe('when a load answers late or fails', () => {
+    const FINAL: EvaluationSummary = {
+      ...SUMMARY,
+      id: 'ev3',
+      member: { id: 'm3', name: 'Sam Driver' },
+      status: 'finalized',
+      current_step: null,
+      current_step_due: null,
+    };
+
+    it('shows the newest filter when an earlier load answers after it', async () => {
+      let answerFirst: (rows: EvaluationSummary[]) => void = () => undefined;
+      list.mockReturnValueOnce(
+        new Promise<EvaluationSummary[]>((resolve) => {
+          answerFirst = resolve;
+        })
+      );
+      list.mockResolvedValueOnce([FINAL]);
+      const user = userEvent.setup();
+      renderWithRouter(<EvaluationListPage />);
+
+      await user.selectOptions(screen.getByLabelText('Show'), 'finalized');
+      expect(await screen.findByRole('link', { name: 'Sam Driver' })).toBeInTheDocument();
+
+      await act(async () => {
+        answerFirst([SUMMARY]);
+        await Promise.resolve();
+      });
+      expect(screen.queryByRole('link', { name: 'Pat Member' })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Sam Driver' })).toBeInTheDocument();
+    });
+
+    it("announces a failed reload and does not show the earlier filter's rows under the new one", async () => {
+      list.mockResolvedValueOnce([SUMMARY]);
+      list.mockRejectedValueOnce(new Error('Server unavailable'));
+      const user = userEvent.setup();
+      renderWithRouter(<EvaluationListPage />);
+      await screen.findByRole('link', { name: 'Pat Member' });
+
+      await user.selectOptions(screen.getByLabelText('Show'), 'finalized');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable');
+      expect(screen.queryByRole('link', { name: 'Pat Member' })).not.toBeInTheDocument();
+      expect(screen.queryByText('No evaluations')).not.toBeInTheDocument();
+    });
+
+    it('announces a failed load of the deleted evaluations', async () => {
+      removed.mockRejectedValue(new Error('Deletion records unavailable'));
+      renderWithRouter(<EvaluationListPage />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Deletion records unavailable');
+      expect(screen.getByRole('link', { name: 'Pat Member' })).toBeInTheDocument();
     });
   });
 });

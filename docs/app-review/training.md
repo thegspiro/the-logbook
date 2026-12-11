@@ -2,9 +2,409 @@
 
 **Prefix:** `TR2` · **Iteration:** B18 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-23 (pass 5), 2026-11-26 (pass 6)
+2026-10-23 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8), 2026-12-11 (pass 9)
 
 ---
+
+## Pass 9 (2026-12-11) — the monthly training emails, the escalation limit, and training seats: 3 fixed, 2 flagged
+
+### Scope
+
+New since pass 8 (`a332cdf8d..origin/main`), all read:
+
+- **The monthly training emails** (`6f69815a1` to `338a7364b`, with
+  `82e86622f`, `1c98309f0` and `fb1671e4e`): the `training_unmet_since` and
+  `monthly_training_email_sends` tables, `monthly_training_settings.py`,
+  `monthly_training_report.py`, `email_templates_monthly_training.py`,
+  `monthly_training_emails.py` and its scheduled task, the preview route,
+  the member email policy kinds, and the settings section on the compliance
+  configuration page.
+- **The chief's escalation limit** on a requirement (`36810ee21`): the schema,
+  the model and the requirement editor.
+- **The profile threshold inversion check** (`091e419ee`, `77ffe61f6`) in
+  `compliance_config_service`.
+- **Training seats** on a shift (`a80959370`, `83b905d98`, `590fa3000`,
+  `45f510100`): the two new routes, `set_training_seats`,
+  `move_to_training_seat`, `_trainee_counts` and the eligibility lookup. The
+  rest of that change is scheduling and belongs to B19.
+
+There were no knowledge-test or training-endpoint changes in the delta. Pass
+8's open item TR2-51 was taken up, and its flags were re-checked. Each fix has
+a test that was red on the unfixed code.
+
+### Fixed — frontend
+
+#### TR2-51 — LOW — The Files dialog's upload could not be reached from the keyboard — ✅ FIXED
+
+**Where:** `frontend/src/pages/MemberTrainingHistoryPage.tsx` (`RecordFilesModal`).
+
+**Before:** the file input was `hidden` (display: none) inside its label, so
+Tab skipped it and only a pointer could upload a certificate.
+
+**Now:** the input is `sr-only`, so Tab reaches it and its label names it, and
+the label shows a focus ring. This is the pattern `ReceiptControl` uses.
+
+**Test:** `MemberTrainingHistoryPage.loads.test.tsx` → "lets a keyboard user
+reach the upload".
+
+#### TR2-52 — MED-LOW — Duplicating a requirement dropped its escalation limit — ✅ FIXED
+
+**Where:** `frontend/src/pages/TrainingRequirementsPage.tsx` (`handleDuplicate`).
+
+**Before:** Duplicate copies every field by name, and `escalate_after_days`
+was added after that list was written. A copy of a requirement that escalates
+after 30 days never reached the chief's monthly email, and nothing on the copy
+said so. This is the same class as TR2-15.
+
+**Now:** the limit is copied, and an unset limit is sent as null.
+
+**Test:** `TrainingRequirementsPage.test.tsx` → "carries the escalation limit
+onto the copy".
+
+#### TR2-53 — LOW — Two escalating requirements with one name shared a React key — ✅ FIXED
+
+**Where:** `frontend/src/components/training/MonthlyEmailsSettings.tsx`.
+
+**Before:** the "Requirements that escalate" badges were keyed by name.
+Requirement names are not unique (TR2-20 met two "Annual SCBA Fit Test"
+requirements), so React reported a duplicate key and could drop or repeat a
+badge when the list changed.
+
+**Now:** the position in the list is part of the key.
+
+**Test:** `MonthlyEmailsSettings.test.tsx` → "lists two requirements that
+share a name as two entries".
+
+### Flagged (`KNOWN_LIMITATIONS.md`)
+
+- **TR2-54 (LOW-MED) — A lapse date survives a spell when the requirement was
+  not graded.** `build_monthly_report`
+  (`backend/app/services/monthly_training_report.py`) clears a
+  `training_unmet_since` row only when the requirement is graded met. It does
+  not clear it when the requirement reads catch-up or not yet held, or no
+  longer applies to the member. Take a member who is unmet in October, moves
+  out of the requirement's scope from November to February, and is unmet
+  again in March: the March report dates the lapse from October 31. Past a
+  limit under about 150 days, they go straight to the chief's "past the
+  limit" list. The model's docstring says "a later lapse starts a new clock".
+  Whether a spell without grading counts as a recovery is a decision. Found
+  by reading; not reproduced.
+- **TR2-55 (LOW) — A lapse from an expiry or a catch-up deadline is dated a day
+  early.** `lapse_since` dates an expired certificate from its
+  `expiry_date`, the last day the grader holds it in force (TR2-11). It dates
+  a passed catch-up deadline from the deadline day. A rolling lapse is dated
+  from the first day out (last met + 1). So "Out since" names a day the
+  compliance matrix showed the member as met, and such a lapse reaches its
+  escalation limit one day sooner than a rolling one. The design spec
+  (`docs/superpowers/specs/2026-12-05-monthly-training-emails-design.md`)
+  names `expiry_date`, and tests pin it, so changing it is a decision.
+- TR2-33, TR2-34 and TR2-35 are still present: the inner commit in
+  `revoke_requirement_credit`, and the bare `except Exception: pass` around
+  the tier lookup in `generate_training_report`. TR2-24 to TR2-27 and TR2-5
+  to TR2-9 were not re-read this pass.
+
+### Open (recorded here only)
+
+- **TR2-56 (LOW) —** A manual `run-task` of `monthly_training_emails` that
+  overlaps the scheduled run can insert the same `training_unmet_since` row
+  twice. The second run's first commit then fails on the unique key, and that
+  department gets nothing from that run. No email is sent twice, because each
+  email is claimed. The next day's run retries, unless the overlap was on day
+  7 of the send window. `run-task` needs `system.run_tasks`, so only the
+  platform owner can cause this.
+- **TR2-57 (LOW, scale) —** `_settle_forecasts` grades the whole department
+  once for each distinct crossing day in the next month, which can be up to
+  31 gradings. Each one is doubled when any requirement grades through the
+  previous month. This happens on every daily run in the 7-day window and on
+  every officer or chief preview. It is correct, but at 10 times the roster
+  it is the slowest part of the task.
+
+### Verified good ✅
+
+- **Pitfall #29:** every standing, status and progress in the three emails
+  comes from `grade_org_members` and `tally_standing`/`classify`. The
+  include-current-month merge re-applies the grader's own calls. The member
+  summary's tally is the grader's `tally_standing`.
+- **Pitfall #36:** each email is claimed by inserting and committing a
+  `monthly_training_email_sends` row before it is sent. That row is unique
+  on organization, kind, period and recipient. A lost race rolls back only
+  its savepoint, and a failed send releases the claim. This is at most once,
+  and the module docstring says why. The officer snapshot is written once per
+  period behind the same constraint.
+- **Pitfall #32:** officer and chief recipients come from
+  `current_holder_ids`, which filters `ACTIVE_ACCOUNT_STATUSES` and
+  `deleted_at`. Graded members come from the grader's current-member set.
+- **Pitfall #18:** the emails are email only and go through the member email
+  policy (`member_receives_email`, with the department's required kinds).
+  "Required" can be set only for the three monthly kinds, through
+  `set_email_kind_required`, which locks the organization row while it
+  rewrites the settings JSON.
+- **Escaping:** every member name, requirement name, course name and date in
+  the HTML bodies goes through `html.escape`. Subjects carry only month names
+  and counts, through `_subject_safe`.
+- **Timezone:** the period is the month before `org_today(org)`. The as-of
+  date is that month's last day in the department's zone.
+- **Settings (pitfalls #19, #20):** `normalize_monthly_emails` gives one
+  canonical shape on every write and read, and never raises. A position
+  added on save must be an office key or one of the department's own slugs
+  (#14c). Positions already stored are not re-checked, so a deleted position
+  does not block an unrelated save.
+- **Preview:** a preview needs `settings.manage` or `compliance.manage`. The
+  officer and chief previews also need `training.manage`. A preview grades
+  with `persist=False`, goes to the caller only, writes no send record and is
+  audited.
+- **The escalation limit:** `escalate_after_days` is 0 to 365 on create and
+  update and may be cleared with null (pitfall #1). The editor sends it on
+  every save, with null for an empty box.
+- **Threshold inversion:** a department save is refused only when it inverts
+  a profile that was in order before the save. A profile that overrides both
+  halves is unaffected, and an override of 0 stands.
+- **Training seats (pitfall #27, both halves):** `set_training_seats` and
+  `move_to_training_seat` lock the shift row. `_trainee_counts` is a locking
+  read. Seat eligibility reads active enrollments in the caller's
+  organization only. Both routes need `scheduling.assign` or being the
+  shift's officer, and both are audited. Trainees are not counted toward the
+  crew's strength.
+- **Removal:** `training_requirement_removal` lists `training_unmet_since`
+  among the cascades, so the delete dialog reports it.
+- **Rules:** the LIKE, CSV, log-call-shape, account-status, org-scoping,
+  permission-branch, capacity-locking and import-time-clock sweeps pass.
+
+### Completion gate
+
+- **Backend** (no backend file changed):
+  - `scripts/mypy_ratchet.py` reports 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict` checked 2,439 handlers: 0
+    errors, 0 warnings.
+  - The monthly-email, escalation-limit and email-kind tests: 139 passed.
+  - The sweeps, training seats, member notices and pass-6 compliance tests:
+    201 passed (`DB_NAME=intranet_test`).
+  - `flake8`, `black` and `isort` have no changed Python file to check.
+- **Frontend:**
+  - `typecheck` and `typecheck:tests` are clean.
+  - `eslint src --max-warnings 0` is clean.
+  - `prettier --check` is clean on the six changed files.
+  - The training components, training pages, compliance configuration page,
+    review queue and training module: 749 passed in 75 files. The three new
+    tests each failed on the unfixed code.
+  - `npm run build` is clean. `check-initial-bundle.mjs` reports a first
+    load of 404.7 KB gzipped, inside the 407.0 KB budget.
+
+## Pass 8 (2026-12-05) — double-sent notices, the review queue, and failed loads read as empty: 18 fixed, 3 flagged
+
+### Scope
+
+New since pass 7:
+
+- `1f2a4773a`: a requirement excused for the whole period reads "Excused" and
+  counts as met;
+- `5ee7caf9e`: members on leave, and the compliance export;
+- `dfd7d4946`: its training parts;
+- `70c581875`: photo metadata stripped from uploads.
+
+The pass then worked through the open lists of passes 6 and 7. Both reads
+were delegated, and every finding was re-checked against the code before it
+was recorded. Each fix has a test that was red on the unfixed code. TR2-36
+and TR2-37 are unused.
+
+### Fixed — backend
+
+#### TR2-28 — MED — Pressing "process alerts" during the daily run sent every notice twice — ✅ FIXED
+
+`process_alerts` stamps each tier after sending it and commits at the end. A
+second run that read the records before the first one committed found every
+tier unstamped and sent each notice again (pitfall #36). A run now takes the
+department's `cert_alert_run` lock before loading the organization, and its
+record reads are locking reads. The second run waits, then sees the first
+run's stamps.
+
+**Test:** `test_cert_alert_concurrent_runs.py`.
+
+#### TR2-29 — MED — A progress page opened during the weekly sweep expired or reset an enrollment twice — ✅ FIXED
+
+The page decided on an enrollment it had loaded earlier. Its snapshot did not
+show that the sweep had already acted, so it acted again and sent the notices
+again. Each expiry and reset now re-reads the enrollment under its lock and
+checks the condition again before acting. The sweep counts only the expiries
+it actually made.
+
+**Test:** `test_program_sweep_page_race.py`.
+
+#### TR2-30 — MED — An edit to a pending self-report skipped the department's limits — ✅ FIXED
+
+A member could file 3 hours of an allowed type, then edit it to 40 hours of a
+type the department does not accept, and the edit could be approved. An edit
+that touches the hours or the type is now held to the same limits as a new
+self-report.
+
+**Follow-up (review comment 4817788611):** the check
+also caught drafts, so a draft whose type the department later stopped
+accepting could not be saved even for a notes-only change. It now applies
+only to a submission in review (pending or revision requested). A draft
+saves as it stands, and `submit_draft` still refuses one outside the limits
+when it is filed. Tests: `test_training_submission_edit_limits.py`.
+
+#### TR2-31 — MED — The per-member report graded differently from the profile card — ✅ FIXED
+
+`/training/reports/user/{id}` listed two kinds of requirement as pending: one
+still in its catch-up period, and a session requirement with no session held
+yet. It also graded former and compliance-exempt members. The report now
+follows the card's rules (pitfall #29). The tier exemption is unchanged
+pending TR2-6.
+
+#### TR2-32 — LOW — A requirement period could name a day its month does not have — ✅ FIXED
+
+The create and update schemas now refuse days such as June 31 and February 30. February 29 is still allowed. The base schema does not check, so a
+requirement already stored with such a day still lists.
+
+**Follow-up (review comment 4817788526):** the update schema's check refused
+an edit that only resent a stored legacy boundary, and the editor resends
+every period value, so a requirement stored as ending June 31 could not be
+renamed. The update path now checks the edit against the stored requirement:
+a boundary the edit leaves alone is kept, and one moved onto a missing day
+is refused with a 422 naming the half that moved. The requirement editor
+flags that boundary, resends the edit without it and saves the rest. Tests:
+`test_requirement_period_day_edit.py`, `test_requirement_period_day_exists.py`
+and `RequirementModal.save.test.tsx`.
+
+#### Lint suppressions removed
+
+Seventeen `# noqa: E711/E712` filters in the training files were rewritten
+with `.is_()`. The results are unchanged.
+
+### Fixed — frontend
+
+#### TR2-38 — MED — The review queue's record editor showed the submission, not the record — ✅ FIXED
+
+A record corrected on the member's history page reopened with its old values.
+Saving any other field then sent the stale values over the correction. The
+editor now loads the record and fills from it.
+
+#### TR2-39 — MED — An emptied hours box saved 0 hours — ✅ FIXED
+
+An empty box is now refused, with a message on the field (pitfall #1).
+
+**Follow-up (review comment 4817788459):** the refusal held back the whole
+edit, so a new instructor did not save while the hours box was blank. Under
+the single-save rule, unusable hours are now left out of the update along
+with the credit hours derived from them. The other corrections save, the
+editor stays open with the hours flagged, and the queue reload waits until
+the editor closes. Test: `ReviewSubmissionsPage.review.test.tsx`.
+
+**Follow-up (review comment 4818802470):** after that partial save the
+editor still compared against the record as it was before the save, so a
+field put back to its earlier value on the next save was not sent, and the
+first save's value stayed. The record returned by the partial save is now
+the baseline for the next one.
+
+**Follow-up (review comment 4818820815):** taking up the response only as
+the baseline left a box showing its old value when the response carried
+another officer's correction, and the next save sent the old value back.
+Each box other than the hours that the officer has not changed since the
+request now takes the stored value too. A box typed in since keeps the
+typing, and the refused hours keep their text and flag.
+
+#### TR2-40 — MED — The pipeline picker had no stale-response guard — ✅ FIXED
+
+Switching program could show the first program's requirements under the
+second. Approving then sent one program's requirement against the other. The
+picker now uses only the newest load.
+
+#### TR2-41 — LOW-MED — Twelve labels on the review page were not tied to their fields — ✅ FIXED
+
+#### TR2-42 — MED — Override hours of 0 failed the approval — ✅ FIXED
+
+The server refuses 0 override hours, so an approval carrying them failed.
+Zero is now refused in the form. Overrides are sent with approvals only, so a
+value left in the box no longer fails a rejection.
+
+#### TR2-43 — MED — `useLoadData` showed a failed load as "nothing configured" — ✅ FIXED
+
+**Where:** five Training Enhancements sections and the competency heat-map.
+
+**Before:** the hook swallowed load errors. These screens showed an empty
+state, and the effectiveness tallies showed zeros.
+
+**Now:** the hook returns the error and uses only the newest response. All
+six callers show a failure notice with Try again.
+
+#### TR2-44 and TR2-45 — MED — Training Programs and External Training showed a failed load as empty — ✅ FIXED
+
+Both offered "create your first" on a load that had failed. They now show the
+failure with Try again.
+
+#### TR2-46 — MED — The External Training mappings dialog kept the previous provider's rows — ✅ FIXED
+
+Opened on a second provider, the dialog still showed the first provider's
+rows, and kept them if the load failed. Saving could then send a mapping from
+one provider against the other.
+
+Each load now starts empty, only the newest answer is used, and a failure is
+shown.
+
+#### TR2-47 — MED — The member history page had no guard between members — ✅ FIXED
+
+An earlier member's records could land under the next member's name. The page
+now uses only the newest load, and the `eslint-disable` on that effect is
+gone.
+
+#### TR2-48 and TR2-49 — LOW to LOW-MED — The Files dialog — ✅ FIXED
+
+The dialog no longer offers an upload on a voided record, which the server
+refuses. A failed file load now shows the failure, not "No attachments yet."
+
+#### TR2-50 — LOW-MED — A failed enrollment load read "not enrolled in any program" — ✅ FIXED
+
+### Flagged (`KNOWN_LIMITATIONS.md`)
+
+- **TR2-33 (LOW-MED) —** Shift Compliance and the training grader start a
+  rolling window on different days. An existing scheduling test pins the Shift
+  Compliance start, so this goes to the scheduling review (B19).
+- **TR2-34 (MED) —** Reversing an approval commits partway through. A
+  double-click can void the record twice and send "approval reversed" twice.
+  The fix is a restructure of the reversal.
+- **TR2-35 (LOW) —** The per-member report ignores an error reading the
+  department's tier settings, which drops every tier exemption without a log.
+- TR2-24 to TR2-27 are unchanged.
+
+### Open (recorded here only)
+
+- **TR2-51 (LOW) —** The Files dialog's upload is a `<label>` around a hidden
+  input, so a keyboard user cannot reach it.
+
+### Verified good ✅
+
+- **Excused for the whole period:**
+  - The flag is set on all five grader branches, and the met counts are
+    unchanged.
+  - It reaches the matrix, the card, the legend and the CSV/PDF export.
+- **`dfd7d4946`:** the bulk-create announcement counts completed records and
+  is sent after commit. Course totals count completed hours.
+- **Photo metadata:** both training upload paths strip it.
+- **Already fixed:**
+  - The waiver PATCH already checks end after start; that item was fixed on
+    main.
+  - Monthly Status was fixed by B22 pass 7.
+- **Rules:**
+  - The pitfall sweep tests pass.
+  - The updated record editor sends cleared fields as `null`.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8`, `black` and `isort` are clean on the changed files.
+  - `mypy_ratchet.py` reports 0 errors.
+  - `check_endpoint_permissions.py --strict` reports 0 errors.
+  - The training, program, cert-alert, requirement, compliance-export and
+    related files: 1,979 passed. Three tests fail only when parallel workers
+    share the local database; each passes when run on its own.
+  - The sweep tests and new tests: 131 passed.
+- **Frontend:**
+  - `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0` are
+    clean.
+  - 103 files, 1,189 tests passed.
+  - The build is clean. The initial bundle is 406.9 KB.
 
 ## Pass 7 (2026-12-01) — programs and enrollment, cert alerts, the review queue and the requirement editor: 6 fixed, 4 flagged
 

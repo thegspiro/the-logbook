@@ -214,6 +214,10 @@ export const MyChecklistsPage: React.FC = () => {
     }
   }, []);
 
+  // As for the active list: a failed history is not an empty one, and "No
+  // check history found" tells a member their checks were never filed.
+  const [historyLoadFailed, setHistoryLoadFailed] = useState(false);
+
   const fetchHistory = useCallback(async () => {
     setHistoryLoading(true);
     try {
@@ -222,7 +226,9 @@ export const MyChecklistsPage: React.FC = () => {
       };
       const records = await equipmentCheckService.getMyChecklistHistory(params);
       setHistory(records);
+      setHistoryLoadFailed(false);
     } catch (err: unknown) {
+      setHistoryLoadFailed(true);
       toast.error(getErrorMessage(err, 'Failed to load checklist history'));
     } finally {
       setHistoryLoading(false);
@@ -759,6 +765,13 @@ export const MyChecklistsPage: React.FC = () => {
               <div className="flex items-center justify-center py-6" role="status" aria-live="polite">
                 <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
                 <span className="text-theme-text-muted ml-2 text-sm">Loading history...</span>
+              </div>
+            ) : historyLoadFailed && history.length === 0 ? (
+              <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+                <p>Your check history could not be loaded.</p>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => void fetchHistory()}>
+                  Try again
+                </button>
               </div>
             ) : displayedHistory.length === 0 ? (
               <div className="card p-6 text-center">

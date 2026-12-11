@@ -2,7 +2,7 @@
  * Inventory Members Page — Quartermaster view of all members and their equipment.
  * Expandable cards with bidirectional links to member profiles and item details.
  */
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   Users,
@@ -75,6 +75,12 @@ const InventoryMembersPage: React.FC = () => {
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [memberDetail, setMemberDetail] = useState<UserInventoryResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  // Which member's panel is open *now*, and which detail request is newest.
+  // A response is applied only if it is both: expanding Jane then Bob must not
+  // let Jane's slower answer fill Bob's panel, and a refresh after a scan reads
+  // the member open when it finishes, not the one open when it started.
+  const expandedRef = useRef<string | null>(null);
+  const detailSeq = useRef(0);
 
   // Barcode scan modal (distribution / return)
   const [scanModal, setScanModal] = useState<{
@@ -154,22 +160,33 @@ const InventoryMembersPage: React.FC = () => {
     }
   );
 
-  const handleExpand = async (userId: string) => {
-    if (expandedUserId === userId) {
-      setExpandedUserId(null);
-      setMemberDetail(null);
-      return;
-    }
-    setExpandedUserId(userId);
-    setMemberDetail(null);
+  const loadDetail = async (userId: string) => {
+    const seq = ++detailSeq.current;
+    const current = () => seq === detailSeq.current && expandedRef.current === userId;
     setDetailLoading(true);
     try {
-      setMemberDetail(await inventoryService.getUserInventory(userId));
+      const detail = await inventoryService.getUserInventory(userId);
+      if (current()) setMemberDetail(detail);
     } catch {
-      setMemberDetail(null);
+      if (current()) setMemberDetail(null);
     } finally {
-      setDetailLoading(false);
+      if (current()) setDetailLoading(false);
     }
+  };
+
+  const handleExpand = async (userId: string) => {
+    if (expandedRef.current === userId) {
+      expandedRef.current = null;
+      detailSeq.current += 1;
+      setExpandedUserId(null);
+      setMemberDetail(null);
+      setDetailLoading(false);
+      return;
+    }
+    expandedRef.current = userId;
+    setExpandedUserId(userId);
+    setMemberDetail(null);
+    await loadDetail(userId);
   };
 
   const openScanModal = (m: MemberInventorySummary) => {
@@ -201,16 +218,8 @@ const InventoryMembersPage: React.FC = () => {
 
   const handleScanComplete = async () => {
     await loadMembers();
-    if (expandedUserId) {
-      setDetailLoading(true);
-      try {
-        setMemberDetail(await inventoryService.getUserInventory(expandedUserId));
-      } catch {
-        setMemberDetail(null);
-      } finally {
-        setDetailLoading(false);
-      }
-    }
+    const openUserId = expandedRef.current;
+    if (openUserId) await loadDetail(openUserId);
   };
 
   const sortedMembers = useMemo(() => {
@@ -509,7 +518,7 @@ const InventoryMembersPage: React.FC = () => {
                                     {it.serial_number && (
                                       <span className="font-mono break-all">SN: {it.serial_number}</span>
                                     )}
-                                    {it.asset_tag && <span className="font-mono">AT: {it.asset_tag}</span>}
+                                    {it.asset_tag && <span className="font-mono break-all">AT: {it.asset_tag}</span>}
                                     <span className="capitalize">{it.condition.replace('_', ' ')}</span>
                                     <span>Assigned {formatDate(it.assigned_date, tz)}</span>
                                   </div>

@@ -3,9 +3,130 @@
 **Prefix:** `FE` · **Iteration:** B27 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-31 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7),
-2026-12-05 (pass 8) · **(final Tier B item)**
+2026-12-05 (pass 8), 2026-12-11 (pass 9) · **(final Tier B item)**
 
 ---
+
+## Pass 9 (2026-12-11) — a shop cart handed to the next member, and an edit field that submitted its form (2 fixed, 1 flagged)
+
+### Scope
+
+The shared layer's delta since pass 8 (`4dfe82989..c72ce9f26` under
+`components/`, `hooks/`, `stores/`, `services/`, `utils/`, `contexts/`,
+`constants/`, `styles/`, `App.tsx` and `layouts/`): 40 commits, 85 files. Most
+of it is feature components already reviewed by their own pass-9 iterations
+(B2, B4, B5, B8, B13, B16, B17, B18, B21). Read here as shared code:
+
+- `useLoadData`, which now reports a failed load and keeps only the newest
+  answer, and its six callers' `error` checks;
+- `RichTextEditor`'s described-by and invalid attributes, against
+  `@tiptap/core`'s `setOptions` as installed;
+- the `check_in_open` urgency in `eventHelpers`, the Needs You band, the list
+  card, the presentation map and the Events page's live announcement;
+- the new service calls (`setEmailKindRequired`, `previewMonthlyEmail`,
+  `recordAttendanceExport`, the paged `getEventRSVPs`, `findRepeatVisits`'
+  exclusion, `softDeleteVote` by receipt), each against its backend route;
+- the `/analytics/metrics` cache exclusion, `RSVP_NEEDS_RETENTION_DAYS`, the
+  `/history/stations` breadcrumb, the HEIC accept list and `TrainingSectionStrip`.
+
+Then the same defect class in neighbouring code: every Zustand store against
+the session-reset registry (pass 7's FE2-17), and every shared component's
+buttons for a missing `type` inside a form (pass 7's FE2-21).
+
+Not read: `MonthlyEmailsSettings` and `RequirementModal` past their service
+calls (B18 reviewed both), and the feature folders under `components/`
+(election-detail, event-detail, forms, settings, labels), which their modules'
+pass-9 reviews covered.
+
+### Fixed
+
+#### FE2-24 — MED — The shop handed the previous member's cart to the next one — ✅ FIXED
+
+**Where:** `modules/storefront/store/storefrontStore.ts`.
+**What:** the store holds the cart (personalization text included, which is
+usually a name to embroider), the member's own orders and the open window, and
+nothing cleared it at sign-out or sign-in. `loadStorefront` keeps the in-memory
+cart when it is for the same window, so on a shared station the next member to
+open the store was shown the previous member's cart, and the next add saved it
+under their own id. My Orders showed the previous member's orders until the
+new load answered, and for good if it failed. The existing test "is not shown
+to another member" cleared the store by hand, as if sign-out did.
+**Fix:** the store registers its `reset()` with the session-reset registry, and
+a load that answers after a reset is dropped. Each member's saved cart stays in
+`localStorage` under their id and comes back at their next load.
+**Test:** `storefrontStore.test.ts` — the cart across two members through
+`runSessionResets()`, the orders emptied, and an orders load answering after
+the reset. All three failed on the unfixed store and pass now.
+
+#### FE2-25 — LOW — InlineEdit's Save and Cancel submitted a surrounding form — ✅ FIXED
+
+**Where:** `components/ux/InlineEdit.tsx`.
+**What:** pass 8 noted the two buttons have no `type`. Inside a `<form>` both
+are submit buttons, so saving or cancelling an inline edit also submitted the
+form around it. `InlineEdit` has no consumer today; it is in the UX library
+CLAUDE.md tells new screens to use.
+**Fix:** both are `type="button"`.
+**Test:** `InlineEdit.test.tsx` → "inside a form": the Save and Cancel cases
+failed on the unfixed component (the form's submit handler was called) and pass
+now. A third case, Enter saving once without submitting, passed before the fix
+as well; it is kept as a guard, not as evidence.
+
+### Flagged (`KNOWN_LIMITATIONS.md`)
+
+- **FE2-26 (LOW) — sixteen module stores are not in the session-reset
+  registry.** Footers, email templates, officers and scheduled emails
+  (communications), medical screening, org chart, legal documents, membership,
+  finance, grants, prospective members, facilities, onboarding, reports,
+  minutes and apparatus keep what they loaded until the page reloads. Sign-out
+  navigates within the app, so on a shared station the next member who opens
+  one of those screens sees the previous member's loaded view until their own
+  load answers. Every one of them sits behind a module permission, and with one
+  department per installation the next member holding that permission could
+  read the same department-wide lists; the exposure is a selected record (a
+  member's profile, a screening record) and the previous member's filters.
+  Whether to register a reset in each store or to reload the page on sign-out
+  is a choice between a per-store change and one that also drops every cache
+  and module chunk.
+
+### Re-verified (unchanged)
+
+- FE2-10 (Testing Home entry gated on `settings.manage`), FE2-11 (date-only
+  values read as midnight UTC), FE2-12 (`lazyWithRetry`'s guard never cleared)
+  and FE2-13 (no clamp past the last page) all still hold as flagged in pass 6.
+- No shared component other than `InlineEdit` renders a typeless button inside a
+  form: `Pagination`, `EmptyState`, `MobileItemCard` and `MobileCheckoutCard`
+  are never placed in one, and the dialogs portal to `document.body`.
+
+### Verified good ✅
+
+- `useLoadData`: a stale answer cannot overwrite a newer one, `loading` is
+  cleared only by the newest load, and all six callers show a load failure
+  before an empty state.
+- `RichTextEditor`'s attribute effect is safe before the view mounts:
+  `setOptions` stores the options and returns until there is a view.
+- `getEventUrgency`: an unparseable window or start time cannot reach `live` or
+  `check_in_open`; every consumer that branched on `live` also handles
+  `check_in_open`, and the presentation map is exhaustive by its type.
+- `getEventRSVPs` pages at 200 under the route's `le=500`; the other new calls
+  match their routes (`void-by-receipt`, `member-email-policy/kinds/{kind}`,
+  `monthly-emails/preview`, `rsvps/export-record`, `exclude_activity_id`), and
+  the preview response's two fields need no casing (Pitfall #5).
+- `/elections`, `/crr/` and `/rsvps` stay uncacheable; the new mutations
+  invalidate their own prefix, and `/crr` and `/event-requests` keep their
+  related prefixes.
+
+### Completion gate
+
+- From `frontend/`: `npm run typecheck`, `npm run typecheck:tests` and
+  `npx eslint src --max-warnings 0` are clean, and `prettier --check` passes on
+  the four changed sources and three changed docs.
+- Integrity tests, `components/ux`, `modules/storefront`, `stores` and
+  `sessionReset`: 85 files / 1024 tests passed. Each new test passes alone
+  with `-t`.
+- `npm run build` and `check-initial-bundle.mjs` pass at 404.8 KB gzipped under
+  the 407 KB budget.
+- `check_docs_links.py`: 563 files, 0 broken links. No route added, no backend
+  change.
 
 ## Pass 8 (2026-12-05) — three shared components (3 fixed, 0 flagged)
 

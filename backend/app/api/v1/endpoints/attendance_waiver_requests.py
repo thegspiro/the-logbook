@@ -137,6 +137,7 @@ async def _one(
         viewer,
         [request],
         with_actions=True,
+        with_cap=True,
         log_read=log_read,
     )
     return AttendanceWaiverRequestResponse(**bodies[0])

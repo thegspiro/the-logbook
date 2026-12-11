@@ -48,6 +48,7 @@ from app.services.training_compliance import (
     load_evaluation_credits,
     load_graded_records,
     load_held_sessions,
+    load_knowledge_test_attempts,
     member_join_date,
     tally_standing,
 )
@@ -540,7 +541,10 @@ class ComplianceAttestationService:
 
         attestations: List[Dict[str, Any]] = []
         for log_entry in logs:
-            data = log_entry.event_data or {}
+            # A copy: the two keys added below must not land on the audit
+            # row's own event_data. Only top-level keys are added, so a
+            # shallow copy is enough.
+            data = dict(log_entry.event_data or {})
             if data.get("organization_id") != organization_id:
                 continue
             data["audit_log_id"] = log_entry.id
@@ -1021,6 +1025,9 @@ class AnnualComplianceReportService:
         held_sessions = await load_held_sessions(
             self.db, str(organization_id), requirements
         )
+        knowledge_attempts_by_user = await load_knowledge_test_attempts(
+            self.db, organization_id, member_ids, requirements
+        )
 
         # A period that ended in the past is graded on what was known then.
         if as_of_cap is not None:
@@ -1039,6 +1046,13 @@ class AnnualComplianceReportService:
                     for req_id, credits in by_req.items()
                 }
                 for uid, by_req in evaluations_by_user.items()
+            }
+            knowledge_attempts_by_user = {
+                uid: {
+                    req_id: [a for a in attempts if a[0] <= today]
+                    for req_id, attempts in by_req.items()
+                }
+                for uid, by_req in knowledge_attempts_by_user.items()
             }
 
         # Build per-user record lookup
@@ -1093,6 +1107,9 @@ class AnnualComplianceReportService:
                     shift_dates=shifts_by_user.get(str(member.id), []),
                     held_sessions=held_sessions,
                     evaluation_credits=evaluations_by_user.get(str(member.id), {}),
+                    knowledge_test_attempts=knowledge_attempts_by_user.get(
+                        str(member.id), {}
+                    ),
                 )[0]
                 for req in applicable_reqs
             )
@@ -1186,6 +1203,9 @@ class AnnualComplianceReportService:
                     shift_dates=shifts_by_user.get(str(member.id), []),
                     held_sessions=held_sessions,
                     evaluation_credits=evaluations_by_user.get(str(member.id), {}),
+                    knowledge_test_attempts=knowledge_attempts_by_user.get(
+                        str(member.id), {}
+                    ),
                 )[0]
                 for member in applicable_members
             )

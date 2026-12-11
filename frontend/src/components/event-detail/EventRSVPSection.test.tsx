@@ -134,7 +134,7 @@ describe('EventRSVPSection attendee rows', () => {
     const rsvp = attendee(1);
     const spies = setupRoster([rsvp]);
 
-    expect(screen.getByRole('button', { name: 'Check In' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check in Member 1' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit Times' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
     expect(screen.queryByText('member1@example.com')).not.toBeInTheDocument();
@@ -145,6 +145,15 @@ describe('EventRSVPSection attendee rows', () => {
     await user.click(screen.getByRole('button', { name: 'Edit Times' }));
     expect(spies.onOpenOverrideModal).toHaveBeenCalledWith(rsvp);
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
+  });
+
+  // EV2-62: every row's button read "Check In", so a screen reader's list of
+  // buttons could not tell one member's from the next.
+  it('names the member on their Check In button', () => {
+    setupRoster([attendee(1), attendee(2)]);
+
+    expect(screen.getByRole('button', { name: 'Check in Member 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check in Member 2' })).toBeInTheDocument();
   });
 
   it('asks before removing, naming the attendee', async () => {
@@ -183,7 +192,7 @@ describe('EventRSVPSection attendee rows', () => {
     const user = userEvent.setup();
     setupRoster([attendee(1)], { attendanceFinalized: true });
 
-    expect(screen.queryByRole('button', { name: 'Check In' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Check in Member 1' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Actions for Member 1' }));
 
     expect(screen.getByText('member1@example.com')).toBeInTheDocument();
@@ -208,6 +217,16 @@ describe('EventRSVPSection attendee rows', () => {
     expect(screen.getAllByText('Checked In')).toHaveLength(2);
     expect(screen.getAllByText('Going')).toHaveLength(1);
     expect(screen.getByText('Maybe')).toBeInTheDocument();
+  });
+
+  it.each(['checked_out_at', 'override_check_out_at'] as const)('shows Checked Out when %s is set', (timeField) => {
+    setupRoster([
+      attendee(1, { checked_in: true, checked_in_at: '2026-03-15T17:55:00Z', [timeField]: '2026-03-15T19:00:00Z' }),
+    ]);
+
+    expect(screen.getByText('Checked Out')).toBeInTheDocument();
+    expect(screen.getByText(/^Out:/)).toBeInTheDocument();
+    expect(screen.queryByText('Checked In')).not.toBeInTheDocument();
   });
 });
 
@@ -251,7 +270,7 @@ describe('EventRSVPSection search and filters', () => {
     expect(screen.getByRole('button', { name: 'Not checked in (7)' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Member 1')).not.toBeInTheDocument();
     expect(screen.getByText('Member 4')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Check In' })).toHaveLength(7);
+    expect(screen.getAllByRole('button', { name: /^Check in Member/ })).toHaveLength(7);
   });
 
   it('holds the filters back until somebody is checked in', () => {
@@ -394,6 +413,18 @@ describe('EventRSVPSection planning from requests', () => {
     expect(screen.getByText('2 dietary, 1 accessibility')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Has a request (2)' }));
     expect(screen.queryByText('Member 4')).not.toBeInTheDocument();
+  });
+
+  // EV2-60: the row said "Has a request" while the filter of that name left
+  // the row out, and its menu still spelled out the old answer.
+  it("does not mark a declined member's row or show their old answer in its menu", async () => {
+    const user = userEvent.setup();
+    setupRoster([attendee(4, { status: 'not_going', dietary_restrictions: 'Halal' })]);
+
+    expect(screen.queryByText('Has a request')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Actions for Member 4' }));
+    expect(screen.queryByText('Halal')).not.toBeInTheDocument();
+    expect(screen.queryByText(/shared this to help you plan/)).not.toBeInTheDocument();
   });
 
   it('offers no request filter or count when nobody has one', () => {

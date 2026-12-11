@@ -100,6 +100,7 @@ from app.schemas.training import (
     TrainingRequirementUpdate,
     UserTrainingStats,
     grandfathering_error,
+    moved_period_day_errors,
 )
 from app.services.integration_services.notification_dispatch import (
     notify_entity_created,
@@ -129,6 +130,7 @@ from app.services.training_compliance import (
     load_evaluation_credits,
     load_graded_records,
     load_held_sessions,
+    load_knowledge_test_attempts,
     member_join_date,
     tally_standing,
 )
@@ -206,7 +208,7 @@ async def get_training_dashboard_summary(
                 .where(
                     User.organization_id == org_id,
                     User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-                    User.compliance_exempt == False,  # noqa: E712
+                    User.compliance_exempt.is_(False),
                     User.deleted_at.is_(None),
                 )
             )
@@ -219,7 +221,7 @@ async def get_training_dashboard_summary(
             await db.execute(
                 select(TrainingRequirement).where(
                     TrainingRequirement.organization_id == org_id,
-                    TrainingRequirement.active == True,  # noqa: E712
+                    TrainingRequirement.active.is_(True),
                 )
             )
         )
@@ -273,6 +275,9 @@ async def get_training_dashboard_summary(
         grading.include_current_month,
     )
     held_sessions = await load_held_sessions(db, str(org_id), requirements)
+    knowledge_attempts_by_user = await load_knowledge_test_attempts(
+        db, str(org_id), [m.id for m in members], requirements
+    )
     waivers = await fetch_org_waivers(db, str(org_id))
 
     compliant = 0
@@ -296,6 +301,9 @@ async def get_training_dashboard_summary(
                 shift_dates=shifts_by_user.get(str(member.id), []),
                 held_sessions=held_sessions,
                 evaluation_credits=evaluations_by_user.get(str(member.id), {}),
+                knowledge_test_attempts=knowledge_attempts_by_user.get(
+                    str(member.id), {}
+                ),
             )
             statuses.append(req_status)
             # Inside an existing member's catch-up period, or with no session
@@ -926,7 +934,7 @@ async def list_courses(
     )
 
     if active_only:
-        query = query.where(TrainingCourse.active == True)  # noqa: E712
+        query = query.where(TrainingCourse.active.is_(True))
 
     if with_classes:
         # Correlated on the course itself, which is already org-scoped above,
@@ -1838,7 +1846,7 @@ async def list_categories(
     )
 
     if active_only:
-        query = query.where(TrainingCategory.active == True)  # noqa: E712
+        query = query.where(TrainingCategory.active.is_(True))
 
     query = query.order_by(TrainingCategory.sort_order, TrainingCategory.name)
 
@@ -2024,7 +2032,7 @@ async def list_requirements(
     )
 
     if active_only:
-        query = query.where(TrainingRequirement.active == True)  # noqa: E712
+        query = query.where(TrainingRequirement.active.is_(True))
 
     if year:
         query = query.where(TrainingRequirement.year == year)
@@ -2223,6 +2231,19 @@ async def update_requirement(
     if not requirement:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Requirement not found"
+        )
+
+    # Both paths: a copy for new members carries the stored boundaries too.
+    period_errors = moved_period_day_errors(requirement, updates)
+    if period_errors:
+        # The validation handler's shape (main.py), so the editor flags the
+        # boundary and saves the rest of the edit without it.
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=[
+                {"field": field, "message": message}
+                for field, message in period_errors.items()
+            ],
         )
 
     if (
@@ -2844,7 +2865,7 @@ async def get_compliance_summary(
     requirements_result = await db.execute(
         select(TrainingRequirement)
         .where(TrainingRequirement.organization_id == org_id)
-        .where(TrainingRequirement.active == True)  # noqa: E712
+        .where(TrainingRequirement.active.is_(True))
     )
     all_requirements = list(requirements_result.scalars().all())
 
@@ -2874,6 +2895,11 @@ async def get_compliance_summary(
         )
     ).get(str(user_id), {})
     held_sessions = await load_held_sessions(db, str(org_id), requirements)
+    knowledge_test_attempts = (
+        await load_knowledge_test_attempts(
+            db, str(org_id), [str(user_id)], requirements
+        )
+    ).get(str(user_id), {})
 
     # Fetch waivers
     waivers = await fetch_user_waivers(db, str(org_id), str(user_id))
@@ -2892,6 +2918,7 @@ async def get_compliance_summary(
             shift_dates=shift_dates,
             held_sessions=held_sessions,
             evaluation_credits=evaluation_credits,
+            knowledge_test_attempts=knowledge_test_attempts,
         )[0]
         for req in requirements
     )
@@ -3273,7 +3300,7 @@ async def parse_historical_import(
     courses_result = await db.execute(
         select(TrainingCourse)
         .where(TrainingCourse.organization_id == current_user.organization_id)
-        .where(TrainingCourse.active == True)  # noqa: E712
+        .where(TrainingCourse.active.is_(True))
     )
     courses = courses_result.scalars().all()
     course_name_map = {c.name.strip().lower(): c for c in courses}
@@ -4002,7 +4029,7 @@ async def get_compliance_matrix(
         .where(
             User.organization_id == org_id,
             User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-            User.compliance_exempt == False,  # noqa: E712
+            User.compliance_exempt.is_(False),
             User.deleted_at.is_(None),
         )
         .order_by(User.last_name, User.first_name)
@@ -4014,7 +4041,7 @@ async def get_compliance_matrix(
         select(TrainingRequirement)
         .where(
             TrainingRequirement.organization_id == org_id,
-            TrainingRequirement.active == True,  # noqa: E712
+            TrainingRequirement.active.is_(True),
         )
         .order_by(TrainingRequirement.name)
     )
@@ -4199,7 +4226,7 @@ async def get_member_period_status(
     reqs_result = await db.execute(
         select(TrainingRequirement).where(
             TrainingRequirement.organization_id == org_id,
-            TrainingRequirement.active == True,  # noqa: E712
+            TrainingRequirement.active.is_(True),
         )
     )
     requirements = reqs_result.scalars().all()
@@ -4257,6 +4284,9 @@ async def get_member_period_status(
         org_include_current,
     )
     held_sessions = await load_held_sessions(db, str(org_id), requirements)
+    knowledge_attempts_by_user = await load_knowledge_test_attempts(
+        db, str(org_id), [m.id for m in members], requirements
+    )
 
     waivers_by_user = await fetch_org_waivers(db, str(org_id))
 
@@ -4313,6 +4343,9 @@ async def get_member_period_status(
                 shift_dates=shifts_by_user.get(str(member.id), []),
                 held_sessions=held_sessions,
                 evaluation_credits=evaluations_by_user.get(str(member.id), {}),
+                knowledge_test_attempts=knowledge_attempts_by_user.get(
+                    str(member.id), {}
+                ),
             )[0]
             for req in member_grading.requirements
         )

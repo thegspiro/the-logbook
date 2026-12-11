@@ -909,7 +909,7 @@ const MinutesDetail: React.FC = () => {
                       onClick={() => {
                         void handleUnlinkEvent();
                       }}
-                      className="text-xs text-red-500 hover:text-red-700"
+                      className="touch:min-h-11 text-xs text-red-700 hover:text-red-800 dark:text-red-400"
                     >
                       Unlink
                     </button>
@@ -1349,7 +1349,7 @@ const MinutesDetail: React.FC = () => {
                             {(section.documents ?? []).map((doc, n) => (
                               <React.Fragment key={doc.id}>
                                 {n > 0 && ', '}
-                                <Link to="/documents" className="text-blue-700 underline dark:text-blue-400">
+                                <Link to="/documents" className="break-all text-blue-700 underline dark:text-blue-400">
                                   {doc.name || 'Document'}
                                 </Link>
                               </React.Fragment>
@@ -1651,7 +1651,8 @@ const MinutesDetail: React.FC = () => {
                         onClick={() => {
                           void handleDeleteMotion(motion.id);
                         }}
-                        className="ml-2 text-xs text-red-500 hover:text-red-700"
+                        aria-label={`Delete motion: ${motion.motion_text}`}
+                        className="touch:min-h-11 ml-2 text-xs text-red-700 hover:text-red-800 dark:text-red-400"
                       >
                         Delete
                       </button>
@@ -1842,7 +1843,8 @@ const MinutesDetail: React.FC = () => {
                           onClick={() => {
                             void handleDeleteActionItem(item.id);
                           }}
-                          className="text-xs text-red-500 hover:text-red-700"
+                          aria-label={`Delete action item: ${item.description}`}
+                          className="touch:min-h-11 text-xs text-red-700 hover:text-red-800 dark:text-red-400"
                         >
                           Delete
                         </button>

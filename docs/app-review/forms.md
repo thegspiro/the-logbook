@@ -3,7 +3,7 @@
 **Prefix:** `FORM2` · **Iteration:** B13 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
 
 **Backend:** `endpoints/forms.py` (752 L, 21 endpoints), `public/forms.py` (209 L),
 `services/forms_service.py` (2,290 L), models `models/forms.py`
@@ -26,6 +26,162 @@ the security-review pass 5 entry for the full re-verification. Left in place
 below as the historical record of what was true through pass 4.
 
 ---
+
+## Pass 9 (2026-12-10) — the delta, pass 8's open list, and every route again: 5 fixed, 1 flagged
+
+### Scope
+
+The delta since pass 8 (`66493b83c..origin/main`) held four forms commits, and
+each was read in full:
+
+- `d5b41fe4e` refuses the changes that would put a form with a required Member
+  Lookup on its public link (owner decision, 2026-12-07);
+- `b5c782f0e` (PP8-3) answers a honeypot-caught public submission as a
+  person's would be answered;
+- `cd6715b3a` adds Unpublish to the Forms list;
+- `e5d641688` gives two of the Membership Interest template's questions their
+  options.
+
+The pass then took up pass 8's open list and enumerated every route again: the
+22 in `endpoints/forms.py`, the 3 in `public/forms.py` and the 3 in
+`public/follow_up_forms.py`.
+
+- Every authenticated route carries `require_permission("forms.view" | "forms.manage")`
+  or, for submit and member lookup, `get_current_user`.
+- Every by-id read resolves through `get_form_by_id(form_id, organization_id)`
+  or a query filtered on the organization. Since FORM2-40, submissions are also
+  filtered on the URL's form.
+- Client FKs (`condition_field_id`, integration targets) are checked as passes
+  4 to 8 recorded.
+- Both searches use `like_pattern` with `escape=LIKE_ESCAPE_CHAR`.
+- `add_field` takes its position under a lock.
+- The CSV export is built client-side through `escapeCsvCell`.
+- No log call combines an f-string with arguments.
+
+`check_endpoint_permissions.py --strict` reports 0 errors and 0 warnings.
+
+Every fix below has a test that was red on the unfixed code.
+
+**Delta verdicts.** `d5b41fe4e` is right on all three of its paths, which are
+`update_form` (including `POST /publish`, which delegates to it), `add_field`
+and `update_field`. `create_form` cannot bypass it because `FormCreate` has no
+`status`, so a new form is always a draft. `cd6715b3a` PATCHes `status: draft`,
+which the backend has always accepted and audits as `form_updated`.
+
+### Fixed — backend
+
+#### FORM2-54 — LOW — The honeypot still answered 201 to a submission a person would have had refused — ✅ FIXED
+
+**Where:** `services/forms_service.py`, `submit_public_form` and
+`_create_public_submission`.
+
+PP8-3 made the fake success match a real one, but the honeypot was checked
+before anything else. A bot that left a required answer out, or sent a bad
+date, still got 201 where a person got a 400 naming the question, so comparing
+the two replies still pointed at the trap. The trap is now sprung after the
+answers and the submitter's details are validated, and before the daily
+allowance is reserved. A caught submission is now refused for exactly what a
+person's would be, and nothing is stored. Test:
+`TestTheHoneypotIsAnsweredAfterTheAnswersAreRead` in `test_forms_p9.py`
+(integration).
+
+#### FORM2-55 — LOW — Publishing or archiving through its own route was not audited — ✅ FIXED
+
+**Where:** `endpoints/forms.py`, `publish_form` and `archive_form`.
+
+The same status change made through `PATCH /forms/{id}` was audited as
+`form_updated`. Made through `POST /publish` or `POST /archive`, which the
+Forms screen uses, it left no audit row. These routes control whether a form
+takes submissions and whether its public link works. Both now write
+`form_published` / `form_archived` with the form id only. A refused change
+writes nothing. Tests: `TestPublishAndArchiveAreAudited` (unit).
+
+### Fixed — frontend
+
+#### FORM2-56 — LOW-MED — Most starter templates made a form that could not be submitted — ✅ FIXED
+
+**Where:** `pages/formConstants.tsx`.
+
+`e5d641688` gave options to two Membership Interest questions. The same
+defect was in 35 more questions across all seven templates: every select,
+radio and checkbox question was created with no options. A choice question
+with no options renders nothing to choose, so each required one (31 of them)
+blocked submission until an officer found it and added options. This covered
+the whole Apparatus Check-off, the feedback survey's ratings, the inspection's
+Pass/Fail, and the event request's Outreach Type.
+
+Every one now has options:
+
+- Outreach Type uses the Events settings' default outreach types, so a request
+  is filed under the type picked rather than as `other`.
+- Time of Day uses the pipeline's stored values (`morning`, `afternoon`,
+  `evening`, `flexible`).
+- The rest are plain scales (Yes/No, Pass/Fail, OK/Needs attention, a 5-point
+  rating), which a department can edit.
+
+Forms already created from a template are unchanged. Test: "every starter
+template choice question" in `formConstants.test.ts`, one case per question,
+35 red.
+
+#### FORM2-57 — LOW — A failed delete or reprocess replaced the submissions list — ✅ FIXED
+
+(Pass 8 open item.) **Where:** `components/forms/SubmissionViewer.tsx`.
+
+The failure set the same `error` a failed load sets, which replaces the list,
+so one refused row cost the officer every row on the page. A refused delete or
+reprocess now shows an alert above the list, which stays. The next action or
+load clears it. The existing test that the server's reason is shown still
+passes unchanged. Tests: "keeps the list on screen when the delete is refused"
+in `SubmissionViewer.delete.test.tsx`, and `SubmissionViewer.p9.test.tsx`.
+
+#### FORM2-58 — LOW — Half- and third-width questions stayed narrow on phones — ✅ FIXED
+
+(Pass 8 open item.) **Where:** `components/forms/FieldRenderer.tsx`, and the
+builder preview in `FormBuilder.tsx`.
+
+The in-app renderer kept `w-1/2` / `w-1/3` at every width, so a phone showed
+two or three squeezed inputs on one line. Both now take the full width under
+640px, as `PublicFormPage` already did. Test: `FieldRenderer.p9.test.tsx`.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **FORM2-59 (LOW) —** At the form's daily limit, a person gets 429 and a
+  honeypot-caught submission still gets 201. Answering alike means letting
+  bots use up the day's allowance or reading the counter without spending it.
+  Either is a product choice.
+
+FORM2-36 to FORM2-39 are unchanged. Unpublish (`cd6715b3a`) is a new one-click
+way into FORM2-38: it does not check whether a pipeline stage uses the form.
+
+### Open (LOW, not fixed this pass)
+
+- The form list is still not paged in the frontend. `getForms` sends no
+  `skip`/`limit`, so a department with more forms than the default page sees
+  only the first page.
+- The Integrations dialog still counts health from at most 500 submissions.
+- Option values, labels and the options list still have no length limits.
+- Unpublish says nothing about the required Member Lookup rule. A form that
+  was already on its link with such a question can be unpublished, but it is
+  then refused when published again until the question is made optional. The
+  refusal says why.
+
+### Not read
+
+`services/follow_up_form_service.py` is reviewed with the membership pipeline
+(B9); only its three public routes were checked here. The integration
+processors (`_process_*`) were not re-read, since none changed since pass 8.
+
+### Completion gate
+
+- Backend: `flake8`, `black --check` and `isort --check-only` clean on the
+  changed files; `mypy_ratchet.py` 0 errors; the strict endpoint-permission
+  check 0 errors, 0 warnings. The 32 forms test files plus
+  `test_event_request_public_intake.py` (`DB_NAME=intranet_test`): 487 passed.
+  The unit job collects the 4 unit tests in `test_forms_p9.py`, and the
+  database-backed one is marked `integration`.
+- Frontend: `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0`
+  clean; `build` and `check-initial-bundle.mjs` pass; 34 forms test files, 161
+  tests passed.
 
 ## Pass 8 (2026-12-05) — pass 7's open list, answer formats, and the builder's failed load: 14 fixed, 0 new flags
 

@@ -3,9 +3,166 @@
 **Prefix:** `INT2` · **Iteration:** B12 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
 
 ---
+
+## Pass 9 (2026-12-10) — the delta, pass 8's open list, and every route's gate: 4 fixed, 1 flagged
+
+### Scope
+
+The delta since pass 8 (merge `5507f2100`) is small:
+
+- `288a7476a` routes every secret comparison through `text_equals`, which
+  compares UTF-8 bytes. The Salesforce, generic, Zeffy and iCal comparisons
+  and the calendar and Salesforce OAuth nonces now answer non-ASCII input
+  with a refusal rather than a 500. Each call compares the same two values as
+  before.
+- `d4257f66a` folds iCal feed lines at 75 octets, cutting only between
+  characters, after escaping. Unfolding gives back the line written before.
+- `5c741e126` lets the Google Workspace key-file name wrap.
+- `6f9e17a4c` (medical screening's calendar invite) matched the path filter,
+  but it is not integrations code.
+- `84dbb3891`, security review pass 18, recorded 0 findings.
+
+The pass then took up pass 8's open list and checked every route's
+permission gate, its organization scoping and its response for stored
+secrets. Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### INT2-44 — LOW-MED — Chat messages printed times as raw UTC — ✅ FIXED
+
+Event and shift announcements to Slack, Discord and Teams printed the ISO
+text the callers pass, so a 7 PM drill in Chicago read
+`2026-01-16T01:00:00+00:00`. `dispatch_chat_notifications` now renders
+`start_time` and `end_time` in the department's zone, using
+`format_in_org_timezone` with `ZONED_DATE_TIME_FORMAT`, the helper emailed
+times use ("January 15, 2026 at 07:00 PM CST"). The caller's payload is not
+changed, because the generic webhook is sent the same dict next and its
+receiver is a program. A value that is not a timestamp ("TBD") is left as it
+is. Tests: `TestChatTimesReadInTheDepartmentsZone` in
+`test_notification_dispatch.py`.
+
+#### INT2-45 — LOW — The calendar connection test dropped refreshed tokens — ✅ FIXED
+
+Test and Retry on a Google or Outlook card refresh a lapsed access token, and
+the provider may rotate the refresh token when it is used. The rotated token
+was discarded, leaving the connection on a token the provider had retired.
+Both endpoints now test a calendar through `check_calendar_connection`. It
+applies the tokens through `_write_back`, which re-reads the row under a lock
+and writes nothing if the grant changed during the test, so a disconnect is
+not undone. It then commits, because Retry rolls back what a failed run
+staged, and the rotation at the provider has already happened. Tests:
+`TestCalendarConnectionTestKeepsRefreshedTokens` in
+`test_integration_health.py`. The disconnect case passed before the fix and
+guards it.
+
+#### INT2-46 — INFO — PayPal's signature check logged the exception text — ✅ FIXED
+
+A transport failure's text can carry the request URL. The log now names the
+exception type and the integration id. A `PayPalError` keeps its message,
+which is written in the service and never carries provider text. The other
+f-string log lines in `paypal_service.py` now pass their values as
+arguments. Test: `TestSignatureCheckFailureLog` in `test_paypal_service.py`.
+
+#### INT2-47 — Cosmetic — One save's busy state showed on another integration's dialog — ✅ FIXED
+
+The connect, save and Salesforce-authorize busy state was one flag for the
+page. With a save in flight for a closed dialog, the next integration's
+dialog showed "Connecting…" with a disabled button. The busy state is now
+kept per integration, like the Test buttons (INT2-33). Test:
+`IntegrationsPage.test.tsx` → "shows one integration's pending save only on
+that integration's dialog".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **INT2-43 (LOW) — a generic webhook's URL is returned in full.** It is
+  public config, while chat webhook URLs are encrypted and never returned.
+  Encrypting it needs a migration of the stored rows and a "blank keeps the
+  saved one" settings form.
+- Re-verified, still as flagged:
+  - INT2-13: an outage spends events' retries. A `CalendarTransient` is still
+    recorded on the due row.
+  - INT2-41: spent deletes are still not counted.
+  - INT2-42: the Salesforce authorize route is still a GET.
+  - INT2-25: the PayPal replay check still runs before the payment is
+    recorded.
+  - INT2-26: the Salesforce state still names no administrator, and its
+    callback still does not re-check the permission.
+  - INT2-27: Salesforce's refresh still keeps only the access token.
+  - INT2-28: httpx's request line still carries the URL path, and the
+    redaction covers named query parameters only.
+
+### Open (not flagged)
+
+- **LOW —** the iCal and webhook URLs use the page's origin. Fixing it needs
+  a configured public base URL in an integrations response, which is a
+  contract change for a cosmetic gain behind a proxy.
+- **LOW —** an Outlook create whose response was lost, followed by a delete,
+  orphans the copy. Graph has no idempotency key for event creation, so a fix
+  means searching the calendar by a stamped property: a design change, not a
+  local one.
+- **LOW —** mapping rows a pass inserts after a disconnect stay behind. They
+  are harmless, because a reconnect creates a new calendar, and removing them
+  needs the disconnect and the pass to share a lock.
+
+### Routes
+
+Every route was read for its gate, its organization scoping, client
+foreign keys (pitfall #14c) and secrets in its response:
+
+- **`integrations.py` (12 routes).**
+  - 10 are gated on `integrations.manage`, and each by-id route fetches the
+    row filtered by the caller's organization (`_get_org_integration` or an
+    inline filter).
+  - `/connected` and `/weather/active-alerts` need only a signed-in member.
+    They return status fields and public NWS text, scoped to the caller's
+    organization.
+  - No integration config schema carries an internal id, so there is no
+    client foreign key to validate.
+  - Responses pass config through `_sanitize_config`. Secrets live in
+    `encrypted_config` and are never serialized. The exception is INT2-43.
+  - The iCal feed token is returned only by the two `integrations.manage`
+    routes that issue it.
+- **`salesforce_sync.py` (9 routes).** Eight are gated on
+  `integrations.manage`, and every query in them is filtered by the caller's
+  organization. `/status` returns config fields only. The OAuth callback is
+  public by design and checked against the signed state (INT2-26 stands).
+- **Google and Outlook calendar OAuth.** Unchanged since pass 7. The start
+  routes are gated on `integrations.manage`, and the callbacks are checked
+  against the signed state.
+- **Public webhooks (Salesforce, Documenso, Cal.com, PayPal, Zeffy).**
+  - Each refuses with no secret configured and verifies its signature in
+    constant time.
+  - Each checks for a replay after the signature, and Salesforce also after
+    validating the payload's shape.
+  - The Salesforce inbound path only updates contacts, which is idempotent,
+    so a redelivery after the 10-minute replay window applies the same
+    values again (pitfall #36).
+  - PayPal and Zeffy keep their unique keys (INT2-25 stands).
+- **Public iCal feeds.** Both are rate-limited before any database work. The
+  department feed compares the token's hash with `text_equals`.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 errors, 0 warnings.
+  - 178 integration-related test files against `intranet_test`: 3507 passed,
+    25 skipped (Docker), 1 failed. The failure was
+    `test_integration_response_size_cap.py`, whose fake PayPal integration
+    had no `id` for INT2-46's log line to name. Its fake now carries one, as
+    every real row does; that file passes (26). After the last changes, the
+    calendar, health, integrations, PayPal, Google and Outlook files were run
+    again: 659 passed.
+- Frontend:
+  - `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0`: clean.
+  - `prettier --check` on the changed files: clean.
+  - `npm run build` and the initial-bundle check: clean.
+  - The integrations test files: 207 passed in 16 files.
 
 ## Pass 8 (2026-12-05) — pass 7's open list, sync write-back, and the connections screens: 13 fixed, 3 flagged
 

@@ -214,6 +214,35 @@ const CampaignsPage: React.FC = () => {
     void loadCampaigns();
   }, [loadCampaigns]);
 
+  // Donor names waiting for review, by campaign. The server decides which
+  // campaigns and names count; this page only shows its answer. Each decision
+  // reads it again, so several can be in flight: only the newest may set it,
+  // or a count read before the last decision could land after it.
+  const [namesWaiting, setNamesWaiting] = useState<Record<string, number>>({});
+  const namesWaitingRequest = useRef(0);
+  const loadNamesWaiting = useCallback(async () => {
+    if (!canManage) return;
+    const request = ++namesWaitingRequest.current;
+    try {
+      const waiting = await fundraisingService.listPublicNamesWaiting();
+      if (request !== namesWaitingRequest.current) return;
+      setNamesWaiting(Object.fromEntries(waiting.map((entry) => [entry.campaignId, entry.waiting])));
+    } catch {
+      if (request !== namesWaitingRequest.current) return;
+      // The count is a prompt, not the record: the review list in each
+      // campaign's dialog still loads and reports its own failure. Showing
+      // no count is better than failing the page or showing a stale one.
+      setNamesWaiting({});
+    }
+  }, [canManage]);
+
+  useEffect(() => {
+    void loadNamesWaiting();
+  }, [loadNamesWaiting]);
+
+  const namesWaitingTotal = Object.values(namesWaiting).reduce((sum, count) => sum + count, 0);
+  const campaignsWithNamesWaiting = Object.keys(namesWaiting).length;
+
   const [statusSaving, setStatusSaving] = useState<string | null>(null);
 
   const changeStatus = async (campaign: FundraisingCampaign, status: string) => {
@@ -222,6 +251,8 @@ const CampaignsPage: React.FC = () => {
       await fundraisingService.updateCampaign(campaign.id, { status: status as FundraisingCampaign['status'] });
       toast.success(`${campaign.name} is now ${STATUS_LABELS[status] ?? status}`);
       void loadCampaigns();
+      // A completed or cancelled campaign's names no longer wait on anyone.
+      void loadNamesWaiting();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not change the campaign status'));
     } finally {
@@ -389,6 +420,15 @@ const CampaignsPage: React.FC = () => {
           </button>
         )}
       </div>
+
+      {namesWaitingTotal > 0 && (
+        <p role="status" className="alert-info text-sm">
+          {namesWaitingTotal} donor {namesWaitingTotal === 1 ? 'name is' : 'names are'} waiting for review in{' '}
+          {campaignsWithNamesWaiting === 1 ? '1 campaign' : `${campaignsWithNamesWaiting} campaigns`}. A name is not
+          shown on the public website until it is approved: open <strong>Public website</strong> on a campaign marked
+          below.
+        </p>
+      )}
 
       {/* Inline Create Form */}
       {canManage && showCreateForm && (
@@ -802,7 +842,12 @@ const CampaignsPage: React.FC = () => {
                 <CampaignPublicWebsiteControl
                   campaign={campaign}
                   canManage={canManage}
-                  onChanged={() => void loadCampaigns()}
+                  onChanged={() => {
+                    void loadCampaigns();
+                    void loadNamesWaiting();
+                  }}
+                  namesWaiting={namesWaiting[campaign.id]}
+                  onNamesDecided={() => void loadNamesWaiting()}
                 />
 
                 {/* Date Range */}

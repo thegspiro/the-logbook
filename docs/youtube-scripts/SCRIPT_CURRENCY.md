@@ -1,5 +1,156 @@
 # Script currency
 
+## 2026-12-10 pass
+
+**Edited:**
+
+- **04 Fire Chief, report export (about lines 1195 – 1206).** The narration now
+  names the Excel workbook (#5090), and a dated production note replaces the
+  2026-11-17 note's "buttons read CSV and PDF". Re-record the export shot.
+
+**Flagged, not edited:**
+
+- **03 IT manager, reports (about line 2334).** "Export as PDF or CSV" is
+  incomplete since #5090, not wrong.
+- **03 IT manager.** No beat covers when automatic jobs run. Since #5092 daily,
+  weekly and monthly tasks run at set times on the department's timezone, not
+  at restart; worth a short beat at the next re-record.
+- **04 Fire Chief, youth firesetter cases (about line 336).** Footage shows the
+  old privacy line; it now names system administrators (#5089).
+- **06 Member, photographing a paper certificate (about line 561).** Optional:
+  iPhone photos are accepted on that path and their location is removed (#5104).
+- **07 Secretary, Public Website (about line 920).** Still accurate; could
+  mention campaign pages (#5083) and scheduled news posts (#5081).
+- **12 Elections, nominations (about line 820).** "Duplicates are rejected"
+  holds in normal use; two simultaneous nominations can still both land
+  (ELEC2-48, open).
+- **12 Elections, write-in merges (about lines 944 and 1474).** Accurate for new
+  merges; a two-step merge made before 2026-12-10 keeps its old count
+  (ELEC2-50, open).
+
+## 2026-12-09 pass
+
+**Edited:** none.
+
+**Checked, still true:** **01 Installing, cloud deployment (about line 462).**
+It points to the per-provider guides without repeating their steps, so the AWS
+guide's corrections (#5076) do not reach the narration. If the beat is
+re-recorded with footage of `docs/deployment/aws.md`, show the current guide:
+Ubuntu 24.04, and no `alembic upgrade head` in the update steps.
+
+## 2026-12-08 pass
+
+**Edited:**
+
+- **01 Installing, Unraid and NAS beat (about line 531).** It said the separate
+  backend and frontend images are not published. Since #5030 a release tag
+  publishes backend, frontend and combined images to GHCR, and
+  `docker-compose.release.yml` pins them with `LOGBOOK_VERSION`. Corrected,
+  with a production note. Re-record this beat.
+- **02 First-time setup, session lapse (about line 113).** It said "steps you'd
+  finished are saved". Only the organization, stations and apparatus carry over
+  a 30-minute lapse (ONB2-11, #4984); modules, email, file storage, sign-in
+  method and IT contacts must be saved again. Corrected, with a production
+  note. Re-record this beat.
+- **12 Elections, Anonymity Model callout (about line 539).** It said linking a
+  member to a vote after close is "mathematically impossible, even for the
+  database administrator". A backup or snapshot taken before close can still
+  link them. Since #5015 an anonymous ballot keeps only the hour it was cast,
+  and ballot posts are left out of access logs. A dated production note gives
+  replacement narration. Re-record this beat.
+
+**Flagged, not edited:**
+
+- **12 Elections, receipt verification (about line 760).** "Timestamp and
+  position": for an anonymous election the receipt now shows the hour only
+  (#5015).
+- **02 First-time setup, Stations and Apparatus (about line 597).** Optional:
+  **Retry** after a failed **Skip** now repeats **Skip** (#4984).
+- **03 IT manager, Pending Requests (about lines 459–470) and Error Monitoring
+  (about line 1196).** Still true. Footage may now show the **50+** badge and
+  "Showing the newest 100 of N errors" (#4982).
+- **04 Fire Chief, evaluations (about lines 470–488).** Footage of a figure item
+  now shows "the form's rating for …" beside **Suggested:** (#5057), and a
+  member can **Discard draft** (#5060). Narration holds.
+- **04 Fire Chief, attendance filters (about line 312).** The shot now includes
+  **Has a request** and the **Requests:** line when anyone has a request
+  (#5039).
+- **04 Fire Chief, History (about line 459).** Lists Past Members and Honor
+  Roll; could add Stations (#5038).
+- **05 Training officer (about lines 260, 537) and 16 part 2 (about lines 288,
+  611).** Training Administration footage now has the Training sections strip
+  above the header (#5062).
+- **11 Building a pipeline (about line 20).** Training Programs footage may show
+  the officer-only "Training Administration" breadcrumb, which is gone (#5062).
+- **15 Skills testing (about line 66).** The eye icon now opens a read-only view,
+  not the builder; use the pencil to edit (#5016). **About lines 597–609:**
+  still true; releasing an already-visible result sends no second notice
+  (#4981).
+- **16 Training officer part 2, evaluations (about lines 204–240).** A figure
+  item in the live preview now shows the range text (#5057).
+- **06 Member guide.** The response beat (about lines 535–545) will now show a
+  **Discard draft** button on a saved draft (#5060). On check-out (about line 312) the event page reads **You're checked out** (#5010). No beat covers
+  **Your physicals** (#5042), a candidate for a new member beat.
+- **07 Secretary, public website (about line 915).** An event scheduled from a
+  request shows only as **Community outreach event** (#5010).
+- **No script covers** history stations, the donor names-waiting notice, the
+  day-of screening reminder, or the 1.0.0-rc.1 release images beyond 01.
+
+## 2026-12-07 pass
+
+**Edited:**
+
+- **05 Training officer, "Fixing a mistake" (about line 650) and the retention
+  note (about line 635).** The beat filmed a **Reverse Approval** action on an
+  approved submission. No screen has one: `POST
+/training/submissions/{id}/reverse-approval` exists in the API, but the app
+  never calls it, and guide 02 says so. The beat now voids the record from
+  **Training History** and asks the member to resubmit; a production note
+  says what changed. Re-record this beat.
+- **09 Pipelines officer, "Reversing an approval" (about line 291).** The same
+  correction, for the same reason. Re-record this beat.
+
+**Flagged, not edited:**
+
+- **03 IT manager, update beat (about lines 2077–2086).** It backs up with a
+  raw `mysqldump` and says "restore from this backup" if anything goes wrong.
+  A raw dump still carries the `sessions` rows (#5013), and a failed upgrade
+  now has a recovery sequence: keep the failed state, diagnose, restore a
+  verified backup (#4991). Show `./scripts/backup.sh` and point to
+  `BACKUP.md` → "Recover from a failed upgrade". Re-record.
+- **03 IT manager, backup strategy (about line 2128).** Could add that a
+  restore signs everyone out (#5013).
+- **07 Secretary, minutes (about lines 159–163).** "View in Documents; show
+  the published minutes document" could not be filmed truthfully before
+  #5006. It can now: selecting the minutes' name in Documents opens them, and
+  **Download** saves `.html`.
+- **07 Secretary, forms (about lines 518–560).** Still true. Could add
+  **Unpublish** (#5005) and that **Export CSV** exports every submission
+  (#4967).
+- **07 Secretary, member scanning (about lines 405–416).** Could show the
+  **Member ID code** / **Look up member** fallback (#5014).
+- **14 Cohorts (about lines 255–257).** "Click Add member, pick someone" shows
+  the old picker. Re-film typing two letters in **Search members by name** in
+  the **Add a member to this cohort** dialog (#5021). Narration unchanged.
+- **16 Training officer part 2 (about lines 619–620).** The provider card with
+  **Sync Now** is right only for an active provider; film an active one
+  (#5004).
+- **06 Member guide (about lines 101–110).** The **Log Training** button and
+  the hours cards assume Training and Scheduling are on; both are now hidden
+  for a switched-off module (#5017). A one-line caveat would do.
+- **04 Fire Chief (about lines 496–505, 547) and 16 (about lines 213–225).**
+  Still true. Footage of the **Your grade** list open now shows a
+  "(calculated)" first entry and every level (#5032); **Hand over the work
+  of** can list **Deleted account** (#5034).
+- **04 Fire Chief (about line 1060).** "Reopen it, make the correction, and
+  finalize again" is still right, and is now the only way to change a closed
+  crew (#5019).
+- **03 IT manager, module toggles (about lines 85–89).** Optional: the menu
+  entry now disappears as soon as the toggle saves (#5019).
+- **No script covers** the public website's donor display (#4968, #5037),
+  medical screening reminders for applicants (#5040), or the kiosk lockouts
+  (#5009).
+
 ## 2026-12-06 pass
 
 **Edited:** nothing. No script says anything these merges made wrong.

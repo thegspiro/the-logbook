@@ -711,7 +711,7 @@ describe('SubmitTrainingPage', () => {
     // pick still has to be turned away.
     fireEvent.change(input, { target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] } });
 
-    expect(await screen.findByText('Attach a PDF, JPG, or PNG.')).toBeInTheDocument();
+    expect(await screen.findByText('Attach a PDF, JPG, PNG, or HEIC.')).toBeInTheDocument();
   });
 
   it('rejects an attachment over the 10 MB cap', async () => {

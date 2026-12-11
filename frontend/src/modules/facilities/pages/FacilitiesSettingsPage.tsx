@@ -12,6 +12,7 @@ import { saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import type { FacilityStatus, FacilityType, MaintenanceType } from '../types';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 type Lookup = FacilityType | FacilityStatus | MaintenanceType;
 type Kind = 'types' | 'statuses' | 'maintenance';
 // nameMax mirrors each lookup's Create schema (forms review F-2).
@@ -40,6 +41,9 @@ const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slic
 export default function FacilitiesSettingsPage() {
   const [data, setData] = useState<Record<Kind, Lookup[]>>({ types: [], statuses: [], maintenance: [] }),
     [loading, setLoading] = useState(true),
+    // A failed load used to toast and then draw three empty editors, each
+    // offering Add, which read as "nothing is set up yet".
+    [loadError, setLoadError] = useState(false),
     [editing, setEditing] = useState<{ kind: Kind; item?: Lookup } | null>(null);
   const { confirm } = useConfirm();
   const load = useCallback(async () => {
@@ -53,8 +57,9 @@ export default function FacilitiesSettingsPage() {
         facilitiesService.getMaintenanceTypes({ limit: 500, include_inactive: true }),
       ]);
       setData({ types, statuses, maintenance });
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Unable to load facility settings'));
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -96,6 +101,8 @@ export default function FacilitiesSettingsPage() {
           <Loader2 className="h-7 w-7 animate-spin" />
           <span className="sr-only">Loading facility settings</span>
         </div>
+      ) : loadError ? (
+        <LoadFailedNotice message="Failed to load facility settings." onRetry={() => void load()} />
       ) : (
         (Object.keys(definitions) as Kind[]).map((kind) => (
           <LookupEditor

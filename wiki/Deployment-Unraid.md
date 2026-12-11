@@ -14,8 +14,10 @@ template
 runs one combined container, `ghcr.io/thegspiro/the-logbook`, holding the web
 interface (port 3000 in the container) and the API, with MySQL and Redis as
 separate containers. The `Release Image` workflow publishes that image when a
-`v*.*.*` release tag is pushed, so it can be installed only once the first
-release is out; see
+release tag is pushed. The template pulls `latest`, which only a stable release
+moves, so the first release candidate (**1.0.0-rc.1**, 2026-12-06) does not
+reach it: to try a candidate, set the container's repository to the exact tag,
+for example `ghcr.io/thegspiro/the-logbook:1.0.0-rc.1`. See
 [UNRAID-INSTALLATION.md](https://github.com/thegspiro/the-logbook/blob/main/unraid/UNRAID-INSTALLATION.md).
 
 ---

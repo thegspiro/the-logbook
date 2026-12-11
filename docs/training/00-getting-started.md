@@ -381,6 +381,16 @@ your department uses.
   the one period they cover is named once in the section description. The Station
   and Platoon filters on Scheduling Operations are dropdowns of values your shifts
   actually carry (a filter with no values is hidden).
+- **Nothing for a part of the app your department has switched off**
+  _(2026-12-07)_. With **Training & Certification** off, there is no **Log
+  Training** button, no **Training** hours card and no training compliance
+  figure. With **Scheduling** off, there is no **Take a Shift**, no
+  **Standby** hours and no **All Shifts** link, and the timeline reads "Your
+  drills and upcoming events". With **In-App Notifications** off, **My
+  Updates** has no **Older Items** link. The card at the top that sums up your
+  certifications opens **My Training**, the Physicals page or your inbox,
+  whichever applies and is switched on; when none is, it is a summary you
+  cannot select.
 
 ![Dashboard stats cards, notifications, upcoming events, and upcoming shifts](./images/00-07-dashboard-panels.png)
 
@@ -738,7 +748,7 @@ Back on his laptop, Jake:
 > for training officers. Jake's own training records are under **Training** in
 > the member links.
 
-![The RSVP modal with its attendance choice, dietary and accessibility fields](./images/00-18-rsvp-modal.png)
+![The RSVP modal for an event that serves no food: the attendance choice, Notes, and Accessibility Needs with the line saying the people running the event will see it and that it is saved to your profile](./images/00-18-rsvp-modal.png)
 
 ---
 

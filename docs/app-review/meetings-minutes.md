@@ -3,7 +3,204 @@
 **Prefix:** `MM2` · **Iteration:** B6 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-13 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
+
+---
+
+## Pass 9 (2026-12-10) — pass 6's open list, action items and motions (7 fixed, 0 flagged)
+
+**Backend:** `services/minute_service.py`, `services/template_service.py`,
+`utils/motion_votes.py`
+**Frontend:** `modules/minutes/components/MyActionItemsPanel.tsx`,
+`pages/MinutesDetailPage.tsx`
+
+### Scope
+
+Since pass 8 (`49b087020`) the module changed in three places: long document
+names wrap (`f05393259`), and the filed election tally names an untitled
+contest "Untitled item" (`131a865cb`). Both were read and are sound. So this
+pass enumerated the routes again and took up pass 6's "Open, LOW" list, which
+passes 7 and 8 had not reached. Each item was re-checked against today's code
+before it was fixed or left open. Every fix has a test that was seen red on
+the unfixed code.
+
+### Fixed
+
+#### MM9-1 — MED — Re-saving a done action item moved its completion date — ✅ FIXED
+
+`minute_service.py:2018` (`update_action_item`) stamped `completed_at` with
+the current time whenever the payload said `completed`, even when the item
+already was. The Action Items editor (`ActionItemsPage.saveEdit`) sends the
+status with every save. So an assignee who added a receipt note in January to
+an item finished in October recorded it as finished in January, on approved
+minutes too. The date is now stamped only when the item becomes completed (or
+has no date yet). Meeting action items already did this. Test:
+`test_minute_service.py` → `test_resaving_a_completed_item_keeps_its_completion_date`.
+
+#### MM9-2 — LOW — Motion and action-item edits checked the status without the row lock — ✅ FIXED
+
+`add_motion`, `update_motion`, `delete_motion`, `add_action_item`,
+`update_action_item` and `delete_action_item` (`minute_service.py:1750`,
+`1823`, `1887`, `1918`, `1961`, `2049`) read the minutes' status from a plain
+read. Racing a submit, a motion could be added to minutes already circulated
+to members. Racing an approval, an item's description could change after the
+snapshot was taken, so the adopted version then fails its own integrity
+check. Each now goes through `_locked_minutes`, as MM6-12 did for the status
+changes. The order is the same everywhere: the minutes row first, then the
+child row. `carry_forward` locks its target minutes and then the source
+items, and never a source's minutes row, so no cycle is possible. Tests:
+`TestMotionAndActionItemEditsLockTheRowFirst` (6).
+
+#### MM9-3 — LOW — "Majority of those present" with no roll suggested "passed" — ✅ FIXED
+
+`motion_votes.py:69` compared `votes_for * 2 > present`. With nobody recorded
+present that is any yes vote, so a motion recorded failed 1–10 was shown "The
+counts support passed … Change it to passed". With nobody present it now
+suggests nothing. The suggestion is computed only for the response and is
+not in the snapshot, so no approved record changes. Test:
+`test_motion_votes.py` → `test_a_majority_of_those_present_with_no_roll_suggests_nothing`.
+
+#### MM9-4 — LOW — Clearing an item's assignee kept the old name — ✅ FIXED
+
+`minute_service.py:2009`: `PUT …/action-items/{id}` with `assignee_id: null`
+cleared the id and kept `assignee_name`. The item still read "Assigned to: …"
+the member it no longer belonged to, and their name stayed on the printed
+record. Clearing the id now clears the name, unless a name is sent with it
+(a free-text assignee). No screen sends this today. Tests:
+`test_clearing_the_assignee_clears_the_stored_name` and
+`…_keeps_a_name_sent_with_it`.
+
+#### MM9-5 — LOW — Retyping the default outline left two defaults — ✅ FIXED
+
+`template_service.py:313` cleared the other defaults only when `is_default`
+was sent. A default business outline retyped to special without it stayed
+the default. Special then had two defaults, and `resolve_outline` picked
+whichever came first. The new type's default is now cleared when a default
+outline changes type. Re-sending the outline's own type changes nothing. The
+editor always sends `is_default`, so this reached API callers only. Tests:
+`test_template_service.py` → `test_retyping_the_default_clears_the_new_types_default`
+and three controls.
+
+#### MM9-6 — LOW — A failed reload after "Mark done" emptied "Assigned to me" — ✅ FIXED
+
+`MyActionItemsPanel.tsx:24`: on a failed load the panel set an empty list and
+rendered nothing. After a successful update that read as "nothing is assigned
+to you", and the member's other open items vanished. A failed first load
+still renders nothing (the list may be one the member cannot read, which an
+existing test pins). A failed reload now keeps the list and applies the saved
+change: a finished item leaves it, a started one reads In progress. Tests:
+`MyActionItemsPanel.test.tsx` → "keeps the other items, and drops the
+finished one, when the reload after an update fails" and "shows a started
+item as in progress when the reload after starting it fails".
+
+#### MM9-7 — LOW — The detail page's Delete and Unlink links failed contrast and named nothing — ✅ FIXED
+
+`MinutesDetailPage.tsx:912`, `1654` and `1846`: Unlink, a motion's Delete and
+an action item's Delete were `text-xs text-red-500`. That is about 3.8:1 on
+white, under the 4.5:1 AA floor for normal text. They had no touch height,
+and the two Deletes were the bare word "Delete" once per row. They are now
+red-700 (red-400 dark), `touch:min-h-11`, and named "Delete motion: …" and
+"Delete action item: …". Test: `MinutesDetailPage.assignee.test.tsx` →
+"names the action item and the motion each Delete removes".
+
+### Flagged
+
+None.
+
+### Open (LOW, not fixed)
+
+- **The minutes list page loads two permissions in one `Promise.all`.**
+  `MinutesPage.fetchData` loads `/meetings` and `/meetings/stats/summary`
+  (meetings.view or minutes.view) with `/minutes` and `/minutes/stats`
+  (minutes.view only). A role holding meetings.view without minutes.view sees
+  only the load error. Both are baseline grants, so a default install is not
+  affected. Keeping the meetings on a minutes failure needs the book icon
+  held as well: it opens existing minutes from that list, and with the list
+  missing it would write a second set (W51-3).
+- Pass 6's list, still standing:
+  - `create_minutes`' inline motions skip the result check;
+  - `create_from_meeting` has no server-side duplicate check (W51-3 left the
+    API as is on purpose);
+  - `settle_roll_call` keys by name;
+  - `create_from_event` records "not going" as excused;
+  - the detail page hides the assignee's status control;
+  - waivers are cached per meeting;
+  - meeting-item rows link to `/minutes`;
+  - the Open Action Items stat is not refreshed after `MyActionItemsPanel`.
+- `MeetingAttendance.tsx`'s `exhaustive-deps` suppression belongs to the
+  elections screens (B5) and is left to that review.
+
+### Verified good ✅
+
+- **Routes:** 32 in `minutes.py`, 30 in `minutes_records.py` and 17 in
+  `meetings.py`, each gated as pass 6 recorded. The only sign-in-only routes
+  are the assignee's own action-item update and `GET /action-items/mine`, both
+  by design. `check_endpoint_permissions.py --strict`: 2,440 handlers, 0
+  errors, 0 warnings.
+- **Org scoping:** every by-id read in `meetings_service` filters
+  `organization_id`. Client-supplied attendees and assignees go through
+  `assert_in_org`, and agenda document links are re-verified per viewer.
+- **Status gates:** no `== UserStatus.ACTIVE`. Assignees and quorum use
+  `is_active` / `ACTIVE_ACCOUNT_STATUSES`.
+- **Update paths:** `PATCH /meetings/{id}` and both action-item updates dump
+  with `exclude_unset` and write through `apply_updates`. An explicit null on
+  a `NOT NULL` column answers 400.
+- **The delta:** `contestName` reads the label, then the position, then
+  "Untitled item", and never shows an id. The wrapping classes change nothing
+  else.
+
+### Completion gate
+
+- Backend:
+  - `python -m flake8 app/ tests/`: clean. `black --check app tests` and
+    `isort --check-only app tests`: clean.
+  - `DB_NAME=intranet_test python -m pytest -q tests/ -k "meeting or
+minutes"`: 1,698 passed, 1 skipped (`py_vapid`).
+  - `pytest tests/test_minute_service.py tests/test_motion_votes.py
+tests/test_template_service.py`: 143 passed. With the fixes removed, the
+    10 new tests that assert the fixes failed. The 4 control tests passed
+    either way.
+  - `check_endpoint_permissions.py --strict`: 0 errors, 0 warnings.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `npx eslint src --max-warnings 0`: clean.
+  - `prettier --check` on the changed files and docs: clean.
+  - `vitest run src/modules/minutes src/modules/action-items`: 65 files, 534
+    tests passed. With the fixes removed, the 3 new tests failed.
+  - `vitest run src/*.test.ts` (integrity sweeps): 29 files, 192 passed.
+  - `npm run build` and `node scripts/check-initial-bundle.mjs`: clean.
+
+### Review follow-up (Devin, on the pull request)
+
+Both findings were confirmed, and each is covered by a test that failed first:
+
+- **The lock held, but the status came from an older snapshot.**
+  `_locked_minutes` dropped the row its locked read returned. The identity map
+  holds rows weakly, so the plain `get_minutes` that followed could rebuild the
+  row from the transaction's snapshot. That snapshot is taken when the request
+  authenticates, and it can predate a submit committed while the edit waited on
+  the lock. So an edit could still read `draft` and save into circulated
+  minutes. This affected every caller, the status changes included. The locked
+  row is now held until `get_minutes` returns, so the current object is the one
+  read. Test: `TestTheLockedRowIsTheOneRead`. The motion or action item being
+  edited or deleted is now also a locking read by primary key, after the
+  minutes lock, so it is the current row. Test:
+  `TestTheEditedChildRowIsReadCurrent`.
+- **A free-text assignee was erased on save.** MM9-4 cleared the stored name
+  whenever `assignee_id: null` arrived without a name. That included an item
+  assigned by free text alone, which never had an id. It now clears only when
+  a member id is actually removed. Test:
+  `test_resending_no_assignee_keeps_a_free_text_name`.
+
+Still open (LOW): the motions and action items an approval snapshots are loaded
+by a plain read after the lock. Every writer of those rows now waits on the
+same lock, so an edit cannot land after the approval. But one committed while
+the approval waited could be missing from the snapshot. Closing that needs
+locking reads over a minutes' children, a range scan to weigh against
+deadlocks. It is noted here rather than changed in a review follow-up.
+
+Re-run: `pytest -k "meeting or minutes"` 1,699 passed, 1 skipped. flake8, black
+and isort are clean.
 
 ---
 

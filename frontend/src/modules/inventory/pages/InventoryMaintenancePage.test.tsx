@@ -784,3 +784,42 @@ describe('InventoryMaintenancePage — items never inspected', () => {
     expect(within(row).queryByText('Station 1')).not.toBeInTheDocument();
   });
 });
+
+// `next_inspection_due` is a calendar date. Read as UTC midnight and compared
+// with the clock, an inspection due tomorrow read "Due today" from 7 PM the
+// evening before in US Eastern, and one due today read "1d overdue".
+describe('InventoryMaintenancePage — due dates at 7:30 PM Eastern', () => {
+  beforeEach(() => {
+    mockGetMaintenanceDueItems.mockReset();
+    mockGetItems.mockReset();
+    mockGetItems.mockResolvedValue({ items: [], total: 0 });
+    mockGetOpenMaintenanceRecords.mockReset();
+    mockGetOpenMaintenanceRecords.mockResolvedValue([]);
+    mockTimezone.mockReturnValue('America/New_York');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 7:30 PM on 9 December in New York; already 10 December in UTC.
+    vi.setSystemTime(new Date('2026-12-10T00:30:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    mockTimezone.mockReturnValue('UTC');
+  });
+
+  it('counts an inspection due tomorrow as a day away, not due today', async () => {
+    mockGetMaintenanceDueItems.mockResolvedValue([makeItem({ next_inspection_due: '2026-12-10' })]);
+    renderWithRouter(<InventoryMaintenancePage />);
+    await screen.findAllByText('Helmet');
+
+    expect(screen.getAllByText('1d').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Due today')).not.toBeInTheDocument();
+  });
+
+  it('counts an inspection due today as due today, not overdue', async () => {
+    mockGetMaintenanceDueItems.mockResolvedValue([makeItem({ next_inspection_due: '2026-12-09' })]);
+    renderWithRouter(<InventoryMaintenancePage />);
+    await screen.findAllByText('Helmet');
+
+    expect(screen.getAllByText('Due today').length).toBeGreaterThan(0);
+    expect(screen.queryByText('1d overdue')).not.toBeInTheDocument();
+  });
+});

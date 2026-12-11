@@ -10,12 +10,14 @@ written to message history, and naming no result.
 import json
 import os
 import uuid
+from contextlib import contextmanager
 from datetime import date, time, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import HTTPException
+from loguru import logger
 from sqlalchemy import func, select, text
 
 from app.api.v1.endpoints import medical_screening as ep
@@ -28,7 +30,12 @@ from app.models.medical_screening import (
     ScreeningStatus,
     ScreeningType,
 )
-from app.schemas.medical_screening import ScreeningRecordCreate, ScreeningRecordUpdate
+from app.schemas.medical_screening import (
+    MyAppointmentSet,
+    MyScreeningComplete,
+    ScreeningRecordCreate,
+    ScreeningRecordUpdate,
+)
 from app.services.screening_schedule_notice_service import (
     NoticeOutcome,
     ScheduleState,
@@ -439,6 +446,49 @@ class TestTheConfirmation:
         assert result is NoticeOutcome.FAILED
         assert await _notices(db_session, record.id) == 0
 
+    async def test_an_error_while_sending_is_logged_by_record_not_by_its_text(
+        self, db_session, mailer
+    ):
+        """Pitfall #33: an exception's text can carry the address it refused."""
+        record = await _scene(db_session)
+        mailer.side_effect = RuntimeError("refused <jordan.avery@test.com>")
+
+        with _error_lines() as lines:
+            await ScreeningScheduleNotices(db_session).notify(record)
+
+        logged = "".join(lines)
+        assert str(record.id) in logged
+        assert "RuntimeError" in logged
+        assert "jordan.avery@test.com" not in logged
+
+    async def test_a_failed_forget_is_logged_by_record_not_by_its_text(
+        self, db_session, mailer
+    ):
+        record = await _scene(db_session)
+        record.status = ScreeningStatus.WAIVED
+        notices = ScreeningScheduleNotices(db_session)
+        notices._forget = AsyncMock(
+            side_effect=RuntimeError("row for <jordan.avery@test.com>")
+        )
+
+        with _error_lines() as lines:
+            await notices.withheld(record)
+
+        logged = "".join(lines)
+        assert str(record.id) in logged
+        assert "RuntimeError" in logged
+        assert "jordan.avery@test.com" not in logged
+
+
+@contextmanager
+def _error_lines():
+    lines: list[str] = []
+    sink = logger.add(lambda m: lines.append(str(m)), level="ERROR")
+    try:
+        yield lines
+    finally:
+        logger.remove(sink)
+
 
 def _officer(org_id, user_id):
     grants = ["medical_screening.manage"]
@@ -544,6 +594,120 @@ class TestTheRecordEndpointsSendIt:
 
         mailer.assert_not_awaited()
         assert updated.scheduled_date == TODAY + timedelta(days=30)
+
+
+def _self(record):
+    return SimpleNamespace(
+        id=str(record.user_id),
+        organization_id=str(record.organization_id),
+        username="member",
+        positions=[],
+        roles=[],
+        rank=None,
+    )
+
+
+@pytest.mark.integration
+class TestAMoveWithoutTheEmailForgetsTheOldConfirmation:
+    """A save that moves the appointment without emailing leaves no stale row.
+
+    MS2-23 keeps only the date last confirmed so that A -> B -> A emails A
+    again. A move that skips the email (an officer's notify box unticked, a
+    member's own booking with "email me" off, a member marking it done) must
+    drop the old row too, or the move back finds it and reports
+    already-sent while the member's last word was a different date.
+    """
+
+    async def test_an_officer_move_with_notify_off_then_back(self, db_session, mailer):
+        first = TODAY + timedelta(days=400)
+        record = await _scene(db_session, scheduled_date=first)
+        assert await ScreeningScheduleNotices(db_session).notify(record) is (
+            NoticeOutcome.SENT
+        )
+        officer_id = await _member(db_session, str(record.organization_id))
+        await db_session.commit()
+        officer = _officer(str(record.organization_id), officer_id)
+
+        await ep.update_record(
+            record_id=str(record.id),
+            data=ScreeningRecordUpdate(
+                scheduled_date=first + timedelta(days=4), notify_member=False
+            ),
+            db=db_session,
+            current_user=officer,
+        )
+        assert await _notices(db_session, record.id) == 0
+
+        await ep.update_record(
+            record_id=str(record.id),
+            data=ScreeningRecordUpdate(scheduled_date=first),
+            db=db_session,
+            current_user=officer,
+        )
+        assert mailer.await_count == 2
+
+    async def test_a_members_own_move_without_the_email_then_back(
+        self, db_session, mailer
+    ):
+        first = TODAY + timedelta(days=400)
+        record = await _scene(db_session, scheduled_date=first)
+        assert await ScreeningScheduleNotices(db_session).notify(record) is (
+            NoticeOutcome.SENT
+        )
+
+        await ep.set_my_appointment(
+            str(record.requirement_id),
+            MyAppointmentSet(scheduled_date=first + timedelta(days=4), notify=False),
+            db=db_session,
+            current_user=_self(record),
+        )
+        assert await _notices(db_session, record.id) == 0
+
+        officer_id = await _member(db_session, str(record.organization_id))
+        await db_session.commit()
+        await ep.update_record(
+            record_id=str(record.id),
+            data=ScreeningRecordUpdate(scheduled_date=first),
+            db=db_session,
+            current_user=_officer(str(record.organization_id), officer_id),
+        )
+        assert mailer.await_count == 2
+
+    async def test_marking_it_done_forgets_the_confirmation(self, db_session, mailer):
+        # The department's real date: marking done refuses a future visit.
+        on = date.today()
+        record = await _scene(db_session, scheduled_date=on)
+        assert await ScreeningScheduleNotices(db_session).notify(record) is (
+            NoticeOutcome.SENT
+        )
+
+        await ep.complete_my_screening(
+            str(record.requirement_id),
+            MyScreeningComplete(completed_date=on),
+            db=db_session,
+            current_user=_self(record),
+        )
+
+        assert await _notices(db_session, record.id) == 0
+
+    async def test_an_edit_that_leaves_the_appointment_alone_keeps_it(
+        self, db_session, mailer
+    ):
+        record = await _scene(db_session)
+        assert await ScreeningScheduleNotices(db_session).notify(record) is (
+            NoticeOutcome.SENT
+        )
+        officer_id = await _member(db_session, str(record.organization_id))
+        await db_session.commit()
+
+        await ep.update_record(
+            record_id=str(record.id),
+            data=ScreeningRecordUpdate(notes="Bring glasses", notify_member=False),
+            db=db_session,
+            current_user=_officer(str(record.organization_id), officer_id),
+        )
+
+        assert await _notices(db_session, record.id) == 1
 
 
 @pytest.mark.unit

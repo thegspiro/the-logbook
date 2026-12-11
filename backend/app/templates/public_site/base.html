@@ -15,11 +15,36 @@
   <link rel="canonical" href="{{ canonical_url }}">
   <meta property="og:url" content="{{ canonical_url }}">
   {% endif %}
+  {% if preview %}
+  <meta name="robots" content="noindex, nofollow">
+  {% else %}
   {% block robots %}{% endblock %}
+  {% endif %}
+  {% if feed_href %}
+  <link rel="alternate" type="application/rss+xml" title="{{ name }} news" href="{{ feed_href }}">
+  {% endif %}
   <link rel="stylesheet" href="{{ stylesheet_href }}">
 </head>
 <body class="theme-{{ theme }}">
   <a class="skip-link" href="#main">Skip to main content</a>
+  {% if preview %}
+  <p class="preview-band" role="note">
+    {% if preview.post == "draft" %}
+    Preview of a draft. This post is not on the website.
+    {% elif preview.post == "scheduled" %}
+    Preview of a scheduled post. It is not on the website until its date.
+    {% elif preview.post %}
+    Preview of a published post.
+    {% else %}
+    Preview of the website.
+    {% endif %}
+    {% if preview.published %}
+    Only signed-in members who manage the website can open this address.
+    {% else %}
+    The website is switched off, so the public cannot see any of it.
+    {% endif %}
+  </p>
+  {% endif %}
   {% if emergency_notice %}
   <p class="emergency" role="note">{{ emergency_notice }}</p>
   {% endif %}

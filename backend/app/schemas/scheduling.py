@@ -27,7 +27,11 @@ from app.models.call_tracking import (
 from app.schemas.base import RefusesNull, UTCDateTime, UTCResponseBase
 from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, INT32_MIN
 from app.schemas.external_shift_hours import ExternalShiftHoursResponse
-from app.utils.positions import SEAT_NAME_MAX_LENGTH, canonical_position
+from app.utils.positions import (
+    MAX_TRAINING_SEATS,
+    SEAT_NAME_MAX_LENGTH,
+    canonical_position,
+)
 
 _response_config = ConfigDict(from_attributes=True)
 
@@ -167,6 +171,50 @@ class ShiftUpdate(BaseModel):
         return self
 
 
+class TrainingSeat(BaseModel):
+    """One training seat on a training shift.
+
+    ``position`` is the seat it trains for; ``seat`` is the token a member in
+    it is assigned under, and the value to send when signing up for it or
+    assigning somebody to it. Sent rather than left for a screen to build, so
+    there is one definition of the token (Pitfall #29).
+    """
+
+    position: str
+    seat: str
+    # The trainer rule (driver and officer seats only). While a trainee holds
+    # this training seat, the real seat beside it is for a designated trainer.
+    # ``trainer_needed`` is true when a trainee is on board and no designated
+    # trainer holds the real seat; ``trainer_user_id`` names the one who does.
+    # Both are the server's verdict, so no screen re-derives who is a trainer.
+    trainer_needed: bool = False
+    trainer_user_id: Optional[str] = None
+    trainer_name: Optional[str] = None
+    # Whether the trainer could finish the trainee's report if made its
+    # evaluator: they hold training.manage or are the shift's officer, and
+    # the department's authorship rule would hand them the draft. The switch
+    # is offered only when this is true.
+    trainer_can_evaluate: bool = False
+
+
+class ShiftTrainingSeatsUpdate(BaseModel):
+    """The training seats a shift should carry: the whole list, one per seat.
+
+    Each entry names the seat it trains for ("driver", "officer"). An empty
+    list makes the shift an ordinary one again.
+    """
+
+    positions: List[SeatToken] = Field(
+        default_factory=list, max_length=MAX_TRAINING_SEATS
+    )
+
+
+class MoveToTrainingSeatRequest(BaseModel):
+    """Move a seated member into the training seat for ``position``."""
+
+    position: SeatToken
+
+
 class ShiftRosterSeat(UTCResponseBase):
     """One occupied seat on a shift, as carried by every shift response.
 
@@ -223,6 +271,9 @@ class ShiftResponse(UTCResponseBase):
     platoon: Optional[str] = None
     positions: Optional[List[PositionSlot | str]] = None
     apparatus_positions: Optional[List[PositionSlot | str]] = None
+    # The extra seats that make this a training shift; empty on every other
+    # shift. Never part of ``positions``: a trainee rides beside the crew.
+    training_positions: List[TrainingSeat] = Field(default_factory=list)
     min_staffing: Optional[int] = None
     # The template this shift came from, when it came from one. NULL on ad-hoc
     # shifts and on every shift created before the column existed.

@@ -802,8 +802,7 @@ text, or link to them from another folder members can open.
 ✅ **Update to latest version** - This bug is fixed.
 
 ```bash
-# Update and restart with fresh database
-docker compose down -v
+# Update and restart, keeping the database
 git pull origin main
 docker compose up --build
 ```
@@ -824,10 +823,15 @@ EXIT;
 # Refresh browser and try Step 10 again
 ```
 
-**Option 2: Fresh start (recommended)**
+**Option 2: Fresh start — only on a disposable installation**
+
+`down -v` deletes every volume: the database and every uploaded file. Use it
+only when you have confirmed this installation holds nothing you need (an
+interrupted onboarding screen does not prove the database is empty); otherwise
+use Option 1.
 
 ```bash
-# Complete reset
+# Complete reset — destroys all data
 docker compose down -v
 docker compose up --build
 
@@ -866,9 +870,10 @@ docker compose up --build
 **During Onboarding**:
 
 ```
-1. Click "Reset Progress" if available
+1. Refresh the page: a new setup session starts and carries over the
+   organization, stations and apparatus (see "Onboarding Session Expiry" below
+   for the steps to redo). Do not press "Reset Progress": it deletes everything.
 2. Or return to /onboarding/start
-3. Data is saved server-side, so you may be able to resume
 ```
 
 **After Onboarding (logged in)**:
@@ -1470,8 +1475,21 @@ Onboarding sessions now expire after **30 minutes of inactivity** (previously 2 
 **Solutions**:
 
 1. Refresh the page to start a new session
-2. Previously saved progress (organization, email config) is retained
-3. Complete each step promptly to avoid timeout
+2. The organization, stations and apparatus already saved carry over to the new
+   session _(stations and apparatus since 2026-12-05)_. Saving Stations or
+   Apparatus again no longer creates them twice.
+3. Module choices, email and file storage settings, the sign-in method and the
+   IT and backup contacts saved before the lapse do **not** carry over, although
+   the message says saved progress is retained (ONB2-11, an open owner decision
+   in `docs/KNOWN_LIMITATIONS.md`). Press **Continue** on each of those steps
+   again before finishing setup, or setup completes with default modules, no
+   email and no IT accounts.
+4. Complete each step promptly to avoid timeout: gather credentials first.
+
+If Stations or Apparatus then refuses with _"… matches …, saved earlier and
+changed elsewhere since"_, remove that row and continue; the saved station or
+unit is kept and can be edited under **Facilities** or **Scheduling** after
+setup. See [the Onboarding wiki page](https://github.com/thegspiro/the-logbook/wiki/Onboarding#the-setup-session-lapsed-after-30-minutes).
 
 ---
 
@@ -1693,13 +1711,32 @@ Login passwords must be at least **8 characters** (schema validation). New passw
 
 **Cause**: Document uploads are now validated using magic-byte detection (inspecting actual file content) rather than trusting the HTTP `Content-Type` header. The detected MIME type is not in the allowed list.
 
-**Allowed types**: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), PowerPoint (.ppt/.pptx), text, CSV, images (JPEG, PNG, GIF, WebP), ZIP archives.
+**Allowed types**: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), PowerPoint (.ppt/.pptx), text, CSV, images (JPEG, PNG, GIF, WebP, HEIC; a HEIC is kept as a JPEG), ZIP archives.
 
 **Solutions**:
 
 - Verify the file is a genuinely supported format (not just renamed with a supported extension)
 - If the file is a valid format but being rejected, the file may be corrupted — try re-exporting or re-saving it
 - For uncommon but legitimate file types, contact your administrator to request the type be added to the allowlist
+
+#### Photo Upload: "We couldn't read this photo" and the HEIC messages
+
+_(2026-12-02; WebP, GIF and HEIC on every member upload path 2026-12-09)_
+
+Every member upload path (training self-reports and record attachments, Documents, event, minutes and email-template attachments, prospect documents, apparatus and facility files, finance receipts, training waiver documents) rewrites a photo before storing it: a JPEG, PNG, WebP or GIF loses its EXIF, XMP and other metadata, and a HEIC or HEIF is converted to a metadata-free JPEG named `.jpg`. The type is the one detected from the bytes. History keeps its originals; PDFs and Office files are stored as filed.
+
+| Message                                                                                                                                | Status | Cause                                                                                                                                                                                                                                | Fix                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| "We couldn't read this photo. Save it again and retry."                                                                                | 400    | A JPEG, PNG, WebP or GIF whose structure cannot be walked (truncated, a chunk running past the end, no trailer, too many chunks or blocks). Before 2026-12-02 (JPEG, PNG) and 2026-12-09 (WebP, GIF) such a file was stored as filed | Re-save the photo, or upload a screenshot of it                                                                                 |
+| "We couldn't read this photo. Save it as a JPEG and try again (on an iPhone, choose Most Compatible under Settings, Camera, Formats)." | 400    | The HEIC decoder could not read the file                                                                                                                                                                                             | Upload it as a JPEG, or set the iPhone camera to Most Compatible                                                                |
+| "This photo is too large to accept. Save a smaller copy as a JPEG and try again."                                                      | 400    | The HEIC is over 25 megapixels (an iPhone's optional 48 MP mode). The 24 MP default is accepted                                                                                                                                      | Upload a smaller copy                                                                                                           |
+| "This photo is over _N_MB once converted to JPEG. Save a smaller copy and try again."                                                  | 400    | The converted JPEG is larger than that upload path's own size limit (10 MB on a training self-report, 25 MB on a record attachment, 50 MB in Documents)                                                                              | Upload a smaller copy                                                                                                           |
+| "Photos are being converted for other uploads. Please try again in a moment."                                                          | 503    | Each backend worker converts one HEIC at a time, now shared by every upload path, and the upload waited 15 s for its turn                                                                                                            | Retry. If it is constant, see the multi-worker item in `docs/KNOWN_LIMITATIONS.md` (HEIC entry)                                 |
+| "Photo conversion is temporarily unavailable."                                                                                         | 503    | The HEIC decoder (`pillow-heif`) is missing or failed to start in the image                                                                                                                                                          | Rebuild the backend image from `backend/requirements.txt`; see [UPGRADING.md](./UPGRADING.md) "The backend needs `pillow-heif`" |
+
+A HEIC on a path that re-encodes its images (profile photos, equipment-check photos, storefront images, suggestion screenshots, the organization logo) is refused as a type not allowed, by design.
+
+**Memory** _(measured 2026-12-09, pillow-heif 1.9.0)_: the decoder's child process peaks at about 190 MiB resident (320 MiB virtual) for a 24 MP photo and 352 MiB resident for 48 MP; it is refused above 25 MP and capped at 640 MiB of address space. The child counts against the backend container's own limit (768 MB, or 384 MB in the minimal compose file), and each uvicorn worker runs its own conversion, so a multi-worker image multiplies these figures (CI2-5 in `docs/KNOWN_LIMITATIONS.md`).
 
 #### MinIO: Container Fails to Start
 
@@ -2600,6 +2637,14 @@ Since 2026-09-28 each decision sends the member a bell entry linking to **My Iss
 > scheduler already runs it every 15 minutes; the crontab entry is only needed if
 > you drive scheduled tasks externally.
 
+> **Without a crontab** _(2026-12-09)_: the built-in scheduler runs each daily,
+> weekly and monthly task at the time in its `SCHEDULE` entry (the times
+> above), on the department's timezone from organization settings, not the
+> server's. At startup a task whose time has already passed that day runs once;
+> one whose time is still to come waits for it, and a weekly or monthly task
+> waits for its day. Before 2026-12-09 every task ran at startup and then every
+> 24 hours (7 or 30 days) from then, so its hour followed the last restart.
+
 **Manual trigger**: Any task can be run on-demand via the same endpoint.
 
 **View tasks**: `GET /api/v1/scheduled/tasks` lists all tasks with their schedules.
@@ -2883,7 +2928,7 @@ compliance matrix.
 
 **Causes**:
 
-1. The daily `property_return_reminders` task has not run since the member crossed the threshold. It runs once a day, and once at server start, in the built-in scheduler. Before 2026-09-24 nothing ran it at all, and reminders went out only when the process endpoint was called
+1. The daily `property_return_reminders` task has not run since the member crossed the threshold. It runs once a day at 07:45 on the department's clock in the built-in scheduler, and at server start if that time has already passed that day. Before 2026-09-24 nothing ran it at all, and reminders went out only when the process endpoint was called
 2. The member has no outstanding items (all were returned)
 3. The reminder was already sent previously (duplicate prevention)
 4. The 30-day reminder was **superseded**: each run sends a member only the latest threshold they have passed, so a member first picked up after day 90 gets the 90-day reminder and never the 30-day one
@@ -6621,8 +6666,12 @@ docker logs intranet-backend | grep "validate_schema"
 
 **Resolution:** This is now self-healing. The fast-path init dynamically discovers and drops ALL tables (except `alembic_version`) before running `create_all()`. If you still see this issue:
 
+On an installation that has data, do not delete the volumes: preserve them and
+follow [Recover from a failed upgrade](./BACKUP.md#recover-from-a-failed-upgrade).
+Only on a fresh install that holds nothing yet:
+
 ```bash
-# Force clean restart
+# Force clean restart — destroys all data
 docker-compose down -v
 docker-compose up --build
 ```
@@ -8631,7 +8680,7 @@ rate-limit or availability issue and run the pull again.
 
 ### Problem: A training attachment is rejected
 
-**Status (Configuration):** Maximum 25 MB, and the true MIME type is detected from the file's magic bytes rather than its extension. Allowed: PDF, JPEG, PNG, GIF, WEBP, DOC and DOCX (`ALLOWED_ATTACHMENT_MIME` in `endpoints/training_enhancements.py`). A renamed file is still rejected on its real type.
+**Status (Configuration):** Maximum 25 MB, and the true MIME type is detected from the file's magic bytes rather than its extension. Allowed: PDF, JPEG, PNG, GIF, WEBP, HEIC (kept as a JPEG), DOC and DOCX (`RECORD_ATTACHMENT_RULES` in `endpoints/training_enhancements.py`). A renamed file is still rejected on its real type.
 
 ### Problem: A training session cannot be finalized
 
@@ -9285,7 +9334,7 @@ docker-compose logs redis
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Backend crashes on startup                                           | Missing or invalid `.env`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Check required env vars (SECRET_KEY, ENCRYPTION_KEY, etc.)                                                                                                           |
 | Backend exits with "SECURITY FAILURE"                                | Default secrets in production                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Generate real secrets: `openssl rand -hex 32`                                                                                                                        |
-| MySQL fails to start                                                 | Port conflict or data corruption                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Check port 3306, try `docker-compose down -v` (loses data)                                                                                                           |
+| MySQL fails to start                                                 | Port conflict or data corruption                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Check port 3306, see [Recover from a failed upgrade](./BACKUP.md#recover-from-a-failed-upgrade); `docker-compose down -v` destroys all data                          |
 | Redis marked unhealthy                                               | Health check warning suppression                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Add `--no-auth-warning` to Redis health check                                                                                                                        |
 | Frontend exits immediately                                           | Build failure                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Rebuild: `docker-compose build --no-cache frontend`                                                                                                                  |
 | Frontend container **reports unhealthy** while nginx is running fine | _(Fixed 2026-08-07)_ nginx binds IPv4 only (`listen 80;`), but the container resolves `localhost` to both `127.0.0.1` and `::1`, and musl returns the IPv6 address first — so the healthcheck was refused. Both the image's `HEALTHCHECK` and the container test now name `127.0.0.1` literally. **This affected production, not just CI.** Pull latest and rebuild the frontend image                                                                                                                       |
@@ -10137,6 +10186,13 @@ multipart envelope) or a suggestion with five 10 MB screenshots failed there.
 (`docker compose up -d --build`) to pick it up. A reverse proxy you maintain
 yourself — Nginx Proxy Manager, SWAG, a host nginx — has its own limit: set it
 to `60M` too, or it will still refuse first.
+
+**Which layer refused it:** the backend's own 413 is JSON —
+`{"detail":"Request body too large"}` — and a proxy's is an HTML error page.
+Since 2026-12-06 the backend gives that 413 for a body streamed without a
+`Content-Length` as well; before, such an upload over the cap came back as a
+400 ("There was an error parsing the body") or, from an endpoint that did not
+read the body, as a success.
 
 ### Problem: The `production` profile's nginx container will not start
 

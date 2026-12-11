@@ -456,7 +456,7 @@ const DocumentsPage: React.FC = () => {
       <button
         type="button"
         onClick={() => setPreviewDocument(doc)}
-        className="max-w-full truncate text-left underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-400"
+        className="inline text-left wrap-anywhere underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-400"
       >
         {doc.name}
       </button>
@@ -960,12 +960,12 @@ const DocumentsPage: React.FC = () => {
                 </div>
               ) : (
                 <div
-                  className="card overflow-hidden overflow-x-auto"
+                  className="card rwd-table-container overflow-hidden overflow-x-auto"
                   data-mobile-scroll-region
                   aria-label="Documents table"
                   tabIndex={0}
                 >
-                  <table className="rwd-table w-full">
+                  <table className="rwd-table rwd-table-narrow w-full">
                     <thead>
                       <tr className="border-theme-surface-border border-b">
                         <th
@@ -1011,14 +1011,14 @@ const DocumentsPage: React.FC = () => {
                               <File className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
                               <div className="min-w-0">
                                 <p
-                                  className="text-theme-text-primary max-w-xs truncate text-sm font-medium"
+                                  className="text-theme-text-primary max-w-xs text-sm font-medium wrap-anywhere"
                                   title={doc.name}
                                 >
                                   {renderDocumentName(doc)}
                                 </p>
                                 {doc.description && (
                                   <p
-                                    className="text-theme-text-muted max-w-xs truncate text-xs"
+                                    className="text-theme-text-muted max-w-xs text-xs wrap-anywhere"
                                     title={doc.description}
                                   >
                                     {doc.description}
@@ -1252,7 +1252,9 @@ const DocumentsPage: React.FC = () => {
                           Choose File
                         </label>
                         {uploadForm.file && (
-                          <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">{uploadForm.file.name}</p>
+                          <p className="mt-2 text-sm break-all text-amber-700 dark:text-amber-400">
+                            {uploadForm.file.name}
+                          </p>
                         )}
                         {uploadErrors.file && (
                           <p id="file-upload-error" className="mt-2 text-sm text-red-800 dark:text-red-300">

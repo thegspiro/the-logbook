@@ -5,6 +5,201 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 9 – 10, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-9--10-2026).
+
+- **Every fundraising campaign has its own page on the public website**, at
+  `/support/<address>`, linked from its card on the Support page with
+  **More about …**. **Approved donor names have moved off the Support page**
+  onto each campaign's page, under **With thanks to**; tell whoever looks after
+  the website. A gift can also carry the **Name to show publicly** the donor
+  asked for; it is reviewed like any other name, and changing it after approval
+  sends it back for review. See [Grants & Fundraising](Module-Grants-Fundraising)
+  and [Public website](Public-Website).
+- **News posts can be scheduled.** Choose **Appears on the website** when
+  publishing, and the post stays off the site until then; **Publish now**
+  brings it forward. See [Public website](Public-Website).
+- **Reports download as Excel**, beside CSV and PDF. The workbook has real
+  numbers and dates under a frozen, filterable header.
+- **iPhone photos (HEIC) are accepted on nearly every upload**: training
+  records, Documents, event and minutes files, prospect documents, apparatus
+  and facility files, and finance receipts. They are kept as JPEGs with the
+  location and other hidden details removed, so `IMG_1234.HEIC` becomes
+  `IMG_1234.jpg`. WebP and GIF images now lose their hidden details too.
+  Profile photos, equipment checks, the store and logos still refuse HEIC. See
+  [Security & privacy](Security-Privacy).
+- **Automatic jobs run at their set times** on the department's timezone
+  (Settings → Organization → Profile) instead of whenever the server last
+  restarted. Daily emails therefore arrive at predictable hours. See
+  [Scheduling](Module-Scheduling).
+- **Compliance thresholds.** Saving a department threshold that would leave a
+  profile's at-risk mark above its compliant mark is refused, and the message
+  names the profile to change first.
+- **Events.** The Feedback list always keeps the low ratings nobody has
+  followed up; CRR **Edit** now warns about repeat visits; a request postponed
+  as TBD and then re-scheduled gets its apparatus crew back (seats open, nobody
+  emailed). A youth firesetter case's child age is now encrypted. See
+  [Events](Module-Events).
+- **Reviews of six modules** (medical screening, apparatus, facilities,
+  inventory, elections, meeting minutes) fixed dozens of smaller problems. The
+  ones you may notice: a list that fails to load now says so and offers
+  **Try again** instead of looking empty; **a kit is now issued whole or not at
+  all**; gear still with a member cannot be returned to service; facility
+  uploads take 50 MB documents and 20 MB photos; physicals reminders go out
+  between 06:00 and noon; nominations cannot be made after they close. See
+  [Medical screening](Module-Medical-Screening), [Apparatus](Module-Apparatus),
+  [Inventory](Module-Inventory), [Elections](Module-Elections) and
+  [Meeting minutes](Module-Meeting-Minutes).
+- **Training guides** were updated for all of the above. Thirteen new
+  screenshots are needed and four existing ones need replacing; the list is in
+  [`SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
+## Recent changes: December 8 – 9, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-8--9-2026).
+Nothing in the application changed in this period; members and officers will
+see no difference.
+
+- **Installing on AWS.** The
+  [AWS guide](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws.md)
+  was walked through on a brand-new AWS account and corrected. It now explains
+  that newer accounts work in one Region chosen by AWS, warns against the
+  Ubuntu image that bills for SQL Server, asks for an encrypted disk and an
+  Elastic IP, and tells you to **save the keys in `.env` before the first
+  start** and to **run the setup wizard straight away**, since anyone who
+  reaches the address can start it until it is finished. Updating no longer
+  asks you to run migrations by hand: the backend does it as it starts. The
+  Synology guide's update steps now say the same. See
+  [Production deployment](Deployment-Production).
+- **Security reviews.** Two more review passes (permissions and roles; the
+  public website and webhooks) found nothing new.
+
+## Recent changes: December 7 – 8, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-7--8-2026).
+
+- **History now keeps the department's stations.** Each firehouse gets its own
+  page: address, opening and closing dates, earlier names, and the apparatus,
+  photos, documents and articles linked to it. **Stations already on the list
+  became drafts after the upgrade**, so the historian must publish each one
+  before members can open it. See [History](Module-History).
+- **Physicals.** Members can book their own appointment and mark it done from
+  **Your physicals** on the Physicals page. If the department picks a
+  category on the Info Page, members can claim the time as admin hours, which
+  still need approval. An appointment booked too late for the day-before
+  reminder now gets one on the morning. See
+  [Medical Screening](Module-Medical-Screening).
+- **Evaluations.** A member can throw away a saved draft response with
+  **Discard draft**. Beside a suggested rating the evaluator sees the range
+  that produced it. Very long answers no longer stop the signed PDF being
+  made. See [Evaluations](Module-Evaluations).
+- **Training.** Every Training page shows the same Training links strip. A
+  skills test template's **View** icon opens a read-only page with **Print**,
+  so reading a published sheet can no longer change it. A passed online
+  knowledge test now counts toward department requirements, and the attempt
+  limit holds there too. Many Training and Skills screens say "could not be
+  loaded" with **Try again** instead of looking empty. See
+  [Training](Module-Training) and [Skills Testing](Module-Skills-Testing).
+- **Events.** The public website no longer shows who asked for an outreach
+  visit: those events read **Community outreach event**. An event says
+  **Check-in open** before it starts and **Happening now** once it is under
+  way, and **You're checked out** after you leave. Organizers can filter the
+  attendance list to members with dietary or accessibility requests. Emails
+  about volunteering at an outreach event now say "event", and arrive once.
+  See [Events](Module-Events).
+- **Elections.** Anonymous votes now keep only the hour they were cast.
+  Officers can void a vote from a member's receipt while voting is open. See
+  [Elections](Module-Elections).
+- **Finance and fundraising.** Changing a purchase request's fiscal year now
+  clears its budget line, so check any request whose year you changed
+  earlier. Fundraising managers are told, on the Campaigns page and by a daily
+  email, when donor names are waiting for review. See
+  [Finance](Module-Finance) and
+  [Grants & Fundraising](Module-Grants-Fundraising).
+- **Reports and security screens.** **Compare** explains when it cannot run.
+  A scheduled report is never emailed twice. Security lists say when they show
+  only the newest or oldest entries. Website API keys say **Copied!** only
+  when the copy worked, and closing the key window asks first.
+- **For the IT manager.** The Logbook **1.0.0-rc.1** is the first release
+  candidate. Ready-built images can now be pulled and pinned with
+  `docker-compose.release.yml` and `LOGBOOK_VERSION`; see
+  [Docker deployment](Deployment-Docker). After a 30-minute pause in the setup
+  wizard only the organization, stations and units are kept, so press
+  **Continue** on the other steps again. If you edited a shift email
+  template, it still says "shift" for outreach events. See
+  [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
+- **Videos.** Three scripts said something no longer true: the installation
+  video (release images), the setup video (what a pause keeps) and the
+  elections video (what anonymity protects). Those beats need re-recording.
+
+**Screenshots to take:** 14 new (among them a station page, **Your physicals**,
+the read-only skills template, the attendance requests filter, the
+names-waiting badge) and about nine to replace (Training Administration
+without the new strip, two History pages, the attendance list). The list is in
+[`SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
+## Recent changes: December 6 – 7, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-6--7-2026).
+
+- **Donors on the public website.** A fundraising campaign can now say
+  nothing about donors (the default), show how many gifts it has had, or
+  thank donors by name. A name appears only after a fundraising manager
+  approves it, never with an amount, and several can be approved or declined
+  at once. See [Grants & Fundraising](Module-Grants-Fundraising) and
+  [Public Website](Public-Website).
+- **Forms.** A published form has an **Unpublish** button. **Export CSV** now
+  exports every submission, not just the page you are looking at. Dates and
+  times are checked, and there is an **Other** category. See the
+  [Documents & Forms guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/07-documents-forms.md).
+- **Published minutes in Documents** open in place and can be downloaded,
+  and count toward the folder's total size. See
+  [Meeting Minutes](Module-Meeting-Minutes).
+- **Shifts.** Once a shift is closed out, nobody can change its crew, not
+  even a scheduling administrator. Reopen it to fix a mistake. Rooms whose
+  building matches no station now show on Locations. See
+  [Scheduling](Module-Scheduling).
+- **Admin hours.** A list that fails to load now says so, with **Try again**,
+  instead of looking empty. See [Admin Hours](Module-Admin-Hours).
+- **Evaluations.** A grade the evaluator picks by name is kept, and the work
+  of a deleted evaluator can be handed over. See
+  [Evaluations](Module-Evaluations).
+- **Training.** The cohort **Add member** button opens a name search. An
+  inactive provider no longer offers **Sync Now**. See
+  [Training](Module-Training).
+- **Members and inventory.** The **Scan Member ID** page has a box to type a
+  member's ID code when the camera will not work. **Assign Item →
+  Temporary** creates a proper temporary loan. The dashboard hides buttons for
+  modules that are switched off. See [Member ID Cards](Member-ID-Cards) and
+  [Inventory](Module-Inventory).
+- **Physicals.** Applicants, not just members, now get the day-before
+  screening reminder. See [Medical Screening](Module-Medical-Screening).
+- **Guest sign-in at a kiosk** locks an internet address out for 10 minutes
+  after too many tries in a minute. On a busy venue's shared wi-fi, add guests
+  by hand with **Add guest**. See [Events](Module-Events).
+- **For the IT manager.** Stored sign-in tokens are now hashed. Upgrading
+  keeps everyone signed in, but **restoring a backup now signs everyone
+  out**, and older backup files can hold live tokens, so keep them locked
+  down. If an upgrade fails, do **not** run `docker compose down -v`, which
+  deletes your data; follow
+  [Backup & Recovery](Backup-Recovery). Scheduled tasks now run once
+  straight after each restart. See
+  [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
+- **Videos.** Two training-officer videos showed a **Reverse Approval**
+  button the app does not have. Their scripts now void the record instead,
+  and those beats need re-recording.
+
+**Screenshots to take:** five new (donor name review, manual ID entry, a
+Locations building card, the Documents preview, the Unpublish dialog) and
+four to replace (the forms list, a finalized shift, the camera-refused scan
+page, the rejoin dialog). The list is in
+[`SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Training guide review: December 6, 2026
 
 The [Training & Certification guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md#find-the-right-training-workflow)

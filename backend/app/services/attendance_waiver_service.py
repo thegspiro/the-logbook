@@ -2257,9 +2257,16 @@ class AttendanceWaiverService:
         requests: Sequence[AttendanceWaiverRequest],
         *,
         with_actions: bool = False,
+        with_cap: bool = False,
         log_read: bool = False,
     ) -> List[dict]:
         """Response bodies for ``requests``, as ``viewer`` may act on them.
+
+        ``with_cap`` is for the one-request responses the decision page
+        reads: a pending request the viewer may decide carries the member's
+        usage of the cap for that session's period, the count ``approve``
+        checks, so the page can warn before Approve is pressed. Lists leave
+        it out, as it costs a read per member.
 
         ``log_read`` is for the read endpoints (owner decision 2026-11-30):
         when the viewer is shown someone else's reason and notes, which can
@@ -2357,6 +2364,28 @@ class AttendanceWaiverService:
             # (``_refuse_if_overdue``), so nothing is offered.
             closes = expiries.get(str(r.id))
             open_ = closes is None or _now() < closes
+            usage: Dict[str, Any] = dict.fromkeys(
+                ("cap", "cap_period", "cap_used", "cap_remaining")
+            )
+            if (
+                with_cap
+                and decider
+                and not own
+                and policy.cap is not None
+                and r.status == AttendanceWaiverStatus.PENDING
+            ):
+                # Unlocked: this only informs the page. ``approve`` counts
+                # again under the member's lock and has the last word.
+                others = await self._approved_dates(
+                    org_id, r.user_id, exclude_id=r.id, lock=False
+                )
+                used = cap_used(policy.cap_period, others, r.session_date)
+                usage = {
+                    "cap": policy.cap,
+                    "cap_period": policy.cap_period,
+                    "cap_used": used,
+                    "cap_remaining": remaining(policy.cap, used),
+                }
             bodies.append(
                 {
                     "id": str(r.id),
@@ -2440,6 +2469,7 @@ class AttendanceWaiverService:
                         }
                         for a in actions.get(str(r.id), [])
                     ],
+                    **usage,
                 }
             )
         if log_read and read_ids:

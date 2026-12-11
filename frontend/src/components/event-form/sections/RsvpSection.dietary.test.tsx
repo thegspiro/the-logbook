@@ -13,9 +13,10 @@ const model = (update = vi.fn()) =>
     fieldErrors: {},
     rsvpDeadlineRequired: false,
     toggleRsvpStatus: vi.fn(),
+    tz: 'UTC',
   }) as unknown as Pick<
     EventFormModel,
-    'formData' | 'update' | 'fieldErrors' | 'rsvpDeadlineRequired' | 'toggleRsvpStatus'
+    'formData' | 'update' | 'fieldErrors' | 'rsvpDeadlineRequired' | 'toggleRsvpStatus' | 'tz'
   >;
 
 describe('RsvpSection dietary switch', () => {

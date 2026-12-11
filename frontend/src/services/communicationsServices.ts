@@ -656,6 +656,18 @@ export const emailTemplatesService = {
   },
 
   /**
+   * Make one monthly training email required by the department, or optional
+   * again, leaving every other kind as it was set.
+   */
+  async setEmailKindRequired(kind: string, required: boolean): Promise<MemberEmailPolicy> {
+    const response = await api.put<MemberEmailPolicy>(
+      `/email-templates/member-email-policy/kinds/${encodeURIComponent(kind)}`,
+      { required }
+    );
+    return normalizeMemberEmailPolicy(response.data);
+  },
+
+  /**
    * Which current members have opted out of which optional emails. Read-only:
    * an opt-out is the member's own choice. Never cached (apiCache).
    */

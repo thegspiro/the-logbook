@@ -265,6 +265,19 @@ The generated HTML includes:
 - Each section as a titled block with content
 - Footer with confidentiality notice (if configured in template)
 
+_(2026-12-06)_ The library copy is a `Document` with `document_type`
+`generated`, `file_type` `text/html`, `content_html` and no `file_path`.
+`GET /documents/{id}/download` now serves that HTML (UTF-8 with a BOM, as an
+attachment named like any other download with a `.html` extension, and with
+`Content-Security-Policy: sandbox`), under the same `documents.view` and folder
+checks as an uploaded file; before, it answered 404 "Document has no
+downloadable file". `has_file` is true for such a row, and the reported
+`file_size` and the Documents summary's total size count its download bytes
+(`Document.download_size`) instead of 0. In Documents, the name of a
+`text/html` document opens it in a sandboxed preview (`DocumentPreview`) whose
+links open in a new tab. Property return reports are filed the same way and
+gain the same.
+
 ---
 
 ## Documents Module
@@ -572,7 +585,8 @@ import works either way. Code: `app/services/minutes_election_filing.py`.
 file through `FileStorageService` — 25 MB cap, content-type detection, malware
 scan, encrypted at rest — under `<org>/minutes-attachments/<minutes id>/` on
 the uploads volume, so it is covered by the same backup as every other upload.
-Allowed: PDF, Word, Excel, text, JPEG/PNG/GIF/WebP. They are **not** filed as
+Allowed: PDF, Word, Excel, text, JPEG/PNG/GIF/WebP, and HEIC (stored as a
+JPEG since 2026-12-09). They are **not** filed as
 shared Documents: that folder's rights reach every `documents.view` holder and
 would expose an executive session's files. Instead they are served only through
 `GET /{id}/attachments/{attachment_id}/file`, with the minutes' own visibility —
@@ -637,6 +651,26 @@ nothing, and the same item cannot be carried twice.
 `GET /action-items/mine` lists the caller's own items from approved minutes
 (`?include_closed=true` for finished ones); it needs no permission beyond being
 signed in, and shows no one else's.
+
+_(2026-12-10, app review B6 pass 9)_ Writes to an action item or motion:
+
+- `update_action_item` stamps `completed_at` only on the transition to
+  `completed` (or when it has none yet). `ActionItemsPage` sends the status on
+  every save, so editing a done item's notes used to move its completion date,
+  on approved minutes too (MM9-1). Dates already moved are not rewritten.
+- `assignee_id: null` clears `assignee_name` when a member id is actually
+  removed, unless a name is sent with it; an item assigned by free text alone
+  keeps its name (MM9-4).
+- `add_motion`, `update_motion`, `delete_motion`, `add_action_item`,
+  `update_action_item` and `delete_action_item` go through `_locked_minutes`,
+  then read the child row with a locking read by primary key: minutes row
+  first, child second, the order submit and approve use (MM9-2). The locked
+  minutes row is held until `get_minutes` returns, so the status read is the
+  current one. Still open (LOW): the children an approval snapshots are a plain
+  read after the lock.
+- `MyActionItemsPanel` keeps its list and applies the saved change when the
+  reload after an update fails; a failed first load still renders nothing
+  (MM9-6).
 
 When minutes are approved each assignee is emailed their items, once. This is
 `EmailKind.MINUTES_ACTION_ITEMS` in `email_policy.py`: on by default, a member
@@ -899,6 +933,11 @@ footer settings, and one outline per meeting type is the default.
   an outline over it: its sections in its order, keeping every section that
   already has text and any section the outline lacks. An agenda-born section
   and one marked _not taken up_ are kept even while empty.
+- Changing a default outline's meeting type clears the default flag on the new
+  type's other outlines, whether or not `is_default` is resent, so a type never
+  has two defaults for `resolve_outline` to choose between (MM9-5,
+  2026-12-10). The editor always sends `is_default`; this reached API callers
+  only.
 - Outline sections are validated on save: unique lowercase keys, order
   renumbered. The editor will not save an outline with no sections; the API
   still accepts an empty list, as it always has.
@@ -991,7 +1030,10 @@ A motion's vote is recorded as **totals** or as a **roll call**, and carries the
   roll is taken, or for someone not on it, is refused with a 400.
 - **Suggested result**: every motion response carries `suggested_status`
   (`passed`/`failed`, or null with no for-count), from the threshold and the
-  counts. It is a suggestion only: the recorded status is still the
+  counts. Under `majority_present` it is also null while nobody is recorded
+  present _(2026-12-10, MM9-3)_: `votes_for * 2 > 0` made any yes vote a
+  majority, so a motion recorded failed 1–10 was offered "Change it to passed".
+  It is computed for the response only and is not in the approval snapshot. It is a suggestion only: the recorded status is still the
   secretary's, because a motion carried by voice or consent has no count. The
   screen shows the server's reading, says so when it differs from the recorded
   result, and offers to change it (CLAUDE.md pitfall #29: one definition, not

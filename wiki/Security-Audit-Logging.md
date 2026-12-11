@@ -39,7 +39,7 @@ missed.
 | **Training**                   | Record creation, approval, rejection, waiver creation; `self_report_attachment_retention` (per organization sweep: the retention period, files deleted, and the submission and training-record ids), `self_report_attachment_retention_updated` (the period changed), `course_cohort_missed_class_credited`                                                                                                                                                                                                                                                                                                                                            |
 | **Training Programs**          | Program exported, program imported                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Performance Evaluations**    | Category `evaluations`: templates (created, updated, draft saved or discarded, previewed, published, deleted), periods (created, updated, deleted), evaluations drafted singly or in bulk, figures refreshed, parts saved and submitted, calibration completed, signed, amended, deleted, response submitted, PDF downloaded (`evaluation_document_downloaded`); `evaluation_step_assigned` (severity `warning`, 2026-11-16) — a manager named or cleared who takes an approval or calibration step, with the previous and new assignee ids; `evaluation_period_exported` (2026-11-20) — a period's results downloaded as CSV, with the period id only |
-| **Reports**                    | `report_exported` — a Reports page PDF or CSV download (type, format, dates, saved report id, filter names, row count; never the content). A refused export writes no row (2026-11-15)                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Reports**                    | `report_exported` — a Reports page PDF, CSV or Excel download (type, format, dates, saved report id, filter names, row count; never the content). A refused export writes no row (2026-11-15)                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Shift Completion Reports**   | Report created, updated, reviewed (approved/flagged/redacted), acknowledged by trainee, bulk submitted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Scheduling**                 | `shift_exchange_qualification_override` — a duty officer approved an exchange with Approve anyway                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Elections**                  | Election create/update/delete, open/close/rollback, votes cast (auth, token, bulk, proxy), blocked double-vote attempts, ballot emails sent, voter overrides, proxy authorizations, vote soft-deletes, integrity checks, forensics report access, pre-meeting package sends/downloads                                                                                                                                                                                                                                                                                                                                                                  |
@@ -263,9 +263,32 @@ curl "http://YOUR-IP:3001/api/v1/audit-logs?user_id=<user-id>"
 # Filter by event type
 curl "http://YOUR-IP:3001/api/v1/audit-logs?event_type=login"
 
-# Filter by date range
+# Filter by an exact time range (instants, both ends included)
 curl "http://YOUR-IP:3001/api/v1/audit-logs?start_date=2026-01-01T00:00:00Z&end_date=2026-02-01T00:00:00Z"
+
+# Filter by whole days on the department's calendar (end day included)
+curl "http://YOUR-IP:3001/api/v1/audit-logs?start_date=2026-01-01&end_date=2026-01-31"
 ```
+
+`start_date` and `end_date` each take one of two forms, and the form decides
+what the value means:
+
+- **A full ISO 8601 timestamp** (`2026-02-01T12:00:00Z`,
+  `2026-02-01T07:00:00-05:00`) is an exact instant. Entries stamped from
+  `start_date` up to and including `end_date` are returned, whatever the
+  department's timezone. A timestamp without an offset is read as UTC, the
+  timezone entries are stored in.
+- **A bare date** (`2026-02-01`) is a whole day on the department's calendar,
+  in the timezone set on the organization (UTC when none is set). `start_date`
+  begins at that day's local midnight; `end_date` includes the whole of that
+  day, up to the next local midnight. In a New York department,
+  `end_date=2026-02-01` includes an entry at 23:30 New York time on 1 February,
+  which is already 2 February in UTC.
+
+So `end_date=2026-02-01T00:00:00Z` stops at that instant and leaves out the
+rest of 1 February, while `end_date=2026-02-01` includes all of it. The two
+forms may be mixed, one per bound. Any other value, a blank one included, is
+refused with a 422; leave a parameter out to leave that end open.
 
 Results are org-scoped by the `organization_id` column on `audit_logs`:
 stamped at write time (explicitly, or auto-resolved from the acting user),

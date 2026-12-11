@@ -152,6 +152,7 @@ export const ScheduleSection: React.FC<ScheduleSectionProps> = ({ model, showRec
               <DateTimeQuarterHour
                 {...field}
                 timeLabel="Start time"
+                timezone={tz}
                 value={formData.start_datetime}
                 onChange={(val) => handleStartDateChange(val)}
                 className={inputClass}
@@ -163,6 +164,7 @@ export const ScheduleSection: React.FC<ScheduleSectionProps> = ({ model, showRec
               <DateTimeQuarterHour
                 {...field}
                 timeLabel="End time"
+                timezone={tz}
                 value={formData.end_datetime}
                 onChange={(val) => update({ end_datetime: val })}
                 className={inputClass}

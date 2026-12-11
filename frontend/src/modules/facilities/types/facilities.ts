@@ -7,6 +7,14 @@
  * fields are serialized as camelCase (e.g., addressLine1, zipCode).
  */
 
+/**
+ * A SQL `Numeric` column as the API sends it. Pydantic serializes a `Decimal`
+ * as a JSON string ("1250.50") so it is not rounded through a float, so a
+ * reader must not assume a number: format money with `formatCurrency` from
+ * `utils/currencyFormatting`, and convert with `Number()` before arithmetic.
+ */
+export type ApiDecimal = number | string;
+
 export interface FacilityType {
   id: string;
   name: string;
@@ -46,15 +54,15 @@ export interface Facility {
   zipCode?: string;
   county?: string;
   // Coordinates
-  latitude?: number;
-  longitude?: number;
+  latitude?: ApiDecimal;
+  longitude?: ApiDecimal;
   // Building Info
   yearBuilt?: number;
   yearRenovated?: number;
   squareFootage?: number;
   numFloors?: number;
   numBays?: number;
-  lotSizeAcres?: number;
+  lotSizeAcres?: ApiDecimal;
   // Ownership
   isOwned?: boolean;
   leaseExpiration?: string;
@@ -105,7 +113,7 @@ export interface MaintenanceRecord {
   description?: string;
   workPerformed?: string;
   findings?: string;
-  cost?: number;
+  cost?: ApiDecimal;
   vendor?: string;
   invoiceNumber?: string;
   workOrderNumber?: string;

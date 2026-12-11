@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { inventoryService } from '../../../services/api';
 import { medicalSuppliesService } from '../../../services/medicalSuppliesService';
-import { formatCalendarDate, formatDate } from '../../../utils/dateFormatting';
+import { formatCalendarDate, formatDate, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { isModuleDisabledError } from '../../../utils/errorHandling';
 import type {
   InventorySummary,
@@ -37,17 +37,50 @@ export interface AttentionRow {
   href: string;
 }
 
-// `dateOnly` fields (next_inspection_due, expected_delivery_date) come from
-// the backend as calendar dates ("YYYY-MM-DD"), not instants -- formatDate's
-// tz-aware Intl formatting would parse that as UTC midnight and then render
-// it a day early west of UTC. formatCalendarDate anchors and renders in UTC
-// so the date on screen matches the string, for every viewer.
-const dateLabel = (value: string | undefined, fallback: string, tz: string, dateOnly = false) => {
+const DAY_MS = 86_400_000;
+
+/** A deadline that is an instant (a loan's return time, a clearance deadline). */
+const deadlineLabel = (value: string | undefined, fallback: string, tz: string) => {
   if (!value) return fallback;
   const date = new Date(value);
-  const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
-  const formatted = dateOnly ? formatCalendarDate(value) : formatDate(date, tz);
+  const days = Math.floor((Date.now() - date.getTime()) / DAY_MS);
+  const formatted = formatDate(date, tz);
   return days > 0 ? `${days}d overdue · due ${formatted}` : `Due ${formatted}`;
+};
+
+/**
+ * Whole calendar days a "YYYY-MM-DD" deadline is past `today` (also
+ * "YYYY-MM-DD", the department's date); zero or less is not overdue.
+ *
+ * `next_inspection_due` and `expected_delivery_date` are calendar dates, not
+ * instants. Read as UTC midnight and compared with the clock, a delivery due
+ * today was "overdue" from 7 pm the evening before in US Eastern. Both sides
+ * are compared as dates in the department's zone instead.
+ */
+const calendarDaysPast = (value: string, today: string): number =>
+  Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${value.slice(0, 10)}T00:00:00Z`)) / DAY_MS);
+
+// formatCalendarDate renders the date string as written: formatDate's
+// tz-aware formatting would parse it as UTC midnight and show it a day early
+// west of UTC.
+const calendarDeadlineLabel = (value: string | undefined, fallback: string, today: string) => {
+  if (!value) return fallback;
+  const days = calendarDaysPast(value, today);
+  const formatted = formatCalendarDate(value);
+  return days > 0 ? `${days}d overdue · due ${formatted}` : `Due ${formatted}`;
+};
+
+/**
+ * When something was raised — a gear request, a return, a write-off, a
+ * clearance opened. A filing date is not a deadline, so it is never worded
+ * as overdue: "3d overdue" on a request filed three days ago told the officer
+ * it had missed a due date it never had.
+ */
+const raisedLabel = (value: string | undefined, verb: string, fallback: string, tz: string) => {
+  if (!value) return fallback;
+  const date = new Date(value);
+  const days = Math.max(0, Math.floor((Date.now() - date.getTime()) / DAY_MS));
+  return `${verb} ${days === 0 ? 'today' : `${days}d ago`} · ${formatDate(date, tz)}`;
 };
 
 /** A clearance still waiting on the member: the backend's INITIATED and IN_PROGRESS. */
@@ -223,17 +256,16 @@ export function useInventoryAdminData({
     setSetupStatus(setup);
 
     const now = Date.now();
+    const today = getTodayLocalDate(tz);
+    const isPastDate = (value: string | undefined) => Boolean(value) && calendarDaysPast(value ?? '', today) > 0;
     const rows: AttentionRow[] = [
       ...maintenance.map((item) => ({
         key: `maintenance-${item.id}`,
         subject: 'Maintenance due or overdue',
         party: item.name,
-        when: dateLabel(item.next_inspection_due, 'Due now', tz, true),
-        severity:
-          item.next_inspection_due && new Date(item.next_inspection_due).getTime() < now
-            ? ('Critical' as const)
-            : ('High' as const),
-        rank: item.next_inspection_due && new Date(item.next_inspection_due).getTime() < now ? 0 : 2,
+        when: calendarDeadlineLabel(item.next_inspection_due, 'Due now', today),
+        severity: isPastDate(item.next_inspection_due) ? ('Critical' as const) : ('High' as const),
+        rank: isPastDate(item.next_inspection_due) ? 0 : 2,
         action: 'Open item',
         // /inventory/items/:id, not /inventory/admin/items/:id — the latter
         // matches no route, so this row spent its life dropping the reader on
@@ -245,21 +277,23 @@ export function useInventoryAdminData({
         key: `loan-${checkout.checkout_id}`,
         subject: 'Overdue temporary loan',
         party: `${checkout.user_name ?? 'Member'} · ${checkout.item_name}`,
-        when: dateLabel(checkout.expected_return_at, dateLabel(checkout.checked_out_at, 'Overdue', tz), tz),
+        when: deadlineLabel(
+          checkout.expected_return_at,
+          raisedLabel(checkout.checked_out_at, 'Loaned', 'Overdue', tz),
+          tz
+        ),
         severity: 'High' as const,
         rank: 1,
         action: 'Check in',
         href: `/inventory/checkouts?checkout=${checkout.checkout_id}`,
       })),
       ...deliveries
-        .filter(
-          (delivery) => delivery.expected_delivery_date && new Date(delivery.expected_delivery_date).getTime() < now
-        )
+        .filter((delivery) => isPastDate(delivery.expected_delivery_date))
         .map((delivery) => ({
           key: `delivery-${delivery.id}`,
           subject: 'Overdue purchase delivery',
           party: delivery.item_name,
-          when: dateLabel(delivery.expected_delivery_date, 'Overdue', tz, true),
+          when: calendarDeadlineLabel(delivery.expected_delivery_date, 'Overdue', today),
           severity: 'High' as const,
           rank: 1,
           action: 'Receive',
@@ -271,7 +305,7 @@ export function useInventoryAdminData({
         key: `request-${request.id}`,
         subject: 'Pending gear request',
         party: `${request.requester_name ?? 'Member'} · ${request.item_name}`,
-        when: dateLabel(request.created_at, 'Awaiting review', tz),
+        when: raisedLabel(request.created_at, 'Filed', 'Awaiting review', tz),
         // RequestPriority tops out at "high" (low/normal/high); the earlier
         // "urgent" comparison matched a value the backend cannot emit, so a
         // top-priority gear request never got escalated in this queue.
@@ -284,7 +318,7 @@ export function useInventoryAdminData({
         key: `return-${request.id}`,
         subject: 'Pending return',
         party: `${request.requester_name ?? 'Member'} · ${request.item_name}`,
-        when: dateLabel(request.created_at, 'Awaiting review', tz),
+        when: raisedLabel(request.created_at, 'Filed', 'Awaiting review', tz),
         severity: 'Medium' as const,
         rank: 4,
         action: 'Review',
@@ -294,7 +328,7 @@ export function useInventoryAdminData({
         key: `writeoff-${request.id}`,
         subject: 'Pending write-off',
         party: `${request.requester_name ?? 'Member'} · ${request.item_name}`,
-        when: dateLabel(request.created_at, 'Awaiting review', tz),
+        when: raisedLabel(request.created_at, 'Filed', 'Awaiting review', tz),
         severity: 'Medium' as const,
         rank: 4,
         action: 'Review',
@@ -314,7 +348,11 @@ export function useInventoryAdminData({
         key: `clearance-${clearance.id}`,
         subject: 'Unresolved departure clearance',
         party: `${clearance.member_name || 'A departed member'} · ${clearance.items_outstanding} outstanding`,
-        when: dateLabel(clearance.return_deadline, dateLabel(clearance.initiated_at, 'In progress', tz), tz),
+        when: deadlineLabel(
+          clearance.return_deadline,
+          raisedLabel(clearance.initiated_at, 'Opened', 'In progress', tz),
+          tz
+        ),
         severity:
           clearance.return_deadline && new Date(clearance.return_deadline).getTime() < now
             ? ('High' as const)

@@ -25,6 +25,9 @@ interface CampaignPublicWebsiteControlProps {
   campaign: FundraisingCampaign;
   canManage: boolean;
   onChanged: () => void;
+  /** Donor names of this campaign waiting for review; the server counts them. */
+  namesWaiting?: number | undefined;
+  onNamesDecided?: (() => void) | undefined;
 }
 
 interface Choices {
@@ -77,6 +80,8 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
   campaign,
   canManage,
   onChanged,
+  namesWaiting = 0,
+  onNamesDecided,
 }) => {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -121,16 +126,29 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
           {campaign.status !== 'active' && (
             <p className="text-theme-text-secondary mt-1 text-sm">Listed there only while the campaign is Active.</p>
           )}
+          {campaign.publicSlug && (
+            <p className="text-theme-text-secondary mt-1 text-sm">
+              Its own page on the website: <span className="break-all">/support/{campaign.publicSlug}</span>
+            </p>
+          )}
         </div>
       )}
       {canManage && (
-        <button
-          type="button"
-          className="touch:min-h-11 text-sm font-medium text-red-800 hover:underline dark:text-red-300"
-          onClick={start}
-        >
-          Public website
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="touch:min-h-11 text-sm font-medium text-red-800 hover:underline dark:text-red-300"
+            aria-label={`Public website for ${campaign.name}`}
+            onClick={start}
+          >
+            Public website
+          </button>
+          {namesWaiting > 0 && (
+            <span className="badge bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">
+              {namesWaiting} {namesWaiting === 1 ? 'name' : 'names'} to review
+            </span>
+          )}
+        </div>
       )}
       <Modal
         isOpen={open}
@@ -155,9 +173,10 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
       >
         <div className="space-y-4">
           <p className="text-theme-text-secondary text-sm">
-            A marked campaign is listed on the website&rsquo;s Support page with its name and description, while it is
-            Active and the website lists fundraising goals. Each figure below is a separate choice, and so is what is
-            said about donors.
+            A marked campaign is listed on the website&rsquo;s Support page with its name and description, and has a
+            page of its own there, while it is Active and the website lists fundraising goals. Each figure below is a
+            separate choice, and so is what is said about donors. Approved names are printed on the campaign&rsquo;s own
+            page.
           </p>
           <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm font-medium">
             <input
@@ -217,7 +236,7 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
             )}
           </fieldset>
           {open && choices.publicDonorDisplay === PublicDonorDisplay.NAMES && (
-            <CampaignPublicNamesReview campaignId={campaign.id} />
+            <CampaignPublicNamesReview campaignId={campaign.id} onDecided={onNamesDecided} />
           )}
         </div>
       </Modal>

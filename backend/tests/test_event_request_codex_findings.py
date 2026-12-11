@@ -41,12 +41,27 @@ MIGRATION = (
 @pytest.fixture(autouse=True)
 def _no_apparatus_crew():
     """The endpoints here run on a mocked session with every collaborator
-    stubbed. The apparatus-crew conflict check on a moved request queries
-    the real crew tables; its own database-backed tests are in
-    test_apparatus_event_request_crews.py, so here it reports no conflicts."""
-    with patch(
-        "app.api.v1.endpoints.event_requests._crew_move_conflicts",
-        AsyncMock(return_value=[]),
+    stubbed. The apparatus-crew conflict check on a moved request, and the
+    copy of a stood-down crew onto a re-scheduled request's new entry, query
+    the real crew tables; their database-backed tests are in
+    test_apparatus_event_request_crews.py, so here there are no conflicts,
+    no crew to copy, and permission to copy one."""
+    with (
+        patch(
+            "app.api.v1.endpoints.event_requests._crew_move_conflicts",
+            AsyncMock(return_value=[]),
+        ),
+        patch(
+            "app.services.apparatus_event_service.ApparatusEventService"
+            ".carry_over_plan",
+            AsyncMock(return_value=None),
+        ),
+        # The stand-in user carries no positions to read a permission from;
+        # granting it sends a re-scheduled request on to the stubbed copy.
+        patch(
+            "app.api.v1.endpoints.event_requests.user_has_permission",
+            return_value=True,
+        ),
     ):
         yield
 
@@ -831,6 +846,9 @@ class TestRequesterCancellationAfterTheEventStarted:
         ]
         db.scalar.return_value = linked
         cancelled = AsyncMock()
+        sheet_cancelled = AsyncMock()
+        # Read through the mock the existing callers already unpack.
+        cancelled.sheet = sheet_cancelled
 
         with (
             patch(
@@ -839,7 +857,7 @@ class TestRequesterCancellationAfterTheEventStarted:
             ),
             patch(
                 "app.api.v1.endpoints.event_requests.sync_staffing_shift_cancelled",
-                AsyncMock(),
+                sheet_cancelled,
             ),
             patch(
                 "app.api.v1.endpoints.event_requests.sync_calendar_event_cancelled",
@@ -880,6 +898,22 @@ class TestRequesterCancellationAfterTheEventStarted:
         ]
         assert "cancelled_by_requester" in actions
         assert "calendar_event_kept" in actions
+
+    @pytest.mark.asyncio
+    async def test_volunteers_are_told_why_a_started_event_is_still_listed(self):
+        # The sheet's notice says the event is still on the calendar; a reason
+        # reading "the requester cancelled this event" beside it contradicts.
+        _, _, cancelled = await self._cancel(started=True)
+        reason = cancelled.sheet.await_args.kwargs["reason"]
+        assert "withdrew this outreach request after its start time" in reason
+        assert "until an officer reviews it" in reason
+
+    @pytest.mark.asyncio
+    async def test_a_withdrawal_before_the_start_gives_the_plain_reason(self):
+        _, _, cancelled = await self._cancel(started=False)
+        assert cancelled.sheet.await_args.kwargs["reason"] == (
+            "The requester cancelled this outreach event."
+        )
 
 
 class TestDailyLimitIsReadDefensively:

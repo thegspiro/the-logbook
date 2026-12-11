@@ -1587,6 +1587,22 @@ async def _test_mcp_connection(
     }
 
 
+async def _run_connection_test(db: AsyncSession, integration: Integration) -> str:
+    """Test an integration's connection through its own service.
+
+    A calendar test can refresh the access token, and the provider may rotate
+    the refresh token on that use, so it is given the session to keep them.
+    """
+    if integration.integration_type in CALENDAR_PUBLISH_TYPES:
+        from app.services.calendar_sync_service import check_calendar_connection
+
+        return await check_calendar_connection(db, integration)
+
+    from app.services.integration_services import test_integration_connection
+
+    return await test_integration_connection(integration)
+
+
 @router.post("/{integration_id}/test-connection")
 async def test_connection(
     integration_id: str,
@@ -1611,12 +1627,9 @@ async def test_connection(
     if integration.integration_type == MCP_INTEGRATION_TYPE:
         return await _test_mcp_connection(db, integration)
 
-    # Delegate to the appropriate service
-    from app.services.integration_services import test_integration_connection
-
     started = time.monotonic()
     try:
-        result_msg = await test_integration_connection(integration)
+        result_msg = await _run_connection_test(db, integration)
         await record_integration_run(
             db,
             integration,
@@ -1821,9 +1834,7 @@ async def _run_retry(db: AsyncSession, integration: Integration) -> tuple[str, A
             raise Exception(outcome["message"])
         return outcome["message"], None
 
-    from app.services.integration_services import test_integration_connection
-
-    return await test_integration_connection(integration), None
+    return await _run_connection_test(db, integration), None
 
 
 @router.post("/{integration_id}/retry-sync")

@@ -1,5 +1,349 @@
 # Application Review — Onboarding (Tier B)
 
+## Pass 9 (2026-12-11) — a reset racing a Finish, choice cards during a save, and field help (5 fixed, 0 flagged)
+
+**Delta since pass 8: none in the module.** `git log 5fc37e712..origin/main`
+touches no onboarding route, service, model, schema or wizard file. The shared
+changes around it were read for reach: the scheduler's set-time timetable reads
+the organization's timezone the wizard writes (no change to how it is written),
+`utils/positions.py` gained training-seat tokens that the wizard's apparatus
+step never produces, `encrypted_types.py` gained `EncryptedInteger`, which no
+onboarding model uses, and `api.py`'s new public-site preview router is
+module-gated and outside onboarding. So the pass worked from pass 8's open list
+and its flags, and the same defect classes in neighbouring code. Each fix has a
+test seen red on the unfixed code first. No route guard changed, and no
+existing test changed.
+
+### All 26 routes and their gates
+
+Re-enumerated from the route file by AST, not by grep:
+
+| Route                                                                                                                                                                                                                                                          | Gate                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /status`                                                                                                                                                                                                                                                  | none by design; rate-limited; discloses nothing after completion (ONB-8)                                                                               |
+| `POST /start`                                                                                                                                                                                                                                                  | rate-limited; refused after completion; System Owner only once one exists (`_require_owner_authority`)                                                 |
+| `GET /system-info`, `/database-check`, `GET /session/key-custody`, `GET /session/data`                                                                                                                                                                         | `validate_session` (the three probes without CSRF); still answer after completion (ONB2-9, flagged)                                                    |
+| `GET /security-check`                                                                                                                                                                                                                                          | `validate_session` without CSRF; same as ONB2-9                                                                                                        |
+| `POST /organization`, `/system-owner`, `/modules`, `/notifications`, `/test/email`, `/session/department`, `/session/email`, `/session/file-storage`, `/session/auth`, `/session/it-team`, `/session/key-custody`, `/session/modules`, `/session/organization` | `validate_session` with CSRF, refused after completion                                                                                                 |
+| `POST /session/stations`, `/session/apparatus`                                                                                                                                                                                                                 | as above, plus the status and session row locks before the completion check                                                                            |
+| `POST /session/roles` (via `/session/positions`), `/complete`                                                                                                                                                                                                  | as above, plus the status row lock before the completion check                                                                                         |
+| `POST /reset`                                                                                                                                                                                                                                                  | rate-limited; refused after completion, now also under the status lock (ONB2-13); `validate_session`; System Owner only once one exists; durable audit |
+
+`check_endpoint_permissions.py --strict` is clean.
+
+### Fixed — backend
+
+#### ONB2-13 — LOW — A reset could erase an install completed in another tab — ✅ FIXED
+
+**Where:** `backend/app/api/v1/onboarding.py`, `reset_onboarding`.
+
+**What:** the reset checked `is_completed` once, on arrival, then looked up the
+owner and wrote its durable audit record before the first delete. A Finish
+committing in that window was not seen, and the reset emptied the installation
+that had just been completed: the case the opening check exists to forbid. Only
+the System Owner reaches it, with Reset and Finish pressed in two tabs together.
+
+**Fix:** before the first delete, the reset ends its transaction and reads
+`is_completed` again with the statement that takes the onboarding status row's
+lock (the lock completion takes before its own check). If setup is complete it
+rolls back, records `onboarding.reset_failed` ("refused - setup was completed
+meanwhile; nothing was deleted") and answers the same 400 as the opening check.
+The lock order is now status row, then session rows, as completion's is;
+before, the reset deleted the session rows first.
+
+The flag is selected as a column by the locking statement, not reloaded through
+the status object from arrival (the session has `expire_on_commit` off, so that
+object would come back stale) and not through `get_onboarding_status()`, which
+answers a database error with a rollback and `None`. Devin's review of the
+first version of this fix found that path: a connection lost on the re-read
+read as "not completed", the rollback released the lock, and the deletes ran on
+a reconnected session. A database error on the re-read now propagates to the
+existing rollback-and-audit handler. The commit ends the REPEATABLE READ
+snapshot the owner lookup opened, so the re-read cannot answer from a snapshot
+that predates the lock.
+
+**Test:** `tests/test_onboarding_reset_completion_race.py`. A unit test
+(arrival reads not completed, the locking re-read completed) asserts a 400, no `DELETE`, and the order read,
+commit, lock. A second unit test fails the re-read with `OperationalError` and
+asserts no `DELETE` runs; it went red on the first version of the fix. An
+integration test runs the real handler on its own connection, commits `is_completed = 1` from a second connection inside the audit
+step, and asserts a 400. Neither outcome can commit a reset on the shared test
+database: the location release that precedes the first tenant delete is patched
+to raise, so the unfixed handler rolls back (it answered 500 there). Both were
+red on the unfixed handler (`DID NOT RAISE`; `500 == 400`). The `db.execute` mocks in
+`test_onboarding_reset_cookies.py` now return a result whose
+`scalar_one_or_none()` is `None` (setup not completed), since the re-read now
+comes from the locking statement rather than the `get_onboarding_status` they
+patch; their assertions are unchanged.
+
+### Fixed — frontend
+
+#### ONB2-26 — LOW — The sign-in cards stayed clickable while the choice was saving — ✅ FIXED
+
+**Where:** `AuthenticationChoice.tsx`. A card clicked after Continue changed the
+draft while the request carried the earlier choice, so the summary could name a
+platform the server never received. The cards are now disabled while saving.
+
+#### ONB2-28 — LOW — The same on Email Platform, File Storage and Navigation — ✅ FIXED
+
+**Where:** `EmailPlatformChoice.tsx`, `FileStorageChoice.tsx`,
+`NavigationChoice.tsx`. Email and File Storage save "configure later" from their
+choice page, and a card clicked during that save left the draft naming a
+platform that was not saved (the sign-in step then pre-selects from the email
+platform). Navigation's cards could change the layout during Finish. All are
+disabled while saving.
+
+**Test for both:** `choiceCards.saving.test.tsx`, four pages red on the unfixed
+code (`toBeDisabled`), plus a control that a card still selects when nothing is
+saving.
+
+#### ONB2-27 — LOW — File Storage's field help was not tied to its field — ✅ FIXED
+
+**Where:** `FileStorageConfiguration.tsx`. The help (the S3 endpoint allowlist,
+the Shared Drive membership) was a bare paragraph, so a screen reader announced
+the field without it. Each help paragraph now has an id and its field
+`aria-describedby` names it; a field without help carries none.
+
+#### ONB2-29 — LOW — The same on Organization Setup and Email Configuration — ✅ FIXED
+
+**Where:** `OrganizationSetup.tsx` (`InputField` and `SelectField`, which tied
+only an error) and `EmailConfiguration.tsx` (the From address and From name
+hints). The fields are now described by their hint, and by hint and error when
+both show.
+
+**Tests for both:** three new cases in `FileStorageConfiguration.copy.test.tsx`,
+`OrganizationSetup.help.test.tsx`, and one in `EmailConfiguration.labels.test.tsx`;
+each failed on the unfixed code with an empty accessible description. The
+existing Organization Setup validation tests, which assert an error-only
+description exactly, are on fields without help and pass unchanged.
+
+#### Cleanup — the IT contact prefill's suppression is gone
+
+Pass 8 left `ITTeamBackupAccess.tsx`'s mount-only prefill behind an
+`eslint-disable react-hooks/exhaustive-deps`. The effect now reads the owner and
+the contact list from the store when it runs, so its dependencies are complete
+without re-running the prefill as the list is edited. No behaviour change:
+`ITTeamBackupAccess.prefill.test.tsx` pins the prefill (fills a blank first
+contact, leaves a typed one and the rest of the list, fills nothing before the
+owner exists) and passed before and after the change. The onboarding module now
+carries no lint suppression.
+
+### Flagged (unchanged, in `docs/KNOWN_LIMITATIONS.md`)
+
+Re-read against the code; each still holds as written:
+
+- **ONB2-11 (MED)**: a lapsed session carries over only the organization,
+  stations and apparatus, and both expiry messages in `validate_session` still
+  say saved progress is retained.
+- **ONB2-14 (LOW)**: `POST /organization`, `/modules` and `/notifications` have no
+  wizard caller (`apiClient.createOrganization` exists but no page calls it), and
+  `/session/roles` is reached only through `/session/positions`.
+- **ONB2-15 (LOW)**: the persist, organization, owner and reset failure paths
+  still log the exception text.
+- **ONB2-25 (LOW)**, **ONB2-9** and **ONB2-10**: unchanged.
+
+### Open (LOW, recorded here only)
+
+None carried. ONB2-13, ONB2-26, ONB2-27 and the IT contact suppression were
+pass 8's open list.
+
+### Verified good ✅
+
+- Every write route refuses after completion; the four that read their own
+  earlier output or seed rows take the status lock first, and reset now does too.
+- No new `== UserStatus.ACTIVE`, f-string-with-arguments log call, unescaped
+  `LIKE` or raw `csv.writer` in the onboarding files (the sweeps pass).
+- The new log line in the reset's refusal path names the exception type only
+  (Pitfall #33, and ONB2-15's class).
+
+### Completion gate
+
+- Backend, from `backend/`: `python -m flake8`, `black --check` and
+  `isort --check-only` clean on the changed files; `scripts/mypy_ratchet.py` 0
+  errors; `check_endpoint_permissions.py --strict` 0 errors. Every onboarding test, key
+  custody, and the log-shape, org-scoping, import-time-clock, LIKE, CSV and
+  capacity sweeps: 450 passed serially; the onboarding files again in random
+  order, 340 passed. The new integration test is excluded by the unit job's
+  marker expression (collected 1 of 2).
+- Frontend, from `frontend/`: `npm run typecheck` and `npm run typecheck:tests`
+  clean; `eslint src --max-warnings 0` clean; Prettier clean on every changed file;
+  `src/modules/onboarding`, 62 files / 562 tests passed; each new test passes
+  alone with `-t`; `npm run build` clean. Every changed
+  file is a lazy wizard page or its test.
+
+## Pass 8 (2026-12-05) — the rest of the route file and wizard, and a session that lapsed mid-setup (5 fixed, 4 flagged)
+
+Pass 7 left the rest of the onboarding route file and wizard unread. This pass
+read both end to end, in sections. The only change since pass 7 that touches
+onboarding is Short Links (`96395c8df`): `links` is a settings-only module that
+defaults off, the wizard does not offer it, and its seeded grants are kept, so it is
+consistent. Both reads were delegated, and every fix was checked against the code
+before it was recorded. Each fix has a test committed before it and seen red on
+the unfixed code. No route guard changed, and no existing test changed.
+
+### Fixed — backend
+
+#### ONB2-12 — LOW/MED — Re-saving stations or apparatus after a lapse created them twice — ✅ FIXED
+
+**Cause.** A setup session that idles for 30 minutes is replaced by a new one that
+carries only the organization id. `/session/stations` and `/session/apparatus`
+delete the rows their own session recorded and insert the new set, so a re-save
+in the new session deleted nothing and inserted the department's stations or
+units again. The first copy was in no session's list, so it could never be removed
+(Pitfalls #27, #36).
+
+**Fix.** A freshly minted session adopts the `stations` and `apparatus` records from
+the newest earlier session of the same organization (`_carry_row_step_ids`).
+Nothing else crosses over; the configuration other steps saved is ONB2-11. The
+test also proves another organization's session is not adopted
+(`test_onboarding_session_step_carryover.py`).
+
+**The rule for carried rows** (settled over four rounds of PR #4984 review). The
+new session's form never loaded the carried rows, and it may be a second tab
+with a stale or empty draft. So the carried ids are recorded as `carried_ids`,
+and:
+
+- **Only a record id may change a carried row.** The stations and apparatus
+  saves return `record_ids`; the wizard keeps each on its draft row (`recordId`)
+  and sends it back as `record_id`. A row naming a carried id may rename,
+  renumber or edit that station or unit. A client id that is not one of the
+  session's carried ids in the organization is ignored (Pitfall #14c), and the
+  row is new.
+- **A row without an id may only replay.** If it shares a name or station
+  number (stations) or a unit number (apparatus) with a carried row and every
+  field it saves is equal, it is that row, left exactly as it is and handed its
+  id. If it differs in anything, the draft is out of date: the save is refused
+  with a 409 and nothing is changed. A stale "North #2, 40 Oak St" can no
+  longer overwrite the saved "North #2, 20 Main St". The message tells the
+  owner to remove the row (the saved station or unit is kept) and change it
+  under Facilities or Scheduling after setup. It does not suggest a reload: the
+  browser's draft may be the stale tab's own, so a reload need not recover.
+- **Nothing the draft does not identify is deleted.** An empty or stale draft
+  keeps every carried row, on this save and later ones in the session. Rows the
+  session wrote itself are still replaced, so Skip still clears them.
+- **Numbers are not taken by deletion.** A row whose station or unit number a
+  kept carried row holds is refused, and stations also refuse two rows with one
+  number or a number held by any station the save does not replace (the
+  headquarters, one added under Facilities): a 409 the wizard shows in its error
+  banner, keeping the draft, instead of the unique index's 500.
+
+Before ONB2-12, the same resave after a lapse failed on the station number index
+or saved the rows twice. What remains: a station saved before a lapse cannot be
+removed or edited from a draft that has no record id for it (one written before
+this change, or on another device); it is changed under Facilities.
+
+The session renewal itself no longer deletes the draft. On a 401 the client
+restarted the session through `clearSession`, which also removed the persisted
+draft (every step's, not only this one's); only a later store write put it back,
+so a renewal followed by a reload lost setup progress. It now clears only the
+session id and CSRF token. Reset and completion still clear the draft. The wipe
+protected nothing: the tab's in-memory draft was rewritten on its next change
+whatever the renewal did, and the server, not the draft, decides what a new
+session carries over. The endpoint
+tests in `test_onboarding_session_step_carryover.py` cover each case against
+real saved rows, and the page tests check the id is kept and sent back.
+
+### Fixed — frontend
+
+#### ONB2-21 — LOW — Retry after a failed Skip ran Continue — ✅ FIXED
+
+On Stations, Apparatus, File Storage and Email, the error banner's Retry always ran
+Continue. An administrator who came back to drop stations and hit a network error
+on Skip saved them again by pressing Retry; on File Storage and Email, Retry
+demanded the credentials being skipped. Each page now repeats the last action, as
+IT Team already did.
+
+#### ONB2-22 — LOW — The owner's name and membership number were stored untrimmed — ✅ FIXED
+
+A membership number of spaces was stored as is, so the owner did not get the
+department's next number the help text promises for a blank field, and " Riley "
+kept its spaces. The three fields are trimmed (blank number omitted) and carry the
+backend's length limits.
+
+#### ONB2-23 — LOW — Escape closed the reset dialog mid-reset — ✅ FIXED
+
+`useDialog` listens on the whole document, so Escape bypassed the panel's own guard
+and closed the dialog while the reset ran, and a failure was then reported in a
+dialog no longer on screen. Escape is now off while resetting, and the failure
+text is `role="alert"`.
+
+#### ONB2-24 — LOW — The error banner's buttons were too small to tap — ✅ FIXED
+
+Retry, Dismiss and the close cross were 32px and 16px on every wizard step. They
+now carry `touch-target-phone`.
+
+Two `eslint-disable` suppressions were also removed without a behaviour change:
+`ErrorAlert`'s `onRetry` is typed, and `utils/validation.ts`'s regex lost its
+useless escapes (checked to match the same characters across ASCII 32–126).
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **ONB2-11 — MED — a lapsed session drops most of what was saved.** After the
+  30-minute lapse only the organization id (and, since ONB2-12, the stations and
+  apparatus ids) reach the new session. Module choices, email and storage
+  configuration, the sign-in platform and the IT and backup contacts saved only to
+  the old session are not read at `/complete`, so the install finishes with default
+  modules, no email and no IT accounts, and no error. The 401 says saved progress is
+  retained.
+- **ONB2-14 — LOW — four onboarding routes have no caller.** `POST
+/onboarding/organization`, `/onboarding/modules` and `/onboarding/notifications`
+  (which marks email complete for any body) are never called, and `/session/roles`
+  is reached only through `/session/positions`. All four are guarded.
+- **ONB2-15 — LOW — failure paths log raw exception text.** `create_system_owner`
+  logs the full traceback, and the org, IT team, email and storage persist paths log
+  the exception. The engine has no `hide_parameters`, so an `IntegrityError` there
+  would log the owner's email and password hash. It does not appear reachable on a
+  fresh install (duplicates are refused first).
+- **ONB2-25 — LOW — Retry after a failed owner creation cannot succeed.** The page
+  clears both password fields for security, so Retry can only say "Password is
+  required".
+- ONB2-9 and ONB2-10 were re-read and still hold; ONB-7's in-progress window
+  remains accepted.
+
+### Open (LOW, recorded here only)
+
+- ONB2-13: `reset_onboarding` checks `is_completed` once without a lock, so a Reset
+  and a Finish pressed in two tabs together can erase a just-completed install.
+  Only the System Owner can reach it. The fix (lock the status row and re-check)
+  needs `test_onboarding_reset_cookies.py`'s session mocks changed in their own
+  commit.
+- ONB2-26: the sign-in platform cards stay clickable while the save is in flight,
+  so the summary can show a platform other than the one saved.
+- ONB2-27: File Storage's field help is not tied to its input with
+  `aria-describedby`.
+- `ITTeamBackupAccess.tsx` keeps a `react-hooks/exhaustive-deps` suppression on its
+  mount-only prefill effect; removing it means restructuring the prefill.
+
+### Verified good ✅
+
+- Every route's guard: `/start` and `/reset` require owner authority; every write
+  refuses after completion; completion, positions, stations and apparatus take the
+  status lock before the completion check; the GETs need a session.
+- Double submits are covered: organization and owner locked and refused, positions
+  and completion locked, stations and apparatus locked, key custody idempotent; on
+  the frontend `useApiRequest`'s synchronous guard and `isSaving` flags.
+- No response returns a secret. Session id and CSRF token live only in
+  sessionStorage; credentials stay in page memory and are cleared after a save;
+  KeyCustody shows only the fingerprint.
+- `_persist_session_data_to_org` deep-copies (Pitfall #12); clearing the phone
+  writes NULL (#1); stations, apparatus, roles and the custody owner lookup are
+  org-scoped (#14); `_deferred_rank` logs an index, not an email (#33).
+- SetupComplete reads the remaining items from the backend checklist (#29), and
+  OnboardingCheck clears its polling timeout on unmount.
+
+### Completion gate
+
+- Backend, from `backend/`: `flake8`, `black`, `isort` clean on the changed files;
+  `mypy_ratchet.py` 0 errors; `check_endpoint_permissions.py --strict` 0 errors.
+  Every onboarding test plus the org-scoping, log-shape and import-time-clock
+  sweeps: 325 passed, serially. The new tests are excluded from the unit job's
+  marker expression.
+- Frontend, from `frontend/`: `npm run typecheck`, `npm run typecheck:tests`,
+  `eslint src --max-warnings 0` clean; `src/modules/onboarding`, 53 files / 527 tests
+  passed; each new test passes alone with `-t`; the build is clean, and the first
+  load is 416,704 bytes, under the 416,768 budget. Every changed file is a lazy
+  wizard page or a component only those pages import.
+
 ## Pass 7 (2026-12-03) — the owner's credit, an email in the log, and two wizard pages (4 fixed)
 
 Lens for this pass: the onboarding code barely moved after pass 6 (the youth
@@ -166,7 +510,8 @@ change).
 
 **Prefix:** `ONB2` · **Iteration:** B25 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4), 2026-10-31
-(pass 5), 2026-11-30 (pass 6)
+(pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7),
+2026-12-05 (pass 8), 2026-12-11 (pass 9)
 
 ---
 

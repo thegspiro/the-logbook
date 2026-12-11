@@ -165,7 +165,36 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   row still links it. The delete's refusals answer 400/403 rather than 500.
 - **Sub-resource updates use `apply_updates`** _(AP2-8)_. A `null` for a
   `NOT NULL` column on an equipment, custom-field or operator update is a 400,
-  not a 500.
+  not a 500. _(2026-12-09, AP2-31)_ The same now holds for types, statuses,
+  maintenance types, service providers, components, component notes and the
+  apparatus itself; a `null` on an optional field still clears it.
+- **Pass 9 fixes** _(2026-12-09, app review B2 pass 9)_:
+  - A service-provider update checks email and website with the same patterns
+    as create (AP2-32); before, a bad value was stored and every later
+    provider list answered 500. `?specialty=` on the provider list now
+    filters (AP2-35).
+  - A component note or maintenance record naming a component on another
+    apparatus is refused: "That component is not on this apparatus." (AP2-34)
+  - A maintenance record created already completed is stamped with who
+    completed it and, if no date was given, today in the department's
+    timezone (historic entries excepted); reopening a record or a note clears
+    who completed or resolved it, and when (AP2-36).
+  - **API change (AP2-48, owner decision 2026-12-10):** the provider and
+    component PATCH routes refuse `isActive` with a 422 naming the archive
+    and restore actions, which need `apparatus.manage`. Components gained
+    `POST /apparatus/components/{id}/restore`. No screen sent the flag.
+  - A failed load now says so, with a retry, on the Maintenance, Fuel Logs,
+    Operators and Equipment tabs ("These records could not be loaded."), in
+    the maintenance form's type list (**Load the types again**), on **Driver
+    exceptions** and in the blocked-driver window's approver lookup (AP2-38,
+    -39, -42, -47). An open record with no due date reads "Scheduled _date_"
+    or **No due date**, not "Due N/A" (AP2-40). A label link to deleted
+    records says they no longer exist (AP2-46).
+  - Open decisions AP2-49 (report configs stored, nothing reads them), AP2-50
+    (maintenance records and component notes hard-deleted with no audit row)
+    and AP2-51 (the label page pairs labels with ids by position) are in
+    `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Decisions From App Review B2
+    Pass 9".
 - **The edit page never saves one vehicle's form onto another** _(AP2-9)_. The
   store drops a fetched record whose id is not the one in the URL, and the
   detail and edit pages wait for a matching record, so a failed fetch no
@@ -233,10 +262,30 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
   `docs/KNOWN_LIMITATIONS.md`).
 - `GET /apparatus/evoc-check/{apparatus_id}/{user_id}` answers whether a member
   meets a vehicle's requirement (`apparatus.view` or `scheduling.view`).
+- **Deleting a level members hold is refused** _(2026-12-09, AP2-33)_.
+  `apparatus_operators.evoc_level_id` is `ON DELETE SET NULL`, so a delete
+  used to erase each holder's certification and the driver check then refused
+  them. `DELETE /evoc-levels/{id}` now answers 400 "Cannot delete an EVOC
+  level that members hold. Deactivate it instead, so their records keep it."
+  A deactivated level still counts for its holders. The settings screen no
+  longer reports a save as failed when only the refresh after it failed
+  (AP2-44).
 - **Driver exceptions** — a member can request an exception to the EVOC
   requirement (`POST /apparatus/driver-exceptions`). It confers nothing until
   someone else holding `apparatus.approve_driver_exception` approves it, and it
-  can be revoked.
+  can be revoked. _(2026-12-09, AP2-37)_ The **Request exception** form on
+  **Who Can Fill What → Driver exceptions** lists the Apparatus module's
+  vehicles; it used to list the scheduling rigs, whose ids the backend
+  refuses, so only **Any apparatus** could be sent. The blocked-driver window
+  asks before discarding a half-written request (AP2-43).
+- **The settings screen does not depend on Training** _(2026-12-07,
+  ORU2-48)_. **Members Admin → Settings → EVOC Levels** reads the certifying
+  programs from the Training router, which answers 403 `LB-ORG-002` when that
+  module is off. Only a failed load of the levels hides the ladder (an alert
+  with **Try again**, and no **Add Level**). When the programs cannot be read,
+  the ladder stays, a linked level reads "Linked to a training program, not
+  shown because …", and the **Certifying training program** control is locked
+  with the stored link sent back unchanged on save.
 
 ---
 

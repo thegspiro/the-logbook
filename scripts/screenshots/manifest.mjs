@@ -6253,6 +6253,117 @@ export const SHOTS = [
     },
   },
   {
+    id: "02-198-rsvp-ask-to-be-excused-series",
+    doc: "02-training.md",
+    line: 3510,
+    anchor: "02-198-rsvp-ask-to-be-excused-series.png",
+    route: "/events",
+    auth: "member",
+    alt: "A recurring training session's RSVP form at Not Going with Apply to all future events in this series ticked: Ask to be excused from each session in this series, This sends 3 requests, the limit warning and the one session left out",
+    expect: "This sends 3 requests, one for each session.",
+    // Tall enough for the whole form, the series checkbox included, to show
+    // without scrolling inside the dialog.
+    viewport: { width: 1440, height: 1500 },
+    // The reason category's "No category" is the dropdown's own first choice,
+    // not an empty screen.
+    allowEmptyState: "No category",
+    // The seeded department takes no requests to be excused and has no
+    // recurring training series, and enabling either in the seed would change
+    // every other training shot. So one real, RSVP-open training session is
+    // shown as part of a series, and the two waiver answers are fixtures: four
+    // weekly occurrences, one already asked about, and a limit with two
+    // waivers left, so the third request would be past it. Every other part
+    // of the form is the real one.
+    prepare: async (page) => {
+      const events = await apiFromPage(
+        page,
+        "GET",
+        "/events?event_type=training&limit=100",
+      );
+      const list = Array.isArray(events.body)
+        ? events.body
+        : (events.body?.events ?? []);
+      const event = list.find(isRsvpOpen);
+      if (!event)
+        throw new Error("No RSVP-open training session for the demo member");
+      const week = 7 * 86_400_000;
+      const start = Date.parse(event.start_datetime);
+      const day = (n) => new Date(start + n * week).toISOString();
+      await page.route(
+        new RegExp(`/api/v1/events/${event.id}(?:\\?.*)?$`),
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const response = await route.fetch();
+          if (!response.ok()) return route.fulfill({ response });
+          const body = await response.json();
+          return route.fulfill({
+            response,
+            json: { ...body, is_recurring: true },
+          });
+        },
+      );
+      const answer = (id, n) => ({
+        event_id: id,
+        allowed: true,
+        refusal_code: null,
+        refusal: null,
+        deadline: day(n),
+        deadline_preset: "before_start",
+        session_date: day(n),
+        cap: 4,
+        cap_period: "calendar_year",
+        cap_used: 2,
+        cap_remaining: 2,
+        on_leave: false,
+        leave_notice: null,
+        categories: ["Work", "Illness", "Family"],
+        category_required: false,
+        reason_text: "required",
+        attachment: "off",
+        existing_request_id: null,
+        existing_request_status: null,
+        beyond_cap: false,
+      });
+      await page.route(
+        "**/api/v1/training/waivers/requests/eligibility?*",
+        (route) => route.fulfill({ json: answer(event.id, 0) }),
+      );
+      await page.route(
+        "**/api/v1/training/waivers/requests/series-eligibility?*",
+        (route) =>
+          route.fulfill({
+            json: {
+              occurrences: [
+                answer(event.id, 0),
+                {
+                  ...answer(`${event.id}-2`, 1),
+                  allowed: false,
+                  refusal_code: "already_requested",
+                  refusal:
+                    "You have already asked to be excused from this session.",
+                  existing_request_status: "pending",
+                },
+                answer(`${event.id}-3`, 2),
+                { ...answer(`${event.id}-4`, 3), beyond_cap: true },
+              ],
+            },
+          }),
+      );
+      await page.goto(new URL(`/events/${event.id}`, page.url()).href);
+      await clickByName(/rsvp now|update rsvp/i)(page);
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("radio", { name: "Not Going" }).check();
+      await dialog
+        .getByRole("checkbox", {
+          name: "Apply to all future events in this series",
+        })
+        .check();
+      await dialog
+        .getByText("This sends 3 requests, one for each session.")
+        .waitFor();
+    },
+  },
+  {
     id: "02-191-requirement-card-excused",
     doc: "02-training.md",
     line: 3899,
@@ -9659,7 +9770,7 @@ export const SHOTS = [
     doc: "00-getting-started.md",
     line: 326,
     anchor: 'The RSVP modal for "Q3 Ladder Operations Drill" with',
-    alt: "The RSVP modal with its attendance choice, dietary and accessibility fields",
+    alt: "The RSVP modal for an event that serves no food: the attendance choice, Notes, and Accessibility Needs with the line saying the people running the event will see it and that it is saved to your profile",
     // As a member, not the administrator. The organizer's view of an event
     // offers Check In, Send Reminders and Print Roster — there is no RSVP
     // button on it, because the organizer is not the one answering.
@@ -11546,7 +11657,7 @@ export const SHOTS = [
     line: 1724,
     anchor:
       "As an administrator (members.manage) at /members/:userId for a Dropped (Voluntary) demo member: the Change Member Status dialog with Active selected",
-    alt: "Change Member Status for a member who left voluntarily, with Active selected: Earlier service with its recorded length, Continue prior service (marked as the department default) and Restart at zero, and the Return date",
+    alt: "Change Member Status for a member who left voluntarily, with Active selected: Earlier service with its recorded length, Continue prior service (marked as the department default) and Restart at zero, and the Return date with its hint to choose a date after the last day of previous service and no later than today",
     route: "/members",
     expect: "Restart at zero",
     // Last day of previous service is asked only for a member whose earlier
@@ -14331,7 +14442,7 @@ export const SHOTS = [
     line: 547,
     anchor:
       "Screenshot of the MemberScanPage on a mobile device showing a camera error banner",
-    alt: "Member ID scan on a phone after the camera is refused — the red banner naming the failure, with Start Scanning still offered",
+    alt: "Member ID scan on a phone when the camera cannot be started — the Member ID code box for entering the code by hand, the red banner naming the failure, and Start Scanning still offered",
     route: "/members/scan",
     // A tall phone rather than `viewport: "mobile"` + `fullPage`: the bottom
     // tab bar is `position: fixed`, and a full-page shot paints it once at its
@@ -14956,7 +15067,7 @@ export const SHOTS = [
     line: 38,
     anchor:
       "The Medical Screening landing page showing the three-tab navigation (Requirements, Records, Compliance)",
-    alt: "Medical Screening landing page with its three-tab navigation",
+    alt: "Medical Screening landing page with its four tabs: Requirements, Records, Compliance and Info Page",
     route: "/medical-screening",
   },
 
@@ -16721,7 +16832,7 @@ export const SHOTS = [
     line: 633,
     anchor:
       "Screenshot of the Event Requests tab showing a list of requests with",
-    alt: "The Outreach Requests page: requests grouped under status headings such as Needs a reply, In progress and Scheduled",
+    alt: "The Outreach Requests page: the Requests and Feedback toggle, and requests grouped under status headings such as Needs a reply, In progress and Scheduled",
     // The triage list's first group heading: present only once the list has
     // loaded with a new request in it, which the seeder guarantees.
     expect: "Needs a reply",
@@ -16741,7 +16852,7 @@ export const SHOTS = [
     doc: "04-events-meetings.md",
     line: 2994,
     anchor: "An outreach request on its own page",
-    alt: "An outreach request on its own page: All requests above the title, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist",
+    alt: "An outreach request on its own page: the breadcrumb back to Outreach Requests, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist",
     route: "/events/admin?tab=requests",
     expect: "Next:",
     prepare: clickByName(/^Maple Street HOA/),
@@ -16894,6 +17005,10 @@ export const SHOTS = [
     route: "/events/admin?tab=community",
     // A heading present only once the report has loaded with events in it.
     expect: "Department events",
+    allowEmptyState:
+      '"no change" is what a headline figure reads when it equals last ' +
+      "year's, not an empty report: the shot expects the Department events " +
+      "heading, which only a report with events in it has.",
     fullPage: true,
   },
   {
@@ -16939,7 +17054,7 @@ export const SHOTS = [
     line: 3811,
     anchor:
       "A completed request's page showing the Requester feedback section with a",
-    alt: "A completed request's page with its Requester feedback section: rated 3, when it was sent and on which form, and the answers to What went well? and What could we do better?",
+    alt: "A completed request's page with its Requester feedback section: rated 3, when it was sent and on which form, the Low rating badge reading Not yet followed up with the What was done box and Mark followed up, and the answers to What went well? and What could we do better?",
     route: "/events",
     prepare: openFirstFromApi(
       "/event-requests",
@@ -18220,7 +18335,7 @@ export const SHOTS = [
     line: 829,
     anchor:
       "Screenshot of the ShiftDetailPanel after finalization showing the green",
-    alt: "A finalized shift showing the green finalized badge with its date, the Reopen link and the pass-down note",
+    alt: "A finalized shift showing the green finalized badge with its date, the Reopen link, and a crew board with no Remove buttons or assign form",
     route: "/scheduling",
     prepare: openStaffedShift((shift) => shift.is_finalized),
     fullPage: true,
@@ -21960,7 +22075,7 @@ export const SHOTS = [
     line: 729,
     anchor:
       "Microsoft 365 settings on a connected card, as an organization administrator",
-    alt: "Microsoft 365 settings on a connected card: the saved tenant ID, the Application (client) ID box empty because it is never shown again, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted",
+    alt: "Microsoft 365 settings on a connected card: the saved tenant ID, the Application (client) ID box empty and reading Leave blank to keep the saved ID, because it is never shown again, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted",
     route: "/integrations",
     beforeNavigate: showIntegrationConnected("microsoft-365", {
       tenant_id: "3f2a8c1e-5b7d-4e90-a1c2-6d8e9f0a1b2c",
@@ -22241,7 +22356,7 @@ export const SHOTS = [
     line: 284,
     anchor:
       "Screenshot of the RSVP form showing the dietary restrictions text field",
-    alt: "RSVP modal with its dietary and accessibility fields",
+    alt: "RSVP modal for an event that serves no food: Going or Not Going, Notes, and Accessibility Needs with the line saying who sees it and that it is saved to your profile",
     route: "/events",
     prepare: async (page) => {
       // Open for RSVPs, not merely upcoming — see isRsvpOpen.
@@ -23223,6 +23338,10 @@ export const SHOTS = [
       await control.scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
     },
+    allowEmptyState:
+      '"No course yet" is a training template\'s course line on the list ' +
+      "behind the dialog, not an empty page: the subject is the open " +
+      "template form.",
     fullPage: false,
   },
   {

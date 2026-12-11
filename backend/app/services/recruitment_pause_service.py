@@ -99,6 +99,10 @@ def _as_utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
+def _to_minute(value: datetime) -> datetime:
+    return value.replace(second=0, microsecond=0)
+
+
 class RecruitmentPauseService:
     """Pause and re-open recruitment on a membership pipeline."""
 
@@ -223,8 +227,6 @@ class RecruitmentPauseService:
         now = datetime.now(timezone.utc)
         if reopens_at is not None:
             reopens_at = _as_utc(reopens_at)
-            if reopens_at <= now:
-                raise ValueError("The re-opening date must be in the future")
 
         # Locked so two officers pausing at once freeze the applicants once.
         pipeline = await self.pipelines.get_pipeline(
@@ -234,6 +236,21 @@ class RecruitmentPauseService:
             return None
         if pipeline.is_template:
             raise ValueError("A template pipeline takes no applications to pause")
+        if reopens_at is not None and reopens_at <= now:
+            # A pause whose date has passed waits up to an hour for the
+            # scheduled task to re-open it, and its settings screen sends the
+            # date back with every save. Refusing it then refused any edit to
+            # the message or mode. The stored date, unchanged, is kept as it
+            # is; it is compared to the minute because the screen's
+            # date-and-time box carries no seconds.
+            stored = pipeline.recruitment_reopens_at
+            if not (
+                pipeline.recruitment_paused
+                and stored is not None
+                and _to_minute(_as_utc(stored)) == _to_minute(reopens_at)
+            ):
+                raise ValueError("The re-opening date must be in the future")
+            reopens_at = stored
 
         if pipeline.recruitment_paused:
             if freeze_applicants != bool(pipeline.recruitment_pause_freezes_applicants):

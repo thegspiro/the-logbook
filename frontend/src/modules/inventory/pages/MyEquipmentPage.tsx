@@ -7,7 +7,7 @@
  * equipment requests.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router';
 import {
   Package,
@@ -40,11 +40,13 @@ import { formatDate, localToUTC } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { RETURN_CONDITION_OPTIONS } from '../../../constants/enums';
 import { Modal } from '../../../components/Modal';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { VariantCapsules } from '../components/VariantCapsules';
 import { SizePreferencesModal } from '../components/SizePreferencesModal';
 import { RequestEquipmentModal } from '../components/RequestEquipmentModal';
 import toast from 'react-hot-toast';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 /* ---------- Open-ended holdings, as one list ----------
    A permanent assignment (one serialized unit, `item_assignments`) and a pool
@@ -149,6 +151,11 @@ const MyEquipmentPage: React.FC = () => {
   /* ---------- Data ---------- */
   const [inventory, setInventory] = useState<UserInventoryResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  // Shown in place of the tiles and both lists: a failed load rendered as
+  // "Nothing has been issued to you yet." and three zeros, which is a claim
+  // about the member's custody the page had no basis for.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const loadSeq = useRef(0);
   const [equipRequests, setEquipRequests] = useState<EquipmentRequestItem[]>([]);
   const [returnRequests, setReturnRequests] = useState<ReturnRequestItem[]>([]);
   const [showRequests, setShowRequests] = useState(false);
@@ -177,17 +184,37 @@ const MyEquipmentPage: React.FC = () => {
   const [retNotes, setRetNotes] = useState('');
   const [retQty, setRetQty] = useState(1);
 
+  const closeReturnModal = () =>
+    setReturnModal({ open: false, returnType: 'assignment', itemId: '', refId: '', maxQty: 1 });
+  const requestCloseReturn = useDiscardGuard({
+    isDirty: retCondition !== 'good' || retNotes.trim() !== '' || retQty !== 1,
+    onClose: closeReturnModal,
+  });
+  // Every opening starts from the defaults, so a condition and note written
+  // for one item and then cancelled are never filed against the next.
+  const openReturnModal = (target: Omit<typeof returnModal, 'open'>) => {
+    setRetCondition('good');
+    setRetNotes('');
+    setRetQty(1);
+    setReturnModal({ open: true, ...target });
+  };
+
   /* ---------- Load data ---------- */
   const loadInventory = useCallback(async () => {
     if (!user?.id) return;
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await inventoryService.getUserInventory(user.id);
+      if (seq !== loadSeq.current) return;
       setInventory(data);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load your equipment'));
+      if (seq !== loadSeq.current) return;
+      setInventory(null);
+      setLoadError(getErrorMessage(err, 'Failed to load your equipment'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [user?.id]);
 
@@ -274,10 +301,7 @@ const MyEquipmentPage: React.FC = () => {
         member_notes: retNotes.trim() || undefined,
       });
       toast.success('Quartermaster notified; keep the item until it is physically received');
-      setReturnModal({ open: false, returnType: 'assignment', itemId: '', refId: '', maxQty: 1 });
-      setRetCondition('good');
-      setRetNotes('');
-      setRetQty(1);
+      closeReturnModal();
       void loadRequests();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to submit return request'));
@@ -325,25 +349,33 @@ const MyEquipmentPage: React.FC = () => {
           }
         />
 
-        {/* Quick stats */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatCard icon={<Package className="h-5 w-5 text-green-500" />} label="Issued to me" value={myGear.length} />
-          <StatCard
-            icon={<Clock className="h-5 w-5 text-yellow-500" />}
-            label="Temporary loans"
-            value={checkouts.length}
-            extra={
-              overdueCount > 0 ? (
-                <span className="text-xs font-medium text-red-600 dark:text-red-400">{overdueCount} overdue</span>
-              ) : undefined
-            }
-          />
-          <StatCard
-            icon={<ClipboardList className="h-5 w-5 text-purple-500" />}
-            label="Pending requests"
-            value={pendingReqCount}
-          />
-        </div>
+        {loadError ? (
+          <LoadErrorAlert message={loadError} onRetry={() => void loadInventory()} />
+        ) : (
+          /* Quick stats */
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <StatCard
+              icon={<Package className="h-5 w-5 text-green-500" />}
+              label="Issued to me"
+              value={myGear.length}
+            />
+            <StatCard
+              icon={<Clock className="h-5 w-5 text-yellow-500" />}
+              label="Temporary loans"
+              value={checkouts.length}
+              extra={
+                overdueCount > 0 ? (
+                  <span className="text-xs font-medium text-red-600 dark:text-red-400">{overdueCount} overdue</span>
+                ) : undefined
+              }
+            />
+            <StatCard
+              icon={<ClipboardList className="h-5 w-5 text-purple-500" />}
+              label="Pending requests"
+              value={pendingReqCount}
+            />
+          </div>
+        )}
 
         {/* Action buttons */}
         <div className="flex flex-wrap gap-3">
@@ -444,160 +476,161 @@ const MyEquipmentPage: React.FC = () => {
         )}
 
         {/* Gear held open-endedly: assignments and pool issuances together */}
-        <Section title="Issued to Me" count={myGear.length} icon={<Package className="h-4 w-4 text-green-500" />}>
-          {myGear.length === 0 && (
-            <div className="text-theme-text-muted space-y-2 py-2 text-sm">
-              <p>Nothing has been issued to you yet.</p>
-              <p>
-                When the quartermaster hands you department gear, such as turnouts, a radio or uniforms, it is listed
-                here so you can see what you are responsible for and return it when you leave. Need something now? Use
-                Request Equipment above.
-              </p>
-              <Link
-                to="/learning/gear"
-                className="mobile-touch-target font-medium text-red-800 hover:underline dark:text-red-300"
-              >
-                Take the short walkthrough in the Learning Center
-              </Link>
-            </div>
-          )}
-          {myGear.map((g) => (
-            <div
-              key={g.key}
-              className="bg-theme-surface-secondary/50 flex flex-col justify-between gap-2 rounded-md p-3 sm:flex-row sm:items-center"
-            >
-              <div className="space-y-1">
+        {!loadError && (
+          <Section title="Issued to Me" count={myGear.length} icon={<Package className="h-4 w-4 text-green-500" />}>
+            {myGear.length === 0 && (
+              <div className="text-theme-text-muted space-y-2 py-2 text-sm">
+                <p>Nothing has been issued to you yet.</p>
+                <p>
+                  When the quartermaster hands you department gear, such as turnouts, a radio or uniforms, it is listed
+                  here so you can see what you are responsible for and return it when you leave. Need something now? Use
+                  Request Equipment above.
+                </p>
                 <Link
-                  to={`/inventory/items/${g.itemId}`}
-                  className="text-theme-text-primary touch:min-h-11 inline-flex items-center font-medium hover:underline"
+                  to="/learning/gear"
+                  className="mobile-touch-target font-medium text-red-800 hover:underline dark:text-red-300"
                 >
-                  {g.itemName}
+                  Take the short walkthrough in the Learning Center
                 </Link>
-                <div className="text-theme-text-muted flex flex-wrap gap-2 text-xs">
-                  {g.kind === 'assignment' ? (
-                    <>
-                      {g.assignment.serial_number && (
-                        <span className="break-all">SN: {g.assignment.serial_number}</span>
-                      )}
-                      {g.assignment.asset_tag && <span>Tag: {g.assignment.asset_tag}</span>}
-                      {/* `capitalize` as on the items list: condition is stored
-                          lowercase, and without it a member's own kit reads "good"
-                          where the same value on every other screen reads "Good". */}
-                      <span className={`capitalize ${getConditionColor(g.assignment.condition)}`}>
-                        {g.assignment.condition}
-                      </span>
-                      <span>Assigned {formatDate(g.receivedAt, tz)}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Qty: {g.issuance.quantity_issued}</span>
-                      <VariantCapsules item={{ size: g.issuance.size } as InventoryItem} />
-                      <span>Issued {formatDate(g.receivedAt, tz)}</span>
-                    </>
-                  )}
-                </div>
               </div>
-              {notifiedAt.has(g.itemId) ? (
-                <NotifiedNote at={notifiedAt.get(g.itemId) ?? ''} tz={tz} />
-              ) : (
-                <button
-                  type="button"
-                  // One list now carries rows whose return actions hit different
-                  // endpoints; naming the item keeps the buttons distinguishable
-                  // to a screen reader instead of repeating one label per row.
-                  aria-label={`Notify quartermaster of return: ${g.itemName}`}
-                  onClick={() => {
-                    setRetQty(1);
-                    setReturnModal({
-                      open: true,
-                      returnType: g.kind,
-                      itemId: g.itemId,
-                      refId: g.refId,
-                      maxQty: g.maxQty,
-                    });
-                  }}
-                  className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-secondary touch:min-h-[44px] touch:min-w-[44px] rounded border px-3 py-1.5 text-xs whitespace-nowrap transition-colors"
-                >
-                  <CornerDownLeft className="mr-1 inline h-3 w-3" />
-                  Notify quartermaster of return
-                </button>
-              )}
-            </div>
-          ))}
-        </Section>
-
-        {/* Active temporary loans */}
-        <Section
-          title="Active Temporary Loans"
-          count={checkouts.length}
-          icon={<Clock className="h-4 w-4 text-yellow-500" />}
-        >
-          {checkouts.length === 0 && (
-            <p className="text-theme-text-muted py-2 text-sm">
-              No active temporary loans. A temporary loan is gear lent to you for a set time, such as a spare radio for
-              an event; it shows here with the date it is due back.
-            </p>
-          )}
-          {checkouts.map((c) => (
-            <div
-              key={c.checkout_id}
-              className="bg-theme-surface-secondary/50 flex flex-col justify-between gap-2 rounded-md p-3 sm:flex-row sm:items-center"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
+            )}
+            {myGear.map((g) => (
+              <div
+                key={g.key}
+                className="bg-theme-surface-secondary/50 flex flex-col justify-between gap-2 rounded-md p-3 sm:flex-row sm:items-center"
+              >
+                <div className="space-y-1">
                   <Link
-                    to={`/inventory/items/${c.item_id}`}
+                    to={`/inventory/items/${g.itemId}`}
                     className="text-theme-text-primary touch:min-h-11 inline-flex items-center font-medium hover:underline"
                   >
-                    {c.item_name}
+                    {g.itemName}
                   </Link>
-                  {c.is_overdue && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400">
-                      <AlertTriangle className="h-3 w-3" /> Overdue
-                    </span>
-                  )}
+                  <div className="text-theme-text-muted flex flex-wrap gap-2 text-xs">
+                    {g.kind === 'assignment' ? (
+                      <>
+                        {g.assignment.serial_number && (
+                          <span className="break-all">SN: {g.assignment.serial_number}</span>
+                        )}
+                        {g.assignment.asset_tag && <span className="break-all">Tag: {g.assignment.asset_tag}</span>}
+                        {/* `capitalize` as on the items list: condition is stored
+                          lowercase, and without it a member's own kit reads "good"
+                          where the same value on every other screen reads "Good". */}
+                        <span className={`capitalize ${getConditionColor(g.assignment.condition)}`}>
+                          {g.assignment.condition}
+                        </span>
+                        <span>Assigned {formatDate(g.receivedAt, tz)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Qty: {g.issuance.quantity_issued}</span>
+                        <VariantCapsules item={{ size: g.issuance.size } as InventoryItem} />
+                        <span>Issued {formatDate(g.receivedAt, tz)}</span>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <div className="text-theme-text-muted flex flex-wrap gap-2 text-xs">
-                  <span>Loaned: {formatDate(c.checked_out_at, tz)}</span>
-                  {c.expected_return_at && <span>Due: {formatDate(c.expected_return_at, tz)}</span>}
-                </div>
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExtendDate('');
-                    setExtendModal({ open: true, checkoutId: c.checkout_id });
-                  }}
-                  className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-secondary active:bg-theme-surface-secondary touch:min-h-[44px] touch:min-w-[44px] rounded border px-3 py-2 text-xs whitespace-nowrap transition-colors sm:py-1.5"
-                >
-                  <CalendarClock className="mr-1 inline h-3 w-3" />
-                  Extend
-                </button>
-                {notifiedAt.has(c.item_id) ? (
-                  <NotifiedNote at={notifiedAt.get(c.item_id) ?? ''} tz={tz} />
+                {notifiedAt.has(g.itemId) ? (
+                  <NotifiedNote at={notifiedAt.get(g.itemId) ?? ''} tz={tz} />
                 ) : (
                   <button
                     type="button"
+                    // One list now carries rows whose return actions hit different
+                    // endpoints; naming the item keeps the buttons distinguishable
+                    // to a screen reader instead of repeating one label per row.
+                    aria-label={`Notify quartermaster of return: ${g.itemName}`}
                     onClick={() =>
-                      setReturnModal({
-                        open: true,
-                        returnType: 'checkout',
-                        itemId: c.item_id,
-                        refId: c.checkout_id,
-                        maxQty: 1,
+                      openReturnModal({
+                        returnType: g.kind,
+                        itemId: g.itemId,
+                        refId: g.refId,
+                        maxQty: g.maxQty,
                       })
                     }
-                    className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-secondary active:bg-theme-surface-secondary touch:min-h-[44px] touch:min-w-[44px] rounded border px-3 py-2 text-xs whitespace-nowrap transition-colors sm:py-1.5"
+                    className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-secondary touch:min-h-[44px] touch:min-w-[44px] rounded border px-3 py-1.5 text-xs whitespace-nowrap transition-colors"
                   >
                     <CornerDownLeft className="mr-1 inline h-3 w-3" />
                     Notify quartermaster of return
                   </button>
                 )}
               </div>
-            </div>
-          ))}
-        </Section>
+            ))}
+          </Section>
+        )}
+
+        {/* Active temporary loans */}
+        {!loadError && (
+          <Section
+            title="Active Temporary Loans"
+            count={checkouts.length}
+            icon={<Clock className="h-4 w-4 text-yellow-500" />}
+          >
+            {checkouts.length === 0 && (
+              <p className="text-theme-text-muted py-2 text-sm">
+                No active temporary loans. A temporary loan is gear lent to you for a set time, such as a spare radio
+                for an event; it shows here with the date it is due back.
+              </p>
+            )}
+            {checkouts.map((c) => (
+              <div
+                key={c.checkout_id}
+                className="bg-theme-surface-secondary/50 flex flex-col justify-between gap-2 rounded-md p-3 sm:flex-row sm:items-center"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to={`/inventory/items/${c.item_id}`}
+                      className="text-theme-text-primary touch:min-h-11 inline-flex items-center font-medium hover:underline"
+                    >
+                      {c.item_name}
+                    </Link>
+                    {c.is_overdue && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400">
+                        <AlertTriangle className="h-3 w-3" /> Overdue
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-theme-text-muted flex flex-wrap gap-2 text-xs">
+                    <span>Loaned: {formatDate(c.checked_out_at, tz)}</span>
+                    {c.expected_return_at && <span>Due: {formatDate(c.expected_return_at, tz)}</span>}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExtendDate('');
+                      setExtendModal({ open: true, checkoutId: c.checkout_id });
+                    }}
+                    className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-secondary active:bg-theme-surface-secondary touch:min-h-[44px] touch:min-w-[44px] rounded border px-3 py-2 text-xs whitespace-nowrap transition-colors sm:py-1.5"
+                  >
+                    <CalendarClock className="mr-1 inline h-3 w-3" />
+                    Extend
+                  </button>
+                  {notifiedAt.has(c.item_id) ? (
+                    <NotifiedNote at={notifiedAt.get(c.item_id) ?? ''} tz={tz} />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openReturnModal({
+                          returnType: 'checkout',
+                          itemId: c.item_id,
+                          refId: c.checkout_id,
+                          maxQty: 1,
+                        })
+                      }
+                      className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-secondary active:bg-theme-surface-secondary touch:min-h-[44px] touch:min-w-[44px] rounded border px-3 py-2 text-xs whitespace-nowrap transition-colors sm:py-1.5"
+                    >
+                      <CornerDownLeft className="mr-1 inline h-3 w-3" />
+                      Notify quartermaster of return
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </Section>
+        )}
 
         {/* ===== MODALS ===== */}
 
@@ -651,12 +684,7 @@ const MyEquipmentPage: React.FC = () => {
         </Modal>
 
         {/* Return Request Modal */}
-        <Modal
-          isOpen={returnModal.open}
-          onClose={() => setReturnModal({ open: false, returnType: 'assignment', itemId: '', refId: '', maxQty: 1 })}
-          title="Notify quartermaster of return"
-          size="sm"
-        >
+        <Modal isOpen={returnModal.open} onClose={requestCloseReturn} title="Notify quartermaster of return" size="sm">
           <div className="space-y-4">
             <p className="text-theme-text-muted text-sm">
               This tells the quartermaster you are bringing it back. Hand the item in as usual; it stays on your list
@@ -709,13 +737,7 @@ const MyEquipmentPage: React.FC = () => {
               />
             </div>
             <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-2 sm:flex-row sm:items-center">
-              <button
-                type="button"
-                onClick={() =>
-                  setReturnModal({ open: false, returnType: 'assignment', itemId: '', refId: '', maxQty: 1 })
-                }
-                className="btn-secondary btn-md"
-              >
+              <button type="button" onClick={requestCloseReturn} className="btn-secondary btn-md">
                 Cancel
               </button>
               <button

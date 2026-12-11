@@ -25,7 +25,7 @@ from fastapi import (
 )
 from loguru import logger
 from pydantic import BaseModel
-from sqlalchemy import String, case, cast, func, or_, select
+from sqlalchemy import String, and_, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -39,6 +39,7 @@ from app.api.draft_visibility import can_see_draft, visible_draft_types
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.core.utils import generate_uuid, safe_error_detail
 from app.models.event import (
     AttendeeVisibility,
@@ -1665,7 +1666,31 @@ class PublicEventItem(BaseModel):
     location_details: str | None = None
 
 
-@router.get("/public-calendar", response_model=list[PublicEventItem])
+async def _rate_limit_public_calendar(request: Request) -> None:
+    """240 reads a minute per address, before the database is asked.
+
+    The calendar answers anyone who names a department (EV2-65). The same
+    allowance as the public website's (``_rate_limit_site``), which lists the
+    same events: a portal's visitors can share one address. The address comes
+    from ``get_client_ip``, which honours ``TRUSTED_PROXY_IPS``.
+    """
+    is_limited, _ = await public_rate_limit(
+        key=f"pub_event_calendar:{get_client_ip(request)}",
+        max_requests=240,
+        window_seconds=60,
+    )
+    if is_limited:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many requests. Please try again later.",
+        )
+
+
+@router.get(
+    "/public-calendar",
+    response_model=list[PublicEventItem],
+    dependencies=[Depends(_rate_limit_public_calendar)],
+)
 async def get_public_calendar(
     organization_id: str,
     db: AsyncSession = Depends(get_db),
@@ -1673,6 +1698,7 @@ async def get_public_calendar(
     """
     Public-facing event calendar. Returns upcoming public events.
     No authentication required — intended for community-facing portals.
+    Rate limited to 240 reads a minute per address.
     """
     events = await upcoming_public_events(db, organization_id)
 
@@ -1888,6 +1914,14 @@ async def get_event(
             db, event, organization, str(current_user.id)
         ),
         user_attended=user_attended,
+        user_checked_out=bool(
+            user_attended
+            and user_rsvp
+            and (
+                user_rsvp.checked_out_at is not None
+                or user_rsvp.override_check_out_at is not None
+            )
+        ),
         credited_hours=credited_hours,
         hour_category_label=hour_category_label,
         can_view_attendees=_may_view_attendees(
@@ -2789,9 +2823,23 @@ async def record_attendance_export(
                 func.count(
                     case(
                         (
-                            or_(
-                                func.coalesce(EventRSVP.dietary_restrictions, "") != "",
-                                func.coalesce(EventRSVP.accessibility_needs, "") != "",
+                            # As the page writes the file (EV2-60): a declined
+                            # member's old answer is left out of it, and a
+                            # blank answer is no answer.
+                            and_(
+                                EventRSVP.status != RSVPStatus.NOT_GOING,
+                                or_(
+                                    func.trim(
+                                        func.coalesce(
+                                            EventRSVP.dietary_restrictions, ""
+                                        )
+                                    )
+                                    != "",
+                                    func.trim(
+                                        func.coalesce(EventRSVP.accessibility_needs, "")
+                                    )
+                                    != "",
+                                ),
                             ),
                             EventRSVP.id,
                         )
@@ -4399,6 +4447,8 @@ EVENT_ATTACHMENT_RULES = FileRules(
         "image/jpeg": ".jpg",
         "image/png": ".png",
         "image/gif": ".gif",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
     },
     max_bytes=25 * 1024 * 1024,
     description="PDF, Office documents, text, CSV, or images",
@@ -4418,6 +4468,8 @@ EVENT_ATTACHMENT_RULES = FileRules(
             ".jpeg",
             ".png",
             ".gif",
+            ".heic",
+            ".heif",
         }
     ),
 )

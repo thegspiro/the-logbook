@@ -29,6 +29,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { formatCalendarDate } from '../../utils/dateFormatting';
 import { useRanks } from '../../hooks/useRanks';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 
 export interface DriverBlockedDialogProps {
   isOpen: boolean;
@@ -65,15 +66,22 @@ export const DriverBlockedDialog: React.FC<DriverBlockedDialogProps> = ({
 
   const [approvers, setApprovers] = useState<DriverExceptionApprover[]>([]);
   const [loadingApprovers, setLoadingApprovers] = useState(true);
+  const [approversFailed, setApproversFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [reason, setReason] = useState('parade');
   const [justification, setJustification] = useState('');
   const [restrictions, setRestrictions] = useState('');
   const [saving, setSaving] = useState(false);
+  // Escape and the X ask before dropping a request half written (AP2-43).
+  const requestClose = useDiscardGuard({
+    isDirty: showForm && Boolean(justification.trim() || restrictions.trim()),
+    onClose,
+  });
 
   useEffect(() => {
     if (!isOpen) return;
     setLoadingApprovers(true);
+    setApproversFailed(false);
     setShowForm(false);
     setReason('parade');
     setJustification('');
@@ -83,8 +91,10 @@ export const DriverBlockedDialog: React.FC<DriverBlockedDialogProps> = ({
       .then(setApprovers)
       .catch(() => {
         // Non-critical: the block still stands and the request form still
-        // works, the officer just does not get the names.
+        // works, the officer just does not get the names. It must not read
+        // as "nobody holds the permission" (AP2-42).
         setApprovers([]);
+        setApproversFailed(true);
       })
       .finally(() => setLoadingApprovers(false));
   }, [isOpen]);
@@ -124,7 +134,7 @@ export const DriverBlockedDialog: React.FC<DriverBlockedDialogProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Driver qualification required" size="md">
+    <Modal isOpen={isOpen} onClose={requestClose} title="Driver qualification required" size="md">
       <div className="space-y-4">
         <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
@@ -146,6 +156,10 @@ export const DriverBlockedDialog: React.FC<DriverBlockedDialogProps> = ({
             <div className="py-3" role="status" aria-live="polite">
               <Loader2 className="text-theme-text-muted h-4 w-4 animate-spin" aria-hidden="true" />
             </div>
+          ) : approversFailed ? (
+            <p className="text-theme-text-muted mt-1 text-sm">
+              Could not look up who can approve an exception. You can still request one below.
+            </p>
           ) : approvers.length === 0 ? (
             <p className="text-theme-text-muted mt-1 text-sm">
               Nobody currently holds the approval permission. A system administrator needs to grant &ldquo;Approve

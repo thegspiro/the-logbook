@@ -812,6 +812,9 @@ class CampaignResponse(CampaignBase):
     status: CampaignStatusLiteral = "draft"
     current_amount: Decimal = Decimal("0")
     public_page_url: Optional[str] = None
+    #: The last part of the campaign's address on the public website
+    #: (``/support/<public_slug>``). Set once by the server; never sent.
+    public_slug: Optional[str] = None
     active: bool = True
     created_by: Optional[UUID] = None
     created_at: datetime
@@ -856,7 +859,7 @@ class CampaignPublicNamesDecision(BaseModel):
     length (``campaign_public_names.MAX_NAMES``)."""
 
     decision: Literal["approved", "declined"]
-    names: List[CampaignPublicNameReviewed] = Field(..., min_length=1, max_length=500)
+    names: List[CampaignPublicNameReviewed] = Field(..., min_length=1, max_length=2000)
 
     model_config = _request_config
 
@@ -867,6 +870,15 @@ class CampaignPublicNamesDecided(BaseModel):
 
     decided: List[CampaignPublicNameResponse]
     skipped: List[UUID]
+
+    model_config = _response_config
+
+
+class CampaignPublicNamesWaiting(BaseModel):
+    """How many of one campaign's donor names are waiting for review."""
+
+    campaign_id: UUID
+    waiting: int
 
     model_config = _response_config
 
@@ -968,6 +980,9 @@ class DonationBase(BaseModel):
     is_anonymous: bool = False
     donor_name: Optional[str] = Field(None, max_length=255)
     donor_email: Optional[str] = Field(None, max_length=255)
+    # The wording the donor asked for on the public website. Offered for
+    # review in place of the gift's own name; never published unreviewed.
+    public_name_requested: Optional[str] = Field(None, max_length=255)
     dedication_type: Optional[DedicationTypeLiteral] = None
     dedication_name: Optional[str] = Field(None, max_length=255)
     notes: Optional[str] = None
@@ -1000,6 +1015,8 @@ class DonationUpdate(BaseModel):
     is_anonymous: Optional[bool] = None
     donor_name: Optional[str] = Field(None, max_length=255)
     donor_email: Optional[str] = Field(None, max_length=255)
+    # null clears it, and the gift offers its own name again.
+    public_name_requested: Optional[str] = Field(None, max_length=255)
     dedication_type: Optional[DedicationTypeLiteral] = None
     dedication_name: Optional[str] = Field(None, max_length=255)
     notes: Optional[str] = None

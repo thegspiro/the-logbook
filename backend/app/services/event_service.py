@@ -94,6 +94,7 @@ from app.services.email_policy import (
 from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
 from app.services.notifications_service import NotificationsService
+from app.services.public_events import PUBLIC_OUTREACH_TITLE, private_outreach_event
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
@@ -560,6 +561,10 @@ class EventService:
         # stood down by ``complete_deferred_writes`` once the batch commits
         # (``cancel_shift`` commits on its own, so it cannot run inside it).
         self._deferred_sheet_stand_downs: List[Tuple[str, str]] = []
+        # Who the last ``cancel_event`` on this instance sent its notice to.
+        # A request's signup sheet is cancelled by the request, not by the
+        # event, and reads this to leave those members out of its own notice.
+        self.cancellation_told: List[str] = []
 
     async def _organizer_columns(
         self,
@@ -590,8 +595,17 @@ class EventService:
         event_data: EventCreate,
         organization_id: UUID | str,
         created_by: UUID | str,
+        *,
+        defer_commit: bool = False,
     ) -> Event:
-        """Create a new event"""
+        """Create a new event.
+
+        ``defer_commit`` flushes instead of committing, for a caller that
+        writes more in the same transaction and commits once: scheduling a
+        public request creates the event, links it, and copies an apparatus
+        crew onto it, and a commit here would save the first part alone if a
+        later step failed.
+        """
         # Validate dates
         if event_data.end_datetime <= event_data.start_datetime:
             raise ValueError("End date must be after start date")
@@ -678,7 +692,10 @@ class EventService:
             await training.add_sessions_for_events(
                 [event], training_details, course, organization_id, created_by
             )
-        await self.db.commit()
+        if defer_commit:
+            await self.db.flush()
+        else:
+            await self.db.commit()
         await self.db.refresh(event)
 
         # Eagerly load location relationship for the response
@@ -1979,6 +1996,7 @@ class EventService:
         """
         if defer_commit and send_notifications:
             raise ValueError("A deferred cancellation cannot send notifications")
+        self.cancellation_told = []
         result = await self.db.execute(
             select(Event)
             .where(Event.id == str(event_id))
@@ -2032,19 +2050,28 @@ class EventService:
         await self.db.refresh(event)
         await self._reverse_pipeline_after_commit(pending_reversals, organization_id)
         await self._send_waiver_notices(waiver_notices, organization_id)
-        await self._stand_down_own_staffing(
-            getattr(event, "staffing_shift_id", None),
-            organization_id,
-            CANCELLED_SHEET_REASON,
-        )
-
-        # Send cancellation notifications if requested
-        if send_notifications and rsvps_to_notify:
-            notify_ids = [
+        # Who the notices below tell. Worked out before the sheet is stood
+        # down, so the sheet's own notice can leave exactly these members out
+        # and tell the rest: with notices off, that is everyone on it.
+        notify_ids = (
+            [
                 str(rsvp.user_id)
                 for rsvp in rsvps_to_notify
                 if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
             ]
+            if send_notifications
+            else []
+        )
+        self.cancellation_told = list(notify_ids)
+        await self._stand_down_own_staffing(
+            getattr(event, "staffing_shift_id", None),
+            organization_id,
+            CANCELLED_SHEET_REASON,
+            told_by_event=notify_ids,
+        )
+
+        # Send cancellation notifications if requested
+        if send_notifications and rsvps_to_notify:
             # Bell first, then email, each non-fatal: the event is already
             # cancelled and committed, and a failed notice must not turn that
             # into an error response.
@@ -2669,15 +2696,15 @@ class EventService:
         """
         # Get the source event
         result = await self.db.execute(
-            select(Event)
+            select(Event, private_outreach_event().label("private_outreach"))
             .where(Event.id == str(event_id))
             .where(Event.organization_id == str(organization_id))
             .options(selectinload(Event.location_obj))
         )
-        source_event = result.scalar_one_or_none()
-
-        if not source_event:
+        source = result.one_or_none()
+        if source is None:
             return None
+        source_event, private_outreach = source
 
         # custom_fields mixes organizer configuration with lifecycle markers
         # written by scheduled jobs. A copy keeps the configuration, but must
@@ -2718,12 +2745,16 @@ class EventService:
             # date and room, before the officer had changed anything.
             is_draft=True,
             **organizers,
-            title=source_event.title,
-            description=source_event.description,
+            # A duplicate is not linked to the original intake. Do not
+            # copy its private fields into a draft that can be published.
+            title=PUBLIC_OUTREACH_TITLE if private_outreach else source_event.title,
+            description=None if private_outreach else source_event.description,
             event_type=source_event.event_type,
-            location_id=source_event.location_id,
-            location=source_event.location,
-            location_details=source_event.location_details,
+            location_id=None if private_outreach else source_event.location_id,
+            location=None if private_outreach else source_event.location,
+            location_details=(
+                None if private_outreach else source_event.location_details
+            ),
             start_datetime=source_event.start_datetime,
             end_datetime=source_event.end_datetime,
             requires_rsvp=source_event.requires_rsvp,
@@ -3019,7 +3050,12 @@ class EventService:
         await move_event_staffing(self.db, event, org)
 
     async def _stand_down_own_staffing(
-        self, sheet_id: Optional[str], organization_id: UUID | str, reason: str
+        self,
+        sheet_id: Optional[str],
+        organization_id: UUID | str,
+        reason: str,
+        *,
+        told_by_event: Collection[str] = (),
     ) -> None:
         """Cancel an event's own signup sheet and tell its crew, after the
         event's own commit (``cancel_shift`` commits)."""
@@ -3028,7 +3064,12 @@ class EventService:
         from app.services.event_staffing_service import stand_down_event_staffing
 
         await stand_down_event_staffing(
-            self.db, sheet_id, str(organization_id), None, reason
+            self.db,
+            sheet_id,
+            str(organization_id),
+            None,
+            reason,
+            told_by_event=told_by_event,
         )
 
     @staticmethod
@@ -3822,6 +3863,12 @@ class EventService:
                 )
             except Exception:
                 await self.db.rollback()
+                # The rollback expires every loaded row, and this member is
+                # the identity-map instance of the signed-in user the RSVP
+                # endpoint reads for its response: left expired, that read
+                # is lazy IO outside a greenlet and the saved RSVP answers
+                # 500 (EV2-42). The next withdrawal reads it too.
+                await self.db.refresh(member)
                 # Ids only (pitfall #33).
                 logger.exception(
                     "Could not withdraw waiver request {} after member {} "

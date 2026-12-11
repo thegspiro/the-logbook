@@ -12,7 +12,7 @@
  * Loaded on its own so a failure here never hides the mappings above it.
  */
 
-import React, { useCallback, useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useConfirm } from '@/contexts/ConfirmContext';
@@ -35,13 +35,29 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
   const inputId = useId();
   const [chart, setChart] = useState<QuickBooksChart | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Only a failed load offers Try again; a refused upload or removal is
+  // answered by choosing the file again or pressing Remove again (FIN2-54).
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // Bumped when an upload or a removal succeeds. A load that started before
+  // one is older than what that change put on screen, so its answer (or its
+  // failure) is dropped rather than written over the new chart (FIN2-50). A
+  // change that fails bumps nothing, so the load still shows what is stored.
+  const changes = useRef(0);
+
   const load = useCallback(async () => {
+    const startedAt = changes.current;
+    setError(null);
+    setLoadFailed(false);
     try {
-      setChart(await exportMappingService.chart());
+      const next = await exportMappingService.chart();
+      if (startedAt === changes.current) setChart(next);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Could not load the chart of accounts.'));
+      if (startedAt === changes.current) {
+        setError(getErrorMessage(err, 'Could not load the chart of accounts.'));
+        setLoadFailed(true);
+      }
     }
   }, []);
 
@@ -56,8 +72,10 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
     if (!file) return;
     setBusy(true);
     setError(null);
+    setLoadFailed(false);
     try {
       const next = await exportMappingService.uploadChart(file);
+      changes.current += 1;
       setChart(next);
       toast.success(`Chart of accounts uploaded: ${formatNumber(next.accounts.length)} accounts`);
       onChanged();
@@ -79,8 +97,10 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
     if (!confirmed) return;
     setBusy(true);
     setError(null);
+    setLoadFailed(false);
     try {
       await exportMappingService.clearChart();
+      changes.current += 1;
       setChart({ uploadedAt: null, uploadedByName: null, accounts: [] });
       toast.success('Chart of accounts removed');
       onChanged();
@@ -108,9 +128,14 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
       </div>
 
       {error && (
-        <p role="alert" className="alert-danger text-sm">
-          {error}
-        </p>
+        <div role="alert" className="alert-danger flex flex-wrap items-center gap-3 text-sm">
+          <p className="flex-1">{error}</p>
+          {loadFailed && (
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+              Try again
+            </button>
+          )}
+        </div>
       )}
 
       {chart && (

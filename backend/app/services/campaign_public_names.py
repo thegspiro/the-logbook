@@ -25,27 +25,47 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.grant import Donation, PaymentStatus
+from app.models.grant import (
+    CampaignStatus,
+    Donation,
+    FundraisingCampaign,
+    PaymentStatus,
+)
 
 PENDING = "pending"
 APPROVED = "approved"
 DECLINED = "declined"
 
+#: ``FundraisingCampaign.public_donor_display`` for a campaign that lists names.
+DISPLAY_NAMES = "names"
+
+# A campaign in one of these states is listed on the website or can still be.
+# A completed or cancelled one never is again, so its names wait on nobody.
+_CAN_BE_LISTED = (
+    CampaignStatus.DRAFT.value,
+    CampaignStatus.ACTIVE.value,
+    CampaignStatus.PAUSED.value,
+)
+
 #: The most gifts one campaign's review list returns, the most names the
 #: public website reads for one campaign, and the most one batch decides.
-MAX_NAMES = 500
+MAX_NAMES = 2000
 
 
 def offered_name(donation: Donation) -> Optional[str]:
     """The name this gift would show, or None when it may show none.
 
-    The gift's own name where it has one; otherwise the linked donor's, the
-    way the donor list reads it. The caller loads ``donation.donor``.
+    The wording the donor asked for where one was recorded; otherwise the
+    gift's own name; otherwise the linked donor's, the way the donor list
+    reads it. Anonymity wins over all three: a wording typed on an anonymous
+    gift is still never offered. The caller loads ``donation.donor``.
     """
     donor = donation.donor
     if donation.is_anonymous or (donor is not None and donor.is_anonymous):
         return None
-    name = " ".join((donation.donor_name or "").split())
+    name = " ".join((donation.public_name_requested or "").split())
+    if not name:
+        name = " ".join((donation.donor_name or "").split())
     if not name and donor is not None:
         person = " ".join(part for part in (donor.first_name, donor.last_name) if part)
         name = " ".join((person or donor.company_name or "").split())
@@ -61,23 +81,26 @@ def review_status(donation: Donation, name: str) -> str:
 
 
 async def offered_donations(
-    db: AsyncSession, organization_id: str, campaign_ids: list[str]
+    db: AsyncSession, organization_id: str, campaign_id: str
 ) -> list[tuple[Donation, str]]:
-    """The completed, named, non-anonymous gifts of these campaigns, newest
-    first, each with the name it offers."""
-    if not campaign_ids:
-        return []
+    """The completed, non-anonymous gifts of one campaign that carry a name,
+    newest first, each with the name it offers.
+
+    One campaign a call, so the cap is each campaign's own: read together
+    under one limit, a campaign with many recent gifts took the rows of a
+    quieter one, whose approved names then left the page.
+    """
     result = await db.execute(
         select(Donation)
         .options(selectinload(Donation.donor))
         .where(
             Donation.organization_id == organization_id,
-            Donation.campaign_id.in_(campaign_ids),
+            Donation.campaign_id == campaign_id,
             Donation.payment_status == PaymentStatus.COMPLETED.value,
             Donation.is_anonymous.is_(False),
         )
         .order_by(Donation.donation_date.desc(), Donation.id.asc())
-        .limit(MAX_NAMES * len(campaign_ids))
+        .limit(MAX_NAMES)
     )
     offered = []
     for donation in result.scalars().all():
@@ -98,12 +121,53 @@ async def list_names(
             "donation_date": donation.donation_date,
             "status": review_status(donation, name),
         }
-        for donation, name in await offered_donations(
-            db, organization_id, [campaign_id]
-        )
+        for donation, name in await offered_donations(db, organization_id, campaign_id)
     ]
     rows.sort(key=lambda row: row["status"] != PENDING)
     return rows
+
+
+async def waiting_names(db: AsyncSession, organization_id: str) -> list[dict[str, Any]]:
+    """The names waiting for review, by campaign, for this department.
+
+    Only a campaign that is marked for the public website, set to show names
+    and not yet completed or cancelled: on any other, a waiting name changes
+    nothing the public sees. A campaign with none waiting is left out.
+
+    Both the count on the Campaigns page and the daily email read this, so
+    they cannot disagree about what is waiting.
+    """
+    result = await db.execute(
+        select(FundraisingCampaign.id, FundraisingCampaign.name)
+        .where(
+            FundraisingCampaign.organization_id == organization_id,
+            FundraisingCampaign.public_page_enabled.is_(True),
+            FundraisingCampaign.active.is_(True),
+            FundraisingCampaign.public_donor_display == DISPLAY_NAMES,
+            FundraisingCampaign.status.in_(_CAN_BE_LISTED),
+        )
+        .order_by(FundraisingCampaign.name, FundraisingCampaign.id)
+    )
+    waiting = []
+    for campaign_id, campaign_name in result.all():
+        # One campaign at a time, through the review list itself: asking for
+        # several at once shares one row limit between them, so a campaign
+        # with many gifts could crowd another's out, and the count would not
+        # match what the list shows.
+        gifts = [
+            (str(row["donation_id"]), row["name"])
+            for row in await list_names(db, organization_id, str(campaign_id))
+            if row["status"] == PENDING
+        ]
+        if gifts:
+            waiting.append(
+                {
+                    "campaign_id": str(campaign_id),
+                    "campaign_name": campaign_name,
+                    "gifts": gifts,
+                }
+            )
+    return waiting
 
 
 async def decide_name(

@@ -96,7 +96,20 @@ The page lists at most the next 50.
 
 Each event shows its title, its time in the department's timezone, its
 location and location details, its type and its description. The home page
-previews the next three. With none coming up the page says "No public events
+previews the next three.
+
+**Except an event made from an outreach request** _(2026-12-07, #5010)_.
+Scheduling a request writes the requester's name into the event's title and
+their intake text into its description. An event linked to a request, or
+whose description still begins "Public outreach event request from " (a
+duplicate of one), is returned by `upcoming_public_events` as **Community
+outreach event** with no description, location or location details, on the
+page, the home preview and the anonymous calendar endpoint alike. The stored
+event and every signed-in view are unchanged, so nothing was migrated.
+`EventService.duplicate_event` applies the same rule to a copy: a duplicate of
+such an event is a draft titled "Community outreach event" with no
+description or location, because it is not linked to the request and could
+otherwise be published with the intake text. With none coming up the page says "No public events
 are scheduled right now." A linked program request form adds an **Ask us to
 visit** box with a **Request a visit or program** button under the list.
 
@@ -127,11 +140,29 @@ unpublished or the News page is off, the screen says no post is on the website.
 - The News page lists posts newest first, ten to a page. Each post has a page
   of its own, the home page previews the latest three, and the sitemap names
   each published post.
+- **The news has an RSS feed** (2026-12-09) at `/news/feed.xml`: the twenty
+  newest posts that are on the website, each with its title, date, address
+  and opening lines. Every page names the feed for browsers and feed readers,
+  and the News page links to it. A feed is read away from the website, so its
+  links are full addresses: there is no feed, and no link to one, until
+  **Website address** is filled in.
 - A post's address (`/news/<slug>`) is made from its title when it is first
   saved and **never changes**, so a link that has been shared keeps working
   when the title is corrected. Two posts with the same title get `-2`, `-3`.
 - A post is dated the first time it is published. Taking it back to draft and
   publishing it again keeps that date, so it does not jump to the top.
+- **A published post can be given a time to appear** (2026-12-09). With
+  **Status** set to **Published**, **Appears on the website** takes a date and
+  time in the department's time zone; left empty, the post is published now.
+  Until its time the post is listed in Website News as **Scheduled for …** and
+  is on no public page, the home page or the sitemap. It appears by itself:
+  the pages compare the time with the clock each time they are read, so no
+  background task is involved and none can run late. A waiting post can be
+  re-timed, published at once with **Publish now**, or taken back to draft,
+  which forgets the time. A post that has already been on the website keeps
+  its date and cannot be given a new time. `POST` and `PATCH
+/api/v1/public-site/posts` take `publish_at` (UTC) and answer with
+  `scheduled`.
 - Deleting a post removes it for good; its address then answers "Page not
   found".
 - **Website News lists only the 50 most recently written posts** ("Showing
@@ -212,6 +243,7 @@ no part on.
 | `/history/photos`      | Photos               | Photos, recordings and films, oldest first, and each one's page         |
 | `/history/documents`   | Documents            | Documents, oldest first, and each one's page with its readable copy     |
 | `/history/apparatus`   | Apparatus            | Apparatus, by the date it entered service, and each one's page          |
+| `/history/stations`    | Stations             | Stations, by the date each opened, and each one's page _(2026-12-07)_   |
 
 The `/history` page is headed **Our history**. It shows "Today in history"
 (or this week's anniversaries) when anything falls on the date, then a link
@@ -223,7 +255,7 @@ has no part switched on for the public, so there is no History page on the
 website whatever this switch says. That is decided in History, under its
 public website settings."
 
-The last five each list twenty-four records to a page and give every record
+The last six each list twenty-four records to a page and give every record
 a page of its own at `/history/<part>/<id>`.
 
 An article's date is the department's calendar date, in its own time zone
@@ -231,6 +263,11 @@ _(2026-12-03)_: an article published at 20:30 on 2 December in New York reads
 2 December, not the UTC date. The timeline takes any decade (`?decade=1640`), so
 an archive reaching back before 1700 links pages that open; a decade with no
 entries is the website's Not Found page.
+
+A mangled `?page=` or `?decade=` (`?page=abc`, `?page=0`, `?decade=1645`) on
+`/news`, `/minutes` or the History list and timeline pages is the website's own
+Not Found page too _(2026-12-05, PP8-1)_, not the app's JSON error; while the
+website is switched off it is the bare 404, as for every other path.
 
 Everything is read from each record's **cleared public copy**, through the
 same service the portal API uses, so a draft, a withdrawn record, a
@@ -307,6 +344,22 @@ percentage is the true one. A campaign with no goal has no goal line and no
 bar. Amounts are written in whole dollars where there are no cents. Campaigns
 are listed soonest to end first, at most twenty-four.
 
+_(2026-12-09)_ **Each listed campaign also has a page of its own**, at
+`/support/<address>`, linked from its card on the Support page. It prints the
+same name, description and chosen figures, the donation buttons, and the
+approved donor names. The rule is the Support page's, with nothing added: the
+page is there while the campaign is listed and answers "Page not found" the
+moment it is not (completed, paused, unmarked, deleted, or either switch
+off), and the sitemap names it only while it is there.
+
+The address is cut from the campaign's name when the campaign is made
+("A New Engine" becomes `/support/a-new-engine`) and **never changes**, so a
+link on a flyer keeps working when the campaign is renamed. Two campaigns
+with one name get `-2`, `-3`. A deleted campaign keeps its address, so the
+address can never come to show a different campaign. The campaign's **Public
+website** control shows the address once the campaign is marked. Campaigns
+made before this was built were given theirs by the upgrade, oldest first.
+
 What is said about donors is a fourth choice on the same dialog, and it starts
 at nothing:
 
@@ -316,12 +369,20 @@ at nothing:
 | **Show the number of gifts**         | "42 gifts so far": completed gifts, anonymous ones included |
 | **Show the names you have approved** | **With thanks to** and the approved names                   |
 
+The number of gifts is printed on the Support page and on the campaign's own
+page. The names are printed on the campaign's own page only (owner decision,
+2026-12-09), so the Support page stays short however many people gave.
+
 A name is shown only after somebody with `fundraising.manage` approves it, in
 **Names to review** on the same dialog. A donor's name is free text, typed by
 whoever recorded the gift or by the donor at a payment provider, so nothing
 reaches the public unread. The list offers each completed gift that carries a
 name: the name typed on the gift, or the linked donor's where the gift has
-none. Each can be approved or declined, and an approved one can be taken down
+none. Where the donor asked to be named differently ("The Smith Family"), type
+that under **Name to show publicly** on the gift; it is then the name offered
+instead, and it waits for approval like any other. Changing or clearing it
+after approval sends the gift back to review, and so does moving the gift to
+a different donor, whatever name it then offers. Each can be approved or declined, and an approved one can be taken down
 again with **Stop showing**. A decision is saved as it is made.
 
 Several names can be decided together: tick them, or tick **Select all
@@ -330,6 +391,17 @@ with the text shown in the list. A gift whose name changed after the list was
 loaded, or that was marked anonymous or refunded meanwhile, is left as it was;
 the others are saved, the dialog says how many were left, and the list reloads.
 
+**When names are waiting.** For a campaign that is marked for the website, set
+to show names and not completed or cancelled, the Campaigns page says how many
+names are waiting for review, at the top and beside the campaign's **Public
+website** button, to anyone holding `fundraising.manage`. Those members are
+also sent one email a day giving the number waiting on each campaign. The
+email carries no donor's name. A member is emailed only when something is
+waiting that an earlier email to them did not cover: a new gift, or a name
+edited since. It is part of **Grants and fundraising reminders** in each
+member's email preferences, so a member can turn it off and a department can
+make it required. It is sent by the daily `grant_reminders` scheduled task.
+
 - A gift marked anonymous, or from a donor marked anonymous, is never offered
   for review and never named, including one approved before it was marked.
 - The decision is kept against the exact text reviewed. A name edited after
@@ -337,6 +409,11 @@ the others are saved, the dialog says how many were left, and the list reloads.
 - Names are printed alphabetically, each once, with no amount and no date, so
   the order says nothing about who gave what or when.
 - A refunded or pending gift is neither counted nor named.
+- _(2026-12-09)_ The newest 2,000 gifts of each campaign are read, for the
+  review list and for the page alike (500 before), and one batch decision
+  takes up to 2,000 names. Each campaign is read on its own, so a campaign
+  with many recent gifts cannot push another campaign's approved names off.
+  Older gifts beyond the 2,000 are not read.
 - While a campaign has only a few gifts, the amount raised beside a count or a
   short list of names can tell a reader what one person gave. The dialog says
   so when both are chosen; the department decides.
@@ -382,9 +459,10 @@ decides that. Once **Website address** is filled in (for example
 
 - each page carries a canonical link and `og:url` for its own address;
 - `/sitemap.xml` lists the pages that are switched on;
-- `robots.txt` points to the sitemap.
+- `robots.txt` points to the sitemap;
+- `/news/feed.xml` is served while the News page is on.
 
-Left empty, none of the three is written.
+Left empty, none of the four is written.
 
 ## Pointing your public address at it
 
@@ -410,6 +488,44 @@ it does for the members' address. Leave the port unpublished, or firewalled,
 if the department does not want a public website; with the website switched
 off it serves nothing either way.
 
+## Previewing it
+
+**Preview website** on the settings screen opens the website in a browser tab
+of its own, whether or not it is published. It shows the settings as they
+were last saved, with a band across the top saying it is a preview, and its
+links stay inside the preview. It sets aside the Publish switch and nothing
+else: a page that is switched off is not previewed, and a news post that is
+not public is on no page of it.
+
+A draft or a scheduled post has a **Preview** button of its own on the News
+posts screen, which shows that one post as its page will look.
+
+Both need `settings.manage`, like the settings themselves. The preview is
+served by the members' application (`/api/v1/public-site/preview/…` and
+`/api/v1/public-site/post-preview/<post id>`), to a signed-in member, for that
+member's own department. It never changes what the public address answers.
+
+Things to know:
+
+- The public pages are otherwise kept off the members' address altogether. A
+  previewed page is the one exception, so it is sent with a policy that lets
+  it load the website's own stylesheet and images and nothing else: no
+  script, no form, no frame. It is also marked `noindex` and names no
+  canonical address.
+- A sign-in lasts 30 minutes between renewals, and a browser tab cannot renew
+  it the way the application does. The button renews it before the tab opens.
+  A preview tab left open past that answers "Could not validate credentials" on its next
+  link; open the preview again from the settings screen.
+- A preview links the stylesheet at `/assets/site-stylesheet`, the same file
+  as `/assets/site.css`. The bundled web server answers any members' address
+  ending in `.css` from its own files, ahead of the API, so the usual address
+  would not reach the application there.
+- The feed, the sitemap and `robots.txt` in a preview are what the public
+  address would serve once the website is published, with the website's
+  public address in them. While it is switched off the public address
+  answers them as it does every other address: `robots.txt` keeps search
+  engines out, and the feed and the sitemap are not found.
+
 ## Security notes
 
 - Anonymous and read-only. Rate limited per address (240 requests a minute).
@@ -432,9 +548,6 @@ last.
 
 Not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a
-per-event "show on the website" switch, pictures in a news post, a post
-published at a set future time, a permission of its own for writing posts, an
-RSS feed, a page for each campaign,
-donations taken on the website itself, forms shown on the website itself
-rather than linked, and a preview of the website from inside the members'
-application.
+per-event "show on the website" switch, pictures in a news post, a permission of its own for writing posts,
+donations taken on the website itself, and forms shown on the website itself
+rather than linked.

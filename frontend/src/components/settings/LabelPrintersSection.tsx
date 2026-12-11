@@ -494,7 +494,7 @@ const LabelPrintersSection: React.FC = () => {
                 <button
                   onClick={() => startEdit(printer)}
                   aria-label={`Edit ${printer.name}`}
-                  className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-secondary rounded-lg border p-1.5 transition-colors"
+                  className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-secondary touch-target-phone inline-flex items-center justify-center rounded-lg border p-1.5 transition-colors"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -503,7 +503,7 @@ const LabelPrintersSection: React.FC = () => {
                     void remove(printer);
                   }}
                   aria-label={`Remove ${printer.name}`}
-                  className="rounded-lg border border-red-500/30 p-1.5 text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                  className="touch-target-phone inline-flex items-center justify-center rounded-lg border border-red-500/30 p-1.5 text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -520,7 +520,7 @@ const LabelPrintersSection: React.FC = () => {
             <button
               onClick={closeForm}
               aria-label="Cancel"
-              className="text-theme-text-muted hover:text-theme-text-primary"
+              className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone inline-flex items-center justify-center"
             >
               <X className="h-4 w-4" />
             </button>

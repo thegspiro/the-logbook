@@ -95,6 +95,7 @@ from app.services.training_compliance import (
     load_evaluation_credits,
     load_graded_records,
     load_held_sessions,
+    load_knowledge_test_attempts,
     member_join_date,
     tally_session_attendance,
     tally_standing,
@@ -362,8 +363,10 @@ def _training_type_label(value: object) -> str:
     return raw.replace("_", " ").title()
 
 
-def suggested_score(rule: Optional[Dict[str, Any]], value: Any) -> Optional[int]:
-    """The score a data block's rule gives ``value``, or None.
+def _matching_band(
+    rule: Optional[Dict[str, Any]], value: Any
+) -> Optional[Dict[str, Any]]:
+    """The band of ``rule`` that ``value`` falls in, or None.
 
     Bands are ``min`` inclusive and ``max`` exclusive, so a value on a
     boundary lands in the higher band.
@@ -373,8 +376,42 @@ def suggested_score(rule: Optional[Dict[str, Any]], value: Any) -> Optional[int]
     for band in rule.get("bands", []):
         upper = band.get("max")
         if value >= band["min"] and (upper is None or value < upper):
-            return int(band["score"])
+            return dict(band)
     return None
+
+
+def suggested_score(rule: Optional[Dict[str, Any]], value: Any) -> Optional[int]:
+    """The score a data block's rule gives ``value``, or None."""
+    band = _matching_band(rule, value)
+    return int(band["score"]) if band is not None else None
+
+
+def _bound(value: float, unit: str) -> str:
+    text = f"{value:,.2f}".rstrip("0").rstrip(".")
+    if unit == "percent":
+        return f"{text}%"
+    return f"{text} h" if unit == "hours" else text
+
+
+def describe_band(band: Dict[str, Any], unit: str) -> str:
+    """A scoring band's range in words, in its source's unit: "40 h or
+    more", "24 h to under 40 h", "under 24 h". The upper bound is excluded,
+    hence "under"."""
+    lower, upper = band["min"], band.get("max")
+    if upper is None:
+        return f"{_bound(lower, unit)} or more"
+    if not lower:
+        return f"under {_bound(upper, unit)}"
+    return f"{_bound(lower, unit)} to under {_bound(upper, unit)}"
+
+
+def suggested_range(
+    rule: Optional[Dict[str, Any]], value: Any, unit: str
+) -> Optional[str]:
+    """The range of ``rule`` that gave ``value`` its suggested score, in
+    words, or None when the rule suggests nothing for it."""
+    band = _matching_band(rule, value)
+    return describe_band(band, unit) if band is not None else None
 
 
 def sources_used(definition: TemplateDefinition, officer: bool) -> List[str]:
@@ -640,6 +677,9 @@ class EvaluationDataService:
             grading.include_current_month,
         )
         held_sessions = await load_held_sessions(self.db, str(org_id), requirements)
+        knowledge_test_attempts = await load_knowledge_test_attempts(
+            self.db, org_id, [loaded.id], requirements
+        )
         waivers = await fetch_user_waivers(self.db, org_id, loaded.id)
         member_grading = grading.for_member(loaded, requirements)
         statuses = [
@@ -653,6 +693,7 @@ class EvaluationDataService:
                 shift_dates=shift_dates.get(str(loaded.id), []),
                 held_sessions=held_sessions,
                 evaluation_credits=evaluation_credits.get(str(loaded.id), {}),
+                knowledge_test_attempts=knowledge_test_attempts.get(str(loaded.id), {}),
             ).status
             for req in member_grading.requirements
         ]
@@ -1570,9 +1611,13 @@ def build_snapshot(
     officer: bool,
     taken_at: Optional[datetime] = None,
 ) -> Dict[str, Any]:
-    """The stored snapshot: coverage, each source's entry, and the score each
-    scored item's data block suggests."""
+    """The stored snapshot: coverage, each source's entry, the score each
+    scored item's data block suggests and, beside it, the range of the
+    form's scoring rule the figure fell in. The range is stored as the words
+    the screens and the PDF print, so both show one wording, and a snapshot
+    taken before it existed simply has none."""
     suggested: Dict[str, int] = {}
+    ranges: Dict[str, str] = {}
     for section in definition.sections:
         if section.officer_only and not officer:
             continue
@@ -1583,13 +1628,20 @@ def build_snapshot(
             entry = values.get(block.source)
             if not entry or not entry.get("available"):
                 continue
-            score = suggested_score(block.scoring_rule.model_dump(), entry.get("value"))
+            rule = block.scoring_rule.model_dump()
+            score = suggested_score(rule, entry.get("value"))
             if score is not None:
                 suggested[item.key] = score
+                described = suggested_range(
+                    rule, entry.get("value"), DATA_SOURCES_BY_KEY[block.source].unit
+                )
+                if described is not None:
+                    ranges[item.key] = described
     return {
         "version": SNAPSHOT_VERSION,
         "taken_at": (taken_at or datetime.now(timezone.utc)).isoformat(),
         "coverage": coverage.as_json(),
         "values": values,
         "suggested_scores": suggested,
+        "suggested_ranges": ranges,
     }

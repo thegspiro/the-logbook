@@ -51,7 +51,11 @@ from app.services.admin_hours_service import AdminHoursService
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.screening_info_page_service import ScreeningInfoPageService
 from app.services.screening_schedule_notice_service import ScheduleState
-from app.utils.org_timezone import resolve_org_today
+from app.utils.org_timezone import (
+    local_date,
+    resolve_org_today,
+    resolve_scheduling_timezone,
+)
 
 #: What the admin-hours entry says. Deliberately names no screening type.
 HOURS_DESCRIPTION = "Department physical"
@@ -290,6 +294,15 @@ class ScreeningSelfService:
                     "Your department does not credit physicals to admin hours. "
                     "Mark it done without the time."
                 )
+            # Owner decision MS2-33 (2026-12-09): the hours are the visit
+            # itself, so both ends fall on the completion date as the
+            # department's calendar reads it, not the UTC day.
+            tz = await resolve_scheduling_timezone(self.db, organization_id)
+            if (
+                local_date(hours_start, tz) != completed_date
+                or local_date(hours_end, tz) != completed_date
+            ):
+                raise ValueError("The hours you claim must be on the day it was done.")
 
         records = await self._locked_records(organization_id, user_id)
         if any(

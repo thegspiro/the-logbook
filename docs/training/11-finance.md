@@ -797,8 +797,11 @@ buttons beside it to **Move up** or **Move down**, the pencil to **Edit step**
 > shares its place with a step still pending is sent a link that is refused
 > (_"An earlier approval step is still pending"_), and its 7 days are already
 > running. After an error while deleting or moving a step, reload the page and
-> check the steps' order. _"Could not delete the step."_ can appear when the
-> step was deleted and only the renumbering after it failed.
+> check the steps' order. _(2026-12-05)_ When the step was deleted and only
+> the renumbering after it failed, the message now says so: _"The step was
+> deleted, but the steps after it could not be renumbered. Check the order
+> below."_ Before, it read _"Could not delete the step."_ even though the step
+> was gone.
 
 What the dialog says about approvers is the rule The Logbook applies:
 
@@ -1095,6 +1098,8 @@ Purchase request numbers are made automatically in the form **PR-YYYY-0001**. YY
 | **Facility**         | No       | If the purchase is for a specific fire station or facility            |
 | **Notes**            | No       | Additional notes for approvers                                        |
 
+_(2026-12-05)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Opening a saved request keeps its line. Before, the box read **No budget linked** after a year change but the request was still saved on the old year's line. If you changed the year on a purchase request before then, open it and check its **Budget**.
+
 4. The request is saved as a **Draft** on its own as you type, as soon as it has a title, a fiscal year and an amount above zero; the line under the form shows _"Draft saved at …"_. **Save Draft** saves the latest entries and opens the request, where you submit it for approval. **Close** leaves the form with the draft kept, and asks first only when what you have entered cannot be saved yet. **Discard draft** withdraws a saved draft. A draft you reopen from the list keeps saving as you edit; once a request is submitted, changes are saved with **Save Changes**.
 
 ![Leave without saving? over a new purchase request with only a description typed: a draft is saved once the request has a title and an amount, so what has been entered so far will be lost, with Keep editing and Leave](./images/11-30-purchase-request-leave-prompt.png)
@@ -1224,7 +1229,7 @@ Expense report numbers are made automatically in the form **ER-YYYY-0001**, wher
 | **Merchant**      | No       | Where the purchase was made                              |
 
 5. Select **Create Report**. The report is saved as a **Draft** and opens on its detail page. The total amount is automatically calculated as the sum of all line items.
-6. **Attach a receipt to every line.** In the **Receipt** column, select **Attach receipt** on each line and choose the file — a PDF or a photo. **Replace** attaches a different file; the earlier one stays on record. One receipt can cover several lines: upload it once, then on each other line pick it from **Use the receipt from…** (a hotel folio for the room and the parking, say). On a draft, **Remove from this line** takes it off one line and leaves the others.
+6. **Attach a receipt to every line.** In the **Receipt** column, select **Attach receipt** on each line and choose the file — a PDF or a photo (JPEG, PNG, GIF, WebP or an iPhone's HEIC, up to 20 MB). A HEIC is kept as a JPEG named `.jpg`, and every photo is kept without its hidden location details _(2026-12-09)_; see [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload). **Replace** attaches a different file; the earlier one stays on record. One receipt can cover several lines: upload it once, then on each other line pick it from **Use the receipt from…** (a hotel folio for the room and the parking, say). On a draft, **Remove from this line** takes it off one line and leaves the others.
 7. Select **Submit for Approval**. The button stays disabled, with _"Attach a receipt to … before submitting"_ beside it, until every line has a receipt (or, for mileage, a trip log).
 
 #### Claiming mileage with a trip log
@@ -1414,7 +1419,7 @@ Check request numbers are made automatically in the form **CK-YYYY-0001**, where
 
 _(2026-12-01)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Before, the box read **No budget linked** but the request was still saved on the old year's line. If you changed the year on a check request before then, open it and check its **Budget**.
 
-> **Check it yourself:** the purchase request form still keeps the old line when you change **Fiscal Year**. Choose the year first, and if you change it, choose **Budget** again before saving.
+_(2026-12-05)_ The purchase request form now does the same; see [Creating a Purchase Request](#creating-a-purchase-request).
 
 ![Create Check Request form with payee, amount, and budget fields](./images/11-12-create-check-request.png)
 

@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**442 tables · 6779 columns · 1459 foreign keys**
+**448 tables · 6846 columns · 1476 foreign keys**
 
 ---
 
@@ -157,9 +157,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`compliance_configs`](#compliance_configs) | `ComplianceConfig` | 16 | Organization-level compliance configuration. |
+| [`compliance_configs`](#compliance_configs) | `ComplianceConfig` | 17 | Organization-level compliance configuration. |
 | [`compliance_profiles`](#compliance_profiles) | `ComplianceProfile` | 15 | Role/membership-type specific compliance profile. |
 | [`compliance_reports`](#compliance_reports) | `ComplianceReport` | 15 | Stored compliance reports (auto-generated or manual). |
+| [`monthly_training_email_sends`](#monthly_training_email_sends) | `MonthlyTrainingEmailSend` | 9 | One monthly training email to one recipient for one period. |
 
 ### Consent
 
@@ -361,9 +362,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`donations`](#donations) | `Donation` | 29 | Donation model mapping to the existing donations table. |
+| [`donations`](#donations) | `Donation` | 30 | Donation model mapping to the existing donations table. |
 | [`donors`](#donors) | `Donor` | 27 | Donor model mapping to the existing donors table. |
-| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 28 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
+| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 29 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
 | [`fundraising_events`](#fundraising_events) | `FundraisingEvent` | 22 | Fundraising event model mapping to the existing fundraising_events table. |
 | [`grant_applications`](#grant_applications) | `GrantApplication` | 33 | Individual grant application tracked through the pipeline. |
 | [`grant_budget_items`](#grant_budget_items) | `GrantBudgetItem` | 13 | Budget line item for a grant application. |
@@ -406,12 +407,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`history_article_documents`](#history_article_documents) | `HistoryArticleDocument` | 4 | A document an article draws on. |
 | [`history_article_events`](#history_article_events) | `HistoryArticleEvent` | 4 | An event an article tells of. |
 | [`history_article_members`](#history_article_members) | `HistoryArticleMember` | 4 | A past member an article is about or mentions. |
+| [`history_article_stations`](#history_article_stations) | `HistoryArticleStation` | 4 | A station an article is about or mentions (phase 8). |
 | [`history_articles`](#history_articles) | `HistoryArticle` | 21 | A written piece: a station's history, a past chief's profile, the story |
 | [`history_clearance_decisions`](#history_clearance_decisions) | `HistoryClearanceDecision` | 9 | One step's decision on one request. |
 | [`history_clearance_requests`](#history_clearance_requests) | `HistoryClearanceRequest` | 12 | One submission of one revision through the clearance list. |
 | [`history_clearance_steps`](#history_clearance_steps) | `HistoryClearanceStep` | 7 | One step in a department's clearance list, in order. |
 | [`history_document_apparatus_tags`](#history_document_apparatus_tags) | `HistoryDocumentApparatusTag` | 4 | An apparatus a document concerns. |
 | [`history_document_files`](#history_document_files) | `HistoryDocumentFile` | 8 | A derived file of a document: the stripped copy readers open, or its |
+| [`history_document_station_tags`](#history_document_station_tags) | `HistoryDocumentStationTag` | 4 | A station a document concerns (phase 8). |
 | [`history_document_tags`](#history_document_tags) | `HistoryDocumentTag` | 4 | A person a document is about, by, to or names. |
 | [`history_document_types`](#history_document_types) | `HistoryDocumentType` | 9 | One entry in a department's managed list of document types (letter, |
 | [`history_documents`](#history_documents) | `HistoryDocument` | 36 | The archive's catalogue of one document, one-to-one with its row in the |
@@ -427,12 +430,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`history_media`](#history_media) | `HistoryMedia` | 31 | A photo, audio recording or video in the archive, with its catalogue. |
 | [`history_media_apparatus_tags`](#history_media_apparatus_tags) | `HistoryMediaApparatusTag` | 4 | An apparatus shown or heard in a media item. No consent warning: a |
 | [`history_media_files`](#history_media_files) | `HistoryMediaFile` | 8 | One stored file of a media item: its original, viewing copy or |
+| [`history_media_station_tags`](#history_media_station_tags) | `HistoryMediaStationTag` | 4 | A station shown or heard in a media item (phase 8). |
 | [`history_media_tags`](#history_media_tags) | `HistoryMediaTag` | 4 | A person shown or heard in a media item. |
-| [`history_public_settings`](#history_public_settings) | `HistoryPublicSettings` | 18 | What the department's website may show of its history, one row per |
+| [`history_public_settings`](#history_public_settings) | `HistoryPublicSettings` | 19 | What the department's website may show of its history, one row per |
 | [`history_record_redirects`](#history_record_redirects) | `HistoryRecordRedirect` | 7 | Where a merged-away record's address now leads. |
 | [`history_revisions`](#history_revisions) | `HistoryRevision` | 10 | One entry in an archive record's change history. |
 | [`history_sources`](#history_sources) | `HistorySource` | 9 | One entry in a department's managed list of sources and donors. |
-| [`history_stations`](#history_stations) | `HistoryStation` | 9 | One entry in a department's managed list of station names. |
+| [`history_station_names`](#history_station_names) | `HistoryStationName` | 12 | One name or number a station went by for a while: "Station 3" until |
+| [`history_stations`](#history_stations) | `HistoryStation` | 31 | A station in the department's history: a firehouse, past or present. |
 | [`history_titles`](#history_titles) | `HistoryTitle` | 11 | One entry in a department's managed list of historical titles. |
 
 ### IP Security
@@ -919,7 +924,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`shift_template_equipment_checks`](#shift_template_equipment_checks) | `ShiftTemplateEquipmentCheck` | 7 | One equipment checklist a shift template puts on the shifts it creates. |
 | [`shift_templates`](#shift_templates) | `ShiftTemplate` | 19 | Reusable shift template for quick shift creation. |
 | [`shift_time_off`](#shift_time_off) | `ShiftTimeOff` | 12 | Member request for time off / unavailability. |
-| [`shifts`](#shifts) | `Shift` | 34 | Shift model (Framework) |
+| [`shifts`](#shifts) | `Shift` | 35 | Shift model (Framework) |
 | [`skill_checkoffs`](#skill_checkoffs) | `SkillCheckoff` | 14 | Skill Checkoff model |
 | [`skill_evaluations`](#skill_evaluations) | `SkillEvaluation` | 13 | Skill Evaluation model |
 | [`standing_shift_claims`](#standing_shift_claims) | `StandingShiftClaim` | 14 | A member's recurring claim on a shift — "every Tuesday night". |
@@ -932,10 +937,11 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`training_programs`](#training_programs) | `TrainingProgram` | 24 | Training Program model |
 | [`training_records`](#training_records) | `TrainingRecord` | 44 | Training Record model |
 | [`training_requirement_overrides`](#training_requirement_overrides) | `TrainingRequirementOverride` | 11 | A Chief's ruling that a member meets a requirement over a period. |
-| [`training_requirements`](#training_requirements) | `TrainingRequirement` | 53 | Training Requirement model |
+| [`training_requirements`](#training_requirements) | `TrainingRequirement` | 54 | Training Requirement model |
 | [`training_session_requirements`](#training_session_requirements) | `TrainingSessionRequirement` | 5 | A session that counts toward a SESSION_ATTENDANCE requirement. |
 | [`training_sessions`](#training_sessions) | `TrainingSession` | 30 | Training Session model |
 | [`training_submissions`](#training_submissions) | `TrainingSubmission` | 29 | Training Submission model |
+| [`training_unmet_since`](#training_unmet_since) | `TrainingUnmetSince` | 6 | The first month-end a member was seen unmet on a requirement for which |
 | [`training_waivers`](#training_waivers) | `TrainingWaiver` | 13 | Training Waiver / Leave of Absence |
 | [`xapi_statements`](#xapi_statements) | `XAPIStatement` | 27 | xAPI (Experience API / Tin Can) Statement model |
 
@@ -2624,6 +2630,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `report_day_of_month` | INTEGER | yes |  | `1` |  |
 | `notify_non_compliant_members` | BOOL | no |  | `0` |  |
 | `notify_days_before_deadline` | JSON | yes |  | generated |  |
+| `monthly_emails` | JSON | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 | `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -2684,6 +2691,28 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `idx_compliance_reports_org_period` (`organization_id`, `period_year`, `period_month`)
 - `idx_compliance_reports_status` (`status`)
+
+### `monthly_training_email_sends`
+
+**MonthlyTrainingEmailSend** · `app/models/compliance_config.py`
+
+> One monthly training email to one recipient for one period. The row is the idempotency key: the sender inserts and commits it before sending, so a second worker or a rerun finds it and sends nothing (at most once, pitfall #36). The officer report also writes a department-level row (``kind="officer_snapshot"``, ``recipient_key="org"``) whose ``summary`` holds the ids out of compliance, for next month's "back in compliance".
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `kind` | VARCHAR(40) | no |  |  |  |
+| `period` | VARCHAR(7) | no |  |  |  |
+| `recipient_key` | VARCHAR(36) | no |  |  |  |
+| `status` | VARCHAR(10) | no |  | `claimed` |  |
+| `sent_at` | DATETIME | yes |  |  |  |
+| `summary` | JSON | yes |  |  |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Constraints**
+
+- UNIQUE `uq_monthly_training_email_send` (`organization_id`, `kind`, `period`, `recipient_key`)
 
 ## Consent
 
@@ -3372,7 +3401,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|---|---|
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
-| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `screening_appointment_reminder`, `screening_expiry_reminder`, `custom`) | no |  |  |  |
+| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `screening_appointment_reminder`, `screening_expiry_reminder`, `screening_appointment_day_of`, `custom`) | no |  |  |  |
 | `name` | VARCHAR(255) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
 | `subject` | VARCHAR(500) | no |  |  |  |
@@ -3436,7 +3465,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `template_id` | VARCHAR(36) | yes | FK |  | → `email_templates.id` ON DELETE SET NULL |
-| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `screening_appointment_reminder`, `screening_expiry_reminder`, `custom`) | no |  |  |  |
+| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `screening_appointment_reminder`, `screening_expiry_reminder`, `screening_appointment_day_of`, `custom`) | no |  |  |  |
 | `to_emails` | TEXT | no |  |  |  |
 | `cc_emails` | TEXT | yes |  |  |  |
 | `bcc_emails` | TEXT | yes |  |  |  |
@@ -5816,6 +5845,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `donor_name` | VARCHAR(255) | yes |  |  |  |
 | `donor_email` | TEXT | yes |  |  |  |
 | `public_name` | VARCHAR(255) | yes |  |  |  |
+| `public_name_requested` | VARCHAR(255) | yes |  |  |  |
 | `public_name_decision` | VARCHAR(10) | yes |  |  |  |
 | `dedication_type` | ENUM(`in_honor`, `in_memory`) | yes |  |  |  |
 | `dedication_name` | VARCHAR(255) | yes |  |  |  |
@@ -5900,6 +5930,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `status` | ENUM(`draft`, `active`, `paused`, `completed`, `cancelled`) | no |  | `draft` |  |
 | `public_page_enabled` | BOOL | no |  | `0` |  |
 | `public_page_url` | VARCHAR(255) | yes |  |  |  |
+| `public_slug` | VARCHAR(100) | yes |  |  |  |
 | `hero_image_url` | VARCHAR(500) | yes |  |  |  |
 | `thank_you_message` | TEXT | yes |  |  |  |
 | `public_show_goal` | BOOL | no |  | `0` |  |
@@ -5922,6 +5953,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_fundraising_campaigns_dates` (`start_date`, `end_date`)
 - `idx_fundraising_campaigns_status` (`organization_id`, `status`)
 - `idx_fundraising_campaigns_type` (`organization_id`, `campaign_type`)
+
+**Constraints**
+
+- UNIQUE `uq_fundraising_campaigns_org_public_slug` (`organization_id`, `public_slug`)
 
 ### `fundraising_events`
 
@@ -6709,6 +6744,23 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `ix_history_article_members_member` (`member_id`)
 
+### `history_article_stations`
+
+**HistoryArticleStation** · `app/models/history.py`
+
+> A station an article is about or mentions (phase 8).
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `article_id` | VARCHAR(36) | no | PK, FK |  | → `history_articles.id` ON DELETE CASCADE |
+| `station_id` | VARCHAR(36) | no | PK, FK, IDX |  | → `history_stations.id` ON DELETE CASCADE |
+| `position` | INTEGER | no |  | `0` |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_history_article_stations_station` (`station_id`)
+
 ### `history_articles`
 
 **HistoryArticle** · `app/models/history.py`
@@ -6850,6 +6902,23 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Constraints**
 
 - UNIQUE `uq_history_document_file_role` (`document_id`, `role`)
+
+### `history_document_station_tags`
+
+**HistoryDocumentStationTag** · `app/models/history.py`
+
+> A station a document concerns (phase 8).
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `document_id` | VARCHAR(36) | no | PK, FK |  | → `history_documents.document_id` ON DELETE CASCADE |
+| `station_id` | VARCHAR(36) | no | PK, FK, IDX |  | → `history_stations.id` ON DELETE CASCADE |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_history_document_station_station` (`station_id`)
 
 ### `history_document_tags`
 
@@ -7235,6 +7304,23 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_history_media_file_role` (`media_id`, `role`)
 
+### `history_media_station_tags`
+
+**HistoryMediaStationTag** · `app/models/history.py`
+
+> A station shown or heard in a media item (phase 8).
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `media_id` | VARCHAR(36) | no | PK, FK |  | → `history_media.id` ON DELETE CASCADE |
+| `station_id` | VARCHAR(36) | no | PK, FK, IDX |  | → `history_stations.id` ON DELETE CASCADE |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_history_media_station_station` (`station_id`)
+
 ### `history_media_tags`
 
 **HistoryMediaTag** · `app/models/history.py`
@@ -7271,6 +7357,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `show_articles` | BOOL | no |  | `0` |  |
 | `show_timeline` | BOOL | no |  | `0` |  |
 | `show_today` | BOOL | no |  | `0` |  |
+| `show_stations` | BOOL | no |  | `0` |  |
 | `widget_token_hash` | VARCHAR(64) | yes | UQ |  |  |
 | `widget_token_created_at` | DATETIME | yes |  |  |  |
 | `widget_theme` | ENUM(`auto`, `light`, `dark`) | no |  | `auto` |  |
@@ -7353,26 +7440,79 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_history_source_key` (`organization_id`, `name_key`)
 
-### `history_stations`
+### `history_station_names`
 
-**HistoryStation** · `app/models/history.py`
+**HistoryStationName** · `app/models/history.py`
 
-> One entry in a department's managed list of station names. Not yet a station record of its own (owner decision, phase 5: full station records come later). Events and designation periods point at an entry rather than repeating free text, so a misspelling is corrected in one place and two names for one firehouse can be merged. When station records arrive, this list becomes them.
+> One name or number a station went by for a while: "Station 3" until 1972, "Station 23" after. Shown on the station page and searched; the station's own ``name`` stays the one shown everywhere else. No ``organization_id``: reached only through its station, which is.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
-| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `station_id` | VARCHAR(36) | no | FK, IDX |  | → `history_stations.id` ON DELETE CASCADE |
+| `name` | VARCHAR(150) | no |  |  |  |
+| `number` | VARCHAR(20) | yes |  |  |  |
+| `start_date` | DATE | yes |  |  |  |
+| `start_precision` | ENUM(`day`, `month`, `year`) | no |  | `'year'` |  |
+| `start_circa` | BOOL | no |  | `0` |  |
+| `end_date` | DATE | yes |  |  |  |
+| `end_precision` | ENUM(`day`, `month`, `year`) | no |  | `'year'` |  |
+| `end_circa` | BOOL | no |  | `0` |  |
+| `sort_order` | INTEGER | no |  | `0` |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_history_station_names_station` (`station_id`)
+
+### `history_stations`
+
+**HistoryStation** · `app/models/history.py`
+
+> A station in the department's history: a firehouse, past or present. Began in phase 5 as an entry in a managed list of station names, which events and designation periods point at so a misspelling is corrected in one place and two names for one firehouse can be merged. Phase 8 made the list the records (owner decision 1): every entry keeps its id, so those links survive, and the settings list still adds, renames, merges and retires them. ``name`` is the one name shown on events, designation periods and pickers, whatever the station's own publication level (owner decision 4: names keep showing as they did while this was a list). ``is_retired`` only stops it being offered in pickers and is separate from publication, since most historic stations are retired. Published like an apparatus, under ``record_type = "station"``. A record started from a Facilities record copies its name, number and address once and keeps ``facility_id`` only to say so and to stop a second station linking the same facility; nothing syncs afterwards.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `name` | VARCHAR(150) | no |  |  |  |
 | `name_key` | VARCHAR(150) | no |  |  |  |
 | `sort_order` | INTEGER | no |  | `0` |  |
 | `is_retired` | BOOL | no |  | `0` |  |
+| `number` | VARCHAR(20) | yes |  |  |  |
+| `address` | VARCHAR(255) | yes |  |  |  |
+| `opened_date` | DATE | yes |  |  |  |
+| `opened_precision` | ENUM(`day`, `month`, `year`) | no |  | `year` |  |
+| `opened_circa` | BOOL | no |  | `0` |  |
+| `closed_date` | DATE | yes |  |  |  |
+| `closed_precision` | ENUM(`day`, `month`, `year`) | no |  | `year` |  |
+| `closed_circa` | BOOL | no |  | `0` |  |
+| `fate` | ENUM(`in_use`, `sold`, `demolished`, `repurposed`, `museum`, `unknown`) | no |  | `unknown` |  |
+| `current_use` | VARCHAR(255) | yes |  |  |  |
+| `description` | TEXT | yes |  |  |  |
+| `research_notes` | TEXT | yes |  |  |  |
+| `source_id` | VARCHAR(36) | yes | FK, IDX |  | → `history_sources.id` ON DELETE SET NULL |
+| `facility_id` | VARCHAR(36) | yes | FK |  | → `facilities.id` ON DELETE SET NULL |
+| `publication_level` | ENUM(`draft`, `members`, `public`) | no |  | `draft` |  |
+| `published_at` | DATETIME | yes |  |  |  |
+| `published_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `public_snapshot` | JSON | yes |  |  |  |
+| `public_revision_number` | INTEGER | yes |  |  |  |
+| `substantial_revision_number` | INTEGER | no |  | `1` |  |
+| `revision_number` | INTEGER | no |  | `1` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
+**Indexes**
+
+- `ix_history_stations_org_level` (`organization_id`, `publication_level`)
+- `ix_history_stations_source` (`source_id`)
+
 **Constraints**
 
+- UNIQUE `uq_history_station_facility` (`organization_id`, `facility_id`)
 - UNIQUE `uq_history_station_key` (`organization_id`, `name_key`)
 
 ### `history_titles`
@@ -13552,6 +13692,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `color` | VARCHAR(7) | yes |  |  |  |
 | `positions` | JSON | yes |  |  |  |
 | `min_staffing` | INTEGER | yes |  |  |  |
+| `training_positions` | JSON | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
 | `activities` | JSON | yes |  |  |  |
 | `pass_down_notes` | TEXT | yes |  |  |  |
@@ -14069,6 +14210,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `period_end_day` | INTEGER | yes |  |  |  |
 | `include_current_month` | BOOL | yes |  |  |  |
 | `recency_days` | INTEGER | yes |  |  |  |
+| `escalate_after_days` | INTEGER | yes |  |  |  |
 | `category_ids` | JSON | yes |  |  |  |
 | `applies_to_all` | BOOL | yes |  | `True` |  |
 | `required_roles` | JSON | yes |  |  |  |
@@ -14213,6 +14355,29 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Constraints**
 
 - UNIQUE `uq_submission_member_client_request` (`submitted_by`, `client_request_id`)
+
+### `training_unmet_since`
+
+**TrainingUnmetSince** · `app/models/training.py`
+
+> The first month-end a member was seen unmet on a requirement for which nothing else dates the lapse. The monthly training emails count days out of compliance from an expiry date, a rolling last-met date or a passed catch-up deadline where one exists. A requirement unmet with none of those starts its clock here. Written and cleared by ``monthly_training_report`` only: deleted the next time the requirement is seen met, so a later lapse starts a new clock.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `requirement_id` | VARCHAR(36) | no | FK |  | → `training_requirements.id` ON DELETE CASCADE |
+| `unmet_since` | DATE | no |  |  |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_training_unmet_since_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_training_unmet_since` (`user_id`, `requirement_id`)
 
 ### `training_waivers`
 
@@ -14675,7 +14840,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `referred_on` | DATE | no |  |  |  |
 | `referral_source` | VARCHAR(30) | no |  |  |  |
 | `child_first_name` | TEXT | yes |  |  |  |
-| `child_age` | INTEGER | yes |  |  |  |
+| `child_age` | TEXT | yes |  |  |  |
 | `guardian_name` | TEXT | yes |  |  |  |
 | `guardian_phone` | TEXT | yes |  |  |  |
 | `guardian_email` | TEXT | yes |  |  |  |
@@ -14693,10 +14858,6 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `ix_youth_firesetter_cases_org_closed` (`organization_id`, `closed_on`)
 - `ix_youth_firesetter_cases_org_referred` (`organization_id`, `referred_on`)
-
-**Constraints**
-
-- CHECK `ck_youth_firesetter_cases_ck_youth_firesetter_cases_child_age`: `child_age IS NULL OR (child_age >= 0 AND child_age <= 17)`
 
 ### `youth_firesetter_sessions`
 
@@ -14810,7 +14971,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (520 references)
+### → `users` (525 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15029,6 +15190,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_clearance_decisions` | `decided_by` | SET NULL | yes |
 | `history_clearance_requests` | `submitted_by` | SET NULL | yes |
 | `history_document_apparatus_tags` | `created_by` | SET NULL | yes |
+| `history_document_station_tags` | `created_by` | SET NULL | yes |
 | `history_document_tags` | `created_by` | SET NULL | yes |
 | `history_document_types` | `created_by` | SET NULL | yes |
 | `history_documents` | `created_by` | SET NULL | yes |
@@ -15047,12 +15209,15 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_media` | `published_by` | SET NULL | yes |
 | `history_media` | `updated_by` | SET NULL | yes |
 | `history_media_apparatus_tags` | `created_by` | SET NULL | yes |
+| `history_media_station_tags` | `created_by` | SET NULL | yes |
 | `history_media_tags` | `created_by` | SET NULL | yes |
 | `history_public_settings` | `updated_by` | SET NULL | yes |
 | `history_record_redirects` | `merged_by` | SET NULL | yes |
 | `history_revisions` | `actor_id` | SET NULL | yes |
 | `history_sources` | `created_by` | SET NULL | yes |
 | `history_stations` | `created_by` | SET NULL | yes |
+| `history_stations` | `published_by` | SET NULL | yes |
+| `history_stations` | `updated_by` | SET NULL | yes |
 | `history_titles` | `created_by` | SET NULL | yes |
 | `instructor_qualifications` | `created_by` | SET NULL | yes |
 | `instructor_qualifications` | `user_id` | CASCADE | no |
@@ -15318,6 +15483,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_submissions` | `recorded_by` | SET NULL | yes |
 | `training_submissions` | `reviewed_by` | SET NULL | yes |
 | `training_submissions` | `submitted_by` | CASCADE | no |
+| `training_unmet_since` | `user_id` | CASCADE | no |
 | `training_waivers` | `granted_by` | SET NULL | yes |
 | `training_waivers` | `user_id` | CASCADE | no |
 | `user_consents` | `user_id` | CASCADE | no |
@@ -15335,7 +15501,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (355 references)
+### → `organizations` (357 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15569,6 +15735,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `minutes_signatures` | `organization_id` | CASCADE | no |
 | `minutes_suggestions` | `organization_id` | CASCADE | no |
 | `minutes_templates` | `organization_id` | CASCADE | no |
+| `monthly_training_email_sends` | `organization_id` | CASCADE | no |
 | `multi_agency_trainings` | `organization_id` | CASCADE | no |
 | `nfc_card_taps` | `organization_id` | CASCADE | no |
 | `nfc_tags` | `organization_id` | CASCADE | no |
@@ -15683,6 +15850,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_session_requirements` | `organization_id` | CASCADE | no |
 | `training_sessions` | `organization_id` | CASCADE | no |
 | `training_submissions` | `organization_id` | CASCADE | no |
+| `training_unmet_since` | `organization_id` | CASCADE | no |
 | `training_waivers` | `organization_id` | CASCADE | no |
 | `user_consents` | `organization_id` | CASCADE | no |
 | `user_passkeys` | `organization_id` | CASCADE | no |
@@ -15775,7 +15943,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_records` | `apparatus_id` | SET NULL | yes |
 | `training_sessions` | `apparatus_id` | SET NULL | yes |
 
-### → `facilities` (18 references)
+### → `facilities` (19 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15795,6 +15963,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `facility_shutoff_locations` | `facility_id` | CASCADE | no |
 | `facility_systems` | `facility_id` | CASCADE | no |
 | `facility_utility_accounts` | `facility_id` | CASCADE | no |
+| `history_stations` | `facility_id` | SET NULL | yes |
 | `locations` | `facility_id` | SET NULL | yes |
 | `purchase_requests` | `facility_id` | SET NULL | yes |
 
@@ -15837,6 +16006,25 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `storage_areas` | `location_id` | SET NULL | yes |
 | `training_records` | `location_id` | RESTRICT | yes |
 
+### → `training_requirements` (14 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `course_classes` | `requirement_id` | SET NULL | yes |
+| `course_cohort_classes` | `requirement_id` | SET NULL | yes |
+| `knowledge_test_attempts` | `requirement_id` | SET NULL | yes |
+| `knowledge_tests` | `requirement_id` | SET NULL | yes |
+| `program_requirements` | `requirement_id` | CASCADE | no |
+| `recertification_pathways` | `source_requirement_id` | CASCADE | yes |
+| `requirement_progress` | `requirement_id` | CASCADE | no |
+| `rolling_requirement_last_met` | `requirement_id` | CASCADE | no |
+| `skill_templates` | `requirement_id` | SET NULL | yes |
+| `skill_tests` | `requirement_id` | SET NULL | yes |
+| `training_requirement_overrides` | `requirement_id` | CASCADE | no |
+| `training_session_requirements` | `requirement_id` | CASCADE | no |
+| `training_sessions` | `requirement_id` | SET NULL | yes |
+| `training_unmet_since` | `requirement_id` | CASCADE | no |
+
 ### → `positions` (13 references)
 
 | From table | Column | On delete | Nullable |
@@ -15854,24 +16042,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `suggestion_box_watchers` | `position_id` | CASCADE | yes |
 | `suggestion_forwards` | `position_id` | CASCADE | yes |
 | `user_positions` | `position_id` | CASCADE | no |
-
-### → `training_requirements` (13 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `course_classes` | `requirement_id` | SET NULL | yes |
-| `course_cohort_classes` | `requirement_id` | SET NULL | yes |
-| `knowledge_test_attempts` | `requirement_id` | SET NULL | yes |
-| `knowledge_tests` | `requirement_id` | SET NULL | yes |
-| `program_requirements` | `requirement_id` | CASCADE | no |
-| `recertification_pathways` | `source_requirement_id` | CASCADE | yes |
-| `requirement_progress` | `requirement_id` | CASCADE | no |
-| `rolling_requirement_last_met` | `requirement_id` | CASCADE | no |
-| `skill_templates` | `requirement_id` | SET NULL | yes |
-| `skill_tests` | `requirement_id` | SET NULL | yes |
-| `training_requirement_overrides` | `requirement_id` | CASCADE | no |
-| `training_session_requirements` | `requirement_id` | CASCADE | no |
-| `training_sessions` | `requirement_id` | SET NULL | yes |
 
 ### → `training_courses` (12 references)
 
@@ -15951,6 +16121,20 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `votes` | `election_id` | CASCADE | no |
 | `voting_tokens` | `election_id` | CASCADE | no |
 
+### → `history_media` (9 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `history_album_items` | `media_id` | CASCADE | no |
+| `history_albums` | `cover_media_id` | SET NULL | yes |
+| `history_article_blocks` | `media_id` | SET NULL | yes |
+| `history_articles` | `cover_media_id` | SET NULL | yes |
+| `history_event_media` | `media_id` | CASCADE | no |
+| `history_media_apparatus_tags` | `media_id` | CASCADE | no |
+| `history_media_files` | `media_id` | CASCADE | no |
+| `history_media_station_tags` | `media_id` | CASCADE | no |
+| `history_media_tags` | `media_id` | CASCADE | no |
+
 ### → `training_categories` (9 references)
 
 | From table | Column | On delete | Nullable |
@@ -16005,19 +16189,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_import_rows` | `target_member_id` | SET NULL | yes |
 | `history_media_tags` | `member_id` | CASCADE | no |
 
-### → `history_media` (8 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `history_album_items` | `media_id` | CASCADE | no |
-| `history_albums` | `cover_media_id` | SET NULL | yes |
-| `history_article_blocks` | `media_id` | SET NULL | yes |
-| `history_articles` | `cover_media_id` | SET NULL | yes |
-| `history_event_media` | `media_id` | CASCADE | no |
-| `history_media_apparatus_tags` | `media_id` | CASCADE | no |
-| `history_media_files` | `media_id` | CASCADE | no |
-| `history_media_tags` | `media_id` | CASCADE | no |
-
 ### → `external_training_providers` (7 references)
 
 | From table | Column | On delete | Nullable |
@@ -16041,6 +16212,18 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `prospect_form_requests` | `form_id` | SET NULL | yes |
 | `public_site_settings` | `join_form_id` | SET NULL | yes |
 | `public_site_settings` | `program_request_form_id` | SET NULL | yes |
+
+### → `history_documents` (7 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `history_album_documents` | `document_id` | CASCADE | no |
+| `history_article_documents` | `document_id` | CASCADE | no |
+| `history_document_apparatus_tags` | `document_id` | CASCADE | no |
+| `history_document_files` | `document_id` | CASCADE | no |
+| `history_document_station_tags` | `document_id` | CASCADE | no |
+| `history_document_tags` | `document_id` | CASCADE | no |
+| `history_event_documents` | `document_id` | CASCADE | no |
 
 ### → `inventory_categories` (7 references)
 
@@ -16121,16 +16304,27 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `expense_reports` | `fiscal_year_id` | CASCADE | no |
 | `purchase_requests` | `fiscal_year_id` | CASCADE | no |
 
-### → `history_documents` (6 references)
+### → `history_articles` (6 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
-| `history_album_documents` | `document_id` | CASCADE | no |
-| `history_article_documents` | `document_id` | CASCADE | no |
-| `history_document_apparatus_tags` | `document_id` | CASCADE | no |
-| `history_document_files` | `document_id` | CASCADE | no |
-| `history_document_tags` | `document_id` | CASCADE | no |
-| `history_event_documents` | `document_id` | CASCADE | no |
+| `history_article_apparatus` | `article_id` | CASCADE | no |
+| `history_article_blocks` | `article_id` | CASCADE | no |
+| `history_article_documents` | `article_id` | CASCADE | no |
+| `history_article_events` | `article_id` | CASCADE | no |
+| `history_article_members` | `article_id` | CASCADE | no |
+| `history_article_stations` | `article_id` | CASCADE | no |
+
+### → `history_stations` (6 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `history_apparatus_designations` | `station_id` | SET NULL | yes |
+| `history_article_stations` | `station_id` | CASCADE | no |
+| `history_document_station_tags` | `station_id` | CASCADE | no |
+| `history_events` | `station_id` | SET NULL | yes |
+| `history_media_station_tags` | `station_id` | CASCADE | no |
+| `history_station_names` | `station_id` | CASCADE | no |
 
 ### → `membership_pipeline_steps` (6 references)
 
@@ -16215,16 +16409,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_event_apparatus` | `apparatus_id` | CASCADE | no |
 | `history_media_apparatus_tags` | `apparatus_id` | CASCADE | no |
 
-### → `history_articles` (5 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `history_article_apparatus` | `article_id` | CASCADE | no |
-| `history_article_blocks` | `article_id` | CASCADE | no |
-| `history_article_documents` | `article_id` | CASCADE | no |
-| `history_article_events` | `article_id` | CASCADE | no |
-| `history_article_members` | `article_id` | CASCADE | no |
-
 ### → `history_events` (5 references)
 
 | From table | Column | On delete | Nullable |
@@ -16234,6 +16418,16 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_event_documents` | `event_id` | CASCADE | no |
 | `history_event_media` | `event_id` | CASCADE | no |
 | `history_event_members` | `event_id` | CASCADE | no |
+
+### → `history_sources` (5 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `history_apparatus` | `source_id` | SET NULL | yes |
+| `history_documents` | `source_id` | SET NULL | yes |
+| `history_events` | `source_id` | SET NULL | yes |
+| `history_media` | `source_id` | SET NULL | yes |
+| `history_stations` | `source_id` | SET NULL | yes |
 
 ### → `suggestions` (5 references)
 
@@ -16307,15 +16501,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `historical_staffing_files` | `historical_import_id` | CASCADE | no |
 | `imported_source_records` | `historical_import_id` | SET NULL | yes |
 | `shift_history_imports` | `historical_import_id` | SET NULL | yes |
-
-### → `history_sources` (4 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `history_apparatus` | `source_id` | SET NULL | yes |
-| `history_documents` | `source_id` | SET NULL | yes |
-| `history_events` | `source_id` | SET NULL | yes |
-| `history_media` | `source_id` | SET NULL | yes |
 
 ### → `meetings` (4 references)
 
@@ -16605,13 +16790,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `historical_members` | `import_id` | SET NULL | yes |
 | `history_import_rows` | `import_id` | CASCADE | no |
-
-### → `history_stations` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `history_apparatus_designations` | `station_id` | SET NULL | yes |
-| `history_events` | `station_id` | SET NULL | yes |
 
 ### → `history_titles` (2 references)
 
@@ -17174,9 +17352,11 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `history_article_documents` | `history_articles`, `history_documents` |
 | `history_article_events` | `history_articles`, `history_events` |
 | `history_article_members` | `historical_members`, `history_articles` |
+| `history_article_stations` | `history_articles`, `history_stations` |
 | `history_clearance_decisions` | `history_clearance_requests`, `users` |
 | `history_document_apparatus_tags` | `history_apparatus`, `history_documents`, `users` |
 | `history_document_files` | `history_documents` |
+| `history_document_station_tags` | `history_documents`, `history_stations`, `users` |
 | `history_document_tags` | `historical_members`, `history_documents`, `users` |
 | `history_event_apparatus` | `history_apparatus`, `history_events` |
 | `history_event_documents` | `history_documents`, `history_events` |
@@ -17185,7 +17365,9 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `history_import_rows` | `historical_members`, `history_import_rows`, `history_imports`, `users` |
 | `history_media_apparatus_tags` | `history_apparatus`, `history_media`, `users` |
 | `history_media_files` | `history_media` |
+| `history_media_station_tags` | `history_media`, `history_stations`, `users` |
 | `history_media_tags` | `historical_members`, `history_media`, `users` |
+| `history_station_names` | `history_stations` |
 | `ip_exception_audit_log` | `ip_exceptions`, `users` |
 | `meeting_motions` | `elections`, `meeting_minutes` |
 | `membership_pipeline_steps` | `email_templates`, `membership_pipelines` |

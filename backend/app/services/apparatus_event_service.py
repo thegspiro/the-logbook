@@ -675,11 +675,6 @@ class ApparatusEventService:
         already has. That last case matters: a save that changes only the room
         must not be stopped again by a conflict the coordinator accepted when
         the crew went on.
-
-        The apparatus are read as the night has them, archived or not. An
-        engine archived after the crew went on is still the one on the night,
-        and refusing the move as "invalid apparatus" would leave the request
-        unable to change date at all.
         """
         event = await self._get_event(event_id, organization_id)
         if event is None or event.is_cancelled:
@@ -687,6 +682,40 @@ class ApparatusEventService:
         start, end = _utc(start), _utc(end)
         if _utc(event.start_datetime) == start and _utc(event.end_datetime) == end:
             return []
+        return await self._crew_conflicts_at(event_id, start, end, organization_id)
+
+    async def check_carry_over_conflicts(
+        self,
+        source_event_id: str,
+        start: datetime,
+        end: datetime,
+        organization_id: str,
+    ) -> List[ApparatusConflict]:
+        """The conflicts a stood-down night's crew would have on *start*–*end*,
+        before ``carry_over_plan`` puts that crew on a new event there.
+
+        Unlike ``check_move_conflicts``, a cancelled source is the point: a
+        request postponed to a date TBD cancels its calendar event, and its
+        crew comes back on the event re-scheduling creates.
+        """
+        return await self._crew_conflicts_at(
+            source_event_id, _utc(start), _utc(end), organization_id
+        )
+
+    async def _crew_conflicts_at(
+        self,
+        event_id: str,
+        start: datetime,
+        end: datetime,
+        organization_id: str,
+    ) -> List[ApparatusConflict]:
+        """Conflicts for the apparatus on *event_id*'s crew at a window.
+
+        The apparatus are read as the night has them, archived or not. An
+        engine archived after the crew went on is still the one on the night,
+        and refusing the move as "invalid apparatus" would leave the request
+        unable to change date at all.
+        """
         result = await self.db.execute(
             select(Apparatus)
             .join(
@@ -711,8 +740,74 @@ class ApparatusEventService:
             organization_id,
             apparatus,
             [night],
-            exclude_event_ids=[str(event.id)],
+            exclude_event_ids=[str(event_id)],
         )
+
+    async def carry_over_plan(
+        self, source_event_id: str, target_event_id: str, organization_id: str
+    ) -> Optional[EventApparatusPlan]:
+        """Put a stood-down night's crew on the event that replaces it, every
+        seat open (owner decisions of 2026-12-10).
+
+        Copied from the night as it was, so seats, the EVOC rule, sign-up
+        approval and the hours category changed with Edit this night come
+        back too. Members are not: they signed up for a date that no longer
+        exists. The plan keeps its template and run, so the two nights read
+        as one run with the cancelled one left out.
+
+        Returns None, doing nothing, when the source has no crew or the target
+        already has one, so a second call cannot give an event two crews.
+        Does not commit.
+        """
+        source = await self.get_plan(source_event_id, organization_id)
+        if source is None:
+            return None
+        if await self._plan_row(target_event_id, organization_id) is not None:
+            return None
+        plan = EventApparatusPlan(
+            organization_id=str(organization_id),
+            event_id=str(target_event_id),
+            template_id=source.template_id,
+            series_id=source.series_id,
+            admin_hours_category_id=source.admin_hours_category_id,
+            evoc_mode=source.evoc_mode,
+            allow_self_signup=source.allow_self_signup,
+            require_signup_approval=source.require_signup_approval,
+            show_on_schedule=source.show_on_schedule,
+        )
+        self.db.add(plan)
+        await self.db.flush()
+        for unit_index, old_unit in enumerate(source.units):
+            unit = EventApparatusUnit(
+                organization_id=str(organization_id),
+                plan_id=plan.id,
+                event_id=str(target_event_id),
+                apparatus_id=old_unit.apparatus_id,
+                sort_order=unit_index,
+            )
+            self.db.add(unit)
+            await self.db.flush()
+            for seat_index, old_seat in enumerate(old_unit.seats):
+                self.db.add(
+                    EventApparatusSeat(
+                        organization_id=str(organization_id),
+                        event_id=str(target_event_id),
+                        unit_id=unit.id,
+                        name=old_seat.name,
+                        seat_type=old_seat.seat_type,
+                        note=old_seat.note,
+                        is_essential=old_seat.is_essential,
+                        sort_order=seat_index,
+                    )
+                )
+        await self.db.flush()
+        logger.info(
+            "Carried the apparatus crew of event {} over to event {} in org {}",
+            source_event_id,
+            target_event_id,
+            organization_id,
+        )
+        return plan
 
     async def attach_template(
         self,

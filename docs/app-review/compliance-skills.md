@@ -2,9 +2,340 @@
 
 **Prefix:** `CS2` · **Iteration:** B22 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-26 (pass 5), 2026-11-30 (pass 6)
+2026-10-26 (pass 5), 2026-11-30 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8), 2026-12-11 (pass 9)
 
 ---
+
+## Pass 9 (2026-12-11) — online knowledge-test credit, the read-only template view, and three pass-8 leftovers: 4 fixed, 1 flagged
+
+### Scope
+
+New since pass 8 (`e708cb159..origin/main`), in this module's paths:
+
+- **Online knowledge-test credit in the grader** (`cf7240819`, #5016):
+  `load_knowledge_test_attempts` and the `knowledge_test` branch of
+  `_grade_member_requirement` in `training_compliance.py`, and its wiring into
+  every grader that loads evaluation credits. The compliance side read here is
+  the annual report (`AnnualComplianceReportService`, including its as-of
+  cap), `compute_org_compliance_tally` and `grade_members`. The knowledge-test
+  routes and the attempt cap are B18's.
+- **The read-only template view** (`cf7240819`): `SkillTemplateReadOnlyView`
+  in `SkillTemplateBuilderPage.tsx` and the `/training/skills-testing/templates/:id`
+  route, which now renders it.
+- **The Training header** (`9c37f69a4`) on Active Skill Test, My Skill Test
+  Result, Skills Testing and the compliance configuration page. CS8-F2 and
+  CS8-F4's retry notices survived the merge.
+- **The compliance-module side of the monthly emails** (`6f69815a1` to
+  `82e86622f`): the `monthly_emails` column and send table, the config
+  schemas, `_settled_monthly_emails`, the preview route's gate, and
+  `compliance_member_notices` now grading every day for the lapse dates. The
+  emails themselves, the preview and the threshold-profile inversion
+  (`091e419ee`, `77ffe61f6`) were reviewed under B18 (training.md → Pass 9)
+  and are not repeated.
+- **Scheduled task timing** (`b4fbfe8fb`): the three compliance tasks are
+  daily, so running at the set time changes nothing for them except that a
+  restart past 06:30 now catches the auto reports up once.
+
+Then pass 8's open list and flags. Each fix has a test that was red on the
+unfixed code.
+
+### Fixed — backend
+
+#### CS9-1 — LOW — The attestation history wrote into the audit row's own data — ✅ FIXED
+
+**Where:** `backend/app/services/compliance_officer_service.py`
+(`get_attestation_history`; pass 8's unnumbered open item).
+
+**Before:** it added `audit_log_id` and `timestamp` to the `event_data` dict it
+had loaded, which is the audit row's own value. The column is plain `JSON`, so
+nothing was written back, but a read was changing an audit record in memory.
+
+**Now:** it builds the response from a copy. Only top-level keys are added, so
+a shallow copy is enough.
+
+**Test:** `test_compliance_skills_pass9.py` (unit).
+
+### Fixed — frontend
+
+#### CS9-F1 — LOW — The read-only template view printed "null" — ✅ FIXED
+
+**Where:** `frontend/src/pages/SkillTemplateBuilderPage.tsx`
+(`SkillTemplateReadOnlyView`).
+
+**Before:** the API stores each criterion with `model_dump()`, so a passing
+score, maximum score or time limit left empty arrives as `null`. The view
+tested `!== undefined`, so a scored step with no pass mark read
+"Pass: null/10", and a time-limit step with no limit read "nulls".
+
+**Now:** each is tested with `!= null`; the scored step reads "Max: 10".
+
+**Test:** `SkillTemplateBuilderPage.test.tsx` → "shows nothing for a score or
+time limit stored as null".
+
+#### CS8-F7 — LOW — The builder's checkboxes were hand-styled — ✅ FIXED
+
+All five checkboxes in the builder (the two template-wide settings, a step's
+"Critical", a statement's "Read inside the time limit" and the viewer
+positions) carried a re-typed
+class string; they now use `form-checkbox` (Pitfall #17), keeping their own
+top margins. **Test:** `SkillTemplateBuilderPage.test.tsx` → "draws every
+checkbox with the form-checkbox utility".
+
+#### CS8-F6 — LOW — Start Skill Test's "Change" and "Remove" links had no touch target — ✅ FIXED
+
+Both underlined text buttons now carry `touch-target-phone`, so they are 44px
+on a phone or touch screen and unchanged under a mouse. **Test:**
+`StartSkillTestPage.test.tsx` → "carry the touch-target utility".
+
+### Flagged (`KNOWN_LIMITATIONS.md`)
+
+- **CS9-2 (LOW) — A failed online knowledge test reads "In progress".** In the
+  new `knowledge_test` branch, any attempt in the window that is not a
+  submitted pass grades the requirement `in_progress`, a submitted failure
+  included, until the window closes, even with no attempts left. Reproduced
+  with one failed attempt. The member counts as not compliant either way; the
+  label is the decision.
+
+### Still hold
+
+Re-read and still present: CS6-3 (`skills_testing_service.py:457`, a pass
+mark is ignored on a sheet with no points), CS6-4 (`skill_evaluations.py` reads
+`allowed_evaluators` only to list the evaluators' names, not on a shift
+sign-off), CS6-8 (the auto
+report is due only when `today.day == effective_day`; `b4fbfe8fb` covers a
+restart, not a day the backend was down), CS6-9 (`revert_test_pass_from_pipeline`
+still resets to not started), CS6-F4 (`useAutoSave` has no flush on leaving),
+CS6-F9 (local 80/50 colours on the officer dashboard, seven sites), CS6-F14 (the
+config route still admits `settings.manage` or `compliance.manage`), CS7-10
+(`_email_report` still adds the standing recipients), CS7-11 (`POST /tests`
+checks the candidate's org, not their status) and CS8-5 (quarterly reports are
+monthly). CS6-F3 and CS7-4 were not re-run.
+
+### Open (LOW, recorded here only)
+
+- CS8-F8: `ComplianceOfficerDashboard.test.tsx`'s main `beforeEach` still
+  installs defaults without `mockReset` (Pitfall #28). No failure seen.
+- CS9-F2: the read-only template view omits "Count Pass/Fail steps toward the
+  overall percentage", the result disclosure and release settings and the
+  extra viewers. The passing percentage it shows means different things
+  depending on the first.
+- CS9-3: an online knowledge-test pass is graded completed with no expiry
+  date, so it never appears on an expiring list; its renewal comes only from
+  the requirement's window. That is B18's design to confirm.
+
+### Verified good ✅
+
+- **Pitfall #29:** every grader that loads evaluation credits now also loads
+  knowledge-test attempts, one for one (12 call sites), so the matrix, the
+  dashboard, the member's own page, the annual report, the forecast export and
+  the monthly emails grade a linked requirement the same way. The annual
+  report trims attempts to its as-of cap as it does evaluations.
+- **Pitfall #14:** `load_knowledge_test_attempts` filters
+  `organization_id`, the member ids and the requirement ids. The attestation
+  history still checks the org on the row and in its data.
+- **Gates:** `check_endpoint_permissions.py --strict` reports 0 errors and
+  0 warnings over 2,439 handlers. The preview route needs `settings.manage`
+  or `compliance.manage`, plus `training.manage` for the two named reports.
+  The read-only template route keeps `training.manage`.
+- **Cache:** `/compliance/` and `/training/skills-testing/tests` are in
+  `UNCACHEABLE_PREFIXES`; the preview is a POST.
+- **Update payloads (Pitfall #1):** `monthly_emails` replaces the stored
+  settings whole and is normalized on write; positions added on save are
+  checked in-org (#14c).
+- **Rules:** the org-scoping, log-call-shape, CSV-writer, LIKE-escaping,
+  account-status and import-time-clock sweeps pass. No new LIKE, CSV export
+  or log call with arguments in the delta.
+
+### Not read
+
+- The knowledge-test routes and attempt cap in `cf7240819`
+  (`knowledge_tests.py`, `training_program_service.py`) beyond the grader
+  wiring; they are B18's.
+- The monthly email services (`monthly_training_*.py`) beyond the config
+  write path; B18 read them.
+- No skills-testing backend route or service changed, so none was re-read
+  line by line; pass 7 and 8 stand.
+
+### Completion gate
+
+- **Backend**, from `backend/`: `flake8`, `black --check` and
+  `isort --check-only` clean on the two changed files;
+  `scripts/mypy_ratchet.py` 0 errors, matching the baseline;
+  `check_endpoint_permissions.py --strict` 0 errors, 0 warnings.
+  `pytest -k "compliance or skill or attestation"` with
+  `DB_NAME=intranet_test`: 1,452 passed, 1 skipped (pywebpush not installed).
+  The six rule sweeps: 48 passed. The new file collects under the unit job's
+  marker expression.
+- **Frontend**, from `frontend/`: `npm run typecheck`,
+  `npm run typecheck:tests` and `eslint src --max-warnings 0` clean; prettier
+  clean on the changed files. The skills-testing and compliance pages, the
+  skills-testing store and the touch-target sweep: 29 files, 369 passed. Each
+  new test passes alone with `-t`. `npm run build` is clean;
+  `check-initial-bundle.mjs` reports 404.7 KB gzipped, inside the 407.0 KB
+  budget.
+
+## Pass 8 (2026-12-05) — a second release notice, failed loads read as missing, and a double-tapped viewer grant (9 fixed, 1 flagged)
+
+### Scope
+
+No skills-testing or compliance file changed on the backend since pass 7. Of
+the 40 backend commits since 2026-12-01, eight touched `scheduled_tasks.py`,
+all for other tasks. On the frontend, four in-scope commits landed: the
+skills-testing store's session reset and load sequencing, "Exc" on the
+compliance print page, and the officer dashboard's narrow-screen layout. None
+has a defect.
+
+The pass then took pass 6 and 7's open items: CS6-6's second half (release
+notifying again), a real race test for one of the release/save/cancel locks,
+and the routes and screens pass 7 did not reach. Both reads were delegated,
+and every fix was checked against the code before it was recorded. Each fix
+has a test committed before it and seen red on the unfixed code. No grading
+rule and no permission check changed.
+
+### Fixed — backend
+
+#### CS8-1 — MED — Release told the candidate a second time — ✅ FIXED
+
+**Cause.** Release is accepted under every release mode. Under the default
+`on_completion` mode the officer's Complete or Validate already made the result
+readable and told the candidate; pressing Release then sent the same notice
+again (CS6-6's open half).
+
+**Fix.** `release_test_results` reads the candidate's view before setting
+`released_at`, and notifies only when the result goes from hidden to readable
+(Pitfall #36). Release → return → validate → release, and release before
+validation, each notify once; an offline replay of Complete is refused by the
+CS6-6 lock and sends nothing. A control test confirms `on_release` still
+notifies once.
+
+#### CS7-3 — race test added
+
+`test_skill_test_release_race.py` (integration) releases one test from two
+real connections, holding the first between its locking read and its commit.
+Exactly one notice is sent. With the locking read swapped for a plain `SELECT`
+the test sent two, so it does detect the race. CS7-2 and CS7-5 are still proven
+by the statement each route issues.
+
+#### CS8-2 — LOW — The summary's "tests this month" counted the UTC month — ✅ FIXED
+
+`get_testing_summary` counted from the first of the UTC month, so a 22:00 test
+on a New York department's last day of a month counted toward the next month.
+It now counts from the department's midnight on the 1st.
+
+#### CS8-3 — LOW — Two grants of the same viewer at once answered 500 — ✅ FIXED
+
+Both requests missed the existing-grant lookup and the second insert hit
+`uq_skill_test_viewer`. The insert now runs in a savepoint; on the collision
+the second request re-reads the first one's grant under a lock and answers with
+it, with no second audit entry (the CS7-8 shape). `test_skill_test_viewers.py`'s
+session stub gained no-op `begin_nested` and `flush`; no assertion changed.
+
+#### CS8-4 — LOW — Two `# type: ignore` comments removed — ✅ FIXED
+
+`create_or_update_config` now raises if the row it just saved cannot be read
+back, rather than silencing the `Optional`; `_csv_points` narrows its value
+before `float()`. Output is unchanged.
+
+### Fixed — frontend
+
+#### CS8-F1 — MED — Start Skill Test read a failed template load as "none published" — ✅ FIXED
+
+Online, with no sheets saved on the device, a failed load said "No published
+templates found", and a `?template=` hand-off was toasted as "That test is no
+longer available". The picker now shows the error with Try again, and the
+hand-off waits for a list that loaded.
+
+Follow-up (Devin review on #4981): Try again itself undid two parts of that.
+The store clears the error the moment a reload starts but leaves the list
+empty until the server answers, so the hand-off was settled, and refused,
+while the retry was still in flight; it now also waits while a load is
+running. And the one flag that guarded the offline preparation was spent by
+the cache lookup after the failed load, so sheets recovered by Try again were
+never kept on the device; the cache lookup and the download of the published
+sheets are now tracked separately, and the download runs the first time a
+published list arrives. `StartSkillTestPage.retry.test.tsx` covers both
+against the real store.
+
+#### CS8-F2 — MED — A failed load of the member's own result said it wasn't theirs — ✅ FIXED
+
+Any failure, a dropped connection included, read "This skills test either
+doesn't exist or isn't one of yours", with no retry. The page now shows the
+error with Try again and a way back to My Training.
+
+#### CS8-F3 — MED — Report History read a failed load as "No reports generated yet" — ✅ FIXED
+
+The list now shows the error with Try again, and overlapping reloads (Refresh,
+generate, delete) show only the latest.
+
+#### CS8-F4 — LOW — A failed open of a test was plain text — ✅ FIXED
+
+It is now an alert with Try again, beside "Back to skills testing".
+
+#### CS8-F5 — LOW — Four dashboard sections had no Try again — ✅ FIXED
+
+ISO readiness, record quality, attestations and the forecast showed their error
+with no way to reload, and never cleared it before a new load. Each now clears
+it and offers Try again, as the annual report already did.
+
+### Flagged (owner decision, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **CS8-5 — LOW/MED — "Quarterly" auto reports are monthly reports.** With the
+  frequency set to quarterly, `run_compliance_auto_reports` generates a monthly
+  report on the report day in Jan, Apr, Jul and Oct, covering the month just
+  ended, not the quarter. The settings screen says "on day N of each quarter".
+
+### Still hold
+
+CS6-8 (a missed monthly run is never regenerated), CS7-10 (a manual re-send also
+goes to the standing list) and CS7-11 (a test can be opened for a member who has
+left) were re-read and still hold. CS6-3, CS6-4, CS6-9, CS6-F3, CS6-F4, CS6-F9
+and CS6-F14 were not re-run.
+
+### Open (LOW, recorded here only)
+
+- CS8-F6: Start Skill Test's "Change template" and candidate "Change" buttons
+  are text links with no 44px touch target on a phone.
+- CS8-F7: the builder's "Require all critical criteria to pass" checkbox uses a
+  hand-written class string rather than `form-checkbox` (Pitfall #17).
+- CS8-F8: `ComplianceOfficerDashboard.test.tsx`'s main `beforeEach` installs
+  defaults without `mockReset` (Pitfall #28). No failure seen.
+- `get_attestation_history` writes two keys into the loaded `event_data` dict
+  in memory. Nothing is written back, but it should build a new dict.
+
+### Verified good ✅
+
+- Every compliance-officer route scopes to the caller's organization; the
+  attestation history checks the org on the audit row and in its event data.
+- Gates: officer routes need `training.manage` (contributed hours also
+  `reports.view` / `compliance.view`); config writes need `settings.manage` or
+  `compliance.manage`; profile foreign keys are checked in-org (#14c).
+- Skills-test viewers, delete, discard and update are org-scoped; viewers refuse
+  the candidate and the examiner; update locks the row and validates
+  `requirement_id` in-org.
+- Both CSV exports use `SafeCsvWriter`; every LIKE goes through `like_pattern`
+  with `ESCAPE`; no double-formatted log calls; member queries use
+  `ACTIVE_ACCOUNT_STATUSES`.
+- The template builder round-trips `require_all_critical` as an explicit
+  boolean on create and update, and the scorecard reads the grader's value
+  (CS7-9).
+- Builder, Start Skill Test, the attestation form and the config page's email
+  dialog guard against a double submit; profile and config updates send `null`
+  to clear.
+
+### Completion gate
+
+- Backend, from `backend/`: `flake8`, `black`, `isort` clean on the changed
+  files; `mypy_ratchet.py` 0 errors; `check_endpoint_permissions.py --strict` 0
+  errors, 0 warnings. `pytest -k "skill or compliance"`: 1421 passed, 1 skipped
+  (pywebpush not installed). The sweep tests (org scoping, log shape, import-time
+  clock, CSV writer, LIKE escaping, capacity locking) plus the new files: 118
+  passed. The unit job's marker expression collects the 3 unit tests and none of
+  the integration ones.
+- Frontend, from `frontend/`: `npm run typecheck`, `npm run typecheck:tests`,
+  `eslint src --max-warnings 0` clean; prettier clean on changed files; 31
+  files, 376 tests passed; each new test passes alone with `-t`; the build is
+  clean and the initial bundle is 407.0 KB, the same as main.
 
 ## Pass 7 (2026-12-01) — the routes and screens pass 6 left unread (20 fixed, 2 flagged)
 

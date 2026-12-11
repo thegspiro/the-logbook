@@ -351,6 +351,14 @@ class AttendanceWaiverRequestResponse(UTCResponseBase):
     attachments_removed_at: Optional[datetime] = None
     attachments: List[AttendanceWaiverAttachmentResponse] = Field(default_factory=list)
     actions: List[AttendanceWaiverActionResponse] = Field(default_factory=list)
+    # The member's usage of the cap for this session's period, as approving
+    # would count it. Set only on a one-request response to someone who may
+    # decide it while it is pending, under a policy with a cap; None
+    # otherwise. ``cap_used`` leaves this request out: approving adds one.
+    cap: Optional[int] = None
+    cap_period: Optional[CapPeriod] = None
+    cap_used: Optional[int] = None
+    cap_remaining: Optional[int] = None
 
 
 class AttendanceWaiverRequestPage(UTCResponseBase):
