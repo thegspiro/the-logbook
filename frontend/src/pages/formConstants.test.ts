@@ -29,3 +29,26 @@ describe('Membership Interest starter template', () => {
     });
   });
 });
+
+// A choice question with no options renders nothing to choose, so a required
+// one can never be answered and the form made from the template cannot be
+// submitted until an officer finds and fills in each one.
+describe('every starter template choice question', () => {
+  const choiceQuestions = STARTER_TEMPLATES.flatMap(({ id, fields }) =>
+    fields
+      .filter(({ field_type }) => ['select', 'radio', 'checkbox', 'multiselect'].includes(field_type))
+      .map((field) => ({ template: id, ...field }))
+  );
+
+  it.each(choiceQuestions.map((q) => [`${q.template}: ${q.label}`, q] as const))('%s offers options', (_, question) => {
+    const minimum = question.field_type === 'checkbox' ? 1 : 2;
+    expect(question.options?.length ?? 0).toBeGreaterThanOrEqual(minimum);
+  });
+
+  it('gives each option of a question its own value', () => {
+    for (const question of choiceQuestions) {
+      const values = (question.options ?? []).map(({ value }) => value);
+      expect(new Set(values).size).toBe(values.length);
+    }
+  });
+});

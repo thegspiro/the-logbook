@@ -14415,3 +14415,25 @@ out.
 
 **The decision:** whether to schedule a sweep, rule by rule, or to accept the
 documented `exhaustive-deps` cases as an exception in CLAUDE.md.
+
+## Forms — Decisions From App Review B13 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/forms.md` → Pass 9.
+
+### FORM2-59 (LOW) — At the daily limit, a honeypot-caught submission is still told it succeeded
+
+A public form takes at most `PUBLIC_FORM_DAILY_LIMIT` submissions a day. Once
+that is reached, a person's submission is refused with a 429. A submission the
+honeypot catches is dropped before the allowance is reserved, so it still gets
+the fake 201. Comparing the two replies on a day the form is at its limit
+therefore shows which field is the trap. PP8-3 and FORM2-54 made the two replies
+match in every other case.
+
+The allowance is reserved by an atomic Redis `INCR`, so checking it spends a
+slot.
+
+**The decision:** whether to have caught submissions spend the allowance as
+well, so both are refused alike at the limit but bots can use up the day's
+submissions for people; to read the counter without incrementing it on the
+caught path, at the cost of a second Redis call; or to accept this, since it
+only appears once the form is already at its limit.
