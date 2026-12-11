@@ -820,7 +820,10 @@ export const qualificationCatalogueService = {
 export const memberQualificationService = {
   async list(userId: string): Promise<import('../types/user').MemberQualification[]> {
     const response = await api.get<import('../types/user').MemberQualification[]>(`/users/${userId}/qualifications`);
-    return response.data;
+    // The profile maps over this on arrival, and since department
+    // qualifications the card opens for training officers too: a body that
+    // is not a list must read as none on record, not throw in render.
+    return Array.isArray(response.data) ? response.data : [];
   },
 
   /** Records or corrects one qualification; resolves with the member's updated list. */

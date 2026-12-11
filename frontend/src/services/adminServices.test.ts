@@ -22,6 +22,7 @@ import {
   LIST_ALL_PAGE_SIZE,
   dashboardService,
   integrationsService,
+  memberQualificationService,
   memberStatusService,
   qualificationCatalogueService,
 } from './adminServices';
@@ -176,6 +177,29 @@ describe('qualificationCatalogueService.get', () => {
       mockGet.mockResolvedValueOnce({ data });
 
       expect(await qualificationCatalogueService.get()).toEqual({ built_in: [], department: [] });
+    }
+  );
+});
+
+describe('memberQualificationService.list', () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+  });
+
+  it('returns the list as the server sent it', async () => {
+    const held = [{ qualification_code: 'emt', label: 'EMT' }];
+    mockGet.mockResolvedValueOnce({ data: held });
+
+    expect(await memberQualificationService.list('member-2')).toEqual(held);
+    expect(mockGet).toHaveBeenCalledWith('/users/member-2/qualifications');
+  });
+
+  it.each([[{}], [null], ['<html>']])(
+    'reads a body that is not a list (%j) as none on record, so the profile does not throw',
+    async (data) => {
+      mockGet.mockResolvedValueOnce({ data });
+
+      expect(await memberQualificationService.list('member-2')).toEqual([]);
     }
   );
 });
