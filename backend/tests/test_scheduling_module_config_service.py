@@ -23,8 +23,8 @@ from app.schemas.scheduling_module_config import (
 )
 from app.services.scheduling_module_config_service import (
     DEFAULT_SHIFT_SETTINGS,
-    load_trainer_cards,
     SchedulingModuleConfigService,
+    load_trainer_cards,
 )
 
 
