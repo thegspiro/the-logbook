@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AY",
+  "title": "Make an Optional Email Required",
+  "callout": "Needs settings.manage or organization.update_settings. Every change is audit-logged.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "always",
+      "say": "Everything the system emails your members is on one page. Always sent: sign-in, ballots, department messages, receipts. Nobody can turn these off.",
+      "caption": "Always sent"
+    },
+    {
+      "id": "require",
+      "say": "The rest, members can switch off. If one can't be optional in your department, say the quartermaster's alerts, require it.",
+      "caption": "Require for every member"
+    },
+    {
+      "id": "badge",
+      "say": "The card now says required by your department.",
+      "caption": "Required by your department"
+    },
+    {
+      "id": "member",
+      "say": "And it moves to the always-emailed list of everyone it goes to. It only works one way. You can't make a ballot optional.",
+      "caption": "Always emailed to you"
+    }
+  ]
+}
