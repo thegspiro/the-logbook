@@ -78,6 +78,7 @@ from app.services.member_leave_service import MemberLeaveService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.notifications_service import NotificationsService
 from app.services.position_recipients import current_holder_ids
+from app.services.qualification_service import trainer_qualification
 from app.services.scheduling_module_config_service import department_seat_labels
 from app.services.shift_eligibility_service import (
     DEFAULT_LATE_SIGNUP_GRACE_MINUTES,
@@ -2182,6 +2183,11 @@ class SchedulingService:
             [str(shift.id) for shift in candidates],
         )
 
+        # A seat beside a trainee is a designated trainer's, so for a member
+        # without the card it is not a seat they can claim, and a shift whose
+        # only opening is that seat is not listed for them.
+        trainer_only = await self.trainer_gated_seats(user.id, organization_id, duty)
+
         keep: List[Shift] = []
         for shift in candidates:
             key = str(shift.id)
@@ -2206,6 +2212,7 @@ class SchedulingService:
                 seat
                 for seat in eligible
                 if self.training_seat_on_shift(shift, seat) is None
+                and seat.casefold() not in trainer_only.get(key, set())
             }
             if seats.has_named_seats:
                 if crew_eligible & seats.positions:
@@ -5511,8 +5518,17 @@ class SchedulingService:
         context: str = "shift",
         seat_override: Optional[bool] = None,
         allow_on_leave: bool = False,
+        trainer_waived: bool = False,
     ) -> Optional[str]:
         """Validate the live state needed to place a member in a shift seat.
+
+        ``trainer_waived`` is the officer's call (owner decision, 2026-12-10).
+        While a trainee rides a driver or officer training seat, the real seat
+        beside it is for a designated trainer, and a member cannot put
+        themselves in it without the card: not by signup, standing claim,
+        swap or pickup. An officer assigning from the roster may still seat a
+        qualified member who is not a trainer, and the shift goes on saying a
+        trainer is needed.
 
         ``allow_on_leave`` is for a member signing themselves up (owner
         decision 2026-12-01): a member on a leave of absence may still choose
@@ -5677,6 +5693,41 @@ class SchedulingService:
             else None
         )
         training_tokens = self._training_tokens(shift)
+        if (
+            not trainer_waived
+            and position_value
+            and training_base is None
+            and trainer_qualification(position_value)
+        ):
+            seat_key = str(position_value).casefold()
+            # A locking read, for the reason given on filled_query below: the
+            # trainee who signed up a moment ago committed after this
+            # transaction's snapshot was taken, and a plain read would not
+            # see them.
+            awaiting = await self._seats_with_trainees(
+                organization_id,
+                [shift],
+                exclude_assignment_ids=excluded,
+                locking=True,
+            )
+            if seat_key in awaiting.get(str(shift.id), set()):
+                from app.services.shift_eligibility_service import (
+                    ShiftEligibilityService,
+                )
+
+                if not await ShiftEligibilityService(self.db).holds_trainer_card(
+                    str(user_id), str(organization_id), seat_key, shift
+                ):
+                    seat = position_label(
+                        seat_key,
+                        await department_seat_labels(self.db, organization_id),
+                    )
+                    return (
+                        f"A trainee is riding the {seat} training seat on this "
+                        f"{context}, so the {seat} seat is for a designated "
+                        f"{seat} trainer. An officer can assign you if no "
+                        f"trainer is available"
+                    )
         candidate: Optional[User] = None
         if enforce_position_eligibility:
             user_result = await self.db.execute(
@@ -6005,6 +6056,9 @@ class SchedulingService:
                 enforce_position_eligibility=True,
                 enforce_capacity=self_signup,
                 seat_override=None if self_signup else seat_override,
+                # An officer may seat a non-trainer beside a trainee; a member
+                # may not seat themselves there.
+                trainer_waived=not self_signup,
                 # A member on leave may sign themselves up; an officer may
                 # not assign them (owner decision 2026-12-01).
                 allow_on_leave=self_signup and allow_on_leave,
@@ -6459,6 +6513,8 @@ class SchedulingService:
             require_mutable=actor != SignupActor.MANAGER,
             enforce_position_eligibility=True,
             seat_override=seat_override,
+            # An edit from the roster is the officer's, as an assignment is.
+            trainer_waived=True,
         )
         if error:
             raise ValueError(error)
@@ -6526,6 +6582,137 @@ class SchedulingService:
             program_id = programs.get(base.casefold())
             if program_id:
                 data["training_program_id"] = program_id
+
+    async def _seats_with_trainees(
+        self,
+        organization_id: UUID | str,
+        shifts: Sequence[Any],
+        exclude_assignment_ids: Optional[Set[str]] = None,
+        locking: bool = False,
+    ) -> Dict[str, Set[str]]:
+        """shift id -> the seats (casefolded) whose training seat holds a trainee.
+
+        ``locking`` makes the roster read a locking one, for the caller that
+        decides a signup on the answer and already holds the shift's row
+        lock: under REPEATABLE READ only a locking read sees a trainee who
+        committed after the transaction's first read. The calendar and the
+        roster's status line read without it.
+
+        Only seats that have a trainer rule (driver, officer): those are the
+        ones where a trainee on board changes who may hold the real seat. A
+        shift with no such training seat costs no query.
+        """
+        governed: Dict[str, Dict[str, str]] = {}
+        for shift in shifts:
+            tokens: Dict[str, str] = {}
+            for seat in normalize_training_positions(
+                getattr(shift, "training_positions", None)
+            ):
+                token = training_seat_token(seat["position"])
+                if (
+                    token
+                    and trainer_qualification(seat["position"])
+                    and self.training_seat_on_shift(shift, token) is not None
+                ):
+                    tokens[token.casefold()] = seat["position"].casefold()
+            if tokens:
+                governed[str(shift.id)] = tokens
+        if not governed:
+            return {}
+        roster_query = select(
+            ShiftAssignment.id, ShiftAssignment.shift_id, ShiftAssignment.position
+        ).where(
+            ShiftAssignment.shift_id.in_(list(governed)),
+            ShiftAssignment.organization_id == str(organization_id),
+            ShiftAssignment.assignment_status.notin_(self.INACTIVE_ASSIGNMENT_STATUSES),
+        )
+        if locking:
+            roster_query = roster_query.with_for_update()
+        rows = await self.db.execute(roster_query)
+        excluded = {str(value) for value in (exclude_assignment_ids or set())}
+        found: Dict[str, Set[str]] = {}
+        for assignment_id, shift_id, position in rows.all():
+            if str(assignment_id) in excluded:
+                continue
+            token = str(getattr(position, "value", position) or "").casefold()
+            base = governed.get(str(shift_id), {}).get(token)
+            if base:
+                found.setdefault(str(shift_id), set()).add(base)
+        return found
+
+    async def training_trainer_status(
+        self, organization_id: UUID | str, shifts: Sequence[Any]
+    ) -> Dict[str, Dict[str, Optional[str]]]:
+        """shift id -> seat -> the trainer in it, for seats with a trainee on board.
+
+        A seat appears only while a trainee holds its training seat. Its value
+        is the user id of the designated trainer in the real seat, or None
+        when that seat is empty or held by a member without the trainer card:
+        the "trainer needed" state the roster flags. Where several members
+        hold the seat, the first seated trainer is the one named.
+        """
+        with_trainees = await self._seats_with_trainees(organization_id, shifts)
+        if not with_trainees:
+            return {}
+        # Imported here: the eligibility service imports this module.
+        from app.services.shift_eligibility_service import ShiftEligibilityService
+
+        eligibility = ShiftEligibilityService(self.db)
+        by_id = {str(shift.id): shift for shift in shifts}
+        rows = await self.db.execute(
+            select(
+                ShiftAssignment.shift_id,
+                ShiftAssignment.user_id,
+                ShiftAssignment.position,
+            )
+            .where(
+                ShiftAssignment.shift_id.in_(list(with_trainees)),
+                ShiftAssignment.organization_id == str(organization_id),
+                ShiftAssignment.assignment_status.notin_(
+                    self.INACTIVE_ASSIGNMENT_STATUSES
+                ),
+            )
+            .order_by(ShiftAssignment.created_at)
+        )
+        status: Dict[str, Dict[str, Optional[str]]] = {
+            shift_id: {seat: None for seat in seats}
+            for shift_id, seats in with_trainees.items()
+        }
+        for shift_id, user_id, position in rows.all():
+            seat = str(getattr(position, "value", position) or "").casefold()
+            seats = status.get(str(shift_id), {})
+            if seat not in seats or seats[seat] is not None or not user_id:
+                continue
+            if await eligibility.holds_trainer_card(
+                str(user_id), str(organization_id), seat, by_id[str(shift_id)]
+            ):
+                seats[seat] = str(user_id)
+        return status
+
+    async def trainer_gated_seats(
+        self, user_id: Any, organization_id: UUID | str, shifts: Sequence[Any]
+    ) -> Dict[str, Set[str]]:
+        """shift id -> seats this member cannot claim for want of the trainer card.
+
+        What a signup picker takes out of its offer, so the member is not
+        shown a button whose only outcome is the refusal in
+        ``_validate_assignment_candidate``.
+        """
+        with_trainees = await self._seats_with_trainees(organization_id, shifts)
+        if not with_trainees:
+            return {}
+        from app.services.shift_eligibility_service import ShiftEligibilityService
+
+        eligibility = ShiftEligibilityService(self.db)
+        by_id = {str(shift.id): shift for shift in shifts}
+        gated: Dict[str, Set[str]] = {}
+        for shift_id, seats in with_trainees.items():
+            for seat in seats:
+                if not await eligibility.holds_trainer_card(
+                    str(user_id), str(organization_id), seat, by_id[shift_id]
+                ):
+                    gated.setdefault(shift_id, set()).add(seat)
+        return gated
 
     async def _trainable_seat(
         self, shift: Shift, organization_id: UUID | str, position: Any
@@ -8285,6 +8472,9 @@ class SchedulingService:
                         require_mutable=True,
                         reject_past=True,
                         enforce_position_eligibility=not waive_eligibility,
+                        # The reviewer's qualification override is the one
+                        # officer decision on this path.
+                        trainer_waived=override_qualification,
                         context=context,
                     )
                     if error:

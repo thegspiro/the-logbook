@@ -7,13 +7,25 @@
  * are drawn apart from the crew board on purpose: a trainee listed among the
  * crew reads as the seat being covered, which it is not.
  *
+ * A trainee on the driver's or the officer's training seat rides with a
+ * designated trainer in the real seat, who takes over if something goes
+ * wrong (owner decision, 2026-12-10). A trainee may be seated first, so the
+ * shift says plainly when that trainer is still missing — including when
+ * an officer has put a member without the designation in the seat. When the
+ * trainer is aboard and is not the evaluator on the trainee's report, the
+ * officer is offered the switch; nothing changes until they take it. The
+ * offer is made only where the server says the trainer could finish that
+ * report (`trainer_can_evaluate`): a draft handed to a member who may not
+ * file it, or that the department's authorship rule would give to the
+ * shift's officer regardless, is a switch that only appears to work.
+ *
  * Who may take a seat is the server's answer throughout. `canSignUpFor` is
  * the same eligibility lookup the crew board's buttons use, and a move or an
  * assignment the server refuses is reported in its words.
  */
 
 import React, { useId, useState } from 'react';
-import { GraduationCap, Loader2, UserPlus } from 'lucide-react';
+import { AlertTriangle, GraduationCap, Loader2, ShieldCheck, UserPlus } from 'lucide-react';
 import type { TrainingSeat } from '../../modules/scheduling/services/api';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import type { Assignment } from '../../types/scheduling';
@@ -43,6 +55,11 @@ interface TrainingSeatsSectionProps {
   onAssign?: ((seat: string) => void) | undefined;
   onSetSeats: (positions: string[]) => Promise<void>;
   onMove: (assignmentId: string, position: string) => Promise<void>;
+  /**
+   * Make a member the evaluator on a trainee's shift report. Omitted when the
+   * viewer cannot change the assignment, and then no switch is offered.
+   */
+  onSetEvaluator?: ((assignmentId: string, evaluatorId: string) => Promise<void>) | undefined;
   renderAssignmentRow: (assignment: Assignment) => React.ReactNode;
 }
 
@@ -60,6 +77,7 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
   onAssign,
   onSetSeats,
   onMove,
+  onSetEvaluator,
   renderAssignmentRow,
 }) => {
   const headingId = useId();
@@ -94,6 +112,16 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
     }
   };
 
+  const makeEvaluator = async (assignmentId: string, evaluatorId: string) => {
+    if (!onSetEvaluator || saving) return;
+    setSaving(true);
+    try {
+      await onSetEvaluator(assignmentId, evaluatorId);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const submitMove = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!moveMember || saving) return;
@@ -120,7 +148,8 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
       </div>
       <p className="text-theme-text-muted mb-3 text-xs">
         An extra seat beside the driver&rsquo;s or the officer&rsquo;s, for a member still in that training program. The
-        qualified member keeps the real seat, and a trainee is not counted toward the crew.
+        qualified member keeps the real seat, and a trainee is not counted toward the crew. A driver or officer trainee
+        rides with a designated trainer in the real seat.
       </p>
 
       {canManageSeats && (
@@ -156,7 +185,57 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
         <div className="space-y-2">
           {rows.map(({ seat, occupant }, index) =>
             occupant ? (
-              <React.Fragment key={occupant.id}>{renderAssignmentRow(occupant)}</React.Fragment>
+              <div key={occupant.id} className="space-y-1">
+                {renderAssignmentRow(occupant)}
+                {seat.trainer_needed && (
+                  <p
+                    role="status"
+                    className="flex items-start gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-300"
+                  >
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      <span className="font-semibold">{positionLabel(seat.position)} trainer needed.</span>{' '}
+                      {occupant.user_name || 'This trainee'} has no designated {positionLabel(seat.position)} trainer in
+                      the {positionLabel(seat.position)} seat.
+                    </span>
+                  </p>
+                )}
+                {seat.trainer_user_id && (
+                  <div className="text-theme-text-secondary flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 text-xs">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0">
+                        {positionLabel(seat.position)} trainer: {seat.trainer_name || 'Unknown'}
+                      </span>
+                    </span>
+                    {canManageSeats &&
+                      onSetEvaluator &&
+                      occupant.training_evaluator_id !== seat.trainer_user_id &&
+                      !seat.trainer_can_evaluate && (
+                        <span className="text-theme-text-muted">
+                          {seat.trainer_name || 'The trainer'} cannot file trainee reports here, so the report stays
+                          with its current evaluator.
+                        </span>
+                      )}
+                    {canManageSeats &&
+                      onSetEvaluator &&
+                      seat.trainer_can_evaluate &&
+                      occupant.training_evaluator_id !== seat.trainer_user_id && (
+                        <button
+                          type="button"
+                          className="btn-secondary btn-sm"
+                          disabled={saving}
+                          onClick={() => {
+                            void makeEvaluator(occupant.id, seat.trainer_user_id as string);
+                          }}
+                        >
+                          Make {seat.trainer_name || 'the trainer'} the evaluator for{' '}
+                          {occupant.user_name || 'this trainee'}&rsquo;s report
+                        </button>
+                      )}
+                  </div>
+                )}
+              </div>
             ) : (
               <div
                 key={`${seat.seat}-${index}`}
