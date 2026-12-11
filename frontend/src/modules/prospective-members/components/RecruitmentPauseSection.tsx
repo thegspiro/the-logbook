@@ -60,6 +60,10 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
   const [retentionDays, setRetentionDays] = useState('');
   const [retentionError, setRetentionError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<'save' | 'reopen' | null>(null);
+  // A date that has passed is waiting for the hourly task, not upcoming.
+  // Judged when the status arrives rather than at render, which must not
+  // read the clock.
+  const [reopenOverdue, setReopenOverdue] = useState(false);
   // The section is reused when the officer picks another pipeline, and the
   // pipeline list stays clickable while a pause or re-open is in flight. A
   // late answer for the pipeline they left would otherwise be shown — and its
@@ -69,6 +73,7 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
   const adopt = useCallback(
     (next: RecruitmentStatus) => {
       setStatus(next);
+      setReopenOverdue(next.paused && !!next.reopens_at && Date.parse(next.reopens_at) <= Date.now());
       setMode(next.mode);
       setFreeze(next.paused ? next.freeze_applicants : false);
       setMessage(next.message ?? '');
@@ -231,7 +236,9 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
               </p>
               <p className="mt-1">
                 {status.reopens_at
-                  ? `It re-opens automatically on ${formatDateTime(status.reopens_at, tz)}.`
+                  ? reopenOverdue
+                    ? `It was due to re-open on ${formatDateTime(status.reopens_at, tz)} and re-opens at the next hourly check.`
+                    : `It re-opens automatically on ${formatDateTime(status.reopens_at, tz)}.`
                   : 'It stays paused until someone re-opens it.'}{' '}
                 {plural(status.held_new_count, 'application')} kept on file
                 {status.freeze_applicants

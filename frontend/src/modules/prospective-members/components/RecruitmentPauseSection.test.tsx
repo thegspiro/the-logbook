@@ -52,7 +52,7 @@ const paused: RecruitmentStatus = {
   message: 'Back in the spring.',
   effective_message: 'Back in the spring.',
   paused_at: '2026-01-05T15:00:00Z',
-  reopens_at: '2026-03-01T14:00:00Z',
+  reopens_at: '2099-03-01T14:00:00Z',
   held_new_count: 2,
   held_in_progress_count: 3,
 };
@@ -192,7 +192,19 @@ describe('RecruitmentPauseSection', () => {
       expect(screen.getByRole('textbox', { name: /Message on the application form/ })).toHaveValue(
         'Back in the spring.'
       );
-      expect(screen.getByLabelText(/Re-open automatically on/)).toHaveValue('2026-03-01T14:00');
+      expect(screen.getByLabelText(/Re-open automatically on/)).toHaveValue('2099-03-01T14:00');
+    });
+
+    it('says a re-opening date that has passed is due, not upcoming', async () => {
+      // The hourly task re-opens it; until then the date is in the past.
+      mockGetStatus.mockResolvedValue({ ...paused, reopens_at: '2026-03-01T14:00:00Z' });
+      renderSection();
+
+      await screen.findByText(/Recruitment is paused since/);
+      const summary = screen.getByRole('status');
+      expect(summary).toHaveTextContent('It was due to re-open on');
+      expect(summary).toHaveTextContent('and re-opens at the next hourly check.');
+      expect(summary).not.toHaveTextContent('It re-opens automatically on');
     });
 
     it('does not offer to change the freeze, which was set when the pause began', async () => {
@@ -218,7 +230,7 @@ describe('RecruitmentPauseSection', () => {
           mode: 'hold',
           freeze_applicants: true,
           message: null,
-          reopens_at: '2026-03-01T14:00:00.000Z',
+          reopens_at: '2099-03-01T14:00:00.000Z',
           retention_days: null,
         })
       );

@@ -400,6 +400,7 @@ async def test_paypal_verify_webhook_signature_fails_closed_on_oversized_respons
             return await self._inner.handle_async_request(request)
 
     class _Integration:
+        id = "integ-1"
         config = {"environment": "sandbox", "webhook_id": "WH-1"}
 
         def get_secret(self, key):

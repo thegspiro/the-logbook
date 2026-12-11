@@ -116,13 +116,13 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
                   type={authSecretVisible ? 'text' : 'password'}
                   value={authSettings.google_client_secret || ''}
                   onChange={(e) => onAuthSettingsChange((s) => ({ ...s, google_client_secret: e.target.value }))}
-                  className="form-input pr-10"
+                  className="form-input pr-12"
                 />
                 <button
                   type="button"
                   onClick={onToggleSecretVisible}
                   aria-label={authSecretVisible ? 'Hide client secret' : 'Show client secret'}
-                  className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
+                  className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
                 >
                   {authSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -174,13 +174,13 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
                 type={authSecretVisible ? 'text' : 'password'}
                 value={authSettings.microsoft_client_secret || ''}
                 onChange={(e) => onAuthSettingsChange((s) => ({ ...s, microsoft_client_secret: e.target.value }))}
-                className="form-input pr-10"
+                className="form-input pr-12"
               />
               <button
                 type="button"
                 onClick={onToggleSecretVisible}
                 aria-label={authSecretVisible ? 'Hide client secret' : 'Show client secret'}
-                className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
+                className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
               >
                 {authSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -229,13 +229,13 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
                   type={authSecretVisible ? 'text' : 'password'}
                   value={authSettings.authentik_client_secret || ''}
                   onChange={(e) => onAuthSettingsChange((s) => ({ ...s, authentik_client_secret: e.target.value }))}
-                  className="form-input pr-10"
+                  className="form-input pr-12"
                 />
                 <button
                   type="button"
                   onClick={onToggleSecretVisible}
                   aria-label={authSecretVisible ? 'Hide client secret' : 'Show client secret'}
-                  className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
+                  className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
                 >
                   {authSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

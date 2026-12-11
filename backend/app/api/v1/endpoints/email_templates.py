@@ -50,6 +50,7 @@ from app.schemas.email_template import (
     EmailFooterContactDetails,
     EmailFooterLibrary,
     EmailFooterLibraryResponse,
+    EmailKindRequiredUpdate,
     EmailTemplateBackupResponse,
     EmailTemplatePreviewRequest,
     EmailTemplatePreviewResponse,
@@ -93,6 +94,7 @@ from app.services.file_storage_service import (
 )
 from app.services.notification_channels import SMS_ALERT_DETAILS, SMS_CONDITIONS
 from app.services.officer_service import OfficerService
+from app.services.organization_service import OrganizationService
 from app.utils import email_attachments as email_attachment_paths
 from app.utils.member_names import format_display_name, format_legal_name
 
@@ -233,12 +235,80 @@ async def update_member_email_policy(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Not an optional email: {', '.join(rejected)}",
         )
-    org = await db.get(Organization, str(current_user.organization_id))
+    org = await _locked_org(db, current_user)
+
+    await _store_required_kinds(db, org, set(payload.required_kinds), current_user)
+    return await _member_email_policy_response(db, current_user)
+
+
+# The kinds the monthly training emails' settings section may tick "Required"
+# for, one at a time. Narrower than OPTIONAL_KINDS on purpose: that section
+# should not be a back door to every email's policy.
+MONTHLY_TRAINING_KINDS = frozenset(
+    {
+        EmailKind.MONTHLY_TRAINING_SUMMARY,
+        EmailKind.TRAINING_OFFICER_MONTHLY_REPORT,
+        EmailKind.CHIEF_TRAINING_ESCALATION,
+    }
+)
+
+
+@router.put(
+    "/member-email-policy/kinds/{kind}", response_model=MemberEmailPolicyResponse
+)
+async def set_email_kind_required(
+    kind: str,
+    payload: EmailKindRequiredUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission(*_EDIT_EMAIL_POLICY)),
+):
+    """
+    Make one monthly training email required by the department, or optional
+    again, leaving every other kind as the department set it.
+
+    The full PUT replaces the whole list, so a save from the training
+    settings screen could undo an administrator's concurrent edit of an
+    unrelated email; this changes only the kind named.
+
+    Requires: settings.manage or organization.update_settings permission.
+    """
+    allowed = {k.value for k in MONTHLY_TRAINING_KINDS}
+    if kind not in allowed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only a monthly training email can be changed here",
+        )
+    org = await _locked_org(db, current_user)
+
+    after = {k.value for k in department_required_kinds(org)}
+    if payload.required:
+        after.add(kind)
+    else:
+        after.discard(kind)
+    await _store_required_kinds(db, org, after, current_user)
+    return await _member_email_policy_response(db, current_user)
+
+
+async def _locked_org(db: AsyncSession, current_user: User) -> Organization:
+    """The caller's organization, locked until the settings write commits.
+
+    Both writers rewrite the settings JSON from what they read, so two
+    overlapping saves would otherwise each drop the other's change.
+    """
+    org = await OrganizationService(db).get_organization(
+        str(current_user.organization_id), for_update=True
+    )
     if org is None:
         raise HTTPException(status_code=404, detail="Organization not found")
+    return org
 
+
+async def _store_required_kinds(
+    db: AsyncSession, org: Organization, kinds: set[str], current_user: User
+) -> None:
+    """Write the department's required list, commit, and audit the change."""
     before = sorted(kind.value for kind in department_required_kinds(org))
-    after = sorted(set(payload.required_kinds))
+    after = sorted(kinds)
     # Deep copy: Organization.settings only tracks top-level key changes, and
     # this writes a nested one (CLAUDE.md pitfall #12).
     settings = copy.deepcopy(org.settings or {})
@@ -258,7 +328,6 @@ async def update_member_email_policy(
         user_id=str(current_user.id),
         username=current_user.username,
     )
-    return await _member_email_policy_response(db, current_user)
 
 
 @router.get("/member-email-opt-outs", response_model=MemberEmailOptOutsResponse)
@@ -384,17 +453,12 @@ async def update_email_footers(
     per-footer save could leave ``default_key`` naming a footer the same
     request deleted.
     """
-
-    from app.models.user import Organization
-
-    org_result = await db.execute(
-        select(Organization).where(Organization.id == current_user.organization_id)
-    )
-    organization = org_result.scalar_one_or_none()
-    if not organization:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found"
-        )
+    # Locked, as the member email policy writers lock it: every one of them
+    # rewrites the whole settings JSON from what it read, so an unlocked read
+    # here let an overlapping policy save be written back over with the
+    # value from before it.
+    organization = await _locked_org(db, current_user)
+    before = email_footers.read_library(organization)
 
     # Deep copy before touching a nested key: Organization.settings is a
     # MutableDict that tracks top-level assignment only, and a shallow copy
@@ -405,6 +469,23 @@ async def update_email_footers(
     organization.settings = settings
 
     await db.commit()
+    # Keys, not the footer text: what changed is answerable from them, and
+    # the lines themselves are back in the library for anyone who can read
+    # this event.
+    await log_audit_event(
+        db=db,
+        event_type="email_footers_updated",
+        event_category="settings",
+        severity="info",
+        event_data={
+            "default_key_before": before["default_key"],
+            "default_key_after": payload.default_key,
+            "footer_keys_before": sorted(f["key"] for f in before["footers"]),
+            "footer_keys_after": sorted(f.key for f in payload.footers),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
     logger.info(
         "Email footers updated org={} by={} count={}",
         current_user.organization_id,

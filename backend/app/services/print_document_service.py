@@ -37,7 +37,7 @@ from app.utils.check_types import (
     normalize_check_type,
 )
 from app.utils.member_names import format_display_name
-from app.utils.positions import position_label
+from app.utils.positions import position_label, training_seat_base
 from app.utils.print_document import DocumentRow, DocumentSection, PrintDocument
 from app.utils.scheduling_dates import DEFAULT_TIMEZONE
 
@@ -270,7 +270,20 @@ async def build_shift_roster(
     if not crew_rows:
         crew_rows.append(DocumentRow(left="No one assigned", emphasis=True))
 
-    heading = f"Crew ({len(assignments)}"
+    # A trainee in a training seat is listed (as "… (training)") but is not
+    # part of the crew the minimum is measured against.
+    crew_seats = {
+        str(slot.get("position") or "").strip().casefold()
+        for slot in (getattr(shift, "positions", None) or [])
+        if isinstance(slot, dict)
+    }
+
+    def _is_crew(assignment: Any) -> bool:
+        seat = str(getattr(assignment.position, "value", assignment.position) or "")
+        return training_seat_base(seat) is None or seat.strip().casefold() in crew_seats
+
+    crew_count = sum(_is_crew(assignment) for assignment, _user in assignments)
+    heading = f"Crew ({crew_count}"
     if shift.min_staffing:
         heading += f" of {shift.min_staffing} minimum"
     heading += ")"

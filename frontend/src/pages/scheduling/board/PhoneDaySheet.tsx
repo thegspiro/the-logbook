@@ -152,14 +152,19 @@ export const PhoneDaySheet: React.FC<PhoneDaySheetProps> = ({
             <Calendar className="mr-2 inline h-4 w-4" aria-hidden="true" />
             Add to my calendar
           </button>
-          <button
-            type="button"
-            onClick={() => onOpenStanding(confirmedShift)}
-            className="btn-secondary min-h-[48px] justify-center rounded-lg"
-          >
-            <Repeat className="mr-2 inline h-4 w-4" aria-hidden="true" />
-            Make this a standing shift
-          </button>
+          {/* A training seat exists shift by shift, as an officer adds it,
+              so there is no recurring seat to claim: the standing-shift
+              form would be refused for one. */}
+          {!mySeat?.isTraining && (
+            <button
+              type="button"
+              onClick={() => onOpenStanding(confirmedShift)}
+              className="btn-secondary min-h-[48px] justify-center rounded-lg"
+            >
+              <Repeat className="mr-2 inline h-4 w-4" aria-hidden="true" />
+              Make this a standing shift
+            </button>
+          )}
           <button
             type="button"
             onClick={onDismissConfirmation}

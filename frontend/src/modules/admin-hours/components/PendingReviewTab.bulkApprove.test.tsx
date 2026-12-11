@@ -87,6 +87,31 @@ describe('Pending review bulk approve', () => {
     expect(toastSuccess).toHaveBeenCalledWith('Approved 1 entry (1 of your own left for another approver)');
   });
 
+  it('says how many had already left the queue', async () => {
+    // AH2-48: another officer reviewed one of these, or its member withdrew
+    // it, after the page loaded. The server skips it; the toast must not read
+    // as though the whole selection was handled.
+    store.current = {
+      ...store.current,
+      allEntries: [
+        entry({ id: 'e-1' }),
+        entry({ id: 'e-2', userId: 'u-2', userName: 'Sam Lee' }),
+        entry({ id: 'e-3', userId: 'u-3', userName: 'Riley Cho' }),
+      ],
+      allEntriesTotal: 3,
+    };
+    bulkApprove.mockResolvedValue({ approvedCount: 1, skippedSelf: 1 });
+    renderWithRouter(<PendingReviewTab />);
+
+    fireEvent.click(screen.getByLabelText('Select All'));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve 3 Selected' }));
+
+    await waitFor(() => expect(bulkApprove).toHaveBeenCalledWith(['e-1', 'e-2', 'e-3']));
+    expect(toastSuccess).toHaveBeenCalledWith(
+      'Approved 1 entry (1 of your own left for another approver; 1 no longer pending)'
+    );
+  });
+
   it('says only the approved count when nothing was skipped', async () => {
     bulkApprove.mockResolvedValue({ approvedCount: 2, skippedSelf: 0 });
     renderWithRouter(<PendingReviewTab />);

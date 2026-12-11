@@ -22,7 +22,9 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useFieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
+import { PreviewButton } from '../components/PreviewButton';
 import { getPublicSiteSettings, updatePublicSiteSettings } from '../services/publicSiteApi';
+import { WEBSITE_PREVIEW_URL } from '../services/publicSitePreview';
 import type { PublicSiteFormLinks, PublicSiteSettings, PublicSiteSwitches, PublicSiteText } from '../types/publicSite';
 
 type TextField = keyof PublicSiteText;
@@ -373,6 +375,14 @@ const PublicWebsiteSettingsPage: React.FC = () => {
               label="Publish the website"
             />
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <PreviewButton url={WEBSITE_PREVIEW_URL} label="Preview website" />
+            <p className="text-theme-text-muted min-w-0 grow basis-64 text-sm">
+              {dirty
+                ? 'The preview shows the settings as they were last saved, not the changes on this screen.'
+                : 'See the website as a visitor would, whether or not it is published. Only members who manage the website can open it.'}
+            </p>
+          </div>
           <p className="text-theme-text-muted text-sm">
             The website is served on this installation&rsquo;s public website port, not at the address members sign in
             at. Whoever runs the server points your public address at that port.
@@ -381,7 +391,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
             id={FIELDS.public_url.id}
             label={FIELDS.public_url.label}
             optional
-            hint="Where the public reaches the website, for example https://www.example-fd.org. Once it is set, each page tells search engines its own address and the website publishes a sitemap."
+            hint="Where the public reaches the website, for example https://www.example-fd.org. Once it is set, each page tells search engines its own address and the website publishes a sitemap and, with News on, a news feed."
             error={errors.public_url}
             maxLength={MAX_LENGTH.public_url}
           >

@@ -421,6 +421,14 @@ describe('apiCache', () => {
       expect(isCacheable('/training/programs')).toBe(true);
     });
 
+    it('returns false for the polled analytics figures (RPT2-75)', () => {
+      // Not PII: aggregate counts. The analytics dashboard polls them every
+      // ten seconds, and a 30s fresh window answered two polls in three from
+      // memory, so the figures it presents as live lagged.
+      expect(isCacheable('/analytics/metrics')).toBe(false);
+      expect(isCacheable('/analytics/metrics?event_id=abc')).toBe(false);
+    });
+
     it("returns false for the caller's missed-mandatory attendance", () => {
       // Per-member compliance data: which mandatory drills this member skipped.
       // The plain /events list stays cacheable, so this needs its own entry.
@@ -766,7 +774,6 @@ describe('apiCache', () => {
 
     it('returns false for raw per-user analytics export (FE2-34)', () => {
       expect(isCacheable('/analytics/export')).toBe(false);
-      expect(isCacheable('/analytics/metrics')).toBe(true); // aggregate, not per-user
     });
 
     it('returns false for skill-evaluation rows carrying resolved evaluator names (FE8-34)', () => {

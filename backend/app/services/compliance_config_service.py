@@ -15,7 +15,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.utils import safe_error_detail
+from app.core.constants import OFFICE_CATALOG
+from app.core.utils import list_within_detail_limit, safe_error_detail
 from app.models.admin_hours import AdminHoursCategory
 from app.models.compliance_config import (
     ComplianceConfig,
@@ -28,6 +29,7 @@ from app.models.user import Organization, Position
 from app.services.compliance_officer_service import AnnualComplianceReportService
 from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_theme import ACCENT_AMBER, fact, facts
+from app.services.monthly_training_settings import normalize_monthly_emails
 from app.utils.external_recipients import audit_external_recipients, dedupe_addresses
 from app.utils.model_updates import apply_updates
 
@@ -121,6 +123,16 @@ class ComplianceConfigService:
         """Create or update the compliance config for an organization."""
         config = await self.get_config(organization_id)
 
+        if "monthly_emails" in data:
+            data = {
+                **data,
+                "monthly_emails": await self._settled_monthly_emails(
+                    organization_id,
+                    data["monthly_emails"],
+                    config.monthly_emails if config is not None else None,
+                ),
+            }
+
         _check_effective_thresholds(
             data.get(
                 "compliant_threshold",
@@ -164,6 +176,48 @@ class ComplianceConfigService:
         if saved is None:
             raise RuntimeError("Compliance configuration was not found after saving")
         return saved
+
+    async def _settled_monthly_emails(
+        self, organization_id: str, raw: Any, stored: Any = None
+    ) -> Dict[str, Any]:
+        """The canonical monthly email settings, with every added position checked.
+
+        A position must be an office key (``chief``, which also finds the
+        seeded ``fire_chief``) or a slug of one of this department's own
+        positions; anything else would silently email nobody (pitfall #14c).
+        Only positions not already in *stored* are checked: the page resubmits
+        the stored settings with every save, and a position deleted since must
+        not block an unrelated change. A deleted one simply has no holders.
+        """
+        settled = normalize_monthly_emails(raw)
+
+        def positions(value: Dict[str, Any]) -> set[str]:
+            return {
+                position
+                for key in ("officer_report", "chief_escalation")
+                for position in value[key]["positions"]
+            }
+
+        named = positions(settled)
+        if stored is not None:
+            named -= positions(normalize_monthly_emails(stored))
+        known = {str(office["key"]) for office in OFFICE_CATALOG}
+        unknown = named - known
+        if unknown:
+            result = await self.db.execute(
+                select(Position.slug).where(
+                    Position.organization_id == organization_id,
+                    Position.slug.in_(sorted(unknown)),
+                )
+            )
+            unknown -= {row[0] for row in result.all()}
+        if unknown:
+            raise ValueError(
+                list_within_detail_limit(
+                    "Not a position in this department: ", sorted(unknown)
+                )
+            )
+        return settled
 
     @staticmethod
     def _check_profiles_against_department(
@@ -397,6 +451,7 @@ class ComplianceConfigService:
                 "requirement_type": req.requirement_type,
                 "source": getattr(req, "source", None),
                 "frequency": getattr(req, "frequency", None),
+                "escalate_after_days": getattr(req, "escalate_after_days", None),
             }
             for req in requirements
         ]
@@ -409,8 +464,10 @@ class ComplianceConfigService:
 
         Served here rather than by ``GET /roles`` because that endpoint is gated
         on ``positions.view``, which the compliance officers who manage profiles
-        do not necessarily hold. Only the id and name are returned: enough to
-        pick one, without widening who can read a position's permissions.
+        do not necessarily hold. Only the id, name and slug are returned: enough
+        to pick one (profiles store the id, the monthly emails' recipient
+        setting the slug), without widening who can read a position's
+        permissions.
         """
         result = await self.db.execute(
             select(Position)
@@ -418,7 +475,7 @@ class ComplianceConfigService:
             .order_by(Position.name)
         )
         return [
-            {"id": str(position.id), "name": position.name}
+            {"id": str(position.id), "name": position.name, "slug": position.slug}
             for position in result.scalars().all()
         ]
 

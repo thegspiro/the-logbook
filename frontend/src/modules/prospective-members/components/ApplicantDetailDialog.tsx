@@ -100,6 +100,8 @@ interface ApplicantDetailDialogProps {
   onConvert: (applicant: Applicant) => void;
   isLastStage: boolean;
   isFirstStage: boolean;
+  /** False until the applicant's own pipeline is known; stage moves wait for it. */
+  stagesKnown?: boolean | undefined;
 }
 
 /**
@@ -122,6 +124,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
   onConvert,
   isLastStage,
   isFirstStage,
+  stagesKnown = true,
 }) => {
   const tz = useTimezone();
 
@@ -1260,6 +1263,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                   checklistTicks={checklistTicks}
                   isLastStage={isLastStage}
                   isFirstStage={isFirstStage}
+                  stagesKnown={stagesKnown}
                   onClose={onClose}
                   onConvert={onConvert}
                 />

@@ -305,6 +305,31 @@ describe('advancing a checklist stage', () => {
   });
 });
 
+// Back, Skip and Advance/Convert depend on where the stage sits in the
+// applicant's own pipeline. Until that pipeline is known, Advance on what is
+// really their convert stage would move them past the Convert dialog.
+describe('while the applicant’s own stages are unknown', () => {
+  it('offers no stage move', () => {
+    renderWithRouter(
+      <ApplicantActionPanels
+        applicant={{ ...applicant, current_stage_id: 's2' }}
+        isLastStage={false}
+        isFirstStage={false}
+        stagesKnown={false}
+        onClose={vi.fn()}
+        onConvert={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'Advance' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Convert' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Back/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Skip/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/This applicant’s stages have not loaded yet/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Withdraw/ })).toBeInTheDocument();
+  });
+});
+
 describe('an applicant held by a recruitment pause', () => {
   it('says an application that arrived during the pause is being kept on file', () => {
     renderPanels({ status: 'on_hold', recruitment_hold: 'new' });

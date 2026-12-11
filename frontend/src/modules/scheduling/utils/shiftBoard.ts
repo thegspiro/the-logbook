@@ -58,6 +58,12 @@ export interface ShiftSeat {
    */
   outreachRole?: string | null;
   outreachRoleLabel?: string | null;
+  /**
+   * A training seat: an extra seat beside the crew for a member in the
+   * program for it. Never one of the crew's seats, so it is not a staffing
+   * gap when open and not crew strength when filled.
+   */
+  isTraining?: boolean;
 }
 
 export interface ShiftStatusInfo {
@@ -80,6 +86,22 @@ export interface ShiftStatusInfo {
 
 const activeSeats = (shift: ShiftRecord): ShiftRosterSeat[] =>
   (shift.roster ?? []).filter((seat) => seat.status !== 'cancelled' && seat.status !== 'declined');
+
+/**
+ * The shift's training-seat tokens ("training:driver"), one per seat, as the
+ * server sent them. A crew seat the shift lists under the same name wins: it
+ * is the crew seat it says it is.
+ */
+const trainingSeatTokens = (shift: ShiftRecord): string[] => {
+  const crew = new Set((shift.positions ?? []).map((slot) => slot.position.toLowerCase()));
+  return (shift.training_positions ?? []).map((seat) => seat.seat).filter((token) => !crew.has(token.toLowerCase()));
+};
+
+/** Whether a rostered member is a trainee in one of the shift's training seats. */
+const isTrainee = (shift: ShiftRecord, seat: ShiftRosterSeat): boolean => {
+  const position = (seat.position ?? '').toLowerCase();
+  return position !== '' && trainingSeatTokens(shift).some((token) => token.toLowerCase() === position);
+};
 
 /**
  * How many seats the shift has, or null if it has never said.
@@ -509,7 +531,10 @@ export const rosterLocked = (
  */
 export const buildSeats = (shift: ShiftRecord, currentUserId?: string | null): ShiftSeat[] => {
   const positions: PositionSlot[] = shift.positions ?? shift.apparatus_positions ?? [];
-  const unseated = [...activeSeats(shift)];
+  // Trainees are set aside first: they sit beside the crew, so they must not
+  // use up the crew's unnamed seats or count towards its size.
+  const trainees = activeSeats(shift).filter((seat) => isTrainee(shift, seat));
+  const unseated = activeSeats(shift).filter((seat) => !isTrainee(shift, seat));
   const seats: ShiftSeat[] = [];
 
   // Only a member holding *that* position fills a named seat. Dropping the
@@ -548,6 +573,18 @@ export const buildSeats = (shift: ShiftRecord, currentUserId?: string | null): S
       seats.push({ position: null, member: null, isMine: false });
     }
   }
+  // Training seats last, after the crew and its open seats, each with its
+  // trainee or open for a member in the program to claim.
+  for (const token of trainingSeatTokens(shift)) {
+    const index = trainees.findIndex((seat) => (seat.position ?? '').toLowerCase() === token.toLowerCase());
+    const member = index === -1 ? null : (trainees.splice(index, 1)[0] ?? null);
+    seats.push({
+      position: token,
+      member,
+      isMine: !!member && !!currentUserId && String(member.user_id) === String(currentUserId),
+      isTraining: true,
+    });
+  }
   if (shift.is_outreach) {
     // Open seats are handed the roles still needed, in the order the sheet
     // lists them. Which open seat gets which role is arbitrary, but the counts
@@ -580,7 +617,10 @@ export const shiftStatusInfo = (
   // attendee_count is the server's own tally and is present even on responses
   // served before the roster field existed, so it is the more reliable count
   // whenever the two disagree.
-  const filled = Math.max(seated.length, shift.attendee_count ?? 0);
+  // A trainee in a training seat is on the roster but is not crew: counting
+  // one would report a shift as staffed while its driver seat is still empty.
+  const crew = seated.filter((seat) => !isTrainee(shift, seat));
+  const filled = Math.max(crew.length, shift.attendee_count ?? 0);
   // A shift that started twenty minutes ago has the same empty chairs a
   // cancelled one does: nothing anybody browsing the board can do about them,
   // so they are not a shortage and must not colour the day red.

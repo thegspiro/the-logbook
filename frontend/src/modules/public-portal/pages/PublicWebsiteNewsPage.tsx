@@ -23,6 +23,7 @@ import { useFieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, formatDateTime, formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { PreviewButton } from '../components/PreviewButton';
 import {
   createPublicSitePost,
   deletePublicSitePost,
@@ -30,6 +31,7 @@ import {
   listPublicSitePosts,
   updatePublicSitePost,
 } from '../services/publicSiteApi';
+import { postPreviewUrl } from '../services/publicSitePreview';
 import type { PublicSitePost, PublicSitePostStatus, PublicSitePostValues } from '../types/publicSite';
 
 type PostField = 'title' | 'body' | 'publishAt';
@@ -295,6 +297,9 @@ const PublicWebsiteNewsPage: React.FC = () => {
                     {post.status === 'published' ? 'Take back to draft' : 'Publish'}
                     <span className="sr-only">: {post.title}</span>
                   </button>
+                  {(post.status === 'draft' || post.scheduled) && (
+                    <PreviewButton url={postPreviewUrl(post.id)} label="Preview" subject={post.title} disabled={busy} />
+                  )}
                   {post.scheduled && (
                     <button
                       type="button"

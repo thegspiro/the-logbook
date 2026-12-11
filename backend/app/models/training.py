@@ -860,6 +860,12 @@ class TrainingRequirement(Base):
     # from consideration, never adds them.
     recency_days: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
+    # Chief's escalation: days a member may be out of compliance on this
+    # requirement before the monthly chief's email names them. NULL never
+    # escalates (absence is the prior behaviour); 0 escalates at the first
+    # month-end the requirement is seen unmet.
+    escalate_after_days: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+
     # Categories - which training categories count towards this requirement
     category_ids: Mapped[Optional[list[str]]] = mapped_column(
         JSON
@@ -4156,6 +4162,19 @@ class Shift(Base):
     positions: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSON)
     min_staffing: Mapped[Optional[int]] = mapped_column(Integer)
 
+    # Training seats — the extra seats that make this a training shift (owner
+    # decision, 2026-12-10). One entry per seat, ``[{"position": "driver"}]``,
+    # naming the seat it trains for; the member in it is assigned under
+    # ``training_seat_token`` ("training:driver"). Kept out of ``positions`` on
+    # purpose: that list is the crew the shift needs, and every reader of it
+    # (required coverage, min staffing, a shift with no named seats) would
+    # count a seat added there. NULL on every shift that is not a training
+    # shift. Written only through ``normalize_training_positions`` (Pitfall
+    # #20), always as a fresh list (Pitfall #12).
+    training_positions: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
+        JSON, nullable=True
+    )
+
     # Notes
     notes: Mapped[Optional[str]] = mapped_column(Text)
     activities: Mapped[Optional[dict[str, Any]]] = mapped_column(
@@ -5435,6 +5454,46 @@ class RollingRequirementLastMet(Base):
         UniqueConstraint(
             "user_id", "requirement_id", name="uq_rolling_last_met_user_req"
         ),
+    )
+
+
+class TrainingUnmetSince(Base):
+    """The first month-end a member was seen unmet on a requirement for which
+    nothing else dates the lapse.
+
+    The monthly training emails count days out of compliance from an expiry
+    date, a rolling last-met date or a passed catch-up deadline where one
+    exists. A requirement unmet with none of those starts its clock here. Written
+    and cleared by ``monthly_training_report`` only: deleted the next time the
+    requirement is seen met, so a later lapse starts a new clock.
+    """
+
+    __tablename__ = "training_unmet_since"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    requirement_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("training_requirements.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    unmet_since: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "requirement_id", name="uq_training_unmet_since"),
     )
 
 

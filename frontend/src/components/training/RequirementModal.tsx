@@ -15,7 +15,7 @@ import { FIELD_ERROR_CLASS, FormField } from '../ux/FormField';
 import { ErrorSummary } from '../ux/ErrorSummary';
 import { firstRefused, saveExceptRefused } from '../../utils/saveExceptRefused';
 import { eventService } from '../../services/api';
-import { blankToNull } from '../../utils/formValues';
+import { blankToNull, numberOrNull } from '../../utils/formValues';
 import { getPositionOptions } from '../../modules/scheduling/components/shiftTemplateTypes';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import { formatCalendarDate, getTodayLocalDate } from '../../utils/dateFormatting';
@@ -88,7 +88,19 @@ const mergeMembershipTypeOptions = (
 };
 
 type RequirementField =
-  'name' | 'description' | 'target' | 'audience' | 'cutoff' | 'deadline' | 'year' | 'period_start' | 'period_end';
+  | 'name'
+  | 'description'
+  | 'target'
+  | 'audience'
+  | 'cutoff'
+  | 'deadline'
+  | 'year'
+  | 'period_start'
+  | 'period_end'
+  | 'escalation';
+
+/** Mirrors TrainingRequirementBase.escalate_after_days (0–365). */
+const ESCALATION_MAX_DAYS = 365;
 
 /** Mirrors TrainingRequirementBase.name (max_length=255). */
 const NAME_MAX_LENGTH = 255;
@@ -182,6 +194,7 @@ const REQUIREMENT_KEYS: Record<RequirementField, readonly string[]> = {
   // stored pair, rather than pairing a new month with the old day.
   period_start: ['period_start_month', 'period_start_day'],
   period_end: ['period_end_month', 'period_end_day'],
+  escalation: ['escalate_after_days'],
 };
 
 function requirementFields(type: RequirementType): FieldSpecs<RequirementField> {
@@ -223,6 +236,11 @@ function requirementFields(type: RequirementType): FieldSpecs<RequirementField> 
     },
     cutoff: { id: 'req-cutoff-date', label: 'Existing members joined before', apiKeys: ['new_member_cutoff_date'] },
     deadline: { id: 'req-catch-up-deadline', label: 'Catch-up deadline', apiKeys: ['existing_member_deadline'] },
+    escalation: {
+      id: 'req-escalate-after-days',
+      label: 'Tell the chief after this many days out of compliance',
+      apiKeys: ['escalate_after_days'],
+    },
   };
 }
 
@@ -326,6 +344,11 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
   // An edit waits here while the chief chooses who the change reaches.
   const [pendingUpdate, setPendingUpdate] = useState<TrainingRequirementUpdate | null>(null);
   const [recencyDays, setRecencyDays] = useState<number | undefined>(seed?.recency_days ?? undefined);
+  // Text, so an empty box (never escalate) stays distinct from 0 (escalate at
+  // the next month-end).
+  const [escalateAfterDays, setEscalateAfterDays] = useState<string>(
+    seed?.escalate_after_days != null ? String(seed.escalate_after_days) : ''
+  );
   const { courses, loading: coursesLoading, error: coursesError } = useCourseLibrary();
 
   const [saving, setSaving] = useState(false);
@@ -354,6 +377,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
     cutoffDate,
     catchUpDeadline,
     recencyDays,
+    escalateAfterDays,
   ]);
   const [baseline, setBaseline] = useState(snapshot);
   const requestClose = useDiscardGuard({ isDirty: snapshot !== baseline || fieldErrors.hasErrors, onClose });
@@ -482,6 +506,14 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
       problems.deadline = 'Choose the date existing members have until.';
     }
 
+    const escalation = numberOrNull(escalateAfterDays.trim());
+    if (
+      escalateAfterDays.trim() &&
+      (escalation === null || !Number.isInteger(escalation) || escalation < 0 || escalation > ESCALATION_MAX_DAYS)
+    ) {
+      problems.escalation = `Enter whole days from 0 to ${ESCALATION_MAX_DAYS}, or leave it blank to never escalate.`;
+    }
+
     fieldErrors.setFormError(null);
     fieldErrors.setErrors(problems);
     // A new requirement is not created until every field is fixed (create
@@ -578,6 +610,9 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
       // Sent on every save, as [] when none is selected, so removing the last
       // category stops it from crediting training rather than keeping it.
       category_ids: formData.category_ids,
+      // Sent on every save, as null when the box is emptied, so clearing the
+      // limit stops the requirement escalating instead of keeping the old one.
+      escalate_after_days: escalation,
       // Sent on every save, as an explicit null when unset, so switching back
       // to "apply to everyone" actually clears a stored cutoff.
       new_member_cutoff_date: grandfathers ? cutoffDate : null,
@@ -1443,6 +1478,32 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                   Defaults to the department-wide compliance setting.
                 </p>
               </div>
+
+              {/* Chief's escalation in the monthly training emails */}
+              <FormField
+                id={fields.escalation.id}
+                label={fields.escalation.label}
+                error={errors.escalation}
+                hint="Leave blank to never escalate. 0 means at the next month-end."
+                labelClassName="text-theme-text-secondary mb-2 block text-sm font-medium"
+              >
+                {(field) => (
+                  <input
+                    {...field}
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={ESCALATION_MAX_DAYS}
+                    step={1}
+                    value={escalateAfterDays}
+                    onChange={(e) => {
+                      setEscalateAfterDays(e.target.value);
+                      edited('escalation');
+                    }}
+                    className="form-input w-32"
+                  />
+                )}
+              </FormField>
             </div>
 
             {/* Categories */}

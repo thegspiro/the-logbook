@@ -5,7 +5,7 @@ Pydantic request/response schemas for compliance config endpoints.
 """
 
 from datetime import datetime
-from typing import List, Literal, Optional
+from typing import Any, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
@@ -13,6 +13,7 @@ from pydantic.alias_generators import to_camel
 from app.schemas.base import UTCResponseBase
 from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, INT32_MIN
 from app.schemas.reminder_limits import ReminderLeadDays
+from app.services.monthly_training_settings import normalize_monthly_emails
 from app.utils.compliance_profiles import ordered_profiles
 
 # Mirrors ``LeaveMonthRule`` in app/models/compliance_config.py.
@@ -113,6 +114,44 @@ class ComplianceProfileResponse(ComplianceProfileBase):
 # =============================================================================
 
 
+# =============================================================================
+# Monthly training emails (stored on ComplianceConfig.monthly_emails)
+# =============================================================================
+
+# camelCase on the wire both ways, like the rest of the config response; the
+# snake_case spelling is accepted too (populate_by_name), as the update
+# payload's other fields are snake_case.
+_MONTHLY_CONFIG = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+class MemberSummarySettings(BaseModel):
+    model_config = _MONTHLY_CONFIG
+
+    enabled: bool = False
+    expiring_within_days: int = Field(90, ge=1, le=365)
+
+
+class PositionEmailSettings(BaseModel):
+    model_config = _MONTHLY_CONFIG
+
+    enabled: bool = False
+    # Office keys (``chief``, ``training_officer``) or the department's own
+    # position slugs; checked against the department on save.
+    positions: List[str] = Field(default_factory=list, max_length=20)
+
+
+class MonthlyEmailsSettings(BaseModel):
+    """Which monthly training emails the department sends, and to whom."""
+
+    model_config = _MONTHLY_CONFIG
+
+    member_summary: MemberSummarySettings = Field(default_factory=MemberSummarySettings)
+    officer_report: PositionEmailSettings = Field(default_factory=PositionEmailSettings)
+    chief_escalation: PositionEmailSettings = Field(
+        default_factory=PositionEmailSettings
+    )
+
+
 class ComplianceConfigBase(BaseModel):
     """Shared fields for compliance config."""
 
@@ -164,6 +203,9 @@ class ComplianceConfigCreate(ComplianceConfigBase):
     # Request-only: ComplianceConfigResponse inherits the base, and a stored
     # list from before the 30-day limit must still serialize.
     notify_days_before_deadline: Optional[List[ReminderLeadDays]] = None
+    # The page's first save goes through initialize; without this field the
+    # settings were dropped there and every email stayed off.
+    monthly_emails: Optional[MonthlyEmailsSettings] = None
 
 
 class ComplianceConfigUpdate(BaseModel):
@@ -180,6 +222,8 @@ class ComplianceConfigUpdate(BaseModel):
     report_day_of_month: Optional[int] = Field(None, ge=1, le=28)
     notify_non_compliant_members: Optional[bool] = None
     notify_days_before_deadline: Optional[List[ReminderLeadDays]] = None
+    # Replaces the stored settings as a whole; the service normalizes it.
+    monthly_emails: Optional[MonthlyEmailsSettings] = None
 
     @model_validator(mode="after")
     def _check_threshold_order(self) -> "ComplianceConfigUpdate":
@@ -211,6 +255,15 @@ class ComplianceConfigResponse(ComplianceConfigBase):
     created_at: datetime
     updated_at: datetime
     updated_by: Optional[str] = None
+    # Always present: a config never given the setting reads as all off.
+    monthly_emails: MonthlyEmailsSettings = Field(default_factory=MonthlyEmailsSettings)
+
+    @field_validator("monthly_emails", mode="before")
+    @classmethod
+    def _normalized(cls, value: Any) -> Any:
+        if isinstance(value, MonthlyEmailsSettings):
+            return value
+        return normalize_monthly_emails(value)
 
     @field_validator("profiles", mode="after")
     @classmethod
@@ -278,3 +331,19 @@ class ComplianceReportDetail(ComplianceReportSummary):
     """Full report detail including report data."""
 
     report_data: Optional[dict] = None
+
+
+# =============================================================================
+# Monthly training email preview
+# =============================================================================
+
+
+class MonthlyEmailPreviewRequest(BaseModel):
+    """Which monthly training email to send the caller as a preview."""
+
+    kind: Literal["member_summary", "officer_report", "chief_escalation"]
+
+
+class MonthlyEmailPreviewResponse(BaseModel):
+    sent: bool
+    detail: str

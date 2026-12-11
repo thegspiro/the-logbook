@@ -39,6 +39,27 @@ describe('staffingGaps', () => {
     expect(gaps[0]?.openSeats).toBe(3);
   });
 
+  it('still reports a shift whose driver seat is empty while a trainee rides the training seat', () => {
+    const gaps = staffingGaps(
+      [
+        shift({
+          shift_date: '2026-09-08',
+          positions: [{ position: 'driver' }, { position: 'firefighter' }] as never,
+          training_positions: [{ position: 'driver', seat: 'training:driver' }],
+          attendee_count: 1,
+          roster: [seat('a', 'firefighter'), seat('t', 'training:driver')],
+        }),
+      ],
+      TODAY
+    );
+
+    expect(gaps).toHaveLength(1);
+    expect(gaps[0]?.filled).toBe(1);
+    expect(gaps[0]?.openSeats).toBe(1);
+    // The gap is the driver's seat, and an open training seat is never one.
+    expect(gaps[0]?.vacancies.map((vacancy) => vacancy.position)).toEqual(['driver']);
+  });
+
   it('counts a shift against its own seat list rather than a department default', () => {
     const gaps = staffingGaps(
       [

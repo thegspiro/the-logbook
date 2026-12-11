@@ -2806,10 +2806,13 @@ class EquipmentCheckService:
                     tmpl_item is not None
                     and item_data.get("quantity_found") is not None
                 ):
+                    # The member's id, as on a first submit: a restock report
+                    # this count raises names who counted short.
                     self._reconcile_count_observation(
                         tmpl_item,
                         item_data["quantity_found"],
                         organization_id,
+                        checked_by,
                     )
                 if tmpl_item is not None:
                     await self._apply_replacement_date(

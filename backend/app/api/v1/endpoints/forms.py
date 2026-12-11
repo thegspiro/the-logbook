@@ -413,6 +413,18 @@ async def publish_form(
             detail=error,
         )
 
+    await log_audit_event(
+        db=db,
+        event_type="form_published",
+        event_category="forms",
+        severity="info",
+        event_data={
+            "form_id": str(form_id),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
     return form
 
 
@@ -439,6 +451,18 @@ async def archive_form(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=error,
         )
+
+    await log_audit_event(
+        db=db,
+        event_type="form_archived",
+        event_category="forms",
+        severity="info",
+        event_data={
+            "form_id": str(form_id),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
 
     return form
 

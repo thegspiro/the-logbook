@@ -673,9 +673,9 @@ const FieldRenderer = ({
     <div
       className={
         field.width === 'half'
-          ? 'inline-block w-1/2 pr-2 align-top'
+          ? 'inline-block w-full align-top sm:w-1/2 sm:pr-2'
           : field.width === 'third'
-            ? 'inline-block w-1/3 pr-2 align-top'
+            ? 'inline-block w-full align-top sm:w-1/3 sm:pr-2'
             : ''
       }
     >

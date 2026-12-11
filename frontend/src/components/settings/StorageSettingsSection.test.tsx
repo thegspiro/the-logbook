@@ -207,3 +207,20 @@ describe('StorageSettingsSection — app review B21 pass 8: every field has a na
     expect(screen.getByLabelText('Storage Path (optional)')).toBeInTheDocument();
   });
 });
+
+// A ~16px eye icon was the only way to check a pasted secret on a phone.
+describe('StorageSettingsSection — app review B21 pass 9: credential toggles meet the touch minimum', () => {
+  beforeEach(() => {
+    mockGetStatus.mockReset();
+    mockGetStatus.mockReturnValue(new Promise(() => {}));
+  });
+
+  it.each([
+    ['googledrive', 'Show the key'],
+    ['onedrive', 'Show client secret'],
+    ['s3', 'Show secret access key'],
+  ] as const)('on %s', (platform, name) => {
+    render(<Harness initial={{ platform }} />);
+    expect(screen.getByRole('button', { name })).toHaveClass('touch-target-phone');
+  });
+});

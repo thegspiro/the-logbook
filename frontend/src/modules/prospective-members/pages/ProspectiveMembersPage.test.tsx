@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
-import type { ApplicantListItem, BulkActionResult, ExistingRecordCheck, Pipeline } from '../types';
+import type { Applicant, ApplicantListItem, BulkActionResult, ExistingRecordCheck, Pipeline } from '../types';
 
 const mockBulkSetStatus = vi.fn();
 const mockBulkAdvance = vi.fn();
@@ -14,6 +14,8 @@ const mockPurge = vi.fn();
 const mockCheckExisting = vi.fn();
 const mockCreateApplicant = vi.fn();
 const mockFetchApplicant = vi.fn();
+const mockGetPipeline = vi.fn();
+const dialogProps: Array<{ isLastStage: boolean; isFirstStage: boolean; stagesKnown?: boolean | undefined }> = [];
 
 // A coordinator holding prospective_members.view_all: the pipeline-wide stats,
 // bulk actions and purge these tests drive are offered only with it.
@@ -34,6 +36,7 @@ vi.mock('../services/api', () => ({
     createApplicant: (...a: unknown[]) => mockCreateApplicant(...a) as unknown,
   },
   eventLinkService: { getSourceEvents: () => Promise.resolve([]) },
+  pipelineService: { getPipeline: (...a: unknown[]) => mockGetPipeline(...a) as unknown },
 }));
 
 vi.mock('react-hot-toast', () => ({
@@ -44,7 +47,16 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 // Neither is open in these tests, and each reads store fields of its own.
-vi.mock('../components/ApplicantDetailDialog', () => ({ ApplicantDetailDialog: () => null }));
+vi.mock('../components/ApplicantDetailDialog', () => ({
+  ApplicantDetailDialog: (props: {
+    isLastStage: boolean;
+    isFirstStage: boolean;
+    stagesKnown?: boolean | undefined;
+  }) => {
+    dialogProps.push(props);
+    return null;
+  },
+}));
 vi.mock('../components/ConversionModal', () => ({ ConversionModal: () => null }));
 
 const row = (id: string, first: string, last: string): ApplicantListItem => ({
@@ -80,7 +92,7 @@ const storeState = {
   pipelineStats: null,
   preferredPipelineId: null,
   applicants: [row('a1', 'Riley', 'Bishop'), row('a2', 'Sam', 'Ortega')],
-  currentApplicant: null,
+  currentApplicant: null as Applicant | null,
   totalApplicants: 2,
   currentPage: 1,
   totalPages: 1,
@@ -529,5 +541,57 @@ describe('ProspectiveMembersPage — My applicants', () => {
     // Strict and last: the page's mount effects also call setFilters with
     // other keys set to undefined, which a loose match would accept.
     expect(vi.mocked(storeState.setFilters).mock.lastCall?.[0]).toStrictEqual({ assigned_to_me: undefined });
+  });
+});
+
+// An applicant opened from another pipeline — "Open existing applicant" on a
+// duplicate email names one in any pipeline — was judged against the board's
+// stages: their convert stage read as an ordinary one, so the drawer offered
+// Advance, which skips the Convert dialog, and Back on their first stage.
+describe('ProspectiveMembersPage judges the drawer against the applicant’s own pipeline', () => {
+  const otherPipeline = {
+    id: 'pipe-2',
+    name: 'Junior Program',
+    is_active: true,
+    is_default: false,
+    stages: [
+      { id: 'j1', pipeline_id: 'pipe-2', name: 'Application', stage_type: 'manual_approval', sort_order: 0 },
+      { id: 'j2', pipeline_id: 'pipe-2', name: 'Convert', stage_type: 'manual_approval', sort_order: 1 },
+    ],
+  } as unknown as Pipeline;
+
+  beforeEach(() => {
+    dialogProps.length = 0;
+    mockGetPipeline.mockReset();
+    storeState.detailDrawerOpen = true;
+    storeState.currentApplicant = {
+      id: 'x1',
+      pipeline_id: 'pipe-2',
+      first_name: 'Jo',
+      last_name: 'Lane',
+      status: 'active',
+      current_stage_id: 'j2',
+    } as unknown as Applicant;
+  });
+  afterEach(() => {
+    storeState.detailDrawerOpen = false;
+    storeState.currentApplicant = null;
+  });
+
+  it('offers Convert on the convert stage of the applicant’s pipeline, not the board’s', async () => {
+    mockGetPipeline.mockResolvedValue(otherPipeline);
+    renderWithRouter(<ProspectiveMembersPage />);
+
+    await waitFor(() => expect(dialogProps[dialogProps.length - 1]?.isLastStage).toBe(true));
+    expect(mockGetPipeline).toHaveBeenCalledWith('pipe-2');
+    expect(dialogProps[dialogProps.length - 1]?.isFirstStage).toBe(false);
+    expect(dialogProps[dialogProps.length - 1]?.stagesKnown).toBe(true);
+  });
+
+  it('offers no stage move while the applicant’s pipeline is unknown', () => {
+    mockGetPipeline.mockReturnValue(new Promise(() => undefined));
+    renderWithRouter(<ProspectiveMembersPage />);
+
+    expect(dialogProps[dialogProps.length - 1]?.stagesKnown).toBe(false);
   });
 });

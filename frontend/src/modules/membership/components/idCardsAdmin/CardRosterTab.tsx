@@ -61,6 +61,10 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
         return keep;
       });
     } catch (err: unknown) {
+      // Cards from the last good load, still selectable for a bulk change,
+      // would read as current beside the error.
+      setCards([]);
+      setSelected(new Set());
       setLoadError(getErrorMessage(err, 'Unable to load ID cards'));
     } finally {
       setLoading(false);
@@ -256,9 +260,12 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
       )}
 
       {loadError && (
-        <div className="alert-danger flex items-start gap-2">
+        <div className="alert-danger flex flex-wrap items-start gap-2" role="alert">
           <AlertTriangle className="text-theme-alert-danger-icon mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p className="text-theme-alert-danger-text text-sm">{loadError}</p>
+          <p className="text-theme-alert-danger-text flex-1 text-sm">{loadError}</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+            Try again
+          </button>
         </div>
       )}
 

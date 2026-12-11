@@ -56,7 +56,7 @@ export const staffingGaps = (shifts: ShiftRecord[], today: Date = new Date()): S
           capacity: info.capacity,
           filled: info.filled,
           openSeats,
-          vacancies: buildSeats(shift).filter((seat) => seat.member === null),
+          vacancies: buildSeats(shift).filter((seat) => seat.member === null && !seat.isTraining),
         },
       ];
     })

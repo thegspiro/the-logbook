@@ -611,3 +611,25 @@ describe('messagesService', () => {
     });
   });
 });
+
+describe('emailTemplatesService.setEmailKindRequired', () => {
+  it('PUTs one kind and normalizes the policy it returns', async () => {
+    mockPut.mockResolvedValueOnce({ data: { emails: [{ key: 'chief_training_escalation' }], can_edit: true } });
+
+    const result = await emailTemplatesService.setEmailKindRequired('chief_training_escalation', true);
+
+    expect(mockPut).toHaveBeenCalledWith('/email-templates/member-email-policy/kinds/chief_training_escalation', {
+      required: true,
+    });
+    expect(result.emails).toEqual([{ key: 'chief_training_escalation' }]);
+    expect(result.texts).toEqual([]);
+  });
+
+  it('escapes the kind in the path', async () => {
+    mockPut.mockResolvedValueOnce({ data: { emails: [], texts: [], text_conditions: [], can_edit: true } });
+
+    await emailTemplatesService.setEmailKindRequired('a/b', false);
+
+    expect(mockPut).toHaveBeenCalledWith('/email-templates/member-email-policy/kinds/a%2Fb', { required: false });
+  });
+});
