@@ -456,6 +456,7 @@ class TestGrantsFollowCorrections:
         db_session.add_all([first, second])
         await db_session.flush()
         await svc.sync_from_training_record(first)
+        await svc.sync_from_training_record(second)
 
         first.status = TrainingStatus.CANCELLED
         await db_session.flush()
@@ -605,6 +606,162 @@ class TestARecordKeepsWhatItConferred:
         assert old.granted_qualification == "paramedic"
         assert await self._held(db_session, org_id, user_id) == ["emt", "paramedic"]
 
+    async def test_an_older_completion_does_not_rescue_a_card_that_lost_its_support(
+        self, db_session
+    ):
+        """Found in review: settling a card stamped every unstamped completion
+        on any course that certifies the code today. A completion from before
+        its course certified anything earned nothing, and must not start
+        counting because another record of the member's was taken away."""
+        import uuid
+
+        from app.models.training import TrainingCourse, TrainingStatus, TrainingType
+
+        org_id, user_id, course = await self._fixture(db_session)
+        other = TrainingCourse(
+            id=str(uuid.uuid4()),
+            organization_id=org_id,
+            name="Ride-along",
+            training_type=TrainingType.CERTIFICATION,
+        )
+        db_session.add(other)
+        await db_session.flush()
+        old = self._record(org_id, user_id, other, status=TrainingStatus.COMPLETED)
+        db_session.add(old)
+        await db_session.flush()
+        earned = await self._completed(db_session, org_id, user_id, course)
+        other.grants_qualification = "paramedic"
+        await db_session.flush()
+
+        await self._void(db_session, earned)
+
+        assert await self._held(db_session, org_id, user_id) == []
+        await db_session.refresh(old)
+        assert old.granted_qualification is None
+
+    async def test_an_older_completion_on_the_same_course_does_not_either(
+        self, db_session
+    ):
+        import uuid
+
+        from app.models.training import TrainingCourse, TrainingStatus, TrainingType
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, _course = await self._fixture(db_session)
+        late = TrainingCourse(
+            id=str(uuid.uuid4()),
+            organization_id=org_id,
+            name="Ride-along",
+            training_type=TrainingType.CERTIFICATION,
+        )
+        db_session.add(late)
+        await db_session.flush()
+        old = self._record(org_id, user_id, late, status=TrainingStatus.COMPLETED)
+        db_session.add(old)
+        await db_session.flush()
+        await QualificationService(db_session).sync_from_training_record(old)
+        late.grants_qualification = "paramedic"
+        await db_session.flush()
+        earned = await self._completed(db_session, org_id, user_id, late)
+        assert await self._held(db_session, org_id, user_id) == ["paramedic"]
+
+        await self._void(db_session, earned)
+
+        assert await self._held(db_session, org_id, user_id) == []
+
+    async def test_an_older_completion_never_shortens_an_officers_card(
+        self, db_session
+    ):
+        """Found in review: the note was kept and the dates were not. A card
+        an officer verified through 2028 took the expiry of a completion
+        that lapsed in 2025, and removing the completion left it there."""
+        from app.models.training import TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        service = QualificationService(db_session)
+        await service.grant(
+            user_id,
+            org_id,
+            "paramedic",
+            granted_on=date(2026, 6, 1),
+            expires_on=date(2028, 6, 1),
+            notes="Verified against the state registry",
+        )
+        record = self._record(
+            org_id,
+            user_id,
+            course,
+            status=TrainingStatus.COMPLETED,
+            expiry=date(2027, 1, 5),
+        )
+        db_session.add(record)
+        await db_session.flush()
+
+        card = await service.sync_from_training_record(record)
+
+        assert (card.granted_on, card.expires_on) == (
+            date(2026, 6, 1),
+            date(2028, 6, 1),
+        )
+        assert card.notes == "Verified against the state registry"
+
+    async def test_a_later_completion_lengthens_an_officers_card(self, db_session):
+        from app.models.training import TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        service = QualificationService(db_session)
+        await service.grant(
+            user_id,
+            org_id,
+            "paramedic",
+            granted_on=date(2024, 6, 1),
+            expires_on=date(2026, 6, 1),
+            notes="Verified against the state registry",
+        )
+        record = self._record(
+            org_id,
+            user_id,
+            course,
+            status=TrainingStatus.COMPLETED,
+            expiry=date(2028, 1, 5),
+        )
+        db_session.add(record)
+        await db_session.flush()
+
+        card = await service.sync_from_training_record(record)
+
+        assert (card.granted_on, card.expires_on) == (
+            date(2026, 1, 5),
+            date(2028, 1, 5),
+        )
+        assert card.notes == "Verified against the state registry"
+
+    async def test_a_card_an_officer_entered_with_no_expiry_stays_that_way(
+        self, db_session
+    ):
+        from app.models.training import TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        service = QualificationService(db_session)
+        await service.grant(user_id, org_id, "paramedic", notes="Lifetime card")
+        record = self._record(
+            org_id,
+            user_id,
+            course,
+            status=TrainingStatus.COMPLETED,
+            expiry=date(2027, 1, 5),
+        )
+        db_session.add(record)
+        await db_session.flush()
+
+        card = await service.sync_from_training_record(record)
+
+        assert card.expires_on is None
+        assert card.notes == "Lifetime card"
+
     async def test_a_record_moved_to_another_course_stops_counting(self, db_session):
         """The stamp was the first course's to give. On a course that
         certifies nothing it supports nothing."""
@@ -725,8 +882,71 @@ class TestARecordKeepsWhatItConferred:
             .values(updated_at=long_ago)
         )
 
-        await QualificationService(db_session).recompute(org_id, user_id, "paramedic")
+        await QualificationService(db_session).sync_from_training_record(record)
 
         await db_session.refresh(record)
         assert record.granted_qualification == "paramedic"
         assert record.updated_at.replace(tzinfo=timezone.utc) == long_ago
+
+    async def test_a_record_detached_without_a_sync_is_settled_at_the_next_one(
+        self, db_session
+    ):
+        """Found in review: a path that takes a record off its course with no
+        sync left the stamp, the next sync for the member forgot it, and
+        nothing then said which card had lost its support."""
+        from sqlalchemy import update
+
+        from app.models.training import TrainingRecord
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        record = await self._completed(db_session, org_id, user_id, course)
+        await db_session.execute(
+            update(TrainingRecord)
+            .where(TrainingRecord.id == record.id)
+            .values(course_id=None)
+        )
+        # An unrelated record of the member's is saved.
+        other = self._record(org_id, user_id, course, status="scheduled")
+        other.course_id = None
+        db_session.add(other)
+        await db_session.flush()
+
+        await QualificationService(db_session).sync_from_training_record(other)
+
+        assert await self._held(db_session, org_id, user_id) == []
+
+    async def test_the_reads_that_decide_a_card_are_locking(self, db_session):
+        """A plain read answers from the transaction's snapshot and misses a
+        card or a completion committed since."""
+        from sqlalchemy.dialects import mysql
+
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        await self._completed(db_session, org_id, user_id, course)
+        statements = []
+        real = db_session.execute
+
+        async def execute(statement, *args, **kwargs):
+            statements.append(statement)
+            return await real(statement, *args, **kwargs)
+
+        db_session.execute = execute
+        try:
+            await QualificationService(db_session).recompute(
+                org_id, user_id, "paramedic"
+            )
+        finally:
+            del db_session.execute
+        selects = [
+            str(s.compile(dialect=mysql.dialect()))
+            for s in statements
+            if getattr(s, "is_select", False)
+        ]
+        support = [q for q in selects if "granted_expiration_months" in q]
+        card = [q for q in selects if "FROM member_qualifications" in q]
+        assert support
+        assert "LOCK IN SHARE MODE" in support[0]
+        assert card
+        assert "FOR UPDATE" in card[0]

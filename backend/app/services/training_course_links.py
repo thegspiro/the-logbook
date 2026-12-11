@@ -442,7 +442,6 @@ class TrainingCourseLinkService:
                 TrainingRecord.course_id,
                 TrainingRecord.updated_at,
                 TrainingRecord.user_id,
-                TrainingRecord.granted_qualification,
             )
             .join(
                 TrainingRecord, TrainingRecord.id == TrainingCourseLinkRecord.record_id
@@ -454,19 +453,8 @@ class TrainingCourseLinkService:
         )
         restore: Dict[Tuple[Optional[str], Optional[str]], List[str]] = {}
         users: set[str] = set()
-        # What the records conferred while linked. The course may certify
-        # something else by now, and it is the old card the undo withdraws.
-        conferred: set[Tuple[str, str]] = set()
         candidates = 0
-        for (
-            rid,
-            category,
-            training_type,
-            course_id,
-            updated_at,
-            user_id,
-            stamp,
-        ) in rows.all():
+        for rid, category, training_type, course_id, updated_at, user_id in rows.all():
             candidates += 1
             if str(course_id or "") != str(link.course_id or "") or changed_since(
                 updated_at, link.linked_at
@@ -474,8 +462,6 @@ class TrainingCourseLinkService:
                 continue
             restore.setdefault((category, training_type), []).append(str(rid))
             users.add(str(user_id))
-            if stamp:
-                conferred.add((str(user_id), str(stamp)))
         # The read above is a snapshot, so the UPDATE re-checks the same test
         # against the row as committed (pitfall #27): a record an officer
         # re-linked or edited after the read keeps their change. Anything the
@@ -489,6 +475,25 @@ class TrainingCourseLinkService:
         # above reads every record as untouched, and so does this.
         linked_at = as_utc(link.linked_at) or datetime.now(timezone.utc)
         untouched_until = linked_at + EDIT_TOLERANCE
+        # What the records conferred while linked. The course may certify
+        # something else by now, and it is the old card the undo withdraws.
+        # Read with a lock, immediately before the write that clears it: the
+        # snapshot above cannot see a stamp a sync committed since, and
+        # stamping does not move ``updated_at``, so nothing else would notice
+        # the card it granted.
+        conferred: set[Tuple[str, str]] = set()
+        restoring = sorted(rid for ids in restore.values() for rid in ids)
+        for start in range(0, len(restoring), _NAME_CHUNK):
+            stamped = await self.db.execute(
+                select(TrainingRecord.user_id, TrainingRecord.granted_qualification)
+                .where(
+                    TrainingRecord.organization_id == org_id,
+                    TrainingRecord.id.in_(restoring[start : start + _NAME_CHUNK]),
+                    TrainingRecord.granted_qualification.isnot(None),
+                )
+                .with_for_update()
+            )
+            conferred.update((str(uid), str(code)) for uid, code in stamped.all())
         reverted = 0
         for (category, training_type), ids in restore.items():
             # Off the course, the record keeps nothing the course conferred:

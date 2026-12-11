@@ -487,7 +487,7 @@ POST   /event-requests/{id}/volunteer-call            # Email members for volunt
 POST   /event-requests/{id}/apparatus-crew            # Put an apparatus event template's crew on the request's event (manage + apparatus_events.manage)
 GET    /event-requests/{id}/feedback                  # The requester's response, question by question; Sensitive answers only counted (manage)
 PUT    /event-requests/{id}/feedback/follow-up        # Mark a low rating followed up, {"note"} <= 2000 chars; 400 when not low (manage)
-PATCH  /event-requests/{id}/feedback/follow-up        # Change the note only, keeping who/when; empty removes it; 400 when not followed up (manage)
+PATCH  /event-requests/{id}/feedback/follow-up        # Change the note only, keeping who/when; {"note"} required, null or blank removes it, omitted is 422; 400 when not followed up (manage)
 DELETE /event-requests/{id}/feedback/follow-up        # Clear a mark made in error; a no-op when unmarked (manage)
 GET    /events/settings/feedback-forms                # Published forms usable as the feedback form (manage)
 POST   /events/settings/feedback-forms/starter        # Create the starter feedback form; returns the existing one on a repeat (manage)

@@ -41,6 +41,7 @@ from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
     AttendanceWaiverStatus,
 )
+from app.models.event import Event
 from app.models.user import User
 from app.schemas.attendance_waiver import MAX_ATTACHMENT_BYTES
 from app.services import attendance_waiver_attachments as waiver_attachments
@@ -385,6 +386,66 @@ class TestSubmitting:
         )
         assert resp.status_code == 201, resp.text
         assert resp.json()["attachments"][0]["mime_type"] == mime
+
+
+async def _series_of_two(db_session, dept) -> list[str]:
+    """The drill and a second occurrence a week later, one series."""
+    later = await make_session(
+        db_session,
+        dept.org,
+        DRILL + timedelta(days=7),
+        link=[await make_requirement(db_session, dept.org)],
+    )
+    await db_session.execute(
+        update(Event).where(Event.id == dept.drill).values(is_recurring=True)
+    )
+    await db_session.execute(
+        update(Event).where(Event.id == later).values(recurrence_parent_id=dept.drill)
+    )
+    await db_session.flush()
+    return [dept.drill, later]
+
+
+@pytest.mark.integration
+class TestSubmittingASeries:
+    """Owner decision 2026-12-10: a series is one submission, and the same
+    documents are filed with each of its requests, each its own copy."""
+
+    async def test_each_request_gets_its_own_copy(self, as_user, dept, db_session):
+        ids = await _series_of_two(db_session, dept)
+        async with as_user(dept.member) as client:
+            resp = await client.post(
+                f"{BASE}/series/with-attachments",
+                data={"event_ids": ids, "reason": "Back injury"},
+                files=[_pdf()],
+            )
+        assert resp.status_code == 201, resp.text
+        made = resp.json()
+        assert [r["event_id"] for r in made] == ids
+        assert [len(r["attachments"]) for r in made] == [1, 1]
+        on_disk = _files_on_disk(dept.uploads)
+        assert len(on_disk) == 2
+        for request in made:
+            assert any(
+                f"{dept.org}/attendance-waivers/{request['id']}/" in p for p in on_disk
+            )
+
+    async def test_a_refused_occurrence_leaves_no_request_and_no_file(
+        self, as_user, dept, db_session
+    ):
+        ids = await _series_of_two(db_session, dept)
+        async with as_user(dept.member) as client:
+            first = await client.post(BASE, json={"event_id": ids[1]})
+            assert first.status_code == 201, first.text
+            resp = await client.post(
+                f"{BASE}/series/with-attachments",
+                data={"event_ids": ids},
+                files=[_pdf()],
+            )
+        assert resp.status_code == 400
+        assert "already" in resp.json()["detail"]
+        assert _files_on_disk(dept.uploads) == []
+        assert await _request_count(db_session, dept.org) == 1
 
 
 async def _filed(as_user, dept, count=1) -> str:

@@ -46,6 +46,22 @@ describe('waiverAttachmentService', () => {
     expect(config).toEqual({ headers: { 'Content-Type': 'multipart/form-data' } });
   });
 
+  it('sends a series as one multipart request, every event id repeated', async () => {
+    mockPost.mockResolvedValue({ data: [{ id: 'r1' }, { id: 'r2' }] });
+    const result = await waiverAttachmentService.submitSeriesWithAttachments(
+      { event_ids: ['e1', 'e2'], category: 'Work', reason: '' },
+      [file('note.pdf')]
+    );
+    expect(result).toEqual([{ id: 'r1' }, { id: 'r2' }]);
+    const [url, form, config] = mockPost.mock.calls[0] as [string, FormData, unknown];
+    expect(url).toBe('/training/waivers/requests/series/with-attachments');
+    expect(form.getAll('event_ids')).toEqual(['e1', 'e2']);
+    expect(form.get('category')).toBe('Work');
+    expect(form.has('reason')).toBe(false);
+    expect(form.getAll('files')).toHaveLength(1);
+    expect(config).toEqual({ headers: { 'Content-Type': 'multipart/form-data' } });
+  });
+
   it('adds files to a pending request', async () => {
     await waiverAttachmentService.addAttachments('r/1', [file('a.png'), file('b.heic')]);
     const [url, form] = mockPost.mock.calls[0] as [string, FormData];

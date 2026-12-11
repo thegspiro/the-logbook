@@ -18,7 +18,7 @@ grant of one, and a seat that lists one, keep the bare code, which the older
 code does not recognise and so counts for nothing.
 
 Revision ID: d82278ce6a85
-Revises: 9aceacfc6cb1
+Revises: afa94e7fe535
 Create Date: 2026-12-11 15:00:00.000000
 
 """
@@ -29,7 +29,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "d82278ce6a85"
-down_revision: Union[str, None] = "9aceacfc6cb1"
+down_revision: Union[str, None] = "afa94e7fe535"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

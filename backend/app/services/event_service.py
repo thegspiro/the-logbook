@@ -73,6 +73,7 @@ from app.models.training import (
 )
 from app.models.user import MemberLeaveOfAbsence, Organization, User
 from app.schemas.event import (
+    MAX_RECURRING_OCCURRENCES,
     EventCreate,
     EventStats,
     EventTemplateTrainingDetails,
@@ -7049,9 +7050,9 @@ class EventService:
             if current.strftime("%Y-%m-%d") not in exception_dates:
                 occurrences.append((current, current + duration))
 
-            # Stop materializing once past the cap the caller enforces (>365),
+            # Stop materializing once past the cap the caller enforces,
             # so a far-future end date can't build tens of thousands of tuples.
-            if len(occurrences) > 365:
+            if len(occurrences) > MAX_RECURRING_OCCURRENCES:
                 break
 
             if pattern == RecurrencePattern.DAILY.value:
@@ -7249,8 +7250,11 @@ class EventService:
         if len(occurrences) == 0:
             return [], "No valid occurrences generated for the given recurrence pattern"
 
-        if len(occurrences) > 365:
-            return [], "Too many occurrences (max 365). Please narrow the date range."
+        if len(occurrences) > MAX_RECURRING_OCCURRENCES:
+            return [], (
+                f"Too many occurrences (max {MAX_RECURRING_OCCURRENCES}). "
+                "Please narrow the date range."
+            )
 
         # The deadline is entered against the series' start; each occurrence
         # keeps that same lead before its own start (see rsvp_deadline_at).

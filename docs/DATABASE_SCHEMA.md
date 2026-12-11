@@ -129,7 +129,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`attendance_waiver_decline_reminders`](#attendance_waiver_decline_reminders) | `AttendanceWaiverDeclineReminder` | 7 | One reminder to ask to be excused, sent or being sent, to a member who |
 | [`attendance_waiver_email_sends`](#attendance_waiver_email_sends) | `AttendanceWaiverEmailSend` | 8 | One email sent, or being sent, about one decision-log row. |
 | [`attendance_waiver_request_actions`](#attendance_waiver_request_actions) | `AttendanceWaiverRequestAction` | 7 | The decision log: one row per thing that happened to a request. |
-| [`attendance_waiver_requests`](#attendance_waiver_requests) | `AttendanceWaiverRequest` | 22 | One member's request to be excused from one session. |
+| [`attendance_waiver_requests`](#attendance_waiver_requests) | `AttendanceWaiverRequest` | 23 | One member's request to be excused from one session. |
 
 ### Audit & Compliance Logging
 
@@ -2444,12 +2444,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `reconfirm_requested_at` | DATETIME | yes |  |  |  |
 | `attachments_removed_count` | INTEGER | yes |  |  |  |
 | `attachments_removed_at` | DATETIME | yes |  |  |  |
+| `series_batch_id` | VARCHAR(36) | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
 **Indexes**
 
 - `ix_attendance_waiver_requests_event` (`event_id`)
+- `ix_attendance_waiver_requests_org_series` (`organization_id`, `series_batch_id`)
 - `ix_attendance_waiver_requests_org_user_date` (`organization_id`, `user_id`, `session_date`)
 - `ix_attendance_waiver_requests_org_workflow_status` (`organization_id`, `workflow`, `status`)
 

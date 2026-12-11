@@ -532,24 +532,61 @@ class QualificationService:
         every row to COMPLETED, so a CSV that records a failure would otherwise
         certify the member for a safety-critical seat.
         """
+        record_id = getattr(record, "id", None)
+        return await self.settle(
+            str(record.organization_id),
+            str(record.user_id),
+            getattr(record, "course_id", None),
+            record_ids=[str(record_id)] if record_id else (),
+            conferred=getattr(record, "granted_qualification", None),
+        )
+
+    async def settle(
+        self,
+        organization_id: str,
+        user_id: str,
+        course_id: Optional[str],
+        *,
+        record_ids: Sequence[str] = (),
+        conferred: Optional[str] = None,
+    ) -> Optional[MemberQualification]:
+        """Settle a member's cards after their records on ``course_id`` changed.
+
+        ``record_ids`` are the records that were just completed on the course
+        or moved onto it. They alone can take the course's qualification for
+        the first time. Every other code is only reconciled against the
+        completions already standing behind it: a card that has just lost
+        its support must not be rescued by a completion that predates its
+        course's decision to certify. Found in review -- unmapping a
+        provider course stamped whatever unstamped completion the member had
+        on any course that certified the same code today, and the card
+        stayed.
+
+        ``conferred`` is a code a changed record is known to have earned.
+        """
         from app.models.training import TrainingCourse
 
-        organization_id = str(record.organization_id)
-        user_id = str(record.user_id)
+        organization_id = str(organization_id)
+        user_id = str(user_id)
 
-        # What this record has already conferred comes first, and stands
+        # What a record has already conferred comes first, and stands
         # whatever its course certifies today. Otherwise voiding a completion
         # after its course was pointed elsewhere would find nothing to
         # recompute and leave the card it earned in place. The stamp counts
         # only while the record is still on the course that conferred it.
-        course_id = getattr(record, "course_id", None)
         codes: List[str] = []
-        stamped = getattr(record, "granted_qualification", None)
-        if stamped:
+        if conferred:
             # Counted or not, it is recomputed: a record since moved off the
             # course that conferred it no longer supports the card.
-            codes.append(str(stamped))
-        await self._clear_stale_stamps(organization_id, user_id)
+            codes.append(str(conferred))
+        # A record taken off its course by a path that ran no sync (a
+        # provider course unmapped, a bulk edit) still names what it earned.
+        # Those cards are settled here, in the write that forgets the stamp;
+        # afterwards nothing would say which card had lost its support.
+        for stale in await self._clear_stale_stamps(organization_id, user_id):
+            if stale not in codes:
+                codes.append(stale)
+        current: Optional[str] = None
         if course_id:
             result = await self.db.execute(
                 select(TrainingCourse.grants_qualification).where(
@@ -557,38 +594,61 @@ class QualificationService:
                     TrainingCourse.organization_id == organization_id,
                 )
             )
-            current = result.scalar_one_or_none()
-            if current and current not in codes:
-                codes.append(str(current))
+            certifies = result.scalar_one_or_none()
+            if certifies:
+                current = str(certifies)
+                if current not in codes:
+                    codes.append(current)
 
         granted: Optional[MemberQualification] = None
         for code in codes:
-            held = await self.recompute(organization_id, user_id, code)
+            held = await self.recompute(
+                organization_id,
+                user_id,
+                code,
+                stamp_record_ids=record_ids if code == current else (),
+                stamp_course_id=str(course_id) if code == current else None,
+            )
             granted = granted or held
         return granted
 
-    async def _clear_stale_stamps(self, organization_id: str, user_id: str) -> None:
+    async def _clear_stale_stamps(
+        self, organization_id: str, user_id: str
+    ) -> List[str]:
         """Forget what a member's records conferred on a course they have
-        since left.
+        since left, and say which qualifications those were.
 
         Such a stamp already counts for nothing. Left in place it would count
         again if the record were put back on that course, for whatever the
-        course certified the first time and not what it certifies now.
+        course certified the first time and not what it certifies now. The
+        codes are returned for the caller to recompute: each has just lost a
+        completion that may have been its only support.
+
+        The read locks the rows it finds, so it sees a stamp another
+        transaction has just committed and the clear below removes exactly
+        what was read.
         """
         from app.models.training import TrainingRecord
 
+        stale = (
+            TrainingRecord.user_id == str(user_id),
+            TrainingRecord.organization_id == str(organization_id),
+            TrainingRecord.granted_qualification.isnot(None),
+            or_(
+                TrainingRecord.course_id.is_(None),
+                TrainingRecord.granted_by_course_id.is_(None),
+                TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
+            ),
+        )
+        found = await self.db.execute(
+            select(TrainingRecord.granted_qualification).where(*stale).with_for_update()
+        )
+        codes = sorted({str(code) for (code,) in found.all() if code})
+        if not codes:
+            return []
         await self.db.execute(
             update(TrainingRecord)
-            .where(
-                TrainingRecord.user_id == str(user_id),
-                TrainingRecord.organization_id == str(organization_id),
-                TrainingRecord.granted_qualification.isnot(None),
-                or_(
-                    TrainingRecord.course_id.is_(None),
-                    TrainingRecord.granted_by_course_id.is_(None),
-                    TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
-                ),
-            )
+            .where(*stale)
             .values(
                 granted_qualification=None,
                 granted_by_course_id=None,
@@ -597,12 +657,23 @@ class QualificationService:
             )
             .execution_options(synchronize_session=False)
         )
+        return codes
 
     async def recompute(
-        self, organization_id: str, user_id: str, code: str
+        self,
+        organization_id: str,
+        user_id: str,
+        code: str,
+        *,
+        stamp_record_ids: Sequence[str] = (),
+        stamp_course_id: Optional[str] = None,
     ) -> Optional[MemberQualification]:
         """Settle one member's record-sourced grant of ``code`` from the
-        completions that support it. See ``sync_from_training_record``."""
+        completions that support it. See ``sync_from_training_record``.
+
+        Only ``stamp_record_ids``, while they sit on ``stamp_course_id``, can
+        take the code for the first time. Without them this is a
+        reconciliation: it reads the stamps that are there and writes none."""
         from app.models.training import TrainingCourse, TrainingRecord, TrainingStatus
 
         organization_id = str(organization_id)
@@ -626,13 +697,19 @@ class QualificationService:
                 TrainingRecord.passed.is_(True),
             ),
         )
-        # A completion on a course that certifies the code today takes the
-        # code, once: unstamped, or stamped while it sat on another course.
-        # From then on the record says what it conferred, and a later change
-        # to the course neither adds to it nor takes it away. The course's
-        # cycle is taken with it and kept current for as long as the course
-        # still certifies this code, so a corrected cycle reaches the cards
-        # already earned and another qualification's cycle never does.
+        # A completion named by the caller, on the course it was just
+        # completed on or moved to, takes the code once: unstamped, or stamped
+        # while it sat on another course. From then on the record says what
+        # it conferred, and a later change to the course neither adds to it
+        # nor takes it away. Nothing else is stamped here -- an older
+        # completion on a course that has since begun certifying this code
+        # earned nothing, and must not start counting because some other
+        # record of the member's was touched.
+        #
+        # The course's cycle is taken with the stamp, and kept current on the
+        # records already stamped for as long as their course still certifies
+        # this code, so a corrected cycle reaches the cards already earned
+        # and another qualification's cycle never does.
         #
         # ``updated_at`` is held where it was. The undo of a course link and
         # of an import read a later one as an officer's edit and leave the
@@ -646,17 +723,30 @@ class QualificationService:
             TrainingCourse.organization_id == organization_id,
             TrainingCourse.grants_qualification == code,
         )
+        takes_it = [
+            and_(
+                TrainingRecord.granted_qualification == code,
+                TrainingRecord.granted_by_course_id == TrainingRecord.course_id,
+            )
+        ]
+        if stamp_record_ids and stamp_course_id:
+            takes_it.append(
+                and_(
+                    TrainingRecord.id.in_([str(i) for i in stamp_record_ids]),
+                    TrainingRecord.course_id == str(stamp_course_id),
+                    or_(
+                        TrainingRecord.granted_qualification.is_(None),
+                        TrainingRecord.granted_by_course_id.is_(None),
+                        TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
+                    ),
+                )
+            )
         await self.db.execute(
             update(TrainingRecord)
             .where(
                 *counts,
                 TrainingRecord.course_id.in_(certifying),
-                or_(
-                    TrainingRecord.granted_qualification.is_(None),
-                    TrainingRecord.granted_by_course_id.is_(None),
-                    TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
-                    TrainingRecord.granted_qualification == code,
-                ),
+                or_(*takes_it),
             )
             .values(
                 granted_qualification=code,
@@ -683,15 +773,24 @@ class QualificationService:
                 TrainingRecord.granted_qualification == code,
                 TrainingRecord.granted_by_course_id == TrainingRecord.course_id,
             )
+            # Locking reads, here and for the card below. A plain read
+            # answers from this transaction's snapshot, so a card or a
+            # completion another request committed a moment ago would be
+            # missed, and the card left standing with nothing behind it. The
+            # order is the stamp write's: records first, then the card.
+            .with_for_update(read=True)
         )
         rows = supporting.all()
 
         existing = await self.db.execute(
-            select(MemberQualification).where(
+            select(MemberQualification)
+            .where(
                 MemberQualification.user_id == user_id,
                 MemberQualification.organization_id == organization_id,
                 MemberQualification.qualification_code == code,
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         held = existing.scalar_one_or_none()
 
@@ -720,24 +819,35 @@ class QualificationService:
             if completion and (best_completion is None or completion > best_completion):
                 best_completion = completion
 
-        # Do not relabel an officer's own grant as record-sourced. ``grant``
-        # overwrites notes, so stamping unconditionally would hand this service
-        # permission to delete an entry it did not make the next time a record
-        # is voided. A row already carrying the marker, or one being created
-        # here, is ours; anything else keeps whatever the officer wrote.
-        note = (
-            self.RECORD_SOURCED_NOTE
-            if held is None or held.notes == self.RECORD_SOURCED_NOTE
-            else held.notes
-        )
+        expires_on = None if never_expires else best_expiry
+        if held is not None and held.notes != self.RECORD_SOURCED_NOTE:
+            # An officer's own entry. It keeps its note, so this service
+            # never gains permission to delete it, and the records can
+            # lengthen it but never shorten it: the officer verified a card
+            # good until that date, and an older completion arriving later
+            # (a provider course mapped, a file imported) knows nothing that
+            # contradicts them. Found in review -- mapping a completion that
+            # lapsed in 2025 pulled a card verified through 2028 back to
+            # 2025, and unmapping it could not put 2028 back.
+            if held.expires_on is None or (
+                expires_on is not None and expires_on <= held.expires_on
+            ):
+                return held
+            held.expires_on = expires_on
+            if best_completion and (
+                held.granted_on is None or best_completion > held.granted_on
+            ):
+                held.granted_on = best_completion
+            await self.db.flush()
+            return held
 
         return await self.grant(
             user_id=user_id,
             organization_id=organization_id,
             qualification_code=code,
             granted_on=best_completion,
-            expires_on=None if never_expires else best_expiry,
-            notes=note,
+            expires_on=expires_on,
+            notes=self.RECORD_SOURCED_NOTE,
         )
 
     async def grant(

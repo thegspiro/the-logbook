@@ -140,6 +140,11 @@ class RequestPipelineUpdate(BaseModel):
 # multi-day fair included) by a wide margin, so nothing legitimate is refused.
 MAX_EVENT_DURATION_MINUTES = 30 * 24 * 60
 
+# The most occurrences one recurring series may have; create_recurring_events
+# refuses more. The waiver series submission takes this many, as the form
+# asks about every future session of a series at once.
+MAX_RECURRING_OCCURRENCES = 365
+
 
 class EventDefaultsUpdate(BaseModel):
     """Default settings for new events."""

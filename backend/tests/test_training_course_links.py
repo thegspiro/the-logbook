@@ -600,7 +600,8 @@ class TestWhatALinkedRecordConferred:
         course.grants_qualification = "emt"
         await db_session.flush()
 
-        await QualificationService(db_session).recompute(org_id, member.id, "emt")
+        record = await _reload(db_session, record)
+        await QualificationService(db_session).sync_from_training_record(record)
 
         record = await _reload(db_session, record)
         assert record.granted_qualification == "emt"
@@ -608,4 +609,52 @@ class TestWhatALinkedRecordConferred:
         assert stored.replace(tzinfo=timezone.utc) == long_ago
         result = await service.unlink(org_id, links[0].id, member.id)
         assert (result.reverted, result.kept) == (1, 0)
+        assert await self._held(db_session, org_id, member) == []
+
+    async def test_undo_sees_a_stamp_written_after_its_first_read(
+        self, db_session, setup_org_and_admin
+    ):
+        """The stamps are read with a lock, just before they are cleared. A
+        read from the snapshot taken when the undo started cannot see one a
+        sync committed since, and its card would be left standing."""
+        from sqlalchemy.dialects import mysql
+
+        org_id, _admin = setup_org_and_admin
+        member = await _member(db_session, org_id)
+        course = await _course(
+            db_session, org_id, "Medic Class", grants_qualification="paramedic"
+        )
+        await _record(db_session, org_id, member.id, "Medic Class", date(2019, 5, 1))
+        service = TrainingCourseLinkService(db_session)
+        await service.link(org_id, name_key("Medic Class"), course.id, member.id)
+        links, _total = await service.history(org_id, 0, 10)
+        statements = []
+        real = db_session.execute
+
+        async def execute(statement, *args, **kwargs):
+            statements.append(statement)
+            return await real(statement, *args, **kwargs)
+
+        db_session.execute = execute
+        try:
+            await service.unlink(org_id, links[0].id, member.id)
+        finally:
+            del db_session.execute
+
+        compiled = [str(s.compile(dialect=mysql.dialect())) for s in statements]
+        reads = [
+            i
+            for i, q in enumerate(compiled)
+            if q.startswith("SELECT training_records.user_id")
+            and "granted_qualification IS NOT NULL" in q
+        ]
+        clears = [
+            i
+            for i, q in enumerate(compiled)
+            if q.startswith("UPDATE training_records") and "course_id=" in q
+        ]
+        assert reads
+        assert "FOR UPDATE" in compiled[reads[0]]
+        assert clears
+        assert reads[0] < clears[0]
         assert await self._held(db_session, org_id, member) == []

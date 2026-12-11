@@ -21,6 +21,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDateTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
+import { blankToNull } from '../../utils/formValues';
 
 const NOTE_MAX = 2000;
 
@@ -58,7 +59,7 @@ const FeedbackFollowUpPanel: React.FC<FeedbackFollowUpPanelProps> = ({ requestId
     if (noteDraft === null) return;
     setSaving(true);
     try {
-      onChange(await outreachFeedbackService.changeFollowUpNote(requestId, noteDraft.trim() || undefined));
+      onChange(await outreachFeedbackService.changeFollowUpNote(requestId, blankToNull(noteDraft)));
       setNoteDraft(null);
       toast.success('Note saved');
     } catch (err: unknown) {

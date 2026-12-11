@@ -71,6 +71,7 @@ from app.models.attendance_waiver import (
 from app.models.user import User
 from app.schemas.attendance_waiver import (
     MAX_CATEGORY_LENGTH,
+    MAX_SERIES_REQUESTS,
     MAX_TEXT_LENGTH,
     AttendanceWaiverAlternateOptions,
     AttendanceWaiverAttention,
@@ -85,6 +86,7 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
     AttendanceWaiverSeriesEligibilityResponse,
+    AttendanceWaiverSeriesSubmit,
     AttendanceWaiverSubmit,
     QueueState,
     member_policy,
@@ -141,6 +143,20 @@ async def _one(
         log_read=log_read,
     )
     return AttendanceWaiverRequestResponse(**bodies[0])
+
+
+async def _many(
+    service: AttendanceWaiverService,
+    viewer: User,
+    requests: List[AttendanceWaiverRequest],
+) -> List[AttendanceWaiverRequestResponse]:
+    """The caller's own new requests, each as ``_one`` would describe it."""
+    return [
+        AttendanceWaiverRequestResponse(**body)
+        for body in await service.describe(
+            str(viewer.organization_id), viewer, requests, with_actions=True
+        )
+    ]
 
 
 @router.get(
@@ -331,6 +347,77 @@ async def submit_attendance_waiver_request_with_attachments(
             files,
         )
     return await _one(AttendanceWaiverService(db), current_user, request)
+
+
+@router.post(
+    "/series",
+    response_model=List[AttendanceWaiverRequestResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_attendance_waiver_series(
+    body: AttendanceWaiverSeriesSubmit,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Ask to be excused from several occurrences of one training series in one
+    submission: one request each, all made or none. Always for the caller;
+    400 naming the occurrence when any is refused, or when the sessions are
+    not one series. The deciders are told once. Requests come back in
+    session order.
+
+    **Authentication required**
+    """
+    service = AttendanceWaiverService(db)
+    with _refusals():
+        requests = await service.submit_series(
+            str(current_user.organization_id),
+            current_user,
+            body.event_ids,
+            body.category,
+            body.reason,
+        )
+    return await _many(service, current_user, requests)
+
+
+@router.post(
+    "/series/with-attachments",
+    response_model=List[AttendanceWaiverRequestResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_attendance_waiver_series_with_attachments(
+    event_ids: List[str] = Form(..., min_length=1, max_length=MAX_SERIES_REQUESTS),
+    category: Optional[str] = Form(None, max_length=MAX_CATEGORY_LENGTH),
+    reason: Optional[str] = Form(None, max_length=MAX_TEXT_LENGTH),
+    files: List[UploadFile] = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    As ``POST /training/waivers/requests/series``, filing the same documents
+    (up to three; PDF, JPEG, PNG or HEIC, 10 MB each) with each request, as
+    multipart form data with ``event_ids`` repeated. Every request and its
+    documents are saved together or not at all.
+
+    **Authentication required**
+    """
+    if any(not e or len(e) > 36 for e in event_ids):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Each event id must be 1 to 36 characters.",
+        )
+    with _refusals():
+        requests = await AttendanceWaiverAttachmentService(
+            db
+        ).submit_series_with_attachments(
+            str(current_user.organization_id),
+            current_user,
+            event_ids,
+            category,
+            reason,
+            files,
+        )
+    return await _many(AttendanceWaiverService(db), current_user, requests)
 
 
 @router.post("/declined-without-asking", status_code=status.HTTP_204_NO_CONTENT)
