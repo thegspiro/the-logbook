@@ -621,6 +621,12 @@ training can use this page.
    earn it.
 3. Save.
 
+A name cannot be the name of a built-in qualification or of another one your
+department has defined. It also cannot be written the way an import file
+writes a qualification's code, such as `Driver_Operator` or
+`dept_rope_rescue`. Write it with spaces instead. Names that differ only by
+an accent, such as "Cote Rescue" and "Côte Rescue", are two names.
+
 Adding a qualification does not change who can fill any seat. To use it:
 
 - **Put it on a member.** Open the member's profile and add it on the
@@ -660,6 +666,13 @@ manage training can set it to a department qualification. Setting it to a
 built-in qualification, or changing a course away from one, also needs the
 **Manage member profiles** permission. Without it the built-in choices are
 greyed out, and the rest of the course can still be edited.
+
+**Changing what a course certifies.** A member who already completed the
+course keeps the qualification it certified at the time. Completions recorded
+after the change earn the new one, or nothing if the field was cleared. If you
+later void or fail one of the earlier completions, the qualification it earned
+is removed, unless another completion or an entry on the member's profile
+still supports it.
 
 ### Course Links — Records That Name No Course _(2026-11-16)_
 

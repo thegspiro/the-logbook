@@ -60,7 +60,7 @@ def upgrade() -> None:
         ),
         sa.Column("code", sa.String(50), nullable=False),
         sa.Column("label", sa.String(100), nullable=False),
-        sa.Column("name_key", sa.String(200), nullable=False),
+        sa.Column("name_key", sa.String(200, collation="utf8mb4_bin"), nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column(
             "created_by",

@@ -18,7 +18,7 @@ from calendar import monthrange
 from datetime import date
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.qualification import MemberQualification, OrganizationQualification
@@ -530,24 +530,48 @@ class QualificationService:
         every row to COMPLETED, so a CSV that records a failure would otherwise
         certify the member for a safety-critical seat.
         """
-        from app.models.training import TrainingCourse, TrainingRecord, TrainingStatus
+        from app.models.training import TrainingCourse
 
         organization_id = str(record.organization_id)
         user_id = str(record.user_id)
 
+        # What this record has already conferred comes first, and stands
+        # whatever its course certifies today. Otherwise voiding a completion
+        # after its course was pointed elsewhere would find nothing to
+        # recompute and leave the card it earned in place. The stamp counts
+        # only while the record is still on the course that conferred it.
         course_id = getattr(record, "course_id", None)
-        if not course_id:
-            return None
-
-        result = await self.db.execute(
-            select(TrainingCourse.grants_qualification).where(
-                TrainingCourse.id == str(course_id),
-                TrainingCourse.organization_id == organization_id,
+        codes: List[str] = []
+        stamped = getattr(record, "granted_qualification", None)
+        stamped_by = getattr(record, "granted_by_course_id", None)
+        if stamped and (not course_id or str(stamped_by or "") == str(course_id)):
+            codes.append(str(stamped))
+        if course_id:
+            result = await self.db.execute(
+                select(TrainingCourse.grants_qualification).where(
+                    TrainingCourse.id == str(course_id),
+                    TrainingCourse.organization_id == organization_id,
+                )
             )
-        )
-        code = result.scalar_one_or_none()
-        if not code:
-            return None
+            current = result.scalar_one_or_none()
+            if current and current not in codes:
+                codes.append(str(current))
+
+        granted: Optional[MemberQualification] = None
+        for code in codes:
+            held = await self.recompute(organization_id, user_id, code)
+            granted = granted or held
+        return granted
+
+    async def recompute(
+        self, organization_id: str, user_id: str, code: str
+    ) -> Optional[MemberQualification]:
+        """Settle one member's record-sourced grant of ``code`` from the
+        completions that support it. See ``sync_from_training_record``."""
+        from app.models.training import TrainingCourse, TrainingRecord, TrainingStatus
+
+        organization_id = str(organization_id)
+        user_id = str(user_id)
         if code not in QUALIFICATIONS:
             # One of the department's own, while the department still defines
             # it. Read with the lock ``grant`` asks for, so the definition
@@ -558,8 +582,43 @@ class QualificationService:
             if code not in defined:
                 return None
 
+        counts = (
+            TrainingRecord.user_id == user_id,
+            TrainingRecord.organization_id == organization_id,
+            TrainingRecord.status == TrainingStatus.COMPLETED,
+            or_(
+                TrainingRecord.passed.is_(None),
+                TrainingRecord.passed.is_(True),
+            ),
+        )
+        # A completion on a course that certifies the code today takes the
+        # code, once: unstamped, or stamped while it sat on another course.
+        # From then on the record says what it conferred, and a later change
+        # to the course neither adds to it nor takes it away.
+        certifying = select(TrainingCourse.id).where(
+            TrainingCourse.organization_id == organization_id,
+            TrainingCourse.grants_qualification == code,
+        )
+        await self.db.execute(
+            update(TrainingRecord)
+            .where(
+                *counts,
+                TrainingRecord.course_id.in_(certifying),
+                or_(
+                    TrainingRecord.granted_qualification.is_(None),
+                    TrainingRecord.granted_by_course_id.is_(None),
+                    TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
+                ),
+            )
+            .values(
+                granted_qualification=code,
+                granted_by_course_id=TrainingRecord.course_id,
+            )
+            .execution_options(synchronize_session=False)
+        )
+
         # Every record still standing behind this code, across every course
-        # that certifies it -- a member may hold EMT from either of two
+        # that conferred it -- a member may hold EMT from either of two
         # courses, and voiding one must not revoke what the other supports.
         supporting = await self.db.execute(
             select(
@@ -569,15 +628,10 @@ class QualificationService:
             )
             .join(TrainingCourse, TrainingRecord.course_id == TrainingCourse.id)
             .where(
-                TrainingRecord.user_id == user_id,
-                TrainingRecord.organization_id == organization_id,
+                *counts,
                 TrainingCourse.organization_id == organization_id,
-                TrainingCourse.grants_qualification == code,
-                TrainingRecord.status == TrainingStatus.COMPLETED,
-                or_(
-                    TrainingRecord.passed.is_(None),
-                    TrainingRecord.passed.is_(True),
-                ),
+                TrainingRecord.granted_qualification == code,
+                TrainingRecord.granted_by_course_id == TrainingRecord.course_id,
             )
         )
         rows = supporting.all()

@@ -510,3 +510,137 @@ class TestGrantsFollowCorrections:
         assert granted.expires_on == date(
             2028, 1, 5
         ), "a completion with no explicit expiry conferred a permanent card"
+
+
+@pytest.mark.integration
+class TestARecordKeepsWhatItConferred:
+    """Found in review: support was read through the course as it is today.
+    Once a course stopped certifying a qualification, voiding the completion
+    that had earned it found nothing to recompute, and the card stayed."""
+
+    _fixture = TestGrantsFollowCorrections._fixture
+    _record = staticmethod(TestGrantsFollowCorrections._record)
+
+    async def _held(self, db, org_id, user_id):
+        from app.services.qualification_service import QualificationService
+
+        rows = await QualificationService(db).list_for_member(user_id, org_id)
+        return sorted(row.qualification_code for row in rows)
+
+    async def _completed(self, db, org_id, user_id, course):
+        from app.models.training import TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        record = self._record(org_id, user_id, course, status=TrainingStatus.COMPLETED)
+        db.add(record)
+        await db.flush()
+        await QualificationService(db).sync_from_training_record(record)
+        await db.refresh(record)
+        return record
+
+    async def _void(self, db, record):
+        from app.models.training import TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        record.status = TrainingStatus.CANCELLED
+        await db.flush()
+        await QualificationService(db).sync_from_training_record(record)
+
+    async def test_the_record_is_stamped_with_the_code_and_the_course(self, db_session):
+        org_id, user_id, course = await self._fixture(db_session)
+        record = await self._completed(db_session, org_id, user_id, course)
+        assert record.granted_qualification == "paramedic"
+        assert record.granted_by_course_id == course.id
+
+    async def test_voiding_after_the_course_is_cleared_removes_the_grant(
+        self, db_session
+    ):
+        org_id, user_id, course = await self._fixture(db_session)
+        record = await self._completed(db_session, org_id, user_id, course)
+        course.grants_qualification = None
+        await db_session.flush()
+
+        await self._void(db_session, record)
+
+        assert await self._held(db_session, org_id, user_id) == []
+
+    async def test_voiding_after_the_course_is_repointed_removes_the_old_grant(
+        self, db_session
+    ):
+        org_id, user_id, course = await self._fixture(db_session)
+        record = await self._completed(db_session, org_id, user_id, course)
+        course.grants_qualification = "emt"
+        await db_session.flush()
+
+        await self._void(db_session, record)
+
+        assert await self._held(db_session, org_id, user_id) == []
+
+    async def test_clearing_the_course_takes_nothing_from_who_completed_it(
+        self, db_session
+    ):
+        org_id, user_id, course = await self._fixture(db_session)
+        first = await self._completed(db_session, org_id, user_id, course)
+        second = await self._completed(db_session, org_id, user_id, course)
+        course.grants_qualification = None
+        await db_session.flush()
+
+        await self._void(db_session, first)
+
+        assert await self._held(db_session, org_id, user_id) == ["paramedic"]
+        await self._void(db_session, second)
+        assert await self._held(db_session, org_id, user_id) == []
+
+    async def test_a_completion_after_the_change_earns_the_new_one_only(
+        self, db_session
+    ):
+        org_id, user_id, course = await self._fixture(db_session)
+        old = await self._completed(db_session, org_id, user_id, course)
+        course.grants_qualification = "emt"
+        await db_session.flush()
+        new = await self._completed(db_session, org_id, user_id, course)
+
+        assert new.granted_qualification == "emt"
+        await db_session.refresh(old)
+        assert old.granted_qualification == "paramedic"
+        assert await self._held(db_session, org_id, user_id) == ["emt", "paramedic"]
+
+    async def test_a_record_moved_to_another_course_stops_counting(self, db_session):
+        """The stamp was the first course's to give. On a course that
+        certifies nothing it supports nothing."""
+        import uuid
+
+        from app.models.training import TrainingCourse, TrainingType
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        record = await self._completed(db_session, org_id, user_id, course)
+        other = TrainingCourse(
+            id=str(uuid.uuid4()),
+            organization_id=org_id,
+            name="Refresher",
+            training_type=TrainingType.CERTIFICATION,
+        )
+        db_session.add(other)
+        record.course_id = other.id
+        await db_session.flush()
+
+        service = QualificationService(db_session)
+        await service.recompute(org_id, user_id, "paramedic")
+
+        assert await self._held(db_session, org_id, user_id) == []
+
+    async def test_an_officers_own_entry_survives_the_void(self, db_session):
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        await QualificationService(db_session).grant(
+            user_id, org_id, "paramedic", notes="Card from a previous department"
+        )
+        record = await self._completed(db_session, org_id, user_id, course)
+        course.grants_qualification = None
+        await db_session.flush()
+
+        await self._void(db_session, record)
+
+        assert await self._held(db_session, org_id, user_id) == ["paramedic"]

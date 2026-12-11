@@ -995,7 +995,8 @@ async def _check_course_qualification(
     member profile's (owner decision, 2026-12-11): a built-in qualification is
     ``members.manage``'s to hand out, and ``training.manage`` alone may point a
     course only at one the department defined. That holds for taking a
-    built-in one off a course too, which withdraws it at the next recompute.
+    built-in one off a course too: completions already recorded keep what
+    they earned, and every one recorded after it earns nothing.
 
     Checked only when the value changes. The course form sends every field on
     each save, and a training officer correcting a course's hours must not be

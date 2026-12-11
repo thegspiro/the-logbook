@@ -959,6 +959,69 @@ class TestTheNameInTheDatabase:
 
 
 @pytest.mark.integration
+class TestANameThatReadsAsACode:
+    """An import file names a qualification by code or by name in one column,
+    so a name that is another qualification's code would import as that one."""
+
+    @pytest.mark.parametrize(
+        "label", ["Driver_Operator", "EMT", "emt", "Dept_Rope_Rescue", "dept_a"]
+    )
+    async def test_refused_on_create(self, db_session, label):
+        org_id = await _add_org(db_session)
+        service = DepartmentQualificationService(db_session)
+        with pytest.raises(ValueError):
+            await service.create(org_id, label, None, None)
+        assert await service.list_definitions(org_id) == []
+
+    async def test_refused_on_rename(self, db_session):
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id)
+        service = DepartmentQualificationService(db_session)
+        with pytest.raises(ValueError, match="import file"):
+            await service.update(org_id, row.id, "Officer_In_Charge", None)
+        assert row.label == "Rescue Swimmer"
+
+    async def test_the_same_words_without_underscores_are_a_name(self, db_session):
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id, "Dept Rope Rescue")
+        assert row.label == "Dept Rope Rescue"
+
+    async def test_no_built_in_label_is_itself_refused_as_a_code(self):
+        # The rule must not make a built-in's own name unreadable in a file.
+        from app.services.qualification_service import is_department_code
+
+        for code, entry in QUALIFICATIONS.items():
+            assert not is_department_code(code)
+            assert not is_department_code(str(entry["label"]).casefold())
+
+
+class TestNamesThatDifferOnlyByAnAccent:
+    """The database's default collation calls "Côte" and "Cote" one word. The
+    name's key is compared byte for byte so the index agrees with the code."""
+
+    async def test_both_can_be_defined(self, db_session):
+        org_id = await _add_org(db_session)
+        plain = await _define(db_session, org_id, "Cote Rescue")
+        accented = await _define(db_session, org_id, "Côte Rescue")
+        assert plain.code != accented.code
+        service = DepartmentQualificationService(db_session)
+        assert len(await service.list_definitions(org_id)) == 2
+
+    async def test_one_can_be_renamed_to_differ_only_by_the_accent(self, db_session):
+        org_id = await _add_org(db_session)
+        await _define(db_session, org_id, "Cote Rescue")
+        row = await _define(db_session, org_id, "Shore Rescue")
+        service = DepartmentQualificationService(db_session)
+        await service.update(org_id, row.id, "Côte Rescue", None)
+        assert row.label == "Côte Rescue"
+
+    def test_the_key_column_is_binary(self):
+        from app.models.qualification import OrganizationQualification
+
+        column = OrganizationQualification.__table__.columns["name_key"]
+        assert column.type.collation == "utf8mb4_bin"
+
+
 class TestABuiltInSeatsNameAlreadyStored:
     async def test_a_built_in_qualification_ticked_on_it_clears_nobody(
         self, db_session
@@ -1254,6 +1317,15 @@ class TestImportingTheDepartmentsOwn:
                 member_id, org_id
             )
             assert [h.qualification_code for h in held] == [row.code]
+
+    async def test_a_built_in_code_can_only_mean_the_built_in(self, db_session):
+        """Found in review: a department qualification named "Driver_Operator"
+        was read as the driver's card, because the code is tried first."""
+        org_id = await _add_org(db_session)
+        service = DepartmentQualificationService(db_session)
+        for code in QUALIFICATIONS:
+            with pytest.raises(ValueError):
+                await service.create(org_id, code.upper(), None, None)
 
     async def test_another_departments_is_unknown_here(self, db_session):
         ours = await _add_org(db_session)

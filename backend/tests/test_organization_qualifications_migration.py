@@ -66,6 +66,7 @@ class TestTheShapeIsTheModels:
         assert table.columns["label"].type.length == 100
         # Folding a name can lengthen it (ß -> ss), so the key has room.
         assert table.columns["name_key"].type.length == 200
+        assert table.columns["name_key"].type.collation == "utf8mb4_bin"
 
     def test_the_unique_constraints_have_the_models_names(self):
         names = {
@@ -140,6 +141,16 @@ def _count(engine, m) -> int:
 
 @pytest.mark.integration
 class TestAgainstARealDatabase:
+    def test_names_differing_only_by_an_accent_are_two_names(self, scratch):
+        m = MIGRATION
+        _run(scratch.engine, m.upgrade)
+        _execute(
+            scratch.engine,
+            _definition(m, "q1", "org1", "dept_cote", name_key="cote rescue"),
+            _definition(m, "q2", "org1", "dept_cote_2", name_key="côte rescue"),
+        )
+        assert _count(scratch.engine, m) == 2
+
     def test_runs_and_reruns_both_ways(self, scratch):
         m = MIGRATION
         _run(scratch.engine, m.upgrade)

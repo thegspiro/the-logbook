@@ -24,6 +24,7 @@ from app.services.qualification_service import (
     DEPARTMENT_CODE_PREFIX,
     MAX_QUALIFICATION_CODE_LENGTH,
     QUALIFICATIONS,
+    is_department_code,
 )
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
@@ -226,6 +227,15 @@ class DepartmentQualificationService:
         ):
             raise ValueError(
                 f"'{label}' is already one of the built-in qualifications."
+            )
+        # Wherever a qualification is typed rather than picked (the CSV
+        # import), a code and a name are read from the same column. A name
+        # that is somebody's code would be read as that other qualification:
+        # "Driver_Operator" would import as the driver's card.
+        if key in QUALIFICATIONS or is_department_code(key):
+            raise ValueError(
+                f"'{label}' is how a qualification is written in an import "
+                "file. Choose a name without the underscores."
             )
         if any(
             _name_key(row.label) == key and str(row.id) != str(ignore_id)

@@ -138,7 +138,12 @@ class OrganizationQualification(Base):
     # Stored so the database itself refuses a second one -- two renames at the
     # same instant each read the other's old name and both pass a check made
     # in code. Wider than ``label`` because folding can lengthen a name.
-    name_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    # Compared byte for byte. Under the database's default collation "Côte
+    # Rescue" and "Cote Rescue" are one name to the index and two to the code,
+    # and the second is refused with nothing true to tell the officer.
+    name_key: Mapped[str] = mapped_column(
+        String(200, collation="utf8mb4_bin"), nullable=False
+    )
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36),
