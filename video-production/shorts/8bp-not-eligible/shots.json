@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BP",
+  "title": "\"Not Eligible\" Before You Tap",
+  "callout": "It's about the position, not you. Ask a scheduling officer.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "See an open shift you can't take? Your dashboard's Next 30 Days now says Not eligible, right there.",
+      "caption": "Not eligible, up front"
+    },
+    {
+      "id": "instead",
+      "say": "No more Sign Up buttons that turn you down a tap later.",
+      "caption": "No surprise refusals"
+    },
+    {
+      "id": "positions",
+      "say": "Shifts you can take still offer Sign Up, with the positions your rank and qualifications clear you for.",
+      "caption": "Positions you're cleared for"
+    },
+    {
+      "id": "ask",
+      "say": "Think a label is wrong? Ask a scheduling officer what that position needs.",
+      "caption": "Ask a scheduling officer"
+    }
+  ]
+}
