@@ -483,7 +483,12 @@ this change no screen showed it.
   shows as soon as one member has a request, even before anyone checks in.
 - **Not Going does not count.** A member who said **Not Going** may still
   have text saved from an earlier answer. It is not counted or filtered,
-  because nobody plans a meal for someone who is not coming.
+  because nobody plans a meal for someone who is not coming. _(2026-12-10)_
+  It is also not shown: their line has no **Has a request** label and no
+  request in its **⋮** menu, the export does not ask first on their account,
+  and the CSV leaves their request columns empty. Before, the old text still
+  showed on the line and in the menu and was written into the file. An answer
+  of only spaces is treated as no answer.
 - **When the event does not ask about food**, the list says "This event does
   not ask about food, so members were not asked for dietary restrictions." An
   empty dietary column there means nobody was asked, not that nobody has a
@@ -3577,7 +3582,9 @@ excused from this meeting will be withdrawn when you save."_ An approved
 request is left for the officers who decided it. Declining a whole series of
 meetings with **Apply to all future events in this series** asks about each
 future meeting you can ask about, one request each, and the form says how many
-it sends _(2026-12-05)_; see
+it sends _(2026-12-05)_. They go in one submission, all made or none, and
+the officers get one notice for the series that opens the Waiver Requests list
+_(2026-12-10)_; see
 [Training — declining a session that counts](./02-training.md) for the
 details, which are the same. When a
 leave of absence covers the meeting you cannot ask, because the leave already
@@ -4646,12 +4653,21 @@ request then shows who marked it and when, with your note, and the change is
 listed in its **Comments & Activity**, with the note. If it was marked by
 mistake, select **Not followed up after all** and confirm with **Mark as
 open**; the mark and its note are removed, and the rating reads as open
-again. To change the note afterwards, select **Edit note** (or **Add a note**
-if there is none), change it and select **Save note**; emptying the box
-removes it. Who followed up and when stay as they were, and **Comments &
-Activity** lists the change and who made it. If a save fails, the page says
-so and nothing changes. A rating
-above the low range has no follow-up panel.
+again. _(2026-12-10)_ To change the note afterwards, select **Edit note**
+(or **Add a note** if there is none). The **What was done** box opens with
+the current note in it, under the hint "Who followed up and when stay as they
+are." Change it and select **Save note**, or **Cancel** to leave it as it
+was; emptying the box removes the note. Who followed up and when stay as they
+were, and **Comments & Activity** lists the change and who made it. If a save
+fails, the page says the note could not be saved and the box stays open
+with what you typed, so you can try again. A rating above the low range has
+no follow-up panel.
+
+> **Screenshot needed** (`04-166-feedback-follow-up-edit-note.png`): a
+> low-rated response marked followed up, with **Edit note** selected: the
+> member's name and time still shown above, the **What was done** box filled
+> with the current note and the hint "Who followed up and when stay as they
+> are.", and **Save note** and **Cancel** below it.
 
 In the **Feedback** list, low ratings not yet followed up come first, then the
 ones already followed up, marked **Low rating · followed up**. Only members

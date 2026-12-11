@@ -281,6 +281,14 @@ Sign-in could switch the department off its single sign-on provider and blank
 its client secret. If you see the notice, select **Try again**; do not work
 around it.
 
+The box at the top of **Storage** that says where new files go has its own
+check. If that check fails, it says "Could not check where files are stored."
+with a **Try again** button _(2026-12-11)_. On a phone, the eye buttons that
+show or hide a password, secret or key in **Email**, **Storage** and
+**Authentication** are now full-size touch targets, and the field leaves room
+so the text does not run under them. So are the edit (pencil) and remove
+(bin) icons on each label printer.
+
 ![Settings → Authentication → MFA Policy: the Require two-factor authentication switch, off, and the Allow passkeys switch, on by default, each with its explanation](./images/08-118-mfa-policy-passkeys.png)
 
 ![The Reset MFA dialog for a member who has a passkey: Passkeys, with Lost one phone? Remove just that passkey, My phone listed with its Remove link, then what Reset MFA removes, and Cancel / Reset MFA](./images/08-119-reset-mfa-passkeys.png)
@@ -1086,7 +1094,12 @@ them without converting text first. The header row is bold, stays in view as
 you scroll, and has filter arrows. Like the CSV, it carries the rows only, not
 the summary figures above the table, and it has no report number. A value that
 starts with `=`, `+`, `-` or `@` is kept as plain text, so a name typed to
-look like a formula can never run as one. To use it in Google Sheets, upload
+look like a formula can never run as one. _(2026-12-10)_ A saved report whose
+name or a column heading contains a stray control character (often pasted in
+from another program) now downloads, with the character left out; before,
+**Excel** failed with an error. A number that cannot be written (not a number,
+or infinite) is left as a blank cell rather than one Excel reports as damaged.
+To use it in Google Sheets, upload
 the file to Drive and open it, or use **File → Import**. Sending a report
 straight to Google Drive or OneDrive is not built yet.
 
@@ -1418,6 +1431,10 @@ could not be refreshed, so they may be out of date. The next refresh will try
 again."_ The note goes once a refresh succeeds. Before, one failed refresh
 replaced the whole page with the error.
 
+_(2026-12-10)_ Each refresh now asks the server. Before, the browser kept a
+copy for 30 seconds and answered two refreshes in three from it, so the
+figures could be up to half a minute behind.
+
 It does not show member, training or event attendance figures. For those, use
 [Reports](#reports) and Department pulse.
 
@@ -1664,9 +1681,48 @@ links and bold are not available.
 **The website has its own address.** It is not served at the address members
 sign in at. Whoever runs the server points your public address (for example
 `www.yourdepartment.org`) at the installation's public website port. Ask them
-for the address once it is set up, and check the pages there: there is no
-preview inside The Logbook. The steps for the server are in
-[`docs/PUBLIC_WEBSITE.md`](../PUBLIC_WEBSITE.md).
+for the address once it is set up. To see the pages before then, or while
+the website is switched off, use **Preview website** (below). The steps for
+the server are in [`docs/PUBLIC_WEBSITE.md`](../PUBLIC_WEBSITE.md).
+_(Corrected 2026-12-10: this used to say there is no preview inside The
+Logbook.)_
+
+#### Previewing the website _(2026-12-10)_
+
+**Preview website** sits under **Publish the website** on the settings
+screen. It opens the website in a new browser tab, whether or not it is
+published, so you can check how it looks before the public sees it.
+
+- **It shows the settings as they were last saved.** Press **Save changes**
+  first: while the screen has unsaved changes, the hint beside the button
+  reads "The preview shows the settings as they were last saved, not the
+  changes on this screen."
+- A band across the top of every previewed page says it is a preview, and
+  whether the public can see the website at all: "The website is switched
+  off, so the public cannot see any of it." while **Publish the website** is
+  off.
+- Links between pages stay inside the preview.
+- Only **Publish the website** is set aside. A page that is switched off is
+  not in the preview either, and a draft or scheduled news post is on no page
+  of it. To check one of those, use its own **Preview** button (see
+  [News posts](#news-posts-2026-11-30)).
+- Only members with **settings.manage** can open a preview, and only for
+  their own department. Opening it changes nothing the public sees.
+- If your browser blocks the new tab, the screen says "Your browser blocked
+  the new tab. Allow pop-ups for this address and try again."
+- A preview tab left open for more than about half an hour shows "Could not
+  validate credentials" when you follow a link. Close it and select
+  **Preview website** again.
+
+> **Screenshot needed** (`08-179-public-website-preview-button.png`): Public
+> Website settings with **Preview website** under **Publish the website**,
+> and its hint "See the website as a visitor would, whether or not it is
+> published. Only members who manage the website can open it."
+
+> **Screenshot needed** (`08-180-public-website-preview-band.png`): the
+> website's home page opened in a preview tab, with the band across the top
+> reading "Preview of the website. The website is switched off, so the public
+> cannot see any of it."
 
 If the installation holds more than one department, the page says the website
 is not served for any of them.
@@ -1871,6 +1927,22 @@ is still to come, or leave this empty to publish now".
   its first-published date, so the field is not offered when you edit it.
 - There is no time to take a post down; use **Take back to draft** when it
   should come off.
+- **Reload the page after a post's time has passed** (PP9-F1, open). If the
+  screen was left open past that time, editing the post still offers the old
+  time, and **Save** answers "Choose a time that is still to come…" although
+  the post is already on the website. Reload **Website News**, or empty the
+  field, and save again.
+
+**Previewing a post** _(2026-12-10)_. A draft or a scheduled post has a
+**Preview** button in the list. It opens that one post in a new tab, as its
+page will look on the website, with a band across the top: "Preview of a
+draft. This post is not on the website." or "Preview of a scheduled post. It
+is not on the website until its date." A post that is already on the website
+has no **Preview** button; see it on the website, or in **Preview website**.
+
+> **Screenshot needed** (`08-181-public-website-news-post-preview.png`): a
+> draft news post opened from its **Preview** button, with the band "Preview
+> of a draft. This post is not on the website." above the post's page.
 
 > **Screenshot needed** (`08-176-public-website-news-scheduled.png`): **Website
 > News** with one post reading "Scheduled for …. Not on the website until
@@ -1904,6 +1976,20 @@ with nothing after the domain name) and press **Save changes**. Each page then
 tells search engines its own address, and the website publishes a sitemap for
 them. Leaving it empty does not stop the website working; it only leaves those
 out. Typing the address here does not change where the website is served.
+
+**The news feed** _(2026-12-10)_. With **Website address** set and the News
+page on, the website also publishes an RSS feed of the news at `/news/feed.xml`
+(for example `https://www.yourdepartment.org/news/feed.xml`). It holds the
+twenty newest posts that are on the website, each with its title, date, link
+and opening lines, never the whole post. Drafts and posts whose time has not
+come are never in it. The News page gains a link, **Follow the news in a feed
+reader (RSS)**, so residents can follow your news in a feed reader or app.
+There is nothing to switch on: while **Website address** is empty, or the News
+page is off, there is no feed and no link to one.
+
+> **Screenshot needed** (`08-182-public-website-news-feed-link.png`): the
+> public News page with **Follow the news in a feed reader (RSS)** under the
+> list of posts.
 
 ![Public Website settings show publishing off, the Classic look selected and the phone, email and address on record](./images/08-131-public-website-settings.png)
 
@@ -2106,6 +2192,10 @@ the tab shows the error with **Try again**.
 - When you edit an entry, **Category** lists only categories still in use,
   plus the entry's own category marked **(retired)** if it has been retired.
 - Bulk approve counts and sends only the selected entries still on screen.
+  _(2026-12-11)_ Its message also says how many of them were no longer
+  pending, because another officer reviewed them or the member withdrew them
+  since the page loaded, for example "Approved 3 entries (1 of your own left
+  for another approver; 2 no longer pending)".
 - Only one review runs at a time, so a double tap does not approve an entry
   twice.
 - Saving an edit to the description alone leaves the start and end times
@@ -2118,6 +2208,11 @@ select **End Session** on a session that has run past its category's **Max
 hours per session**, the member is credited the limit, with the same note and
 **Pending Review** as the 30-minute check, and the audit log says an officer
 closed it. Before, they were credited every hour since they clocked in.
+
+_(2026-12-11)_ A session started before today, in your department's time zone,
+shows its date as well as its time after **Started**, so a session left
+running overnight no longer reads as this afternoon's. **End Session** is
+greyed out while an ending is being sent, so it cannot be sent twice.
 
 > **What if a clock-in or entry is refused?**
 >
@@ -2487,6 +2582,13 @@ could not be loaded, so any still queued are not shown." with **Try again**.
 Do not schedule a message again until it loads: the first may still be
 queued _(2026-12-02)_.
 
+A scheduled email can carry a very long address list, but not an unlimited
+one. If **To (comma-separated emails)**, **CC (comma-separated)** or
+**BCC (comma-separated)** holds more addresses than can be stored, the form
+says "Too many addresses for one scheduled email. Split the recipients across
+more than one." under that field, and nothing is queued. Schedule the same
+email twice, each with half the list _(2026-12-11)_.
+
 ### The email design
 
 Every email uses one design:
@@ -2743,6 +2845,10 @@ shows no editor. Because a save replaces the whole library, editing a half
 loaded one would erase the footers it missed. **Check it yourself (MSG2-25,
 open):** for the same reason, two administrators saving footers at the same
 time overwrite each other. Agree who edits them.
+
+Every footer save is recorded in the audit log as `email_footers_updated`,
+with which footers existed and which was the default before and after. The
+footer wording itself is not copied into the log _(2026-12-11)_.
 
 ![The Footers tab: the seeded library, the default marked, and a per-footer usage count](./images/08-64-email-footers-tab.png)
 
@@ -3266,6 +3372,14 @@ filed again and was refused. Signing out also clears the page, so the next
 member on a shared station computer does not see the last one's addresses,
 reasons or rejection notes.
 
+A member cannot have two live or pending requests for the same address, and
+since 2026-12-11 the check treats different spellings of one address as the
+same address, as the allow decision already did. An IPv4 address written in
+its IPv6 form (`::ffff:203.0.113.7`) is refused with _"An active or pending
+exception already exists for this IP"_ while `203.0.113.7` is pending or
+approved for that member. **Submit Request** on the request form is now a
+full-size button on a phone or touch screen.
+
 ![My IP Exceptions shows a load failure and Try again instead of a table](./images/08-146-my-ip-exceptions-load-failed.png)
 
 ![All Exceptions shows a future expiry date for an approved row and an expired row without a Revoke action](./images/08-141-ip-exception-expiry-line.png)
@@ -3377,14 +3491,22 @@ hours from that moment, so a restart at 15:00 moved the morning reminders to
 15:00 until the next restart.
 
 > **What if a task seems not to have run?** After a restart, a daily task
-> whose time has already passed that day runs once, in case the server was
-> down when it was due; one whose time is still to come waits for it. A weekly
+> whose time has already passed that day runs, in case the server was down
+> when it was due; one whose time is still to come waits for it. A weekly
 > or monthly task waits for its own day, so one that was due while the server
 > was down all that day is not sent until the next week (or month). Tasks that
 > repeat every few minutes or hours run once straight after a restart
 > _(2026-12-06)_. A failed run for your department appears on the
-> [Error Monitor](#error-monitoring) as **Scheduled task**. Running a task
-> twice does not send the same notice twice.
+> [Error Monitor](#error-monitoring) as **Scheduled task**.
+
+> **Check it yourself (CI2-11, open).** The server does not remember that a
+> daily task already ran today, so a restart (an update, for example) runs
+> again every daily task whose time has passed, even those that ran on time
+> that morning. Most notices record what they sent and are not sent twice, but
+> the low-stock alert is: quartermasters can get the 07:00 low-stock email and
+> bell notice a second time on a day the server was restarted. A restart
+> between midnight and 00:30 (department time), before the first daily task,
+> repeats nothing.
 
 ---
 

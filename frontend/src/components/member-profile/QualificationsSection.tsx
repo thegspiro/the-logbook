@@ -172,8 +172,12 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
               {rows.map((row) => {
                 const status = statusLabel(row);
                 return (
-                  <li key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
-                    <div className="min-w-0">
+                  // The text takes the row's free width and wraps inside it;
+                  // the buttons keep theirs. Letting the row itself wrap put
+                  // the buttons on a line of their own, at the left edge,
+                  // whenever a row's dates made its detail line long.
+                  <li key={row.id} className="flex items-start justify-between gap-2 py-3">
+                    <div className="min-w-0 flex-1">
                       <p className="text-theme-text-primary flex flex-wrap items-center gap-2 font-medium">
                         {row.label}
                         <span className={status.className}>{status.text}</span>
@@ -187,7 +191,7 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
                       </p>
                       {row.notes && <p className="text-theme-text-secondary mt-1 text-sm">{row.notes}</p>}
                     </div>
-                    <div className="flex gap-1">
+                    <div className="flex shrink-0 gap-1">
                       <button
                         type="button"
                         onClick={() => startEdit(row)}

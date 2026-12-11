@@ -48,12 +48,19 @@ export interface WaiverSubmitWithAttachments {
   reason?: string | undefined;
 }
 
-function filesForm(files: readonly File[], fields: Record<string, string | undefined> = {}): FormData {
+function filesForm(
+  files: readonly File[],
+  fields: Record<string, string | readonly string[] | undefined> = {}
+): FormData {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) {
     // Omit blanks rather than send "" (pitfall #1): the backend treats an
-    // absent category or reason as not given.
-    if (value) form.append(key, value);
+    // absent category or reason as not given. A list is the field repeated.
+    if (typeof value === 'string') {
+      if (value) form.append(key, value);
+    } else if (value) {
+      for (const item of value) form.append(key, item);
+    }
   }
   for (const file of files) form.append('files', file);
   return form;
@@ -71,6 +78,23 @@ export const waiverAttachmentService = {
     const response = await api.post<T>(
       `${BASE}/with-attachments`,
       filesForm(files, { event_id: body.event_id, category: body.category, reason: body.reason }),
+      MULTIPART
+    );
+    return response.data;
+  },
+
+  /**
+   * Ask to be excused from several occurrences of a series in one call, the
+   * same documents filed with each request. Every request is saved with its
+   * documents, or none is. Resolves to the requests, in session order.
+   */
+  async submitSeriesWithAttachments<T = unknown>(
+    body: { event_ids: readonly string[]; category?: string | undefined; reason?: string | undefined },
+    files: readonly File[]
+  ): Promise<T[]> {
+    const response = await api.post<T[]>(
+      `${BASE}/series/with-attachments`,
+      filesForm(files, { event_ids: body.event_ids, category: body.category, reason: body.reason }),
       MULTIPART
     );
     return response.data;

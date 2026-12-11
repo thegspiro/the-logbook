@@ -403,6 +403,11 @@ all read `getEventUrgency`, so they agree.
   those members. On an event with **Ask about dietary restrictions** off, the
   roster says members were not asked about food. The row menu opens upward
   when there is no room below it and its actions answer to the arrow keys.
+  _(2026-12-10, EV2-60)_ An answer left on an RSVP that now says Not going,
+  or one of only spaces, is not a request anywhere: not in the count or
+  filter, not as **Has a request** or in the row menu, not in the export's
+  warning, columns or audit count (`standingRequests` in `eventHelpers.ts`,
+  the same rule in SQL for `record_attendance_export`).
 - **Keeping the answers current, and for how long** _(2026-12-07)_. Saving
   **Event Needs** updates the member's RSVPs to events not yet over
   (accessibility needs everywhere, a dietary answer only where the event
@@ -1543,9 +1548,11 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
   `feedback_followed_up` / `feedback_follow_up_cleared` in the request's
   activity (the note is in the activity row's text). `PUT` refuses a rating
   that is not low with 400; `DELETE` on an unmarked response changes and
-  logs nothing. _(2026-12-10)_ `PATCH` with the same body changes the note
-  alone, keeping `followed_up_at` and `followed_up_by` (owner decision); an
-  empty note removes it, an unchanged one logs nothing, and an unmarked
+  logs nothing. _(2026-12-10)_ `PATCH` changes the note alone, keeping
+  `followed_up_at` and `followed_up_by` (owner decision). Its body is
+  `FeedbackFollowUpNoteChange`, whose `note` is required: a body without it
+  is a 422, not a removal (pitfall #1), and a null or blank note removes it.
+  An unchanged note logs nothing, and an unmarked
   rating is refused with 400. It logs `feedback_follow_up_note_changed` with
   the editor as `performed_by`. The screen (`FeedbackFollowUpPanel`) offers
   it as **Edit note** (**Add a note** when there is none). The request's

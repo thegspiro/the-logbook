@@ -92,6 +92,25 @@ def _retention():
 
 RETENTION = _retention()
 
+_SERIES_PATH = _PATH.with_name(
+    "20261210_2143_afa94e7fe535_attendance_waiver_series_batch_id.py"
+)
+
+
+def _series():
+    spec = importlib.util.spec_from_file_location(
+        "_attendance_waiver_series_batch_id", _SERIES_PATH
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# A later revision adds the series index; the model carries every index.
+SERIES = _series()
+
 _PREFIXED = ("REQUESTS", "ACTIONS", "ORGANIZATIONS", "USERS", "EVENTS")
 _MODELS = {
     "REQUESTS": AttendanceWaiverRequest,
@@ -108,6 +127,7 @@ class TestTheShapeIsTheModels:
             MIGRATION.IX_REQUESTS_STATUS,
             MIGRATION.IX_REQUESTS_USER_DATE,
             MIGRATION.IX_REQUESTS_EVENT,
+            SERIES.INDEX,
         }
         assert {i.name for i in AttendanceWaiverRequestAction.__table__.indexes} == {
             MIGRATION.IX_ACTIONS_REQUEST,
@@ -132,6 +152,7 @@ def scratch(monkeypatch):
     for attr in ("REQUESTS", "ACTIONS"):
         monkeypatch.setattr(FOLLOWUPS, attr, getattr(MIGRATION, attr))
     monkeypatch.setattr(RETENTION, "TABLE", MIGRATION.REQUESTS)
+    monkeypatch.setattr(SERIES, "TABLE", MIGRATION.REQUESTS)
     engine = sa.create_engine(settings.SYNC_DATABASE_URL)
     try:
         yield SimpleNamespace(engine=engine, prefix=prefix)
@@ -204,6 +225,7 @@ class TestAgainstARealDatabase:
         _run(engine, MIGRATION.upgrade)
         _run(engine, FOLLOWUPS.upgrade)
         _run(engine, RETENTION.upgrade)
+        _run(engine, SERIES.upgrade)
         referred = {
             "organizations": MIGRATION.ORGANIZATIONS,
             "users": MIGRATION.USERS,

@@ -70,6 +70,7 @@ from app.schemas.event_request import (
     EventRequestVolunteerCall,
     EventRequestVolunteerCallResult,
     FeedbackFollowUpMark,
+    FeedbackFollowUpNoteChange,
     FeedbackList,
     PublicFeedbackForm,
     PublicFeedbackSent,
@@ -1265,14 +1266,15 @@ async def mark_feedback_followed_up(
 )
 async def change_feedback_follow_up_note(
     request_id: str,
-    body: FeedbackFollowUpMark,
+    body: FeedbackFollowUpNoteChange,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
 ):
     """
     Change the note on a low rating already marked as followed up, keeping who
-    followed up and when. An empty note removes it. 400 when the rating has
-    not been marked; 404 when the request is not this department's or has no
+    followed up and when. `note` is required: null or a blank removes it, and
+    a body without it is refused with 422 rather than read as a removal. 400
+    when the rating has not been marked; 404 when the request is not this department's or has no
     feedback.
 
     **Requires permission: events.manage**
