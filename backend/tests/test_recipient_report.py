@@ -112,6 +112,8 @@ def test_an_outside_address_is_counted_and_never_listed():
         "medical_screening",
         "leave_request_denied",
         "leave_request",
+        "open_ended_leave_digest",
+        "shift_evaluation_preceptor_link",
     ],
 )
 def test_a_sensitive_message_is_counted_but_names_nobody(key):

@@ -594,6 +594,9 @@ class RecipientReportResponse(UTCResponseBase):
     # Deliveries of sensitive messages to members: in ``total``, attributed
     # to nobody.
     hidden_count: int
+    # In-app subject lines are left out for a caller who could not read the
+    # department-wide notification log (``notifications.manage``).
+    subjects_withheld: bool = False
     messages: List[RecipientReportMessage] = []
     positions: List[RecipientReportPosition] = []
 

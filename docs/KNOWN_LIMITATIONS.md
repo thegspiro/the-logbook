@@ -19,15 +19,43 @@ notification. The owner chose, on 2026-12-11:
   rollback alert, for example) links to its template only; changing who gets it
   is a code change.
 - **Sensitive messages are counted but not attributed.** Any email template
-  type or in-app category beginning `evaluation`, `screening`, `medical` or
-  `leave` shows a total and names no member, in either view. If one of those is
+  type or in-app category with the word `evaluation`, `screening`, `medical` or
+  `leave` in its key (`open_ended_leave_digest` included) shows a total and names no member, in either view. If one of those is
   what floods an officer's inbox, this tab will not show it against them; the
   History tab still lists each send.
 - **Outside addresses are one count per message**, never listed.
 - **Positions use term history.** An email counts under a position only if the
   member held it when the email was sent (`member_position_terms`).
-- **The period stops at the log's retention** (90 days by default for email;
-  the in-app log is capped at 365 days here).
+- **The period stops at the log's retention** (90 days by default for email),
+  and at 365 days on either channel however long the log is kept.
+
+What the report does and does not count, settled in review on 2026-12-11:
+
+- **A copied address is counted once per email of a bulk send.** One send to
+  40 members with the Chief on CC is 40 emails, each carrying the CC, so the
+  Chief is credited with 40. That is what arrives in the inbox.
+- **Template tests are left out** ("Send Test to Me", recognised by its
+  `[TEST]` subject). They stay in History.
+- **In-app subject lines need `notifications.manage` as well.** They are the
+  department-wide notification log's, which is gated on that permission; a
+  viewer with only `settings.manage` sees categories, counts and recipients and
+  a line saying why the subjects are missing. **Owner decision pending:**
+  whether `settings.manage` alone should show them.
+- **Opening the report is audited** (`recipient_report_viewed`).
+
+Not fixable from the log as it is stored today; each needs a change to what a
+send records, which is the owner's to decide:
+
+- **A partly failed bulk send counts every address it tried.** A
+  `message_history` row is marked sent when any address accepted, and keeps no
+  outcome per address.
+- **An email sent before a member changed their address counts as outside.**
+  The log stores the fingerprint of the address used; the report matches it
+  against the member's addresses today.
+- **The weekly security report and the admin-only folder digest are missing.**
+  They are sent through the server's mailer with no department on the history
+  row, so the report's department filter leaves them out. They do not appear in
+  History either. The finance approval request writes no history row at all.
 
 Not done: text messages are not included, and in-app notifications cannot be
 grouped by the same message names as email because the notification log

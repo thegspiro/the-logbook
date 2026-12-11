@@ -212,6 +212,21 @@ describe('RecipientsPanel', () => {
     ).toEqual(['Last 7 days', 'Last 30 days', 'Last 45 days']);
   });
 
+  it('says why in-app subject lines are missing when they were withheld', async () => {
+    mockRecipients.mockResolvedValue(report({ channel: 'in_app', subjects_withheld: true }));
+    renderPanel('?tab=recipients&channel=in_app');
+
+    expect(await screen.findByText(/Subject lines are left out/)).toBeInTheDocument();
+  });
+
+  it('says nothing about subject lines when they were included', async () => {
+    mockRecipients.mockResolvedValue(report({ channel: 'in_app' }));
+    renderPanel('?tab=recipients&channel=in_app');
+
+    await screen.findByRole('link', { name: 'Notification rules' });
+    expect(screen.queryByText(/Subject lines are left out/)).not.toBeInTheDocument();
+  });
+
   it('filters rows by a member name', async () => {
     const user = userEvent.setup();
     renderPanel();

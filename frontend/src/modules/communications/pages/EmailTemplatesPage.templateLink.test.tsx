@@ -25,7 +25,7 @@ const { state, shiftReminder, passwordReset, mockSelectTemplate } = vi.hoisted((
   const update = vi.fn();
   const select = vi.fn();
   // Widened so a test can select the always-sent template, or an off copy.
-  const selected: Record<string, unknown> = shift;
+  const selected: Record<string, unknown> | null = shift;
   return {
     mockSelectTemplate: select,
     shiftReminder: shift,
@@ -93,6 +93,23 @@ describe('EmailTemplatesPage template link', () => {
     renderWithRouter(<EmailTemplatesPage />);
 
     await waitFor(() => expect(mockSelectTemplate).toHaveBeenCalledWith(passwordReset));
+  });
+
+  it('is not overridden by the default selection on a fresh visit', async () => {
+    state.selectedTemplate = null;
+    visit('?tab=templates&template=password_reset');
+    renderWithRouter(<EmailTemplatesPage />);
+
+    await waitFor(() => expect(mockSelectTemplate).toHaveBeenCalledWith(passwordReset));
+    expect(mockSelectTemplate).not.toHaveBeenCalledWith(shiftReminder);
+  });
+
+  it('still selects the first template when the link names none the department has', async () => {
+    state.selectedTemplate = null;
+    visit('?tab=templates&template=not_a_template');
+    renderWithRouter(<EmailTemplatesPage />);
+
+    await waitFor(() => expect(mockSelectTemplate).toHaveBeenCalledWith(shiftReminder));
   });
 
   it('applies the link once, so another template can be picked afterwards', async () => {

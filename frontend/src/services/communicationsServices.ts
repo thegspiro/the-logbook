@@ -961,6 +961,8 @@ export interface RecipientReport {
   non_member_count: number;
   /** Sensitive messages sent to members: in `total`, attributed to nobody. */
   hidden_count: number;
+  /** In-app subject lines left out: the viewer lacks `notifications.manage`. */
+  subjects_withheld?: boolean;
   messages: RecipientReportMessage[];
   positions: RecipientReportPosition[];
 }

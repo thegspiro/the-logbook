@@ -10,13 +10,15 @@ import json
 import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.message_history import get_recipient_report
 from app.core.security import email_fingerprint
+from app.models.audit import AuditLog
 from app.models.email_template import MessageHistory, MessageHistoryStatus
 from app.models.member_position_term import MemberPositionTerm
 from app.models.notification import NotificationChannel, NotificationLog
@@ -77,7 +79,8 @@ def _email(org_id, to, *, template="shift_decline", cc=None, sent_at=None, **ext
         to_email=", ".join(to),
         recipient_fingerprints=[email_fingerprint(a) for a in to],
         cc_emails=cc,
-        subject="Subject",
+        bcc_emails=extra.get("bcc"),
+        subject=extra.get("subject", "Subject"),
         template_type=template,
         status=extra.get("status", MessageHistoryStatus.SENT),
         recipient_count=extra.get("recipient_count", len(to)),
@@ -104,13 +107,21 @@ def _held(org_id, user_id, position_id, name, started_at, ended_at=None):
     )
 
 
-async def _report(db, org_id, channel="email", days=30):
-    return await get_recipient_report(
-        channel=channel,
-        days=days,
-        db=db,
-        current_user=SimpleNamespace(id="admin", organization_id=org_id),
-    )
+async def _report(db, org_id, channel="email", days=30, reads_send_log=True):
+    with patch(
+        "app.api.v1.endpoints.message_history.user_has_permission",
+        return_value=reads_send_log,
+    ) as has_permission:
+        report = await get_recipient_report(
+            channel=channel,
+            days=days,
+            db=db,
+            current_user=SimpleNamespace(
+                id="admin", username="admin", organization_id=org_id
+            ),
+        )
+    assert has_permission.call_args.args[1] == "notifications.manage"
+    return report
 
 
 def _message(report, key):
@@ -196,6 +207,90 @@ async def test_the_period_is_held_to_what_the_email_log_keeps(
     assert (await _report(db_session, default_org, "in_app", days=365))["days"] == 365
 
 
+async def test_the_period_never_passes_what_the_endpoint_accepts(
+    db_session: AsyncSession,
+):
+    # None is "keep forever"; it used to fall back to 30 days.
+    forever = await _org(db_session, {"retention": {"message_history": None}})
+    kept_730 = await _org(db_session, {"retention": {"message_history": 730}})
+
+    assert (await _report(db_session, forever, days=365))["days"] == 365
+    assert (await _report(db_session, forever, days=365))["max_days"] == 365
+    assert (await _report(db_session, kept_730, days=365))["max_days"] == 365
+
+
+async def test_a_copied_address_receives_every_message_of_a_bulk_send(
+    db_session: AsyncSession,
+):
+    org_id = await _org(db_session)
+    chief, chief_address = await _member(db_session, org_id, "Alvarez")
+    deputy, deputy_address = await _member(db_session, org_id, "Okafor")
+    clerk, clerk_address = await _member(db_session, org_id, "Reyes")
+    # One row, two emails: each carries the CC and the BCC.
+    db_session.add(
+        _email(
+            org_id,
+            [deputy_address, clerk_address],
+            cc=[chief_address, "vendor@example.com"],
+            bcc=[deputy_address],
+        )
+    )
+    await db_session.flush()
+
+    decline = _message(await _report(db_session, org_id), "shift_decline")
+
+    assert {r["user_id"]: r["count"] for r in decline["recipients"]} == {
+        chief: 2,
+        # Their own message, and a blind copy of the clerk's.
+        deputy: 2,
+        clerk: 1,
+    }
+    assert decline["non_member_count"] == 2
+    assert decline["total"] == 7
+
+
+async def test_a_template_test_is_not_reported_as_a_delivery(
+    db_session: AsyncSession,
+):
+    org_id = await _org(db_session)
+    _, address = await _member(db_session, org_id, "Alvarez")
+    db_session.add_all(
+        [
+            _email(org_id, [address], template="welcome", subject="[TEST] Welcome"),
+            _email(
+                org_id, [address], template=None, subject="Test Email from The Logbook"
+            ),
+            _email(org_id, [address], template="welcome", subject="Welcome aboard"),
+        ]
+    )
+    await db_session.flush()
+
+    report = await _report(db_session, org_id)
+
+    assert report["total"] == 1
+    assert _message(report, "welcome")["total"] == 1
+
+
+async def test_opening_the_report_is_audited(db_session: AsyncSession):
+    org_id = await _org(db_session)
+
+    await _report(db_session, org_id, "in_app", days=7)
+
+    events = (
+        (
+            await db_session.execute(
+                select(AuditLog).where(AuditLog.event_type == "recipient_report_viewed")
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert [e.event_data for e in events if e.user_id == "admin"][-1] == {
+        "channel": "in_app",
+        "days": 7,
+    }
+
+
 async def test_in_app_notifications_are_grouped_by_category(
     db_session: AsyncSession,
 ):
@@ -244,3 +339,14 @@ async def test_in_app_notifications_are_grouped_by_category(
     assert leave["subjects"] == []
     assert report["hidden_count"] == 1
     assert _message(report, "other")["label"] == "Other notifications (no category)"
+    assert report["subjects_withheld"] is False
+
+    # The department-wide notification log is gated on notifications.manage,
+    # and its subject lines are not handed out around that gate.
+    withheld = await _report(db_session, org_id, "in_app", reads_send_log=False)
+    assert withheld["subjects_withheld"] is True
+    assert _message(withheld, "shift_decline")["subjects"] == []
+    assert _message(withheld, "shift_decline")["total"] == 2
+    assert (await _report(db_session, org_id, reads_send_log=False))[
+        "subjects_withheld"
+    ] is False

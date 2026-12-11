@@ -48,7 +48,7 @@ ReportChannel = Literal["email", "in_app"]
 DEFAULT_REPORT_DAYS = 30
 # The in-app log is kept forever unless a department sets a retention period,
 # so the report needs a ceiling of its own.
-MAX_IN_APP_REPORT_DAYS = 365
+MAX_REPORT_DAYS = 365
 
 # A send with no template type (a one-off written in the app) and an in-app
 # notification with no category still reached somebody, so each gets a row.
@@ -61,12 +61,15 @@ _UNTYPED_LABELS: dict[str, str] = {
 # Matches both an email template type ("evaluation_overdue",
 # "screening_scheduled", "leave_request_denied") and an in-app category
 # ("leave_request", "medical_screening").
-_SENSITIVE_PREFIXES: tuple[str, ...] = (
-    "evaluation",
-    "screening",
-    "medical",
-    "leave",
+_SENSITIVE_WORDS: frozenset[str] = frozenset(
+    {"evaluation", "screening", "medical", "leave"}
 )
+
+# A template test goes to the admin who pressed the button, not to the
+# message's recipients, and its history row carries the live template type.
+# The subject is the only mark it has; ``send_test_email`` builds both.
+TEST_SUBJECT_PREFIX = "[TEST] "
+TEST_EMAIL_SUBJECT = "Test Email from The Logbook"
 
 # In-app subject lines listed under one category. A subject that carries a
 # name or a date makes a row of its own, so the list is cut off rather than
@@ -76,7 +79,9 @@ MAX_SUBJECTS_PER_MESSAGE = 15
 
 def is_sensitive_message(key: str) -> bool:
     """Whether a message's recipients must not be named."""
-    return key.startswith(_SENSITIVE_PREFIXES)
+    # By word, not by prefix: "open_ended_leave_digest" and
+    # "shift_evaluation_preceptor_link" do not start with theirs.
+    return not _SENSITIVE_WORDS.isdisjoint(key.split("_"))
 
 
 def humanize_key(key: str) -> str:
@@ -160,6 +165,7 @@ def build_recipient_report(
     member_names: dict[str, str],
     terms: Iterable[Term],
     labels: dict[str, str],
+    subjects_withheld: bool = False,
 ) -> dict[str, Any]:
     """Fold deliveries into the by-message and by-position views.
 
@@ -322,6 +328,7 @@ def build_recipient_report(
         "member_count": len(members_reached),
         "non_member_count": non_member_total,
         "hidden_count": hidden_total,
+        "subjects_withheld": subjects_withheld,
         "messages": message_rows,
         "positions": position_rows,
     }
@@ -337,6 +344,7 @@ class RecipientReportService:
         channel: ReportChannel,
         days: int = DEFAULT_REPORT_DAYS,
         now: Optional[datetime] = None,
+        include_subjects: bool = True,
     ) -> dict[str, Any]:
         organization_id = str(organization_id)
         max_days = await self._max_days(organization_id, channel)
@@ -350,7 +358,7 @@ class RecipientReportService:
             labels = await self._template_labels(organization_id)
         else:
             deliveries = await self._in_app_deliveries(
-                organization_id, since, {m.id for m in members}
+                organization_id, since, {m.id for m in members}, include_subjects
             )
             labels = {}
 
@@ -367,6 +375,7 @@ class RecipientReportService:
             },
             terms=await self._terms(organization_id, since),
             labels=labels,
+            subjects_withheld=channel == "in_app" and not include_subjects,
         )
 
     async def _max_days(self, organization_id: str, channel: ReportChannel) -> int:
@@ -386,9 +395,9 @@ class RecipientReportService:
             for item in RetentionService(self.db).get_policy(org):
                 if item["record_class"] == record_class:
                     kept = item["effective_days"]
-        if channel == "in_app":
-            return min(kept or MAX_IN_APP_REPORT_DAYS, MAX_IN_APP_REPORT_DAYS)
-        return kept or DEFAULT_REPORT_DAYS
+        # None is "keep forever". Either way the period stops at the ceiling
+        # the endpoint validates against, so no offered period is refused.
+        return min(kept or MAX_REPORT_DAYS, MAX_REPORT_DAYS)
 
     async def _members(self, organization_id: str) -> list[Any]:
         """Every member row of the department, former members included.
@@ -468,6 +477,7 @@ class RecipientReportService:
                 MessageHistory.cc_emails,
                 MessageHistory.bcc_emails,
                 MessageHistory.recipient_count,
+                MessageHistory.subject,
                 MessageHistory.sent_at,
             ).where(
                 MessageHistory.organization_id == organization_id,
@@ -478,32 +488,49 @@ class RecipientReportService:
         )
         deliveries: list[Delivery] = []
         for row in result.all():
+            subject = row.subject or ""
+            if subject.startswith(TEST_SUBJECT_PREFIX) or subject == TEST_EMAIL_SUBJECT:
+                continue
             key = row.template_type or UNTYPED_KEY
             sent_at = _utc(row.sent_at)
-            to_prints = list(row.recipient_fingerprints or [])
-            copy_prints = [
+            to_prints = list(dict.fromkeys(row.recipient_fingerprints or []))
+            copy_prints = {
                 copy_print
                 for address in [*(row.cc_emails or []), *(row.bcc_emails or [])]
                 if (copy_print := email_fingerprint(str(address)))
-            ]
-            # A member in both To and CC of one message received it once.
-            seen: set[str] = set()
+            }
+            # EmailService sends one message per To address and puts the whole
+            # CC and BCC list on each, so a copied address receives as many
+            # emails as the row has To addresses. A To address that is also
+            # copied gets its own message once, and the others' as copies.
+            messages_sent = max(row.recipient_count or 0, len(to_prints), 1)
+            received: dict[str, int] = defaultdict(int)
             outside = 0
             for fingerprint in dict.fromkeys([*to_prints, *copy_prints]):
+                copies = messages_sent if fingerprint in copy_prints else 1
                 member_id = member_by_print.get(fingerprint)
                 if member_id is None:
-                    outside += 1
-                elif member_id not in seen:
-                    seen.add(member_id)
-                    deliveries.append(Delivery(key, member_id, sent_at))
+                    outside += copies
+                else:
+                    # Two addresses of one member: the larger count already
+                    # includes every message the smaller one saw.
+                    received[member_id] = max(received[member_id], copies)
             # A row migrated from before fingerprints were stored may carry
             # fewer of them than it had recipients; the rest cannot be named.
             outside += max(0, (row.recipient_count or 0) - len(to_prints))
+            for member_id, copies in received.items():
+                deliveries.extend(
+                    Delivery(key, member_id, sent_at) for _ in range(copies)
+                )
             deliveries.extend(Delivery(key, None, sent_at) for _ in range(outside))
         return deliveries
 
     async def _in_app_deliveries(
-        self, organization_id: str, since: datetime, member_ids: set[str]
+        self,
+        organization_id: str,
+        since: datetime,
+        member_ids: set[str],
+        include_subjects: bool = True,
     ) -> list[Delivery]:
         result = await self.db.execute(
             select(
@@ -522,7 +549,7 @@ class RecipientReportService:
                 key=row.category or UNTYPED_KEY,
                 user_id=row.recipient_id if row.recipient_id in member_ids else None,
                 sent_at=_utc(row.sent_at),
-                subject=row.subject,
+                subject=row.subject if include_subjects else None,
             )
             for row in result.all()
         ]

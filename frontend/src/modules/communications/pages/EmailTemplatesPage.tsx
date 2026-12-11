@@ -288,13 +288,17 @@ const EmailTemplatesPage: React.FC = () => {
       .finally(() => setIsLoadingMembers(false));
   }, [fetchTemplates, fetchOfficers, fetchFooters]);
 
-  // Auto-select first template when loaded
+  // Auto-select first template when loaded. A link that names a template
+  // makes the first selection instead: both effects run in the render the
+  // list arrives in, each seeing no selection, and this one ran last and won.
+  const linkChoosesTemplate =
+    activeTab === 'templates' && templates.some((t) => t.template_type === requestedTemplateType);
   useEffect(() => {
     const first = templates[0];
-    if (first && !selectedTemplate) {
+    if (first && !selectedTemplate && !linkChoosesTemplate) {
       selectTemplate(first);
     }
-  }, [templates, selectedTemplate, selectTemplate]);
+  }, [templates, selectedTemplate, selectTemplate, linkChoosesTemplate]);
 
   /**
    * Saves what can be saved (owner rule, 2026-11-05). A blank subject or body,

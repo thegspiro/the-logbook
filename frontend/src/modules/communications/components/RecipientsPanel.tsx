@@ -455,6 +455,8 @@ const RecipientsPanel: React.FC<RecipientsPanelProps> = ({ templates }) => {
                 Notification rules
               </Link>
               .
+              {report.subjects_withheld &&
+                ' Subject lines are left out because they come from the department-wide notification log, which your account does not have the Manage Notifications permission to read.'}
             </p>
           )}
 
