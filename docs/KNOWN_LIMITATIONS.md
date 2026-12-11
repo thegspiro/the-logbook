@@ -13966,6 +13966,29 @@ happen is caught up.
 
 CI2-9 (pass 8), CI2-5 and CI2-6 (pass 6) are unchanged.
 
+## Security, Audit & IP — Decisions From App Review B23 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/security-audit-ip.md` → Pass 9.
+
+### SEC9-1 (LOW) — The audit-log severity filters compare an enum column with a free string
+
+`GET /security/audit-log/entries` and `GET /security/audit-log/export` take
+`severity` as any string and compare it with the `SeverityLevel` column, under
+two `# type: ignore[arg-type]` comments (`security_monitoring.py:510`, `:511`
+and `:598`). Today an unknown value returns an empty list, and a value in
+another case (`INFO`) can match through the column's case-insensitive
+collation. Typing the parameter as `SeverityLevel` removes the suppressions,
+but an unknown or differently cased value would then be refused with a 422.
+No screen sends this filter; an API caller or script might.
+
+**The decision:** type the parameter and accept the 422 (lower-casing the
+value first would keep `INFO` working), or keep today's lenient filter and
+convert the string to the enum by hand, answering an unknown value with an
+empty list.
+
+SEC8-4 (pass 8), SEC7-6 and SEC7-7 (pass 7), and SEC2-11 to SEC2-14 (pass 6)
+are unchanged.
+
 ## Public Portal — Decisions From App Review B26 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/public-portal.md` → Pass 9.
