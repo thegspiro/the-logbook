@@ -11,13 +11,15 @@ import { json, signIn } from './helpers';
  * them when the row cannot hold both.
  */
 
-const step = (id: string, order: number, name: string, slug: string) => ({
+const LONG_EMAIL = 'firedepartmentprocurementandpurchasingapprovals@your-department.invalid';
+
+const step = (id: string, order: number, name: string, slug: string, approverType = 'position') => ({
   id,
   chainId: 'ch-purchases',
   stepOrder: order,
   name,
   stepType: 'approval',
-  approverType: 'position',
+  approverType,
   approverValue: slug,
   allowSelfApproval: false,
   required: true,
@@ -37,6 +39,9 @@ const CHAIN = {
   steps: [
     step('st-treasurer', 1, 'Treasurer review', 'treasurer'),
     step('st-chief', 2, 'Chief approval', 'fire_chief'),
+    // An email approver is shown verbatim, and an address is one unbreakable
+    // word as far as the layout's minimum width is concerned.
+    step('st-procurement', 3, 'Procurement notice', LONG_EMAIL, 'email'),
   ],
 };
 
@@ -103,6 +108,8 @@ const lineCount = (el: Element) => {
 for (const viewport of [
   { name: 'iPhone 390x844', width: 390, height: 844 },
   { name: 'small phone 360x740', width: 360, height: 740 },
+  // From sm up the buttons sit beside the details again.
+  { name: 'tablet 820x1180', width: 820, height: 1180 },
 ]) {
   test.describe(`Approval chain steps at ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
@@ -129,6 +136,17 @@ for (const viewport of [
         await warning.evaluate(lineCount),
         'the coverage warning should take at most two lines'
       ).toBeLessThanOrEqual(2);
+      // The long email wraps inside its step's card rather than running out of
+      // it and under the buttons.
+      const email = steps.getByText(`Email: ${LONG_EMAIL}`, { exact: true });
+      await expect(email).toBeVisible();
+      const overflow = await email.evaluate((el) => {
+        const card = el.closest('.rounded.border');
+        if (!card) return Number.POSITIVE_INFINITY;
+        return el.getBoundingClientRect().right - card.getBoundingClientRect().right;
+      });
+      expect(overflow, 'the email approver should stay inside its card').toBeLessThanOrEqual(0);
+
       // The buttons are all still there and still full size.
       for (const label of ['Move Chief approval up', 'Edit Chief approval', 'Delete Chief approval']) {
         const box = await steps.getByRole('button', { name: label }).boundingBox();
