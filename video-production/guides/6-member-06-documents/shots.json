@@ -56,7 +56,7 @@
     },
     {
       "id": "receipt",
-      "say": "You then get a vote receipt. Save it. It proves your vote was counted, without showing how you voted. In an anonymous election, which is the default, nobody sees your choices."
+      "say": "You then get a receipt for each vote. Save them. They prove your votes were counted, without showing how you voted. In an anonymous election, which is the default, nobody sees your choices."
     },
     {
       "id": "ineligible",

@@ -267,7 +267,12 @@ const ELECTIONS = {
 };
 
 let voted = false;
-const RECEIPT = 'a3f9 1c07 5be2 d84e 09c6 77f1 2a5d e310';
+/** One receipt per recorded vote, as the server returns them; invented. */
+const RECEIPTS = [
+  'a3f91c075be2d84e09c677f12a5de310b6e48c2f9d07a15e3c8b64f20e97d1a5',
+  '5c08e2b7f14a9d63e70b2c5a81f4d96e03b7a2c58e1f6d940a3b7c25e8d1f064',
+  'e71d4a90c3b65f28d0a7e14c9b32f85a6d01c7e4b98f2a35c60d1e7b4a9f382c',
+];
 
 function ballot(id: string) {
   const e = ELECTIONS[id as keyof typeof ELECTIONS];
@@ -324,7 +329,7 @@ async function mockElections(page: Page) {
         votes_cast: ITEMS.length,
         abstentions: 0,
         message: 'Your ballot has been cast.',
-        receipt_hashes: [RECEIPT.replace(/ /g, '')],
+        receipt_hashes: RECEIPTS,
       });
     }
     return json(route, ballot(id));
@@ -680,20 +685,24 @@ async function mockAccount(page: Page) {
   await page.route('**/api/v1/users/me/email-choices**', (route) =>
     json(route, {
       email_notifications: true,
+      // Keys, labels and the required/optional split follow
+      // backend/app/services/email_policy.py: a required kind is never a
+      // switch, only a line under "Always emailed to you".
       choices: [
-        ['event_reminders', 'Event reminders', ['Reminders before events you are attending']],
-        ['shift_notices', 'Shift notices', ['Shift reminders', 'Changes to your shifts']],
-        ['training_reminders', 'Training reminders', ['Certifications about to expire', 'Upcoming classes']],
-        ['inventory_notices', 'Gear and inventory', ['Gear requests', 'Items due back']],
-        ['department_news', 'Department messages', ['Routine department announcements']],
-      ].map(([key, label, includes]) => ({
-        key,
-        label,
-        audience: 'members',
-        includes,
-        enabled: true,
-      })),
-      always_sent: ['Election ballots', 'Urgent department messages', 'Password and sign-in alerts'],
+        ['event_reminders', 'Event reminders', ['Reminders before events']],
+        ['event_changes', 'Event changes and cancellations', ['An event you said you are going to was cancelled']],
+        ['training_reminders', 'Training and certification reminders', ['Certifications expiring or expired']],
+        ['shift_notices', 'Shift notices', ['Shift reminders', 'Shift assignments']],
+        ['inventory_updates', 'Equipment and inventory updates', ['Changes to the gear assigned to you']],
+        ['election_notices', 'Election notices', ['Nominations are open', 'You have been nominated']],
+      ].map(([key, label, includes]) => ({ key, label, audience: 'members', includes, enabled: true })),
+      always_sent: [
+        'Account and security',
+        'Election ballots',
+        'Department messages',
+        'Overdue equipment',
+        'Changes to your training record',
+      ],
     })
   );
   await page.route('**/api/v1/users/me/consents**', (route) =>
@@ -979,7 +988,7 @@ test('capture 6-member-06-documents', async ({ page }) => {
       await centre(page, master);
       await page.waitForTimeout(800);
       await centre(page, main.getByText('Emails you can turn off').locator('visible=true').first());
-      await tap(page, main.getByRole('switch', { name: 'Department messages' }));
+      await tap(page, main.getByRole('switch', { name: 'Equipment and inventory updates' }));
       await page.waitForTimeout(600);
     });
     await shot('always', async () => {
