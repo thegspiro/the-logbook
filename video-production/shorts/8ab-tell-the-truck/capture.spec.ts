@@ -118,9 +118,9 @@ test('capture 8ab-tell-the-truck', async ({ page }) => {
     });
   }
   await prepare(page);
-  await signIn(page, {
-    permissions: [...TEST_USER.permissions, 'inventory.check_submit'],
-  });
+  // The seeded member position's inventory grants and nothing more: an
+  // officer's inventory.manage would add the Undo that crew cannot use.
+  await signIn(page, { permissions: ['inventory.view', 'inventory.check_submit'] });
   await mockTruck(page);
   await page.goto('/inventory/checklists/my');
   await settle(page);
