@@ -56,7 +56,7 @@ from its open list.
 | B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ⬜     |
-| B18 | training                   | TR2    | ⬜     |
+| B18 | training                   | TR2    | ✅     |
 | B19 | scheduling                 | SCH2   | ⬜     |
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
@@ -4523,6 +4523,26 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B18 training ✅ (pass 9).** Read the delta since pass 8: the monthly
+  training emails (member summary, officer report and chief's escalation,
+  with their settings, preview, lapse dating and scheduled send), the
+  per-requirement escalation limit, the profile threshold inversion check,
+  and the training-seat routes and services. Then pass 8's open list and
+  flags. The emails hold: every figure is the shared grader's (#29), each
+  email is claimed before it is sent (#36), recipients are current members
+  (#32), and every name is escaped. **3 fixed, 2 flagged:**
+  - TR2-51: the Files dialog's upload could not be reached from the keyboard.
+  - TR2-52 (MED-LOW): duplicating a requirement dropped its escalation limit,
+    so the copy never reached the chief.
+  - TR2-53: two escalating requirements with one name shared a React key.
+
+  Flagged TR2-54 (a lapse date survives a spell when the requirement was not
+  graded, so a later lapse can reach the chief at once) and TR2-55 (expiry
+  and catch-up lapses are dated a day early). TR2-33 to TR2-35 are still
+  present. Still open (LOW): an overlapping manual run can fail one
+  department's run, and forecast grading cost. Gate clean. See training.md →
+  Pass 9. Next: B19 scheduling.
 
 - **B15 admin-hours ✅ (pass 9).** Read the delta since pass 8: security
   review pass 19's bulk-approve `skipped_self` count (`411244d3f`) and the

@@ -441,6 +441,45 @@ describe('TrainingRequirementsPage duplicate', () => {
   });
 });
 
+describe('TrainingRequirementsPage duplicate of a requirement that escalates', () => {
+  // App review B18 pass 9 (TR2-52): the chief's escalation limit was left off
+  // the copy, so the copy never reached the chief's monthly email.
+  const source = {
+    id: 'req-esc',
+    name: 'Annual SCBA Fit Test',
+    requirement_type: 'hours',
+    source: 'department',
+    training_type: 'continuing_education',
+    required_hours: 2,
+    frequency: 'annual',
+    applies_to_all: true,
+    active: true,
+    due_date_type: 'calendar_period',
+    escalate_after_days: 30,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  };
+
+  beforeEach(() => {
+    mockGetRequirements.mockReset();
+    mockGetRequirements.mockResolvedValue([source]);
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+    mockCreateRequirement.mockReset();
+    mockCreateRequirement.mockResolvedValue({ ...source, id: 'req-esc-copy', name: 'Annual SCBA Fit Test (Copy)' });
+  });
+
+  it('carries the escalation limit onto the copy', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<TrainingRequirementsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Duplicate requirement' }));
+
+    await waitFor(() => expect(mockCreateRequirement).toHaveBeenCalledTimes(1));
+    expect(mockCreateRequirement).toHaveBeenCalledWith(expect.objectContaining({ escalate_after_days: 30 }));
+  });
+});
+
 describe('TrainingRequirementsPage delete', () => {
   // The dialog asks the backend what uses the requirement first. Nothing:
   // a plain delete. Something: deactivate (recommended) or, for a department
