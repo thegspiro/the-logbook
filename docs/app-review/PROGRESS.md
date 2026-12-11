@@ -58,7 +58,7 @@ from its open list.
 | B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ✅     |
 | B19 | scheduling                 | SCH2   | ✅     |
-| B20 | finance                    | FIN2   | ⬜     |
+| B20 | finance                    | FIN2   | ✅     |
 | B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
@@ -4590,6 +4590,26 @@ secrets redacted for non-admins. See
   omits the scoring and disclosure settings, and an online pass carries no
   expiry. Gate clean. See compliance-skills.md → Pass 9. Next: B23 security,
   audit & IP.
+
+- **B20 finance ✅ (pass 9).** Read the delta since pass 8: HEIC receipts,
+  the three receipt uploads now prepared before any lock, and the expense
+  line read under the report's lock (`74dbb5fe3`, `6d7e45ee3`, `bd2920829`,
+  `0ab3f778d`, `85986821b`). Then the other expense-line paths that work from
+  the same stale list, and pass 8's open list. The receipt uploads hold:
+  nothing is stored before the checks, HEIC is refused unless converted, and
+  the lock order is folder, record, line. **3 fixed, 1 flagged:**
+  - FIN2-52 (MED): an expense report's total left out a line another request
+    added while it waited for the lock (120.00 stored against lines of
+    150.00). The SUM is now a locking read.
+  - FIN2-53: an edit to a line deleted meanwhile was a 500; the line is now
+    read under the report's lock.
+  - FIN2-54: the chart of accounts' failed load has Try again.
+
+  Flagged FIN2-55 (a submit skips its receipt, deadline and budget checks for
+  a line added while it waited). FIN2-33 to FIN2-37 unchanged. Still open
+  (LOW): FIN2-56, a share onto a line deleted meanwhile; the delete
+  response's line list; pass 8's budget locks and `ExportMappingDialog`.
+  Gate clean. See finance.md → Pass 9. Next: B21 orgs, roles & users.
 
 - **B18 training ✅ (pass 9).** Read the delta since pass 8: the monthly
   training emails (member summary, officer report and chief's escalation,

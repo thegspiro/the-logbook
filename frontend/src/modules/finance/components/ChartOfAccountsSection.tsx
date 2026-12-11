@@ -35,6 +35,9 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
   const inputId = useId();
   const [chart, setChart] = useState<QuickBooksChart | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Only a failed load offers Try again; a refused upload or removal is
+  // answered by choosing the file again or pressing Remove again (FIN2-54).
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // Bumped when an upload or a removal succeeds. A load that started before
@@ -45,11 +48,16 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
 
   const load = useCallback(async () => {
     const startedAt = changes.current;
+    setError(null);
+    setLoadFailed(false);
     try {
       const next = await exportMappingService.chart();
       if (startedAt === changes.current) setChart(next);
     } catch (err: unknown) {
-      if (startedAt === changes.current) setError(getErrorMessage(err, 'Could not load the chart of accounts.'));
+      if (startedAt === changes.current) {
+        setError(getErrorMessage(err, 'Could not load the chart of accounts.'));
+        setLoadFailed(true);
+      }
     }
   }, []);
 
@@ -64,6 +72,7 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
     if (!file) return;
     setBusy(true);
     setError(null);
+    setLoadFailed(false);
     try {
       const next = await exportMappingService.uploadChart(file);
       changes.current += 1;
@@ -88,6 +97,7 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
     if (!confirmed) return;
     setBusy(true);
     setError(null);
+    setLoadFailed(false);
     try {
       await exportMappingService.clearChart();
       changes.current += 1;
@@ -118,9 +128,14 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
       </div>
 
       {error && (
-        <p role="alert" className="alert-danger text-sm">
-          {error}
-        </p>
+        <div role="alert" className="alert-danger flex flex-wrap items-center gap-3 text-sm">
+          <p className="flex-1">{error}</p>
+          {loadFailed && (
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+              Try again
+            </button>
+          )}
+        </div>
       )}
 
       {chart && (
