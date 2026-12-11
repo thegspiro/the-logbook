@@ -62,7 +62,7 @@ from its open list.
 | B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
-| B24 | core infra                 | CI2    | ⬜     |
+| B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
 | B27 | frontend shared            | FE2    | ⬜     |
@@ -4523,6 +4523,24 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B24 core infra ✅ (pass 9).** Read the delta since pass 8: the
+  scheduler's set times (`scheduled_task_timetable.py` and the task loop in
+  `main.py`), the WebP and GIF metadata walk in `photo_metadata.py`, HEIC on
+  every upload path, `EncryptedInteger`, the ballot routes left out of the
+  access logs, and `is_deadlock_error`. The audit-chain commits were left to
+  B23. Set times survive DST and a timezone change, and the timetable tests
+  pass with the clock moved past midnight (#40). A mutation run of 20,000
+  damaged photos raised nothing but the 400 refusal. **1 fixed, 1 flagged:**
+  - CI2-10 (docs): UPGRADING now says the monthly tier advancement waits for
+    the next 1st after a restart on another day, and that a restart re-runs
+    today's passed tasks.
+
+  Flagged CI2-11 (LOW-MED): nothing records that today's run of a daily task
+  happened, so a restart or a claim takeover runs it again, and the 07:00
+  low-stock email goes out twice. CI2-5, CI2-6 and CI2-9 still hold, and the
+  `db_retry` write helpers stay OPEN. No code changed. See core-infra.md →
+  Pass 9. Next: B25 onboarding.
 
 - **B23 security, audit & IP ✅ (pass 9).** No commit since pass 8 touches
   this module's own files. Read the shared changes around it: the scheduler's

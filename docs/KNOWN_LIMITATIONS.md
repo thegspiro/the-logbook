@@ -13930,6 +13930,42 @@ not a fix in a review pass.
 **The decision:** whether to read the lines under the lock in
 `get_expense_report` for every locked caller, or only in `submit_expense_report`.
 
+## Core Infra — Decisions From App Review B24 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/core-infra.md` → Pass 9.
+
+### CI2-11 (LOW-MED) — The built-in scheduler does not record that today's run of a daily task happened
+
+Since 2026-12-09 the built-in scheduler runs each daily, weekly and monthly
+task at its set time on the department's clock
+(`backend/app/services/scheduled_task_timetable.py`). The day of a task's
+last run is kept only in the memory of the worker that ran it. At startup,
+and when a worker takes the scheduler claim from another, every task whose
+time has already passed today runs. That covers a backend that was down when
+a task was due, as decided, but it also re-runs a task that did run at its
+time. A restart at 15:00, a deploy for example, runs again every daily task
+from 00:30 to 13:40. A task that keeps no record of what it sent sends again:
+`run_inventory_low_stock_alerts` emails the quartermasters the 07:00 low-stock
+list a second time and adds second bell entries. Tasks that claim their send
+(the open-ended leave digest, the NFC audit digest) do not.
+
+A worker can also take the claim while the holder is still alive. The claim
+lasts 180 seconds and is renewed after each task, so a single task that runs
+longer than that lets a standby worker in, and that worker runs today's
+passed tasks again.
+
+Before 2026-12-09 a restart ran every task, so this is less than it was. It is
+recorded because "runs once, in case the backend was down" reads as if a task
+that already ran is not run again.
+
+**The decision:** keep re-running today's passed tasks on a restart or a
+takeover, relying on each task to be safe to run twice (Pitfall #36), or record
+the day of each task's last run where every worker can read it, such as a
+Redis key per task beside the scheduler claim, so that only a run that did not
+happen is caught up.
+
+CI2-9 (pass 8), CI2-5 and CI2-6 (pass 6) are unchanged.
+
 ## Security, Audit & IP — Decisions From App Review B23 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/security-audit-ip.md` → Pass 9.
