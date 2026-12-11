@@ -6312,6 +6312,19 @@ class SchedulingService:
                     organization_id,
                     previous_position=assignment.position,
                 )
+            elif {"is_training", "training_program_id"} & update_data.keys():
+                # An edit of the training fields alone is held to the same
+                # rule as a seat change: a member who stays in a training seat
+                # stays in its training slot, against their own enrollment
+                # (SCH2-66). Close-out's trainee report and the swap rules
+                # read these fields.
+                settled: Dict[str, Any] = {"position": assignment.position}
+                await self._settle_training_seat(
+                    shift, settled, assignment.user_id, organization_id
+                )
+                for key in ("is_training", "training_program_id"):
+                    if key in settled:
+                        update_data[key] = settled[key]
 
             reject_null_for_required(
                 assignment, update_data, skip=self.PROTECTED_FIELDS
@@ -6685,6 +6698,11 @@ class SchedulingService:
             )
             if shift is None:
                 return None, "Shift not found"
+            # Asked before a seat is added, not left to update_assignment: its
+            # refusal returns without a rollback, which would leave the seat
+            # added below flushed into the transaction (SCH2-67).
+            if locked := await self._roster_locked_error(shift, organization_id, actor):
+                return None, locked
             if getattr(shift, "is_outreach", False):
                 return (
                     None,

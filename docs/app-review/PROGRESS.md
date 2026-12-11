@@ -57,7 +57,7 @@ from its open list.
 | B16 | reports & analytics        | RPT2   | ✅     |
 | B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ✅     |
-| B19 | scheduling                 | SCH2   | ⬜     |
+| B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ✅     |
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
 | B22 | compliance & skills        | CS2    | ⬜     |
@@ -4587,6 +4587,32 @@ secrets redacted for non-admins. See
   (`9fdbbe8d`). Still open (LOW): the move branch of `schedule_request`
   commits early, and the public calendar answers for a deactivated
   department. Gate clean. See events.md → Pass 9. Next: B18 training.
+
+- **B19 scheduling ✅ (pass 9).** Read the scheduling half of the
+  training-seat change (`a80959370`, `83b905d98`, `590fa3000`, `45f510100`),
+  which the training review had left to this pass. That covers the two new
+  routes, the candidate check's training branch, seat settling, the move, the
+  eligibility grants, and the panel, board and staffing-gap screens. Then
+  pass 8's open list, and every other reader of crew strength for a trainee
+  counted as crew. The outreach wording commits were read only in
+  `scheduling_service.py`. **5 fixed, 1 flagged:**
+  - SCH2-65 (LOW/MED): the scheduling widget counted a trainee as crew, so a
+    shift with an empty crew seat read as staffed.
+  - SCH2-66 (LOW/MED): an edit naming only `is_training` or
+    `training_program_id` could take a trainee out of the training slot, or
+    file the shift against another program.
+  - SCH2-67 (LOW): a move refused on a finalized or locked shift left its
+    added training seat in the transaction.
+  - SCH2-68 (LOW): Open Shifts' Join button was about 32px tall on a phone.
+  - SCH2-69 (LOW): a failed re-read after the close-out wizard finalized was
+    silent.
+  - Flagged SCH2-70 (LOW): a trainee keeps a training seat after their
+    enrollment ends.
+
+  SCH2-39 to SCH2-44 are unchanged. Still open (LOW): one of two empty
+  training seats of a type cannot be removed alone, Call Volume's raw slugs,
+  the template page's casts, and the check-out concurrency test. Gate clean.
+  See scheduling.md → Pass 9. Next: B20 finance.
 
 - **B15 admin-hours ✅ (pass 9).** Read the delta since pass 8: security
   review pass 19's bulk-approve `skipped_self` count (`411244d3f`) and the

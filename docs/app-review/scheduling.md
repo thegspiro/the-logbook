@@ -3,7 +3,7 @@
 **Prefix:** `SCH2` · **Iteration:** B19 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-24 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-11 (pass 9)
 
 **Backend:** `endpoints/scheduling.py` (~1,900 L), `services/scheduling_service.py`
 (~5,000 L)
@@ -14,6 +14,195 @@ hours-report join) fixed; SCH-5 (swap accept-path), SCH-6 (`manual_hours` + FKs)
 left open.
 
 ---
+
+## Pass 9 (2026-12-11) — training seats on a shift, and pass 8's open list: 5 fixed, 1 flagged
+
+### Scope
+
+The delta since pass 8 (`30d8c73c6..origin/main`) on the scheduling paths:
+
+- **Training seats** (`a80959370`, `83b905d98`, `590fa3000`, `45f510100`,
+  `3aaeb6ddc`). The training review (B18 pass 9) checked the two new routes'
+  gates and locks and left the rest to this pass. Read in full:
+  - the endpoint changes in `scheduling.py`: both new routes, the crew count
+    in `_enrich_shifts` and the eligible-positions answer;
+  - every hunk of `scheduling_service.py`: `training_seat_on_shift`,
+    `open_positions_by_shift`, the open-shift filter, the candidate check's
+    training branch, `_settle_training_seat`, `_trainable_seat`,
+    `_trainee_counts`, `set_training_seats`, `move_to_training_seat` and the
+    coverage report;
+  - `shift_eligibility_service.py` (`get_training_seat_programs`,
+    `_training_seat_grants`), `utils/positions.py`, the schemas, the model
+    column and the printed roster;
+  - the frontend: `TrainingSeatsSection`, the `ShiftDetailPanel` changes,
+    `shiftBoard.ts`, `staffingGaps.ts`, `ShiftSeatList`, `PhoneDaySheet` and
+    `positionLabels.ts`.
+- **Outreach wording** (`1afe115a6`, `ea19003b8`, `4c4cd146d`). Only the
+  `scheduling_service.py` hunks and `shift_wording.py` were read. The senders,
+  `scheduled_tasks.py`, the event-side cancellation and the template
+  migration were covered by the notifications review (B11 pass 9) and were
+  not re-read here.
+- `bbf03db5e` and the B2 pass 9 changes to `DriverExceptionsPanel` and
+  `DriverBlockedDialog` were reviewed by the apparatus review and were not
+  re-read.
+
+The pass then went through pass 8's open list and the older open items.
+Every other reader of a shift's crew strength was grepped for a trainee being
+counted as crew (the class `83b905d98` fixed in four places). Each fix has a
+test that was red on the unfixed code. No existing test's assertion changed.
+
+### Fixed — backend
+
+#### SCH2-65 — LOW/MED — The scheduling widget counted a trainee as crew — ✅ FIXED
+
+`backend/app/services/scheduling_widget_service.py` (`summarize`). The
+widget's open-seat and future-gap figures measured every active assignment
+against the shift's required seats, so a driver trainee filled the empty crew
+seat. A two-seat shift with one firefighter and one trainee read as staffed.
+The shift list, the calendar, the staffing-gap list and the coverage report
+leave trainees out, and `83b905d98` fixed those four but not the widget. The
+gap figures now count crew only. "On duty today" is a headcount and still
+counts the trainee.
+
+Test: `test_scheduling_widgets.py` → `test_a_trainee_does_not_fill_a_crew_gap`.
+Red before the fix (`open_slots` was 0).
+
+#### SCH2-66 — LOW/MED — An edit of the training fields alone could take a trainee out of the training slot — ✅ FIXED
+
+`scheduling_service.py` (`update_assignment`, line 6315). `_settle_training_seat`
+keeps a member in a training seat in a training slot, filed against their own
+enrollment. It ran only when the edit named a seat. A `PATCH
+/assignments/{id}` carrying only `is_training: false` or another
+`training_program_id` was stored as sent. That skipped close-out's
+trainee-report gate and the swap rules that read `is_training`, or filed the
+shift against an unrelated program, which is the hole `83b905d98` closed for
+the assign form. The frontend does not send such an edit; the API accepts
+one. An edit of those fields on a member who stays in a training seat is now
+settled the same way. A crew seat's training flag edits as before.
+
+Tests: `test_training_shift_seats.py` → `TestWhatPassNineFound` →
+`test_an_edit_cannot_take_a_trainee_out_of_the_training_slot` (red before the
+fix) and `test_a_crew_members_training_fields_still_edit` (guards the
+boundary; passed before and after).
+
+#### SCH2-67 — LOW — A refused move left its added training seat in the transaction — ✅ FIXED
+
+`scheduling_service.py` (`move_to_training_seat`, line 6670). The move adds a
+training seat and flushes it, then calls `update_assignment`. On a finalized
+shift, or one past the roster deadline for an assigner, `update_assignment`
+refuses with an early return and no rollback, so the added seat stayed in the
+session's transaction. The docstring says a refusal takes the seat with it.
+Over HTTP the request's own rollback did that, so no seat reached the
+database, but any caller that committed next would have kept it. The move now
+asks `_roster_locked_error` before adding anything, as `set_training_seats`
+does.
+
+Test: `TestWhatPassNineFound` → `test_no_training_seat_is_left_on_a_finalized_shift`.
+Red before the fix. A cancelled shift was also tried and is not a bug:
+cancelling a shift cancels its assignments, so the move is already refused
+before any seat is added.
+
+### Fixed — frontend
+
+#### SCH2-68 — LOW — Open Shifts' Sign Up / Join button was about 32px tall on a phone — ✅ FIXED
+
+This was pass 8's open item. `OpenShiftsTab.tsx` line 356 now carries
+`touch:min-h-11`. Test: `OpenShiftsTab.test.tsx` → "gives the sign-up button a
+44px touch target on a phone or touch screen". Red before the fix.
+
+#### SCH2-69 — LOW — After the close-out wizard finalized a shift, a failed re-read was silent — ✅ FIXED
+
+This was pass 8's other open item. `ShiftDetailPanel.tsx` (line 1838) re-read
+the shift with a bare `.then(setShift)`. A failed read was an unhandled
+rejection. The officer was told nothing, and the panel went on drawing the
+shift as open, with Close out still offered. It now says the shift was closed
+out but could not be refreshed. An empty answer keeps the shift already shown
+rather than putting `null` into state, as `refreshAssignments` does.
+
+Test: `ShiftDetailPanel.p9.test.tsx`, a new file with the wizard stubbed.
+Red before the fix: the rejection was reported as unhandled and no toast was
+shown.
+
+### Flagged (`KNOWN_LIMITATIONS.md` → "Scheduling — Decisions From App Review B19 Pass 9")
+
+- **SCH2-70 (LOW) — A trainee keeps a training seat after their enrollment
+  ends.** The seat is granted at signup or assignment and never re-checked.
+  No enrollment status change reads a training seat. A member who completes
+  the program stays a trainee beside the qualified driver, and close-out asks
+  for a trainee report against the finished program.
+
+SCH2-39 to SCH2-44 are unchanged: the files behind them have no change since
+pass 8. The pass 6 flags SCH2-5 to SCH2-13 were not re-read.
+
+### Open (LOW, recorded here only)
+
+- **Training seats:**
+  - Unchecking a training-seat type removes every seat of that type. When one
+    of two driver training seats is taken, the checkbox is disabled, so the
+    empty one cannot be removed from the panel.
+  - The panel offers training seats for the driver and officer only. The
+    server accepts any seat the shift or department defines.
+- **From pass 6, still present:**
+  - Call Volume prints raw incident-type slugs and raw week and month
+    periods.
+  - `ShiftTemplatesPage.tsx` casts with `as unknown as` (lines 105 and 142).
+  - The check-out locking (SCH2-15) has no concurrency test.
+
+### Verified good ✅
+
+- **Gates:** both new routes need `scheduling.assign` or being the shift's
+  officer (`_authorize_shift_management`, `_authorize_assignment_management`).
+  Both are org-scoped, audited and recorded in the permissionless-route
+  baseline with that reason. `check_endpoint_permissions.py --strict`
+  reports 0 errors over 2,439 handlers, 117 of them in `scheduling.py`.
+- **Pitfall #27:** `set_training_seats` and `move_to_training_seat` lock the
+  shift row. The candidate check counts training seats with a locking read
+  under that lock. `_trainee_counts` is a locking read.
+- **Pitfall #14:** `get_training_seat_programs` filters the enrollment and the
+  program by organization. The move resolves the assignment and the shift in
+  the caller's organization.
+- **Enrollment rule:** the enrollment check runs even when an exchange waives
+  qualifications. An officer's override never grants a training seat.
+- **Swaps:** an exchange, a handover, an offer and an open pick-up all refuse
+  a seat marked `is_training`, so no swap moves a training seat to another
+  member. SCH2-66 keeps that flag set on every training seat.
+- **Crew counts:** trainees are left out of crew strength by the shift list
+  (`attendee_count`), the open-shift filter, open seats, the coverage report,
+  the printed roster heading, the calendar status, the staffing-gap list and,
+  since SCH2-65, the widget. The driver check matches seat names exactly, so
+  `training:driver` never reads as the driver seat.
+- **Pitfall #20 and #12:** `training_positions` has one stored shape, written
+  through `normalize_training_positions`, always as a fresh list.
+- **The frontend** takes each seat's token from the server and never builds
+  one. Its handlers report a failed write, and a failed re-read goes through
+  `refreshAssignments`, so a saved write is not reported as failed (SCH2-55).
+  The phone calendar hides the standing-shift shortcut after a training-seat
+  signup.
+- **Sweeps:** the capacity-locking, org-scoping, LIKE, CSV, account-status,
+  log-call-shape, import-time-clock and permissionless-route tests pass.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8`, `black --check` and `isort --check-only` are clean on the four
+    changed Python files.
+  - `mypy_ratchet.py` reports 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict` reports 0 errors and 0
+    warnings.
+  - The 198 scheduling, shift, standing, seat, swap, widget, outreach, leave
+    and sweep test files ran serially with `DB_NAME=intranet_test`: 2,836
+    passed.
+  - The new database tests are in an `integration` class. The unit
+    selection collects none of them (pitfall #30b).
+- **Frontend:**
+  - `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0` are
+    clean.
+  - `src/modules/scheduling`, `src/pages/scheduling` and
+    `ShiftTemplatesPage.test.tsx`: 85 files, 1,387 tests passed.
+  - The build is clean. The initial bundle is 404.7 KB, within the 407.0 KB
+    budget.
+- `prettier --check` is clean on every changed file.
+- No route was added, so the pitfall 30a registries do not change.
 
 ## Pass 8 (2026-12-05) — standing claims, attendance edits, double approvals and the screens pass 7 left open: 14 fixed, 0 new flags
 
