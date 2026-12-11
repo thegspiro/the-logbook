@@ -142,7 +142,7 @@ function hoursHistory() {
     month: mo,
     shifts,
     hours: shifts * 12,
-    calls: shifts * 3 + (mo % 4),
+    calls: shifts > 0 ? shifts * 3 + (mo % 4) : 0,
     pending_shifts: 0,
     pending_hours: 0,
   });
@@ -394,10 +394,13 @@ test('capture 6-member-07-profile', async ({ page }) => {
       const download = page.waitForEvent('download');
       await tap(page, button);
       await download;
+      // The toast lasts four seconds, less than this shot's narration, so it
+      // is waited for here rather than in the next shot.
+      await seen(page.getByText('Your data export has been downloaded')).waitFor();
       await page.waitForTimeout(400);
     });
     await shot('why', async () => {
-      await seen(page.getByText('Your data export has been downloaded')).waitFor();
+      await centre(page, main.getByRole('heading', { name: 'Your Data' }));
       await page.waitForTimeout(600);
     });
     await shot('profile', async () => {
