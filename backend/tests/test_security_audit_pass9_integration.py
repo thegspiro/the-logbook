@@ -82,7 +82,7 @@ def _legacy_approval(org, user, stored_spelling):
 
 class TestADuplicateRequestIsTheSameHost:
     @pytest.mark.parametrize(
-        "first, second",
+        ("first", "second"),
         [
             ("203.0.113.7", "::ffff:203.0.113.7"),
             ("::ffff:203.0.113.7", "203.0.113.7"),
