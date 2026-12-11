@@ -25,6 +25,7 @@ from app.models.user import User
 from app.schemas.department_qualification import (
     BuiltInQualification,
     DepartmentQualification,
+    DepartmentQualificationUpdate,
     DepartmentQualificationWrite,
     QualificationCatalogue,
 )
@@ -109,7 +110,7 @@ async def create_department_qualification(
 @router.put("/department/{qualification_id}", response_model=QualificationCatalogue)
 async def update_department_qualification(
     qualification_id: str,
-    payload: DepartmentQualificationWrite,
+    payload: DepartmentQualificationUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.manage")),
 ):
@@ -117,6 +118,7 @@ async def update_department_qualification(
     Rename or re-describe one of the department's qualifications.
 
     Members who hold it and seats that list it keep it: only the name changes.
+    Leave `label` out to save the description without touching the name.
 
     **Requires permission: training.manage**
     """

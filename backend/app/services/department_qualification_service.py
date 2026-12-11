@@ -224,18 +224,23 @@ class DepartmentQualificationService:
         self,
         organization_id: str,
         qualification_id: str,
-        label: str,
+        label: Optional[str],
         description: Optional[str],
     ) -> Optional[OrganizationQualification]:
-        """Rename or re-describe. The code stays, so no holder or seat moves."""
+        """Rename or re-describe. The code stays, so no holder or seat moves.
+
+        ``label`` None leaves the name as the locked row has it, whatever the
+        caller last saw.
+        """
         organization_id = str(organization_id)
         row = await self._get(organization_id, qualification_id, for_update=True)
         if row is None:
             return None
-        self._refuse_taken_name(
-            label, await self._rows(organization_id), ignore_id=str(row.id)
-        )
-        row.label = label
+        if label is not None:
+            self._refuse_taken_name(
+                label, await self._rows(organization_id), ignore_id=str(row.id)
+            )
+            row.label = label
         row.description = description
         await self.db.flush()
         return row

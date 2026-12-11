@@ -160,9 +160,8 @@ describe('DepartmentQualificationsPanel', () => {
 
       await editDescription(user, '');
 
-      await waitFor(() =>
-        expect(mockUpdate).toHaveBeenCalledWith('d1', { label: 'Rescue Swimmer', description: 'Annual practical' })
-      );
+      // No name in the request: the server keeps whatever the name is now.
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('d1', { description: 'Annual practical' }));
       expect(mockUpdate).toHaveBeenCalledTimes(1);
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent('A qualification needs a name.');
@@ -192,14 +191,23 @@ describe('DepartmentQualificationsPanel', () => {
         label: 'Tiller Operator',
         description: 'Annual practical',
       });
-      expect(mockUpdate).toHaveBeenNthCalledWith(2, 'd1', {
-        label: 'Rescue Swimmer',
-        description: 'Annual practical',
-      });
+      expect(mockUpdate).toHaveBeenNthCalledWith(2, 'd1', { description: 'Annual practical' });
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent("already has a qualification named 'Tiller Operator'");
       expect(alert).toHaveTextContent('The description was saved.');
       expect(screen.getByLabelText('Name')).toHaveValue('Tiller Operator');
+    });
+
+    it('leaves a rename somebody else made in place, and says what it is called now', async () => {
+      // The form opened on "Rescue Swimmer"; it has since been renamed.
+      mockUpdate.mockResolvedValue(catalogue({ ...edited, label: 'Swiftwater Swimmer' }, TILLER));
+      const user = userEvent.setup();
+      renderWithRouter(<DepartmentQualificationsPanel />);
+
+      await editDescription(user, '');
+
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('d1', { description: 'Annual practical' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('still called “Swiftwater Swimmer”');
     });
 
     it('sends nothing when only the name was cleared', async () => {

@@ -25,7 +25,10 @@ from sqlalchemy import select, text
 from app.api.v1.endpoints import member_qualifications as member_endpoints
 from app.api.v1.endpoints import qualifications as catalogue_endpoints
 from app.models.qualification import MemberQualification, OrganizationQualification
-from app.schemas.department_qualification import DepartmentQualificationWrite
+from app.schemas.department_qualification import (
+    DepartmentQualificationUpdate,
+    DepartmentQualificationWrite,
+)
 from app.schemas.member_qualification import MemberQualificationUpsert
 from app.schemas.scheduling_module_config import (
     CustomPositionSchema,
@@ -190,6 +193,15 @@ class TestTheName:
         assert payload.label == "Rescue Swimmer"
         assert payload.description is None
 
+    def test_an_update_may_leave_the_name_out_but_not_send_a_blank_one(self):
+        assert DepartmentQualificationUpdate(description=None).label is None
+        assert DepartmentQualificationUpdate(label=" A  B ").label == "A B"
+        with pytest.raises(ValidationError):
+            DepartmentQualificationUpdate(label="   ")
+        # Creating one still needs its name.
+        with pytest.raises(ValidationError):
+            DepartmentQualificationWrite(description="x")
+
     def test_an_overlong_name_is_refused(self):
         with pytest.raises(ValidationError):
             DepartmentQualificationWrite(label="x" * 101)
@@ -332,6 +344,28 @@ class TestDefining:
             "dept_rescue_swimmer",
             "Swiftwater Swimmer",
             "Annual pool test",
+        )
+
+    async def test_a_description_saved_without_a_name_leaves_a_rename_alone(
+        self, db_session
+    ):
+        # One officer has the form open on "Rescue Swimmer"; another renames
+        # it. The first then saves a description and no usable name. Sending
+        # back the name the form opened with would undo the rename.
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id)
+        service = DepartmentQualificationService(db_session)
+        await service.update(org_id, row.id, "Swiftwater Swimmer", None)
+
+        payload = DepartmentQualificationUpdate(description="Annual practical")
+        assert payload.label is None
+        updated = await service.update(
+            org_id, row.id, payload.label, payload.description
+        )
+        assert updated is not None
+        assert (updated.label, updated.description) == (
+            "Swiftwater Swimmer",
+            "Annual practical",
         )
 
     async def test_a_rename_onto_another_of_the_departments_is_refused(

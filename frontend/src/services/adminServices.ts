@@ -772,6 +772,7 @@ export interface NotificationsSummary {
 /** Qualifications entered directly on a member's record (QUAL-1). */
 type QualificationCatalogue = import('../types/user').QualificationCatalogue;
 type DepartmentQualificationSave = import('../types/user').DepartmentQualificationSave;
+type DepartmentQualificationUpdate = import('../types/user').DepartmentQualificationUpdate;
 
 /**
  * The catalogue with both lists present. Three screens map over them on
@@ -799,7 +800,7 @@ export const qualificationCatalogueService = {
     return settledCatalogue(response.data);
   },
 
-  async update(id: string, data: DepartmentQualificationSave): Promise<QualificationCatalogue> {
+  async update(id: string, data: DepartmentQualificationUpdate): Promise<QualificationCatalogue> {
     const response = await api.put<Partial<QualificationCatalogue>>(
       `/qualifications/department/${encodeURIComponent(id)}`,
       data

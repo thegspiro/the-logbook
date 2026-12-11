@@ -701,6 +701,16 @@ export interface DepartmentQualificationSave {
   description: string | null;
 }
 
+/**
+ * An edit. `label` left out saves the description without touching the name,
+ * which is what the form does when the name it was given cannot be used:
+ * sending back the name it opened with would undo a rename made meanwhile.
+ */
+export interface DepartmentQualificationUpdate {
+  label?: string;
+  description: string | null;
+}
+
 /** Every field is sent on every save: a null date is "no bound", not "unchanged". */
 export interface MemberQualificationSave {
   granted_on: string | null;

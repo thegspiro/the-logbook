@@ -31,6 +31,29 @@ class DepartmentQualificationWrite(BaseModel):
         return v.strip() or None
 
 
+class DepartmentQualificationUpdate(DepartmentQualificationWrite):
+    """Update one. ``description`` is sent on every save, as on create.
+
+    ``label`` may be left out, and then the name is not touched. That is how
+    the edit form saves a description when the name it was given cannot be
+    used: sending back the name the form opened with would undo a rename
+    somebody else made in the meantime. A label that is sent is a rename and
+    is validated like any other.
+    """
+
+    label: Optional[str] = Field(None, min_length=1, max_length=100)  # type: ignore[assignment]
+
+    @field_validator("label")
+    @classmethod
+    def _clean_label(cls, v: Optional[str]) -> Optional[str]:  # type: ignore[override]
+        if v is None:
+            return None
+        cleaned = " ".join(v.split())
+        if not cleaned:
+            raise ValueError("A qualification needs a name")
+        return cleaned
+
+
 class BuiltInQualification(BaseModel):
     code: str
     label: str

@@ -91,18 +91,20 @@ export const DepartmentQualificationsPanel: React.FC = () => {
     // An edit is a single-save form (owner decision, 2026-11-05): a name the
     // record cannot hold is not written, the description still saves under
     // the name it has, and the name stays as typed, flagged, until fixed.
+    // The description goes without a name, so the server leaves the name as
+    // it stands now. Sending back the name this form opened with would undo
+    // a rename somebody else made while it was open.
     const keepName = async (reason: string) => {
       const descriptionChanged = description !== (existing.description ?? null);
+      let current = existing;
       if (descriptionChanged) {
-        const saved = await qualificationCatalogueService.update(existing.id, {
-          label: existing.label,
-          description,
-        });
+        const saved = await qualificationCatalogueService.update(existing.id, { description });
         setCatalogue(saved);
-        setDraft({ ...draft, existing: saved.department.find((q) => q.id === existing.id) ?? existing });
+        current = saved.department.find((q) => q.id === existing.id) ?? existing;
+        setDraft({ ...draft, existing: current });
       }
       setSaveError(
-        `${reason} It is still called “${existing.label}”.${descriptionChanged ? ' The description was saved.' : ''}`
+        `${reason} It is still called “${current.label}”.${descriptionChanged ? ' The description was saved.' : ''}`
       );
     };
 
