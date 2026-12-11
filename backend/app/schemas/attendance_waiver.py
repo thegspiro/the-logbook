@@ -27,6 +27,7 @@ from pydantic import (
 )
 
 from app.schemas.base import UTCResponseBase
+from app.schemas.event import MAX_RECURRING_OCCURRENCES
 
 # Where the training policy is stored: settings[POLICY_SECTION][POLICY_KEY].
 # Only the policy endpoint writes it; the generic settings save strips it.
@@ -205,9 +206,10 @@ class AttendanceWaiverSubmit(BaseModel):
     reason: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
 
 
-# The most requests one series submission may make: a year of weekly
-# sessions, with room to spare.
-MAX_SERIES_REQUESTS = 60
+# The most requests one series submission may make: every session a series
+# can have, since the form asks about all its future ones at once and the
+# member has no way to send fewer.
+MAX_SERIES_REQUESTS = MAX_RECURRING_OCCURRENCES
 
 
 class AttendanceWaiverSeriesSubmit(BaseModel):

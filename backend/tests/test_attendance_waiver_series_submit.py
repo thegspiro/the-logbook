@@ -35,6 +35,8 @@ from app.models.attendance_waiver import (
 )
 from app.models.event import Event
 from app.models.notification import NotificationLog
+from app.schemas.attendance_waiver import MAX_SERIES_REQUESTS
+from app.schemas.event import MAX_RECURRING_OCCURRENCES
 from app.services import attendance_waiver_service as engine
 from app.services.attendance_waiver_service import (
     REVIEW_PROMPT_CATEGORY,
@@ -175,6 +177,21 @@ class TestOneSubmission:
         assert {r.status for r in stored} == {AttendanceWaiverStatus.PENDING}
         assert {(r.category, r.reason) for r in stored} == {("Work", "Night shifts")}
         (batch,) = {r.series_batch_id for r in stored}
+        assert batch is not None
+
+    async def test_a_series_longer_than_sixty_sessions_is_sent_whole(
+        self, db_session, dept, outbox
+    ):
+        # A series can run to MAX_RECURRING_OCCURRENCES sessions and the form
+        # sends every one it may ask about, so the submission takes them all.
+        ids = await _series(db_session, dept.org, dept.drill, 61)
+
+        made = await _svc(db_session).submit_series(
+            dept.org, dept.member, ids, "Work", None
+        )
+
+        assert len(made) == 61
+        (batch,) = {r.series_batch_id for r in await _requests(db_session, dept.org)}
         assert batch is not None
 
     async def test_each_decider_is_prompted_once_and_led_to_the_queue(
@@ -398,7 +415,9 @@ class TestRoutes:
             )
             huge = await client.post(
                 "/api/v1/training/waivers/requests/series",
-                json={"event_ids": [str(n) for n in range(61)]},
+                json={
+                    "event_ids": [str(n) for n in range(MAX_RECURRING_OCCURRENCES + 1)]
+                },
             )
         assert (empty.status_code, huge.status_code) == (422, 422)
         count = (
@@ -407,3 +426,8 @@ class TestRoutes:
             )
         ).scalar()
         assert count == 0
+
+
+@pytest.mark.unit
+def test_a_series_submission_takes_as_many_sessions_as_a_series_can_have():
+    assert MAX_SERIES_REQUESTS == MAX_RECURRING_OCCURRENCES
