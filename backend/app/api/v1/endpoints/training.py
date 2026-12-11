@@ -1130,6 +1130,14 @@ async def update_course(
         db, updates, current_user, current=course.grants_qualification
     )
 
+    newly_certifies = updates.get("grants_qualification")
+    if newly_certifies and newly_certifies != course.grants_qualification:
+        # Prospective: what is already completed on the course earned what it
+        # earned, and is marked so a later edit to it earns nothing new.
+        await QualificationService(db).settle_course_change(
+            str(current_user.organization_id), str(course.id)
+        )
+
     # Update fields
     for field, value in updates.items():
         setattr(course, field, value)
@@ -1737,13 +1745,28 @@ async def update_record(
     # completed through this workflow would clear its seats indefinitely.
     if not record.expiration_date and record.course_id and record.completion_date:
         course_result = await db.execute(
-            select(TrainingCourse.expiration_months).where(
+            select(
+                TrainingCourse.expiration_months, TrainingCourse.grants_qualification
+            ).where(
                 TrainingCourse.id == str(record.course_id),
                 TrainingCourse.organization_id == str(current_user.organization_id),
             )
         )
+        found = course_result.first()
+        months, certifies = found if found else (None, None)
+        if (
+            record.granted_qualification
+            and record.granted_by_course_id == record.course_id
+            and record.granted_qualification != certifies
+        ):
+            # The record earned a qualification the course has since stopped
+            # certifying. Its cycle is the one it was earned under, kept on
+            # the record; the course's cycle today belongs to something else.
+            # Found in review: correcting the hours on such a record gave a
+            # card that never lapsed the new qualification's expiry.
+            months = record.granted_expiration_months
         record.expiration_date = QualificationService._course_expiry(
-            record.completion_date, course_result.scalar_one_or_none()
+            record.completion_date, months
         )
 
     await db.commit()

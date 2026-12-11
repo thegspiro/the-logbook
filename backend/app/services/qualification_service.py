@@ -584,6 +584,27 @@ class QualificationService:
         for stale in await self._clear_stale_stamps(organization_id, user_id):
             if stale not in codes:
                 codes.append(stale)
+        if course_id:
+            # Whatever the member's records on this course have conferred,
+            # standing or not. A caller that voids a completion and names
+            # only the member and the course (an attendee removed from a
+            # class) has not said what the completion earned, and once the
+            # course certifies something else nothing above would find it.
+            from app.models.training import TrainingRecord
+
+            earned = await self.db.execute(
+                select(TrainingRecord.granted_qualification)
+                .where(
+                    TrainingRecord.user_id == user_id,
+                    TrainingRecord.organization_id == organization_id,
+                    TrainingRecord.course_id == str(course_id),
+                    TrainingRecord.granted_qualification.isnot(None),
+                )
+                .distinct()
+            )
+            for code in sorted(str(code) for (code,) in earned.all() if code):
+                if code not in codes:
+                    codes.append(code)
         current: Optional[str] = None
         if course_id:
             result = await self.db.execute(
@@ -609,6 +630,45 @@ class QualificationService:
             )
             granted = granted or held
         return granted
+
+    async def settle_course_change(self, organization_id: str, course_id: str) -> None:
+        """Mark what is already completed on a course as having earned
+        nothing, as the course begins to certify a qualification.
+
+        Changing what a course certifies is prospective. A completion from
+        before the change is settled here -- the course is written beside an
+        empty code -- so that saving it again later, to correct its hours
+        say, does not read as a new completion and hand out the card. Found
+        in review: it did.
+
+        Only completions that count are marked. One that failed or was never
+        finished, and is corrected afterwards, completes under the course as
+        it is then.
+        """
+        from app.models.training import TrainingRecord, TrainingStatus
+
+        await self.db.execute(
+            update(TrainingRecord)
+            .where(
+                TrainingRecord.organization_id == str(organization_id),
+                TrainingRecord.course_id == str(course_id),
+                TrainingRecord.status == TrainingStatus.COMPLETED,
+                or_(
+                    TrainingRecord.passed.is_(None),
+                    TrainingRecord.passed.is_(True),
+                ),
+                TrainingRecord.granted_qualification.is_(None),
+                or_(
+                    TrainingRecord.granted_by_course_id.is_(None),
+                    TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
+                ),
+            )
+            .values(
+                granted_by_course_id=TrainingRecord.course_id,
+                updated_at=TrainingRecord.updated_at,
+            )
+            .execution_options(synchronize_session=False)
+        )
 
     async def _clear_stale_stamps(
         self, organization_id: str, user_id: str
@@ -732,8 +792,10 @@ class QualificationService:
                 and_(
                     TrainingRecord.id.in_([str(i) for i in stamp_record_ids]),
                     TrainingRecord.course_id == str(stamp_course_id),
+                    # Not yet settled on this course. A record the course
+                    # has already settled -- with a code, or with nothing
+                    # (``settle_course_change``) -- is past earning.
                     or_(
-                        TrainingRecord.granted_qualification.is_(None),
                         TrainingRecord.granted_by_course_id.is_(None),
                         TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
                     ),

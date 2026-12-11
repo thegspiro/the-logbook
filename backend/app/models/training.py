@@ -408,7 +408,9 @@ class TrainingRecord(Base):
     # The course the record was on when that was written. A record moved to
     # another course, or taken off one, stops matching, and the value above
     # then says nothing: it was the old course's to confer. Compared, never
-    # followed, so deliberately not a foreign key.
+    # followed, so deliberately not a foreign key. Written beside an empty
+    # code on a completion that predates its course's decision to certify:
+    # the course has settled it, and it earned nothing.
     granted_by_course_id: Mapped[Optional[str]] = mapped_column(
         String(36), nullable=True
     )
