@@ -519,24 +519,47 @@ class QualificationService:
             if supported:
                 windows.append((t_granted, t_expires))
             by_user.setdefault(str(user_id), []).append(
-                {"code": code, "expires_on": self._lapses_on(windows, on)}
+                {"code": code, "expires_on": self.lapses_on(windows, on)}
             )
         return by_user
 
     @staticmethod
-    def _lapses_on(
-        windows: List[Tuple[Optional[date], Optional[date]]], as_of: date
+    def lapses_on(
+        windows: Iterable[Tuple[Optional[date], Optional[date]]], as_of: date
     ) -> Optional[date]:
-        """When a card in force on ``as_of`` stops counting: the latest expiry
-        among its windows in force that day, or None if one never lapses."""
+        """
+        When a card in force on ``as_of`` stops counting, or None if it never
+        does.
+
+        A card has up to two windows, an officer's and training's. The answer
+        starts from the ones in force that day and runs on through any that
+        take over before the cover ends or the day after it does -- an
+        officer's dates beginning on the 10th extend a completion that lapses
+        on the 15th. A window that begins after a day with no cover is a
+        later card, not this one's end, and is left out. Found in review: the
+        evaluation read only the windows in force that day and called a card
+        expiring soon that the member holds without a break.
+        """
+        spans = list(windows)
         latest: Optional[date] = None
-        for granted, expires in windows:
-            if granted is not None and granted > as_of:
-                continue
-            if expires is None:
-                return None
-            if expires >= as_of and (latest is None or expires > latest):
-                latest = expires
+        reach = as_of
+        extended = True
+        while extended:
+            extended = False
+            for granted, expires in spans:
+                if granted is not None and granted > reach:
+                    continue
+                if expires is None:
+                    return None
+                if expires >= as_of and (latest is None or expires > latest):
+                    latest = expires
+                    # ``date.max`` has no day after it.
+                    reach = (
+                        expires
+                        if expires == date.max
+                        else date.fromordinal(expires.toordinal() + 1)
+                    )
+                    extended = True
         return latest
 
     async def list_for_member(
@@ -1051,6 +1074,24 @@ class QualificationService:
             notes=self.RECORD_SOURCED_NOTE,
         )
 
+    async def _require_known(self, organization_id: str, qualification_code: str):
+        """Refuse a code that is neither built in nor this department's own.
+
+        One of the department's own is read under a shared lock, so the
+        definition cannot be deleted between this check and the grant.
+        """
+        if qualification_code in QUALIFICATIONS:
+            return
+        defined = await department_qualification_labels(
+            self.db, organization_id, [qualification_code], lock=True
+        )
+        if qualification_code not in defined:
+            raise ValueError(
+                f"Unknown qualification '{qualification_code}'. "
+                f"Known: {', '.join(sorted(QUALIFICATIONS))}, "
+                "and the qualifications this department has defined."
+            )
+
     async def grant(
         self,
         user_id: str,
@@ -1066,18 +1107,7 @@ class QualificationService:
         "does this member hold X" never has to choose between rows. The unique
         constraint enforces it at the database too.
         """
-        if qualification_code not in QUALIFICATIONS:
-            # One of the department's own, or nothing. Locked so the
-            # definition cannot be deleted between this check and the grant.
-            defined = await department_qualification_labels(
-                self.db, organization_id, [qualification_code], lock=True
-            )
-            if qualification_code not in defined:
-                raise ValueError(
-                    f"Unknown qualification '{qualification_code}'. "
-                    f"Known: {', '.join(sorted(QUALIFICATIONS))}, "
-                    "and the qualifications this department has defined."
-                )
+        await self._require_known(organization_id, qualification_code)
 
         result = await self.db.execute(
             select(MemberQualification).where(
@@ -1141,20 +1171,36 @@ class QualificationService:
         cleaned = (notes or "").strip() or None
         if cleaned == self.RECORD_SOURCED_NOTE:
             cleaned = None
-        # Locked, and read past this transaction's snapshot: a sync that is
-        # changing or clearing training's dates on this card finishes first,
-        # and what is moved below is what it left.
-        found = await self.db.execute(
-            select(MemberQualification)
-            .where(
-                MemberQualification.user_id == user_id,
-                MemberQualification.organization_id == organization_id,
-                MemberQualification.qualification_code == qualification_code,
+        # The definition before the card. Deleting a department's
+        # qualification locks the definition and then reads its cards; taking
+        # the card first here let the two wait on each other, and the
+        # database ended one of them. Found in review.
+        await self._require_known(organization_id, qualification_code)
+        # The card is locked only when there is one. A locking read that
+        # finds nothing locks the gap in the index instead, two officers'
+        # first grants can each hold that gap, and each insert then waits on
+        # the other until one is rolled back. Found in review.
+        card_id = (
+            await self.db.execute(
+                select(MemberQualification.id).where(
+                    MemberQualification.user_id == user_id,
+                    MemberQualification.organization_id == organization_id,
+                    MemberQualification.qualification_code == qualification_code,
+                )
             )
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-        existing = found.scalar_one_or_none()
+        ).scalar_one_or_none()
+        existing: Optional[MemberQualification] = None
+        if card_id is not None:
+            # Locked, and read past this transaction's snapshot: a sync that
+            # is changing or clearing training's dates on this card finishes
+            # first, and what is moved below is what it left.
+            found = await self.db.execute(
+                select(MemberQualification)
+                .where(MemberQualification.id == card_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            existing = found.scalar_one_or_none()
         if existing is not None and self.is_record_sourced(existing):
             # The dates on the card were training's. They move beside the
             # officer's, so the completions behind them go on counting and
