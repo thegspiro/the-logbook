@@ -1838,8 +1838,19 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   onFinalized={() => {
                     setShowFinalizeChecklist(false);
                     // Mirrors handleFinalize: refresh the panel's own copy of the
-                    // shift and let the parent list re-read it too.
-                    void schedulingService.getShift(shift.id).then(setShift);
+                    // shift and let the parent list re-read it too. The close-out
+                    // is saved either way; a failed re-read says so rather than
+                    // leaving the shift drawn as open (SCH2-69).
+                    void schedulingService
+                      .getShift(shift.id)
+                      .then((updated) => {
+                        if (updated) setShift(updated);
+                      })
+                      .catch(() => {
+                        toast.error(
+                          `${Noun} closed out, but it could not be refreshed. Close and reopen it to see the latest.`
+                        );
+                      });
                     onRefresh?.();
                   }}
                 />
