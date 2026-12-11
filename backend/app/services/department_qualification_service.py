@@ -113,7 +113,7 @@ class DepartmentQualificationService:
         return listing
 
     async def _holder_counts(
-        self, organization_id: str, lock: bool = False
+        self, organization_id: str, lock: bool = False, code: Optional[str] = None
     ) -> Dict[str, int]:
         """code -> how many members have it on record, lapsed grants included.
 
@@ -121,17 +121,27 @@ class DepartmentQualificationService:
         member keeps their grant rows, and no screen can remove one from a
         deleted account, so counting them would leave a definition nobody can
         ever delete; ``delete`` removes those rows with the definition.
+
+        ``code`` narrows it to one qualification. ``delete`` asks that way so
+        its locking read holds only the rows of the definition going: locking
+        every department code's rows let two deletes of different definitions
+        each hold what the other's row removal then waited on.
         """
+        which = (
+            MemberQualification.qualification_code == code
+            if code is not None
+            # The prefix carries an underscore, a LIKE wildcard unescaped.
+            else MemberQualification.qualification_code.like(
+                like_pattern(DEPARTMENT_CODE_PREFIX, prefix=True),
+                escape=LIKE_ESCAPE_CHAR,
+            )
+        )
         query = (
             select(MemberQualification.qualification_code)
             .join(User, User.id == MemberQualification.user_id)
             .where(
                 MemberQualification.organization_id == organization_id,
-                # The prefix carries an underscore, a LIKE wildcard unescaped.
-                MemberQualification.qualification_code.like(
-                    like_pattern(DEPARTMENT_CODE_PREFIX, prefix=True),
-                    escape=LIKE_ESCAPE_CHAR,
-                ),
+                which,
                 User.deleted_at.is_(None),
             )
         )
@@ -267,9 +277,9 @@ class DepartmentQualificationService:
         row = await self._get(organization_id, qualification_id, for_update=True)
         if row is None:
             return None
-        holders = (await self._holder_counts(organization_id, lock=True)).get(
-            row.code, 0
-        )
+        holders = (
+            await self._holder_counts(organization_id, lock=True, code=row.code)
+        ).get(row.code, 0)
         seats = sorted(
             (await self._seats_listing(organization_id, lock=True)).get(row.code, [])
         )
