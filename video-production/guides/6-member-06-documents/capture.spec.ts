@@ -872,7 +872,7 @@ test('capture 6-member-06-documents', async ({ page }) => {
       await tap(page, dialog.getByRole('button', { name: 'Cast ballot', exact: true }));
     });
     await shot('receipt', async () => {
-      const receipt = main.getByText('Vote Receipt');
+      const receipt = main.getByTestId('ballot-receipts');
       await centre(page, receipt);
       await page.waitForTimeout(600);
     });
