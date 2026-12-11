@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AH",
+  "title": "Claim a Shift in One Tap",
+  "callout": "Filters dim, they don't hide.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Every shift on your schedule tells you the one thing you want to know. Does it still need people?",
+      "caption": "Does it still need people?"
+    },
+    {
+      "id": "colours",
+      "say": "Red, two or more seats open. Amber, one. Green, full. Blue, you're on it.",
+      "caption": "Red · Amber · Green · Blue"
+    },
+    {
+      "id": "grey",
+      "say": "Grey means nobody ever said how many this shift wants. It isn't short, it's just not set. You can still join it.",
+      "caption": "Grey = crew size not set"
+    },
+    {
+      "id": "day",
+      "say": "Pick a day, and the crew opens, with the open seats counted in words.",
+      "caption": "Pick a day"
+    },
+    {
+      "id": "button",
+      "say": "There's one button. It takes the first open seat you're cleared for. No dropdown, and no finding out afterwards that you picked a position you can't ride.",
+      "caption": "One button"
+    },
+    {
+      "id": "claim",
+      "say": "One tap, and you're on the shift.",
+      "caption": "You're on the roster"
+    },
+    {
+      "id": "outro",
+      "say": "Filters only dim the other days. Nothing disappears.",
+      "caption": "Filters dim, they don't hide"
+    }
+  ]
+}
