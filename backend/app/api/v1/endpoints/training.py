@@ -107,7 +107,11 @@ from app.services.integration_services.notification_dispatch import (
     notify_summary,
 )
 from app.services.member_supervisor_service import MemberSupervisorService
-from app.services.qualification_service import QualificationService
+from app.services.qualification_service import (
+    QUALIFICATIONS,
+    QualificationService,
+    department_qualification_labels,
+)
 from app.services.requirement_override_service import (
     RequirementOverrideService,
     accepts_override,
@@ -978,6 +982,55 @@ async def _validate_course_references(
         )
 
 
+async def _check_course_qualification(
+    db: AsyncSession,
+    data: dict,
+    current_user: User,
+    current: str | None = None,
+) -> None:
+    """Who may say what completing a course certifies, and with what.
+
+    A course that certifies a qualification grants it to everyone recorded as
+    completing it, so naming one on a course is granting it. The rule is the
+    member profile's (owner decision, 2026-12-11): a built-in qualification is
+    ``members.manage``'s to hand out, and ``training.manage`` alone may point a
+    course only at one the department defined. That holds for taking a
+    built-in one off a course too, which withdraws it at the next recompute.
+
+    Checked only when the value changes. The course form sends every field on
+    each save, and a training officer correcting a course's hours must not be
+    refused over a certification somebody else set.
+
+    A department's own is read with a shared lock held to the commit, so its
+    definition cannot be deleted between this check and the course saved.
+    """
+    if "grants_qualification" not in data:
+        return
+    wanted = data["grants_qualification"]
+    if wanted == current:
+        return
+    if (wanted in QUALIFICATIONS or current in QUALIFICATIONS) and not (
+        user_has_permission(current_user, "members.manage")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Changing a built-in qualification on a course needs the "
+                "Manage members permission. A course can certify one of the "
+                "department's own qualifications without it."
+            ),
+        )
+    if wanted and wanted not in QUALIFICATIONS:
+        defined = await department_qualification_labels(
+            db, current_user.organization_id, [wanted], lock=True
+        )
+        if wanted not in defined:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This department has not defined that qualification.",
+            )
+
+
 @router.post(
     "/courses",
     response_model=TrainingCourseResponse,
@@ -991,13 +1044,16 @@ async def create_course(
     """
     Create a new training course
 
-    Requires training officer permissions.
+    Requires training officer permissions. A course that certifies a
+    built-in qualification also needs ``members.manage``
+    (``_check_course_qualification``).
 
     **Authentication required**
     **Requires permission: training.manage**
     """
     course_data = course.model_dump()
     await _validate_course_references(db, course_data, current_user.organization_id)
+    await _check_course_qualification(db, course_data, current_user)
 
     new_course = TrainingCourse(
         organization_id=current_user.organization_id,
@@ -1048,7 +1104,9 @@ async def update_course(
     """
     Update a training course
 
-    Requires training officer permissions.
+    Requires training officer permissions. Putting a built-in qualification
+    on the course, or taking one off, also needs ``members.manage``
+    (``_check_course_qualification``).
 
     **Authentication required**
     **Requires permission: training.manage**
@@ -1067,6 +1125,9 @@ async def update_course(
 
     updates = course_update.model_dump(exclude_unset=True)
     await _validate_course_references(db, updates, current_user.organization_id)
+    await _check_course_qualification(
+        db, updates, current_user, current=course.grants_qualification
+    )
 
     # Update fields
     for field, value in updates.items():

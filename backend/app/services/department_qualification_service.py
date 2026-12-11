@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.utils import list_within_detail_limit
 from app.models.qualification import MemberQualification, OrganizationQualification
 from app.models.scheduling_module_config import SchedulingModuleConfig
+from app.models.training import TrainingCourse
 from app.models.user import User
 from app.services.qualification_service import (
     DEPARTMENT_CODE_PREFIX,
@@ -32,7 +33,8 @@ MAX_DEPARTMENT_QUALIFICATIONS = 100
 
 
 class QualificationInUse(ValueError):
-    """Deleting a qualification a member holds or a seat lists."""
+    """Deleting a qualification a member holds, a seat lists or a course
+    certifies."""
 
 
 def _name_key(label: str) -> str:
@@ -67,12 +69,19 @@ class DepartmentQualificationService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def _rows(self, organization_id: str) -> List[OrganizationQualification]:
-        result = await self.db.execute(
+    async def _rows(
+        self, organization_id: str, current: bool = False
+    ) -> List[OrganizationQualification]:
+        """The department's definitions. ``current`` reads what is committed
+        now rather than this transaction's snapshot."""
+        query = (
             select(OrganizationQualification)
             .where(OrganizationQualification.organization_id == organization_id)
             .order_by(OrganizationQualification.label, OrganizationQualification.code)
         )
+        if current:
+            query = query.with_for_update(read=True)
+        result = await self.db.execute(query)
         return list(result.scalars().all())
 
     async def _get(
@@ -158,8 +167,8 @@ class DepartmentQualificationService:
     async def list_definitions(self, organization_id: str) -> List[Dict[str, Any]]:
         """Every qualification the department defined, with who uses it.
 
-        ``holders`` and ``seats`` are what stands between a definition and
-        its deletion, so the screen that offers the delete can say so first.
+        ``holders``, ``seats`` and ``courses`` are what stands between a
+        definition and its deletion, so the screen that offers the delete can say so first.
         """
         organization_id = str(organization_id)
         rows = await self._rows(organization_id)
@@ -167,6 +176,7 @@ class DepartmentQualificationService:
             return []
         holders = await self._holder_counts(organization_id)
         seats = await self._seats_listing(organization_id)
+        courses = await self._courses_certifying(organization_id)
         return [
             {
                 "id": str(row.id),
@@ -175,9 +185,34 @@ class DepartmentQualificationService:
                 "description": row.description,
                 "holders": holders.get(row.code, 0),
                 "seats": sorted(seats.get(row.code, [])),
+                "courses": sorted(courses.get(row.code, [])),
             }
             for row in rows
         ]
+
+    async def _courses_certifying(
+        self, organization_id: str, lock: bool = False, code: Optional[str] = None
+    ) -> Dict[str, List[str]]:
+        """code -> names of the courses whose completion certifies it."""
+        which = (
+            TrainingCourse.grants_qualification == code
+            if code is not None
+            else TrainingCourse.grants_qualification.like(
+                like_pattern(DEPARTMENT_CODE_PREFIX, prefix=True),
+                escape=LIKE_ESCAPE_CHAR,
+            )
+        )
+        query = select(TrainingCourse.grants_qualification, TrainingCourse.name).where(
+            TrainingCourse.organization_id == organization_id, which
+        )
+        if lock:
+            # As for holders: answered from what is committed now, so a course
+            # pointed at it after the request began is seen.
+            query = query.with_for_update(read=True)
+        courses: Dict[str, List[str]] = {}
+        for course_code, name in (await self.db.execute(query)).all():
+            courses.setdefault(str(course_code), []).append(str(name))
+        return courses
 
     def _refuse_taken_name(
         self,
@@ -215,24 +250,29 @@ class DepartmentQualificationService:
                 f"{MAX_DEPARTMENT_QUALIFICATIONS} qualifications."
             )
         self._refuse_taken_name(label, rows)
-        row = OrganizationQualification(
-            organization_id=organization_id,
-            code=_code_for(label, {r.code for r in rows}),
-            label=label,
-            description=description,
-            created_by=str(created_by) if created_by else None,
-        )
-        try:
-            async with self.db.begin_nested():
-                self.db.add(row)
-                await self.db.flush()
-        except IntegrityError:
-            # Two people added the same name at once; the unique index on
-            # (organization, code) let one through.
-            raise ValueError(
-                f"This department already has a qualification named '{label}'."
-            ) from None
-        return row
+        # The database has the last word on both the name and the code, and a
+        # refusal there is somebody else's row landing since ``rows`` was
+        # read. Read again and it is one of two things: the same name, which
+        # the check then reports, or a different name that slugs to the same
+        # code ("Rope Rescue", "Rope-Rescue"), which just needs the next code.
+        for _attempt in range(3):
+            row = OrganizationQualification(
+                organization_id=organization_id,
+                code=_code_for(label, {r.code for r in rows}),
+                label=label,
+                name_key=_name_key(label),
+                description=description,
+                created_by=str(created_by) if created_by else None,
+            )
+            try:
+                async with self.db.begin_nested():
+                    self.db.add(row)
+                    await self.db.flush()
+                return row
+            except IntegrityError:
+                rows = await self._rows(organization_id, current=True)
+                self._refuse_taken_name(label, rows)
+        raise ValueError(f"'{label}' could not be added just now. Try again.")
 
     async def update(
         self,
@@ -255,23 +295,33 @@ class DepartmentQualificationService:
                 label, await self._rows(organization_id), ignore_id=str(row.id)
             )
             row.label = label
+            row.name_key = _name_key(label)
         row.description = description
-        await self.db.flush()
+        try:
+            async with self.db.begin_nested():
+                await self.db.flush()
+        except IntegrityError:
+            # Somebody else took the name between the check above and here.
+            raise ValueError(
+                f"This department already has a qualification named '{label}'."
+            ) from None
         return row
 
     async def delete(
         self, organization_id: str, qualification_id: str
     ) -> Optional[OrganizationQualification]:
-        """Delete a definition nobody holds and no seat lists.
+        """Delete a definition nobody holds, no seat lists and no course
+        certifies.
 
         Refused otherwise: deleting it would leave members holding a card
-        with no name and a seat requiring one nobody can be granted, and
-        neither is something a delete button should do quietly.
+        with no name, a seat requiring one nobody can be granted, or a course
+        promising one that no longer exists, and none of those is something a
+        delete button should do quietly.
 
-        The definition is locked first and the two checks are locking reads.
-        A grant or a settings save that is storing this code holds a shared
-        lock on the definition until it commits, so this waits for it and
-        then counts what it wrote.
+        The definition is locked first and the three checks are locking
+        reads. A grant, a settings save or a course save that is storing this
+        code holds a shared lock on the definition until it commits, so this
+        waits for it and then counts what it wrote.
         """
         organization_id = str(organization_id)
         row = await self._get(organization_id, qualification_id, for_update=True)
@@ -283,28 +333,30 @@ class DepartmentQualificationService:
         seats = sorted(
             (await self._seats_listing(organization_id, lock=True)).get(row.code, [])
         )
-        if holders or seats:
-            held = (
-                f"{holders} member{'s' if holders != 1 else ''} "
-                f"{'have' if holders != 1 else 'has'} it on record"
-                if holders
-                else ""
-            )
-            if not seats:
-                raise QualificationInUse(
-                    f"'{row.label}' cannot be deleted while {held}. "
-                    "Remove it from them first."
+        courses = sorted(
+            (
+                await self._courses_certifying(
+                    organization_id, lock=True, code=row.code
                 )
-            # A department names as many seats as it likes, so the list is
-            # cut to what the refusal can carry rather than joined whole.
+            ).get(row.code, [])
+        )
+        if holders or seats or courses:
+            # One reason per thing in the way. A department names as many
+            # seats and courses as it likes, so the list is cut to what the
+            # refusal can carry rather than joined whole.
+            reasons = []
+            if holders:
+                reasons.append(
+                    f"{holders} member{'s' if holders != 1 else ''} "
+                    f"{'have' if holders != 1 else 'has'} it on record"
+                )
+            reasons.extend(f"the {seat} seat lists it" for seat in seats)
+            reasons.extend(f"the {course} course certifies it" for course in courses)
             raise QualificationInUse(
                 list_within_detail_limit(
-                    f"'{row.label}' cannot be deleted while "
-                    f"{held + ' and ' if held else ''}the ",
-                    seats,
-                    f" seat{'s' if len(seats) != 1 else ''} "
-                    f"list{'s' if len(seats) == 1 else ''} it. "
-                    "Remove it from them first.",
+                    f"'{row.label}' cannot be deleted while ",
+                    reasons,
+                    ". Remove it from them first.",
                 )
             )
         # What is left can only belong to deleted accounts, which the count

@@ -12,6 +12,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { useInlineFormFocus } from '../../hooks/useInlineFormFocus';
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { qualificationCatalogueService } from '../../services/api';
@@ -33,6 +34,7 @@ const usedBy = (q: DepartmentQualification): string => {
   const parts: string[] = [];
   parts.push(q.holders === 1 ? '1 member has it' : `${q.holders} members have it`);
   parts.push(q.seats.length === 0 ? 'no seat requires it yet' : `qualifies for ${q.seats.join(', ')}`);
+  if (q.courses.length > 0) parts.push(`certified by ${q.courses.join(', ')}`);
   return parts.join(' · ');
 };
 
@@ -64,8 +66,10 @@ export const DepartmentQualificationsPanel: React.FC = () => {
     void load();
   }, [load]);
 
+  const focus = useInlineFormFocus(draft !== null, draft?.existing?.id ?? null);
+
   const save = async () => {
-    if (!draft) return;
+    if (!draft || saving) return;
     const label = draft.label.trim();
     // Both fields on every save: a cleared description is an explicit null.
     const description = blankToNull(draft.description);
@@ -198,6 +202,7 @@ export const DepartmentQualificationsPanel: React.FC = () => {
           <h2 className="text-theme-text-primary text-lg font-semibold">Department qualifications</h2>
           {!draft && (
             <button
+              ref={focus.addButton}
               type="button"
               onClick={() => {
                 setSaveError(null);
@@ -212,8 +217,9 @@ export const DepartmentQualificationsPanel: React.FC = () => {
         </div>
         <p className="text-theme-text-muted mb-4 text-sm">
           Specialities this department certifies for itself. Put one on a member from the Qualifications card on their
-          profile. To make it clear a member for a seat, tick it for one of the department’s own seats in Scheduling
-          Settings → Position Names. It cannot clear a built-in seat such as driver or officer.
+          profile, or have a course certify it in the Course Library. To make it clear a member for a seat, tick it for
+          one of the department’s own seats in Scheduling Settings → Position Names. It cannot clear a built-in seat
+          such as driver or officer.
         </p>
 
         {catalogue.department.length === 0 && !draft && (
@@ -223,7 +229,7 @@ export const DepartmentQualificationsPanel: React.FC = () => {
         {catalogue.department.length > 0 && (
           <ul className="divide-theme-surface-border divide-y">
             {catalogue.department.map((q) => {
-              const inUse = q.holders > 0 || q.seats.length > 0;
+              const inUse = q.holders > 0 || q.seats.length > 0 || q.courses.length > 0;
               return (
                 <li key={q.id} className="flex items-start justify-between gap-2 py-3">
                   <div className="min-w-0 flex-1">
@@ -233,6 +239,7 @@ export const DepartmentQualificationsPanel: React.FC = () => {
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <button
+                      ref={focus.editButton(q.id)}
                       type="button"
                       onClick={() => {
                         setSaveError(null);
@@ -250,7 +257,7 @@ export const DepartmentQualificationsPanel: React.FC = () => {
                       onClick={() => void remove(q)}
                       className="btn-icon text-red-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-red-400"
                       aria-label={`Delete ${q.label}`}
-                      title={inUse ? 'In use: remove it from members and seats first' : 'Delete'}
+                      title={inUse ? 'In use: remove it from members, seats and courses first' : 'Delete'}
                       disabled={draft !== null || inUse}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -263,63 +270,73 @@ export const DepartmentQualificationsPanel: React.FC = () => {
         )}
 
         {draft && (
-          <fieldset
-            className="border-theme-surface-border m-0 mt-4 min-w-0 space-y-3 rounded-lg border p-3"
-            disabled={saving}
+          // A form, so Enter in the name saves. The fields are not disabled
+          // while it saves: that would drop focus from the button just
+          // pressed. A second submit is ignored instead.
+          <form
+            ref={focus.form}
+            noValidate
+            aria-busy={saving}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save();
+            }}
           >
-            <legend className="text-theme-text-secondary px-1 text-xs font-medium uppercase">
-              {draft.existing ? `Edit ${draft.existing.label}` : 'Add a qualification'}
-            </legend>
-            {draft.existing && (
-              <p className="text-theme-text-muted text-sm">
-                Renaming it changes the name everywhere. Members who hold it and seats that require it keep it.
-              </p>
-            )}
-            <div>
-              <label htmlFor="department-qualification-label" className="form-label">
-                Name
-              </label>
-              <input
-                id="department-qualification-label"
-                type="text"
-                className="form-input"
-                maxLength={100}
-                placeholder="e.g. Rescue Swimmer"
-                value={draft.label}
-                aria-invalid={nameFlagged || undefined}
-                aria-describedby={nameFlagged ? 'department-qualification-error' : undefined}
-                onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-              />
-            </div>
-            <div>
-              <label htmlFor="department-qualification-description" className="form-label">
-                Description <span className="text-theme-text-muted font-normal">(optional)</span>
-              </label>
-              <textarea
-                id="department-qualification-description"
-                className="form-input"
-                rows={2}
-                maxLength={2000}
-                placeholder="What a member must do to earn it"
-                value={draft.description}
-                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-              />
-            </div>
-            {saveError && (
-              <p id="department-qualification-error" role="alert" className="text-sm text-red-600 dark:text-red-400">
-                {saveError}
-              </p>
-            )}
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setDraft(null)} className="btn-secondary">
-                Cancel
-              </button>
-              <button type="button" onClick={() => void save()} className="btn-primary inline-flex items-center gap-2">
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                Save qualification
-              </button>
-            </div>
-          </fieldset>
+            <fieldset className="border-theme-surface-border m-0 mt-4 min-w-0 space-y-3 rounded-lg border p-3">
+              <legend className="text-theme-text-secondary px-1 text-xs font-medium uppercase">
+                {draft.existing ? `Edit ${draft.existing.label}` : 'Add a qualification'}
+              </legend>
+              {draft.existing && (
+                <p className="text-theme-text-muted text-sm">
+                  Renaming it changes the name everywhere. Members who hold it and seats that require it keep it.
+                </p>
+              )}
+              <div>
+                <label htmlFor="department-qualification-label" className="form-label">
+                  Name
+                </label>
+                <input
+                  id="department-qualification-label"
+                  type="text"
+                  className="form-input"
+                  maxLength={100}
+                  placeholder="e.g. Rescue Swimmer"
+                  value={draft.label}
+                  aria-invalid={nameFlagged || undefined}
+                  aria-describedby={nameFlagged ? 'department-qualification-error' : undefined}
+                  onChange={(e) => setDraft({ ...draft, label: e.target.value })}
+                />
+              </div>
+              <div>
+                <label htmlFor="department-qualification-description" className="form-label">
+                  Description <span className="text-theme-text-muted font-normal">(optional)</span>
+                </label>
+                <textarea
+                  id="department-qualification-description"
+                  className="form-input"
+                  rows={2}
+                  maxLength={2000}
+                  placeholder="What a member must do to earn it"
+                  value={draft.description}
+                  onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                />
+              </div>
+              {saveError && (
+                <p id="department-qualification-error" role="alert" className="text-sm text-red-600 dark:text-red-400">
+                  {saveError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setDraft(null)} className="btn-secondary">
+                  Cancel
+                </button>
+                <button type="submit" aria-disabled={saving} className="btn-primary inline-flex items-center gap-2">
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Save qualification
+                </button>
+              </div>
+            </fieldset>
+          </form>
         )}
       </div>
 

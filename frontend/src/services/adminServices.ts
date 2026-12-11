@@ -782,7 +782,14 @@ type DepartmentQualificationUpdate = import('../types/user').DepartmentQualifica
  */
 const settledCatalogue = (data: Partial<QualificationCatalogue> | null | undefined): QualificationCatalogue => ({
   built_in: Array.isArray(data?.built_in) ? data.built_in : [],
-  department: Array.isArray(data?.department) ? data.department : [],
+  // Each entry's own lists too: the panel reads their lengths.
+  department: Array.isArray(data?.department)
+    ? data.department.map((q) => ({
+        ...q,
+        seats: Array.isArray(q.seats) ? q.seats : [],
+        courses: Array.isArray(q.courses) ? q.courses : [],
+      }))
+    : [],
 });
 
 /**

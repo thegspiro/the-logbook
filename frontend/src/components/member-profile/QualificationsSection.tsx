@@ -14,6 +14,7 @@
  * department's own.
  */
 
+import { useInlineFormFocus } from '../../hooks/useInlineFormFocus';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -117,8 +118,10 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
     });
   };
 
+  const focus = useInlineFormFocus(draft !== null, draft?.existing?.id ?? null);
+
   const save = async () => {
-    if (!draft) return;
+    if (!draft || saving) return;
     if (!draft.code) {
       setSaveError('Choose a qualification.');
       return;
@@ -181,6 +184,7 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
         <h2 className="text-theme-text-primary text-lg font-semibold">Qualifications</h2>
         {!draft && !loading && !loadError && addable.length > 0 && (
           <button
+            ref={focus.addButton}
             type="button"
             onClick={() => {
               setSaveError(null);
@@ -234,6 +238,7 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
                     {canChange(row) && (
                       <div className="flex shrink-0 gap-1">
                         <button
+                          ref={focus.editButton(row.id)}
                           type="button"
                           onClick={() => startEdit(row)}
                           className="btn-icon"
@@ -262,98 +267,104 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
           )}
 
           {draft && (
-            <fieldset
-              className="border-theme-surface-border m-0 min-w-0 space-y-3 rounded-lg border p-3"
-              disabled={saving}
+            // A form, so Enter in a field saves. The fields are not disabled
+            // while it saves: that would drop focus from the button just
+            // pressed. A second submit is ignored instead.
+            <form
+              ref={focus.form}
+              noValidate
+              aria-busy={saving}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save();
+              }}
             >
-              <legend className="text-theme-text-secondary px-1 text-xs font-medium uppercase">
-                {draft.existing ? `Edit ${draft.existing.label}` : 'Add a qualification'}
-              </legend>
-              {draft.existing?.source === 'training_record' && (
-                <p className="alert-info text-sm">
-                  This came from a training record. Saving it here makes it a direct entry, so voiding that record will
-                  no longer remove it.
-                </p>
-              )}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {!draft.existing && (
-                  <div className="sm:col-span-2">
-                    <label htmlFor="qualification-code" className="form-label">
-                      Qualification
-                    </label>
-                    <select
-                      id="qualification-code"
-                      className="form-input"
-                      value={draft.code}
-                      onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-                    >
-                      <option value="">Select…</option>
-                      {addable.map((q) => (
-                        <option key={q.value} value={q.value}>
-                          {q.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+              <fieldset className="border-theme-surface-border m-0 min-w-0 space-y-3 rounded-lg border p-3">
+                <legend className="text-theme-text-secondary px-1 text-xs font-medium uppercase">
+                  {draft.existing ? `Edit ${draft.existing.label}` : 'Add a qualification'}
+                </legend>
+                {draft.existing?.source === 'training_record' && (
+                  <p className="alert-info text-sm">
+                    This came from a training record. Saving it here makes it a direct entry, so voiding that record
+                    will no longer remove it.
+                  </p>
                 )}
-                <div>
-                  <label htmlFor="qualification-granted" className="form-label">
-                    Granted <span className="text-theme-text-muted font-normal">(optional)</span>
-                  </label>
-                  <input
-                    id="qualification-granted"
-                    type="date"
-                    className="form-input"
-                    value={draft.grantedOn}
-                    onChange={(e) => setDraft({ ...draft, grantedOn: e.target.value })}
-                  />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {!draft.existing && (
+                    <div className="sm:col-span-2">
+                      <label htmlFor="qualification-code" className="form-label">
+                        Qualification
+                      </label>
+                      <select
+                        id="qualification-code"
+                        className="form-input"
+                        value={draft.code}
+                        onChange={(e) => setDraft({ ...draft, code: e.target.value })}
+                      >
+                        <option value="">Select…</option>
+                        {addable.map((q) => (
+                          <option key={q.value} value={q.value}>
+                            {q.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div>
+                    <label htmlFor="qualification-granted" className="form-label">
+                      Granted <span className="text-theme-text-muted font-normal">(optional)</span>
+                    </label>
+                    <input
+                      id="qualification-granted"
+                      type="date"
+                      className="form-input"
+                      value={draft.grantedOn}
+                      onChange={(e) => setDraft({ ...draft, grantedOn: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="qualification-expires" className="form-label">
+                      Expires <span className="text-theme-text-muted font-normal">(blank if it does not)</span>
+                    </label>
+                    <input
+                      id="qualification-expires"
+                      type="date"
+                      className="form-input"
+                      value={draft.expiresOn}
+                      onChange={(e) => setDraft({ ...draft, expiresOn: e.target.value })}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="qualification-notes" className="form-label">
+                      Notes <span className="text-theme-text-muted font-normal">(optional)</span>
+                    </label>
+                    <input
+                      id="qualification-notes"
+                      type="text"
+                      className="form-input"
+                      maxLength={2000}
+                      placeholder="e.g. State licence number, reciprocity"
+                      value={draft.notes}
+                      onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor="qualification-expires" className="form-label">
-                    Expires <span className="text-theme-text-muted font-normal">(blank if it does not)</span>
-                  </label>
-                  <input
-                    id="qualification-expires"
-                    type="date"
-                    className="form-input"
-                    value={draft.expiresOn}
-                    onChange={(e) => setDraft({ ...draft, expiresOn: e.target.value })}
-                  />
+                {saveError && (
+                  <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                    {saveError}
+                  </p>
+                )}
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setDraft(null)} className="btn-secondary">
+                    Cancel
+                  </button>
+                  <button type="submit" aria-disabled={saving} className="btn-primary inline-flex items-center gap-2">
+                    {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Save qualification
+                  </button>
                 </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="qualification-notes" className="form-label">
-                    Notes <span className="text-theme-text-muted font-normal">(optional)</span>
-                  </label>
-                  <input
-                    id="qualification-notes"
-                    type="text"
-                    className="form-input"
-                    maxLength={2000}
-                    placeholder="e.g. State licence number, reciprocity"
-                    value={draft.notes}
-                    onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
-                  />
-                </div>
-              </div>
-              {saveError && (
-                <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-                  {saveError}
-                </p>
-              )}
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setDraft(null)} className="btn-secondary">
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void save()}
-                  className="btn-primary inline-flex items-center gap-2"
-                >
-                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Save qualification
-                </button>
-              </div>
-            </fieldset>
+              </fieldset>
+            </form>
           )}
         </div>
       )}

@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**449 tables · 6854 columns · 1478 foreign keys**
+**449 tables · 6855 columns · 1478 foreign keys**
 
 ---
 
@@ -762,7 +762,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`member_qualifications`](#member_qualifications) | `MemberQualification` | 9 | One qualification held by one member. |
-| [`organization_qualifications`](#organization_qualifications) | `OrganizationQualification` | 8 | A qualification a department defined for itself. |
+| [`organization_qualifications`](#organization_qualifications) | `OrganizationQualification` | 9 | A qualification a department defined for itself. |
 
 ### Scheduling_Module_Config
 
@@ -11202,6 +11202,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
 | `code` | VARCHAR(50) | no |  |  |  |
 | `label` | VARCHAR(100) | no |  |  |  |
+| `name_key` | VARCHAR(200) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
@@ -11210,6 +11211,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Constraints**
 
 - UNIQUE `uq_org_qualification_code` (`organization_id`, `code`)
+- UNIQUE `uq_org_qualification_name` (`organization_id`, `name_key`)
 
 ## Scheduling_Module_Config
 

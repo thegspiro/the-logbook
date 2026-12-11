@@ -188,6 +188,21 @@ describe('QualificationsSection', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('u1', 'emt'));
   });
+  it('puts focus in the form when it opens, saves on Enter, and hands focus back', async () => {
+    mockList.mockResolvedValue([]);
+    mockSave.mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: /Add/ }));
+    expect(screen.getByLabelText('Qualification')).toHaveFocus();
+    await user.selectOptions(screen.getByLabelText('Qualification'), 'paramedic');
+    await user.type(screen.getByLabelText(/Granted/), '2016-09-15{Enter}');
+
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Add/ })).toHaveFocus());
+  });
+
   describe('the department’s own qualifications', () => {
     const optionLabels = () =>
       within(screen.getByLabelText('Qualification'))

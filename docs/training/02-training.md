@@ -564,7 +564,8 @@ Each course shows:
 The **Certifies** field on the course form names the qualification that
 completing the course grants. The qualification is dated from the training
 record's completion and expiry dates. It decides which shift positions the
-member may fill. This is the only way qualifications are recorded; see
+member may fill. Who may set it is covered under
+[Department Qualifications](#department-qualifications-2026-12-11); see
 [Rank and Qualification Are Different Things](./01-membership.md#rank-and-qualification-are-different-things).
 
 ![Course Library showing course cards grouped by category](./images/02-04-course-library.png)
@@ -626,13 +627,14 @@ Adding a qualification does not change who can fill any seat. To use it:
   **Qualifications** card (see
   [01 — Membership](./01-membership.md)). Officers who can manage training can
   do this for department qualifications.
+- **Have a course certify it.** See **From a course** below.
 - **Make it clear a seat.** In **Scheduling Settings → General → Position
   Names**, tick it under **Certifications that qualify** for one of the seats
   your department added (see [03 — Scheduling](./03-scheduling.md)). It cannot
   clear a built-in seat such as driver or officer.
 
-Each qualification on the page shows how many members have it and which seats
-require it.
+Each qualification on the page shows how many members have it, which seats
+require it and which courses certify it.
 
 **Renaming.** Select the pencil. The new name appears everywhere. Members who
 hold it and seats that require it keep it. If the new name cannot be used (it
@@ -641,11 +643,23 @@ its current name, a change to the description is still saved, and the name
 stays flagged until you fix it.
 
 **Deleting.** Select the bin. A qualification cannot be deleted while a member
-has it on record or a seat requires it. Remove it from those members and
-seats first. Members whose accounts have been deleted do not count.
+has it on record, a seat requires it or a course certifies it. Remove it from
+those members, seats and courses first. Members whose accounts have been
+deleted do not count.
 
-Not yet covered: a course's **Certifies** field and **Import Qualifications**
-offer the built-in qualifications only.
+**From a course.** In the Course Library, a course's **Certifies** field
+lists your department's qualifications under the built-in ones. Completing the
+course then grants it, as for a built-in qualification.
+
+**From a spreadsheet.** **Import Qualifications** accepts a department
+qualification by its name.
+
+**Who can put a qualification on a course.** Setting **Certifies** grants the
+qualification to everyone recorded as completing the course. Anyone who can
+manage training can set it to a department qualification. Setting it to a
+built-in qualification, or changing a course away from one, also needs the
+**Manage member profiles** permission. Without it the built-in choices are
+greyed out, and the rest of the course can still be edited.
 
 ### Course Links — Records That Name No Course _(2026-11-16)_
 

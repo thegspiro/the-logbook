@@ -13,6 +13,7 @@ from pydantic.alias_generators import to_camel
 
 from app.services.qualification_service import (
     QUALIFICATIONS,
+    is_built_in_seat,
     is_department_code,
     known_qualification_codes,
 )
@@ -34,6 +35,23 @@ class CustomPositionSchema(BaseModel):
     # (``QUALIFICATIONS``). Optional for the same reason as the flag above; an
     # entry without it is a seat no certification confers.
     qualifications: List[str] = Field(default_factory=list, max_length=50)
+
+    @field_validator("value")
+    @classmethod
+    def _not_a_built_in_seat(cls, value: str) -> str:
+        """Refuse a seat that takes a built-in seat's name.
+
+        Owner decision, 2026-12-11. An entry valued "officer" is the
+        officer's seat to everything that reads seats, so the certifications
+        ticked on it would decide who may ride as the officer -- from a
+        screen that is for naming the department's own seats.
+        """
+        if is_built_in_seat(value):
+            raise ValueError(
+                f"'{value.strip()}' is one of the built-in seats. Give the "
+                "department's own seat a name of its own."
+            )
+        return value
 
     @field_validator("qualifications")
     @classmethod

@@ -22,7 +22,6 @@ from app.schemas.scheduling_module_config import ShiftSettingsSchema
 from app.services.qualification_service import (
     department_codes_listed,
     department_qualification_labels,
-    is_built_in_seat,
     is_department_code,
     known_qualification_codes,
 )
@@ -303,24 +302,6 @@ class SchedulingModuleConfigService:
             for code in position.qualifications
             if is_department_code(code)
         }
-        borrowed = sorted(
-            position.label
-            for position in payload.custom_positions
-            if is_built_in_seat(position.value)
-            and any(is_department_code(code) for code in position.qualifications)
-        )
-        if borrowed:
-            # Owner decision, 2026-12-11: a department qualification clears
-            # only a seat the department created. An entry carrying a built-in
-            # seat's value is that built-in seat.
-            raise ValueError(
-                list_within_detail_limit(
-                    "A department qualification cannot be ticked for a seat "
-                    "that uses a built-in seat's name: ",
-                    borrowed,
-                    ".",
-                )
-            )
         if listed:
             defined = await department_qualification_labels(
                 self.db, organization_id, listed, lock=True

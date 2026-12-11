@@ -39,6 +39,7 @@ ORGANIZATIONS = "organizations"
 USERS = "users"
 QUALIFICATIONS = "organization_qualifications"
 UNIQUE_CODE = "uq_org_qualification_code"
+UNIQUE_NAME = "uq_org_qualification_name"
 
 
 def _exists() -> bool:
@@ -59,6 +60,7 @@ def upgrade() -> None:
         ),
         sa.Column("code", sa.String(50), nullable=False),
         sa.Column("label", sa.String(100), nullable=False),
+        sa.Column("name_key", sa.String(200), nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column(
             "created_by",
@@ -79,6 +81,7 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
         sa.UniqueConstraint("organization_id", "code", name=UNIQUE_CODE),
+        sa.UniqueConstraint("organization_id", "name_key", name=UNIQUE_NAME),
     )
 
 

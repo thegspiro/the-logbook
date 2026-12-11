@@ -270,13 +270,14 @@ def custom_qualification_seats(
     ``department_codes`` are the department's own qualifications, which a
     custom seat may list beside the built-in ones. This is the only place one
     of them reaches a seat, and the seat is always the department's: a
-    built-in seat has no entry here to list it in -- and an entry that
-    borrows a built-in seat's value (``is_built_in_seat``) confers that seat
-    on no holder of a department code. Without that, ticking a department
-    qualification for an entry valued "officer" would clear its holders for
-    the officer's seat, and with it for everything that asks "could this
-    member be a shift officer". A built-in code listed on such an entry
-    confers it as it did before this rule.
+    built-in seat has no entry here to list it in.
+
+    An entry that borrows a built-in seat's value (``is_built_in_seat``)
+    confers nothing, for any code (owner decision, 2026-12-11). Ticking EMT
+    for an entry valued "officer" would otherwise clear every EMT for the
+    officer's seat, and with it for everything that asks "could this member
+    be a shift officer". Saving such an entry is refused
+    (``CustomPositionSchema``); this is for one already stored.
     """
     mapping: Dict[str, Set[str]] = {}
     department = set(department_codes)
@@ -288,10 +289,9 @@ def custom_qualification_seats(
         seat = str(entry.get("value") or "").strip()
         if not seat:
             continue
-        built_in_seat = is_built_in_seat(seat)
+        if is_built_in_seat(seat):
+            continue
         for code in known_qualification_codes(entry.get("qualifications"), department):
-            if built_in_seat and code in department:
-                continue
             mapping.setdefault(code, set()).add(seat)
     return mapping
 
@@ -546,8 +546,17 @@ class QualificationService:
             )
         )
         code = result.scalar_one_or_none()
-        if not code or code not in QUALIFICATIONS:
+        if not code:
             return None
+        if code not in QUALIFICATIONS:
+            # One of the department's own, while the department still defines
+            # it. Read with the lock ``grant`` asks for, so the definition
+            # cannot be deleted between here and the row written below.
+            defined = await department_qualification_labels(
+                self.db, organization_id, [code], lock=True
+            )
+            if code not in defined:
+                return None
 
         # Every record still standing behind this code, across every course
         # that certifies it -- a member may hold EMT from either of two

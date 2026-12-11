@@ -2086,7 +2086,9 @@ A member gets a qualification in one of two ways:
 - **From a course.** In the Course Library, set **Certifies** on a course.
   When you record that a member completed the course, The Logbook adds or
   renews the qualification. Setting **Certifies** does not go back over
-  completions already recorded; enter those directly.
+  completions already recorded; enter those directly. Setting it to a
+  built-in qualification needs the **Manage member profiles** permission as
+  well as the one for managing training _(2026-12-11)_.
 - **Directly.** Enter it on the member's profile, or import it from a
   spreadsheet file (see below).
 

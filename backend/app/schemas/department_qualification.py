@@ -72,6 +72,8 @@ class DepartmentQualification(BaseModel):
     holders: int
     #: Names of the department's seats that list it.
     seats: List[str]
+    #: Names of the courses whose completion certifies it.
+    courses: List[str]
 
 
 class QualificationCatalogue(BaseModel):

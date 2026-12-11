@@ -13,6 +13,7 @@ while a member has it on record or a seat lists it.
 """
 
 import json
+import re
 import uuid
 from datetime import date
 from types import SimpleNamespace
@@ -24,8 +25,10 @@ from sqlalchemy import select, text
 
 from app.api.v1.endpoints import member_qualifications as member_endpoints
 from app.api.v1.endpoints import qualifications as catalogue_endpoints
+from app.api.v1.endpoints import training as training_endpoints
 from app.core.utils import MAX_ERROR_DETAIL_LENGTH, safe_error_detail
 from app.models.qualification import MemberQualification, OrganizationQualification
+from app.models.training import TrainingRecord, TrainingStatus, TrainingType
 from app.schemas.department_qualification import (
     DepartmentQualificationUpdate,
     DepartmentQualificationWrite,
@@ -35,11 +38,13 @@ from app.schemas.scheduling_module_config import (
     CustomPositionSchema,
     ShiftSettingsSchema,
 )
+from app.schemas.training import TrainingCourseCreate, TrainingCourseUpdate
 from app.services.department_qualification_service import (
     DepartmentQualificationService,
     QualificationInUse,
     _code_for,
 )
+from app.services.qualification_import_service import QualificationImportService
 from app.services.qualification_service import (
     DEPARTMENT_CODE_PREFIX,
     QUALIFICATIONS,
@@ -143,20 +148,26 @@ class TestTheSeatList:
     @pytest.mark.parametrize(
         "borrowed", ["officer", "Officer", "driver", "EMT", "ems", "training:driver"]
     )
-    def test_an_entry_borrowing_a_built_in_seats_value_confers_it_on_no_holder(
-        self, borrowed
-    ):
-        # Position Names stores any value it is sent. An entry valued
-        # "officer" is the officer's seat, and a department qualification
-        # ticked for it must not become a way into that seat.
+    def test_an_entry_borrowing_a_built_in_seats_value_confers_nothing(self, borrowed):
+        # An entry valued "officer" is the officer's seat to everything that
+        # reads seats, so nothing ticked on it may decide who rides there:
+        # not a department qualification, and not EMT either. Saving one is
+        # refused; this is the entry already stored.
         positions = [
             {"value": borrowed, "qualifications": ["dept_rescue_swimmer", "emt"]},
             {"value": SEAT, "qualifications": ["dept_rescue_swimmer"]},
         ]
         seats = custom_qualification_seats(positions, {"dept_rescue_swimmer"})
-        assert seats["dept_rescue_swimmer"] == {SEAT}
-        # A built-in code on such an entry is left as it was before.
-        assert seats["emt"] == {borrowed}
+        assert seats == {"dept_rescue_swimmer": {SEAT}}
+
+    @pytest.mark.parametrize(
+        "borrowed", ["officer", " Officer ", "driver", "EMT", "ems", "training:driver"]
+    )
+    def test_a_seat_cannot_be_saved_under_a_built_in_seats_name(self, borrowed):
+        with pytest.raises(ValidationError, match="one of the built-in seats"):
+            CustomPositionSchema(value=borrowed, label="Boss")
+        with pytest.raises(ValidationError, match="one of the built-in seats"):
+            CustomPositionSchema(value=borrowed, label="Boss", qualifications=["emt"])
 
     def test_a_seat_of_the_departments_is_not_a_built_in_one(self):
         assert not is_built_in_seat(SEAT)
@@ -603,25 +614,6 @@ class TestClearingASeat:
                 [{"value": SEAT, "label": "S", "qualifications": [row.code]}],
             )
 
-    @pytest.mark.parametrize("borrowed", ["officer", "EMT", "training:driver"])
-    async def test_it_cannot_be_ticked_for_an_entry_with_a_built_in_seats_value(
-        self, db_session, borrowed
-    ):
-        org_id = await _add_org(db_session)
-        row = await _define(db_session, org_id)
-        with pytest.raises(ValueError, match="built-in seat's name"):
-            await _save_seats(
-                db_session,
-                org_id,
-                [{"value": borrowed, "label": "Boss", "qualifications": [row.code]}],
-            )
-        # The same entry with a built-in code saves as it always did.
-        await _save_seats(
-            db_session,
-            org_id,
-            [{"value": borrowed, "label": "Boss", "qualifications": ["emt"]}],
-        )
-
     async def test_one_already_stored_against_a_built_in_value_clears_nobody(
         self, db_session
     ):
@@ -793,7 +785,8 @@ class TestDeleting:
         message = str(refusal.value)
         assert len(message) <= MAX_ERROR_DETAIL_LENGTH
         assert "Water Rescue Technician 00" in message
-        assert "more seats list it. Remove it from them first." in message
+        assert "the Water Rescue Technician 00 seat lists it" in message
+        assert re.search(r"and \d+ more\. Remove it from them first\.$", message)
         assert safe_error_detail(refusal.value) == message
 
     async def test_the_endpoint_answers_409_and_keeps_it(self, db_session):
@@ -895,3 +888,383 @@ class TestDeleting:
         service = DepartmentQualificationService(db_session)
         assert await service.delete(ours, our_row.id) is not None
         assert len(await service.list_definitions(theirs)) == 1
+
+
+@pytest.mark.integration
+class TestTheNameInTheDatabase:
+    """The check in code reads the other names, then writes. Two requests at
+    once each read before the other writes, so the database has the last
+    word."""
+
+    async def test_the_key_is_stored_folded(self, db_session):
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id, "Rescue  SWIMMER")
+        assert row.name_key == "rescue swimmer"
+        service = DepartmentQualificationService(db_session)
+        await service.update(org_id, row.id, "Swiftwater Swimmer", None)
+        assert row.name_key == "swiftwater swimmer"
+
+    async def test_a_name_taken_after_the_check_is_still_refused_on_create(
+        self, db_session, monkeypatch
+    ):
+        org_id = await _add_org(db_session)
+        await _define(db_session, org_id)
+        service = DepartmentQualificationService(db_session)
+        # The other request's row was not there when this one looked.
+        real = service._refuse_taken_name
+        calls = []
+
+        def blind_once(label, rows, ignore_id=None):
+            calls.append(label)
+            if len(calls) > 1:
+                real(label, rows, ignore_id)
+
+        monkeypatch.setattr(service, "_refuse_taken_name", blind_once)
+        with pytest.raises(ValueError, match="already has a qualification named"):
+            await service.create(org_id, "rescue swimmer", None, None)
+        assert len(await service.list_definitions(org_id)) == 1
+
+    async def test_a_name_taken_after_the_check_is_still_refused_on_rename(
+        self, db_session, monkeypatch
+    ):
+        org_id = await _add_org(db_session)
+        await _define(db_session, org_id, "Tiller Operator")
+        row = await _define(db_session, org_id)
+        service = DepartmentQualificationService(db_session)
+        monkeypatch.setattr(service, "_refuse_taken_name", lambda *a, **k: None)
+        with pytest.raises(ValueError, match="already has a qualification named"):
+            await service.update(org_id, row.id, "tiller operator", None)
+
+    async def test_a_different_name_that_makes_the_same_code_gets_the_next_one(
+        self, db_session, monkeypatch
+    ):
+        """ "Rope Rescue" and "Rope-Rescue" added at once: the second is not
+        told its name is taken, which would be untrue."""
+        org_id = await _add_org(db_session)
+        first = await _define(db_session, org_id, "Rope Rescue")
+        service = DepartmentQualificationService(db_session)
+        real = service._rows
+        reads = []
+
+        async def stale_once(organization_id, current=False):
+            reads.append(current)
+            return [] if len(reads) == 1 else await real(organization_id, current)
+
+        monkeypatch.setattr(service, "_rows", stale_once)
+        second = await service.create(org_id, "Rope-Rescue", None, None)
+        assert first.code == "dept_rope_rescue"
+        assert second.code == "dept_rope_rescue_2"
+        # The retry read what is committed now, not the snapshot.
+        assert reads[1] is True
+
+
+@pytest.mark.integration
+class TestABuiltInSeatsNameAlreadyStored:
+    async def test_a_built_in_qualification_ticked_on_it_clears_nobody(
+        self, db_session
+    ):
+        """An entry valued "officer" listing EMT used to clear every EMT for
+        the officer's seat. The save refuses it now; one stored before then
+        is written here straight into the column."""
+        org_id = await _add_org(db_session)
+        member_id = await _add_member(db_session, org_id)
+        await _save_seats(db_session, org_id, [{"value": SEAT, "label": "S"}])
+        await db_session.execute(
+            text(
+                "UPDATE scheduling_module_configs SET custom_positions = :cp "
+                "WHERE organization_id = :org"
+            ),
+            {
+                "cp": json.dumps(
+                    [{"value": "officer", "label": "Boss", "qualifications": ["emt"]}]
+                ),
+                "org": org_id,
+            },
+        )
+        await db_session.flush()
+        await _grant(
+            db_session, org_id, member_id, "emt", _caller(org_id, "members.manage")
+        )
+
+        seats = await ShiftEligibilityService(db_session)._get_qualification_positions(
+            member_id, org_id, date(2026, 6, 1)
+        )
+        # What EMT clears by itself, and not the officer's seat.
+        assert seats == set(QUALIFICATIONS["emt"]["positions"])
+        assert "officer" not in seats
+
+
+def _course_payload(grants):
+    return TrainingCourseCreate(
+        name=f"Course {_uid()[:6]}",
+        training_type="certification",
+        grants_qualification=grants,
+    )
+
+
+async def _create_course(db_session, caller, grants):
+    return await training_endpoints.create_course(
+        course=_course_payload(grants), db=db_session, current_user=caller
+    )
+
+
+async def _update_course(db_session, caller, course, **changes):
+    return await training_endpoints.update_course(
+        course_id=uuid.UUID(course.id),
+        course_update=TrainingCourseUpdate(**changes),
+        db=db_session,
+        current_user=caller,
+    )
+
+
+@pytest.mark.integration
+class TestWhatACourseCertifies:
+    """Naming a qualification on a course grants it to everyone recorded as
+    completing it, so the rule is the member profile's: a built-in one needs
+    members.manage, a department's own needs only training.manage."""
+
+    async def test_a_training_manager_points_a_course_at_the_departments_own(
+        self, db_session
+    ):
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id)
+        course = await _create_course(
+            db_session, _caller(org_id, "training.manage"), row.code
+        )
+        assert course.grants_qualification == row.code
+
+    @pytest.mark.parametrize("code", ["emt", "driver_operator", "officer_in_charge"])
+    async def test_a_training_manager_alone_cannot_point_one_at_a_built_in(
+        self, db_session, code
+    ):
+        org_id = await _add_org(db_session)
+        with pytest.raises(HTTPException) as refusal:
+            await _create_course(db_session, _caller(org_id, "training.manage"), code)
+        assert refusal.value.status_code == 403
+        assert "Manage members" in refusal.value.detail
+
+    async def test_with_members_manage_either_kind_is_allowed(self, db_session):
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id)
+        both = _caller(org_id, "training.manage", "members.manage")
+        assert (await _create_course(db_session, both, "emt")).grants_qualification
+        assert (await _create_course(db_session, both, row.code)).grants_qualification
+
+    async def test_a_course_that_certifies_nothing_needs_nothing_more(self, db_session):
+        org_id = await _add_org(db_session)
+        course = await _create_course(
+            db_session, _caller(org_id, "training.manage"), None
+        )
+        assert course.grants_qualification is None
+
+    async def test_one_nobody_defined_or_another_departments_is_refused(
+        self, db_session
+    ):
+        ours = await _add_org(db_session)
+        theirs = await _add_org(db_session, "Other")
+        row = await _define(db_session, theirs)
+        both = _caller(ours, "training.manage", "members.manage")
+        for code in ("dept_never_defined", row.code):
+            with pytest.raises(HTTPException) as refusal:
+                await _create_course(db_session, both, code)
+            assert refusal.value.status_code == 400
+
+    async def test_an_edit_that_leaves_a_built_in_one_alone_is_not_refused(
+        self, db_session
+    ):
+        """The form sends every field. A training officer fixing the hours of
+        a course somebody else pointed at EMT sends "emt" back unchanged."""
+        org_id = await _add_org(db_session)
+        both = _caller(org_id, "training.manage", "members.manage")
+        course = await _create_course(db_session, both, "emt")
+        trainer = _caller(org_id, "training.manage")
+        updated = await _update_course(
+            db_session,
+            trainer,
+            course,
+            name="EMT Refresher",
+            grants_qualification="emt",
+        )
+        assert updated.name == "EMT Refresher"
+        assert updated.grants_qualification == "emt"
+
+    @pytest.mark.parametrize("to", [None, "paramedic", "department"])
+    async def test_a_training_manager_alone_cannot_take_a_built_in_one_off(
+        self, db_session, to
+    ):
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id)
+        both = _caller(org_id, "training.manage", "members.manage")
+        course = await _create_course(db_session, both, "emt")
+        with pytest.raises(HTTPException) as refusal:
+            await _update_course(
+                db_session,
+                _caller(org_id, "training.manage"),
+                course,
+                grants_qualification=row.code if to == "department" else to,
+            )
+        assert refusal.value.status_code == 403
+        await db_session.refresh(course)
+        assert course.grants_qualification == "emt"
+
+    async def test_a_training_manager_moves_a_course_between_the_departments_own(
+        self, db_session
+    ):
+        org_id = await _add_org(db_session)
+        swimmer = await _define(db_session, org_id)
+        tiller = await _define(db_session, org_id, "Tiller Operator")
+        trainer = _caller(org_id, "training.manage")
+        course = await _create_course(db_session, trainer, swimmer.code)
+        updated = await _update_course(
+            db_session, trainer, course, grants_qualification=tiller.code
+        )
+        assert updated.grants_qualification == tiller.code
+        cleared = await _update_course(
+            db_session, trainer, course, grants_qualification=None
+        )
+        assert cleared.grants_qualification is None
+
+    async def test_completing_the_course_grants_the_departments_own(self, db_session):
+        org_id = await _add_org(db_session)
+        member_id = await _add_member(db_session, org_id)
+        row = await _define(db_session, org_id)
+        course = await _create_course(
+            db_session, _caller(org_id, "training.manage"), row.code
+        )
+        record = TrainingRecord(
+            id=_uid(),
+            organization_id=org_id,
+            user_id=member_id,
+            course_id=course.id,
+            course_name=course.name,
+            training_type=TrainingType.CERTIFICATION,
+            hours_completed=8.0,
+            status=TrainingStatus.COMPLETED,
+            completion_date=date(2026, 3, 1),
+            expiration_date=date(2027, 3, 1),
+        )
+        db_session.add(record)
+        await db_session.flush()
+
+        service = QualificationService(db_session)
+        granted = await service.sync_from_training_record(record)
+
+        assert granted is not None
+        assert granted.qualification_code == row.code
+        assert granted.expires_on == date(2027, 3, 1)
+        # Voiding the record withdraws it, as for a built-in one.
+        record.status = TrainingStatus.CANCELLED
+        await db_session.flush()
+        assert await service.sync_from_training_record(record) is None
+        assert await service.list_for_member(member_id, org_id) == []
+
+    async def test_a_code_nobody_defines_any_more_grants_nothing(self, db_session):
+        """Written straight into the column, the way a row left by a
+        downgrade would be."""
+        org_id = await _add_org(db_session)
+        member_id = await _add_member(db_session, org_id)
+        course = await _create_course(
+            db_session, _caller(org_id, "training.manage"), None
+        )
+        await db_session.execute(
+            text("UPDATE training_courses SET grants_qualification = :c WHERE id = :i"),
+            {"c": "dept_long_gone", "i": course.id},
+        )
+        record = TrainingRecord(
+            id=_uid(),
+            organization_id=org_id,
+            user_id=member_id,
+            course_id=course.id,
+            course_name=course.name,
+            training_type=TrainingType.CERTIFICATION,
+            hours_completed=8.0,
+            status=TrainingStatus.COMPLETED,
+            completion_date=date(2026, 3, 1),
+        )
+        db_session.add(record)
+        await db_session.flush()
+        service = QualificationService(db_session)
+        assert await service.sync_from_training_record(record) is None
+        assert await service.list_for_member(member_id, org_id) == []
+
+    async def test_one_a_course_certifies_cannot_be_deleted_and_says_which(
+        self, db_session
+    ):
+        org_id = await _add_org(db_session)
+        row = await _define(db_session, org_id)
+        trainer = _caller(org_id, "training.manage")
+        course = await _create_course(db_session, trainer, row.code)
+        service = DepartmentQualificationService(db_session)
+
+        listed = (await service.list_definitions(org_id))[0]
+        assert listed["courses"] == [course.name]
+        with pytest.raises(QualificationInUse, match="course certifies it"):
+            await service.delete(org_id, row.id)
+
+        await _update_course(db_session, trainer, course, grants_qualification=None)
+        assert await service.delete(org_id, row.id) is not None
+
+    async def test_another_departments_course_does_not_hold_it(self, db_session):
+        ours = await _add_org(db_session)
+        theirs = await _add_org(db_session, "Other")
+        row = await _define(db_session, ours)
+        await _define(db_session, theirs)
+        await _create_course(db_session, _caller(theirs, "training.manage"), row.code)
+        service = DepartmentQualificationService(db_session)
+        assert (await service.list_definitions(ours))[0]["courses"] == []
+        assert await service.delete(ours, row.id) is not None
+
+
+@pytest.mark.unit
+class TestTheCourseSchema:
+    def test_a_department_shaped_code_is_let_through_for_the_endpoint(self):
+        assert _course_payload("dept_rescue_swimmer").grants_qualification == (
+            "dept_rescue_swimmer"
+        )
+
+    @pytest.mark.parametrize("value", ["astronaut", "dept_", "dept rescue"])
+    def test_anything_else_unknown_is_still_refused(self, value):
+        with pytest.raises(ValidationError):
+            _course_payload(value)
+
+
+@pytest.mark.integration
+class TestImportingTheDepartmentsOwn:
+    async def test_a_row_names_it_by_name_or_by_code(self, db_session):
+        org_id = await _add_org(db_session)
+        first = await _add_member(db_session, org_id)
+        second = await _add_member(db_session, org_id)
+        row = await _define(db_session, org_id)
+        csv_text = "\n".join(
+            [
+                "email,qualification,granted_on",
+                f"dq-{first[:8]}@test.com,rescue  SWIMMER,2026-01-01",
+                f"dq-{second[:8]}@test.com,{row.code},2026-01-01",
+            ]
+        )
+
+        result = await QualificationImportService(db_session).import_csv(
+            csv_text, org_id, dry_run=False
+        )
+
+        assert result.errors == []
+        assert result.imported == 2
+        for member_id in (first, second):
+            held = await QualificationService(db_session).list_for_member(
+                member_id, org_id
+            )
+            assert [h.qualification_code for h in held] == [row.code]
+
+    async def test_another_departments_is_unknown_here(self, db_session):
+        ours = await _add_org(db_session)
+        theirs = await _add_org(db_session, "Other")
+        member_id = await _add_member(db_session, ours)
+        await _define(db_session, theirs)
+        csv_text = "email,qualification\n" f"dq-{member_id[:8]}@test.com,Rescue Swimmer"
+
+        result = await QualificationImportService(db_session).import_csv(
+            csv_text, ours, dry_run=True
+        )
+
+        assert result.rows == []
+        assert "unknown qualification" in result.errors[0].message

@@ -214,7 +214,9 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
    qualification the department defined itself (`organization_qualifications`,
    codes prefixed `dept_`) is not in `QUALIFICATIONS` and clears only a custom
    seat whose `qualifications` list names it, so it never reaches a built-in
-   seat.
+   seat. A custom seat cannot be saved under a built-in seat's name
+   (`CustomPositionSchema`), and one already stored that way confers nothing
+   (`custom_qualification_seats`).
 5. With a shift given, the result is intersected with the seats that shift
    actually has.
 

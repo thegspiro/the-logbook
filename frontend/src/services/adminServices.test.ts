@@ -163,7 +163,9 @@ describe('qualificationCatalogueService.get', () => {
   it('returns both lists as the server sent them', async () => {
     const catalogue = {
       built_in: [{ code: 'emt', label: 'EMT', positions: ['ems'] }],
-      department: [{ id: 'd1', code: 'dept_swimmer', label: 'Swimmer', description: null, holders: 0, seats: [] }],
+      department: [
+        { id: 'd1', code: 'dept_swimmer', label: 'Swimmer', description: null, holders: 0, seats: [], courses: [] },
+      ],
     };
     mockGet.mockResolvedValueOnce({ data: catalogue });
 
@@ -177,6 +179,16 @@ describe('qualificationCatalogueService.get', () => {
     await qualificationCatalogueService.get({ fresh: true });
 
     expect(mockGet).toHaveBeenCalledWith('/qualifications', { _skipCache: true });
+  });
+
+  it('gives an entry without its own lists empty ones, since the panel reads their lengths', async () => {
+    mockGet.mockResolvedValueOnce({
+      data: { built_in: [], department: [{ id: 'd1', code: 'dept_swimmer', label: 'Swimmer', holders: 0 }] },
+    });
+
+    const catalogue = await qualificationCatalogueService.get();
+
+    expect(catalogue.department[0]).toMatchObject({ seats: [], courses: [] });
   });
 
   it.each([[{}], [null], ['<html>'], [{ built_in: 'no', department: null }]])(

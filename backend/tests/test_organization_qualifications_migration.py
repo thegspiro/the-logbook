@@ -56,6 +56,7 @@ class TestTheShapeIsTheModels:
             "organization_id",
             "code",
             "label",
+            "name_key",
             "description",
             "created_by",
             "created_at",
@@ -63,14 +64,16 @@ class TestTheShapeIsTheModels:
         }
         assert table.columns["code"].type.length == 50
         assert table.columns["label"].type.length == 100
+        # Folding a name can lengthen it (ß -> ss), so the key has room.
+        assert table.columns["name_key"].type.length == 200
 
-    def test_the_unique_constraint_has_the_models_name(self):
+    def test_the_unique_constraints_have_the_models_names(self):
         names = {
             c.name
             for c in OrganizationQualification.__table__.constraints
             if isinstance(c, sa.UniqueConstraint)
         }
-        assert names == {MIGRATION.UNIQUE_CODE}
+        assert names == {MIGRATION.UNIQUE_CODE, MIGRATION.UNIQUE_NAME}
 
 
 @pytest.fixture
@@ -117,11 +120,14 @@ def _execute(engine, *statements) -> None:
         conn.commit()
 
 
-def _definition(m, row_id, org, code, extra_columns="", extra_values="") -> str:
+def _definition(
+    m, row_id, org, code, extra_columns="", extra_values="", name_key=None
+) -> str:
+    # A name of its own unless the test is about two sharing one.
     return (
-        f"INSERT INTO {m.QUALIFICATIONS} (id, organization_id, code, label"
-        f"{extra_columns}) VALUES ('{row_id}', '{org}', '{code}', 'Label'"
-        f"{extra_values})"
+        f"INSERT INTO {m.QUALIFICATIONS} (id, organization_id, code, label, "
+        f"name_key{extra_columns}) VALUES ('{row_id}', '{org}', '{code}', "
+        f"'Label', '{name_key or code}'{extra_values})"
     )
 
 
@@ -173,6 +179,23 @@ class TestAgainstARealDatabase:
         )
         with pytest.raises(sa.exc.IntegrityError):
             _execute(scratch.engine, _definition(m, "q3", "org1", "dept_swimmer"))
+        assert _count(scratch.engine, m) == 2
+
+    def test_a_name_is_one_definitions_within_a_department(self, scratch):
+        """Two renames at once each pass the check made in code; the
+        database is what refuses the second."""
+        m = MIGRATION
+        _run(scratch.engine, m.upgrade)
+        _execute(
+            scratch.engine,
+            _definition(m, "q1", "org1", "dept_a", name_key="rope rescue"),
+            _definition(m, "q2", "org2", "dept_a", name_key="rope rescue"),
+        )
+        with pytest.raises(sa.exc.IntegrityError):
+            _execute(
+                scratch.engine,
+                _definition(m, "q3", "org1", "dept_b", name_key="rope rescue"),
+            )
         assert _count(scratch.engine, m) == 2
 
     def test_deleting_the_department_takes_its_definitions(self, scratch):

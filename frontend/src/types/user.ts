@@ -688,6 +688,8 @@ export interface DepartmentQualification {
   holders: number;
   /** Names of the department's seats that list it. */
   seats: string[];
+  /** Names of the courses whose completion certifies it. */
+  courses: string[];
 }
 
 export interface QualificationCatalogue {

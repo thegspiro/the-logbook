@@ -34,6 +34,7 @@ const SWIMMER = {
   description: 'Annual pool test',
   holders: 0,
   seats: [],
+  courses: [],
 };
 
 const TILLER = {
@@ -43,6 +44,7 @@ const TILLER = {
   description: null,
   holders: 2,
   seats: ['Tiller'],
+  courses: [],
 };
 
 const catalogue = (...department: QualificationCatalogue['department']): QualificationCatalogue => ({
@@ -264,6 +266,61 @@ describe('DepartmentQualificationsPanel', () => {
 
     expect(await screen.findByRole('button', { name: 'Delete Tiller Operator' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Delete Rescue Swimmer' })).toBeEnabled();
+  });
+
+  it('does not offer to delete one a course certifies, and names the course', async () => {
+    mockGet.mockResolvedValue(catalogue({ ...SWIMMER, courses: ['Swim Test'] }));
+    renderWithRouter(<DepartmentQualificationsPanel />);
+
+    expect(await screen.findByText(/certified by Swim Test/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete Rescue Swimmer' })).toBeDisabled();
+  });
+
+  describe('from the keyboard', () => {
+    it('puts focus in the name when the form opens, and saves on Enter', async () => {
+      mockCreate.mockResolvedValue(catalogue(SWIMMER, TILLER));
+      const user = userEvent.setup();
+      renderWithRouter(<DepartmentQualificationsPanel />);
+
+      await user.click(await screen.findByRole('button', { name: 'Add' }));
+      expect(screen.getByLabelText('Name')).toHaveFocus();
+      await user.keyboard('Hazmat Technician{Enter}');
+
+      await waitFor(() => expect(mockCreate).toHaveBeenCalledWith({ label: 'Hazmat Technician', description: null }));
+      // Saved and closed: focus is back on the button that opened it.
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Add' })).toHaveFocus());
+    });
+
+    it('returns focus to the row’s Edit button when an edit is cancelled', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<DepartmentQualificationsPanel />);
+
+      await user.click(await screen.findByRole('button', { name: 'Edit Tiller Operator' }));
+      expect(screen.getByLabelText('Name')).toHaveFocus();
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(screen.getByRole('button', { name: 'Edit Tiller Operator' })).toHaveFocus();
+    });
+
+    it('does not take focus when the page first loads', async () => {
+      renderWithRouter(<DepartmentQualificationsPanel />);
+
+      expect(await screen.findByRole('button', { name: 'Add' })).not.toHaveFocus();
+    });
+
+    it('ignores a second Enter while the first save is on its way', async () => {
+      let finish: (value: QualificationCatalogue) => void = () => {};
+      mockCreate.mockReturnValue(new Promise<QualificationCatalogue>((resolve) => (finish = resolve)));
+      const user = userEvent.setup();
+      renderWithRouter(<DepartmentQualificationsPanel />);
+
+      await user.click(await screen.findByRole('button', { name: 'Add' }));
+      await user.keyboard('Hazmat Technician{Enter}{Enter}');
+      finish(catalogue(SWIMMER, TILLER));
+
+      await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeInTheDocument());
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('deletes an unused one only after confirmation', async () => {

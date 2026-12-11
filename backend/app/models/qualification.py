@@ -134,6 +134,11 @@ class OrganizationQualification(Base):
     )
     code: Mapped[str] = mapped_column(String(50), nullable=False)
     label: Mapped[str] = mapped_column(String(100), nullable=False)
+    # The name as two names are compared: spacing collapsed, case folded.
+    # Stored so the database itself refuses a second one -- two renames at the
+    # same instant each read the other's old name and both pass a check made
+    # in code. Wider than ``label`` because folding can lengthen a name.
+    name_key: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36),
@@ -152,6 +157,9 @@ class OrganizationQualification(Base):
 
     __table_args__ = (
         UniqueConstraint("organization_id", "code", name="uq_org_qualification_code"),
+        UniqueConstraint(
+            "organization_id", "name_key", name="uq_org_qualification_name"
+        ),
     )
 
     def __repr__(self) -> str:
