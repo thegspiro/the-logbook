@@ -1756,12 +1756,15 @@ const Dashboard: React.FC = () => {
           </div>
           <div className={`w-1 self-stretch rounded-full ${TIMELINE_ACCENT[entry.kind]}`} aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="text-theme-text-primary truncate text-[15px] font-semibold sm:text-base">{entry.title}</p>
-            {/* Two lines on a phone, so an overnight time and a staffing count
-                are not cut off mid-word; one line once there is room. */}
-            <p className="text-theme-text-muted line-clamp-2 text-xs sm:line-clamp-none sm:truncate sm:text-sm">
-              {entry.detail}
+            {/* The title and the detail wrap on a phone, where they share the
+                row with the date and the Sign Up button: a single truncated
+                line cut "Open Shift · Engine 1" to "Open Shift …", losing the
+                truck, and a two-line clamp still cut it at 360px. One line
+                each once there is room. */}
+            <p className="text-theme-text-primary text-[15px] font-semibold break-words sm:truncate sm:text-base">
+              {entry.title}
             </p>
+            <p className="text-theme-text-muted text-xs break-words sm:truncate sm:text-sm">{entry.detail}</p>
           </div>
 
           {entry.kind === 'my-shift' && (
