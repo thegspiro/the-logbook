@@ -119,7 +119,7 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
                     onStorageSettingsChange((s) => ({ ...s, google_drive_service_account_key: e.target.value }))
                   }
                   placeholder='{"type": "service_account", …}'
-                  className="form-input pr-10 font-mono text-xs"
+                  className="form-input pr-12 font-mono text-xs"
                 />
               ) : (
                 <input
@@ -131,14 +131,14 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
                     onStorageSettingsChange((s) => ({ ...s, google_drive_service_account_key: e.target.value }))
                   }
                   placeholder="Paste the key file’s contents"
-                  className="form-input pr-10"
+                  className="form-input pr-12"
                 />
               )}
               <button
                 type="button"
                 onClick={onToggleSecretVisible}
                 aria-label={storageSecretVisible ? 'Hide the key' : 'Show the key'}
-                className="text-theme-text-muted hover:text-theme-text-primary absolute top-2 right-2"
+                className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-0 right-0 flex items-center justify-center p-2"
               >
                 {storageSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -221,13 +221,13 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
                   type={storageSecretVisible ? 'text' : 'password'}
                   value={storageSettings.onedrive_client_secret || ''}
                   onChange={(e) => onStorageSettingsChange((s) => ({ ...s, onedrive_client_secret: e.target.value }))}
-                  className="form-input pr-10"
+                  className="form-input pr-12"
                 />
                 <button
                   type="button"
                   onClick={onToggleSecretVisible}
                   aria-label={storageSecretVisible ? 'Hide client secret' : 'Show client secret'}
-                  className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
+                  className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
                 >
                   {storageSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -278,13 +278,13 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
                   type={storageSecretVisible ? 'text' : 'password'}
                   value={storageSettings.s3_secret_access_key || ''}
                   onChange={(e) => onStorageSettingsChange((s) => ({ ...s, s3_secret_access_key: e.target.value }))}
-                  className="form-input pr-10"
+                  className="form-input pr-12"
                 />
                 <button
                   type="button"
                   onClick={onToggleSecretVisible}
                   aria-label={storageSecretVisible ? 'Hide secret access key' : 'Show secret access key'}
-                  className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
+                  className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
                 >
                   {storageSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

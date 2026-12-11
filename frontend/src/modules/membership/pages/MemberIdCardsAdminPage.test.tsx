@@ -325,4 +325,64 @@ describe('MemberIdCardsAdminPage', () => {
       expect(await screen.findByText('Unknown card 3f9a1c2b')).toBeInTheDocument();
     });
   });
+
+  describe('app review B21 pass 9: the other tabs when a load fails', () => {
+    it('does not offer the retention field when the settings could not be read', async () => {
+      const user = userEvent.setup();
+      mockGetSettings.mockRejectedValueOnce(new Error('boom'));
+      renderAt('?tab=settings');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/boom/);
+      // A blank field with Save enabled would replace a retention period
+      // nobody saw, and a shorter one deletes taps overnight.
+      expect(screen.queryByLabelText(/Keep the tap log for/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /Try again/ }));
+      const input = await screen.findByLabelText(/Keep the tap log for/);
+      await waitFor(() => expect(input).toHaveValue(24));
+      expect(mockUpdateSettings).not.toHaveBeenCalled();
+    });
+
+    it('drops the previous window’s cards when coverage for a new one fails', async () => {
+      const user = userEvent.setup();
+      mockCoverage.mockImplementation((days: number) =>
+        days === 180 ? Promise.resolve(coverage()) : Promise.reject(new Error('boom'))
+      );
+      renderAt('?tab=coverage');
+      expect(await screen.findByText('Sam Okafor')).toBeInTheDocument();
+
+      await user.selectOptions(screen.getByLabelText(/Treat a card as unused after/), '365');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/boom/);
+      expect(screen.queryByText('Sam Okafor')).not.toBeInTheDocument();
+      expect(screen.queryByText(/current members have a working card/)).not.toBeInTheDocument();
+
+      mockCoverage.mockResolvedValue(coverage({ unusedDays: 365 }));
+      await user.click(screen.getByRole('button', { name: /Try again/ }));
+      expect(await screen.findByText('Sam Okafor')).toBeInTheDocument();
+      expect(mockCoverage).toHaveBeenLastCalledWith(365);
+    });
+
+    it('drops the old roster and its selection when a reload fails', async () => {
+      const user = userEvent.setup();
+      mockBulk.mockResolvedValue({ updated: [card({ status: 'suspended' })], failed: [] });
+      renderAt();
+      await screen.findByText('Dana Ruiz');
+
+      await user.click(screen.getByRole('checkbox', { name: 'Select card ending 245B' }));
+      // Every reload fails, including the one the parent asks for afterwards.
+      mockList.mockRejectedValue(new Error('boom'));
+      const bar = screen.getByRole('region', { name: 'Actions for selected cards' });
+      await user.click(within(bar).getByRole('button', { name: /Suspend/ }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/boom/);
+      expect(screen.queryByText('Dana Ruiz')).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Actions for selected cards' })).not.toBeInTheDocument();
+
+      mockList.mockResolvedValue({ items: [card({ id: 'tag-1', memberName: 'Dana Ruiz' })], total: 1 });
+      await user.click(screen.getByRole('button', { name: /Try again/ }));
+      expect(await screen.findByText('Dana Ruiz')).toBeInTheDocument();
+    });
+  });
 });

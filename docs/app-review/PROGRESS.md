@@ -59,7 +59,7 @@ from its open list.
 | B18 | training                   | TR2    | ✅     |
 | B19 | scheduling                 | SCH2   | ⬜     |
 | B20 | finance                    | FIN2   | ⬜     |
-| B21 | orgs, roles & users        | ORU2   | ⬜     |
+| B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ⬜     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
 | B24 | core infra                 | CI2    | ⬜     |
@@ -4523,6 +4523,32 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B21 orgs, roles & users ✅ (pass 9).** Read the delta since pass 8: the
+  event-needs sync from `PUT /users/me/event-needs` to the member's own
+  upcoming RSVPs (`600c24f1a`), the leave lookups' `.is_(True)`
+  (`387266065`), the EVOC level delete refusal (`710fb7d1b`) and two wrapping
+  classes. No role, organization, member-status or permission code changed.
+  Then pass 8's open list, its flags, and the rule sweeps;
+  `check_endpoint_permissions.py --strict` is clean on 2,439 handlers.
+  **7 fixed, 1 flagged:**
+  - ORU2-54 (MED-LOW): a failed ID-card settings load left the retention field
+    open, so Save could replace a period nobody saw, and a shorter one deletes
+    taps overnight.
+  - ORU2-55, ORU2-56: ID-card coverage and the card roster kept the previous
+    load's cards, with Revoke and bulk actions, beside a load error; both now
+    clear and offer Try again.
+  - ORU2-57: the storage location panel's load error gains Try again.
+  - ORU2-58, ORU2-59: the credential show and hide toggles and the label
+    printers' icon buttons meet the touch minimum.
+  - ORU2-60: the welcome email's log lines name the member by id, not by
+    username and email address.
+
+  Flagged ORU2-61 (the welcome email's failure line still carries the
+  provider's error text, which can name the address). ORU2-5 to ORU2-10 and
+  ORU2-34 to ORU2-36 are unchanged. Still open (LOW): a unique-index log line
+  quotes the duplicate value, and pass 6's dead code. Gate clean. See
+  orgs-roles-users.md → Pass 9. Next: B22 compliance & skills.
 
 - **B18 training ✅ (pass 9).** Read the delta since pass 8: the monthly
   training emails (member summary, officer report and chief's escalation,
