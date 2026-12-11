@@ -14,6 +14,7 @@
 import { create } from 'zustand';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { registerSessionReset } from '../../../utils/sessionReset';
 import { storefrontService } from '../services/api';
 import type { CartLine, StoreOrder, Storefront, StorefrontProductOffer, StorefrontVariantOption } from '../types';
 import { loadSavedCart, pruneSavedCarts, saveCart, type SavedCartLine } from '../utils/savedCart';
@@ -99,6 +100,10 @@ const restoreLines = (saved: SavedCartLine[], products: StorefrontProductOffer[]
 
 const currentMemberId = (): string | undefined => useAuthStore.getState().user?.id;
 
+// Advanced by reset(), which the auth store runs at sign-in and sign-out. A
+// load that answers after it belongs to the previous member and is dropped.
+let session = 0;
+
 /** Keep the cart for the signed-in member and its window, if both are known. */
 const persistCart = (cart: CartLine[], windowId: string | null): void => {
   const memberId = currentMemberId();
@@ -115,9 +120,11 @@ export const useStorefrontStore = create<StorefrontState>((set, get) => ({
   error: null,
 
   loadStorefront: async (windowId?: string) => {
+    const started = session;
     set({ isLoading: true, error: null });
     try {
       const storefront = await storefrontService.getStorefront(windowId);
+      if (started !== session) return;
       const openWindowId = storefront.window?.id ?? null;
       const memberId = currentMemberId();
       // Read defensively: a body without these lists rendered the closed-store
@@ -146,6 +153,7 @@ export const useStorefrontStore = create<StorefrontState>((set, get) => ({
       }
       set({ storefront, cart, cartWindowId: openWindowId, isLoading: false });
     } catch (err: unknown) {
+      if (started !== session) return;
       set({
         isLoading: false,
         error: getErrorMessage(err, 'Could not load the store'),
@@ -154,11 +162,14 @@ export const useStorefrontStore = create<StorefrontState>((set, get) => ({
   },
 
   loadMyOrders: async () => {
+    const started = session;
     set({ isLoading: true, error: null });
     try {
       const myOrders = await storefrontService.getMyOrders();
+      if (started !== session) return;
       set({ myOrders, isLoading: false });
     } catch (err: unknown) {
+      if (started !== session) return;
       set({
         isLoading: false,
         error: getErrorMessage(err, 'Could not load your orders'),
@@ -252,7 +263,8 @@ export const useStorefrontStore = create<StorefrontState>((set, get) => ({
     }
   },
 
-  reset: () =>
+  reset: () => {
+    session += 1;
     set({
       storefront: null,
       cart: [],
@@ -261,8 +273,15 @@ export const useStorefrontStore = create<StorefrontState>((set, get) => ({
       isLoading: false,
       isSubmitting: false,
       error: null,
-    }),
+    });
+  },
 }));
+
+// The cart, its personalization text and the member's own orders: on a shared
+// station the next member was handed the previous member's cart for the same
+// window, and saved it as their own on the next add. Each member's saved cart
+// stays in localStorage under their id and comes back at their next load.
+registerSessionReset(() => useStorefrontStore.getState().reset());
 
 /** Subtotal, tax and total for the current cart, using the store's tax rate. */
 export const computeCartTotals = (
