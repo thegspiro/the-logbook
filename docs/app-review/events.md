@@ -3,10 +3,11 @@
 **Prefix:** `EV2` · **Iteration:** B17 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-22 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-11 (pass 9)
 
-**Backend:** `endpoints/events.py` (2,931 L, 53 endpoints), `endpoints/event_requests.py`
-(1,658 L, 18), `services/event_service.py` (3,097 L), model `models/event.py`
+**Backend:** `endpoints/events.py` (5,382 L, 72 endpoints at pass 9), `endpoints/event_requests.py`
+(2,895 L, 31), `endpoints/event_attendance_petitions.py` (7),
+`services/event_service.py` (8,082 L), model `models/event.py`
 **Frontend:** `modules/events`
 **Prior audit:** `docs/module-audit/events.md` (iteration 17) — EV-1 (cross-org
 location), EV-2 (email XSS), EV-3 (org-scope oracle), EV-4 (dead code) fixed;
@@ -14,6 +15,194 @@ EV-5 (public-intake opt-in), EV-6 (RSVP to draft/past), EV-7 (rate-limit +
 TypeError) left open.
 
 ---
+
+## Pass 9 (2026-12-11) — RSVP needs after the RSVP, the TBD re-schedule crew, outreach privacy and pass 8's open list: 5 fixed, 2 flagged
+
+### Scope
+
+New since pass 8 (`a3658500c`), every change read:
+
+- `600c24f1a` and `1bf12dcb8`: the roster counts and filters members'
+  dietary and accessibility requests; saving Event Needs updates the member's
+  own upcoming RSVPs; a nightly task clears both answers 30 days after an
+  event ends; exporting the roster is recorded first
+  (`POST /events/{id}/rsvps/export-record`); the roster reads every page.
+- `445b663b2` and `e611c66ff`: re-scheduling a request after a TBD
+  postponement copies the stood-down night's apparatus crew, only for a
+  caller holding `apparatus_events.manage`, in one commit.
+- `ea19003b8`, `35b7248a9`, `1afe115a6`: the outreach sheet's notices leave
+  out whoever the event's own notice told, and say "event".
+- `927dab11c`, `383cfd3c3`, `2fbb3026a`: the public calendar and website hide
+  an outreach event's requester details, and a duplicate of one is
+  sanitised; `user_checked_out` on the event detail.
+- `ea488b3e4`, `3439bc70d`: check-out shown on the page and the roster.
+- `6a48dda2c`: the list's RSVP counts as one grouped query over a page CTE.
+- `82b29739f`: the RSVP form keeps the saved answer apart from pending edits.
+- `74dbb5fe3`: HEIC converted on upload (the attachment list's `accept`).
+
+Then pass 8's flagged and open items, then every route in `events.py` (72),
+`event_requests.py` (31), `event_attendance_petitions.py` (7) and the
+public guest-link router (4) for its gate, org scoping, client FKs and rate
+limit. Ids run EV2-60 to EV2-68. Each fix has a test that was red on the
+unfixed code.
+
+### Fixed
+
+#### EV2-60 — LOW — A declined member's old answer was still treated as a request — ✅ FIXED
+
+**Where:** `components/event-detail/EventRSVPSection.tsx:110-111,328`,
+`pages/EventDetailPage.tsx:1223`, `endpoints/events.py:2788`
+(`record_attendance_export`); the shared rule is `standingRequests` in
+`utils/eventHelpers.ts:455`.
+
+**What happened:** `1bf12dcb8` stopped counting and filtering a declined
+member's leftover dietary or accessibility answer, because the form does not
+ask a declining member and so never clears it. The rest of the roster did not
+follow. The row still carried a "Has a request" badge that the filter of the
+same name left out, and its menu spelled the answer out. The export warned
+about it and wrote it into the file. The audit record of the export counted
+it, and also counted a whitespace-only answer the page writes as blank.
+
+**Fix:** one helper decides what an RSVP still asks for, and the counts,
+filter, badge, menu, the export's warning and the file all use it. The audit
+count applies the same rule in SQL: not declined, and not blank once trimmed.
+
+**Tests (red first):** `EventRSVPSection.test.tsx` "does not mark a declined
+member's row…", `EventDetailPage.test.tsx` "leaves a declined member's old
+answer out of the file", `test_rsvp_needs_followup.py::
+test_a_declined_members_old_answer_is_not_counted`.
+
+#### EV2-61 — LOW — The request form's remove-role button was small and named by `title` only — ✅ FIXED
+
+Pass 8's open item. `pages/EventRequestsTab.tsx:1329`: the button is now
+`btn-icon` (44px on a phone or touch screen) and named "Remove role N", as
+the staffing card's is; its icon is hidden from assistive tech.
+**Test:** `EventRequestsTab.test.tsx` "names the remove button…".
+
+#### EV2-62 — LOW — The roster's Check In buttons did not name the member — ✅ FIXED
+
+Pass 8's open item. `EventRSVPSection.tsx:415`: each reads "Check in
+{name}", so a list of buttons can tell one row from the next. The visible
+text is unchanged and is the start of the name (WCAG 2.5.3).
+**Test:** `EventRSVPSection.test.tsx` "names the member on their Check In
+button".
+
+**Tests changed with the code, and why:** four existing assertions looked
+the roster button up by the exact name "Check In"
+(`EventRSVPSection.test.tsx` three times, `EventDetailPage.test.tsx` "sends
+one check-in for a double tap"), and two by `/^check in$/i`
+(`EventDetailPage.test.tsx` "should show Check In button…" and "shows the
+organizer the roster…"). The name is what this fix changes, so they now look
+for "Check in {name}". The organizer test also asserts the header's Check In
+separately, which it had only counted before. No assertion was loosened.
+
+#### EV2-63 — LOW — "Respond anyway" on an on-leave card did not name the event — ✅ FIXED
+
+Pass 8's open item. `components/events/EventListCard.tsx:396`: named
+"Respond anyway to {title}". The one test that clicked it by its old name
+(`EventListCard.test.tsx`) now uses the new one; that change is the fix.
+
+#### EV2-65 — LOW — The public event calendar had no rate limit — ✅ FIXED
+
+**Where:** `endpoints/events.py:1669` (`_rate_limit_public_calendar`).
+
+`GET /events/public-calendar` is unauthenticated and queries the database for
+any department named, and it was the only public events route with no limit.
+It now allows 240 reads a minute per address, the public website's
+allowance for the same list, refused before the database is asked, through
+the Redis-backed `public_rate_limit` and `get_client_ip`.
+**Test:** `test_public_calendar_rate_limit.py` (the scripted-reads case was
+red; the other-address case guards against over-reach).
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **EV2-64 (LOW/MED) —** `POST /event-requests/public` has no idempotency
+  key (`event_requests.py:317`). A retried or doubled submit stores two
+  requests, sends two confirmations and spends two of the department's daily
+  allowance. A key needs a rule, such as the same email, type and dates
+  within some minutes, or a client request id; two genuine requests from one
+  school are possible.
+- **EV2-67 (LOW) —** The department's iCal feed (`api/public/calendar.py:159`)
+  lists outreach events with the generated title ("Station Tour — {requester
+  or organisation}") and the venue address. The public calendar and website
+  hide both since `927dab11c`. The feed is token-protected and meant for the
+  department's own calendars, but a department may publish its link.
+
+### Open (LOW, recorded here only)
+
+- **EV2-66 —** `schedule_request`'s move branch (`event_requests.py:1807`)
+  calls `update_event` without `defer_commit`, so moving an existing entry
+  commits the request's new status and date before the staffing sheet moves
+  and the activity is written. `e611c66ff` made the create branch one commit;
+  the move branch needs `update_event`'s post-commit hook run by the caller,
+  which is more than a one-line change.
+- **EV2-68 —** `GET /events/public-calendar` answers for a department that
+  has been deactivated (`upcoming_public_events` checks only the id), unlike
+  `GET /event-requests/types/labels`.
+- `EventService.cancellation_told` is set to everyone the cancellation notice
+  is addressed to before it is sent. A notice that then fails is not retried
+  by the sheet's notice. Both notices are non-fatal by design.
+- Pass 8's EV2-38, EV2-40, EV2-41, EV2-44 and EV2-45 are still present and
+  still flagged. **EV2-59 is closed:** `9fdbbe8d` (on `main` before pass 8 was
+  written) sends one excuse request per allowed occurrence when a series
+  decline asks to be excused.
+
+### Verified good ✅
+
+- **Profile sync:** touches only the caller's own RSVPs in their department
+  that they answered themselves (an `RSVPHistory` row with no `changed_by`,
+  not automatic), not declined, on events whose recorded or scheduled end is
+  ahead; dietary only where the event asks. Every member path into
+  `create_or_update_rsvp` writes that history row.
+- **Retention:** org-scoped, uses the recorded finish where there is one, and
+  is safe to run twice (a cleared row no longer matches; nothing is sent).
+- **Export record:** gated by `_authorize_attendance_manager`, the event is
+  org-scoped (404 for another department's), a failed audit insert answers
+  503 and the page makes no file, and the route is in the monitored export
+  list.
+- **Grouped list counts:** the page CTE keeps every filter, the totals and
+  the caller's RSVP join are org-scoped, and the order breaks ties on id.
+- **Crew carry-over:** the request is org-scoped, the copy needs
+  `apparatus_events.manage`, it refuses a target that already has a crew,
+  checks conflicts first, and commits with the event and link in one go.
+- **Outreach privacy:** the requester-description test uses `like_pattern`
+  with `escape=LIKE_ESCAPE_CHAR`; a duplicate of a linked event drops the
+  title, description and location.
+- **Sheet notices:** the calendar entry is cancelled before the sheet on all
+  three request paths, so the sheet tells only those the event did not.
+- **Route inventory:** every authenticated route carries `get_current_user`
+  or a `require_permission`; the public ones are `/public-calendar` (now
+  limited), `POST /event-requests/public` (rate limit, then CAPTCHA), the
+  three status-token routes (limited), `/types/labels` and the guest-link
+  router (limited). Sweeps: `test_like_escaping`, `test_log_call_shape`,
+  `test_capacity_locking`, `test_account_status_gates`,
+  `test_csv_writer_sweep`, `test_org_scoping_ratchet`,
+  `test_permission_gate_branch_sweep`, `test_import_time_clock_sweep`,
+  `test_endpoint_auth_coverage`: 127 passed.
+
+### Not read
+
+The CRR repeat-visit change (`e21a2faeb`) beyond its event card, and the
+email-template migration in `1afe115a6`, belong to other features' reviews.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8`, `black --check` and `isort --check-only` are clean on the
+    changed files.
+  - `mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 errors, 0 warnings.
+  - Every `test_event*`, `test_rsvp*`, `test_attendance_waiver_*`,
+    `test_public_event*`, `test_public_site*`, `test_public_calendar*`,
+    `test_outreach*` and `test_apparatus_event_request*` file: 2734 passed.
+  - The sweeps above: 127 passed.
+- **Frontend:**
+  - `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0` are
+    clean.
+  - The event detail, events list, event pages, utils, RSVP hook, event
+    services, dialog and touch-target integrity tests: 178 files, 2446 tests
+    passed.
+  - The build is clean. The initial bundle is 404.8 KB (budget 407.0 KB).
 
 ## Pass 8 (2026-12-05) — the decline-and-excuse form, pass 7's open list, and stale event screens: 10 fixed, 3 flagged
 

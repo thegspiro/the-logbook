@@ -18,7 +18,12 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Printer, Download, History as HistoryIcon, MoreVertical, Users } from 'lucide-react';
-import { getRSVPStatusLabel, getRSVPStatusColor, SHARED_REQUEST_NOTE } from '../../utils/eventHelpers';
+import {
+  getRSVPStatusLabel,
+  getRSVPStatusColor,
+  SHARED_REQUEST_NOTE,
+  standingRequests,
+} from '../../utils/eventHelpers';
 import { formatTime, formatDateTime } from '../../utils/dateFormatting';
 import { bottomNavInset } from '../../utils/popoverPlacement';
 import { ATTENDANCE_WAIVER_STATUS_COLORS, RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
@@ -102,14 +107,8 @@ export interface EventRSVPSectionProps {
   asksDietary?: boolean | undefined;
 }
 
-const hasText = (value: string | null | undefined): boolean => Boolean(value?.trim());
-
-// A member who declined keeps whatever they typed while they were going: the
-// form does not ask a declining member, so it never clears the old answer.
-// Nobody plans a meal for them, so it is not a request to count or filter on.
-const stands = (rsvp: RSVP): boolean => rsvp.status !== RSVPStatusEnum.NOT_GOING;
-const asksDietaryHelp = (rsvp: RSVP): boolean => stands(rsvp) && hasText(rsvp.dietary_restrictions);
-const asksAccessibilityHelp = (rsvp: RSVP): boolean => stands(rsvp) && hasText(rsvp.accessibility_needs);
+const asksDietaryHelp = (rsvp: RSVP): boolean => Boolean(standingRequests(rsvp).dietary);
+const asksAccessibilityHelp = (rsvp: RSVP): boolean => Boolean(standingRequests(rsvp).accessibility);
 const hasStandingRequest = (rsvp: RSVP): boolean => asksDietaryHelp(rsvp) || asksAccessibilityHelp(rsvp);
 
 export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
@@ -326,8 +325,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                 const isRemoving = removeConfirmUserId === rsvp.user_id;
                 const canWriteRow = !attendanceFinalized && rsvp.user_id !== readOnlyUserId;
                 const isMenuOpen = openMenuUserId === rsvp.user_id;
-                const dietary = rsvp.dietary_restrictions?.trim() || '';
-                const accessibility = rsvp.accessibility_needs?.trim() || '';
+                const { dietary, accessibility } = standingRequests(rsvp);
                 const hasRequest = Boolean(dietary || accessibility);
                 const hasMenu = canWriteRow || Boolean(rsvp.user_email) || hasRequest;
                 // Attendance badges replace Going. Any other answer keeps
@@ -414,6 +412,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                             onCheckIn(rsvp.user_id);
                           }}
                           disabled={checkingInUserIds?.has(rsvp.user_id) === true}
+                          aria-label={`Check in ${rsvp.user_name || 'this member'}`}
                           className="touch-target-phone text-xs text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
                         >
                           Check In

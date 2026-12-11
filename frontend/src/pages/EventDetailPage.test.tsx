@@ -572,6 +572,35 @@ describe('EventDetailPage', () => {
       expect(eventService.recordAttendanceExport).toHaveBeenCalledWith(mockEvent.id);
     });
 
+    // EV2-60: a member who declined keeps whatever they typed while going.
+    // The roster does not treat it as a request, so neither does the file:
+    // it is left out, and alone it does not make the export warn.
+    it("leaves a declined member's old answer out of the file", async () => {
+      downloadCsv.mockReset();
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([
+        {
+          ...mockRSVPs[0],
+          status: 'not_going',
+          dietary_restrictions: 'Nut allergy',
+          accessibility_needs: 'Ramp access',
+        } as RSVP,
+      ]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+
+      await user.click(await screen.findByRole('button', { name: 'Export CSV' }));
+
+      await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole('dialog', { name: /includes members/ })).not.toBeInTheDocument();
+      const [csv] = downloadCsv.mock.calls[0] as [string];
+      const row = csv.trim().split(/\r?\n/)[1] ?? '';
+      expect(row).not.toContain('Nut allergy');
+      expect(row).not.toContain('Ramp access');
+    });
+
     // Owner decision 2026-12-05: the file is made in the browser, so the
     // server's record of it comes first and nothing is made without it.
     it('makes no file when the export cannot be recorded', async () => {
@@ -845,8 +874,7 @@ describe('EventDetailPage', () => {
 
       await waitFor(() => {
         // John Doe is going but not checked in - should have Check In button
-        const checkInButtons = screen.getAllByRole('button', { name: /^check in$/i });
-        expect(checkInButtons.length).toBeGreaterThan(0);
+        expect(screen.getByRole('button', { name: 'Check in John Doe' })).toBeInTheDocument();
       });
     });
 
@@ -921,8 +949,9 @@ describe('EventDetailPage', () => {
       expect(eventService.getEventAttendees).not.toHaveBeenCalled();
       expect(screen.getByRole('heading', { name: /attendance \(2\)/i })).toBeInTheDocument();
       // The header button opens the check-in window; the roster's per-row
-      // Check In is the other match.
-      expect(screen.getAllByRole('button', { name: /^check in$/i }).length).toBeGreaterThan(1);
+      // one names its member (EV2-62).
+      expect(screen.getByRole('button', { name: /^check in$/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Check in John Doe' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^edit$/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /more/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /finalize attendance/i })).not.toBeInTheDocument();
@@ -3242,7 +3271,7 @@ describe('EventDetailPage', () => {
       renderWithRouter(<EventDetailPage />);
       await openTab(/^Attendance/);
 
-      const button = await screen.findByRole('button', { name: 'Check In' });
+      const button = await screen.findByRole('button', { name: 'Check in John Doe' });
       await user.click(button);
       await user.click(button);
 
