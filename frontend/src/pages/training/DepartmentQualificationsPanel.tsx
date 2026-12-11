@@ -44,12 +44,15 @@ export const DepartmentQualificationsPanel: React.FC = () => {
   const [draft, setDraft] = useState<DraftState | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Whether the message on show is about the name, so the field itself says so.
+  const [nameError, setNameFlagged] = useState(false);
+  const nameFlagged = nameError && saveError !== null;
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (fresh = false) => {
     setLoading(true);
     setLoadError(null);
     try {
-      setCatalogue(await qualificationCatalogueService.get());
+      setCatalogue(await qualificationCatalogueService.get({ fresh }));
     } catch (err: unknown) {
       setLoadError(getErrorMessage(err, 'Unable to load qualifications.'));
     } finally {
@@ -72,10 +75,12 @@ export const DepartmentQualificationsPanel: React.FC = () => {
       // A new qualification is its name; there is nothing to save without one.
       if (!label) {
         setSaveError('Give the qualification a name.');
+        setNameFlagged(true);
         return;
       }
       setSaving(true);
       setSaveError(null);
+      setNameFlagged(false);
       try {
         setCatalogue(await qualificationCatalogueService.create({ label, description }));
         setDraft(null);
@@ -103,6 +108,7 @@ export const DepartmentQualificationsPanel: React.FC = () => {
         current = saved.department.find((q) => q.id === existing.id) ?? existing;
         setDraft({ ...draft, existing: current });
       }
+      setNameFlagged(true);
       setSaveError(
         `${reason} It is still called “${current.label}”.${descriptionChanged ? ' The description was saved.' : ''}`
       );
@@ -110,13 +116,22 @@ export const DepartmentQualificationsPanel: React.FC = () => {
 
     setSaving(true);
     setSaveError(null);
+    setNameFlagged(false);
     try {
       if (!label) {
         await keepName('A qualification needs a name.');
         return;
       }
       try {
-        setCatalogue(await qualificationCatalogueService.update(existing.id, { label, description }));
+        // The name goes only when this form changed it. Sent unchanged, it
+        // is the name the form opened with, and would undo a rename somebody
+        // else made while it was open, exactly as in keepName above.
+        setCatalogue(
+          await qualificationCatalogueService.update(
+            existing.id,
+            label === existing.label ? { description } : { label, description }
+          )
+        );
       } catch (err: unknown) {
         // 400 and 422 are the server refusing what was sent. Only the name
         // can be refused, so a refusal while renaming is about the name.
@@ -149,7 +164,9 @@ export const DepartmentQualificationsPanel: React.FC = () => {
       // The server refuses while a member holds it or a seat lists it, and
       // says which; the counts on screen may be older than that answer.
       toast.error(getErrorMessage(err, 'Unable to delete the qualification.'));
-      void load();
+      // Read past the cache: a refused delete invalidates nothing, so the
+      // cached catalogue is the very one whose counts were wrong.
+      void load(true);
     }
   };
 
@@ -269,6 +286,8 @@ export const DepartmentQualificationsPanel: React.FC = () => {
                 maxLength={100}
                 placeholder="e.g. Rescue Swimmer"
                 value={draft.label}
+                aria-invalid={nameFlagged || undefined}
+                aria-describedby={nameFlagged ? 'department-qualification-error' : undefined}
                 onChange={(e) => setDraft({ ...draft, label: e.target.value })}
               />
             </div>
@@ -287,7 +306,7 @@ export const DepartmentQualificationsPanel: React.FC = () => {
               />
             </div>
             {saveError && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              <p id="department-qualification-error" role="alert" className="text-sm text-red-600 dark:text-red-400">
                 {saveError}
               </p>
             )}

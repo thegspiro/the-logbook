@@ -219,7 +219,7 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
                   <li key={row.id} className="flex items-start justify-between gap-2 py-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-theme-text-primary flex flex-wrap items-center gap-2 font-medium">
-                        {row.label}
+                        <span className="min-w-0 break-words">{row.label}</span>
                         <span className={status.className}>{status.text}</span>
                       </p>
                       <p className="text-theme-text-muted text-xs">

@@ -137,6 +137,25 @@ describe('DepartmentQualificationsPanel', () => {
     expect(await screen.findByText('Swiftwater Swimmer')).toBeInTheDocument();
   });
 
+  it('sends the description alone when the name was not changed, so a rename made meanwhile stands', async () => {
+    // Somebody else renamed it while this form was open; the answer says so.
+    mockUpdate.mockResolvedValue(
+      catalogue({ ...SWIMMER, label: 'Swiftwater Swimmer', description: 'Annual practical' }, TILLER)
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<DepartmentQualificationsPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Rescue Swimmer' }));
+    const description = screen.getByLabelText(/Description/);
+    await user.clear(description);
+    await user.type(description, 'Annual practical');
+    await user.click(screen.getByRole('button', { name: 'Save qualification' }));
+
+    // The name the form opened with is not sent back.
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('d1', { description: 'Annual practical' }));
+    expect(await screen.findByText('Swiftwater Swimmer')).toBeInTheDocument();
+  });
+
   // Owner decision, 2026-11-05: on a single-save form a value the record
   // cannot hold is not written, the rest saves, and the field stays flagged.
   describe('a rename the record cannot hold', () => {
@@ -167,8 +186,12 @@ describe('DepartmentQualificationsPanel', () => {
       expect(alert).toHaveTextContent('A qualification needs a name.');
       expect(alert).toHaveTextContent('still called “Rescue Swimmer”');
       expect(alert).toHaveTextContent('The description was saved.');
-      // The form stays open with what was typed.
-      expect(screen.getByLabelText('Name')).toHaveValue('');
+      // The form stays open with what was typed, and the field itself is
+      // marked and points at the reason.
+      const nameField = screen.getByLabelText('Name');
+      expect(nameField).toHaveValue('');
+      expect(nameField).toHaveAttribute('aria-invalid', 'true');
+      expect(nameField).toHaveAccessibleDescription(/A qualification needs a name\./);
       expect(screen.getByLabelText(/Description/)).toHaveValue('Annual practical');
     });
 
@@ -269,6 +292,9 @@ describe('DepartmentQualificationsPanel', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('1 member has it on record')));
     await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
+    // Past the cache: nothing invalidated it, so it still holds the counts
+    // that were wrong.
+    expect(mockGet).toHaveBeenLastCalledWith({ fresh: true });
   });
 
   it('offers to try again when the list cannot be read', async () => {

@@ -168,7 +168,15 @@ describe('qualificationCatalogueService.get', () => {
     mockGet.mockResolvedValueOnce({ data: catalogue });
 
     expect(await qualificationCatalogueService.get()).toEqual(catalogue);
-    expect(mockGet).toHaveBeenCalledWith('/qualifications');
+    expect(mockGet).toHaveBeenCalledWith('/qualifications', undefined);
+  });
+
+  it('reads past the cache when asked for a fresh copy', async () => {
+    mockGet.mockResolvedValueOnce({ data: { built_in: [], department: [] } });
+
+    await qualificationCatalogueService.get({ fresh: true });
+
+    expect(mockGet).toHaveBeenCalledWith('/qualifications', { _skipCache: true });
   });
 
   it.each([[{}], [null], ['<html>'], [{ built_in: 'no', department: null }]])(

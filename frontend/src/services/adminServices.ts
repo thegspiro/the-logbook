@@ -790,8 +790,12 @@ const settledCatalogue = (data: Partial<QualificationCatalogue> | null | undefin
  * Every write resolves with the catalogue as it now stands.
  */
 export const qualificationCatalogueService = {
-  async get(): Promise<QualificationCatalogue> {
-    const response = await api.get<Partial<QualificationCatalogue>>('/qualifications');
+  /** `fresh` reads past the GET cache, for a caller that knows it is stale. */
+  async get(options: { fresh?: boolean } = {}): Promise<QualificationCatalogue> {
+    const response = await api.get<Partial<QualificationCatalogue>>(
+      '/qualifications',
+      options.fresh ? { _skipCache: true } : undefined
+    );
     return settledCatalogue(response.data);
   },
 
