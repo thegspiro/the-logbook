@@ -65,9 +65,23 @@ const MEMBERS = [
   ['u-dana', 'Dana Whitfield'],
 ] as const;
 
+// Mirrors the backend: a member who only checked in has no duration until
+// Finalize computes one (scheduled start to scheduled end here), and an
+// edited time is kept as an override whose duration the PATCH derives from
+// the submitted check-in and check-out.
+const overrideFor = (id: string) => {
+  if (id !== 'u-priya' || !override) return {};
+  const inAt = override['override_check_in_at'] as string | undefined;
+  const outAt = override['override_check_out_at'] as string | undefined;
+  return {
+    override_check_in_at: inAt,
+    override_check_out_at: outAt,
+    override_duration_minutes: inAt && outAt ? Math.round((Date.parse(outAt) - Date.parse(inAt)) / 60000) : undefined,
+  };
+};
+
 const rsvps = () =>
   MEMBERS.map(([id, name], i) => {
-    const left = id === 'u-priya' && override ? (override['override_check_out_at'] as string) : null;
     return {
       id: `rsvp-${id}`,
       event_id: 'evt-drill',
@@ -81,8 +95,8 @@ const rsvps = () =>
       checked_in: true,
       checked_in_at: zoned(DAY, 18, 50 + i).toISOString(),
       credited_check_in_at: START,
-      attendance_duration_minutes: left ? 60 : 120,
-      override_check_out_at: left ?? undefined,
+      attendance_duration_minutes: finalizedAt ? 120 : null,
+      ...overrideFor(id),
       source_label: 'The Logbook',
     };
   });
@@ -186,6 +200,8 @@ test('capture 8bd-finalize-drill', async ({ page }) => {
       await tap(page, dialog.getByRole('button', { name: 'Save Times' }));
       await seen(page.getByText('Attendance times updated')).waitFor();
       if (!override) throw new Error('the corrected time was not sent');
+      if (!override['override_check_in_at'] || !override['override_check_out_at'])
+        throw new Error('the correction did not carry both times');
     });
     await shot('finalize', async () => {
       await centre(page, finalize);
