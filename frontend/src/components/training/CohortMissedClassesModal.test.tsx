@@ -81,6 +81,18 @@ describe('CohortMissedClassesModal', () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
+  it('confirms a credit as an ordinary action, not a deletion', async () => {
+    // The default variant draws a red trash can and a red button, which reads
+    // as deleting the class; crediting writes a training record and removes
+    // nothing.
+    const user = userEvent.setup();
+    renderModal();
+
+    await user.click(await screen.findByRole('button', { name: /Credit as completed/ }));
+
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'info' })));
+  });
+
   it('credits nothing when the confirmation is declined', async () => {
     mockConfirm.mockResolvedValue(false);
     const user = userEvent.setup();
