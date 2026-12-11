@@ -499,6 +499,9 @@ API: `GET /inventory/nfc-tags`, `/nfc-tags/export`, `/nfc-tags/move-targets`,
 `POST /nfc-tags/bulk-status` and `/nfc-tags/{id}/move`, all behind the NFC
 tracking switch. The move-target search exists because `inventory.manage` alone
 cannot list equipment-check templates.
+The **Move tag** button in the move dialog is disabled while a target search
+is loading (2026-12-10, EC2-48), so it cannot send the tag to a pick from the
+previous results.
 
 ## Troubleshooting
 

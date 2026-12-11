@@ -524,14 +524,27 @@ editor until the library has loaded _(2026-11-30, MSG2-17)_. After a failed
 load it shows "The footers could not be loaded, so they cannot be edited yet."
 with **Try again**; before, it opened an empty editor whose save deleted every
 footer but the one just added. The save still carries no concurrency check, so
-two admins saving at once overwrite each other (MSG2-25, open), and it writes
-no audit event.
+two admins saving at once overwrite each other (MSG2-25, open). _(2026-12-11,
+MSG2-39)_ It now takes the organization row lock that the member email policy
+writers take, so a footer save can no longer write an older email policy back
+over a newer one, and it writes an `email_footers_updated` audit event
+(category `settings`) naming the default and footer keys before and after,
+never the footer text. The officer directory sync on the **Officers** tab
+re-reads the organization under the same lock before it writes, and only when
+something changed (MSG2-40).
 
 The **Scheduled** tab likewise says "The scheduled emails could not be loaded,
 so any still queued are not shown." with **Try again** after a failed load,
 instead of "No scheduled emails yet" _(2026-11-30, MSG2-20)_. The scheduled
 task sends, then stamps `SENT`, holding the row lock through the SMTP send, so
 a cancel during a slow batch can time out (MSG2-24, open).
+
+_(2026-12-11, MSG2-41)_ A scheduled email whose **To (comma-separated emails)**,
+**CC (comma-separated)** or **BCC (comma-separated)** list is too long to store (each list is kept encrypted in a 65,535-byte `TEXT` column)
+is refused with a 422, shown under that field: "Too many addresses for one
+scheduled email. Split the recipients across more than one." Before, it failed at the commit with a 500.
+The bound is measured on the encrypted value, so nothing that used to save is
+refused.
 
 ### Edge cases
 

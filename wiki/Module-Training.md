@@ -70,6 +70,12 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   truncating
 - **Expiring Certifications** — Tiered alerts at 90/60/30/7 days with
   escalation for expired certs
+- **Monthly Training Emails** _(2026-12-09, #5095)_ — a member summary to
+  every graded member, an out-of-compliance report to the training officer's
+  positions, and a chief's escalation of members past a requirement's limit.
+  Off until switched on under **Compliance Settings → Thresholds → Monthly
+  training emails**. See
+  [Compliance Configuration](Compliance-Configuration#monthly-training-emails)
 - **Compliance Summary** — Per-member green/yellow/red compliance card on
   profiles. Since 2026-11-18 (D10, #4403) the card, **My Training**, the
   officer's per-member requirements view and requirement progress list only

@@ -171,6 +171,15 @@ the positions chosen for it.
 - If the list of permissions cannot be loaded, the box says so ("Could not
   load the permissions. …") with **Try again** _(2026-12-05; before, it read
   "No permissions match.", as if the department had none)_.
+- The list of positions behaves the same way _(2026-12-10)_. If it cannot
+  be loaded, the box says so ("Could not load the positions. …") with **Try
+  again**. A department that has no positions at all reads "This department
+  has no positions yet." Before, both read "No positions could be loaded."
+  with no way to retry.
+
+> **Screenshot needed** (`07-57-folder-positions-load-failed.png`): **Create
+> Folder** with **Specific positions** chosen and the positions list failed:
+> "Could not load the positions. …" with **Try again**.
 
 ### Managing a Folder
 
@@ -257,8 +266,21 @@ retry." See [Location in the Photos You Upload](./17-privacy-data-rights.md#loca
   uploaded with _(2026-12-05; before, the browser used the uploaded file
   name)_. Downloads of published minutes' attachments and of forms on
   the Physicals page do the same.
-- A name or description too long for the list is cut short with "…"; point at
-  it with the mouse to read it in full _(2026-12-05)_.
+- _(2026-12-10)_ In **List view**, a long name or description wraps onto
+  more lines, so you can read it in full. In **Grid view** a long one is cut
+  short after two lines. _(Corrected 2026-12-10: from 2026-12-05 the list
+  cut a long name short with "…" and showed it in full only when you pointed
+  at it with the mouse, which a phone or tablet cannot do.)_
+- _(2026-12-10)_ **List view** shows each document as a card, with each
+  column's name beside its value, whenever the list has too little room for
+  the table: on a phone, and on a tablet with the side menu open. Before, on
+  a tablet the table ran past the edge of its card and its last columns had
+  to be scrolled to sideways.
+
+> **Screenshot needed** (`07-58-documents-list-cards-tablet.png`):
+> **Documents & Files** in **List view** on a tablet (about 820px wide),
+> showing documents as cards with a long name wrapping onto two lines.
+
 - **Published minutes and property return reports open in place**
   _(2026-12-06)_. These documents are made by The Logbook rather than
   uploaded. Their name is underlined: select it to read the document in a
@@ -435,7 +457,8 @@ For each field you can set:
 - the label and help text;
 - whether it is required;
 - a placeholder and a default value;
-- the width (**Full Width**, **Half Width** or **One Third**);
+- the width (**Full Width**, **Half Width** or **One Third**). On a phone
+  every question takes the full width, whatever is set _(2026-12-10)_;
 - limits: minimum and maximum length, a **Validation Pattern** (such as a US
   ZIP code), or minimum and maximum values. A minimum length applies to any
   answer given, on an optional question too; the question can still be left
@@ -603,10 +626,15 @@ The **Starter Templates** tab has ready-made forms:
 - Community Event Request
 
 Select **Use Template** to create a form from one, then change it as you need.
-Most dropdown and radio-button questions in a template arrive with no options
-and are badged **Needs setup**. Add their options before you publish: a
-required question with no choices cannot be answered, and publishing does not
-stop you.
+_(2026-12-10)_ Every dropdown, radio-button and checkbox question in a
+template now arrives with a starting set of options (for example **Yes** /
+**No**, **Pass** / **Fail**, or **Good** / **Fair** / **Poor**), so a form
+made from a template can be submitted as it stands. Check the options suit
+your department and change them as you need. Before this date most of those
+questions arrived with no options and badged **Needs setup**, and a required
+one could not be answered. A form you already made from a template is not
+changed: open it and look for **Needs setup** before you publish it, because
+publishing does not stop you.
 Some templates are marked **Public**, and some say where they send responses
 (for example "Sends responses to Membership").
 
@@ -801,7 +829,10 @@ who can manage events. See
 4. **Delete** removes a single submission. The deletion is recorded in the
    audit log _(2026-11-27)_. Deleting the last one on a later page takes you
    back a page _(2026-12-01; before, the list read "No submissions yet." with
-   no way back)_.
+   no way back)_. _(2026-12-10)_ If a delete or a **Reprocess** fails, a red
+   message above the list says so (for example "Failed to reprocess
+   integrations.") and the list stays where it was. Before, the message
+   replaced the whole list.
 5. Answers to [sensitive fields](#sensitive-fields-2026-10-26) appear under a
    lock icon for members who may read them; anyone else sees the _Restricted_
    note instead.

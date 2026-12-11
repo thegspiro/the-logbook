@@ -1352,17 +1352,19 @@ An accountable plan also expects expenses to be claimed promptly. The IRS treats
 
 ### Edge Cases
 
-| Scenario                                       | Behavior                                                                                                         |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Expense report with no line items              | Cannot be submitted -- the total must be more than zero                                                          |
-| Line items spanning multiple budget categories | Each line item can reference a different budget. The total is the sum of all line items                          |
-| Adding line items after submission             | Not permitted -- the report must be in Draft status to add line items                                            |
-| Editing the report after submission            | Only permitted in Draft or Submitted status                                                                      |
-| Receipt not attached to a line item            | The report cannot be submitted; the message names the lines missing one                                          |
-| Line incurred longer ago than the deadline     | Depends on the department's setting: nothing (Off), marked and confirmed by approvers (Warn), or refused (Block) |
-| Deadline changed after a report was submitted  | The report keeps the grading it got when it was submitted                                                        |
-| Expense type does not match the budget         | Allowed -- the expense type only describes the spending. The budget is the one chosen on the line                |
-| Multiple line items against the same budget    | All their amounts are added to that budget's spent total when the report is paid                                 |
+| Scenario                                       | Behavior                                                                                                                                                                                                       |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Expense report with no line items              | Cannot be submitted -- the total must be more than zero                                                                                                                                                        |
+| Line items spanning multiple budget categories | Each line item can reference a different budget. The total is the sum of all line items                                                                                                                        |
+| Adding line items after submission             | Not permitted -- the report must be in Draft status to add line items                                                                                                                                          |
+| Editing the report after submission            | Only permitted in Draft or Submitted status                                                                                                                                                                    |
+| Receipt not attached to a line item            | The report cannot be submitted; the message names the lines missing one                                                                                                                                        |
+| Line incurred longer ago than the deadline     | Depends on the department's setting: nothing (Off), marked and confirmed by approvers (Warn), or refused (Block)                                                                                               |
+| Deadline changed after a report was submitted  | The report keeps the grading it got when it was submitted                                                                                                                                                      |
+| Expense type does not match the budget         | Allowed -- the expense type only describes the spending. The budget is the one chosen on the line                                                                                                              |
+| Multiple line items against the same budget    | All their amounts are added to that budget's spent total when the report is paid                                                                                                                               |
+| Two people change lines on one draft at once   | _(2026-12-10)_ The total counts every line either of them saved. Before, a line saved while the other change was waiting could be left out of the total, which then set the approval chain and the amount owed |
+| Editing a line someone else just deleted       | _(2026-12-10)_ Refused with "Expense line not found". Reload the report. Before, it failed with an unexpected error                                                                                            |
 
 ---
 
@@ -2095,6 +2097,13 @@ QuickBooks matches the file's accounts by name, so a misspelled or renamed accou
 2. On **Finance › QuickBooks Export**, under **QuickBooks chart of accounts**, select **Upload chart of accounts** and choose that file.
 
 Every category, dues schedule and cash-advance account is then checked against it, and any account the chart doesn't list shows **Not in chart of accounts**, naming the account. An export that would post to one is refused until it is fixed. Names must match exactly, capitals included. Upload the chart again whenever you add or rename an account in QuickBooks; **Remove chart** turns the check off.
+
+_(2026-12-10)_ **If the chart cannot be loaded**, the section shows _"Could not load the chart of accounts."_ with **Try again**. If an upload or a removal is refused, the message names the problem without **Try again**: choose the file again, or select **Remove chart** again.
+
+> **Screenshot needed** (`11-34-chart-of-accounts-load-failed.png`): the
+> **QuickBooks chart of accounts** section of **Finance › QuickBooks Export**
+> after a failed load, with the red alert _"Could not load the chart of
+> accounts."_ and **Try again**.
 
 ### Dues Payments
 

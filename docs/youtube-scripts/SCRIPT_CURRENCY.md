@@ -1,5 +1,41 @@
 # Script currency
 
+## 2026-12-11 pass
+
+**Edited:**
+
+- **00 Series overview, Production Notes.** End cards point to
+  `TheLogbook.us/help`, which redirects to `/videos/` (#5119).
+- **03 IT manager, update chapter (about line 2086).** A callout and a beat of
+  about 25 seconds: a restart re-runs today's daily tasks, so the low-stock
+  email can arrive twice; update between 00:00 and 00:30 (#5142, CI2-11).
+- **04 Fire Chief (about line 1268).** A new Chief's escalation email beat, with
+  a production note (#5095).
+- **05 Training officer (about line 384).** Editor note on the escalation field
+  and the **Waivers used** row (#5095, #5127).
+- **06 Member (about line 1040).** Editor note: **Monthly training summary** now
+  appears in the email list (#5095).
+- **07 Secretary, Public Portal (about lines 948 – 967).** A **Preview website**
+  beat of about 12 seconds and a production note; post **Preview** and the RSS
+  feed not narrated (#5084, #5082).
+- **09 Pipelines officer (about line 147).** A training-seat beat and production
+  note (#5120, #5131, #5139).
+- **10 Pipelines member (about line 88).** A member training-seat beat and
+  production note (#5120).
+- **12 Elections (about lines 473 – 479).** Production note: re-shoot any phone
+  take showing "This link has no voting token" from before #5117.
+- **16 Training officer part 2 (about lines 365 – 390, 770).** A Monthly
+  training emails beat and callout; the "Monthly" routine line extended (#5095).
+
+**Flagged, not edited:**
+
+- **16.** Chapter timings and the clip table need re-timing for the new beat.
+- **07 Secretary, Footers (about lines 790 – 815).** Optional: footer saves are
+  now in the audit log (#5123).
+- **Member Guide Chapter 4 video** (`video-production/guides/6-member-04-training/`,
+  #5119) was rendered before the monthly training emails (#5095) landed. Check
+  that no frame it shows is affected before publishing.
+
 ## 2026-12-10 pass
 
 **Edited:**

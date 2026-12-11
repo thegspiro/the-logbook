@@ -5,6 +5,54 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 10 – 11, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-10--11-2026).
+
+- **Training shifts.** An officer can make a shift a training shift: a driver
+  or officer candidate rides in a **(training)** seat beside a designated
+  **Driver Trainer** or **Officer Trainer**, does not count toward the crew, and
+  their shift report is filed against their program. The trainer can be made
+  the evaluator for that report. See [Scheduling](Module-Scheduling).
+- **Monthly training emails.** Departments can switch on three: a summary for
+  every member, a report for the training officer, and an escalation to the
+  chief for anyone out of compliance longer than a requirement's
+  **Tell the chief after this many days out of compliance**. They are on the
+  **Thresholds** tab of **Compliance Settings**. See
+  [Compliance](Module-Compliance).
+- **Waivers.** An officer deciding a session waiver now sees **Waivers used**
+  for that member, and a warning before an approval that would go past the
+  department's limit.
+- **Public website.** **Preview website** shows the site as last saved, even
+  before it is published, and a draft or scheduled news post can be previewed on
+  its own. Once a website address is set, the news has an RSS feed residents can
+  follow. See [Public website](Public-Website).
+- **Events and outreach.** A low-rating follow-up note can be edited without
+  changing who followed up or when; a member who says Not Going no longer shows
+  **Has a request**. A rare "This link has no voting token" on a good ballot
+  link, mostly in Safari, is fixed. See [Events](Module-Events) and
+  [Elections](Module-Elections).
+- **For administrators.** A server restart re-runs every daily task whose time
+  has already passed that day, so the low-stock email can arrive twice; restart
+  between midnight and 00:30 to avoid it (CI2-11, still open). Slack, Discord
+  and Teams posts now show times in the department's time zone. Footer edits
+  are in the audit log. On a shared station computer, the store cart and
+  **My Orders** are cleared when one member signs out and another signs in.
+- **Reviews of 21 more modules** fixed many smaller problems. The ones you may
+  notice: Member ID Cards, Member Audit History, My Checklists history, the
+  QuickBooks chart of accounts and document folder positions say when they
+  failed to load and offer **Try again** instead of looking empty; starter form
+  templates now arrive with their answer options; the documents list fits
+  tablets; applicants from another pipeline get the right stage buttons; and a
+  scheduled email with too many addresses gets a clear message instead of a
+  server error.
+- **Videos** now end with **TheLogbook.us/help**, which opens the video
+  library.
+- **Training guides** were updated for all of the above. Seventeen new
+  screenshots are needed and two existing ones need replacing; the list is in
+  [`SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 9 – 10, 2026
 
 The engineering audit is

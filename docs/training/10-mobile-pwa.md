@@ -799,6 +799,20 @@ reasons and rejection notes). The app does not reload at sign-out, so before
 this the next member saw the previous member's figures until their own
 loaded, and kept seeing them if that load failed.
 
+_(2026-12-11)_ The department store's cart and **My Orders** are now cleared
+the same way. Before, the next member on a shared station could be shown the
+previous member's cart for the same order window, personalization names
+included, and adding an item saved that cart as their own.
+
+> **Check it yourself (FE2-26, open).** Sixteen officer screens — among them
+> communications, medical screening, membership, finance, grants, prospective
+> members and minutes — are not yet cleared at sign-out. Each needs a
+> permission to open, but on a shared computer the next person who opens one
+> can see the previous member's selected record (a member's profile, a
+> screening record, a prospect's detail) until their own load answers, and
+> may keep seeing it if that load fails. After officer work on a shared
+> computer, sign out and close the browser tab.
+
 On your own phone this rarely matters, because you stay signed in. It matters
 on the shared terminal in the bay — exactly where someone is most likely to
 sign out mid-shift.

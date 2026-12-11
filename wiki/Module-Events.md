@@ -403,6 +403,11 @@ all read `getEventUrgency`, so they agree.
   those members. On an event with **Ask about dietary restrictions** off, the
   roster says members were not asked about food. The row menu opens upward
   when there is no room below it and its actions answer to the arrow keys.
+  _(2026-12-10, EV2-60)_ An answer left on an RSVP that now says Not going,
+  or one of only spaces, is not a request anywhere: not in the count or
+  filter, not as **Has a request** or in the row menu, not in the export's
+  warning, columns or audit count (`standingRequests` in `eventHelpers.ts`,
+  the same rule in SQL for `record_attendance_export`).
 - **Keeping the answers current, and for how long** _(2026-12-07)_. Saving
   **Event Needs** updates the member's RSVPs to events not yet over
   (accessibility needs everywhere, a dietary answer only where the event

@@ -629,7 +629,12 @@ link and leaves the earlier one working; each member still votes only once.
 Lookup messages distinguish dead links: a link replaced by a reminder reads
 "This link was replaced by a newer ballot email"; a link retired by a
 zero-vote rollback says the election was closed and reopened; a token for a
-closed election reads "Voting has closed".
+closed election reads "Voting has closed". An address with no token at all
+reads "This link has no voting token. Open the ballot link from your email."
+_(2026-12-11)_ A good link could show that message too, now and then, when
+the browser threw away the page's first render after the token had been taken
+out of the address bar (seen in Safari). The page now keeps the token until
+it has rendered, so this no longer happens.
 
 ### Proxy Voting
 
