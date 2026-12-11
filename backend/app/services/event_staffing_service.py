@@ -13,6 +13,7 @@ state through ``get_staffing_state``.
 
 from datetime import datetime, timezone
 from typing import Any, Collection, Iterable, Optional
+from uuid import UUID
 
 from loguru import logger
 from sqlalchemy import select
@@ -85,8 +86,13 @@ async def open_volunteer_seats(
     request's, else the event's own), so the badge cannot disagree with the
     sheet it links to (pitfall #29). An event members cannot sign up for is
     left out: a draft, a cancelled event, one that has ended, one with no live
-    sheet, and one whose sheet is full.
+    sheet, one whose sheet is full, and one whose sheet is past the member
+    signup deadline (``_signup_window_error``, the rule ``create_assignment``
+    enforces), so the badge never offers a seat the signup would refuse.
     """
+    from app.models.training import Shift
+    from app.services.scheduling_service import SchedulingService, SignupActor
+
     now = datetime.now(timezone.utc)
 
     def _upcoming(event: Event) -> bool:
@@ -118,10 +124,35 @@ async def open_volunteer_seats(
         db=db, organization_id=org_id, requests=owners.values()
     )
     open_seats: dict[str, int] = {}
+    sheet_of: dict[str, str] = {}
     for event_id, owner in owners.items():
         sheet = counts.get(str(owner.id))
         if sheet and sheet[1] > sheet[0]:
             open_seats[event_id] = sheet[1] - sheet[0]
+            sheet_of[event_id] = str(owner.staffing_shift_id)
+    if not open_seats:
+        return {}
+
+    org_settings = await db.scalar(
+        select(Organization.settings).where(Organization.id == org_id)
+    )
+    shifts = {
+        str(shift.id): shift
+        for shift in (
+            await db.execute(
+                select(Shift).where(
+                    Shift.id.in_(list(sheet_of.values())),
+                    Shift.organization_id == org_id,
+                )
+            )
+        ).scalars()
+    }
+    for event_id, shift_id in sheet_of.items():
+        shift = shifts.get(shift_id)
+        if shift is None or SchedulingService._signup_window_error(
+            shift, org_settings or {}, SignupActor.MEMBER, now=now
+        ):
+            del open_seats[event_id]
     return open_seats
 
 
@@ -216,14 +247,8 @@ async def open_event_staffing(
     read-then-write on ``staffing_shift_id``, and two organizers pressing at
     once would otherwise each create a sheet.
     """
-    locked = await db.scalar(
-        select(Event)
-        .where(
-            Event.id == str(event.id),
-            Event.organization_id == str(event.organization_id),
-        )
-        .with_for_update()
-    )
+    event_id, organization_id = str(event.id), str(event.organization_id)
+    locked = await _lock_event(db, event_id, organization_id)
     if locked is None:
         return "Event not found"
     event = locked
@@ -268,9 +293,74 @@ async def open_event_staffing(
     )
     if error or shift is None:
         return error or "Unable to create the volunteer signup shift."
-    event.staffing_shift_id = str(shift.id)
+    shift_id = str(shift.id)
+
+    # ``create_shift`` commits, which lets go of the lock taken above before
+    # the link is saved. Another opener waiting on that lock (a second
+    # organizer, or Publish opening a draft's planned sheet) finds no link yet
+    # and creates a sheet too. So the lock is taken again and the link read
+    # again: whoever gets here first keeps their sheet, and the other finds
+    # that link and takes their own sheet back off the schedule.
+    locked = await _lock_event(db, event_id, organization_id)
+    if locked is None:
+        await _withdraw_duplicate_sheet(db, shift_id, organization_id, actor_id)
+        return "Event not found"
+    event = locked
+    standing = await get_live_staffing_shift(db, event)
+    if standing is not None and str(standing.id) != shift_id:
+        await _withdraw_duplicate_sheet(db, shift_id, organization_id, actor_id)
+        return "Volunteer signups are already open for this event."
+    event.staffing_shift_id = shift_id
     event.staffing_roles = roles
     return None
+
+
+async def _lock_event(
+    db: AsyncSession, event_id: str, organization_id: str
+) -> Optional[Event]:
+    """The event row, locked and read afresh, or None.
+
+    ``populate_existing`` because the session usually holds the event already:
+    without it the locking read returns the row but leaves the instance with
+    the ``staffing_shift_id`` it was loaded with, which is the value another
+    opener may just have changed.
+    """
+    return await db.scalar(
+        select(Event)
+        .where(Event.id == event_id, Event.organization_id == organization_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
+async def _withdraw_duplicate_sheet(
+    db: AsyncSession, shift_id: str, organization_id: str, actor_id: str
+) -> None:
+    """Take a sheet that lost the race to open off the schedule, and commit.
+
+    Committed here because every caller rolls back on the refusal that
+    follows, which would put the duplicate back. Deleted when the schedule
+    allows it (a shift made a moment ago has nothing to lose), else cancelled,
+    which is how a sheet that has already started is withdrawn.
+    """
+    from app.services.scheduling_service import SchedulingService
+
+    scheduling = SchedulingService(db)
+    try:
+        deleted, _reason = await scheduling.delete_shift(
+            UUID(shift_id), organization_id
+        )
+        if not deleted:
+            await scheduling.cancel_shift(
+                shift_id,
+                organization_id,
+                cancelled_by_user_id=actor_id,
+                reason="Opened twice; the other signup sheet is the one in use.",
+            )
+        await db.commit()
+    except Exception as e:
+        await db.rollback()
+        logger.warning("Could not withdraw duplicate signup sheet {}: {}", shift_id, e)
 
 
 async def open_planned_staffing(

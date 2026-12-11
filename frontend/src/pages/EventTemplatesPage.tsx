@@ -55,6 +55,10 @@ export const EventTemplatesPage: React.FC = () => {
       await Promise.all([fetchTemplates(), fetchStarters()]);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not add the template.'));
+      // Refused because the list moved on (the starter is already there):
+      // show the lists as they now are rather than the same Add button.
+      void fetchTemplates();
+      void fetchStarters();
     } finally {
       setAddingStarter(null);
     }
@@ -101,6 +105,9 @@ export const EventTemplatesPage: React.FC = () => {
       setShowForm(false);
       setEditingTemplate(null);
       void fetchTemplates();
+      // A starter is offered until an active template has its name, so every
+      // change to the list can change what the gallery offers.
+      void fetchStarters();
     } finally {
       setIsSubmitting(false);
     }
@@ -123,6 +130,7 @@ export const EventTemplatesPage: React.FC = () => {
       } as EventTemplateCreate & { is_active: boolean });
       setTemplates((prev) => prev.map((t) => (t.id === template.id ? { ...t, is_active: !t.is_active } : t)));
       toast.success(template.is_active ? 'Template deactivated' : 'Template activated');
+      void fetchStarters();
     } catch {
       toast.error('Failed to update template status');
     }
@@ -136,6 +144,7 @@ export const EventTemplatesPage: React.FC = () => {
       toast.success('Template deactivated');
       setDeleteTarget(null);
       void fetchTemplates();
+      void fetchStarters();
     } catch {
       toast.error('Failed to deactivate template');
     } finally {

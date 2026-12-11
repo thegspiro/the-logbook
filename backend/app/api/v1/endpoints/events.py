@@ -990,11 +990,20 @@ async def _open_planned_sheet(db: AsyncSession, current_user: User, event: Event
     """
     if not event.staffing_roles or event.staffing_shift_id:
         return event
-    org = await db.scalar(
-        select(Organization).where(Organization.id == current_user.organization_id)
-    )
+    # Read before opening: a sheet that cannot open rolls the session back,
+    # which expires every loaded row, the signed-in user included, and an
+    # expired attribute cannot be read from here without a server error.
     event_id = str(event.id)
-    opened, _error = await open_planned_staffing(db, event, org, str(current_user.id))
+    organization_id = str(current_user.organization_id)
+    user_id, username = str(current_user.id), current_user.username
+    org = await db.scalar(
+        select(Organization).where(Organization.id == organization_id)
+    )
+    opened, _error = await open_planned_staffing(db, event, org, user_id)
+    if not opened:
+        # The caller goes on reading the user (the announcement, the
+        # response), so the row the rollback expired is read again here.
+        await db.refresh(current_user)
     # Opening commits or rolls back, and either one expires the instance the
     # response is built from, its location included.
     reloaded = (
@@ -1002,7 +1011,7 @@ async def _open_planned_sheet(db: AsyncSession, current_user: User, event: Event
             select(Event)
             .where(
                 Event.id == event_id,
-                Event.organization_id == str(current_user.organization_id),
+                Event.organization_id == organization_id,
             )
             .options(selectinload(Event.location_obj))
             .execution_options(populate_existing=True)
@@ -1018,8 +1027,8 @@ async def _open_planned_sheet(db: AsyncSession, current_user: User, event: Event
                 "event_id": event_id,
                 "staffing_roles": reloaded.staffing_roles,
             },
-            user_id=str(current_user.id),
-            username=current_user.username,
+            user_id=user_id,
+            username=username,
         )
     return reloaded
 
@@ -2070,6 +2079,20 @@ async def update_event(
                     if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
                 ]
 
+        # Unticking Save as Draft on Edit Event publishes the event as surely
+        # as Publish does, so it opens the planned signup sheet too. Read
+        # before the update: afterwards a draft just published and an event
+        # that was already published look the same, and an ordinary edit of
+        # the second must not open a sheet its organizer is holding back.
+        publishing = update_fields.get("is_draft") is False and bool(
+            await db.scalar(
+                select(Event.is_draft).where(
+                    Event.id == str(event_id),
+                    Event.organization_id == str(current_user.organization_id),
+                )
+            )
+        )
+
         event = await service.update_event(
             event_id=event_id,
             organization_id=current_user.organization_id,
@@ -2081,6 +2104,9 @@ async def update_event(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
             )
+
+        if publishing:
+            event = await _open_planned_sheet(db, current_user, event)
 
         await log_audit_event(
             db=db,
@@ -4366,6 +4392,20 @@ async def add_event_template_starter(
     org = await db.scalar(
         select(Organization).where(Organization.id == current_user.organization_id)
     )
+    # The gallery offers Add only while no active template has the starter's
+    # name; the same rule is kept here, because the page can be showing an
+    # Add button from before a template of that name was made or reactivated.
+    active = await EventService(db).list_templates(
+        current_user.organization_id, limit=500
+    )
+    taken = starter["name"].casefold() in {
+        template.name.strip().casefold() for template in active
+    }
+    if taken:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"{starter['name']} is already in your templates.",
+        )
     try:
         template = await EventService(db).create_template(
             template_data=starter_template_data(org, starter),

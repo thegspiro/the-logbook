@@ -1340,7 +1340,11 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   moves to a type that cannot open a sheet. `POST /events` takes
   `staffing_roles` for an outreach type and opens the sheet in the same
   request (`open_planned_staffing`); a draft keeps the roles and opens them on
-  publish, a duplicate copies them, and a recurring series opens none. A sheet
+  publish (the Publish action, or unticking **Save as Draft** on Edit Event),
+  a duplicate copies them, and a recurring series opens none. `create_shift`
+  commits before the event's link is saved, so `open_event_staffing` takes the
+  event lock a second time and an opener that finds another sheet linked
+  withdraws its own. A sheet
   that cannot be opened never fails the create or the publish: the roles stay
   on the event and `GET /events/{id}/staffing` returns them as `planned_roles`.
   **Save as Template** saves an outreach event's roles and every event's
@@ -1350,10 +1354,12 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   Tour, School Visit, CPR Class, Smoke Alarm Install, Open House) with their
   roles in the department's labels; `POST /events/templates/starters/{key}`
   copies one into the department's templates, leaving out roles it does not
-  have. Both need `events.manage`. Nothing is seeded.
+  have. Both need `events.manage`. Nothing is seeded. A starter whose name an
+  active template already has is refused with 409.
 - **Volunteers needed** _(2026-12-11)_ — `EventListItem.volunteer_seats_open`
-  counts open seats on a published, upcoming event's sheet
-  (`open_volunteer_seats`); the list card shows it as a badge and links to
+  counts open seats on a published, upcoming event's sheet while a member may
+  still sign up (`open_volunteer_seats`, under the scheduling signup
+  deadline `create_assignment` enforces); the list card shows it as a badge and links to
   `?tab=staffing`. `GET /event-requests/outreach-roles` also returns
   `staffable_event_types`, so the forms do not keep their own list of types.
 

@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event';
 const mockGetTemplates = vi.fn();
 const mockDeleteTemplate = vi.fn();
 const mockCreateTemplate = vi.fn();
+const mockUpdateTemplate = vi.fn();
 const mockGetTemplateStarters = vi.fn();
 const mockAddTemplateStarter = vi.fn();
 
@@ -18,7 +19,7 @@ vi.mock('../services/api', () => ({
   eventService: {
     getTemplates: (...a: unknown[]) => mockGetTemplates(...a) as unknown,
     deleteTemplate: (...a: unknown[]) => mockDeleteTemplate(...a) as unknown,
-    updateTemplate: vi.fn(),
+    updateTemplate: (...a: unknown[]) => mockUpdateTemplate(...a) as unknown,
     createTemplate: (...a: unknown[]) => mockCreateTemplate(...a) as unknown,
     getTemplateStarters: (...a: unknown[]) => mockGetTemplateStarters(...a) as unknown,
     addTemplateStarter: (...a: unknown[]) => mockAddTemplateStarter(...a) as unknown,
@@ -37,6 +38,7 @@ beforeEach(() => {
   mockGetTemplateStarters.mockReset();
   mockGetTemplateStarters.mockResolvedValue([]);
   mockAddTemplateStarter.mockReset();
+  mockUpdateTemplate.mockReset();
 });
 
 const base = {
@@ -238,6 +240,38 @@ describe('EventTemplatesPage starter templates', () => {
     );
     expect(toast.success).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Add CPR Class to your templates' })).toBeEnabled();
+  });
+
+  // Review finding 2026-12-11: the gallery kept an Add button from before a
+  // template of the starter's name was reactivated, and adding made a second.
+  it('reads the starters again when a template is activated', async () => {
+    const user = userEvent.setup();
+    const dormant = { ...base, id: 't-8', name: 'Station Tour', event_type: 'public_education', is_active: false };
+    mockGetTemplates.mockResolvedValue([dormant]);
+    mockUpdateTemplate.mockResolvedValue({ ...dormant, is_active: true });
+    renderWithRouter(<EventTemplatesPage />);
+    await screen.findByRole('button', { name: 'Add Station Tour to your templates' });
+    mockGetTemplateStarters.mockResolvedValue([{ ...tour, already_added: true }, cpr]);
+
+    await user.click(screen.getByRole('button', { name: 'Activate Station Tour' }));
+
+    expect(await screen.findByText('In your templates')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Station Tour to your templates' })).not.toBeInTheDocument();
+  });
+
+  it('shows the lists as they now are when the server says a starter is already there', async () => {
+    const user = userEvent.setup();
+    mockAddTemplateStarter.mockRejectedValue({
+      response: { status: 409, data: { detail: 'Station Tour is already in your templates.' } },
+    });
+    renderWithRouter(<EventTemplatesPage />);
+    const add = await screen.findByRole('button', { name: 'Add Station Tour to your templates' });
+    mockGetTemplateStarters.mockResolvedValue([{ ...tour, already_added: true }, cpr]);
+
+    await user.click(add);
+
+    expect(await screen.findByText('In your templates')).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith('Station Tour is already in your templates.');
   });
 
   it('is the plain template list when the starters cannot be read', async () => {

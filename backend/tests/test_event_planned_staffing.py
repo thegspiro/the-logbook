@@ -12,6 +12,14 @@ Owner request, 2026-12-11. Driven against real rows. Pinned:
 * a template stores roles for outreach types only, in the canonical shape;
 * a starter template is added with the roles the department still has;
 * the events list counts open seats only where a member can still sign up.
+
+Review findings on the pull request (2026-12-11), each pinned here:
+
+* a sheet that cannot open does not fail the publish that tried to open it;
+* unticking Save as Draft on Edit Event opens the sheet as Publish does;
+* two openers overlapping leave one sheet on the schedule;
+* the list offers no seat once the member signup deadline has passed;
+* a starter is not added twice.
 """
 
 import uuid
@@ -29,13 +37,18 @@ from app.api.v1.endpoints.events import (
     get_event_staffing_sheet,
     list_event_template_starters,
     publish_event,
+    update_event,
 )
 from app.models.event import Event, EventTemplate, EventType
 from app.models.training import Shift, ShiftStatus
 from app.models.user import Organization, User, UserStatus
-from app.schemas.event import EventCreate
+from app.schemas.event import EventCreate, EventUpdate
+from app.services import event_staffing_service
 from app.services.event_service import EventService
-from app.services.event_staffing_service import open_volunteer_seats
+from app.services.event_staffing_service import (
+    open_event_staffing,
+    open_volunteer_seats,
+)
 from app.services.scheduling_service import SchedulingService
 from tests.clock_support import reread_each_test
 
@@ -142,6 +155,37 @@ async def _publish(db, officer, event_id):
             db=db,
             current_user=officer,
         )
+
+
+async def _edit(db, officer, event_id, **changes):
+    """PATCH /events/{id} as an events manager; who may edit is not under test."""
+    audit, announce = _quiet()
+    admitted = patch(
+        "app.api.v1.endpoints.events._authorize_event_admin",
+        AsyncMock(return_value="events.manage"),
+    )
+    with audit, announce, admitted:
+        return await update_event(
+            event_id=uuid.UUID(str(event_id)),
+            event_data=EventUpdate(**changes),
+            db=db,
+            current_user=officer,
+        )
+
+
+async def _live_shifts(db, org) -> int:
+    return await db.scalar(
+        select(func.count(Shift.id)).where(
+            Shift.organization_id == org.id,
+            Shift.is_outreach.is_(True),
+            Shift.status != ShiftStatus.CANCELLED,
+        )
+    )
+
+
+ONLY_EDUCATORS = {
+    "events": {"outreach_roles": [{"value": "educator", "label": "Educator"}]}
+}
 
 
 async def _row(db, event_id) -> Event:
@@ -302,6 +346,122 @@ class TestPublishing:
         state = await _staffing(db_session, officer, created.id)
         assert state["shift_id"] is None
 
+    async def test_a_sheet_that_cannot_open_does_not_fail_the_publish(self, db_session):
+        # The refusal rolls the session back, which expires the signed-in
+        # user; the endpoint read it afterwards and answered 500 for an event
+        # it had already published.
+        org, officer = await _dept(db_session)
+        created = await _create(db_session, officer, is_draft=True)
+        org.settings = ONLY_EDUCATORS  # Greeter removed since the draft
+        await db_session.flush()
+
+        published = await _publish(db_session, officer, created.id)
+        await db_session.refresh(org)
+
+        assert published.is_draft is False
+        event = await _row(db_session, created.id)
+        assert event.is_draft is False
+        assert event.staffing_shift_id is None
+        assert event.staffing_roles == SETTLED
+        assert await _live_shifts(db_session, org) == 0
+
+    async def test_unticking_save_as_draft_on_edit_opens_the_sheet(self, db_session):
+        org, officer = await _dept(db_session)
+        created = await _create(db_session, officer, is_draft=True)
+
+        edited = await _edit(db_session, officer, created.id, is_draft=False)
+
+        assert edited.is_draft is False
+        event = await _row(db_session, created.id)
+        assert event.staffing_shift_id is not None
+        assert await _live_shifts(db_session, org) == 1
+        state = await _staffing(db_session, officer, created.id)
+        assert state["slots_total"] == 3
+
+    async def test_an_edit_that_keeps_the_draft_opens_nothing(self, db_session):
+        org, officer = await _dept(db_session)
+        created = await _create(db_session, officer, is_draft=True)
+
+        await _edit(db_session, officer, created.id, title="Station Tour, moved")
+
+        event = await _row(db_session, created.id)
+        assert event.is_draft is True
+        assert event.staffing_shift_id is None
+
+    async def test_an_edit_of_a_published_event_leaves_a_held_back_sheet(
+        self, db_session
+    ):
+        # Published, with roles waiting because the sheet could not open. The
+        # edit form sends is_draft=False on every save; that is not a publish.
+        org, officer = await _dept(db_session)
+        created = await _create(db_session, officer, is_draft=True)
+        org.settings = ONLY_EDUCATORS
+        await db_session.flush()
+        await _publish(db_session, officer, created.id)
+        await db_session.refresh(org)
+        org.settings = {}
+        await db_session.flush()
+
+        await _edit(db_session, officer, created.id, is_draft=False, title="Renamed")
+
+        event = await _row(db_session, created.id)
+        assert event.title == "Renamed"
+        assert event.staffing_shift_id is None
+        assert await _live_shifts(db_session, org) == 0
+
+
+class TestTwoOpenersAtOnce:
+    async def test_the_one_that_finds_a_sheet_linked_withdraws_its_own(
+        self, db_session, monkeypatch
+    ):
+        # create_shift commits, releasing the event lock before the link is
+        # saved, so a second opener can create a sheet in that gap. Played
+        # here in one session: while this opener's shift is being made, the
+        # other opener's sheet is linked to the event.
+        org, officer = await _dept(db_session)
+        created = await _create(db_session, officer, is_draft=True)
+        event = await _row(db_session, created.id)
+        make_shift = event_staffing_service.create_outreach_shift
+        winner: dict[str, str] = {}
+
+        async def and_meanwhile(db, *args, **kwargs):
+            theirs, error = await make_shift(db, *args, **kwargs)
+            assert error is None, error
+            ours, error = await make_shift(db, *args, **kwargs)
+            assert error is None, error
+            winner["id"] = str(theirs.id)
+            row = await _row(db, created.id)
+            row.staffing_shift_id = winner["id"]
+            row.staffing_roles = SETTLED
+            await db.commit()
+            return ours, None
+
+        monkeypatch.setattr(
+            event_staffing_service, "create_outreach_shift", and_meanwhile
+        )
+
+        error = await open_event_staffing(
+            db_session, event, org, EDUCATORS_AND_A_GREETER, str(officer.id)
+        )
+
+        assert error == "Volunteer signups are already open for this event."
+        event = await _row(db_session, created.id)
+        assert event.staffing_shift_id == winner["id"]
+        assert await _live_shifts(db_session, org) == 1
+
+    async def test_an_opener_alone_keeps_its_sheet(self, db_session):
+        org, officer = await _dept(db_session)
+        created = await _create(db_session, officer, is_draft=True)
+        event = await _row(db_session, created.id)
+
+        error = await open_event_staffing(
+            db_session, event, org, EDUCATORS_AND_A_GREETER, str(officer.id)
+        )
+
+        assert error is None
+        assert event.staffing_shift_id is not None
+        assert await _live_shifts(db_session, org) == 1
+
 
 class TestTemplateRoles:
     async def _create(self, db, org, officer, **data):
@@ -431,6 +591,35 @@ class TestStarterTemplates:
         assert added.staffing_roles is not None
         assert [(r.role, r.count) for r in added.staffing_roles] == [("tour_guide", 2)]
 
+    async def test_a_starter_already_in_the_templates_is_not_added_twice(
+        self, db_session
+    ):
+        from fastapi import HTTPException
+
+        org, officer = await _dept(db_session)
+        added = await add_event_template_starter(
+            starter_key="station_tour", db=db_session, current_user=officer
+        )
+
+        with pytest.raises(HTTPException) as exc:
+            await add_event_template_starter(
+                starter_key="station_tour", db=db_session, current_user=officer
+            )
+
+        assert exc.value.status_code == 409
+        assert exc.value.detail == "Station Tour is already in your templates."
+
+        # Deactivated, the starter is offered again and can be added again.
+        template = await db_session.scalar(
+            select(EventTemplate).where(EventTemplate.id == str(added.id))
+        )
+        template.is_active = False
+        await db_session.flush()
+        again = await add_event_template_starter(
+            starter_key="station_tour", db=db_session, current_user=officer
+        )
+        assert str(again.id) != str(added.id)
+
     async def test_an_unknown_starter_is_a_404(self, db_session):
         from fastapi import HTTPException
 
@@ -495,3 +684,33 @@ class TestOpenSeatsOnTheList:
         await db_session.flush()
 
         assert await open_volunteer_seats(db_session, org.id, [event]) == {}
+
+    async def _under_way(self, db, event_id) -> tuple[Event, Shift]:
+        """An event that started a quarter of an hour ago, and its sheet."""
+        event = await _row(db, event_id)
+        shift = await db.scalar(
+            select(Shift).where(Shift.id == event.staffing_shift_id)
+        )
+        began = datetime.now(timezone.utc) - timedelta(minutes=15)
+        event.start_datetime = shift.start_time = began
+        event.end_datetime = shift.end_time = began + timedelta(hours=1)
+        await db.flush()
+        return event, shift
+
+    async def test_a_sheet_past_the_member_deadline_is_left_out(self, db_session):
+        # The event has not ended, but a member signing up is refused once
+        # its sheet has started; the badge must not offer that seat.
+        org, officer = await _dept(db_session)
+        created = await _create(db_session, officer)
+        event, _shift = await self._under_way(db_session, created.id)
+
+        assert await open_volunteer_seats(db_session, org.id, [event]) == {}
+
+    async def test_a_sheet_reopened_for_late_signup_is_counted(self, db_session):
+        org, officer = await _dept(db_session)
+        created = await _create(db_session, officer)
+        event, shift = await self._under_way(db_session, created.id)
+        shift.late_signup_until = datetime.now(timezone.utc) + timedelta(minutes=20)
+        await db_session.flush()
+
+        assert await open_volunteer_seats(db_session, org.id, [event]) == {event.id: 3}
