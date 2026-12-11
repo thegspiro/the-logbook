@@ -57,6 +57,22 @@ const captureTokenFromUrl = (): string => {
 };
 
 /**
+ * The token of a first render that has not committed yet. Capturing scrubs the
+ * address bar, and React keeps no state for a render it throws away before
+ * commit (a Suspense boundary that was not ready, an interrupted pass), so the
+ * render that replaces it would find no token and show "This link has no
+ * voting token" to a voter who opened a good link. Held only until the page
+ * commits, so a later visit to /ballot without a token does not inherit it.
+ */
+let tokenAwaitingCommit = '';
+
+const captureInitialToken = (): string => {
+  const token = captureTokenFromUrl();
+  if (token) tokenAwaitingCommit = token;
+  return token || tokenAwaitingCommit;
+};
+
+/**
  * The backend's `detail` for a failed lookup, without the "(Error code: …)"
  * suffix `getErrorMessage` appends. A voter on the public page has no IT desk
  * to quote a code to, and the suffix broke the equality that picks a friendly
@@ -148,7 +164,12 @@ const TestBallotBanner: React.FC = () => (
 
 export const BallotVotingPage: React.FC = () => {
   const tz = useTimezone();
-  const [token, setToken] = useState<string>(captureTokenFromUrl);
+  const [token, setToken] = useState<string>(captureInitialToken);
+
+  // An effect runs only after commit, when the state above holds the token.
+  useEffect(() => {
+    tokenAwaitingCommit = '';
+  }, []);
 
   const [election, setElection] = useState<BallotElection | null>(null);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
