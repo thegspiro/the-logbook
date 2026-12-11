@@ -1460,3 +1460,144 @@ class TestImportingTheDepartmentsOwn:
 
         assert result.rows == []
         assert "unknown qualification" in result.errors[0].message
+
+
+async def _completed_on(db_session, org_id, member_id, course, completion=None):
+    record = TrainingRecord(
+        id=_uid(),
+        organization_id=org_id,
+        user_id=member_id,
+        course_id=course.id,
+        course_name=course.name,
+        training_type=TrainingType.CERTIFICATION,
+        hours_completed=2.0,
+        status=TrainingStatus.COMPLETED,
+        completion_date=completion or date(2026, 3, 1),
+    )
+    db_session.add(record)
+    await db_session.flush()
+    await QualificationService(db_session).sync_from_training_record(record)
+    await db_session.refresh(record)
+    return record
+
+
+async def _cards(db_session, org_id, member_id):
+    held = await QualificationService(db_session).list_for_member(member_id, org_id)
+    return {row.qualification_code: row.expires_on for row in held}
+
+
+@pytest.mark.integration
+class TestACourseThatChangesWhatItCertifies:
+    """Found in review of the change that made Certifies prospective. Each of
+    these went through a path that names a record or a course and not what
+    the record had earned."""
+
+    async def test_correcting_an_older_completion_earns_nothing_new(self, db_session):
+        """Saving a record again synced it like a new completion, and one from
+        before the course certified anything took the card."""
+        org_id = await _add_org(db_session)
+        member = await _add_member(db_session, org_id)
+        both = _caller(org_id, "training.manage", "members.manage")
+        course = await _create_course(db_session, both, None)
+        record = await _completed_on(db_session, org_id, member, course)
+
+        await _update_course(db_session, both, course, grants_qualification="emt")
+        await db_session.refresh(record)
+        record.hours_completed = 3.0
+        await db_session.flush()
+        await QualificationService(db_session).sync_from_training_record(record)
+
+        assert await _cards(db_session, org_id, member) == {}
+        await db_session.refresh(record)
+        assert record.granted_qualification is None
+
+    async def test_a_completion_after_the_change_earns_it(self, db_session):
+        org_id = await _add_org(db_session)
+        member = await _add_member(db_session, org_id)
+        both = _caller(org_id, "training.manage", "members.manage")
+        course = await _create_course(db_session, both, None)
+        await _completed_on(db_session, org_id, member, course)
+        await _update_course(db_session, both, course, grants_qualification="emt")
+
+        await _completed_on(db_session, org_id, member, course)
+
+        assert list(await _cards(db_session, org_id, member)) == ["emt"]
+
+    async def test_a_failed_attempt_corrected_after_the_change_earns_it(
+        self, db_session
+    ):
+        """Only a completion that counted is settled by the change. One that
+        was failed then, and is corrected to a pass, completes now."""
+        org_id = await _add_org(db_session)
+        member = await _add_member(db_session, org_id)
+        both = _caller(org_id, "training.manage", "members.manage")
+        course = await _create_course(db_session, both, None)
+        record = await _completed_on(db_session, org_id, member, course)
+        record.passed = False
+        await db_session.flush()
+        await _update_course(db_session, both, course, grants_qualification="emt")
+
+        await db_session.refresh(record)
+        record.passed = True
+        await db_session.flush()
+        await QualificationService(db_session).sync_from_training_record(record)
+
+        assert list(await _cards(db_session, org_id, member)) == ["emt"]
+
+    async def test_removing_an_attendee_takes_back_what_the_class_gave_then(
+        self, db_session
+    ):
+        """Voiding a class's records names the member and the course. Once
+        the course certified something else, nothing looked for the card the
+        record had earned, and it stayed."""
+        org_id = await _add_org(db_session)
+        member = await _add_member(db_session, org_id)
+        both = _caller(org_id, "training.manage", "members.manage")
+        course = await _create_course(db_session, both, "emt")
+        record = await _completed_on(db_session, org_id, member, course)
+        await _update_course(db_session, both, course, grants_qualification="paramedic")
+        assert list(await _cards(db_session, org_id, member)) == ["emt"]
+
+        await db_session.refresh(record)
+        record.status = TrainingStatus.CANCELLED
+        await db_session.flush()
+        await QualificationService(db_session).sync_from_training_record(
+            SimpleNamespace(organization_id=org_id, user_id=member, course_id=course.id)
+        )
+
+        assert await _cards(db_session, org_id, member) == {}
+
+    async def test_editing_a_record_keeps_the_cycle_its_card_was_earned_under(
+        self, db_session
+    ):
+        """The edit derived a missing expiry from the course as it is today.
+        A card earned when the course had no cycle took the twelve months of
+        the qualification the course certifies now."""
+        from fastapi import BackgroundTasks
+
+        from app.schemas.training import TrainingRecordUpdate
+
+        org_id = await _add_org(db_session)
+        member = await _add_member(db_session, org_id)
+        both = _caller(org_id, "training.manage", "members.manage")
+        course = await _create_course(db_session, both, "emt")
+        record = await _completed_on(db_session, org_id, member, course)
+        assert await _cards(db_session, org_id, member) == {"emt": None}
+        await _update_course(
+            db_session,
+            both,
+            course,
+            grants_qualification="paramedic",
+            expiration_months=12,
+        )
+
+        await training_endpoints.update_record(
+            uuid.UUID(record.id),
+            TrainingRecordUpdate(hours_completed=3.0),
+            BackgroundTasks(),
+            None,
+            db_session,
+            both,
+        )
+
+        assert await _cards(db_session, org_id, member) == {"emt": None}
