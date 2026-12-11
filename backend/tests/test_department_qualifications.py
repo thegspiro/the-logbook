@@ -917,6 +917,7 @@ class TestDeletingASeatsTrainerCard:
         assert await service.list_definitions(org_id) == []
 
 
+@pytest.mark.integration
 class TestADeletedCodeHandedOutAgain:
     """Found in review: a completion went on saying it conferred a deleted
     qualification's code. Codes come from names, so a new qualification of
