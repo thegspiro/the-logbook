@@ -516,7 +516,10 @@ Things to know:
   ending in `.css` from its own files, ahead of the API, so the usual address
   would not reach the application there.
 - The feed, the sitemap and `robots.txt` in a preview are what the public
-  address would serve, with the website's public address in them.
+  address would serve once the website is published, with the website's
+  public address in them. While it is switched off the public address
+  answers them as it does every other address: `robots.txt` keeps search
+  engines out, and the feed and the sitemap are not found.
 
 ## Security notes
 
