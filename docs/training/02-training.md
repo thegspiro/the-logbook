@@ -690,7 +690,9 @@ while either set of dates is current. If that completion is later voided or
 unmapped, only the training dates go; your card reads as you verified it.
 Removing the card yourself removes your entry. If completed training still
 supports the qualification, the card stays, now marked **From a training
-record**, and follows those records from then on.
+record**, and follows those records from then on. Sending the same removal
+twice does not remove that remaining card: the second request is refused and
+the list is read again.
 
 A completion with no expiry date of its own takes its expiry from the
 course's renewal cycle. A completion with no completion date either, on a

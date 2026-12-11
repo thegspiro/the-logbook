@@ -324,6 +324,10 @@ def positions_for_qualifications(
     return granted
 
 
+class QualificationSourceChanged(Exception):
+    """The card is no longer the kind the caller said it was removing."""
+
+
 class QualificationService:
     """Reads and writes the qualifications a member holds."""
 
@@ -1172,8 +1176,20 @@ class QualificationService:
         user_id: str,
         organization_id: str,
         qualification_code: str,
+        *,
+        expected_source: Optional[str] = None,
     ) -> bool:
-        """Remove a qualification. Returns whether there was one to remove."""
+        """
+        Remove a qualification. Returns whether there was one to remove.
+
+        ``expected_source`` is what the caller was looking at when it asked:
+        ``manual`` or ``training_record``. Removing an officer's entry can
+        leave the same card standing as one training supports, so a request
+        sent twice -- a retry after a lost response -- would otherwise take
+        the officer's entry the first time and training's the second. Found
+        in review. A card that is no longer the kind named raises
+        ``QualificationSourceChanged`` and is left alone.
+        """
         # Locked and read afresh, for the same reason as in ``grant_manual``.
         # Found in review: a void clearing training's dates could commit
         # between an unlocked read here and the write, and the stale dates
@@ -1191,6 +1207,10 @@ class QualificationService:
         record = result.scalar_one_or_none()
         if not record:
             return False
+        if expected_source is not None:
+            source = "training_record" if self.is_record_sourced(record) else "manual"
+            if source != expected_source:
+                raise QualificationSourceChanged(qualification_code)
         if record.training_supported and not self.is_record_sourced(record):
             # The officer's entry goes. What completed training supports is
             # not theirs to remove from here -- it follows the records -- so
