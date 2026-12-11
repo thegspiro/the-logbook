@@ -6,8 +6,8 @@ import { json, signIn } from './helpers';
  * phone that name shares its line with the date column and the row's Sign Up
  * button or status. It was one truncated line, so at 390px the apparatus was
  * the part cut off: "Open Shift …" told the member a seat was open but not on
- * which truck. The title gets two lines on a phone, as the detail line under
- * it already does.
+ * which truck. A two-line clamp is not enough either: at 360px the name takes
+ * three. The title and the detail line under it wrap on a phone.
  */
 
 const day = (offset: number) => {
@@ -77,15 +77,17 @@ for (const viewport of [
       ).toBeVisible({ timeout: 10000 });
       await expect(timeline.getByText('Not eligible')).toBeVisible();
 
-      for (const title of ['Open Shift · Engine 1', 'Open Shift · Rescue 1']) {
-        const line = timeline.getByText(title, { exact: true });
+      for (const title of ['Open Shift · Engine 1', 'Open Shift · Rescue 1', /2 of 4 filled/]) {
+        const line = (
+          typeof title === 'string' ? timeline.getByText(title, { exact: true }) : timeline.getByText(title)
+        ).first();
         await expect(line).toBeVisible();
         const clipped = await line.evaluate((el) => ({
           x: el.scrollWidth - el.clientWidth,
           y: el.scrollHeight - el.clientHeight,
         }));
-        expect(clipped.x, `${title} is cut off sideways`).toBeLessThanOrEqual(1);
-        expect(clipped.y, `${title} is cut off below`).toBeLessThanOrEqual(1);
+        expect(clipped.x, `${String(title)} is cut off sideways`).toBeLessThanOrEqual(1);
+        expect(clipped.y, `${String(title)} is cut off below`).toBeLessThanOrEqual(1);
       }
     });
   });
