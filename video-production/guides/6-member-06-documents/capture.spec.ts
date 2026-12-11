@@ -225,7 +225,7 @@ const election = (id: string, title: string, items: typeof ITEMS, description: s
   title,
   description,
   election_type: 'general',
-  positions: items.map((i) => i.position),
+  positions: items.map((i) => i.position).filter(Boolean),
   ballot_items: items,
   start_date: daysAgo(2),
   end_date: inDays(5),
@@ -356,7 +356,7 @@ const meetings = () =>
     created_at: daysAgo(ago),
     updated_at: daysAgo(ago),
     attendee_count: 24 - (ago % 5),
-    action_item_count: 2,
+    action_item_count: 0,
   }));
 
 const minutesList = () =>
@@ -368,7 +368,7 @@ const minutesList = () =>
     status,
     meeting_id: meetingId,
     motions_count: 3,
-    action_items_count: 2,
+    action_items_count: 0,
     open_action_items: 0,
     created_at: daysAgo(ago - 1),
   }));
@@ -794,8 +794,10 @@ test('capture 6-member-06-documents', async ({ page }) => {
       await tap(page, main.getByRole('button', { name: /^SOPs/ }).locator('visible=true').first());
       await main.getByText('SOP 112 — Mayday Procedures').locator('visible=true').first().waitFor();
       await settle(page);
+      await centre(page, main.getByText('Documents in SOPs').locator('visible=true').first());
     });
     await shot('search', async () => {
+      await toTop();
       await type(page.locator('#doc-search'), 'mayday');
       await page.waitForTimeout(1200);
     });
