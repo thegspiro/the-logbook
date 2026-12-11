@@ -90,7 +90,8 @@
     {
       "id": "crew",
       "section": "My Crew",
-      "say": "If anyone reports to you, your navigation gains a page called My Crew. It lists your crew with their training standing, never medical information."
+      "say": "If anyone reports to you, your navigation gains a page called My Crew. It lists your crew with their training standing, never medical information.",
+      "speak": "If anyone reports to you, your navigation gains a page called, My... Crew. It lists your crew with their training standing, never medical information."
     },
     {
       "id": "app",
