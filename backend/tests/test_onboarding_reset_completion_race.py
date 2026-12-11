@@ -6,9 +6,11 @@ Finish pressed in another tab that commits in that window was not seen: the
 reset went on and erased the installation that had just been completed, which
 the opening check exists to forbid.
 
-The reset now ends the transaction its earlier reads opened, takes the
-onboarding status row's lock (the lock completion takes before its own check)
-and reads the status again before deleting anything.
+The reset now ends the transaction its earlier reads opened and reads
+``is_completed`` again with the statement that takes the onboarding status
+row's lock (the lock completion takes before its own check), before deleting
+anything. A database error on that read stops the reset rather than reading as
+"not completed".
 """
 
 import uuid
@@ -19,6 +21,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import Delete, select, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
@@ -35,18 +38,22 @@ class TestTheStatusIsReadAgainUnderTheLock:
 
         async def record(statement, *args, **kwargs):
             statements.append(statement)
-            order.append("lock" if "FOR UPDATE" in str(statement) else "statement")
+            locking = "FOR UPDATE" in str(statement)
+            order.append("lock" if locking else "statement")
+            result = MagicMock()
+            # The locking statement reads the flag itself, and finds the
+            # Finish that committed in the window.
+            result.scalar_one_or_none = MagicMock(return_value=locking or None)
+            return result
 
         db = MagicMock()
         db.execute = AsyncMock(side_effect=record)
         db.commit = AsyncMock(side_effect=lambda: order.append("commit"))
         db.rollback = AsyncMock()
 
-        readings = iter([False, True])
-
         async def status_read(*args, **kwargs):
             order.append("read")
-            return SimpleNamespace(is_completed=next(readings))
+            return SimpleNamespace(is_completed=False)
 
         with patch.object(
             onboarding_ep.OnboardingService,
@@ -70,9 +77,84 @@ class TestTheStatusIsReadAgainUnderTheLock:
         assert not [
             s for s in statements if isinstance(s, Delete)
         ], "the reset deleted rows after setup had been completed"
-        # The second reading is taken after the lock, in a transaction opened
-        # after the commit, so it cannot answer from an older snapshot.
-        assert order == ["read", "commit", "lock", "read"]
+        # The second reading is the locking statement itself, in a
+        # transaction opened after the commit, so it cannot answer from an
+        # older snapshot.
+        assert order == ["read", "commit", "lock"]
+
+
+@pytest.mark.unit
+class TestAFailedRecheckDeletesNothing:
+    async def test_a_dropped_connection_on_the_recheck_refuses_the_reset(self):
+        """The re-check's database read fails after the lock was taken.
+
+        ``get_onboarding_status`` answers a database error with a rollback and
+        ``None``, the same answer as "no row". Used for the re-check, that read
+        a lost connection as "not completed", released the lock with the
+        rollback, and let the deletes run on a reconnected session.
+        """
+        statements = []
+        committed = False
+
+        def reads_completion_alone(statement) -> bool:
+            columns = getattr(statement, "selected_columns", None)
+            return (
+                columns is not None
+                and len(columns) == 1
+                and getattr(list(columns)[0], "name", None) == "is_completed"
+            )
+
+        async def record(statement, *args, **kwargs):
+            if committed and reads_completion_alone(statement):
+                raise OperationalError("SELECT", {}, Exception("connection lost"))
+            statements.append(statement)
+            result = MagicMock()
+            result.scalar_one_or_none = MagicMock(return_value=None)
+            return result
+
+        async def commit():
+            nonlocal committed
+            committed = True
+
+        db = MagicMock()
+        db.execute = AsyncMock(side_effect=record)
+        db.commit = AsyncMock(side_effect=commit)
+        db.rollback = AsyncMock()
+
+        calls = 0
+
+        async def status_read(*args, **kwargs):
+            # The first call is the arrival check. A later call stands for the
+            # re-check failing the way the real method handles it: rolled
+            # back and reported as None.
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return SimpleNamespace(is_completed=False)
+            await db.rollback()
+            return None
+
+        with patch.object(
+            onboarding_ep.OnboardingService,
+            "get_onboarding_status",
+            new=status_read,
+        ), patch.object(
+            onboarding_ep, "validate_session", new=AsyncMock()
+        ), patch.object(
+            onboarding_ep, "_require_owner_authority", new=AsyncMock()
+        ), patch(
+            "app.core.audit.log_audit_event", new=AsyncMock()
+        ), patch.object(
+            onboarding_ep, "_audit_reset_durably", new=AsyncMock()
+        ):
+            with pytest.raises(HTTPException):
+                await onboarding_ep.reset_onboarding(
+                    request=MagicMock(), db=db, current_user=None
+                )
+
+        assert not [
+            s for s in statements if isinstance(s, Delete)
+        ], "the reset deleted rows after its completion re-check failed"
 
 
 def _request(session_id: str, csrf: str) -> Request:

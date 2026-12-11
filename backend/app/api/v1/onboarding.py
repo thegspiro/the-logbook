@@ -3542,17 +3542,23 @@ async def reset_onboarding(
         # write, and a Finish in another tab can commit in between; deleting
         # then erases a just-completed install (ONB2-13). Re-check under the
         # status row's lock, which completion takes before its own check.
-        # expire_all() is what makes the re-read see a Finish: expire_on_commit
-        # is off, so without it the status object loaded at the top is handed
-        # back unrefreshed; expired, it is reloaded by the locking read. The
-        # commit ends the transaction whose REPEATABLE READ snapshot (opened by
-        # the owner lookup) predates the lock, so the plain re-read could not
-        # answer from that snapshot either.
+        # The commit ends the transaction whose REPEATABLE READ snapshot
+        # (opened by the owner lookup) predates the lock. The flag is read as
+        # a column by the locking statement itself, not through the ORM
+        # object loaded at the top (expire_on_commit is off, so that would be
+        # handed back stale), and not through get_onboarding_status(), which
+        # answers a database error with None: a connection lost here must
+        # stop the reset, not read as "not completed" and let it delete.
         await db.commit()
-        db.expire_all()
-        await _lock_onboarding_status(db)
-        current_status = await service.get_onboarding_status()
-        if current_status is not None and current_status.is_completed:
+        completed = (
+            await db.execute(
+                select(OnboardingStatus.is_completed)
+                .order_by(OnboardingStatus.created_at.desc())
+                .limit(1)
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if completed:
             raise _ResetRefusedAfterCompletion()
 
         # Delete in order to respect foreign key constraints

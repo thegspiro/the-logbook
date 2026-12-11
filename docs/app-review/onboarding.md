@@ -43,32 +43,38 @@ committing in that window was not seen, and the reset emptied the installation
 that had just been completed: the case the opening check exists to forbid. Only
 the System Owner reaches it, with Reset and Finish pressed in two tabs together.
 
-**Fix:** before the first delete, the reset ends its transaction, expires the
-session's objects, takes the onboarding status row's lock (the lock completion
-takes before its own check) and reads the status again. If setup is complete it
+**Fix:** before the first delete, the reset ends its transaction and reads
+`is_completed` again with the statement that takes the onboarding status row's
+lock (the lock completion takes before its own check). If setup is complete it
 rolls back, records `onboarding.reset_failed` ("refused - setup was completed
 meanwhile; nothing was deleted") and answers the same 400 as the opening check.
 The lock order is now status row, then session rows, as completion's is;
 before, the reset deleted the session rows first.
 
-Two things make the re-read see the Finish, and the test separates them. The
-session has `expire_on_commit` off, so the status object loaded on arrival is
-handed back unrefreshed unless it is expired: removing `db.expire_all()` alone
-turns the database test red. The commit ends the REPEATABLE READ snapshot the
-owner lookup opened; with the expire in place the locking read reloads the row
-anyway, so removing the commit alone leaves the test green. It is kept so the
-plain re-read cannot answer from a snapshot that predates the lock.
+The flag is selected as a column by the locking statement, not reloaded through
+the status object from arrival (the session has `expire_on_commit` off, so that
+object would come back stale) and not through `get_onboarding_status()`, which
+answers a database error with a rollback and `None`. Devin's review of the
+first version of this fix found that path: a connection lost on the re-read
+read as "not completed", the rollback released the lock, and the deletes ran on
+a reconnected session. A database error on the re-read now propagates to the
+existing rollback-and-audit handler. The commit ends the REPEATABLE READ
+snapshot the owner lookup opened, so the re-read cannot answer from a snapshot
+that predates the lock.
 
-**Test:** `tests/test_onboarding_reset_completion_race.py`. A unit test (status
-reads not completed, then completed) asserts a 400, no `DELETE`, and the order
-read, commit, lock, read. An integration test runs the real handler on its own
-connection, commits `is_completed = 1` from a second connection inside the audit
+**Test:** `tests/test_onboarding_reset_completion_race.py`. A unit test
+(arrival reads not completed, the locking re-read completed) asserts a 400, no `DELETE`, and the order read,
+commit, lock. A second unit test fails the re-read with `OperationalError` and
+asserts no `DELETE` runs; it went red on the first version of the fix. An
+integration test runs the real handler on its own connection, commits `is_completed = 1` from a second connection inside the audit
 step, and asserts a 400. Neither outcome can commit a reset on the shared test
 database: the location release that precedes the first tenant delete is patched
 to raise, so the unfixed handler rolls back (it answered 500 there). Both were
-red on the unfixed handler (`DID NOT RAISE`; `500 == 400`). The existing reset
-tests pass unchanged: the re-read goes through `get_onboarding_status`, which
-they already patch.
+red on the unfixed handler (`DID NOT RAISE`; `500 == 400`). The `db.execute` mocks in
+`test_onboarding_reset_cookies.py` now return a result whose
+`scalar_one_or_none()` is `None` (setup not completed), since the re-read now
+comes from the locking statement rather than the `get_onboarding_status` they
+patch; their assertions are unchanged.
 
 ### Fixed — frontend
 
