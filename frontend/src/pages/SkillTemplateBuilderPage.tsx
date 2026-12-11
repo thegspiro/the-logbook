@@ -423,7 +423,7 @@ const CriterionEditor: React.FC<{
                   type="checkbox"
                   checked={criterion.starts_timer ?? false}
                   onChange={(e) => onChange({ ...criterion, starts_timer: e.target.checked })}
-                  className="border-theme-surface-border focus:ring-theme-focus-ring mt-0.5 rounded-sm text-blue-600"
+                  className="form-checkbox mt-0.5"
                 />
                 <span>
                   <span className="text-theme-text-primary text-xs">Read inside the time limit</span>
@@ -532,7 +532,7 @@ const CriterionEditor: React.FC<{
                 type="checkbox"
                 checked={criterion.required}
                 onChange={(e) => onChange({ ...criterion, required: e.target.checked })}
-                className="border-theme-surface-border focus:ring-theme-focus-ring rounded-sm text-blue-600 md:mt-1"
+                className="form-checkbox md:mt-1"
               />
               <div>
                 <span className="text-theme-text-primary text-sm">Critical</span>
@@ -876,14 +876,15 @@ const SkillTemplateReadOnlyView: React.FC<{
                                 Critical
                               </span>
                             )}
-                            {criterion.type === 'score' && criterion.max_score !== undefined && (
+                            {/* != null: the API stores an empty value as null. */}
+                            {criterion.type === 'score' && criterion.max_score != null && (
                               <span className="text-theme-text-muted text-xs">
-                                {criterion.passing_score !== undefined
+                                {criterion.passing_score != null
                                   ? `Pass: ${criterion.passing_score}/${criterion.max_score}`
                                   : `Max: ${criterion.max_score}`}
                               </span>
                             )}
-                            {criterion.type === 'time_limit' && criterion.time_limit_seconds !== undefined && (
+                            {criterion.type === 'time_limit' && criterion.time_limit_seconds != null && (
                               <span className="text-theme-text-muted text-xs">{criterion.time_limit_seconds}s</span>
                             )}
                           </div>
@@ -1749,7 +1750,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
                                     : current.filter((slug) => slug !== position.slug)
                                 )
                               }
-                              className="border-theme-surface-border focus:ring-theme-focus-ring mt-1 rounded-sm text-blue-600"
+                              className="form-checkbox mt-1"
                             />
                             <span className="text-theme-text-primary text-sm">{position.name}</span>
                           </label>
@@ -1863,7 +1864,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
                     type="checkbox"
                     checked={requireAllCritical}
                     onChange={(e) => setRequireAllCritical(e.target.checked)}
-                    className="border-theme-surface-border focus:ring-theme-focus-ring rounded-sm text-blue-600"
+                    className="form-checkbox"
                   />
                   <span className="text-theme-text-primary text-sm">Require all critical criteria to pass</span>
                 </label>
@@ -1880,7 +1881,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
                   type="checkbox"
                   checked={scorePassFailCriteria}
                   onChange={(e) => setScorePassFailCriteria(e.target.checked)}
-                  className="border-theme-surface-border focus:ring-theme-focus-ring mt-0.5 rounded-sm text-blue-600"
+                  className="form-checkbox mt-0.5"
                 />
                 <span>
                   <span className="text-theme-text-primary text-sm font-medium">
