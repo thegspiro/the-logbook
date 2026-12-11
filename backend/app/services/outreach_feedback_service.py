@@ -604,6 +604,40 @@ class OutreachFeedbackService:
         await self.db.commit()
         return True
 
+    async def change_follow_up_note(
+        self, organization_id: str, request_id: str, user_id: str, note: Optional[str]
+    ) -> bool:
+        """Change the note on a follow-up already marked; commits. False when
+        the request has no response in this department.
+
+        Who followed up and when are kept (owner decision 2026-12-10): they
+        record when the requester was contacted, and a corrected note does not
+        move that. The change is logged under the member who made it. An
+        unchanged note changes nothing and logs nothing."""
+        feedback = await self._feedback_in_org(organization_id, request_id, lock=True)
+        if feedback is None:
+            return False
+        if feedback.followed_up_at is None:
+            raise FeedbackError("This rating has not been marked as followed up")
+        text = (note or "").strip() or None
+        if text == feedback.follow_up_note:
+            return True
+        feedback.follow_up_note = text
+        self.db.add(
+            EventRequestActivity(
+                request_id=feedback.request_id,
+                action="feedback_follow_up_note_changed",
+                notes=(
+                    f"Changed the follow-up note: {text}"
+                    if text
+                    else "Removed the follow-up note"
+                ),
+                performed_by=str(user_id),
+            )
+        )
+        await self.db.commit()
+        return True
+
     async def clear_follow_up(
         self, organization_id: str, request_id: str, user_id: str
     ) -> bool:

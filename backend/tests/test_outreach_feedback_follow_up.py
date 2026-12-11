@@ -208,6 +208,90 @@ class TestClearing:
         assert await _activity(db_session, req) == []
 
 
+class TestChangingTheNote:
+    async def test_the_note_changes_and_who_and_when_are_kept(self, db_session, dept):
+        org, officer = dept
+        editor = User(
+            organization_id=org.id,
+            username=f"editor-{org.id[:8]}",
+            email=f"editor-{org.id[:8]}@example.test",
+            first_name="Marcus",
+            last_name="Webb",
+            status=UserStatus.ACTIVE,
+        )
+        db_session.add(editor)
+        await db_session.flush()
+        req = await _answered(db_session, org, rating=2)
+        service = OutreachFeedbackService(db_session)
+        await service.mark_followed_up(org, str(req.id), str(officer.id), "Called")
+        before = (await service.for_request(str(org.id), str(req.id)))["follow_up"]
+
+        assert await service.change_follow_up_note(
+            str(org.id), str(req.id), str(editor.id), "  Called and apologized.  "
+        )
+
+        after = (await service.for_request(str(org.id), str(req.id)))["follow_up"]
+        assert after["note"] == "Called and apologized."
+        assert after["followed_up_by_name"] == "Sarah Chen"
+        assert after["followed_up_at"] == before["followed_up_at"]
+        changed = [
+            a
+            for a in await _activity(db_session, req)
+            if a.action == "feedback_follow_up_note_changed"
+        ]
+        assert [(a.notes, a.performed_by) for a in changed] == [
+            ("Changed the follow-up note: Called and apologized.", str(editor.id))
+        ]
+
+    async def test_an_empty_note_removes_it(self, db_session, dept):
+        org, officer = dept
+        req = await _answered(db_session, org, rating=2)
+        service = OutreachFeedbackService(db_session)
+        await service.mark_followed_up(org, str(req.id), str(officer.id), "Called")
+
+        await service.change_follow_up_note(
+            str(org.id), str(req.id), str(officer.id), "  "
+        )
+
+        read = await service.for_request(str(org.id), str(req.id))
+        assert read["follow_up"]["note"] is None
+        assert "Removed the follow-up note" in [
+            a.notes for a in await _activity(db_session, req)
+        ]
+
+    async def test_an_unchanged_note_logs_nothing(self, db_session, dept):
+        org, officer = dept
+        req = await _answered(db_session, org, rating=2)
+        service = OutreachFeedbackService(db_session)
+        await service.mark_followed_up(org, str(req.id), str(officer.id), "Called")
+
+        await service.change_follow_up_note(
+            str(org.id), str(req.id), str(officer.id), "Called "
+        )
+
+        assert [a.action for a in await _activity(db_session, req)] == [
+            "feedback_followed_up"
+        ]
+
+    async def test_an_unmarked_rating_has_no_note_to_change(self, db_session, dept):
+        org, officer = dept
+        req = await _answered(db_session, org, rating=2)
+
+        with pytest.raises(FeedbackError, match="not been marked"):
+            await OutreachFeedbackService(db_session).change_follow_up_note(
+                str(org.id), str(req.id), str(officer.id), "Called"
+            )
+
+    async def test_another_departments_request_is_out_of_reach(self, db_session, dept):
+        org, officer = dept
+        other_org, _ = await _dept(db_session, label="Other")
+        req = await _answered(db_session, other_org, rating=2)
+
+        assert not await OutreachFeedbackService(db_session).change_follow_up_note(
+            str(org.id), str(req.id), str(officer.id), "Called"
+        )
+
+
 class TestTheList:
     async def test_open_low_ratings_lead_followed_up_ones(self, db_session, dept):
         org, officer = dept
@@ -230,7 +314,7 @@ class TestTheList:
 
 
 class TestTheEndpoints:
-    @pytest.mark.parametrize("method", ["PUT", "DELETE"])
+    @pytest.mark.parametrize("method", ["PUT", "PATCH", "DELETE"])
     def test_need_events_manage(self, method):
         from app.api.v1.endpoints import event_requests
 
