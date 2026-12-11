@@ -93,6 +93,29 @@ describe('QualificationsSection', () => {
     mockCatalogue.mockResolvedValue(CATALOGUE);
   });
 
+  it('says when completed training also supports an entered card, and until when', async () => {
+    mockList.mockResolvedValue([
+      { ...EMT, training_supported: true, training_granted_on: '2026-01-05', training_expires_on: '2028-01-05' },
+    ]);
+    renderSection();
+
+    expect(await screen.findByText(/Also supported by completed training until/)).toHaveTextContent('2028');
+  });
+
+  it('says so when that training never lapses', async () => {
+    mockList.mockResolvedValue([{ ...EMT, training_supported: true, training_expires_on: null }]);
+    renderSection();
+
+    expect(await screen.findByText('Also supported by completed training, with no expiry')).toBeInTheDocument();
+  });
+
+  it('says nothing about training on a card it does not support', async () => {
+    renderSection();
+
+    expect(await screen.findByText('EMT')).toBeInTheDocument();
+    expect(screen.queryByText(/Also supported by completed training/)).not.toBeInTheDocument();
+  });
+
   it('lists each qualification with whether the scheduler counts it and where it came from', async () => {
     renderSection();
 

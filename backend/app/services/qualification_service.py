@@ -346,16 +346,49 @@ class QualificationService:
         the day the member would work, not as of today, which is the rule EVOC
         certifications already follow for drivers.
         """
-        return and_(
-            or_(
-                MemberQualification.granted_on.is_(None),
-                MemberQualification.granted_on <= as_of,
+        return or_(
+            and_(
+                or_(
+                    MemberQualification.granted_on.is_(None),
+                    MemberQualification.granted_on <= as_of,
+                ),
+                or_(
+                    MemberQualification.expires_on.is_(None),
+                    MemberQualification.expires_on >= as_of,
+                ),
             ),
-            or_(
-                MemberQualification.expires_on.is_(None),
-                MemberQualification.expires_on >= as_of,
+            # The window completed training supports, on a card an officer
+            # entered. Either window in force is enough.
+            and_(
+                MemberQualification.training_supported.is_(True),
+                or_(
+                    MemberQualification.training_granted_on.is_(None),
+                    MemberQualification.training_granted_on <= as_of,
+                ),
+                or_(
+                    MemberQualification.training_expires_on.is_(None),
+                    MemberQualification.training_expires_on >= as_of,
+                ),
             ),
         )
+
+    @staticmethod
+    def windows_of(
+        row: MemberQualification,
+    ) -> List[Tuple[str, Optional[date], Optional[date]]]:
+        """The windows one card is in force for: the one on the card, and the
+        one completed training supports when the card was entered by hand.
+        The shape ``codes_in_force`` reads."""
+        windows = [(str(row.qualification_code), row.granted_on, row.expires_on)]
+        if row.training_supported:
+            windows.append(
+                (
+                    str(row.qualification_code),
+                    row.training_granted_on,
+                    row.training_expires_on,
+                )
+            )
+        return windows
 
     async def get_member_codes(
         self,
@@ -395,12 +428,22 @@ class QualificationService:
                 MemberQualification.qualification_code,
                 MemberQualification.granted_on,
                 MemberQualification.expires_on,
+                MemberQualification.training_supported,
+                MemberQualification.training_granted_on,
+                MemberQualification.training_expires_on,
             ).where(
                 MemberQualification.user_id == user_id,
                 MemberQualification.organization_id == organization_id,
             )
         )
-        return [(code, granted, expires) for code, granted, expires in result.all()]
+        # A hand-entered card that training also supports has two windows,
+        # and is returned once for each. The code is in force while either is.
+        windows: List[Tuple[str, Optional[date], Optional[date]]] = []
+        for code, granted, expires, supported, t_granted, t_expires in result.all():
+            windows.append((code, granted, expires))
+            if supported:
+                windows.append((code, t_granted, t_expires))
+        return windows
 
     @staticmethod
     def codes_in_force(
@@ -413,12 +456,15 @@ class QualificationService:
         drift: a member with a Paramedic card starting next month must not
         clear the medic seat today by either route.
         """
-        return [
-            code
-            for code, granted, expires in windows
-            if (granted is None or granted <= as_of)
-            and (expires is None or expires >= as_of)
-        ]
+        held: List[str] = []
+        for code, granted, expires in windows:
+            if (
+                (granted is None or granted <= as_of)
+                and (expires is None or expires >= as_of)
+                and code not in held
+            ):
+                held.append(code)
+        return held
 
     async def get_current_by_member(
         self,
@@ -437,27 +483,57 @@ class QualificationService:
         reports only *that* a member is cleared hides the medic whose card runs
         out in three weeks until the day the roster silently shortens.
         """
+        on = as_of or await resolve_org_today(self.db, organization_id)
         result = await self.db.execute(
             select(
                 MemberQualification.user_id,
                 MemberQualification.qualification_code,
                 MemberQualification.expires_on,
+                MemberQualification.granted_on,
+                MemberQualification.training_supported,
+                MemberQualification.training_granted_on,
+                MemberQualification.training_expires_on,
             ).where(
                 MemberQualification.organization_id == organization_id,
-                self._current_on(
-                    as_of or await resolve_org_today(self.db, organization_id)
-                ),
+                self._current_on(on),
             )
         )
         # No per-code deduplication: ``uq_member_qualification`` allows one row
         # per member per qualification, and ``grant`` renews by updating that
         # row rather than adding a second, so there is nothing to collapse.
         by_user: Dict[str, List[Dict[str, Any]]] = {}
-        for user_id, code, expires_on in result.all():
+        for (
+            user_id,
+            code,
+            expires,
+            granted,
+            supported,
+            t_granted,
+            t_expires,
+        ) in result.all():
+            windows = [(granted, expires)]
+            if supported:
+                windows.append((t_granted, t_expires))
             by_user.setdefault(str(user_id), []).append(
-                {"code": code, "expires_on": expires_on}
+                {"code": code, "expires_on": self._lapses_on(windows, on)}
             )
         return by_user
+
+    @staticmethod
+    def _lapses_on(
+        windows: List[Tuple[Optional[date], Optional[date]]], as_of: date
+    ) -> Optional[date]:
+        """When a card in force on ``as_of`` stops counting: the latest expiry
+        among its windows in force that day, or None if one never lapses."""
+        latest: Optional[date] = None
+        for granted, expires in windows:
+            if granted is not None and granted > as_of:
+                continue
+            if expires is None:
+                return None
+            if expires >= as_of and (latest is None or expires > latest):
+                latest = expires
+        return latest
 
     async def list_for_member(
         self,
@@ -867,9 +943,15 @@ class QualificationService:
 
         if not rows:
             # Nothing supports it any more. Remove only what this service
-            # granted; an officer's own entry is theirs to withdraw.
+            # granted; an officer's own entry is theirs to withdraw, and
+            # keeps the dates they gave it.
             if held is not None and held.notes == self.RECORD_SOURCED_NOTE:
                 await self.db.delete(held)
+                await self.db.flush()
+            elif held is not None and held.training_supported:
+                held.training_supported = False
+                held.training_granted_on = None
+                held.training_expires_on = None
                 await self.db.flush()
             return None
 
@@ -892,23 +974,16 @@ class QualificationService:
 
         expires_on = None if never_expires else best_expiry
         if held is not None and held.notes != self.RECORD_SOURCED_NOTE:
-            # An officer's own entry. It keeps its note, so this service
-            # never gains permission to delete it, and the records can
-            # lengthen it but never shorten it: the officer verified a card
-            # good until that date, and an older completion arriving later
-            # (a provider course mapped, a file imported) knows nothing that
-            # contradicts them. Found in review -- mapping a completion that
-            # lapsed in 2025 pulled a card verified through 2028 back to
-            # 2025, and unmapping it could not put 2028 back.
-            if held.expires_on is None or (
-                expires_on is not None and expires_on <= held.expires_on
-            ):
-                return held
-            held.expires_on = expires_on
-            if best_completion and (
-                held.granted_on is None or best_completion > held.granted_on
-            ):
-                held.granted_on = best_completion
+            # An officer's own entry. Its note and its dates are theirs and
+            # are not written here: what training supports goes beside them,
+            # and the member is qualified while either window is in force.
+            # Found in review, twice -- written over the officer's dates, an
+            # older completion shortened a verified card, and a later one
+            # lengthened it past anything that still stood once the
+            # completion was voided.
+            held.training_supported = True
+            held.training_granted_on = best_completion
+            held.training_expires_on = expires_on
             await self.db.flush()
             return held
 
@@ -1011,6 +1086,21 @@ class QualificationService:
         cleaned = (notes or "").strip() or None
         if cleaned == self.RECORD_SOURCED_NOTE:
             cleaned = None
+        found = await self.db.execute(
+            select(MemberQualification).where(
+                MemberQualification.user_id == user_id,
+                MemberQualification.organization_id == organization_id,
+                MemberQualification.qualification_code == qualification_code,
+            )
+        )
+        existing = found.scalar_one_or_none()
+        if existing is not None and self.is_record_sourced(existing):
+            # The dates on the card were training's. They move beside the
+            # officer's, so the completions behind them go on counting and
+            # can still be taken back.
+            existing.training_supported = True
+            existing.training_granted_on = existing.granted_on
+            existing.training_expires_on = existing.expires_on
         return await self.grant(
             user_id=user_id,
             organization_id=organization_id,
@@ -1037,6 +1127,18 @@ class QualificationService:
         record = result.scalar_one_or_none()
         if not record:
             return False
+        if record.training_supported and not self.is_record_sourced(record):
+            # The officer's entry goes. What completed training supports is
+            # not theirs to remove from here -- it follows the records -- so
+            # the card stays as one that came from training.
+            record.granted_on = record.training_granted_on
+            record.expires_on = record.training_expires_on
+            record.notes = self.RECORD_SOURCED_NOTE
+            record.training_supported = False
+            record.training_granted_on = None
+            record.training_expires_on = None
+            await self.db.flush()
+            return True
         await self.db.delete(record)
         await self.db.flush()
         return True

@@ -59,7 +59,7 @@ def _service(
     bounds — the shape ``get_member_code_windows`` returns.
     """
     service = ShiftEligibilityService(
-        _Session(shifts, [(code, None, None) for code in qual_codes])
+        _Session(shifts, [(code, None, None, False, None, None) for code in qual_codes])
     )
     service._get_org = AsyncMock(return_value=SimpleNamespace(id=ORG, settings={}))
     service.get_excluded_membership_types = lambda _org: list(excluded)

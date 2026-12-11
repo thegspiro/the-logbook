@@ -18,7 +18,7 @@ Downgrade drops the column. A department's choices go with it, and the older
 code goes back to the two fixed rules.
 
 Revision ID: 7c0e8d245cf9
-Revises: bd1d36c26e86
+Revises: f247602319bb
 Create Date: 2026-12-11 17:00:00.000000
 
 """
@@ -29,7 +29,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "7c0e8d245cf9"
-down_revision: Union[str, None] = "bd1d36c26e86"
+down_revision: Union[str, None] = "f247602319bb"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

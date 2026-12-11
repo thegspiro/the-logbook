@@ -682,10 +682,15 @@ the import matched, earns the course's qualification the same way a
 completion recorded in a class does.
 
 **Cards an officer entered.** A qualification you added on a member's
-profile keeps its note and is never removed by a change to a training record.
-A completion can move its expiry later, and never earlier: if you verified a
-card through 2028, mapping or importing an older completion that lapsed in
-2025 leaves it at 2028. A card you entered with no expiry stays that way.
+profile keeps its note and its dates. A training record never changes them
+and never removes the card. When a completed course also supports the same
+qualification, its dates are kept beside yours, and the profile shows them as
+**Also supported by completed training until …**. The member is qualified
+while either set of dates is current. If that completion is later voided or
+unmapped, only the training dates go; your card reads as you verified it.
+Removing the card yourself removes your entry. If completed training still
+supports the qualification, the card stays, now marked **From a training
+record**, and follows those records from then on.
 
 A completion with no expiry date of its own takes its expiry from the
 course's renewal cycle. A completion with no completion date either, on a

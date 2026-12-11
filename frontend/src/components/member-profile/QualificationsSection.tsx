@@ -233,6 +233,17 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
                         {' · '}
                         {row.source === 'training_record' ? 'From a training record' : 'Entered directly'}
                       </p>
+                      {/* An entered card that completed training also supports
+                          counts while either set of dates does. Without this
+                          line a card past the date above would read "In force"
+                          with nothing on screen to say why. */}
+                      {row.training_supported && (
+                        <p className="text-theme-text-muted text-xs">
+                          {row.training_expires_on
+                            ? `Also supported by completed training until ${formatDate(row.training_expires_on, tz)}`
+                            : 'Also supported by completed training, with no expiry'}
+                        </p>
+                      )}
                       {row.notes && <p className="text-theme-text-secondary mt-1 text-sm">{row.notes}</p>}
                     </div>
                     {canChange(row) && (
