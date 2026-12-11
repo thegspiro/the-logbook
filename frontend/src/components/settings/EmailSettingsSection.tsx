@@ -489,13 +489,13 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                     value={emailSettings.microsoft_client_secret || ''}
                     onChange={(e) => onEmailSettingsChange((s) => ({ ...s, microsoft_client_secret: e.target.value }))}
                     placeholder="Secret value from Entra ID"
-                    className="form-input pr-10"
+                    className="form-input pr-12"
                   />
                   <button
                     type="button"
                     onClick={onTogglePasswordVisible}
                     aria-label={emailPasswordVisible ? 'Hide client secret' : 'Show client secret'}
-                    className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
+                    className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
                   >
                     {emailPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -538,13 +538,13 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                       onEmailSettingsChange((s) => ({ ...s, [appPasswordPlatform.passwordField]: e.target.value }))
                     }
                     placeholder={appPasswordPlatform.placeholder}
-                    className="form-input pr-10"
+                    className="form-input pr-12"
                   />
                   <button
                     type="button"
                     onClick={onTogglePasswordVisible}
                     aria-label={emailPasswordVisible ? 'Hide password' : 'Show password'}
-                    className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
+                    className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
                   >
                     {emailPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -714,13 +714,13 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                   type={emailPasswordVisible ? 'text' : 'password'}
                   value={emailSettings.smtp_password || ''}
                   onChange={(e) => onEmailSettingsChange((s) => ({ ...s, smtp_password: e.target.value }))}
-                  className="form-input pr-10"
+                  className="form-input pr-12"
                 />
                 <button
                   type="button"
                   onClick={onTogglePasswordVisible}
                   aria-label={emailPasswordVisible ? 'Hide password' : 'Show password'}
-                  className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
+                  className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
                 >
                   {emailPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -758,13 +758,13 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                   value={emailSettings.cloudflare_api_token || ''}
                   onChange={(e) => onEmailSettingsChange((s) => ({ ...s, cloudflare_api_token: e.target.value }))}
                   placeholder="API token with email sending permission"
-                  className="form-input pr-10"
+                  className="form-input pr-12"
                 />
                 <button
                   type="button"
                   onClick={onTogglePasswordVisible}
                   aria-label={emailPasswordVisible ? 'Hide API token' : 'Show API token'}
-                  className="text-theme-text-muted hover:text-theme-text-primary absolute top-1/2 right-2 -translate-y-1/2"
+                  className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
                 >
                   {emailPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
