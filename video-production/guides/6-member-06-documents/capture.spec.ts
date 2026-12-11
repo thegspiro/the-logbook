@@ -847,14 +847,18 @@ test('capture 6-member-06-documents', async ({ page }) => {
       const heading = main.getByRole('heading', { name: 'Cast Your Vote' });
       await centre(page, heading);
       await page.waitForTimeout(400);
-      await tap(page, main.getByRole('radio', { name: /Dana Smith/ }));
-      await page.waitForTimeout(500);
-      await centre(page, main.getByRole('radio', { name: /Taylor Brooks/ }));
-      await tap(page, main.getByRole('radio', { name: /Taylor Brooks/ }));
-      await page.waitForTimeout(500);
-      await centre(page, main.getByRole('radio', { name: /Jamie Nguyen/ }));
-      await tap(page, main.getByRole('radio', { name: /Jamie Nguyen/ }));
-      await page.waitForTimeout(500);
+      // A tap goes to coordinates, and the ballot can still be loading in
+      // below the heading; tap again until the choice has actually taken.
+      for (const name of [/Dana Smith/, /Taylor Brooks/, /Jamie Nguyen/]) {
+        const radio = main.getByRole('radio', { name });
+        for (let attempt = 0; attempt < 3 && !(await radio.isChecked()); attempt += 1) {
+          await centre(page, radio);
+          await page.waitForTimeout(300);
+          await tap(page, radio);
+          await page.waitForTimeout(400);
+        }
+        if (!(await radio.isChecked())) throw new Error(`could not choose ${name}`);
+      }
     });
     await shot('cast', async () => {
       const cast = main.getByRole('button', {
