@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from loguru import logger
 from sqlalchemy import select, text
 
 from app.models.email_template import EmailTemplate, EmailTemplateType
@@ -254,6 +255,27 @@ class TestRunTwice:
         )
 
         assert second["reminders_sent"] == 1
+
+    async def test_a_raised_send_is_logged_by_record_not_by_its_text(
+        self, db_session, mailer
+    ):
+        """Pitfall #33: an exception's text can carry the address it refused."""
+        scene = await _scene(db_session, days_until=5)
+        mailer.side_effect = RuntimeError("refused <jordan.avery@test.com>")
+        lines: list[str] = []
+        sink = logger.add(lambda m: lines.append(str(m)), level="ERROR")
+        try:
+            counts = await ScreeningReminderService(db_session).process_reminders(
+                scene.org_id
+            )
+        finally:
+            logger.remove(sink)
+
+        assert counts["errors"] == 1
+        logged = "".join(lines)
+        assert str(scene.record_id) in logged
+        assert "RuntimeError" in logged
+        assert "jordan.avery@test.com" not in logged
 
 
 class TestWhoIsReminded:

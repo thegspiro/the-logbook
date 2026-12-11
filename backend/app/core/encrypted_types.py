@@ -145,6 +145,46 @@ class EncryptedEnum(EncryptedText):
         return self._member(super().process_result_value(value, dialect))
 
 
+class EncryptedInteger(EncryptedText):
+    """A whole number stored as AES-256-GCM ciphertext; the Python value is an int.
+
+    For a number that identifies someone alongside other details, such as a
+    youth firesetter case's ``child_age``. Subclasses ``EncryptedText`` so the
+    key-rotation scripts' registry test counts it as encrypted. A legacy row
+    left over from an ``INTEGER`` column reads back as its digits
+    (``InvalidToken`` on decrypt), so the application keeps working before a
+    migration's backfill has encrypted it. The database can neither compare
+    nor range-check the column (see ``_NoComparison``), so bounds are enforced
+    where the value is accepted.
+
+    Every value is zero-padded to one width before it is encrypted. AES-GCM
+    ciphertext is as long as its plaintext, so the stored length would
+    otherwise track the number of digits. Base64 happens to hide a one-digit
+    against a two-digit value (both 46 characters), but not a three-digit one,
+    and a general integer type should not lean on that.
+    """
+
+    cache_ok = True
+    comparator_factory = _NoComparison
+
+    #: Wide enough for any 64-bit integer, sign included.
+    WIDTH = 20
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError(
+                f"EncryptedInteger takes an int, not {type(value).__name__}"
+            )
+        return super().process_bind_param(f"{value:0{self.WIDTH}d}", dialect)
+
+    def process_result_value(self, value, dialect):
+        if value is None or value == "":
+            return None
+        return int(super().process_result_value(value, dialect).strip())
+
+
 class EncryptedJSON(TypeDecorator):
     """A JSON-valued column stored as an encrypted TEXT string.
 

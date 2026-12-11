@@ -161,4 +161,16 @@ describe('StorageLocationPanel', () => {
     );
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(2));
   });
+
+  it('offers Try again when where files are stored could not be read (app review B21 pass 9)', async () => {
+    const user = userEvent.setup();
+    mockGetStatus.mockRejectedValueOnce(new Error('Could not reach the server'));
+    renderPanel();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('New files are stored on this server’s disk')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

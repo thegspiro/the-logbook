@@ -1,6 +1,281 @@
 # Security Review — Documents & Legal
 
-**Prefix:** `DOC` · **Iteration:** 10 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-18 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17, PR [#4670](https://github.com/thegspiro/the-logbook/pull/4670) — corrected here from "(this PR)"), 2026-11-29 (pass 18, PR [#4768](https://github.com/thegspiro/the-logbook/pull/4768) — corrected here from "#PR-pending"), 2026-12-03 (pass 19, watchdog pickup, PR [#4875](https://github.com/thegspiro/the-logbook/pull/4875) — corrected here from "(this PR)"), 2026-12-04 (pass 20) · **PR:** #1821 (original), fixes landed in #1826 (pass 1 follow-up), (this PR) (pass 2), #2187 (pass 3), #2411 (pass 4), #2559 (pass 5), #2611 (pass 6), #2962 (pass 7), #3160 (pass 8), #3262 (pass 9), #3431 (pass 10), #3579 (pass 11), #3734 (pass 12), #3816 (pass 13), #3913 (pass 14), #4103 (pass 15), #4440 (pass 16), [#4670](https://github.com/thegspiro/the-logbook/pull/4670) (pass 17), [#4768](https://github.com/thegspiro/the-logbook/pull/4768) (pass 18), [#4875](https://github.com/thegspiro/the-logbook/pull/4875) (pass 19), pass 20 (this PR)
+**Prefix:** `DOC` · **Iteration:** 10 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-18 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17, PR [#4670](https://github.com/thegspiro/the-logbook/pull/4670) — corrected here from "(this PR)"), 2026-11-29 (pass 18, PR [#4768](https://github.com/thegspiro/the-logbook/pull/4768) — corrected here from "#PR-pending"), 2026-12-03 (pass 19, watchdog pickup, PR [#4875](https://github.com/thegspiro/the-logbook/pull/4875) — corrected here from "(this PR)"), 2026-12-04 (pass 20, PR [#4934](https://github.com/thegspiro/the-logbook/pull/4934) — corrected here from "(this PR)"), 2026-12-10 (pass 21) · **PR:** #1821 (original), fixes landed in #1826 (pass 1 follow-up), (this PR) (pass 2), #2187 (pass 3), #2411 (pass 4), #2559 (pass 5), #2611 (pass 6), #2962 (pass 7), #3160 (pass 8), #3262 (pass 9), #3431 (pass 10), #3579 (pass 11), #3734 (pass 12), #3816 (pass 13), #3913 (pass 14), #4103 (pass 15), #4440 (pass 16), [#4670](https://github.com/thegspiro/the-logbook/pull/4670) (pass 17), [#4768](https://github.com/thegspiro/the-logbook/pull/4768) (pass 18), [#4875](https://github.com/thegspiro/the-logbook/pull/4875) (pass 19), [#4934](https://github.com/thegspiro/the-logbook/pull/4934) (pass 20), pass 21 (this PR)
+
+---
+
+## Pass 21 (2026-12-10) — real delta: filed minutes made downloadable/previewable, a sandboxed HTML preview, queued/retried backing-file cleanup, and HEIC-upload conversion — all independently traced, 0 fixed, 0 new findings
+
+**Step 0.** `gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
+per_page=100` filtered to `claude/security-review-*` returned zero results,
+checked at the start of this iteration and again immediately before this
+pass's own PR. Feature 09 (Medical screening, pass 21, PR #5121) had already
+merged (`03fe0dcf0`); row 10 (Documents & legal) was confirmed the next `⬜`
+row in `docs/security-review/PROGRESS.md`.
+
+**Baseline.** `git log --all --oneline --grep "security(documents" -i` finds
+`d2c5ed87d` (PR #4934's merge, pass 20's own head — this file's own header
+corrected pass 20's PR number from "(this PR)" in the same edit as this
+section, per the established convention) as the newest hit before this pass,
+confirmed an ancestor of the current `HEAD` (`36d8b1434`). 1481 commits
+between baseline and head.
+
+**Scope:** unchanged from pass 20 — the fourteen declared backend files plus
+`member_documents.py`/`document_provenance.py`, the frontend tree
+(`DocumentsPage.tsx` and siblings, `legal/LegalPage.tsx`,
+`modules/documents/`), and `components/documents/`.
+
+**Delta since pass 20.** `git diff --stat d2c5ed87d..HEAD` across every
+declared file: **528 insertions / 158 deletions across 12 files** — a real
+delta, not the zero- or near-zero deltas of the last several passes.
+`member_documents.py` and `document_provenance.py` are byte-identical to pass
+20; every change is in `documents.py` (+120/−… across the upload and download
+paths), `documents_service.py` (+155/−…, the file-deletion queue),
+`print_document_service.py` (+39, a station check-sheet rendering fix),
+`models/document.py` (+49, generated-HTML sizing) and `schemas/documents.py`
+(+6), plus five frontend files.
+
+All of this delta is covered by `docs/app-review/documents.md`'s own **pass 8**
+(2026-12-05) and **pass 9** (2026-12-10) — but three of the commits in the
+diff are **not** in either pass's declared scope list, because they landed on
+`main` through a separate branch after app-review's pass 9 branch point even
+though two of the three were authored earlier the same day (confirmed with
+`git merge-base --is-ancestor <commit> <app-review-pass-9-commit>`, which
+returns false for all three). Every commit was read directly against the
+current code, not inherited from either review:
+
+- **Commits already in app-review's declared scope, re-traced here rather
+  than taken on their word:** `b218e9bf6` (filed minutes downloadable),
+  `44f0db0ac`/`00e901f38` (the preview's sandbox), `099030003` (generated-HTML
+  sizing), `6b2c14883`/`f8535844b` (queued file cleanup), `f05393259`
+  (table-fit wrap). See the five focus areas below — each re-derives its own
+  conclusion from the code, not from either prior review's write-up.
+- **Three commits not in app-review's pass 9 scope list, reviewed here for
+  the first time:**
+  - **`74dbb5fe3` — HEIC upload conversion extended to Documents.** Owner
+    decision of 2026-12-09: `FileStorageService.photo_for_storage` converts a
+    detected `image/heic`/`image/heif` upload to a metadata-free JPEG before
+    anything is written. Traced the full path: the original bytes are
+    malware-scanned (`reject_if_malicious`) **before** `heic_to_jpeg` runs (a
+    signature hidden in HEIC metadata is still seen), the conversion itself
+    runs in a child process (`heic_to_jpeg`'s own docstring: libheif is native
+    code a crafted file can crash) bounded by the path's `max_bytes`, and the
+    converted JPEG is scanned **again** inside `store_bytes` → `check()` — so
+    the ledger, hash, size and detected type all describe the file actually
+    kept, never the client's claimed type. `without_heic(rules)` is applied
+    to what gets stored, so a HEIC that somehow skips conversion is refused
+    outright rather than written (the same safety property the November
+    waiver-photo path already had, now shared via one `HEIC_TYPES`
+    definition). No new attack surface: HEIC is parsed off the request path
+    that already accepted JPEG/PNG/WebP/GIF, under the same scan.
+  - **`31546db60` — upload order changed: read/scan/convert before the
+    folder is resolved.** `upload_document` now calls
+    `storage.prepare_upload` (read, malware-scan, HEIC-convert) before
+    `get_folder_by_id`/`general_folder`, instead of after. Checked whether
+    this reorders past the permission check: it does not — `require_permission
+("documents.manage")` is a `Depends()` on the route itself, evaluated by
+    FastAPI before the handler body runs either way. The only behavior change
+    is that a bad `folder_id`'s 404 now costs one wasted file preparation
+    first (a cost paid by an already-authenticated, already-permissioned
+    caller); the fix's own stated purpose — not holding the system-folder
+    locks `general_folder`'s first-run path takes for the 10–25s a HEIC
+    conversion can take — reduces lock-hold time rather than extending it, and
+    the one-time-folder-creation path was already a locking read guarded
+    against the race (Pitfall #27), re-confirmed unchanged in this delta.
+  - **`80af386d5` — an unnamed upload is now named from the kept file, not
+    the raw upload.** Before, a blank-name upload was named from
+    `file.filename` resolved _before_ `prepare_upload` ran, so a converted
+    `IMG_1234.HEIC` was listed and searchable as `IMG_1234.HEIC` while its
+    stored bytes were `IMG_1234.jpg` — a cosmetic/data-integrity bug, not an
+    access-control one (the name is a display/search field, never used to
+    resolve a path or a permission). The fix names from
+    `prepared.original_name` (the converter's `_jpeg_name`, a simple
+    stem-plus-`.jpg` string with no uploader-controlled path segments) only
+    when no name was given, and `_resolve_document_name` still enforces the
+    255-character cap and uses `safe_download_filename` for truncation either
+    way. No injection surface: `name` is stored as a DB column value and
+    never interpolated into a file path or shell command.
+
+**Deep-dive re-verification of the checklist's focus areas, independent of
+either prior review's conclusions:**
+
+- **Generated-document download — new code path, traced fully (checklist
+  §3, §4, §5).** `download_document` (`documents.py`) now serves a generated
+  document (filed minutes, a property-return letter) that carries
+  `content_html` and no `file_path`. `Document.generated_file_bytes()`
+  returns a UTF-8-BOM-prefixed byte string; the endpoint streams it with
+  `media_type="text/html"`, `Content-Disposition: attachment` (so a browser
+  downloads rather than navigates to it) and an explicit
+  `Content-Security-Policy: sandbox` response header — belt-and-suspenders
+  with the preview's own iframe sandbox below, since this is the same bytes
+  served two ways. The ACL gate is identical to the uploaded-file branch:
+  `get_document_by_id` (org-scoped query) then `can_access_document`
+  (folder-ACL, fail-closed), checked **before** either branch runs, so a
+  `documents.view` holder without folder access gets the same 404 whether the
+  row is an upload or a generated document. The filename still goes through
+  `download_names.descriptive_filename` and is percent-encoded
+  (`quote(filename, safe='')`) into an RFC 5987 `filename*=UTF-8''...` header
+  value — a document named with a `"` or CRLF cannot break out of the header.
+  `Document.download_size`'s SQL expression (a `case()` matching the Python
+  property's own branching, byte for byte: `document_type == GENERATED` **and**
+  no `file_path` **and** non-empty `content_html`) was checked against the
+  Python property directly rather than assumed consistent — same predicate,
+  same `octet_length` for the UTF-8 byte count on both sides, same `+
+len(BOM_UTF8)`.
+- **The sandboxed preview iframe (checklist §4, §5) — read the actual
+  rendered attributes, not the commit message.** `DocumentPreview.tsx`:
+  `sandbox="allow-popups allow-popups-to-escape-sandbox"` — no
+  `allow-scripts`, `allow-same-origin`, `allow-forms`, or
+  `allow-top-navigation` anywhere in the string (grepped the literal
+  attribute value, not inferred). The `srcDoc` is wrapped with a
+  `<meta http-equiv="Content-Security-Policy" content="default-src 'none';
+style-src 'unsafe-inline'; img-src data:">` and `<base target="_blank">`,
+  both frontend-authored, not reflecting any part of the document's
+  own content, so a filed minutes document cannot inject a competing
+  `<base>` or override the CSP meta tag by including its own (the wrapper's
+  tags are prepended once, outside whatever `html` contains, and a
+  document-supplied `<meta http-equiv="Content-Security-Policy">` later in
+  the same document does not relax an earlier, stricter one — browsers apply
+  the most restrictive CSP meta tag present). `allow-popups-to-escape-sandbox`
+  only permits a same-document `target="_blank"` anchor to open as an
+  ordinary top-level tab (implicit `noopener`, app-wide
+  `strict-origin-when-cross-origin` referrer policy); it grants no script or
+  same-origin capability to the iframe itself. Documents can only ever
+  contain HTML the app itself generated (minutes publishing, property-return
+  letters) — `DOCUMENT_FILE_RULES` has no `text/html` entry, so an uploaded
+  file can never reach this branch at all, confirmed by re-reading the rules
+  dict directly. **One pre-existing LOW UX item, already recorded by
+  app-review and not re-litigated as a security finding:** a document that
+  happened to contain an in-page `#` anchor would also be sent to a new tab
+  by the blanket `<base target="_blank">`; filed minutes and property
+  returns contain none today, so this is latent, not exploitable, and stays
+  an app-review open item.
+- **Queued, retried backing-file deletion (checklist §5, Pitfall #36) — read
+  `pending_file_deletions.py` end to end, not only the call sites.**
+  `_queue_document_files` enqueues a row per confined file path in the
+  caller's own transaction (so a delete that's refused or rolls back queues
+  nothing), `_remove_queued_files` runs `pending_file_deletions.process`
+  right after commit in a `begin_nested()` savepoint (a failure there rolls
+  back only the row-resolution savepoint, not the already-committed delete),
+  and the module's own docstring claim — "safe to run twice" — holds up
+  under reading: rows are claimed `FOR UPDATE SKIP LOCKED` (so the
+  immediate post-commit call and the hourly `PendingFileDeletionSweep`, or
+  two sweep workers under the no-Redis fallback, never double-work one row),
+  every write is a Core statement whose affected-row count decides which run
+  resolved it, and `member_files.referenced_elsewhere` is re-checked before
+  every delete so a file another live row still names is kept rather than
+  removed out from under it. `_queue_document_files` still confines every
+  path through `file_storage.resolve(..., organization_id,
+StorageArea.DOCUMENTS)` before queuing (DOC-24's boundary, unchanged) and
+  logs-and-skips (never deletes) a path that fails to resolve inside it. The
+  companion commit (`f8535844b`) that snapshots `actor_id`/`actor_username`
+  before the delete call is correct for a subtle reason worth recording: the
+  cleanup's own commit/rollback inside `_remove_queued_files` can expire
+  `current_user` as an ORM instance, so reading `current_user.id` _after_
+  that call for the audit event could raise or read a stale/refreshed row —
+  snapshotting the two plain strings first avoids both.
+- **Org-scoping and folder-ACL on every by-id query (checklist §3, XC-3) —
+  unchanged, re-confirmed against the current file rather than inherited.**
+  `get_document_by_id`/`get_folder_by_id` still filter `organization_id` in
+  the query; `can_access_document`/`can_access_folder` still fail closed on
+  an unresolved folder/ancestor; `update_document`/`update_folder` still
+  validate a client-supplied destination `folder_id`/`parent_id` via
+  `assert_in_org` (DOC-6/XC-1) before a move. None of this pass's delta
+  touches these functions.
+- **Member document erasure, LIFE-11 (checklist §5) — re-read
+  `member_documents.py` in full (243 lines), confirmed byte-identical to pass
+  20 and independently re-verified, not merely diffed as unchanged.** Every
+  query filters `organization_id` directly (`_system_folder_id`,
+  `_member_letters`, `_personal_folders`) rather than relying on a permission
+  check to scope it; `_member_letters`'s name-match fallback for a letter
+  predating the `source_id` link uses `like_pattern(..., prefix=True)` with
+  `escape=LIKE_ESCAPE_CHAR` (Pitfall #25) and is additionally gated on the
+  member's own membership number appearing in the letter body, so a same-named
+  member in the same org cannot have another's letter redacted; the letters
+  query and the personal-folder subtree walk are both locking reads
+  (`.with_for_update()`), consistent with the DOC2-11/Pitfall #27 shape used
+  everywhere else in this feature. `_delete_folder_subtree`'s own
+  cross-organization fail-closed check (raises rather than silently skipping
+  a descendant found outside the org) and its `current_user=None` path (the
+  erasure caller passes no user, which — read in the function body —
+  skips only the _per-descendant ACL_ check, not the org-scoping check or the
+  locking order; appropriate here since the subtree being erased is the
+  departing member's own owned folder, not an arbitrary caller-chosen one)
+  were both traced directly rather than assumed from the docstring. File
+  bytes are queued via the same `pending_file_deletions` path reviewed above,
+  confined through `file_storage.resolve` before queuing. Redaction (not
+  deletion) of the separation letter remains a deliberate, documented
+  exception for a record the department must retain.
+- **Upload content-type validation (checklist §4) — re-confirmed, HEIC's
+  addition does not weaken it.** `DOCUMENT_FILE_RULES`' two new entries
+  (`image/heic`→`.heic`, `image/heif`→`.heif`) are checked by detected magic
+  bytes exactly like every other entry; the stored extension is still never
+  taken from the client's claimed filename or `Content-Type`. A HEIC is
+  additionally re-typed to `image/jpeg`/`.jpg` by the conversion step before
+  it is ever written (see `74dbb5fe3` above), so the two new rule entries are
+  only ever matched transiently, inside `photo_for_storage`'s own `inspect`
+  call, never by the final `store_bytes` call that actually writes the file.
+- **E-signature binding — still not applicable,** re-searched
+  `signature`/`sign_` across all four declared endpoint files and
+  `documents_service.py`: none exist, unchanged from pass 20.
+
+**Re-enumeration (AST, not inherited from pass 20's count).** Fresh
+`ast.parse` walk (script in this pass's own scratch directory) over the four
+endpoint files: `documents.py` 17 / `station_documents.py` 2 /
+`legal_documents.py` 7 (26) + `api/public/legal.py` (1) = **27 routes,
+unchanged** from pass 20's own 26+1 breakdown. Every route in
+`documents.py`/`legal_documents.py` carries a `require_permission(...)`
+dependency; `station_documents.py`'s two routes (`preview_station_document`,
+`print_station_document`) carry only `get_current_user`, and both appear in
+`tests/permissionless_route_baseline.txt` (unchanged — a self-scoped,
+caller-supplied check-sheet render/print with nothing persisted, the same
+basis every prior pass accepted them on). `api/public/legal.py`'s one route
+is rate-limited (`_rate_limit_legal`) rather than permission-gated, the
+intentional public surface for the published legal text.
+
+**No CSV/spreadsheet export exists in this feature** (checklist §4,
+CLAUDE.md Pitfall #15) — re-confirmed by reading `DOCUMENT_FILE_RULES`'
+`text/csv` entry (an _upload_ MIME type, not an export) and finding no
+`csv.writer`/`SafeCsvWriter` call anywhere in the four declared backend files
+or `documents_service.py`. **N/A**, not silently skipped.
+
+**No OPEN or FLAGGED security-review finding exists for this feature** —
+re-confirmed against `docs/KNOWN_LIMITATIONS.md`: DOC-9 and DOC-31 remain
+closed. DOC2-24/DOC2-25/DOC2-28 (app-review's own owner-decision items) are
+present as expected and remain app-review's, not security-review's, per pass
+20's same note.
+
+**0 fixed, 0 new findings.** Every security-relevant line in this delta was
+independently sound on inspection; the two prior reviews' UX fixes
+(table-fit, positions-load-failure messaging, the download-filename fix)
+carry no security dimension beyond what's already covered above.
+
+### Completion gate (pass 21)
+
+| Check                                                                                                                                                                                             | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin)                                                                                                                                         | ✅ 0 violations                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `black --check app/ tests/ alembic/` (`black==26.10.1` via `python3 -m black` — a stray `uv`-managed 26.5.1 shadows the pinned version on bare `black`, same shadowing every recent pass has hit) | ✅ 3828 files unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, CI's pin, resolves correctly on `PATH`)                                                                                                | ✅ clean                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                 | ✅ 881 revisions, single head `9aceacfc6cb1`, no fork                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                 | ✅ up to date                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `python3 scripts/check_route_permissions.py --strict` (from repo root)                                                                                                                            | ✅ 355 routes, 0 errors, 0 warnings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `pytest tests/ -q -k "document or legal_document or station_document or member_document"`                                                                                                         | 774 passed, 1 pre-existing env-only skip (`py_vapid`). **4 errors**, all in `tests/test_attendance_waiver_attachments.py` — a Training Extended (TRX) file matched only by the substring "document" in its test names, outside this feature's scope. Cause: this worktree's long-lived `intranet_test` database is missing `training_requirements.escalate_after_days`, added by migration `e4a7c2b9d1f3` (2026-12-09, a Training feature change) — `conftest.py`'s own `_ensure_test_database()` only adds missing _tables_ via `create_all(checkfirst=True)`, never missing _columns_ on a table that already exists, so a long-lived worktree database drifts behind a merged migration until it is dropped and rebuilt. Attempted the documented fix (`DROP DATABASE intranet_test`) and it was refused by this sandbox's own destructive-action policy; a second `_ensure_test_database()` run (re-invoking the full test suite) did not self-heal it either, since the stale table still exists and `checkfirst=True` leaves it alone. **Flagged, not fixed**: outside this feature's declared scope, not reproducible against any Documents/Legal-scoped test (0 of the 774 passing tests are affected), and the fix requires an operator- or CI-level database rebuild this sandbox cannot perform. Not folded into this PR's fix count. |
+| `npm ci` (worktree-local `node_modules`, does not touch the lockfile)                                                                                                                             | ✅ 675 packages installed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `npm run typecheck`                                                                                                                                                                               | ✅ 0 errors                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `npm run lint`                                                                                                                                                                                    | ✅ 0 errors, 0 warnings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `npx vitest run` (15 Documents/Legal test files: `components/documents/` ×3, `DocumentsPage*.test.tsx` ×5, `documentsService.test.ts`, `pages/legal/` ×?, `LegalDocumentsPage.test.tsx`)          | ✅ 168 passed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+No application source file needed a change this pass — every security-relevant
+line this delta touched was already correct, and the two app-review passes
+already landed the UX fixes this delta needed. The files this pass touches are
+`PROGRESS.md` (row 10 → `✅ (pending this PR's merge)`), this file (this
+section, plus the pass-20 PR-number correction in the header), and
+`KNOWN_LIMITATIONS.md` is **not** touched this pass — nothing found here
+contradicts it or needs a new owner-decision entry; the one gate-level flag
+above (the stale `escalate_after_days` test database column) is an
+environment issue recorded in this pass's own completion gate, not a product
+defect belonging in that file.
 
 ---
 

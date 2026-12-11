@@ -238,6 +238,8 @@ class CrrRepeatVisitQuery(BaseModel):
 
     street_address: str = Field(min_length=1, max_length=255)
     zip_code: str = Field(min_length=1, max_length=10)
+    # The activity being edited, which is not a visit "before" itself.
+    exclude_activity_id: Optional[str] = Field(None, max_length=36)
 
 
 class CrrRepeatVisitsResponse(UTCResponseBase):

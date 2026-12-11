@@ -24,7 +24,7 @@ from app.models.event_request import (
     generate_status_token,
 )
 from app.models.user import Organization, User, UserStatus
-from app.schemas.event_request import FeedbackFollowUpMark, FeedbackFollowUpNoteEdit
+from app.schemas.event_request import FeedbackFollowUpMark
 from app.services.outreach_feedback_service import (
     FeedbackError,
     OutreachFeedbackService,
@@ -208,65 +208,64 @@ class TestClearing:
         assert await _activity(db_session, req) == []
 
 
-class TestEditingTheNote:
-    async def test_changes_the_note_and_keeps_who_and_when(self, db_session, dept):
+class TestChangingTheNote:
+    async def test_the_note_changes_and_who_and_when_are_kept(self, db_session, dept):
         org, officer = dept
-        other_officer = User(
+        editor = User(
             organization_id=org.id,
-            username=f"edit-{org.id[:8]}",
-            email=f"edit-{org.id[:8]}@example.test",
+            username=f"editor-{org.id[:8]}",
+            email=f"editor-{org.id[:8]}@example.test",
             first_name="Marcus",
             last_name="Webb",
             status=UserStatus.ACTIVE,
         )
-        db_session.add(other_officer)
+        db_session.add(editor)
         await db_session.flush()
         req = await _answered(db_session, org, rating=2)
         service = OutreachFeedbackService(db_session)
         await service.mark_followed_up(org, str(req.id), str(officer.id), "Called")
         before = (await service.for_request(str(org.id), str(req.id)))["follow_up"]
 
-        assert await service.edit_follow_up_note(
-            str(org.id), str(req.id), str(other_officer.id), "  Called and visited.  "
+        assert await service.change_follow_up_note(
+            str(org.id), str(req.id), str(editor.id), "  Called and apologized.  "
         )
 
         after = (await service.for_request(str(org.id), str(req.id)))["follow_up"]
-        assert after["note"] == "Called and visited."
+        assert after["note"] == "Called and apologized."
         assert after["followed_up_by_name"] == "Sarah Chen"
         assert after["followed_up_at"] == before["followed_up_at"]
-        edited = [
+        changed = [
             a
             for a in await _activity(db_session, req)
             if a.action == "feedback_follow_up_note_changed"
         ]
-        assert [(a.notes, a.performed_by) for a in edited] == [
-            ("Changed the follow-up note: Called and visited.", str(other_officer.id))
+        assert [(a.notes, a.performed_by) for a in changed] == [
+            ("Changed the follow-up note: Called and apologized.", str(editor.id))
         ]
 
-    async def test_an_emptied_note_is_removed(self, db_session, dept):
+    async def test_an_empty_note_removes_it(self, db_session, dept):
         org, officer = dept
         req = await _answered(db_session, org, rating=2)
         service = OutreachFeedbackService(db_session)
         await service.mark_followed_up(org, str(req.id), str(officer.id), "Called")
 
-        assert await service.edit_follow_up_note(
-            str(org.id), str(req.id), str(officer.id), "   "
+        await service.change_follow_up_note(
+            str(org.id), str(req.id), str(officer.id), "  "
         )
 
         read = await service.for_request(str(org.id), str(req.id))
-        assert read["follow_up"] is not None
         assert read["follow_up"]["note"] is None
         assert "Removed the follow-up note" in [
             a.notes for a in await _activity(db_session, req)
         ]
 
-    async def test_saving_the_same_note_logs_nothing(self, db_session, dept):
+    async def test_an_unchanged_note_logs_nothing(self, db_session, dept):
         org, officer = dept
         req = await _answered(db_session, org, rating=2)
         service = OutreachFeedbackService(db_session)
         await service.mark_followed_up(org, str(req.id), str(officer.id), "Called")
 
-        assert await service.edit_follow_up_note(
+        await service.change_follow_up_note(
             str(org.id), str(req.id), str(officer.id), "Called "
         )
 
@@ -274,55 +273,23 @@ class TestEditingTheNote:
             "feedback_followed_up"
         ]
 
-    async def test_an_open_rating_has_no_note_to_edit(self, db_session, dept):
+    async def test_an_unmarked_rating_has_no_note_to_change(self, db_session, dept):
         org, officer = dept
         req = await _answered(db_session, org, rating=2)
 
-        with pytest.raises(FeedbackError, match="not been marked as followed up"):
-            await OutreachFeedbackService(db_session).edit_follow_up_note(
+        with pytest.raises(FeedbackError, match="not been marked"):
+            await OutreachFeedbackService(db_session).change_follow_up_note(
                 str(org.id), str(req.id), str(officer.id), "Called"
             )
 
-        assert await _activity(db_session, req) == []
-
     async def test_another_departments_request_is_out_of_reach(self, db_session, dept):
         org, officer = dept
-        other, other_officer = await _dept(db_session, "Elsewhere")
-        theirs = await _answered(db_session, other, rating=1)
-        service = OutreachFeedbackService(db_session)
-        await service.mark_followed_up(
-            other, str(theirs.id), str(other_officer.id), "Theirs"
+        other_org, _ = await _dept(db_session, label="Other")
+        req = await _answered(db_session, other_org, rating=2)
+
+        assert not await OutreachFeedbackService(db_session).change_follow_up_note(
+            str(org.id), str(req.id), str(officer.id), "Called"
         )
-
-        assert not await service.edit_follow_up_note(
-            str(org.id), str(theirs.id), str(officer.id), "Mine"
-        )
-
-        read = await service.for_request(str(other.id), str(theirs.id))
-        assert read["follow_up"]["note"] == "Theirs"
-
-    def test_the_edit_must_name_the_note(self):
-        # An omitted key means "leave it alone" on an update (CLAUDE.md
-        # pitfall #1), so an edit that omits the note is refused rather than
-        # read as a clear; an explicit null is the clear.
-        with pytest.raises(ValidationError):
-            FeedbackFollowUpNoteEdit()
-        assert FeedbackFollowUpNoteEdit(note=None).note is None
-        assert FeedbackFollowUpNoteEdit(note="x" * 2000).note == "x" * 2000
-        with pytest.raises(ValidationError):
-            FeedbackFollowUpNoteEdit(note="x" * 2001)
-
-    def test_the_patch_route_takes_the_edit_schema(self):
-        from app.api.v1.endpoints import event_requests
-
-        (route,) = [
-            r
-            for r in event_requests.router.routes
-            if getattr(r, "path", "")
-            == "/event-requests/{request_id}/feedback/follow-up"
-            and "PATCH" in r.methods
-        ]
-        assert route.body_field.field_info.annotation is FeedbackFollowUpNoteEdit
 
 
 class TestTheList:

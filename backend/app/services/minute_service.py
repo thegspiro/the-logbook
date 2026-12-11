@@ -1369,14 +1369,20 @@ class MinuteService:
         """
         from app.services.minutes_record_service import MinutesRecordService
 
-        if (
-            await MinutesRecordService(self.db).lock_minutes(
-                minutes_id, organization_id
-            )
-            is None
-        ):
+        locked = await MinutesRecordService(self.db).lock_minutes(
+            minutes_id, organization_id
+        )
+        if locked is None:
             return None
-        return await self.get_minutes(minutes_id, organization_id)
+        # ``locked`` must stay referenced until get_minutes returns. The
+        # identity map holds rows weakly; a dropped row is rebuilt by the plain
+        # read below from the transaction's snapshot, which was taken when the
+        # request authenticated and can predate a submit or approval that
+        # committed while this request waited on the lock. Held, the row
+        # get_minutes returns is this one, with the locked read's values.
+        minutes = await self.get_minutes(minutes_id, organization_id)
+        del locked
+        return minutes
 
     async def submit_for_approval(
         self, minutes_id: str, organization_id: UUID | str, submitted_by: UUID | str
@@ -1747,7 +1753,7 @@ class MinuteService:
         self, minutes_id: str, organization_id: UUID | str, data: MotionCreate
     ) -> Optional[Motion]:
         """Add a motion to meeting minutes"""
-        minutes = await self.get_minutes(minutes_id, organization_id)
+        minutes = await self._locked_minutes(minutes_id, organization_id)
         if not minutes:
             return None
 
@@ -1820,7 +1826,7 @@ class MinuteService:
         data: MotionUpdate,
     ) -> Optional[Motion]:
         """Update a motion"""
-        minutes = await self.get_minutes(minutes_id, organization_id)
+        minutes = await self._locked_minutes(minutes_id, organization_id)
         if not minutes:
             return None
 
@@ -1834,6 +1840,11 @@ class MinuteService:
             select(Motion)
             .where(Motion.id == motion_id)
             .where(Motion.minutes_id == minutes_id)
+            # Locking read by primary key, after the minutes lock: a plain
+            # read answers from the transaction's snapshot, and would miss a
+            # change another holder of that lock committed meanwhile.
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         motion: Optional[Motion] = result.scalar_one_or_none()
         if not motion:
@@ -1884,7 +1895,7 @@ class MinuteService:
         self, motion_id: str, minutes_id: str, organization_id: UUID | str
     ) -> bool:
         """Delete a motion"""
-        minutes = await self.get_minutes(minutes_id, organization_id)
+        minutes = await self._locked_minutes(minutes_id, organization_id)
         if not minutes:
             return False
 
@@ -1898,6 +1909,11 @@ class MinuteService:
             select(Motion)
             .where(Motion.id == motion_id)
             .where(Motion.minutes_id == minutes_id)
+            # Locking read by primary key, after the minutes lock: a plain
+            # read answers from the transaction's snapshot, and would miss a
+            # change another holder of that lock committed meanwhile.
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         motion = result.scalar_one_or_none()
         if not motion:
@@ -1915,7 +1931,7 @@ class MinuteService:
         self, minutes_id: str, organization_id: UUID | str, data: ActionItemCreate
     ) -> Optional[ActionItem]:
         """Add an action item to meeting minutes"""
-        minutes = await self.get_minutes(minutes_id, organization_id)
+        minutes = await self._locked_minutes(minutes_id, organization_id)
         if not minutes:
             return None
 
@@ -1958,7 +1974,7 @@ class MinuteService:
         item must be assigned to them by ``assignee_id``, and only status and
         completion notes may change.
         """
-        minutes = await self.get_minutes(minutes_id, organization_id)
+        minutes = await self._locked_minutes(minutes_id, organization_id)
         if not minutes:
             return None
 
@@ -1966,6 +1982,11 @@ class MinuteService:
             select(ActionItem)
             .where(ActionItem.id == str(item_id))
             .where(ActionItem.minutes_id == minutes_id)
+            # Locking read by primary key, after the minutes lock: a plain
+            # read answers from the transaction's snapshot, and would miss a
+            # change another holder of that lock committed meanwhile.
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         item: Optional[ActionItem] = result.scalar_one_or_none()
         if not item:
@@ -2005,6 +2026,16 @@ class MinuteService:
             update_data["assignee_name"] = await self._active_assignee_name(
                 new_assignee, organization_id
             )
+        elif (
+            "assignee_id" in update_data
+            and new_assignee is None
+            and item.assignee_id is not None
+            and "assignee_name" not in update_data
+        ):
+            # The stored name was read from the member the id named; with the
+            # id cleared it names nobody (MM9-4). A name sent beside the
+            # cleared id is a free-text assignee and is kept.
+            update_data["assignee_name"] = None
 
         if "status" in update_data:
             new_status = MinutesActionItemStatus(update_data["status"])
@@ -2012,8 +2043,15 @@ class MinuteService:
             # Keep completed_at consistent with the status: stamp it when the
             # item is completed, and clear it when the item is reopened so a
             # previously-completed item doesn't keep a stale completion date.
+            # An item already completed keeps its date: the editors send the
+            # status with every save, and a notes edit is not a completion
+            # (MM9-1).
             if new_status == MinutesActionItemStatus.COMPLETED:
-                update_data["completed_at"] = datetime.now(timezone.utc)
+                if (
+                    item.status != MinutesActionItemStatus.COMPLETED
+                    or item.completed_at is None
+                ):
+                    update_data["completed_at"] = datetime.now(timezone.utc)
             else:
                 update_data["completed_at"] = None
 
@@ -2030,7 +2068,7 @@ class MinuteService:
         self, item_id: str, minutes_id: str, organization_id: UUID | str
     ) -> bool:
         """Delete an action item (only on draft/rejected minutes)"""
-        minutes = await self.get_minutes(minutes_id, organization_id)
+        minutes = await self._locked_minutes(minutes_id, organization_id)
         if not minutes:
             return False
 
@@ -2046,6 +2084,11 @@ class MinuteService:
             select(ActionItem)
             .where(ActionItem.id == str(item_id))
             .where(ActionItem.minutes_id == minutes_id)
+            # Locking read by primary key, after the minutes lock: a plain
+            # read answers from the transaction's snapshot, and would miss a
+            # change another holder of that lock committed meanwhile.
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         item = result.scalar_one_or_none()
         if not item:

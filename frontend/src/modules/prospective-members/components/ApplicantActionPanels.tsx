@@ -36,6 +36,12 @@ interface ApplicantActionPanelsProps {
   checklistTicks?: string[] | undefined;
   isLastStage: boolean;
   isFirstStage: boolean;
+  /**
+   * False while the applicant's own pipeline is loading or failed to load.
+   * Back, Skip and Advance/Convert are then withheld: which of them applies
+   * depends on where the stage sits in that pipeline.
+   */
+  stagesKnown?: boolean | undefined;
   onClose: () => void;
   onConvert: (applicant: Applicant) => void;
 }
@@ -113,6 +119,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
   checklistTicks,
   isLastStage,
   isFirstStage,
+  stagesKnown = true,
   onClose,
   onConvert,
 }) => {
@@ -345,6 +352,12 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
               <p className="text-theme-text-muted mt-1 text-xs">{stageRequirementHint}</p>
             </div>
           )}
+          {!stagesKnown && applicant.current_stage_id && (
+            <p className="text-theme-text-muted text-xs" role="status">
+              This applicant’s stages have not loaded yet. Advance, Back and Skip appear once they have; reopen the
+              applicant if they do not.
+            </p>
+          )}
           {/* Notes input */}
           {showNotesInput && (
             <div className="flex items-start gap-2">
@@ -463,7 +476,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
               <span className="action-label">Interview</span>
             </button>
 
-            {!isFirstStage && (
+            {stagesKnown && !isFirstStage && (
               <button
                 onClick={() => {
                   void handleRegress();
@@ -506,7 +519,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
                 <span className="action-label">Hold</span>
               </button>
             )}
-            {!isLastStage && (
+            {stagesKnown && !isLastStage && (
               <button
                 onClick={() => setShowSkipConfirm(true)}
                 disabled={isActionInProgress || isCurrentStageRequired}
@@ -531,7 +544,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
                 <span className="action-label">Reject</span>
               </button>
             )}
-            {(!isLastStage || access.can_manage) && (
+            {stagesKnown && (!isLastStage || access.can_manage) && (
               <button
                 onClick={() => {
                   void handleAdvance();

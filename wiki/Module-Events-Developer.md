@@ -72,7 +72,7 @@ POST   /events/recurring                         # Create recurring series (mana
 POST   /events/import-csv                        # Bulk create from CSV (manage)
 GET    /events/missed-mandatory                  # Caller's missed mandatory events
 GET    /events/visible-event-types               # Visible types, custom categories, mandatory RSVP window
-GET    /events/public-calendar                   # Public calendar feed (no auth)
+GET    /events/public-calendar                   # Public calendar feed (no auth; 240 a minute per address)
 GET    /events/analytics/summary                 # analytics.view or manage
 GET    /events/settings                          # Event settings (manage)
 PATCH  /events/settings                          # Update event settings (manage)
@@ -230,7 +230,7 @@ POST   /youth-firesetter/cases/{id}/sessions       # Record a session (youth_fir
 DELETE /youth-firesetter/cases/{id}/sessions/{sid} # Remove a session (youth_firesetter.manage)
 GET    /youth-firesetter/settings                  # Months a closed case keeps its details (youth_firesetter.manage)
 PUT    /youth-firesetter/settings                  # Set it, 1-120 (youth_firesetter.manage)
-POST   /crr/repeat-visits                        # Earlier visits to a street address + ZIP; body, not query string; audited when matched (view_contact)
+POST   /crr/repeat-visits                        # Earlier visits to a street address + ZIP; optional exclude_activity_id (the activity being edited); body, not query string; audited when matched (view_contact)
 PUT    /crr/settings                             # How many months resident details are kept, 1-120, default 24 (manage)
 GET    /crr/form-options                         # Active types, tags, members, the department's city and state, can_view_contact (record or manage)
 GET    /crr/activities                           # Newest first; start, end, activity_type_id, event_id, limit, offset (record or manage)
@@ -487,7 +487,7 @@ POST   /event-requests/{id}/volunteer-call            # Email members for volunt
 POST   /event-requests/{id}/apparatus-crew            # Put an apparatus event template's crew on the request's event (manage + apparatus_events.manage)
 GET    /event-requests/{id}/feedback                  # The requester's response, question by question; Sensitive answers only counted (manage)
 PUT    /event-requests/{id}/feedback/follow-up        # Mark a low rating followed up, {"note"} <= 2000 chars; 400 when not low (manage)
-PATCH  /event-requests/{id}/feedback/follow-up        # Change the note on a marked follow-up, keeping who/when; {"note"} required, null or blank removes it; 400 when unmarked (manage)
+PATCH  /event-requests/{id}/feedback/follow-up        # Change the note only, keeping who/when; empty removes it; 400 when not followed up (manage)
 DELETE /event-requests/{id}/feedback/follow-up        # Clear a mark made in error; a no-op when unmarked (manage)
 GET    /events/settings/feedback-forms                # Published forms usable as the feedback form (manage)
 POST   /events/settings/feedback-forms/starter        # Create the starter feedback form; returns the existing one on a repeat (manage)

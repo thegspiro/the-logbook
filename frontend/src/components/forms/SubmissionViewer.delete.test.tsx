@@ -90,6 +90,25 @@ describe('SubmissionViewer delete', () => {
     expect(await screen.findByText('This submission has already been processed')).toBeInTheDocument();
   });
 
+  // App review B13 pass 9: a refused delete replaced the whole list with the
+  // error, so the officer lost the rows they were working through.
+  it('keeps the list on screen when the delete is refused', async () => {
+    mockDeleteSubmission.mockRejectedValue({
+      isAxiosError: true,
+      message: 'Request failed with status code 409',
+      response: { status: 409, data: { detail: 'This submission has already been processed' } },
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<SubmissionViewer formId="form-1" allowDelete />);
+
+    const dialog = await openDeleteDialog(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Delete submission' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This submission has already been processed');
+    expect(screen.getByRole('button', { name: 'Submission by Pat Rivera' })).toBeInTheDocument();
+    expect(screen.getByText('1 submission')).toBeInTheDocument();
+  });
+
   // App review B13 pass 7: deleting the only row of a later page left an
   // empty list reading "No submissions yet", with Previous gone, while the
   // form still held submissions on the page before.

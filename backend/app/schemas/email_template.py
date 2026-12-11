@@ -403,6 +403,32 @@ class ScheduledEmailCreate(BaseModel):
         ..., description="When to send the email (UTC datetime)"
     )
 
+    @field_validator("to_emails", "cc_emails", "bcc_emails")
+    @classmethod
+    def _fits_its_column(cls, value: Optional[List[str]]) -> Optional[List[str]]:
+        """Refuse a list longer than its column can store.
+
+        Each list is kept encrypted in a MySQL TEXT column, which holds
+        65,535 bytes; strict mode refuses a longer value, so the request
+        failed at the commit with a 500. Measured on the stored form itself,
+        so nothing the column would have held is refused.
+        """
+        if value is None:
+            return value
+        from app.core.encrypted_types import EncryptedJSON
+
+        stored = EncryptedJSON().process_bind_param(list(value), None)
+        if len(stored) > _MYSQL_TEXT_BYTES:
+            raise ValueError(
+                "Too many addresses for one scheduled email. Split the "
+                "recipients across more than one."
+            )
+        return value
+
+
+#: The largest value a MySQL ``TEXT`` column holds, in bytes.
+_MYSQL_TEXT_BYTES = 65_535
+
 
 class ScheduledEmailUpdate(BaseModel):
     """Request schema for updating a scheduled email"""
@@ -530,6 +556,12 @@ class MemberEmailPolicyUpdate(BaseModel):
     """The optional kinds this department makes required, replacing the list."""
 
     required_kinds: List[str] = Field(default_factory=list, max_length=50)
+
+
+class EmailKindRequiredUpdate(BaseModel):
+    """Whether one kind is required by the department, leaving the rest alone."""
+
+    required: bool
 
 
 class MemberEmailOptOutRow(BaseModel):

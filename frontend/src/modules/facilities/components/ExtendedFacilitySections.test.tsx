@@ -390,3 +390,31 @@ describe('extended facility sections when the load fails', () => {
     expect(getUtilityReadings).toHaveBeenCalledTimes(2);
   });
 });
+
+// Decimal columns arrive as strings, and "$" + formatNumber dropped the cents'
+// trailing zero: a $1,250.50 budget read "$1,250.5".
+describe('capital project budget', () => {
+  beforeEach(() => {
+    getCapitalProjects.mockReset();
+    getCapitalProjects.mockResolvedValue([
+      {
+        id: 'project-1',
+        facilityId: 'facility-1',
+        projectName: 'Roof replacement',
+        projectType: 'renovation',
+        projectStatus: 'planning',
+        estimatedCost: '1250.50',
+      },
+    ]);
+  });
+
+  it('shows a string estimated cost as currency, cents included', async () => {
+    render(
+      <ConfirmProvider>
+        <CapitalProjectsSection facilityId="facility-1" canDelete={false} canCreate={false} canEdit={false} />
+      </ConfirmProvider>
+    );
+
+    expect(await screen.findByText(/\$1,250\.50/)).toBeInTheDocument();
+  });
+});

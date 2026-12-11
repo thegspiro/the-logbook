@@ -10,6 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
@@ -26,6 +27,7 @@ from app.models.grant import (
     Pledge,
     PledgeStatus,
 )
+from app.services.public_site_fundraising import free_campaign_slug
 from app.services.restricted_funds import is_charged
 from app.utils.model_updates import apply_updates, reload_updated_at
 from app.utils.org_timezone import (
@@ -69,6 +71,23 @@ PUBLIC_WEBSITE_FIELDS = (
     "public_show_raised",
     "public_show_progress",
 )
+
+#: What the website says about the campaign's donors ("off", "count" or
+#: "names"). Not a switch, so it is compared as its value; audited with the
+#: switches because printing donors' names publishes more than any figure.
+PUBLIC_DONOR_DISPLAY_FIELD = "public_donor_display"
+
+
+def _public_choices(campaign: FundraisingCampaign) -> Dict[str, Any]:
+    choices: Dict[str, Any] = {
+        field: bool(getattr(campaign, field)) for field in PUBLIC_WEBSITE_FIELDS
+    }
+    # A row built in memory has no server default yet; "off" is what the
+    # column holds until somebody chooses otherwise.
+    choices[PUBLIC_DONOR_DISPLAY_FIELD] = (
+        getattr(campaign, PUBLIC_DONOR_DISPLAY_FIELD) or "off"
+    )
+    return choices
 
 
 def pledge_share(pledge_id: Any, amount: Any, payment_status: Any) -> Decimal:
@@ -167,10 +186,23 @@ class FundraisingService:
         campaign = FundraisingCampaign(
             organization_id=organization_id,
             created_by=user_id,
+            public_slug=await free_campaign_slug(
+                self.db, organization_id, data["name"]
+            ),
             **_json_safe_amounts(data),
         )
         self.db.add(campaign)
-        await self.db.flush()
+        try:
+            # A savepoint, so an address two people raced to take costs only
+            # this insert and not whatever else the request has done.
+            async with self.db.begin_nested():
+                await self.db.flush()
+        except IntegrityError as exc:
+            self.db.expunge(campaign)
+            raise ValueError(
+                "Another campaign took that web address at the same moment. "
+                "Save again."
+            ) from exc
         await log_audit_event(
             db=self.db,
             event_type="campaign_created",
@@ -196,9 +228,7 @@ class FundraisingService:
         campaign = await self.get_campaign(campaign_id, organization_id)
         if not campaign:
             return None
-        public_before = {
-            field: bool(getattr(campaign, field)) for field in PUBLIC_WEBSITE_FIELDS
-        }
+        public_before = _public_choices(campaign)
         # A restricted fund that payments are charged to stays restricted:
         # unmarking it would drop those charges out of every fund balance
         # while the donors' restriction still binds the money.
@@ -220,13 +250,14 @@ class FundraisingService:
             raise ValueError("A restricted fund needs the purpose it is for.")
         await self.db.flush()
         # Listing a campaign on the public website, or printing one of its
-        # figures there, publishes the department's data to anyone; the
-        # website's own switch is audited, so the per-campaign choices are
-        # too. The values only, never the campaign's text.
+        # figures or its donors there, publishes the department's data to
+        # anyone; the website's own switch is audited, so the per-campaign
+        # choices are too. The values only, never the campaign's text.
+        public_after = _public_choices(campaign)
         changed = {
-            field: {"from": before, "to": bool(getattr(campaign, field))}
+            field: {"from": before, "to": public_after[field]}
             for field, before in public_before.items()
-            if bool(getattr(campaign, field)) != before
+            if public_after[field] != before
         }
         if changed:
             await log_audit_event(
@@ -587,6 +618,15 @@ class FundraisingService:
                 data = {**data, "pledge_id": new_pledge_id}
 
         apply_updates(donation, data, skip={"organization_id", "id"})
+        # A name approved for the public website was approved for the donor
+        # the gift had then. Moved to another donor, the gift goes back to
+        # review even where the text it offers has not changed, or the page
+        # would go on thanking the first donor for the second one's gift.
+        # Compared as text: the id arrives from the request as a UUID and is
+        # read back from the row as a string.
+        if str(donation.donor_id or "") != str(old_donor_id or ""):
+            donation.public_name = None
+            donation.public_name_decision = None
         await self.db.flush()
 
         # Take the gift's old share off the pledge it counted toward and put

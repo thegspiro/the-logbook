@@ -113,12 +113,14 @@ export const crrService = {
   },
   /**
    * Earlier visits to a home (crr.view_contact). A POST so the address stays
-   * out of URLs and access logs.
+   * out of URLs and access logs. The edit form passes the activity being
+   * edited, which is not counted as a visit to its own address.
    */
-  async findRepeatVisits(streetAddress: string, zipCode: string): Promise<CrrRepeatVisits> {
+  async findRepeatVisits(streetAddress: string, zipCode: string, excludeActivityId?: string): Promise<CrrRepeatVisits> {
     const response = await api.post<CrrRepeatVisits>('/crr/repeat-visits', {
       street_address: streetAddress,
       zip_code: zipCode,
+      ...(excludeActivityId ? { exclude_activity_id: excludeActivityId } : {}),
     });
     return response.data;
   },

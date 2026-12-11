@@ -491,4 +491,18 @@ describe('LabelPrintersSection', () => {
       expect(screen.getByRole('checkbox', { name: /Use as the default printer/ })).toBeChecked();
     });
   });
+
+  it('gives each printer’s icon buttons the touch minimum (app review B21 pass 9)', async () => {
+    mockList.mockResolvedValue([zebra]);
+    const user = userEvent.setup();
+    render(<LabelPrintersSection />);
+
+    expect(await screen.findByRole('button', { name: 'Edit Quartermaster Zebra' })).toHaveClass('touch-target-phone');
+    expect(screen.getByRole('button', { name: 'Remove Quartermaster Zebra' })).toHaveClass('touch-target-phone');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Quartermaster Zebra' }));
+    // The header's close icon; the footer's text Cancel is a full-size button.
+    const closeIcon = screen.getAllByRole('button', { name: 'Cancel' }).find((b) => b.getAttribute('aria-label'));
+    expect(closeIcon).toHaveClass('touch-target-phone');
+  });
 });

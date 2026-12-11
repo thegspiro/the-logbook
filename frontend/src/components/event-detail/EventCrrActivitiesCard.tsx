@@ -5,7 +5,9 @@
  * Shown when the server says the viewer may record them (``can_record_crr``:
  * crr.record or events.manage, on an outreach event that is not cancelled).
  * Members are not listed on an event's activity: the event's attendance
- * credits their time (owner decision, 2026-11-22).
+ * credits their time (owner decision, 2026-11-22). A repeat visit carries the
+ * same badge as on CRR Activities; the list sends its count only to those who
+ * can see resident details.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -16,6 +18,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { asArray } from '../../utils/asArray';
 import { getErrorMessage } from '../../utils/errorHandling';
 import CrrActivityDialog from '../../pages/crr/CrrActivityDialog';
+import { CrrRepeatVisitBadge } from '../../pages/crr/CrrRepeatVisits';
 
 interface EventCrrActivitiesCardProps {
   eventId: string;
@@ -110,6 +113,7 @@ const EventCrrActivitiesCard: React.FC<EventCrrActivitiesCardProps> = ({
                   — {activity.counts.map((c) => `${c.label}: ${c.quantity}`).join(', ')}
                 </span>
               )}
+              <CrrRepeatVisitBadge earlierVisits={activity.earlier_visits} className="mt-0.5" />
             </li>
           ))}
         </ul>

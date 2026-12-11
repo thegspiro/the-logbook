@@ -136,12 +136,47 @@ describe('CampaignsPage, donor names waiting for review', () => {
     renderWithRouter(<CampaignsPage />);
     await screen.findByText('2 names to review');
 
-    await user.click(screen.getAllByRole('button', { name: 'Public website' })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: /^Public website for / })[0] as HTMLElement);
     const dialog = await screen.findByRole('dialog');
     mockListWaiting.mockResolvedValue([{ campaignId: 'c-1', waiting: 1 }]);
     await user.click(await within(dialog).findByRole('button', { name: 'Approve Margaret Okafor' }));
 
     expect(await screen.findByText('1 name to review')).toBeInTheDocument();
     expect(mockListWaiting).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the newest count when an older one answers last', async () => {
+    const secondName = { ...waitingName, donationId: 'd-2', name: 'Samuel Reyes' };
+    mockListNames.mockResolvedValue([waitingName, secondName]);
+    mockDecide.mockImplementation((_campaignId: string, donationId: string, name: string) =>
+      Promise.resolve({ ...waitingName, donationId, name, status: 'approved' })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<CampaignsPage />);
+    await screen.findByText('2 names to review');
+
+    await user.click(screen.getAllByRole('button', { name: /^Public website for / })[0] as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+
+    // The count read after the first decision answers only after the one
+    // read after the second, which has nothing left waiting.
+    let releaseFirst: (value: unknown) => void = () => undefined;
+    mockListWaiting.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseFirst = resolve;
+        })
+    );
+    mockListWaiting.mockResolvedValueOnce([]);
+    await user.click(await within(dialog).findByRole('button', { name: 'Approve Margaret Okafor' }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Approve Samuel Reyes' }));
+    await waitFor(() => expect(mockListWaiting).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(screen.queryByText('2 names to review')).not.toBeInTheDocument());
+
+    releaseFirst([{ campaignId: 'c-1', waiting: 1 }]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.queryByText(/^\d+ names? to review$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/waiting for review in/)).not.toBeInTheDocument();
   });
 });

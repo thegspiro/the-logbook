@@ -365,6 +365,7 @@ uses it for:
 | **Spreadsheet (CSV) exports** | Admin hours (Date, Clock In, Clock Out), the Finance QuickBooks export's Date, the equipment-check compliance and failure exports, the store orders export and the inventory last-seen export (labelled with the timezone). The skills-testing export stays in UTC on purpose, for its auditors                                                                                                                                        |
 | **"Today"**                   | Certification and retirement alerts, expiring-supplies emails, the whole training compliance engine (matrix, dashboard percentage, member status, My Training), program deadlines and recertification, qualifications and driver certification for shift sign-up, equipment checks and stock expiry, apparatus and facility maintenance due dates, scheduling, medical screening, grants, meetings, documents, forms and the dashboard |
 | **Dates cut from a time**     | A training record created from an evening event, monthly event counts, report dates, cohort end dates, donor first and last donation dates, and a member's last day of service all fall on the department's day                                                                                                                                                                                                                        |
+| **Automatic jobs**            | The time of day each daily, weekly and monthly [scheduled task](#scheduled-tasks) runs, such as the 06:00 certification alerts _(2026-12-09)_                                                                                                                                                                                                                                                                                          |
 
 **If no timezone is set** (or it is invalid), The Logbook uses
 **America/New_York** — the default scheduling has always used, so no shift
@@ -1027,10 +1028,13 @@ department's setting.
 3. Select **Generate Report** on a card. Selecting the card itself does nothing.
 4. The report opens on screen:
    - **CSV** downloads it for a spreadsheet;
+   - _(2026-12-09)_ **Excel** downloads it as an Excel workbook (`.xlsx`) that
+     opens in Excel or imports into Google Sheets;
    - **PDF** downloads a PDF with the department's letterhead, page numbers and
      a header row on every page, ready to print or attach;
-   - both are built by the server and recorded in the audit log, and both
-     cover the report on screen even if you have since changed the dates;
+   - all three are built by the server and recorded in the audit log, and all
+     three cover the report on screen even if you have since changed the
+     dates;
    - **Compare** shows the previous period of the same length beside it. It
      is not offered on a report opened with **Run** from Saved reports
      _(2026-11-28)_: there it compared against the page's own dates, not the
@@ -1075,6 +1079,22 @@ so a spreadsheet built on it keeps working. The **PDF**:
   **Report No.**, **Prepared by** (your name and rank), **Data as of** and the
   report's settings, such as its period.
 
+**The Excel download** _(2026-12-09)_. The workbook has the same columns as
+the CSV, on one sheet named after the report. Numbers, yes/no values and the
+report's date columns are real number, true/false and date cells, so you can sum, sort and filter
+them without converting text first. The header row is bold, stays in view as
+you scroll, and has filter arrows. Like the CSV, it carries the rows only, not
+the summary figures above the table, and it has no report number. A value that
+starts with `=`, `+`, `-` or `@` is kept as plain text, so a name typed to
+look like a formula can never run as one. To use it in Google Sheets, upload
+the file to Drive and open it, or use **File → Import**. Sending a report
+straight to Google Drive or OneDrive is not built yet.
+
+> **Screenshot needed** (`08-177-report-excel-workbook.png`): an open report
+> (for example **Member Roster**) with the **CSV**, **Excel** and **PDF**
+> buttons, and the downloaded workbook open in a spreadsheet: bold frozen
+> header row with filter arrows, and a date column right-aligned as dates.
+
 **Report numbers** _(2026-11-23)_. Every PDF download gets its own number,
 such as `RPT-20261123-7K2Q` — the department's date and four characters. It
 is printed on page 1 and at the right of every later page's header, and the
@@ -1090,7 +1110,7 @@ with **Prepared by**, **Reviewed by** and **Approved by** lines, each with a
 under **Prepared by**; whoever reviews and approves signs the other two. Use
 it for a report going up the chain to be signed on paper. It starts unticked
 every time, because most downloads are working copies nobody signs, and the
-**CSV** ignores it. The same tick-box sits beside the PDF download on a
+**CSV** and **Excel** downloads ignore it. The same tick-box sits beside the PDF download on a
 member's training history, the training **Member Records** export and the
 equipment-check compliance and failure reports.
 
@@ -1768,6 +1788,18 @@ fundraising manager has approved, never with an amount. See
 [Approving donor names](./12-grants-fundraising.md#approving-donor-names-2026-12-06).
 Campaigns are listed soonest to end first, up to 24.
 
+_(2026-12-09)_ **Each listed campaign has a page of its own.** Its name on
+the Support page is a link, and its card ends with **More about** and the
+campaign's name. The campaign's page, at `/support/` followed by words from
+its name, repeats the name, description and chosen figures, shows the
+**Give with …** buttons, and is the only place approved donor names are
+printed (under **With thanks to**). The Support page itself no longer lists
+names; a count of gifts still shows on both. The page's address is fixed when
+the campaign is created and does not change if it is renamed. It follows the
+same four rules above: when any stops being true, the address shows "Page not
+found", and it drops out of the sitemap. See
+[Grants & Fundraising → Each campaign has a page of its own](./12-grants-fundraising.md#showing-a-campaign-on-the-public-website-2026-12-05).
+
 - The switch can hide every goal at once, but it cannot list a campaign that
   is not marked.
 - While no active campaign is marked, the settings screen warns: "No active
@@ -1819,6 +1851,34 @@ first published, and its address (`/news/` followed by words from the title).
 Use **Edit** to change it, **Publish** or **Take back to draft** to put it on or
 off the website, and **Delete** to remove it for good (you are asked first).
 
+**Choosing when a post appears** _(2026-12-09)_. With **Status** set to
+**Published**, the editor shows **Appears on the website (optional)**. Leave it
+empty to publish straight away, or set a date and time to keep the post off
+the website until then. Times are in your department's time zone, which the
+hint names. A time that has already passed is refused with "Choose a time that
+is still to come, or leave this empty to publish now".
+
+- Saving a timed post says **Saved. It will appear on** and the date and time.
+  In the list it reads **Scheduled for** that time, "Not on the website until
+  then."
+- Until its time it is on no public page: not the News page, not the home
+  page's latest three, not its own address, not the sitemap. At that time it
+  appears by itself; nobody has to do anything.
+- A waiting post can be given a new time with **Edit**, put on the website at
+  once with **Publish now**, or taken back with **Take back to draft**, which
+  forgets the time.
+- **A post that has already been on the website cannot be timed.** It keeps
+  its first-published date, so the field is not offered when you edit it.
+- There is no time to take a post down; use **Take back to draft** when it
+  should come off.
+
+> **Screenshot needed** (`08-176-public-website-news-scheduled.png`): **Website
+> News** with one post reading "Scheduled for …. Not on the website until
+> then." and its **Publish now** button beside **Edit**, **Take back to
+> draft** and **Delete**, and the **Edit post** dialog open behind or beside it
+> showing **Appears on the website (optional)** filled in, with the hint
+> naming the department's time zone.
+
 - **The address never changes.** It is made from the title the first time the
   post is saved. Correcting the title later keeps the old address, so a link
   someone has shared keeps working.
@@ -1829,7 +1889,8 @@ off the website, and **Delete** to remove it for good (you are asked first).
   News** says no post is on the website.
 - The News page lists posts newest first, ten to a page, each on a page of its
   own. The home page shows the latest three.
-- Posts have no pictures, no formatting and no scheduled publishing.
+- Posts have no pictures and no formatting. _(Corrected 2026-12-09: a post can
+  now be given a time to appear; see above.)_
 - **Website News lists only the 50 most recently written posts.** Past that,
   the older ones cannot be opened from the screen
   (see [Known limitations](../KNOWN_LIMITATIONS.md)).
@@ -3298,10 +3359,31 @@ department (a database rollback, a bad integration) is recorded for that
 department and the task carries on with the rest, including Salesforce
 auto-sync, which now continues past the integration that failed.
 
-> **What if a task seems not to have run?** _(2026-12-06)_ After the server
-> restarts, every task runs once on the scheduler's first pass, rather than
-> waiting out its interval. A failed run for your department appears on
-> the [Error Monitor](#error-monitoring) as **Scheduled task**. Running a task
+**Daily, weekly and monthly tasks run at set times** _(2026-12-09)_. Each one
+has its own time of day on the department's clock: the
+[department's timezone](#the-departments-timezone-is-the-clock) under
+**Settings → Organization → Profile → Timezone**. For example, certification
+alerts go out at 06:00, medical screening due-date reminders at 06:15, leave
+reminders at 07:20, property-return reminders at 07:45, **Detect Struggling
+Members** runs on Mondays at 07:00, and tier advancement on the 1st of the
+month at 08:00. Retention and clean-up jobs run in the small hours, between
+00:30 and 04:15. Changing the timezone moves these times straight away; the
+server does not need restarting. Tasks that repeat every few minutes or hours,
+such as event and shift reminders or scheduled emails, keep repeating on their
+own interval.
+
+Before 2026-12-09 a daily task ran when the server started and then every 24
+hours from that moment, so a restart at 15:00 moved the morning reminders to
+15:00 until the next restart.
+
+> **What if a task seems not to have run?** After a restart, a daily task
+> whose time has already passed that day runs once, in case the server was
+> down when it was due; one whose time is still to come waits for it. A weekly
+> or monthly task waits for its own day, so one that was due while the server
+> was down all that day is not sent until the next week (or month). Tasks that
+> repeat every few minutes or hours run once straight after a restart
+> _(2026-12-06)_. A failed run for your department appears on the
+> [Error Monitor](#error-monitoring) as **Scheduled task**. Running a task
 > twice does not send the same notice twice.
 
 ---
@@ -3517,7 +3599,9 @@ worked out and shown to members, see
      their requirements;
    - **All Required** — a member must meet every requirement.
 2. Set the **compliant threshold** (default 100%) and the **at-risk threshold**
-   (default 75%).
+   (default 75%). The at-risk threshold cannot be above the compliant one. That
+   also goes for a profile that overrides only one of the two, so if the save
+   names a profile, change that profile's override first _(2026-12-10)_.
 3. Choose the **Evaluation Period**: whether this month, still in progress,
    counts. See [Training → Evaluation Period](./02-training.md#evaluation-period-current-vs-prior-month).
 4. Select **Save Configuration**.
@@ -3525,6 +3609,8 @@ worked out and shown to members, see
 The **Status Preview** under the fields restates the three bands in the numbers
 you entered ("Compliant: ≥ 100% · At Risk: 75% – 99% · Non-Compliant: < 75%").
 Check it before you save.
+
+> **Screenshot needed** (`08-178-compliance-threshold-profile-refusal.png`): the compliance **Thresholds** tab after **Save Configuration** with the Compliant threshold lowered below a profile's own At-Risk override, showing the refusal that names the profile ("…the _name_ profile would grade at-risk from 90% but compliant from 85%. Change that profile's override first."). Demo department with one profile overriding only At-Risk.
 
 **Grace Period (days)** is on this tab but is **not in effect yet**. The screen
 says so: the value is saved, but nothing uses it, so a deadline is not extended
@@ -3793,7 +3879,9 @@ requirement. For that, she checks two more places:
 
 On the Annual Training Report she selects **CSV**. The download opens in Excel
 or Google Sheets with the same columns as the screen, ready to attach to the
-county's submission. **PDF** gives her a copy for the board packet.
+county's submission. _(2026-12-09)_ If she wants to total the hours herself,
+**Excel** gives her the same columns with the hours already as numbers.
+**PDF** gives her a copy for the board packet.
 
 ---
 
@@ -3976,31 +4064,32 @@ spreadsheet import did most of the data entry.
 
 ## Troubleshooting
 
-| Problem                                                | What to do                                                                                                                                                                                                                                                             |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cannot open Organization Settings                      | You need **settings.manage**. Only the IT Manager and some officer positions have it by default                                                                                                                                                                        |
-| The Administration section is missing from the menu    | None of your positions gives an administration permission. Ask your IT Manager                                                                                                                                                                                         |
-| A module will not turn on or off                       | Refresh the page and try again, and read any message that appears                                                                                                                                                                                                      |
-| A module's pages are missing                           | Turn the module on in **Settings → Modules**. Check both **Standard Modules** and **Additional Modules**                                                                                                                                                               |
-| A report shows no data                                 | Check that the reporting period covers the dates you want. Some reports need records to exist first (training records, event attendance)                                                                                                                               |
-| A report's figures do not match the Training dashboard | **Program Requirement Progress** and the summary's **Program Progress by Requirement** tab measure training-program progress, not compliance. Use the Training dashboard for compliance                                                                                |
-| The Reports menu is missing                            | You need **reports.view**, and the **Reports & Analytics** module must be on                                                                                                                                                                                           |
-| Cannot assign a position to a member                   | You need permission to manage members, and you cannot give a position that carries more access than you hold                                                                                                                                                           |
-| A role change is refused                               | The message names the reason. You cannot edit a position holding access you do not have, or remove the last position that can manage members                                                                                                                           |
-| Email Templates is missing                             | It is under **Administration > Forms & Comms > Email Templates** and needs **settings.manage**                                                                                                                                                                         |
-| **Send Test to Me** fails                              | The department's email settings are missing or wrong. The message gives the reason. Check **Settings → Email** and use **Test Connection**                                                                                                                             |
-| Emails stopped going out                               | **First check Settings → Email** for a section that is turned on but incomplete: when turned on, it is the only route email takes. Complete it or turn it off. For Gmail or Microsoft 365, choose that platform, enter an app password, and select **Test Connection** |
-| Emailed links open "localhost" or will not load        | Check the [email link address](#the-email-link-address)                                                                                                                                                                                                                |
-| The Error Monitor shows many errors                    | Some are routine. Look for repeats (the occurrence count) and for **Server** and **Scheduled task** rows first                                                                                                                                                         |
-| A scheduled task did not run                           | Every task runs once on the first pass after a restart. Look for a **Scheduled task** row on the Error Monitor                                                                                                                                                         |
-| The public portal returns nothing                      | Check all three: the portal is enabled, a key has been created and is not revoked, and the fields are turned on under **Data Control**                                                                                                                                 |
-| A compliance report fails                              | Read the error in the report list. Save the thresholds once first; for an emailed report, check the email settings                                                                                                                                                     |
-| Compliance profiles cannot be created                  | Save the compliance thresholds once first                                                                                                                                                                                                                              |
-| Medical Screening is missing                           | Turn it on in **Settings → Modules → Additional Modules**. You need **medical_screening.view**                                                                                                                                                                         |
-| Equipment Check Reports are missing                    | You need **inventory.check_view** ("View equipment check templates and results") and the Inventory module. At least one check must have been submitted                                                                                                                 |
-| A dialog will not close                                | Dialogs close with **Escape** or their close button (✕), not by selecting outside them. This stops a stray tap from throwing away what you typed                                                                                                                       |
-| Times show in the wrong timezone                       | Check **Settings → Organization → Profile → Timezone**                                                                                                                                                                                                                 |
-| A scheduling admin bookmark opens the dashboard        | Scheduling setup pages are under **Administration > Scheduling Admin**. Open them from there and update the bookmark                                                                                                                                                   |
+| Problem                                                                                                                                                                                        | What to do                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cannot open Organization Settings                                                                                                                                                              | You need **settings.manage**. Only the IT Manager and some officer positions have it by default                                                                                                                                                                                    |
+| The Administration section is missing from the menu                                                                                                                                            | None of your positions gives an administration permission. Ask your IT Manager                                                                                                                                                                                                     |
+| A module will not turn on or off                                                                                                                                                               | Refresh the page and try again, and read any message that appears                                                                                                                                                                                                                  |
+| A module's pages are missing                                                                                                                                                                   | Turn the module on in **Settings → Modules**. Check both **Standard Modules** and **Additional Modules**                                                                                                                                                                           |
+| A report shows no data                                                                                                                                                                         | Check that the reporting period covers the dates you want. Some reports need records to exist first (training records, event attendance)                                                                                                                                           |
+| A report's figures do not match the Training dashboard                                                                                                                                         | **Program Requirement Progress** and the summary's **Program Progress by Requirement** tab measure training-program progress, not compliance. Use the Training dashboard for compliance                                                                                            |
+| The Reports menu is missing                                                                                                                                                                    | You need **reports.view**, and the **Reports & Analytics** module must be on                                                                                                                                                                                                       |
+| Cannot assign a position to a member                                                                                                                                                           | You need permission to manage members, and you cannot give a position that carries more access than you hold                                                                                                                                                                       |
+| A role change is refused                                                                                                                                                                       | The message names the reason. You cannot edit a position holding access you do not have, or remove the last position that can manage members                                                                                                                                       |
+| Email Templates is missing                                                                                                                                                                     | It is under **Administration > Forms & Comms > Email Templates** and needs **settings.manage**                                                                                                                                                                                     |
+| **Send Test to Me** fails                                                                                                                                                                      | The department's email settings are missing or wrong. The message gives the reason. Check **Settings → Email** and use **Test Connection**                                                                                                                                         |
+| Emails stopped going out                                                                                                                                                                       | **First check Settings → Email** for a section that is turned on but incomplete: when turned on, it is the only route email takes. Complete it or turn it off. For Gmail or Microsoft 365, choose that platform, enter an app password, and select **Test Connection**             |
+| Emailed links open "localhost" or will not load                                                                                                                                                | Check the [email link address](#the-email-link-address)                                                                                                                                                                                                                            |
+| The Error Monitor shows many errors                                                                                                                                                            | Some are routine. Look for repeats (the occurrence count) and for **Server** and **Scheduled task** rows first                                                                                                                                                                     |
+| A scheduled task did not run                                                                                                                                                                   | Daily, weekly and monthly tasks run at their set time on the department's clock, not at restart; check the department's **Timezone**. See [Scheduled Tasks](#scheduled-tasks). Look for a **Scheduled task** row on the Error Monitor                                              |
+| The public portal returns nothing                                                                                                                                                              | Check all three: the portal is enabled, a key has been created and is not revoked, and the fields are turned on under **Data Control**                                                                                                                                             |
+| A compliance report fails                                                                                                                                                                      | Read the error in the report list. Save the thresholds once first; for an emailed report, check the email settings                                                                                                                                                                 |
+| Compliance profiles cannot be created                                                                                                                                                          | Save the compliance thresholds once first                                                                                                                                                                                                                                          |
+| Saving the compliance thresholds is refused with a message naming a profile ("…the _name_ profile would grade at-risk from 90% but compliant from 85%. Change that profile's override first.") | That profile overrides only one of the two thresholds and takes the other from the department, so your change would put its at-risk threshold above its compliant one. Change the profile's override on the **Profiles** tab first, then save the thresholds again. _(2026-12-10)_ |
+| Medical Screening is missing                                                                                                                                                                   | Turn it on in **Settings → Modules → Additional Modules**. You need **medical_screening.view**                                                                                                                                                                                     |
+| Equipment Check Reports are missing                                                                                                                                                            | You need **inventory.check_view** ("View equipment check templates and results") and the Inventory module. At least one check must have been submitted                                                                                                                             |
+| A dialog will not close                                                                                                                                                                        | Dialogs close with **Escape** or their close button (✕), not by selecting outside them. This stops a stray tap from throwing away what you typed                                                                                                                                   |
+| Times show in the wrong timezone                                                                                                                                                               | Check **Settings → Organization → Profile → Timezone**                                                                                                                                                                                                                             |
+| A scheduling admin bookmark opens the dashboard                                                                                                                                                | Scheduling setup pages are under **Administration > Scheduling Admin**. Open them from there and update the bookmark                                                                                                                                                               |
 
 ---
 

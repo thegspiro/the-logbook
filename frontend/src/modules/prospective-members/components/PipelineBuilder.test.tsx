@@ -275,6 +275,51 @@ describe('PipelineBuilder', () => {
   });
 });
 
+// The add handler built the new list from the stages it saw when Save was
+// pressed. A refreshed pipeline arriving while the request was in flight was
+// then overwritten, and the page told the stage it had just learned of was
+// gone.
+describe('PipelineBuilder adding a stage while the pipeline refreshes', () => {
+  beforeEach(() => {
+    mockAddStage.mockReset();
+  });
+
+  it('adds the new stage to the stages shown when the save returns', async () => {
+    const user = userEvent.setup();
+    let finishAdd: (stage: PipelineStage) => void = () => undefined;
+    mockAddStage.mockReturnValue(
+      new Promise<PipelineStage>((resolve) => {
+        finishAdd = resolve;
+      })
+    );
+    const onPipelineUpdated = vi.fn();
+    const view = render(
+      <ConfirmProvider>
+        <PipelineBuilder pipeline={buildPipeline([meetingStage])} onPipelineUpdated={onPipelineUpdated} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: /add stage/i }));
+    await user.type(screen.getByLabelText(/stage name/i), 'Orientation');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add Stage' }));
+    await waitFor(() => expect(mockAddStage).toHaveBeenCalled());
+
+    view.rerender(
+      <ConfirmProvider>
+        <PipelineBuilder
+          pipeline={buildPipeline([meetingStage, bareChecklistStage])}
+          onPipelineUpdated={onPipelineUpdated}
+        />
+      </ConfirmProvider>
+    );
+    finishAdd({ ...meetingStage, id: 'stage-new', name: 'Orientation', sort_order: 2 });
+
+    await waitFor(() => expect(onPipelineUpdated).toHaveBeenCalled());
+    const sent = onPipelineUpdated.mock.lastCall?.[0] as Pipeline;
+    expect(sent.stages.map((stage) => stage.id)).toEqual(['stage-1', 'stage-2', 'stage-new']);
+  });
+});
+
 // Deleting a stage deletes every applicant's progress record for it. The old
 // inline "Cancel / Delete" pair said nothing of that.
 describe('PipelineBuilder deleting a stage', () => {

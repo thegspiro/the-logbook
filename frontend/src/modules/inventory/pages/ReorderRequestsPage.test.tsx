@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { InventoryVendor, ReorderRequest } from '../../../services/eventServices';
@@ -149,10 +149,11 @@ describe('ReorderRequestsPage', () => {
     expect(await screen.findByText('No reorder requests found')).toBeInTheDocument();
   });
 
-  it('shows an error toast when loading fails', async () => {
+  // Was a toast behind an empty table; the failure is now said in the list.
+  it('reports a failed load in place of the list', async () => {
     mockGetReorderRequests.mockRejectedValue(new Error('boom'));
     renderWithRouter(<ReorderRequestsPage />);
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
   });
 
   it('renders requests', async () => {
@@ -698,5 +699,71 @@ describe('ReorderRequestsPage — opened from the attention queue', () => {
     await screen.findByText('SCBA Cylinders');
 
     expect(screen.queryByText('New Reorder Request')).not.toBeInTheDocument();
+  });
+});
+
+describe('ReorderRequestsPage — failed, empty and overtaken searches', () => {
+  beforeEach(() => {
+    mockGetReorderRequests.mockReset();
+    mockGetReorderRequests.mockResolvedValue([makeReq()]);
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+    mockGetLowStockItems.mockReset();
+    mockGetLowStockItems.mockResolvedValue([]);
+    mockGetVendors.mockReset();
+    mockGetVendors.mockResolvedValue([]);
+  });
+
+  it('says the list failed instead of "No reorder requests found", and retries', async () => {
+    mockGetReorderRequests.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<ReorderRequestsPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('boom');
+    expect(screen.queryByText('No reorder requests found')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create First Request' })).not.toBeInTheDocument();
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect((await screen.findAllByText('SCBA Cylinders')).length).toBeGreaterThan(0);
+  });
+
+  it('says a search matched nothing rather than offering the first request', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ReorderRequestsPage />);
+    await screen.findAllByText('SCBA Cylinders');
+
+    mockGetReorderRequests.mockResolvedValue([]);
+    await user.type(screen.getByLabelText('Search by item name...'), 'zzz');
+    expect(await screen.findByText('No reorder requests match these filters')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create First Request' })).not.toBeInTheDocument();
+  });
+
+  it('drops a slower answer for an earlier search', async () => {
+    let releaseFirst: (v: unknown) => void = () => {};
+    mockGetReorderRequests.mockImplementation((params: { search?: string }) => {
+      if (params.search === 's')
+        return new Promise((resolve) => {
+          releaseFirst = resolve;
+        });
+      if (params.search === 'sa') return Promise.resolve([makeReq({ id: 'r-2', item_name: 'Saw Blades' })]);
+      return Promise.resolve([makeReq()]);
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ReorderRequestsPage />);
+    await screen.findAllByText('SCBA Cylinders');
+
+    await user.type(screen.getByLabelText('Search by item name...'), 's');
+    await waitFor(() =>
+      expect(mockGetReorderRequests).toHaveBeenLastCalledWith(expect.objectContaining({ search: 's' }))
+    );
+    await user.type(screen.getByLabelText('Search by item name...'), 'a');
+    await screen.findAllByText('Saw Blades');
+
+    await act(async () => {
+      releaseFirst([makeReq({ id: 'r-3', item_name: 'Smoke Detectors' })]);
+      await Promise.resolve();
+    });
+    expect(screen.queryAllByText('Smoke Detectors')).toHaveLength(0);
+    expect(screen.getAllByText('Saw Blades').length).toBeGreaterThan(0);
   });
 });

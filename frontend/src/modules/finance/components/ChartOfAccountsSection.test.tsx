@@ -4,6 +4,9 @@
  * was then overwritten by it: the section read "No chart of accounts
  * uploaded" over a chart the server had just accepted, and offered no way
  * to remove it.
+ *
+ * Pass 9 (FIN2-54): a failed load showed its alert and nothing else, with no
+ * way to ask again short of leaving the page.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -72,5 +75,42 @@ describe('the chart of accounts section', () => {
     expect(screen.getByText(/^2 accounts, uploaded/)).toBeInTheDocument();
     expect(screen.queryByText(/No chart of accounts uploaded/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove chart' })).toBeInTheDocument();
+  });
+  it('offers Try again when the chart cannot be loaded', async () => {
+    chart.mockRejectedValueOnce(new Error('Network Error')).mockResolvedValue(UPLOADED);
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ChartOfAccountsSection onChanged={vi.fn()} />
+      </ConfirmProvider>
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText(/^2 accounts, uploaded/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(chart).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not offer Try again for a refused upload', async () => {
+    chart.mockResolvedValue(NO_CHART);
+    uploadChart.mockRejectedValue(new Error('Not an account list'));
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ChartOfAccountsSection onChanged={vi.fn()} />
+      </ConfirmProvider>
+    );
+    await screen.findByText(/No chart of accounts uploaded/);
+
+    await user.upload(
+      screen.getByLabelText('Upload chart of accounts'),
+      new File(['x'], 'accounts.csv', { type: 'text/csv' })
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not an account list');
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 });

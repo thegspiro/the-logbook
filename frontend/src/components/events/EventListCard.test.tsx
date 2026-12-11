@@ -63,7 +63,9 @@ describe('EventListCard', () => {
 
       expect(screen.getByText('On leave')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Going$/ })).not.toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: 'Respond anyway' }));
+      // Named for its event (EV2-63): a list of cards otherwise reads as a
+      // column of identical "Respond anyway" buttons.
+      await user.click(screen.getByRole('button', { name: 'Respond anyway to Ladder Company Drill' }));
       expect(handlers.onStartChangeRsvp).toHaveBeenCalledWith('evt-1');
     });
 

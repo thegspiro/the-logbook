@@ -800,9 +800,11 @@ SUBMISSION_FILE_RULES = FileRules(
         "application/pdf": ".pdf",
         "image/jpeg": ".jpg",
         "image/png": ".png",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
     },
     max_bytes=10 * 1024 * 1024,
-    description="PDF, JPG, or PNG",
+    description="PDF, JPG, PNG, or HEIC",
 )
 # Statuses in which the submitter may still change what they sent. Mirrors the
 # service's edit/delete guard: once an officer has ruled, the evidence is

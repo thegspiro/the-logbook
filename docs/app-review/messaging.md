@@ -3,7 +3,164 @@
 **Prefix:** `MSG2` · **Iteration:** B10 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4), 2026-08-13
 (pass 5, owner-requested docs/screenshots verification), 2026-11-26 (pass 6), 2026-11-30 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
+
+---
+
+## Pass 9 (2026-12-10) — the screening reminders, pass 8's open list, and every endpoint again: 4 fixed, 0 flagged
+
+**Backend:** `services/screening_appointment_reminder_service.py`,
+`services/screening_reminder_service.py`,
+`services/screening_schedule_notice_service.py`,
+`services/message_delivery_service.py`, `services/officer_service.py`,
+`api/v1/endpoints/email_templates.py`, `schemas/email_template.py`
+**Frontend:** read only; no change.
+
+### Scope
+
+The delta since pass 8 (`99938f7df`), kept to what touches messaging, email
+templates, scheduled emails or suggestions:
+
+- `d67399357`: the messages search debounce no longer resets the page on
+  mount.
+- `7fa21de11`, `7a2e49500`, `b248e33e1`: the day-before and day-of medical
+  screening reminders, their two templates, and applicants receiving them.
+- `d09bd2bd9`: the screening due reminder became an editable template.
+- `894906371`: long addresses wrap in the email-link notice.
+- `642846fde` / `bbbf87e6d` (MSG2-37's guard, security review) and
+  `f426300e7` / `e56f73dad` (the one-kind email policy endpoint).
+
+`2cd68f1e2` (the monthly training emails) was read for the email rules only;
+its grading belongs to B18. The outreach and fundraising notices in the same
+range belong to their own rows.
+
+Then pass 8's open list, and every route in the module for its gate and org
+scoping. Each fix has a test that was seen to fail on the unfixed code.
+
+### Fixed
+
+#### MSG2-38 — LOW — Reminder and delivery failures logged the exception's text — ✅ FIXED
+
+The day-before/day-of reminder (`screening_appointment_reminder_service.py`),
+the due reminder (`screening_reminder_service.py`), the scheduled
+confirmation's two failure handlers and their clean-up handlers
+(`screening_schedule_notice_service.py`), and the department message fan-out
+(`message_delivery_service.py`) each logged the raised exception's text. A
+refused recipient's exception text is the address, so it reached the log
+(pitfall #33, the class pass 8 closed as MSG2-35 in the SMTP path). They now
+log the exception's type beside the record or message id. Tests: one per
+service, each raising an exception that names an address and asserting the
+log carries the id and the type but not the address
+(`test_screening_appointment_reminders.py`,
+`test_screening_expiry_reminders.py`, `test_screening_schedule_notices.py` ×2,
+`test_message_delivery_service.py`).
+
+#### MSG2-39 — LOW — The footer save was unaudited, and wrote over a concurrent policy save — ✅ FIXED
+
+Pass 8's open item. `PUT /email-templates/footers` wrote no audit event, and
+it read the organization without the row lock that both member email policy
+writers take (`_locked_org`). All three rewrite the whole settings JSON from
+what they read, so a footer save that read before a policy save committed
+wrote the old required list back. The save now takes `_locked_org` and logs
+`email_footers_updated` with the default key and footer keys before and after
+(the keys, not the footer text). Tests: `test_email_footer_save.py`.
+
+#### MSG2-40 — LOW — The officer directory sync wrote the settings JSON without the lock — ✅ FIXED
+
+Found beside MSG2-39. `OfficerService.sync_directory` caches the office
+directory in the same JSON, rewritten from an unlocked read, and runs on
+every load of the officers screen, every officer save and nightly. It now
+re-reads the row with `with_for_update()` and `populate_existing` before it
+writes, and builds the new JSON from that read. A sync with nothing to change
+still takes no lock, so loading the screen does not wait on a settings save.
+Tests: `test_officer_directory_sync_lock.py`.
+
+#### MSG2-41 — LOW — A recipient list too long to store failed as a 500 — ✅ FIXED
+
+Pass 8's open item. `to_emails`, `cc_emails` and `bcc_emails` are stored
+encrypted in MySQL `TEXT` columns (65,535 bytes), and strict mode refuses a
+longer value, so an oversized list reached the commit and answered 500.
+`ScheduledEmailCreate` now refuses it with a 422 naming the field. The bound
+is the column's, measured on the value as it would be stored, so nothing the
+database accepted is refused. The integration half of
+`test_scheduled_email_address_cap.py` stores the longest accepted list
+(1,227 addresses of 36 characters) and shows one more fails at the database on
+its own.
+
+### Flagged
+
+None new.
+
+### Open (LOW, not fixed this pass)
+
+- Pass 7's MSG2-23 to MSG2-26 remain with the owner, and each is still
+  accurate: the test send's `to_email` is a bare string and merges real
+  records; scheduled emails send and then stamp, with the row lock held
+  through the send; the footer library has no version check (MSG2-39's lock
+  closes the server-side race between writers, not two admins' stale
+  copies); and the email-templates screen still asks for `settings.manage`
+  only.
+- The scheduled send's failure handler logs the exception's text, and so
+  does `safe_error_detail()`, which it calls for the stored message. Fixing
+  the handler's own line alone would not keep the text out of the log;
+  `safe_error_detail()` logging the text is repo-wide.
+- Other writers of `organizations.settings` outside this module still
+  rewrite it without the row lock.
+
+### Verified good ✅
+
+- **The screening reminders:**
+  - run twice, send once: `(record, date)` is unique, each claim is made in a
+    savepoint, and a failed send releases it for a later run that day;
+  - org-scoped at every read: records, claims, confirmations, members and
+    applicants;
+  - only current recipients: a record no longer _scheduled_ is skipped, a
+    member must be current and not deleted, and an applicant must still be in
+    the pipeline;
+  - email only, never copied and sent without `db`, so nothing lands in
+    message history, and no SMS;
+  - templates escape every user value; `office_details_html` is built from
+    escaped values.
+- **The debounce fix (`d67399357`):** the page still resets to 1 when the
+  search really changes, and typing back to the applied text within the delay
+  sends nothing. Message History already compared against the applied search.
+- **The one-kind policy endpoint:** gated on `settings.manage` /
+  `organization.update_settings`, limited to the three monthly kinds, locks
+  the row and audits the change.
+- **Routes:** all 65 in `messages.py` (13), `message_history.py` (2),
+  `email_templates.py` (18), `officers.py` (3) and `suggestions.py` (29) carry
+  an auth dependency. The admin routes require the permission they document;
+  the member routes (inbox, suggestions, board) scope to the caller.
+- **Org scoping (#14):** every by-id read and write filters
+  `organization_id`, or resolves through an in-org parent (message
+  recipients, attachments, forwards, votes). Client foreign keys are checked
+  in-org: the schedule's `template_id`, the preview's `member_id`, the
+  officer's `user_id`, and forward targets through `assert_all_in_org`.
+- **The monthly training emails (for the email rules only):** claimed and
+  committed before the send (at most once), email only, and logged by member
+  id and exception type.
+
+### Not filed
+
+- The messages admin search resets to page 1 and asks again when only
+  trailing spaces change; the trimmed query is the same.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the 14 changed
+    files: clean.
+  - `pytest -k "message or suggestion or officer or scheduled_email or push or email_template or footer or screening or email_policy or monthly_training"`
+    against `intranet_test`: 3,310 passed, 1 skipped (`py_vapid`).
+  - Marker routing (#30b): the no-database selection collects none of the
+    new database-backed tests.
+  - `check_endpoint_permissions.py --strict`: 0 errors, 0 warnings.
+  - With the fixes removed, the 11 new regression tests failed: 2 footer,
+    1 officer sync, 3 address cap (one per list) and 5 log-line tests (the
+    two reminders, the notice twice, the fan-out).
+- Frontend (no source change): `npm run typecheck`,
+  `npm run typecheck:tests` and `eslint src/modules/communications
+--max-warnings 0` clean; `vitest src/modules/communications`: 347 passed.
 
 ---
 

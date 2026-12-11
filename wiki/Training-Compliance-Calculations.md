@@ -73,7 +73,11 @@ or `compliance.manage`).
   requirement ticked as both is required. A profile created through the API
   with no required list grades every requirement except its optional ones.
 - **Compliant / At-Risk Threshold Override** replace the department thresholds
-  for those members.
+  for those members, each half on its own: a profile overriding only one takes
+  the other from the department. A department save that would put such a
+  profile's at-risk above its compliant is refused, naming the profile
+  _(2026-12-10)_; see
+  [Compliance Configuration](Compliance-Configuration).
 - A member no profile matches is graded against every active requirement, at
   the department thresholds.
 

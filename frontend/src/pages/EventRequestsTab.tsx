@@ -1326,10 +1326,10 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                                 type="button"
                                 onClick={() => removeRoleNeed(idx)}
                                 disabled={roleNeeds.length === 1}
-                                title="Remove this role"
-                                className="text-theme-text-muted p-2 transition-colors hover:text-red-600 disabled:opacity-30 dark:hover:text-red-400"
+                                aria-label={`Remove role ${idx + 1}`}
+                                className="btn-icon text-theme-text-muted transition-colors hover:text-red-700 disabled:opacity-30 dark:hover:text-red-400"
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
                               </button>
                             </div>
                           ))}

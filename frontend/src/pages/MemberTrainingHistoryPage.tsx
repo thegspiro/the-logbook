@@ -221,15 +221,16 @@ const RecordAttachmentsModal: React.FC<{
             This record was voided. It keeps the files it has, but takes no new ones.
           </p>
         ) : (
-          <label className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium">
-            <Upload className="h-4 w-4" />
+          <label className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover focus-within:ring-theme-focus-ring inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium focus-within:ring-2">
+            <Upload className="h-4 w-4" aria-hidden="true" />
             <span>{uploading ? 'Uploading…' : 'Upload certificate'}</span>
+            {/* sr-only rather than hidden: a display:none input is skipped by Tab. */}
             <input
               type="file"
-              className="hidden"
+              className="sr-only"
               disabled={uploading}
               onChange={(e) => void handleUpload(e)}
-              accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx"
+              accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.doc,.docx"
             />
           </label>
         )}

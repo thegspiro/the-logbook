@@ -488,7 +488,8 @@ The recorder cannot approve the batch or any entry they recorded. A
 reviewer who attended can approve their crewmates in the batch, but the
 service skips their own submission.
 
-**Attachments.** PDF, JPG or PNG, at most 10 MB, type checked by content,
+**Attachments.** PDF, JPG, PNG or HEIC (converted to a JPEG named `.jpg`,
+since 2026-12-09), at most 10 MB, type checked by content,
 stored under a server-generated name in the organization's self-reports
 storage area. `with-attachment` sends the certificate with the submission so
 it cannot be skipped. Approval copies the submission's attachment entries onto

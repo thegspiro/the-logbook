@@ -364,7 +364,7 @@ export const StartSkillTestPage: React.FC = () => {
               <button
                 onClick={() => setSelectedTemplateId('')}
                 aria-label="Change template"
-                className="text-sm text-green-700 underline dark:text-green-300"
+                className="touch-target-phone text-sm text-green-700 underline dark:text-green-300"
               >
                 Change
               </button>
@@ -504,7 +504,7 @@ export const StartSkillTestPage: React.FC = () => {
                   <button
                     onClick={() => setCandidates((current) => current.filter((c) => c.id !== candidate.id))}
                     aria-label={`Remove ${candidate.name}`}
-                    className="text-sm text-green-700 underline dark:text-green-300"
+                    className="touch-target-phone text-sm text-green-700 underline dark:text-green-300"
                   >
                     Remove
                   </button>

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.training import AssignmentStatus, Shift, ShiftAssignment, ShiftStatus
 from app.models.user import Organization
-from app.utils.positions import normalize_stored_positions
+from app.utils.positions import normalize_stored_positions, training_seat_tokens
 
 MAX_WIDGET_WINDOW_DAYS = 93
 ACTIVE_ASSIGNMENTS = {
@@ -38,6 +38,35 @@ def organization_window(
     local_start = datetime.combine(start, time.min, tzinfo=zone)
     local_end = datetime.combine(end + timedelta(days=1), time.min, tzinfo=zone)
     return local_start.astimezone(timezone.utc), local_end.astimezone(timezone.utc)
+
+
+def _is_trainee(shift: Shift | None, assignment: ShiftAssignment) -> bool:
+    """Whether ``assignment`` holds one of ``shift``'s training seats.
+
+    A crew seat the shift itself lists under the same name is the crew seat,
+    as ``SchedulingService.training_seat_on_shift`` decides.
+    """
+    if shift is None:
+        return False
+    tokens = {
+        token.casefold()
+        for token in training_seat_tokens(getattr(shift, "training_positions", None))
+    }
+    if not tokens:
+        return False
+    position = assignment.position
+    seat = str(getattr(position, "value", position) or "").strip().casefold()
+    if seat not in tokens:
+        return False
+    crew = normalize_stored_positions(shift.positions)
+    return not (
+        isinstance(crew, list)
+        and any(
+            str(slot.get("position") or "").strip().casefold() == seat
+            for slot in crew
+            if isinstance(slot, dict)
+        )
+    )
 
 
 class SchedulingWidgetService:
@@ -107,6 +136,17 @@ class SchedulingWidgetService:
             if _as_utc(shift.start_time) < today_end
             and _as_utc(shift.end_time or shift.start_time) > today_start
         )
+        # A trainee in a training seat rides beside the crew and fills none of
+        # its seats, so the gap figures count crew only, as the shift list,
+        # calendar and coverage report do (SCH2-65). today_staffing above is a
+        # headcount of who is on duty and keeps them.
+        shift_by_id = {str(shift.id): shift for shift in shifts}
+        crew_by_shift = Counter(
+            str(item.shift_id)
+            for item in assignments
+            if item.assignment_status in ACTIVE_ASSIGNMENTS
+            and not _is_trainee(shift_by_id.get(str(item.shift_id)), item)
+        )
         gaps = 0
         open_slots = 0
         for shift in shifts:
@@ -126,7 +166,7 @@ class SchedulingWidgetService:
                 if position
                 else max(len(required_positions), shift.min_staffing or 0)
             )
-            missing = max(required - by_shift[str(shift.id)], 0)
+            missing = max(required - crew_by_shift[str(shift.id)], 0)
             open_slots += missing
             gaps += int(missing > 0 and _as_utc(shift.start_time) >= today_end)
 

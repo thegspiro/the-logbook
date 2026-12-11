@@ -5,11 +5,11 @@
  * across the organization with force clock out capability.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Timer, StopCircle, RefreshCw } from 'lucide-react';
 import { useAdminHoursStore } from '../store/adminHoursStore';
 import { formatDuration } from '../utils/formatDuration';
-import { formatTime } from '../../../utils/dateFormatting';
+import { formatShortDateTime, formatTime, getTodayLocalDate, toLocalISODate } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import toast from 'react-hot-toast';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
@@ -23,8 +23,19 @@ const ActiveSessionsTab: React.FC = () => {
   const loadFailed = useAdminHoursStore((s) => s.activeSessionsLoadFailed);
   const fetchActiveSessions = useAdminHoursStore((s) => s.fetchActiveSessions);
   const forceClockOut = useAdminHoursStore((s) => s.forceClockOut);
+  // The session being ended. Its button stays disabled until the request
+  // settles, so a second confirmation cannot send a second force clock-out
+  // that the server answers with an error for a session it just ended.
+  const [endingId, setEndingId] = useState<string | null>(null);
+
+  // A session still running from an earlier department day names that day:
+  // "Started 3:00 PM" alone reads as this afternoon.
+  const today = getTodayLocalDate(tz);
+  const startedAt = (clockInAt: string) =>
+    toLocalISODate(clockInAt, tz) === today ? formatTime(clockInAt, tz) : formatShortDateTime(clockInAt, tz);
 
   const handleForceClockOut = async (entryId: string, userName: string) => {
+    if (endingId !== null) return;
     if (
       !(await confirm({
         title: 'End this session?',
@@ -35,11 +46,14 @@ const ActiveSessionsTab: React.FC = () => {
       }))
     )
       return;
+    setEndingId(entryId);
     try {
       await forceClockOut(entryId);
       toast.success(`Ended ${userName}'s session`);
     } catch {
       // error handled by store
+    } finally {
+      setEndingId(null);
     }
   };
 
@@ -133,7 +147,7 @@ const ActiveSessionsTab: React.FC = () => {
                         >
                           {formatDuration(session.elapsedMinutes)}
                         </span>
-                        <span className="text-theme-text-muted">Started {formatTime(session.clockInAt, tz)}</span>
+                        <span className="text-theme-text-muted">Started {startedAt(session.clockInAt)}</span>
                         {session.maxSessionMinutes !== null && (
                           <span className="text-theme-text-muted">
                             Limit: {formatDuration(session.maxSessionMinutes)}
@@ -156,8 +170,9 @@ const ActiveSessionsTab: React.FC = () => {
                     onClick={() => {
                       void handleForceClockOut(session.id, session.userName);
                     }}
+                    disabled={endingId !== null}
                     aria-label={`End ${session.userName ?? 'this member'}'s ${session.categoryName} session`}
-                    className="touch:min-h-11 flex shrink-0 items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-900"
+                    className="touch:min-h-11 flex shrink-0 items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-60"
                     title="End this session on behalf of the member"
                   >
                     <StopCircle className="h-4 w-4" />

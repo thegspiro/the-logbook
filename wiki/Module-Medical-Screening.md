@@ -75,6 +75,8 @@ Once it is on, the page is at **Administration → Members → Medical Screening
   done their own (see [4a](#4a-booking-and-marking-done-your-own-2026-12-07)).
   It never shows anyone else's, nor any result, provider or note. Reading it
   is not audited, like the dashboard counts; every booking and completion is.
+  _(2026-12-09)_ The box stays even when the rest of the page fails to load,
+  so a member can still book and mark done.
 - **The Members Administration hub** (`/members/admin`, a `members.manage`
   screen) adds a **Screenings current** metric and a "members not compliant
   with medical screening" attention item, only for a viewer who also holds
@@ -112,6 +114,8 @@ editing needs the manage permission, with an **Open the information page**
 button.
 
 A banner across the top counts screenings expiring in the next 30 days.
+_(2026-12-09)_ A failed check reads "Screenings expiring in the next 30 days
+could not be checked." with **Check again**, instead of showing no banner.
 
 ### 1. Set up requirements
 
@@ -240,6 +244,9 @@ picks the admin-hours category a member's own physical is credited to
 (active categories only; **Don't offer admin hours** turns it off, the
 default). A category deactivated since reads **A deactivated category (offers
 no hours)**. The applicant's copy of the page never carries it.
+_(2026-12-09)_ While the category list is loading or has failed, a saved
+category reads **The saved category (loading the list)** or **The saved
+category (the list could not be loaded)**, not **Don't offer admin hours**.
 
 ### 4a. Booking and marking done your own _(2026-12-07)_
 
@@ -266,7 +273,8 @@ applicable requirement sees no box.
 - **Claim the time as admin hours** appears only when **Credit physicals to**
   is set: **Started** and **Finished** file a **pending** admin-hours entry
   described only as "Department physical", checked like any manual entry
-  (overlap, 24 hours, not in the future). If the hours are refused, nothing
+  (overlap, 24 hours, not in the future) and required to fall on the day it
+  was done, in the department's timezone. If the hours are refused, nothing
   is saved. Manual entries are never auto-approved, so an officer reviews it.
 
 ### 5. The scheduled-screening email _(2026-12-02)_
@@ -295,7 +303,11 @@ prospect's record emails the applicant too; see below.
   appointment sends the same event again, so most calendars move it rather
   than adding a second one.
 - **Skipping it:** clear **Email the member a confirmation** on the record
-  form. Nothing is sent for that save.
+  form. Nothing is sent for that save. _(2026-12-09)_ A save without the email
+  that moves the appointment or ends it (also a member's own move with the
+  email off, or marking it done) forgets the earlier confirmation, so moving
+  it back to the first date later emails again rather than being treated as
+  already sent.
 - Never copied: the editor offers no CC, BCC or CC positions on it, and the
   server refuses them. Sent without a message-history copy.
 - Current members with an address, muted by the member's **Training and
@@ -311,7 +323,8 @@ scheduled_time_key)` is unique on `screening_schedule_notices`. A new time on
 
 ### 5a. The day-before reminder _(2026-12-05)_
 
-A daily task (`medical_screening_appointment_reminders`, 06:20) emails a
+A task (`medical_screening_appointment_reminders`, checked hourly, sending
+between 06:00 and 12:00 department time) emails a
 member or applicant whose screening is **Scheduled** for tomorrow, in the
 department's timezone. Applicants are reminded since 2026-12-07: at the
 address on their application, only while still in the pipeline (active, on

@@ -1058,6 +1058,81 @@ class TestAuthoritativeCheckTiming:
         assert len(notify.await_args.kwargs["warning_items"]) == 1
 
 
+@pytest.mark.unit
+class TestCompletingADraftNamesWhoCountedShort:
+    """EC2-51: finishing a draft recounted a line already on it without the
+    member's id, so a restock report it raised named nobody, where the same
+    count on a first submit named the crew member."""
+
+    async def test_the_recount_of_an_existing_line_carries_the_member(
+        self, service, mock_db
+    ):
+        item = MagicMock(
+            template_item_id="item-1",
+            status="not_checked",
+            is_expired=False,
+            required_quantity=4,
+            critical_minimum_quantity=None,
+            quantity_found=None,
+        )
+        check = MagicMock(
+            id="check-1",
+            checked_by="user-1",
+            overall_status="incomplete",
+            template_id=None,
+            apparatus_id=None,
+            items=[item],
+        )
+        check_result = MagicMock()
+        check_result.scalars.return_value.first.return_value = check
+        mock_db.execute.side_effect = [check_result]
+        template_item = MagicMock(check_type="count", deployed_lots=[])
+        reconcile = MagicMock()
+
+        with (
+            patch.object(
+                service,
+                "_load_checkable_template_items",
+                AsyncMock(return_value={"item-1": template_item}),
+            ),
+            patch.object(service, "_validate_and_snapshot_submission"),
+            patch.object(service, "_require_failure_notes"),
+            patch.object(service, "_apply_replacement_date", AsyncMock()),
+            patch.object(service, "_reconcile_count_observation", reconcile),
+            patch.object(service, "_resolve_expiration", return_value=None),
+            patch.object(service, "_update_apparatus_deficiency", AsyncMock()),
+            patch.object(service, "_send_check_failure_notification", AsyncMock()),
+            patch.object(service, "get_check", AsyncMock(return_value=check)),
+        ):
+            await service.complete_incomplete_check(
+                "check-1",
+                "org-1",
+                "user-1",
+                {
+                    "items": [
+                        {
+                            "template_item_id": "item-1",
+                            "item_name": "Gauze",
+                            "compartment_name": "Cab",
+                            "check_type": "count",
+                            "required_quantity": 4,
+                            "expected_quantity": None,
+                            "count_unit": None,
+                            "critical_minimum_quantity": None,
+                            "level_unit": None,
+                            "serial_number": None,
+                            "lot_number": None,
+                            "status": "fail",
+                            "quantity_found": 2,
+                            "notes": "Two used on a call",
+                        }
+                    ]
+                },
+            )
+
+        reconcile.assert_called_once_with(template_item, 2, "org-1", "user-1")
+
+
 class TestShiftCheckCompletionStatus:
     """A row is complete only after it has left the draft state."""
 

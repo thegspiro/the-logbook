@@ -390,6 +390,10 @@ Every item is tracked one of two ways:
   with members).
 - Issuing moves units from on hand to issued. A return moves them back.
 - A pool item must start with a quantity of at least 1.
+- A pool item is never assigned or lent whole. _(2026-12-10)_ An attempt is
+  refused with "Pool items are issued from stock, not checked out or assigned
+  whole. Use Issue for pool items." Before, it marked the whole stock as
+  assigned or checked out to one member.
 
 > **Tip.** Choose the tracking type when you create the item. It decides
 > whether the item goes through assignment (individual) or issue and return
@@ -621,11 +625,23 @@ were issued.
 > size on file for a sized line is told so on the review rather than being
 > handed the size the kit was built with.
 
-> **What if one part cannot be issued?** If a required part cannot be handed
-> out (for example none is on hand, or a tracked item is already assigned),
-> issuing stops and the message names the problem. Parts handed out before it
-> stay issued, so check the member's gear before trying again. A part marked
-> **Optional** is skipped instead.
+> **What if one part cannot be issued?** _(2026-12-10)_ The kit is issued
+> whole or not at all. If a required part cannot be handed out (for example
+> none is on hand, or a tracked item is already assigned), nothing is issued,
+> and the message names the problem. Fix it and issue the kit again: no part is
+> handed out twice. A part marked **Optional** that cannot be issued is skipped,
+> and the rest of the kit still goes out.
+>
+> Before 2026-12-10, the parts handed out before the failing one stayed issued,
+> with their stock taken and allowance used, and issuing the kit again after
+> restocking handed them out a second time. If your kit records from before
+> then show a member holding two of a kit part, that is the likely cause.
+>
+> **Check it yourself (INV2-61, open):** a kit line that names only a category
+> (no specific item), or whose item has since been deleted, is skipped without
+> a word, even when it is marked required, and the kit still reports "Kit
+> issued successfully". Open the kit before issuing it and give every required
+> line an item, or hand that part out separately.
 
 > **Tip.** Each part is returned on its own. There is no "return the whole kit"
 > action, because parts often come back at different times and in different
@@ -908,6 +924,12 @@ The member is told: "This tells the quartermaster you are bringing it back.
 Hand the item in as usual; it stays on your list until they confirm they have
 it."
 
+The window asks for the condition the gear is in and an optional note.
+_(2026-12-10)_ Each time it opens it starts fresh, so a condition or note
+typed for one item and then cancelled is never sent with the next. If you
+close it after changing anything, it asks **Discard your changes?**, with
+**Keep editing** and **Discard changes**.
+
 Once the notice is sent, the row reads **Quartermaster notified** with the
 date in place of the button, so it is not offered twice. The button returns if
 the quartermaster denies the notice, or after they receive the item.
@@ -1051,6 +1073,16 @@ Empty sections explain themselves. "Nothing has been issued to you yet." is
 followed by how gear arrives and a link to the Learning Center's **Your Issued
 Gear** walkthrough.
 
+_(2026-12-10)_ If your gear itself fails to load, the page says so, with the
+reason and **Try again**, in place of the tiles and lists. Before, a failed
+load showed three tiles at 0 and "Nothing has been issued to you yet.", which
+told you that you held nothing when the page simply had not loaded.
+
+> **Screenshot needed** (`05-162-my-equipment-load-failed.png`): **My Issued
+> Gear** after its load failed: the red alert with the reason ("Failed to load
+> your equipment" or the server's message) and **Try again** where the three
+> tiles and the lists would be, and no "Nothing has been issued to you yet."
+
 The gear widget on your dashboard uses the same counts and words as this page.
 
 ![My Issued Gear as an ordinary member — the count tiles and their permanent assignments](./images/05-66-my-equipment.png)
@@ -1161,7 +1193,12 @@ the request into an actual issuance, loan or assignment in one step.
    be a whole number of at least 1: a blank box or 0 is refused with "Enter a
    whole quantity of at least 1". (Before 2026-11-21 a blank box quietly issued
    the full requested quantity.)
-5. Confirm.
+5. For a **Checkout**, set **Expected Return**, the day the item is due back.
+   It must be in the future _(2026-12-10)_: a date today or earlier is
+   refused, because the loan would be overdue the moment it was made. The field
+   appears for a checkout only. A date typed before you switch the method to
+   **Issuance** or **Assignment** is not sent.
+6. Confirm.
 
 The request then shows **Issued** and a line saying how and when, for example
 "Fulfilled via issuance on 8/11/2026". The line does not name who fulfilled it
@@ -1252,6 +1289,12 @@ allowance for that category. Only pool items in the category count.
 | The allowance is 0                 | The member cannot receive that category without an override |
 | You tick **Override allowance**    | The limit is skipped; the issuance is recorded normally     |
 
+> **Check it yourself (INV2-62, open):** two issues to the same member at the
+> same moment, from different items in one category (two sizes of the same
+> polo, say), can both pass the allowance, so the member ends up over the
+> limit. It needs two quartermasters working on one member at once. If an
+> allowance matters, check the member's issued total after a busy issue day.
+
 ---
 
 ## Reorder Requests
@@ -1317,6 +1360,11 @@ they can be issued at once.
   instead.
 - **Restocked another way.** If stock comes back through a return rather than
   the reorder, the request stays open. Close or cancel it yourself.
+- **Deleting an order that has received stock** _(2026-12-10)_. Only a
+  **Pending** request can be deleted, and not once anything has been received
+  against it, even if its status was corrected back to Pending: "This order has
+  stock received against it, so it cannot be deleted. Cancel it instead."
+  Deleting it would have removed the record of the delivery.
 
 ![Receive stock on the ordered Rescue Rope, 150 ft request, which was never linked to an item: the Inventory item search and the note that the order isn't linked to an inventory item yet, with Receive stock disabled](./images/05-102-reorder-receive-unlinked.png)
 
@@ -1432,7 +1480,12 @@ Needs the **Manage gear, uniforms and equipment** permission.
 ![Receive Stock: four delivery lines, each its own item, lot and expiry, under one received date](./images/05-09-receive-stock-modal.png)
 
 **The whole delivery is saved, or none of it is.** If any line has a problem,
-nothing is saved and the errors are shown against those lines. A half-saved
+nothing is saved and the errors are shown against those lines.
+
+_(2026-12-10)_ A line with a lot number, expiry or quantity but no item picked
+is one of those problems: it reads "Pick an item for this line, or remove it."
+Before, such a line was left out of the save without a word, so part of the
+delivery went unrecorded. A half-saved
 delivery would be worse: you could not tell which lines landed, and entering it
 again would count some twice.
 
@@ -1543,6 +1596,10 @@ Needs the **Manage gear, uniforms and equipment** permission.
 6. Select **Import**. The result says how many were imported, and lists any
    rows that were skipped and why.
 
+_(2026-12-10)_ After **Remove file** or **Import More**, choosing the same file
+again loads it. Before, picking the file you had just used did nothing, so you
+had to choose another file first.
+
 A value with a comma in it must be in quotes, for example
 `"Gauze Pads, 4x4 Sterile"`. It is then read as one value.
 
@@ -1601,6 +1658,14 @@ have no expand toggle.
 
 This stops items being left with no place, and stops nested areas being cut
 off.
+
+### Moving a storage area
+
+**Edit** an area and change its **Parent Area** to move it, with everything
+inside it. _(2026-12-10)_ An area cannot be put inside one of the areas it
+holds: "A storage area cannot be placed inside itself or one of the areas
+inside it". Before, such a move was saved, and the area and everything under it
+disappeared from the page with no way to reach it to undo the change.
 
 ![Delete Quartermaster Shelving? refused on both counts: it holds items, which must move to another storage area first, and it has an area nested inside it, with Delete greyed out](./images/05-104-storage-area-delete-blocked.png)
 
@@ -2615,6 +2680,15 @@ to service** or **Keep out of service**. If you recorded its condition as poor,
 damaged or out of service, it cannot be returned to service until a later
 inspection records a safe condition.
 
+**Gear a member still holds stays with that member** _(2026-12-10)_. A repair
+or a failed inspection takes an item out of service even while it is assigned
+or on loan. **Return to service** on such an item is refused: "This item is
+still with a member. Check it in or unassign it before returning it to
+service." Close the holding first (**Check In** on **Temporary Loans**, or
+**Unassign** on the item's page). Before, Return to service made the item
+**Available** while the member still held it, so a second member could be
+given the same item.
+
 An item that was never taken out of service, such as an Available coat that
 was cleaned, keeps its status. The form says "This will record the completed
 work." and no **Work completed** box appears _(2026-12-06)_. The same goes for
@@ -2638,7 +2712,9 @@ Recording an inspection sets the item's **last inspection** to the completion
 date and works out **next inspection due** from the inspection interval. A
 **Fail** marks the item out of service. On a **Retired** item, a record added
 for the history updates the inspection dates only: it leaves the item retired
-and its condition as it was _(2026-12-06)_.
+and its condition as it was _(2026-12-06)_. An open repair recorded against a
+**Retired** item leaves it **Retired** too _(2026-12-10)_; before, it moved the
+item back to **In Maintenance**.
 
 For both actions, **Save Record** waits until the open records have loaded. If
 they cannot load, close the form and try again, rather than saving a duplicate.
@@ -3057,6 +3133,19 @@ The **Overview** dashboard shows:
    overdue loans and unresolved departure clearances. Each row has an action,
    such as **Review**, **Receive**, **Check in** or **Open item**. When it is
    empty it reads "Nothing is waiting for action. All inventory work is up to date."
+
+   _(2026-12-10)_ A gear request, a return notice or a write-off has no due
+   date, so its row says when it was filed, for example "Filed 3d ago ·
+   12/7/2026" or "Filed today · …". Before, it read "3d overdue", counted from the
+   day it was filed, as if it had missed a deadline. A loan or a departure
+   clearance with no due date reads "Loaned …" or "Opened …" the same way.
+   One with a due date, and an overdue delivery, still
+   reads "_n_d overdue · due …", and a date-only due date (a delivery, a
+   maintenance due date) is now compared on your department's calendar: a
+   delivery due today is not overdue until today ends. Before, it turned
+   overdue around 7 pm the evening before in US Eastern time. The
+   **Maintenance** page counts its due dates the same way.
+
 2. **Finish inventory setup**, until rooms, storage areas, categories and items
    all exist (see [First-Run Setup](#first-run-setup)).
 3. **Supply lines**: three large cards for the stock a department appoints
@@ -3972,6 +4061,7 @@ do not know them.
 | A number is too large for its field     | Refused, naming the field                                                                                                                                                                                    |
 | You change the tracking type            | Refused while the item is assigned or has stock issued. Return it first                                                                                                                                      |
 | A category is given itself as parent    | Refused, and so is any category below it                                                                                                                                                                     |
+| A vendor is renamed to only spaces      | Refused: "Vendor name cannot be blank" _(2026-12-10)_                                                                                                                                                        |
 
 ### Returns & Unassignment
 
@@ -3994,6 +4084,34 @@ do not know them.
 | The filters match no active items                                         | "No active items match these filters.", with **Choose different items** back to the picker                                        |
 | An item marked as labelled has its barcode changed                        | It goes back to **Needs a label**; the label on the gear no longer matches                                                        |
 | An item with no barcode, asset tag or serial number is marked as labelled | It is skipped; it has nothing to print, so it is never marked                                                                     |
+
+### Lists that fail to load _(2026-12-10)_
+
+When one of these screens cannot load its list, it now shows the reason with
+**Try again** where the list would be. Before, a failed load showed the
+screen's empty state, and often its "create the first one" button, which
+invited you to re-enter what was already on file:
+
+| Screen                                                                                                         | What a failed load used to say                                       |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **My Issued Gear**                                                                                             | "Nothing has been issued to you yet.", with every tile at 0          |
+| **Expiring on Apparatus**                                                                                      | "All stocked up"                                                     |
+| **Write-Offs**, **Gear Requests**                                                                              | An empty queue, or the rows (and count) of the filter you had before |
+| **Apparatus Inventory**                                                                                        | Nothing at all                                                       |
+| **Vendors**                                                                                                    | "No vendors yet", with **Add First Vendor**                          |
+| **Reorder Requests**                                                                                           | "No reorder requests found"                                          |
+| **Issuance Allowances**, **Categories**, **Variant Groups**, **Gear Kits**, **Storage Areas**, **Setup Guide** | The empty state and its create-first button                          |
+
+On **Gear Requests**, **Try again** after a later page fails retries that page,
+not page one.
+
+The same screens also ignore an answer that arrives late. If you change a
+filter, search or selection while the previous one is still loading, the slower
+answer for the old one no longer replaces the new list. Before, a quick switch
+between two apparatus could show the first rig's stock under the second, one
+member's gear could appear in another member's expanded panel on **Members**,
+and a **Load More** page for an old filter could be added to the new list on
+the item list.
 
 ### Notifications
 
@@ -4023,7 +4141,7 @@ do not know them.
 | A thermal label prints blank or without a barcode                     | Use Chrome or Edge. Check the paper size in the print window matches the label. For a large batch, the **PDF** is more reliable than **Print Labels**                                                              |
 | An item still says "Needs a label" after printing                     | The print is recorded only when you answer **Mark _N_ items as labelled**. Changing the code the label carries also clears the mark, on purpose                                                                    |
 | Low-stock email not arriving                                          | Check the item has a **Reorder Point** (pool items only) and that stock is at or below it. The alert is email only, and your administrator must have email set up                                                  |
-| A kit issue stopped part way                                          | A required part could not be issued. Parts before it were issued; check the member's gear, fix the problem, and issue the rest by hand                                                                             |
+| A kit issue was refused                                               | A required part could not be issued, so nothing in the kit was issued _(2026-12-10)_. Fix the problem the message names (restock, or return the tracked item) and issue the kit again                              |
 | Sizes are not preselected on a request                                | The member has no sizes on file. They can add them under **My Sizes**                                                                                                                                              |
 | An item page says "Item not found"                                    | The item may have been deleted, or the link is wrong                                                                                                                                                               |
 | The location filter shows nothing                                     | Check that storage areas are set up in rooms. Items with no place are under **no location at all**                                                                                                                 |
@@ -4092,7 +4210,13 @@ have moved, been renamed or work differently.
 - **Generating sizes and styles** works on any new item, and re-running it adds
   only missing sizes to the existing group. Styles are garment details (sleeve,
   fit, neckline, closure), not "Regular, Long, Short".
-- **Kits do not pick sizes** from size preferences.
+- **Kits pick sizes from the member's size preferences.** A sized kit line
+  reads **Member's size**, and the issue review shows the size resolved for
+  each line (see [Issuing a Kit](#issuing-a-kit)). Older notes saying kits
+  ignore size preferences predate this.
+- **A kit is issued whole or not at all** _(2026-12-10)_. If a required part
+  cannot be issued, nothing is. Older notes telling you to check which parts
+  went out and issue the rest by hand no longer apply.
 - **Only an inspection moves an item's inspection dates.** Older versions also
   moved them when any repair was completed. Gear whose inspection date already
   slid keeps the date it holds, because The Logbook cannot tell a slipped date

@@ -11,6 +11,7 @@ events, type/start/end/crew for shifts, etc.), so callers don't need to know
 platform-specific shapes.
 """
 
+from datetime import datetime
 from typing import Any
 
 from loguru import logger
@@ -18,8 +19,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.integration import Integration
+from app.models.user import Organization
 from app.schemas.integration import WEBHOOK_EVENT_TYPES
 from app.services.integration_health import record_integration_run
+from app.utils.org_timezone import ZONED_DATE_TIME_FORMAT, format_in_org_timezone
 
 # integration_type values that are chat/messaging platforms.
 MESSAGING_TYPES = ("slack", "discord", "microsoft-teams")
@@ -34,6 +37,49 @@ _DISCORD_CONTENT = {
     "shift": "🚒 Shift update",
     "training": "🎓 Training recorded",
 }
+
+
+# Payload fields that carry a stored UTC timestamp as ISO text.
+_TIME_FIELDS = ("start_time", "end_time")
+
+
+def localize_chat_times(
+    payload: dict[str, Any], organization: Organization | None
+) -> dict[str, Any]:
+    """A copy of ``payload`` with its timestamps as the department's wall clock.
+
+    Callers pass ISO text because the same payload goes on to the generic
+    webhook, whose receiver is a program. A chat message is read by people and
+    has no browser to localize it, so it is rendered the way an emailed time is,
+    with the zone's abbreviation because a reader may be elsewhere. The caller's
+    dict is not changed. A value that is not a timestamp ("TBD") is left as is.
+    """
+    localized = dict(payload)
+    for key in _TIME_FIELDS:
+        value = localized.get(key)
+        if not isinstance(value, str) or not value:
+            continue
+        try:
+            moment = datetime.fromisoformat(value)
+        except ValueError:
+            continue
+        localized[key] = format_in_org_timezone(
+            moment, organization, ZONED_DATE_TIME_FORMAT
+        )
+    return localized
+
+
+async def _organization(db: AsyncSession, organization_id: str) -> Organization | None:
+    """The department, for its timezone; None (the default zone) if unreadable."""
+    try:
+        return await db.get(Organization, str(organization_id))
+    except Exception as exc:
+        logger.warning(
+            "Could not load organization {} for chat times: {}",
+            organization_id,
+            type(exc).__name__,
+        )
+        return None
 
 
 def _webhook_url(integration: Integration) -> str:
@@ -193,11 +239,21 @@ async def dispatch_chat_notifications(
     doesn't suppress the others or bubble up into the request that triggered it.
     """
     sent = 0
-    for integration in await _enabled_messaging_integrations(db, organization_id):
+    integrations = await _enabled_messaging_integrations(db, organization_id)
+    if not integrations:
+        return 0
+    chat_payload = payload
+    if any(payload.get(key) for key in _TIME_FIELDS):
+        chat_payload = localize_chat_times(
+            payload, await _organization(db, organization_id)
+        )
+    for integration in integrations:
         delivered = False
         error: Exception | str = _NOT_ACCEPTED
         try:
-            delivered = await send_integration_notification(integration, kind, payload)
+            delivered = await send_integration_notification(
+                integration, kind, chat_payload
+            )
         except Exception as exc:
             error = exc
             logger.warning(

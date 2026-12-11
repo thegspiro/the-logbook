@@ -2,7 +2,7 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
-## Photo Location — Member JPEGs and PNGs Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02)
+## Photo Location — Member Photos Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02 and 2026-12-09)
 
 ✅ **Owner decision 2026-11-26: a JPEG or PNG photo filed with an attendance
 waiver request is stored without its location or other metadata.** The
@@ -54,14 +54,25 @@ Left open:
   upload path strips it too, exactly as waiver photos are.** Re-swept on
   2026-12-02 against `main`; the paths are the ones inventoried on
   2026-11-26 (the newer modules, such as youth firesetter cases and outreach
-  feedback, take no uploads). Each now stores through
-  `FileStorageService.store_upload(..., drop_photo_metadata=True)`, which
-  calls `FileStorageService.without_photo_metadata`: the type is detected
-  from the bytes, never the browser's claim; a JPEG or PNG has its original
-  malware-scanned, is stripped on a worker thread, and the stripped file is
-  what is checked, scanned again, hashed, sized and written, so the ledger
-  and the record describe the file kept; anything else (PDF, Word, Excel,
-  text, CSV, GIF, WebP, BMP, SVG) is stored byte for byte.
+  feedback, take no uploads). Each now goes through
+  `FileStorageService.photo_for_storage`: training self-reports and record
+  attachments, event and email-template attachments and prospect documents
+  by `store_upload(..., drop_photo_metadata=True)`; minutes, Documents,
+  apparatus and facility files and finance receipts by `prepare_upload` (or
+  `module_documents.prepare_document_upload`) before any folder or record
+  lock, then `store_prepared`. (What authentication wrote earlier in the
+  request stays locked through it, as during a waiver upload: always the
+  session row; the member's `users` row on a request that stamps a
+  password-expiry notice or starts or clears an MFA grace period; and, on
+  the request that starts one, the organization row, which the MFA notice's
+  `notification_logs` foreign key share-locks, so anything taking that row
+  for update waits for the upload.) The type is detected
+  from the bytes, never the browser's claim; a JPEG or PNG (and, since
+  2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
+  on a worker thread, and the stripped file is what is checked, scanned
+  again, hashed, sized and written, so the ledger and the record describe
+  the file kept; any other allowed file (PDF, Word, Excel, PowerPoint, text,
+  CSV, a calendar file, ZIP, BMP, SVG) is stored byte for byte.
 
   | Upload                                                                     | Where it is stored                                           |
   | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -81,7 +92,11 @@ Left open:
   Save it again and retry.") and nothing is stored. Until 2026-12-02 they
   accepted any file libmagic called a JPEG or PNG; a truncated or damaged one
   was stored as filed. The same caps apply (`MAX_JPEG_SEGMENTS`,
-  `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above.
+  `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above. **Since 2026-12-09
+  the same holds for a WebP or GIF**: one that cannot be walked (a RIFF or
+  chunk running past the end, a GIF without its trailer, no image, more than
+  `MAX_WEBP_CHUNKS` chunks, `MAX_GIF_BLOCKS` blocks or `MAX_GIF_SUB_BLOCKS`
+  sub-blocks) gets the same 400, where it used to be stored as filed.
 
   **Deliberately not stripped:**
   - **History keeps each photo's and scan's original as received**, on
@@ -110,26 +125,93 @@ Left open:
   its reason. It cannot see a file kept in a JSON or text column (a data
   URI), as the equipment-check submission was.
 
-- **A WebP or GIF uploaded through the paths above is stored byte for byte.**
-  Documents, training record attachments, minutes attachments, finance
-  receipts and apparatus and facility photos and documents accept WebP, and
-  every path but training self-reports accepts GIF. A WebP can carry EXIF, GPS included, and XMP; a GIF can
-  carry XMP. The 2026-12-02 decision names JPEG and PNG only, and the
-  stripper walks only those two formats. Open for an owner decision. Office
-  files and PDFs carrying photos of their own are likewise stored as filed,
-  as the 2026-11-30 waiver decision accepted for PDFs.
+- ~~**A WebP or GIF uploaded through the paths above is stored byte for
+  byte.**~~ ✅ **Owner decision 2026-12-09: stripped too, losslessly, on
+  every path above whose allowlist takes them.** Documents, training record
+  attachments, minutes attachments, finance receipts and apparatus and
+  facility photos and documents take WebP; every path but training
+  self-reports takes GIF. `app/utils/photo_metadata.py` walks each format
+  as it does a PNG:
+  - **WebP:** the image (VP8 or VP8L), its alpha, the animation (ANIM, and
+    each ANMF frame, whose own chunks are walked too) and the ICC profile
+    are kept; EXIF, XMP, every other chunk and anything after the RIFF go.
+    ANIM is rebuilt from its six bytes. Only the first ICCP is read, as
+    libwebp reads it: it is kept when VP8X flags it and it is an ICC
+    profile, every later one goes, and the flag follows what was kept. The VP8X header's EXIF and XMP flags
+    are cleared, and an orientation other than upright is written back as a
+    minimal EXIF holding that tag alone, as for a JPEG or PNG. It is read
+    where libwebp reads it, from the first EXIF chunk and only when VP8X
+    flags one, so a photo no decoder turned is not turned now.
+  - **GIF:** every frame, its colour tables and the graphic controls before
+    it (timing, transparency) are kept. The loop extension is rebuilt from
+    its loop count alone and each graphic control is cut to its four bytes,
+    so neither can carry anything else. An ICC profile is kept only when its
+    header checks out, so a block that is not a profile cannot ride under
+    its name; a profile that passes is kept verbatim, as a JPEG, PNG or WebP
+    profile is, and can carry bytes of its own. Comments, XMP and other
+    application extensions, plain-text blocks and anything after the
+    trailer go. A plain-text block's graphic control is kept, in order, for
+    the next frame, where every common decoder applies it, so no frame's
+    delay or transparency changes.
+  - The image data is copied byte for byte, so nothing is re-compressed
+    and every frame decodes to the same pixels.
+
+  Office files and PDFs carrying photos of their own are still stored as
+  filed, as the 2026-11-30 waiver decision accepted for PDFs. A BMP (email
+  template attachments only) is stored as filed; its format has no place for
+  EXIF or GPS.
+
+- **An SVG email template attachment is stored as filed, and can carry a
+  photo with its location.** SVG is markup, and it may embed a JPEG or PNG
+  as a `data:` URI, EXIF and GPS included. Only someone with
+  `settings.manage` or `organization.update_settings` can upload one, and
+  only to an email template. The 2026-12-09 decision named WebP and GIF;
+  nothing parses SVG. Open for an owner decision.
+
 - **An equipment-check signature is stored as the client sent it.**
   `signature_data` on a check submission is the PNG data URI the form's
   signature pad draws, kept verbatim. The pad writes no metadata, but a direct
   API call could send a PNG carrying text or EXIF chunks of its own. It is a
   signature rather than a photo upload, so it was left out of the 2026-12-02
   change. Open for an owner decision.
-- **HEIC: no gap on these paths today.** None of them accepts HEIC (a HEIC is
-  refused as a type not allowed), so none stores one with its location. Only
-  the waiver path converts HEIC. Open for an owner decision: should these
-  paths accept HEIC too, converted to a metadata-free JPEG as waiver photos
-  are? Nothing here converts HEIC; the decoder change for the waiver path
-  (pi-heif replaced by pillow-heif) is a separate change.
+- ~~**HEIC: no gap on these paths today.**~~ ✅ **Owner decision 2026-12-09:
+  every path above takes HEIC and converts it, as waiver photos are.** A
+  HEIC or HEIF photo (by detected type) has its original malware-scanned,
+  is converted by `app/utils/heic_to_jpeg.py` to a JPEG with no EXIF or XMP
+  within that path's own size limit, and is stored as the JPEG: checked,
+  scanned, hashed and sized as the file kept, under the uploader's name with
+  its extension turned to `.jpg` (`IMG_1234.HEIC` is recorded as
+  `IMG_1234.jpg`) and the type `image/jpeg`, so whatever name a path gives a
+  download, it ends in `.jpg`. The converter's refusals pass
+  through unchanged: a photo it cannot read or that is over 25 megapixels
+  is a 400, a missing decoder or a busy slot a 503. Each path stores under
+  its rules less HEIC, as the waiver path does, so a HEIC that somehow
+  skipped conversion is refused rather than kept. The photo is converted
+  before the path takes any folder or record lock (the minutes, a finance
+  request, an apparatus or facility folder, the system folders created by
+  the first upload with no folder yet or the first minutes publish), so a
+  25-second conversion never holds up other writers to that record. What
+  authentication wrote earlier in the request is held through it: always
+  the session row, so other requests on the same browser session, a token
+  refresh among them, wait for the upload; the member's `users` row on a
+  request that stamps a password-expiry notice or starts or clears an MFA
+  grace period; and on the request that starts one, a shared lock on the
+  organization row, taken by the MFA notice's `notification_logs` foreign
+  key, so anything that writes or locks the organization row waits for the
+  upload: every organization or module settings save, adding a member (the
+  next membership number is taken under that lock), creating a system or
+  module folder, and the finance and inventory paths that lock it. A
+  waiver upload behaves the same way. Moving the notice out of the request's
+  transaction is left to a separate owner decision. Each upload form offers
+  HEIC in its file picker. The paths that re-encode their images (profile
+  photos, equipment-check photos, storefront images, suggestion screenshots,
+  the organization logo) still refuse HEIC as a type not allowed; they were
+  not changed. On the two paths that check a name's extension against the
+  contents (events and email templates), a HEIC renamed `.jpg` or with no
+  extension is refused, as any file whose name and contents disagree is
+  there; the other paths convert it. History keeps its originals. The one conversion slot per
+  worker is now shared by all these paths; see the HEIC entry under
+  "Training — Waiver Request Documents".
 
 ## Public Website — Owner Decisions and What the First Version Leaves Out (2026-11-26)
 
@@ -194,16 +276,35 @@ An installation can now publish a website for its department's community
   one email a day with a count per campaign and no name in it. A member is
   emailed only when something is waiting that no earlier notice to them
   covered, so an unworked backlog is not repeated; a completed or cancelled
-  campaign brings no notice. Not built: choosing reviewers per campaign, a
-  notice the moment a gift arrives, editing how a name reads for the public
-  without editing the gift. On a small campaign the amount raised beside a
+  campaign brings no notice. A gift can carry the wording its donor asked for
+  (**Name to show publicly**, 2026-12-09, owner decision): whoever records the
+  gift types it, it is offered for review in place of the gift's own name, and
+  it is approved like any other. A gift imported from Zeffy starts without
+  one. Not built: choosing reviewers per campaign, a notice the moment a gift
+  arrives, and the donor typing the wording themselves, which waits on
+  donations taken on the website. On a small campaign the amount raised beside a
   count or a short list of names can show what one person gave; the dialog
   warns and the department decides (owner decision, 2026-12-09: the warning
   stays and nothing blocks it). At most 2,000 gifts per campaign, the newest,
   are read for the review list and for the page (raised from 500 on
-  2026-12-09), and each campaign has its own 2,000.
-- **A news post is a title and plain text** (2026-11-30): no pictures, no
-  formatting, no publishing at a set future time, and no RSS feed.
+  2026-12-09), and each campaign has its own 2,000. A campaign's own page
+  (2026-12-09) exists only while the campaign is listed: a completed campaign
+  has no page to look back on (owner decision). Its address cannot be chosen
+  or changed; it is cut from the name the campaign was first given.
+- **Open, for the owner: a named gift from an anonymous donor still shows its
+  `donor_name` to view-only members** (found in review, 2026-12-09; older
+  than that review). `present_donation` hides a gift's identity from a
+  `fundraising.view` caller when the gift itself is marked anonymous, and does
+  not look at whether the linked donor asked to be. The wording a donor asked
+  to be shown under (`public_name_requested`) does not share the gap: no
+  view-only caller is sent it at all. Closing it for `donor_name` means
+  loading each gift's donor wherever gifts are listed; the decision is whether
+  a donor's flag should hide every gift of theirs from view-only members.
+- **A news post is a title and plain text** (2026-11-30): no pictures and
+  no formatting. The RSS feed (2026-12-09) carries each post's opening lines,
+  not its whole text, and exists only once the website's address is set. A published post can be given a time to appear
+  (2026-12-09); one that has already been on the website keeps its date and
+  cannot be re-timed, and a post cannot be taken down at a set time.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
   permission for a public information officer who should write news without
   being able to change the organization's settings; adding one means a new
@@ -221,8 +322,15 @@ An installation can now publish a website for its department's community
 - **The canonical link, `og:url` and sitemap need the website's address typed
   in** (2026-11-30). The application cannot learn it from a request, so they
   are written only once Website address is set on the settings screen.
-- **No preview inside the members' application.** The pages are served only on
-  the public website port, so an administrator checks them there.
+- ~~**No preview inside the members' application.**~~ ✅ Built 2026-12-09, as
+  the owner chose: **Preview website** on the settings screen opens the saved
+  website in a tab of its own, published or not, for members with
+  `settings.manage`; a draft or scheduled news post has its own **Preview**.
+  **Still a limit:** a preview tab left open longer than a sign-in lasts (30
+  minutes between renewals) answers "Could not validate credentials" on its next link,
+  because a tab's own navigation cannot renew a sign-in; reopening the
+  preview from the settings screen does. Changes not yet saved are not
+  previewed.
 - **The bundled TLS proxy does not serve the website by itself.** A
   host-installed nginx and the Compose `production` profile need the server
   block in `infrastructure/nginx/public-site.conf.example` added by hand.
@@ -726,26 +834,36 @@ as it stands. The Website News limit is under the Public Website section above.
   cannot tell whether the session counts (it fails open by design, #4788) all
   bypass it. **The decision:** enforce it on the server, or accept a
   browser-only rule.
+- **Decided and fixed 2026-12-09.** Owner decision: open low ratings first in
+  the query. `list_responses` orders by open low, followed-up low, then the
+  rest (newest first in each) before taking 500, so the limit drops only the
+  oldest responses that need nothing. As recorded:
 - **The Outreach Requests Feedback list keeps the 500 newest responses, then
   puts low ratings first.** Over 500 responses in the chosen period (likely
   only under **All time**), an older low rating that was never followed up
   drops off without notice. **The decision:** accept it at one department's
   volume, or put open low ratings first in the query.
-- **Decided and fixed 2026-12-09.** Owner decision: an **Edit note** button
-  that keeps who followed up and when. `PATCH
-/event-requests/{id}/feedback/follow-up` changes the note alone and logs
-  the change under the editor. As recorded:
+- **Decided and fixed 2026-12-10.** Owner decision: an edit changes the note
+  and keeps who followed up and when. **Edit note** (or **Add a note**) saves
+  through `PATCH /event-requests/{id}/feedback/follow-up`, and the request's
+  activity records "Changed the follow-up note" with who changed it. As
+  recorded:
 - **A follow-up note cannot be edited.** Changing it means **Not followed up
   after all** (which deletes the note) and marking again. The API accepts a
   re-mark; the screen does not offer one.
+- **Fixed 2026-12-09.** **Edit** checks a changed street address or ZIP code
+  against the department's other visits (leaving out the activity being
+  edited, `exclude_activity_id`), and an event's **CRR activities** card shows
+  the **Repeat visit** badge. As recorded:
 - **Repeat visits are flagged only when an activity is first logged.** The
   **Edit** dialog does not run the check, and an event's **CRR activities**
   card shows no **Repeat visit** badge.
-- **A youth firesetter case's age is stored unencrypted.** The name, guardian
-  contact and notes are encrypted; `child_age` is a plain integer kept with
-  the referral date. The IT Manager (`*`) can also open these records, which
-  the page's privacy line does not mention. **The decision:** whether either
-  is acceptable.
+- **Fixed 2026-12-10.** A department save is checked against every profile
+  that inherits half its pair (active or not), and an inversion is refused
+  with a reason naming the profile (`_check_profiles_against_department` in
+  `compliance_config_service.py`). Only an inversion the save causes is
+  refused, so a profile already stored inverted blocks no other save; it is
+  caught when that profile is edited. As recorded:
 - **A department-level threshold save checks only the department's own pair.**
   CS6-7 (#4792) refuses an inverted compliant / at-risk pair on a partial
   update and on a profile override, but lowering the department's
@@ -1063,10 +1181,28 @@ the coordinator picks the template each time (no default per outreach type).
   not checked again. **Moving an apparatus night from its own event page is
   not re-checked** — the owner chose requests only; Edit event and the
   event's own Postpone move the crew without asking.
-- **A postponement to a date TBD leaves the crew on the cancelled event.**
-  Rescheduling opens a new calendar event without a crew, and the
-  coordinator adds it again. Carrying it over automatically would seat members
-  on a date they never agreed to.
+- **A crew postponed to a date TBD comes back when the request is
+  re-scheduled** _(owner decisions of 2026-12-10)_. The postponement cancels
+  the request's calendar event with the crew on it; scheduling the request
+  again creates a new event and copies the crew onto it automatically. The
+  copy is of the night as it was, so seats, notes, the EVOC rule, sign-up
+  approval and the hours category changed with **Edit this night** come back
+  too. **Every seat comes back open**: the members held seats on a date that
+  no longer exists, so they sign up again (**Email members** can ask them).
+  The new date is checked for apparatus conflicts first, as any move is. The
+  cancelled night keeps its own crew as a record of who was on it. Choices
+  made without a ruling:
+  - **Only when Schedule creates a calendar entry.** Scheduling with no
+    calendar entry leaves nothing to put the crew on, so it stays on the
+    cancelled night and the coordinator adds one later from the request.
+  - **Members are not emailed** that their seat lapsed. The cancellation of
+    the original event already reached everyone marked going.
+  - **Only someone who can manage apparatus events brings it back.** Adding
+    a crew needs `apparatus_events.manage` as well as `events.manage`, so
+    copying one does too. When a coordinator without it schedules the
+    request, the crew stays on the cancelled night and the request's
+    activity log says so; someone with the permission adds the crew from the
+    request.
 
 ## Sign-In Email — An SSO-Only Member Cannot Change Their Own (ADV2-2, 2026-11-17)
 
@@ -2903,8 +3039,8 @@ Boundaries drawn without a ruling:
 - **Notes are treated as resident details.** They are encrypted, shown only
   with `crr.view_contact`, and cleared with the details, because free text is
   where a resident's name or condition turns up.
-- **Clearing is a daily task** (03:55 UTC when run from cron; every 24 hours
-  from startup under the built-in scheduler). It clears address, name, phone,
+- **Clearing is a daily task** (03:55 UTC when run from cron; 03:55 on the
+  department's clock under the built-in scheduler). It clears address, name, phone,
   email and notes on activities older than the period, keeps ZIP, city, state,
   county and counts, and stamps the activity so the page says the details were
   cleared. An activity that never held details is left unstamped. Neither
@@ -2945,10 +3081,11 @@ information. Boundaries drawn without a ruling:
   activity ids and never the address), and only when something matched.
 - **The form checks the address when it leaves the street-address or ZIP box**,
   and says so when the check could not be made rather than implying the
-  address is new. Only the logging form checks: **Edit** on an existing
-  activity does not, and an activity's card counts only the visits before it,
-  so the first visit to a home carries no badge. The event page's **CRR
-  activities** card does not show the badge.
+  address is new. **Edit** checks too _(2026-12-09)_, but only when the
+  address or ZIP code was changed, and it leaves the activity being edited
+  out of the count. An activity's card counts only the visits before it, so
+  the first visit to a home carries no badge; the event page's **CRR
+  activities** card shows the same badge.
 
 **Part 3 — Outreach Impact breakdowns (built 2026-11-23).** A Community risk
 reduction section on Outreach Impact, and on its print page. Owner decisions
@@ -3059,6 +3196,16 @@ ruling:
 - **Outreach Impact shows the counts only when there are any** in the period
   or the one before it, so a department that does not run the programme is
   not shown a row of zeros.
+- **Every identifying detail is encrypted** _(owner decision, 2026-12-09)_:
+  the child's first name and age, the guardian's name, phone and email, and
+  the notes. The age moved from a plain integer to an encrypted one (migration
+  `585c20727398`, column type `EncryptedInteger`), so the database can no
+  longer check its 0-to-17 bound; the request schema and the service do. The
+  age is not used in any count.
+- **System administrators can open these records** _(owner decision,
+  2026-12-09)_. `*` holders keep the permission, as decided for resident
+  details on 2026-11-26, and the page's privacy line names them alongside the
+  caseworkers and the Chief.
 - **Its own module.** `youth_firesetter.manage` is not under `events.` or
   `crr.`, so `events.*` and the CRR grants do not reach it; only `*` does. An
   events manager who is not an interventionist or the Chief sees the counts on
@@ -3080,8 +3227,8 @@ ruling:
 - **Small counts can still point at a child** in a small department ("one
   referral this month"). The counts are shown to events managers as decided;
   the department should bear that in mind when sharing the print summary.
-- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron; every
-  24 hours from startup under the built-in scheduler) commits each department's
+- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron;
+  04:05 on the department's clock under the built-in scheduler) commits each department's
   clearing with its audit row, and one department's failure does not stop the
   others.
 
@@ -4240,7 +4387,8 @@ that wants its membership committee to read these answers grants it by hand.
 
 ## Self-Report Attachments — What Happens to the File (2026-08-23)
 
-A member can attach a certificate (PDF/JPG/PNG, 10 MB) to a self-reported
+A member can attach a certificate (PDF/JPG/PNG/HEIC, 10 MB; a HEIC is kept as
+a JPEG) to a self-reported
 training. Where the bytes end up, and when they are removed, is deliberate —
 and partly still open.
 
@@ -10279,7 +10427,10 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
   so the storage ledger and the attachment row describe the file kept; the
   page shows it like any other. A photo that cannot be decoded is a 400
   asking the member to save it as JPEG; it is never stored as filed, and
-  there is no fallback when the dependency is missing.
+  there is no fallback when the dependency is missing. **Since 2026-12-09
+  (owner decision) every other member upload path converts HEIC the same
+  way**; see "Photo Location — Member Photos Lose Their Metadata" at the top
+  of this file.
   - **The decoder runs in a child process** (`heic_decode_worker.py`, under
     `python -I`, with no application code and none of the server's
     environment). An independent review found that a one-byte change to a
@@ -10352,11 +10503,18 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     10-second timeout, and an unbounded queue behind three of them ran past
     nginx's 60-second read timeout: the member saw a 504 while the request
     was still filed. A request with several photos waits for each in turn.
+  - **Since 2026-12-09 that one slot serves every upload path that takes
+    HEIC** _(consequence of the owner decision, limits not changed)_: a
+    training certificate, a document, an event or minutes attachment, a
+    prospect's document, an email-template attachment, an apparatus or
+    facility file and a receipt now queue for the same conversion as a
+    waiver photo. Under load the 15-second wait runs out more often, and the
+    member gets the 503 above and tries again.
   - **"Per process" is per uvicorn worker, so a multi-worker image runs one
     conversion per worker at once** _(open, app review B24 pass 6, CI2-5)_.
     The backend image's default command (`backend/Dockerfile`, `--workers 4`)
     and the combined image (`WEB_CONCURRENCY`, default 4) can therefore run
-    four children of about 193 MB each at 24 MP, beside four server
+    four children of 189.8 MiB each at 24 MP, beside four server
     processes, against the 768 MB limit the 25 MP cap was sized for. The
     kernel then kills a child (it raised its own OOM score) and that member
     gets the "couldn't read this photo" 400 for a good photo.
@@ -10383,13 +10541,28 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     photo is too large to accept. Save a smaller copy as a JPEG and try
     again." The cap is checked before decoding, on the larger of the size
     libheif reports and the coded size a `clap` crop is taken from.
-    The child's peak was measured at about 193 MB for an iPhone's default
-    24 MP photo and 360 MB for its optional 48 MP one; the backend container
+    The child's resident peak was measured at 189.8 MiB for an iPhone's
+    default 24 MP photo and 352.3 MiB for its optional 48 MP one (virtual
+    peaks 319.6 MiB and 482.4 MiB, inside the 640 MiB address-space cap);
+    see "How the decoder's memory was measured" below. The backend container
     is limited to 768 MB (384 MB in `docker-compose.minimal.yml`) and the
     child counts against it. So the default photo converts and a 48 MP one
     does not. On the minimal compose file even a 24 MP photo may not fit
     beside the server; if so the kernel kills the child, the member gets the
     "couldn't read this photo" 400, and the server keeps running.
+    - **How the decoder's memory was measured** _(2026-12-09, pillow-heif
+      1.9.0)_. The real worker decoded smooth-gradient 512-pixel-tile grid
+      photos (5712 × 4284 and 8064 × 6048, the layout an iPhone writes)
+      under the server's limits, three runs each; the figures are the
+      largest `VmHWM` (resident) and `VmPeak` (virtual) the kernel reported
+      in the worker's `/proc/self/status`, and agreed with
+      `RUSAGE_CHILDREN` from a parent that held only the file's bytes.
+      pi-heif 1.4.0, measured the same way, peaked at 187.7 MiB and
+      350.7 MiB resident (298.3 MiB and 461.1 MiB virtual), consistent with
+      the "about 193 MB" and "360 MB" this entry gave before. Do not measure
+      from a parent that has just built the photo in memory: a child's
+      maximum resident size counts what it inherits from the parent at
+      `fork`, which once reported 258 MiB and 490 MiB for these same photos.
     - ~~**That size is the size after any crop**~~ ✅ **Fixed 2026-12-02:
       the cap counts the coded size.** A HEIC can code a large image and
       crop it (`clap`) to a small one; the size libheif reports is the
@@ -10448,7 +10621,7 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     over is a 400.
   - ~~**JPEG and PNG waiver documents still keep their own EXIF**, GPS
     included.~~ ✅ **Owner decision 2026-11-26: stored without their
-    metadata, losslessly**; see "Photo Location — Member JPEGs and PNGs Lose
+    metadata, losslessly**; see "Photo Location — Member Photos Lose
     Their Metadata" at the top of this file.
 - ~~**There is no preview of a document in the page.**~~ ✅ Resolved
   2026-11-23 (owner decision): a JPEG or PNG opens in a dialog on the request
@@ -12530,6 +12703,74 @@ control was used.
 a coordinator's changes to someone else's seat are, the release path should
 write the same row the assignment path does.
 
+## Apparatus — Decisions From App Review B2 Pass 9 (2026-12-09)
+
+Details in `docs/app-review/apparatus.md` → Pass 9.
+
+### AP2-49 — Apparatus report configs are stored and nothing reads them
+
+`/apparatus/report-configs` saves `is_scheduled`, `schedule_frequency` and
+`email_recipients`, and no task, sender or screen reads the table. A department
+that sets one up never receives a report (pitfall #19).
+
+**The decision:** build the scheduled sender, or retire the configs and their
+routes.
+
+### AP2-50 — Maintenance records and component notes are deleted with no trace
+
+Both are hard-deleted, and neither delete writes an audit row. Service history
+an NFPA review may ask for can vanish without a record of who removed it.
+
+**The decision:** soft-delete them, or write an audit row on delete.
+
+### AP2-51 — The label page pairs labels with ids by position
+
+`LabelPrintPage` takes preview item _i_ to belong to requested id _i_. The
+apparatus preview returns rows in database order and leaves out ids it cannot
+find. The apparatus list sends one id, so nothing is mislabelled today. A
+multi-select would mislabel a test print or drop a vehicle.
+
+**The decision:** have the preview return each item's id, a change to the
+shared label service and every module that prints labels.
+
+## Facilities — Decisions From App Review B4 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/facilities.md` → Pass 9.
+
+### FAC2-49 — Most facility writes are not audited
+
+Facility type and access-key writes are audited, and so are uploads. Facility
+create, edit, archive and restore are not; nor are photo and document deletes,
+facility type delete, status and maintenance-type writes, or any write to the
+sensitive tier: utility accounts (which carry account numbers), insurance,
+capital projects and occupants. Someone holding `facilities.delete` can remove
+an insurance document record and nothing records who did it.
+
+**The decision:** which of these events the department wants in the audit log.
+Archive and restore, file deletes and the sensitive tier are the strongest
+candidates.
+
+### FAC2-50 — Maintenance and inspection `attachments` take any reference
+
+The `attachments` list on maintenance and inspection records accepts any
+`file_path` string, another organization's `document:<uuid>` included, with no
+length or count limit, and returns it to `facilities.view` holders: the
+field FAC-8 deliberately hides on photos and documents. No screen or reader
+uses it (pitfall #19).
+
+**The decision:** remove the field from the create and update schemas, or
+validate each entry as a facility file reference. Either changes the API.
+
+### FAC2-51 — A create-only role can issue access keys and codes
+
+`POST /facilities/access-keys` accepts `facilities.create`, so a role holding
+only that can issue a physical key or door code to a member. The same role
+cannot list keys or revoke them, which need `facilities.edit` or
+`facilities.manage`.
+
+**The decision:** whether issuing a credential should need edit or manage, as
+revoking does.
+
 ## Facilities — Decisions From App Review B4 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/facilities.md` → Pass 7.
@@ -12652,6 +12893,12 @@ before the shifts age out.
 stamp before sending (a crash then sends nothing). Decide together with
 NOTIF2-27, which has the same shape for reminders.
 
+**Resolved 2026-12-06 (1d9ac67f7), re-verified in B11 pass 9.** The summary
+run now commits each shift's stamps before the next shift, so a later error
+no longer rolls back an earlier shift's. The at-least-once residue (a crash
+between the send and its commit) is the "Scheduled reminder delivery is not
+atomic with its database stamp" entry above.
+
 ## Notifications — Decisions From App Review B11 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/notifications.md` → Pass 7.
@@ -12677,6 +12924,9 @@ emails every member again. This was open from pass 6.
 **The decision:** commit per event (a crash then re-sends one event's
 reminders at most), or confirm the current at-least-once behaviour and say so
 in the code (pitfall #36).
+
+**Resolved 2026-12-06 (1d9ac67f7), re-verified in B11 pass 9.** Commit per
+event was chosen; the residue is the same entry NOTIF2-38 points to.
 
 ## Forms — Decisions From App Review B13 Pass 7 (2026-12-01)
 
@@ -12899,6 +13149,36 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
+## Events — Decisions From App Review B17 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/events.md` → Pass 9.
+
+### EV2-64 (LOW/MED) — A public event request submitted twice is stored twice
+
+`POST /event-requests/public` has no idempotency key. A double submit, or a
+browser retrying a request that timed out after it was processed, stores two
+requests, sends the requester two confirmations, notifies the coordinator
+twice and spends two of the department's daily allowance. Pitfall 36 asks for
+a key that makes a second run a no-op.
+
+**The decision:** which key — the same contact email, type and preferred
+dates within a few minutes, or a request id the form sends — given that one
+school can genuinely ask for two visits.
+
+### EV2-67 (LOW) — The department iCal feed names outreach requesters
+
+The department's subscribed calendar (`/public/v1/calendar/org/{token}.ics`)
+lists an outreach event with its generated title ("Station Tour — {requester
+or organisation}") and the venue address the requester gave. Since
+`927dab11c` the public calendar and website show such an event as "Community
+outreach event" with no description or location. The feed needs its token
+and is meant for the department's own calendars, but nothing stops a
+department publishing the link, for example on its website.
+
+**The decision:** apply the public calendar's masking to the feed too, add a
+switch for it on the iCal integration, or leave the feed as the members'
+full calendar.
+
 ## Events — Decisions From App Review B17 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/events.md` → Pass 8.
@@ -12943,6 +13223,9 @@ That commit landed 20 minutes before this entry was written, so the finding
 was probably made against a tree without it. Unless the next Events pass
 finds a case that path does not cover (it applies only when the event offers
 the excuse box and has a series workflow), the entry can be closed.
+
+**Closed 2026-12-11 (B17 pass 9):** confirmed on `main`; `useRSVPForm`
+sends a request for each allowed occurrence.
 
 ## Events — Decisions From App Review B17 Pass 7 (2026-12-01)
 
@@ -13165,6 +13448,35 @@ The historical import already truncates to 5,000 characters.
 
 **The decision:** the limit. A limit refuses input that is accepted today.
 
+## Grants & Fundraising — Decisions From App Review B14 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/grants-fundraising.md` → Pass 9.
+
+### GF2-48 (LOW) — An approved donor name outlives a campaign move, and an anonymity round trip
+
+A name approved for the public website is stored against the exact text
+reviewed. Moving the gift to another donor sends it back to review. Moving it
+to another campaign does not, so the name appears on the second campaign's
+page without anybody reviewing it there. And a gift (or donor) marked
+anonymous and later un-marked shows its approved name again without a fresh
+review, although whatever prompted the anonymity may still apply.
+
+**The decision:** reset the review on a campaign move, on any change to
+anonymity, on both, or keep the approval as an approval of the text alone.
+Resetting means some names drop off a live page until approved again.
+
+### GF2-49 (LOW) — A campaign's public address keeps the name it was created under
+
+`public_slug` is cut from the campaign's name when it is made and never
+changes, so a printed link keeps working after a rename. A campaign created
+under a working title and renamed before it is listed publishes the old title
+in its address and in the sitemap, and nothing in the application can change
+it.
+
+**The decision:** let a `fundraising.manage` holder change the address while
+the campaign has never been listed (or at any time, accepting broken links),
+or keep it fixed.
+
 ## Grants & Fundraising — Decisions From App Review B14 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/grants-fundraising.md` → Pass 8.
@@ -13178,6 +13490,10 @@ to end". The dashboard widget does respect the dates, so the two disagree.
 
 **The decision:** hide campaigns outside their dates on the public page, close
 them automatically at their end date, or keep "while it is Active" as the rule.
+
+_Pass 9 (2026-12-10):_ each listed campaign now also has a page of its own
+(`/support/<public_slug>`) and a sitemap entry, under the same rule, so an
+ended campaign keeps those too.
 
 ### GF2-33 — A pledge's donor can change under linked gifts
 
@@ -13324,6 +13640,23 @@ scheduled emails and history all accept `settings.manage` or
 
 **The decision:** open the screen to `organization.update_settings` as well,
 in the route, the navigation and the three route registries.
+
+## Integrations — Decisions From App Review B12 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/integrations.md` → Pass 9.
+
+### INT2-43 — A generic webhook's URL is shown back; a chat webhook's is not
+
+A Slack, Discord or Teams webhook URL is stored encrypted and never returned.
+A generic webhook's `url` is stored in public config, so the integrations list
+and detail responses return it in full to everyone holding
+`integrations.manage`. Such URLs often carry a token in the path, which is why
+pass 7 stopped logging them (INT2-23). Moving `url` into the encrypted keys
+needs a migration of the stored rows, and the settings form would then have to
+treat a blank URL as "keep the saved one", as it does for the chat webhooks.
+
+**The decision:** encrypt the generic webhook URL (a migration and a settings
+change), or keep showing it to the administrators who can already change it.
 
 ## Integrations — Decisions From App Review B12 Pass 8 (2026-12-05)
 
@@ -13490,6 +13823,255 @@ Moving an approved report to flagged hides it from the trainee but leaves the
 requirement credit it released.
 
 **The decision:** whether flagging an approved report withdraws its credit.
+
+## Training — Decisions From App Review B18 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/training.md` → Pass 9.
+
+### TR2-54 (LOW-MED) — A monthly-email lapse date survives a spell when the requirement was not graded
+
+`build_monthly_report` clears a member's `training_unmet_since` row only when
+the requirement is graded met. A spell when it reads catch-up or not yet held,
+or no longer applies to the member at all, leaves the row in place. A member
+unmet in October, out of the requirement's scope from November to February,
+and unmet again in March is reported as "out since October 31". With a limit
+under about 150 days, they go straight onto the chief's "past the limit" list.
+
+**The decision:** whether a spell without grading ends a lapse, so that the
+next one starts a new clock (clear the row whenever the requirement is not
+graded unmet), or whether only being met does.
+
+### TR2-55 (LOW) — A lapse from an expiry or a catch-up deadline is dated a day early
+
+The monthly emails date an expired certificate's lapse from its expiry date,
+and a passed catch-up deadline's from the deadline day. On both days the
+compliance matrix still shows the member as met (TR2-11). A rolling lapse is
+dated from the first day out. So "Out since" names a day the member was in
+good standing, and these lapses reach the chief's escalation limit one day
+sooner than a rolling one. The design spec names `expiry_date` as the start,
+and tests pin it.
+
+**The decision:** keep the spec's dates, or start both from the day after, so
+that every source dates the first day out.
+
+## Scheduling — Decisions From App Review B19 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/scheduling.md` → Pass 9.
+
+### SCH2-70 (LOW) — A trainee keeps a training seat after their enrollment ends
+
+A training seat is granted on an active enrollment, and only when the member
+signs up or is assigned. Nothing looks at the seat again. A driver candidate
+who is withdrawn, put on hold or fails the program keeps every training seat
+they already hold on future shifts. One who completes it stays a trainee
+beside the qualified driver, and close-out still asks for a trainee report
+against the program they have finished. No code path that changes an
+enrollment's status reads `shifts.training_positions` or a `training:` seat.
+
+**The decision:** what happens to future training seats when an enrollment
+leaves active. The options are to leave them (today's behaviour, with the
+officer moving the member by hand), to tell the shift officer, or to release
+the seat. Completing the program might also offer the member the real seat.
+
+## Orgs, Roles & Users — Decisions From App Review B21 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/orgs-roles-users.md` → Pass 9.
+
+### ORU2-61 (LOW) — The welcome email's failure log still carries the provider's error text
+
+When a new member's welcome email cannot be sent, `create_member` logs a line
+naming the member by id (ORU2-60) followed by the error. A mail server that
+refuses the recipient usually quotes the address in that error, so the address
+can still reach the log. Logging only the error's class would keep it out, but
+an operator would no longer see why the email failed: a refused address, a
+failed sign-in to the mail server, or a timeout.
+
+**The decision:** keep the error text for diagnosis, or log only its class and
+give up the reason.
+
+ORU2-34 to ORU2-36 (pass 7) and ORU2-5 to ORU2-10 (pass 6) are unchanged.
+
+## Compliance & Skills — Decisions From App Review B22 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/compliance-skills.md` → Pass 9.
+
+### CS9-2 (LOW) — A failed online knowledge test reads "In progress" on every compliance screen
+
+Since #5016 the shared grader credits a `knowledge_test` requirement from the
+member's online attempts (`_grade_member_requirement` in
+`backend/app/services/training_compliance.py`). A submitted, passed attempt in
+the window grades the requirement completed. Any other attempt in the window,
+a submitted failure included, grades it `in_progress`. So a member who sat the
+annual exam in March and failed reads "In progress" on the compliance matrix,
+the member's own requirements and the officer reports until the window
+closes, even once they have no attempts left under `max_attempts`.
+Reproduced: one attempt `(2026-03-01, submitted, failed)` graded on
+2026-05-15 returns `in_progress`. Either way the member counts as not
+compliant; only the label differs.
+
+**The decision:** whether a failed attempt means "In progress" (the member has
+started), or the requirement reads as not started (or a failed state) until a
+pass, perhaps "In progress" only while an attempt is open or attempts remain.
+
+## Finance — Decisions From App Review B20 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/finance.md` → Pass 9.
+
+### FIN2-55 (LOW) — Submitting an expense report checks the lines it read before its lock
+
+`submit_expense_report` locks the report row, which refreshes the report and
+its total. Its lines come from a separate, plain SELECT, and under REPEATABLE
+READ that answers from the snapshot the request's first read opened. A line
+added in another tab, or by the finance office, while the submit waited for
+the report's lock is not in that list. The submit then skips three checks on
+that line: the receipt check, the substantiation deadline, and the open-budget
+check. The report goes to approval with the line, and its total includes it.
+Found by reading; not reproduced.
+
+The fix is to read the lines again under the report's lock, as the receipt
+upload and the line edit now do. But `get_expense_report(for_update=True)` has
+nine callers, among them cancellation, the reimbursement check and the
+receipt upload, so this changes what those paths lock. It needs its own change and its own race tests,
+not a fix in a review pass.
+
+**The decision:** whether to read the lines under the lock in
+`get_expense_report` for every locked caller, or only in `submit_expense_report`.
+
+## Core Infra — Decisions From App Review B24 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/core-infra.md` → Pass 9.
+
+### CI2-11 (LOW-MED) — The built-in scheduler does not record that today's run of a daily task happened
+
+Since 2026-12-09 the built-in scheduler runs each daily, weekly and monthly
+task at its set time on the department's clock
+(`backend/app/services/scheduled_task_timetable.py`). The day of a task's
+last run is kept only in the memory of the worker that ran it. At startup,
+and when a worker takes the scheduler claim from another, every task whose
+time has already passed today runs. That covers a backend that was down when
+a task was due, as decided, but it also re-runs a task that did run at its
+time. A restart at 15:00, a deploy for example, runs again every daily task
+from 00:30 to 13:40. A task that keeps no record of what it sent sends again:
+`run_inventory_low_stock_alerts` emails the quartermasters the 07:00 low-stock
+list a second time and adds second bell entries. Tasks that claim their send
+(the open-ended leave digest, the NFC audit digest) do not.
+
+A worker can also take the claim while the holder is still alive. The claim
+lasts 180 seconds and is renewed after each task, so a single task that runs
+longer than that lets a standby worker in, and that worker runs today's
+passed tasks again.
+
+Before 2026-12-09 a restart ran every task, so this is less than it was. It is
+recorded because "runs once, in case the backend was down" reads as if a task
+that already ran is not run again.
+
+**The decision:** keep re-running today's passed tasks on a restart or a
+takeover, relying on each task to be safe to run twice (Pitfall #36), or record
+the day of each task's last run where every worker can read it, such as a
+Redis key per task beside the scheduler claim, so that only a run that did not
+happen is caught up.
+
+CI2-9 (pass 8), CI2-5 and CI2-6 (pass 6) are unchanged.
+
+## Security, Audit & IP — Decisions From App Review B23 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/security-audit-ip.md` → Pass 9.
+
+### SEC9-1 (LOW) — The audit-log severity filters compare an enum column with a free string
+
+`GET /security/audit-log/entries` and `GET /security/audit-log/export` take
+`severity` as any string and compare it with the `SeverityLevel` column, under
+two `# type: ignore[arg-type]` comments (`security_monitoring.py:510`, `:511`
+and `:598`). Today an unknown value returns an empty list, and a value in
+another case (`INFO`) can match through the column's case-insensitive
+collation. Typing the parameter as `SeverityLevel` removes the suppressions,
+but an unknown or differently cased value would then be refused with a 422.
+No screen sends this filter; an API caller or script might.
+
+**The decision:** type the parameter and accept the 422 (lower-casing the
+value first would keep `INFO` working), or keep today's lenient filter and
+convert the string to the enum by hand, answering an unknown value with an
+empty list.
+
+SEC8-4 (pass 8), SEC7-6 and SEC7-7 (pass 7), and SEC2-11 to SEC2-14 (pass 6)
+are unchanged.
+
+## Public Portal — Decisions From App Review B26 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/public-portal.md` → Pass 9.
+
+### PP9-3 (LOW) — A hidden fundraising goal can be worked out on the campaign's own page too
+
+Each listed campaign now has a page of its own (`/support/<address>`). It prints
+the same three figures as the Support page, so PP8-4 applies to it as well: a
+campaign that shows the amount raised and the progress bar but hides the goal
+gives the goal away (goal ≈ raised × 100 / percent).
+
+**The decision:** the one PP8-4 asks for. Whatever is chosen there applies to
+both pages, because both read `goal_view` in
+`backend/app/services/public_site_fundraising.py`.
+
+### PP9-4 (LOW) — Each view of a campaign page reads up to 2,000 gifts
+
+For a campaign that shows donors' names, every anonymous view of its page loads
+up to 2,000 completed gifts with their donors (`offered_donations`,
+`backend/app/services/campaign_public_names.py`) to find the approved names.
+Nothing is cached. The page is limited only by the website's 240 requests a
+minute per address. This is the same class as PP7-6. It is acceptable at one
+department's scale.
+
+**The decision:** accept it, or cache the approved names per campaign (for
+example until the next review or the next completed gift).
+
+PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4, PP7-6 and PP2-8 to PP2-11 are unchanged.
+
+## Onboarding — Decisions From App Review B25 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/onboarding.md` → Pass 9.
+
+No new decision. The pass fixed five LOW findings and raised none for the
+owner. One fix changes what an operator can see, and is recorded here for that
+reason: `POST /onboarding/reset` now checks completion a second time, under the
+onboarding status row's lock, just before it deletes anything. A Finish that
+commits in another tab while a reset is on its way now refuses the reset with
+the same 400 as the opening check ("Cannot reset after onboarding is
+completed"), and the audit log records `onboarding.reset_failed` after the
+`onboarding.reset_initiated` it had already written. Before, the reset went on
+and emptied the installation that had just been completed (ONB2-13).
+
+ONB2-11, ONB2-14, ONB2-15 and ONB2-25 (pass 8) and ONB2-9 and ONB2-10
+(pass 6) were re-read against the code and are unchanged.
+
+## Frontend Shared — Decisions From App Review B27 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/frontend-shared.md` → Pass 9.
+
+### FE2-26 (LOW) — Sixteen module stores keep the previous member's view after sign-out
+
+Signing out navigates within the app rather than reloading the page, so
+in-memory stores survive it unless they register with the session-reset
+registry (`frontend/src/utils/sessionReset.ts`), which the auth store runs at
+sign-in and sign-out. Admin hours, IP security, skills testing and, since this
+pass, the storefront are registered; scheduling is reset by name, and learning
+progress is keyed by member. Sixteen are not: footers, email templates,
+officers and scheduled emails (communications), medical screening, org chart,
+legal documents, membership, finance, grants, prospective members, facilities,
+onboarding, reports, minutes and apparatus.
+
+On a shared station, the next member who opens one of those screens sees what
+the previous member had loaded until their own load answers, and in some keeps
+it if that load fails. Each screen needs a module permission, and with one department
+per installation a member holding it can read the same department-wide lists,
+so the exposure is the previous member's selected record (a member's profile,
+a screening record or a prospect's detail) and their filters.
+
+**The decision:** give each of the sixteen stores a reset and register it (a
+change in every module, each needing a request guard like the storefront's), or
+reload the page on sign-out, which clears every store at once but also drops
+the API cache's warm entries and every loaded module chunk, so the next sign-in
+loads the app afresh.
+
+FE2-10 to FE2-13 (pass 6) are unchanged.
 
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
@@ -13667,6 +14249,88 @@ agrees with the membership-package status.
 
 **The decision:** keep "Motion failed", or say "No valid vote" for an item
 decided by no quorum.
+
+## Elections — Decisions From App Review B5 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/elections.md` → Pass 10 (rotation pass 9).
+
+### ELEC2-47 (MED) — Two attestations at once can leave a paper batch pending
+
+`attest_manual_ballot_batch` locks the election and the batch, adds the
+officer's attestation, then counts the batch's attestations with a plain read.
+Under InnoDB's REPEATABLE READ that count answers from the snapshot the request
+took before it waited on the lock (pitfall #27). With two attestations required,
+two officers confirming within the same moment each count only their own, so
+the batch stays "pending" with both attestations on file. A pending batch is
+left out of the results, and attestation closes with the election, so the paper
+votes are lost from the certified count unless a third officer attests.
+
+The fix is either a locking read of the attestation count, which is a locking
+range scan (the shape that deadlocked in inventory, INV2-62, though here every
+writer already holds the election and batch locks in the same order), or an
+attestation counter on the batch row, which needs a migration.
+
+**The decision:** which of the two, and whether a stuck batch should be
+re-evaluated when it is listed.
+
+### ELEC2-48 (LOW) — Two nominations of the same member can both be stored
+
+`create_nomination` refuses a duplicate (same member, same position) by
+counting existing rows. ELEC2-44 now locks the election first, but the count is
+still a plain read from the request's earlier snapshot, and `candidates` has no
+unique key on election, member and position. Two members nominating the same
+person at once can therefore both succeed, and the nominee appears twice.
+
+**The decision:** add a unique key (a migration that must first settle any
+duplicates already stored, pitfall #35), or accept the rare duplicate, which a
+manager can remove before Close Nominations.
+
+### ELEC2-49 (LOW) — A manager can add a candidate after the slate is frozen
+
+Close Nominations freezes the slate (W50-38): a nominee can no longer respond,
+and a manager can neither accept, un-accept nor remove a candidate. The
+manager's Add Candidate route (`POST /elections/{id}/candidates`) checks only
+that the election is not closed, so it still adds an accepted candidate to a
+frozen slate, and to an election whose voting is open, where members who have
+already voted never saw the name.
+
+**The decision:** whether Add Candidate should respect the frozen slate and the
+open ballot as removal does, or whether officers rely on it to add a late
+candidate.
+
+### ELEC2-50 (MED) — A merge chain stored before the ELEC2-42 fix still loses votes
+
+Before ELEC2-42, merging a write-in that already had variants merged into it
+left a chain ("bob" → "Bob B" → "Bob Baker"). The tally follows one link, so
+"bob"'s votes counted for no one. New merges re-point the variants and leave no
+chain. Chains already stored are counted as before, on purpose. Following them
+when reading results would change a closed election's tally, perhaps its
+winner, with no results revision, while the result filed with the minutes
+still stands.
+
+**The decision:** whether to correct affected elections. That would mean
+finding stored chains, re-pointing them as an audited results revision, and
+superseding the filed minutes result without rewriting its snapshot.
+
+## Equipment Check — Decisions From App Review B7 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/equipment-check.md` → Pass 9.
+
+### EC2-49 (LOW) — A shared checklist prefills from whichever truck ran it last
+
+A type-level checklist (one checklist for every engine, say) has no apparatus
+of its own, so its "last check" prefill (counts, level readings and the seal
+shortcut) comes from whichever truck filed it last. The running quantity
+on each shared item is also one value for every truck, updated by whichever
+truck counted last, and the count prefill prefers it. A fix that scoped only
+the last check and seals to the shift's truck was withdrawn on review: it let
+a truck's own seal match while the count shown was another truck's, so
+confirming the seal would have filed that count without a recount.
+
+**The decision:** whether a shared checklist should track one running quantity
+per truck, in which case the prefill, the seal shortcut and the restock
+figures can all be per truck, or keep one shared figure, in which case the
+seal shortcut should not confirm a count on a shared checklist.
 
 ## Core Infrastructure — Decisions From App Review B24 Pass 8 (2026-12-05)
 
@@ -13964,3 +14628,101 @@ Storage pickers.
 
 **The decision:** whether facility changes should carry through to room
 Locations, and whether archiving should deactivate them.
+
+## Inventory — Decisions From App Review B3 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/inventory.md` → Pass 9.
+
+### INV2-61 — A required kit line with no item is skipped, and the kit reports success
+
+`issue_kit_to_member` skips any line whose `item_id` is null. That covers a
+category-only line, which the kit schema allows, and a line whose item was
+deleted, since the foreign key is `SET NULL`. The kit then reports "Kit issued
+successfully" with the line never issued, even when the line is required. A
+required line whose item is missing for another reason is refused, so the two
+cases already disagree.
+
+**The decision:** whether a required category-only line should be refused
+until the quartermaster picks an item for it, or be offered for a pick at
+issue time. Refusing it outright would make every kit built with such lines
+impossible to issue.
+
+### INV2-62 — The per-category allowance can be exceeded by two issues at once
+
+`issue_from_pool` locks only the item row. `check_allowance` totals the
+member's issuances across every item in the category with a plain read. So two
+issues to one member from different items in the category, such as two sizes
+of the same polo, can both pass a cap of 3 (pitfall #27).
+
+The usual fix is a lock on the member's row plus a locking read of the total.
+It was tried in app review B3 pass 9 and withdrawn because it deadlocks. The
+locking `SUM` takes gap locks on `item_issuances`, so concurrent issues to
+_different_ members block each other's inserts. On an empty ledger every
+capped issue collides.
+
+A deadlock-free fix keeps a counter row per member, allowance and period, and
+reads it with a primary-key lock. It needs a migration and a backfill from the
+existing issuances.
+
+**The decision:** whether the counter table is worth a migration. The cap is a
+soft one that a quartermaster can already override.
+
+### INV2-63 — The charges screen says a charge is final, and the backend does not enforce it
+
+`ChargeManagementPanel` says "A charge is final once applied".
+`update_issuance_charge` still lets an applied charge be set back to none,
+pending or waived, keeping its old amount. It also accepts "charged" with no
+amount on an item that has no recorded cost, which leaves the amount NULL.
+
+**The decision:** whether an applied charge may be reversed, and by whom; then
+make the screen or the backend say the same thing.
+
+### INV2-64 — Lint suppressions already in the tree
+
+CLAUDE.md counts neither an `eslint-disable` nor a `# noqa` as a fix. On
+2026-12-10, before this pass, the tree held:
+
+- **62 frontend files with 77 `eslint-disable` comments:**
+
+  | Count | Rule                                                      |
+  | ----- | --------------------------------------------------------- |
+  | 47    | `react-hooks/exhaustive-deps`, most with a written reason |
+  | 17    | `react-refresh/only-export-components`                    |
+  | 9     | `testing-library/no-node-access`                          |
+  | 2     | `no-control-regex`                                        |
+  | 1     | `@typescript-eslint/no-explicit-any`                      |
+  | 1     | `@typescript-eslint/no-unsafe-return`                     |
+
+- **44 backend `# noqa` comments other than `F401`** under `backend/app/`. The
+  `E712` ones in inventory are INV2-2.
+
+List them with `grep -rn "eslint-disable" frontend/src` and
+`grep -rn "# noqa" backend/app | grep -v "noqa: F401"`. Clearing them means
+restructuring effects and queries file by file, well past one module's review.
+The three in `InventoryItemsPage.tsx` each explain why the dependency is left
+out.
+
+**The decision:** whether to schedule a sweep, rule by rule, or to accept the
+documented `exhaustive-deps` cases as an exception in CLAUDE.md.
+
+## Forms — Decisions From App Review B13 Pass 9 (2026-12-10)
+
+Details in `docs/app-review/forms.md` → Pass 9.
+
+### FORM2-59 (LOW) — At the daily limit, a honeypot-caught submission is still told it succeeded
+
+A public form takes at most `PUBLIC_FORM_DAILY_LIMIT` submissions a day. Once
+that is reached, a person's submission is refused with a 429. A submission the
+honeypot catches is dropped before the allowance is reserved, so it still gets
+the fake 201. Comparing the two replies on a day the form is at its limit
+therefore shows which field is the trap. PP8-3 and FORM2-54 made the two replies
+match in every other case.
+
+The allowance is reserved by an atomic Redis `INCR`, so checking it spends a
+slot.
+
+**The decision:** whether to have caught submissions spend the allowance as
+well, so both are refused alike at the limit but bots can use up the day's
+submissions for people; to read the counter without incrementing it on the
+caught path, at the cost of a second Redis call; or to accept this, since it
+only appears once the form is already at its limit.

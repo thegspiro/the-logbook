@@ -139,15 +139,19 @@ class IPSecurityService:
                 f"Duration cannot exceed {MAX_EXCEPTION_DURATION_DAYS} days"
             )
 
-        # Check for existing active/pending exception for same IP and user
+        # A live or pending exception for the same host and member. Compared by
+        # host identity, as the allow decision is (SEC8-5): "::ffff:a.b.c.d"
+        # is the host "a.b.c.d", and a row stored before W74 keeps whatever
+        # spelling was typed, so no SQL equality on the string covers both.
         existing = await db.execute(
-            select(IPException.id)
+            select(IPException.ip_address)
             .where(IPException.user_id == str(user_id))
-            .where(IPException.ip_address == ip_address)
             .where(_live_or_pending())
-            .limit(1)
         )
-        if existing.scalar_one_or_none():
+        requested_host = host_identity(ip_address)
+        if any(
+            host_identity(stored) == requested_host for stored in existing.scalars()
+        ):
             raise ValueError(
                 "An active or pending exception already exists for this IP"
             )

@@ -1211,4 +1211,14 @@ describe('EventRequestsTab editing a signup role', () => {
     expect(select).toHaveValue('educator');
     expect(select).toHaveFocus();
   });
+
+  // EV2-61: the remove button's only name was a `title`, and it was about
+  // 32px on a phone; `btn-icon` carries the 44px touch target.
+  it('names the remove button for its row and gives it a touch-size target', async () => {
+    renderBoard('/events/admin/requests/sched-1');
+    await screen.findByRole('combobox', { name: 'Role needed' });
+
+    const remove = screen.getByRole('button', { name: 'Remove role 1' });
+    expect(remove).toHaveClass('btn-icon');
+  });
 });

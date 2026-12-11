@@ -3,7 +3,7 @@
 **Prefix:** `GF2` · **Iteration:** B14 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
 
 **Backend:** `endpoints/grants.py` (1,842 L, 45 endpoints), `services/grant_service.py`
 (1,000 L), `services/fundraising_service.py` (540 L), model `models/grant.py`
@@ -13,6 +13,139 @@
 (state machine), GF-8 (anonymity), GF-9 (float/PII) left open.
 
 ---
+
+## Pass 9 (2026-12-10) — donor names on the public website, campaign pages, and pass 8's open list: 3 fixed, 2 flagged
+
+### Scope
+
+The delta since pass 8 (`df063213a..origin/main`) touching this module is
+twenty-one commits, nearly all one feature: a campaign may say on the public
+website how many gifts it has had, or list donor names that a
+`fundraising.manage` holder approved one by one, and each listed campaign has
+a page of its own at `/support/<public_slug>`. Read in full:
+
+- `services/campaign_public_names.py` (new) and its four routes in
+  `grants.py`;
+- `services/public_site_fundraising.py`, the `/support/{slug}` handler and
+  the sitemap entries in `api/public/site.py`, and `support_campaign.html`;
+- the three migrations (`c9f4b7e2a6d3`, `d80173a8e14e`, `45cdfe858df7`);
+- the model, schema, `donor_privacy` and `fundraising_service` changes
+  (`public_name_requested`, the slug on create, the review reset when a gift
+  moves donor);
+- the daily names-waiting notice in `grant_reminder_notifications.py`;
+- `CampaignPublicNamesReview.tsx`, `CampaignPublicWebsiteControl.tsx`,
+  `CampaignsPage.tsx`, `DonationFormPage.tsx`, and the opportunities
+  deadline label (`aa2388aa7`).
+
+The public-website preview (`b0ab3e3ca`, `ab5523eaa`) and the news feed were
+read only where they reach fundraising: a preview, for `settings.manage`,
+shows what publishing would show and no more. They belong to the public
+portal's review.
+
+All 59 routes (`grants.py` 50, `zeffy.py` 9) plus the Zeffy webhook were
+enumerated again for their gate. Every read is `fundraising.view`, every write
+`fundraising.manage`, the dues match and confirm `finance.manage`, and the
+four new name-review routes `fundraising.manage`. Each fix has a test that
+was red on the unfixed code.
+
+**The name review holds.** A name is offered only for a completed gift of the
+campaign that is not anonymous and whose donor is not anonymous; anonymity is
+re-read on every request, so marking either hides an approved name at once. A
+decision is stored against the exact text reviewed, under `FOR UPDATE`, and a
+decision on text that has changed is refused (409 singly, `skipped` in a
+batch, which locks its rows in id order). Moving a gift to another donor sends
+it back to review. Every review route resolves the campaign through
+`get_campaign` (org and not deleted, #14b) and constrains the donation by
+organization and campaign (#14a). Decisions are audited by id, never by name.
+`public_name_requested` is masked for view-only callers on every gift. The
+public page and the Support page share one listing rule (`_listed`), print
+names alphabetically with no amount, escape through Jinja, are rate limited
+and `no-store`. The daily notice carries counts only, keys its sent-log with
+an HMAC of the name, sends then records inside one commit (at least once,
+stated, #36), and escapes campaign names. The slug migration settles every
+existing row, oldest first, before its unique constraint (#35), and is
+skipped where only `create_all` builds the table (#26). No money path
+changed; `_money` and `_percent` are `Decimal`.
+
+### Fixed
+
+#### GF2-45 — LOW-MED — What a campaign says about its donors was not audited — ✅ FIXED
+
+`backend/app/services/fundraising_service.py:66-90, 256`. GF2-31 audits each
+public-website choice on a campaign, but `public_donor_display`, added since,
+was left out of `PUBLIC_WEBSITE_FIELDS`. Choosing to print donors' names, the
+choice that publishes the most, left no trace while ticking "Show the goal"
+did. It is now compared with the switches (as its value, "off", "count" or
+"names") and recorded in `campaign_public_website_changed`. Tests:
+`TestPublicWebsiteChoicesAreAudited::test_what_is_said_about_donors_is_recorded`
+(red before) and `test_an_unchanged_donor_choice_records_nothing`.
+
+#### GF2-46 — LOW — Every campaign card's "Public website" button had the same name — ✅ FIXED
+
+`frontend/src/modules/grants-fundraising/components/CampaignPublicWebsiteControl.tsx:141`.
+Pass 8's open item. A screen reader's list of buttons read "Public website"
+once per card, with nothing to tell them apart. The button is now named
+"Public website for <campaign>"; the visible label is unchanged and begins
+the name. Test: "names the campaign in its button…" (red before). The
+existing tests in that file and in `CampaignsPage.namesWaiting.test.tsx`
+found the button by the old exact name; they were changed to the new name
+because the accessible name is what changed.
+
+#### GF2-47 — LOW — The names-waiting count could show an older answer — ✅ FIXED
+
+`frontend/src/modules/grants-fundraising/pages/CampaignsPage.tsx:217-236`.
+Each decision reads the count again, so two quick decisions start two reads.
+If the first answered last, the page showed the count from before the second
+decision, until something else reloaded it. Only the newest read now sets
+the count, the guard the campaign list already uses. Test: "keeps the newest
+count when an older one answers last" (red before).
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **GF2-48 (LOW) —** an approval outlives some changes to the gift
+  (`campaign_public_names.py:75`, `fundraising_service.py:627`). It is reset
+  when the gift moves to another donor, but not when it moves to another
+  campaign, so a name approved on one campaign shows on the next one's page
+  unreviewed. And an approved gift marked anonymous, then un-marked, shows the
+  name again without a fresh review.
+- **GF2-49 (LOW) —** a campaign's public address is cut from its name when it
+  is made and never changes (`public_site_fundraising.py:70`). A campaign
+  created under a working title and renamed before it is listed publishes the
+  old title in its address and in the sitemap. There is no way to change it
+  short of a database edit.
+- **GF2-32 is wider now:** an Active campaign past its end date also keeps its
+  own page and its sitemap entry, since both read the same `_listed` rule.
+- GF2-27 to GF2-30 and GF2-33 to GF2-35 re-checked and still present:
+  `_adjust_donation` still writes Zeffy's state back; the Zeffy payments list
+  is unmasked and notes still carry "Tax receipt:"; donation, pledge, budget
+  and expenditure edits are not audited; the engine has no
+  `hide_parameters`; `update_pledge` still allows a donor change under linked
+  gifts; `compliance_tasks_generated` is read without a lock; notes are not
+  masked for view-only users.
+
+### Open (LOW)
+
+- `_names_told` (`grant_reminder_notifications.py:618`) reads every
+  names-waiting sent-log row the department has ever written, on every daily
+  run. It grows by one row per manager per day that brings news.
+- The review list's reload (`CampaignPublicNamesReview.tsx:57`) has no
+  newest-request guard; a failed reload after names were loaded keeps the old
+  list under the error.
+- `offered_donations` drops gifts of anonymous donors after its 2,000-row
+  limit, so they take room in the cap.
+- From pass 8: the dashboard could carry donor names in its response, and the
+  pipeline summary could get a typed schema.
+
+### Completion gate
+
+- Backend: `flake8`, `black --check`, `isort --check-only` clean on the
+  changed files; `scripts/mypy_ratchet.py` 0 errors, matching the baseline;
+  `check_endpoint_permissions.py --strict` 0 errors, 0 warnings; 20 grants,
+  fundraising, donor, donation, public-name, public-site and Zeffy test files
+  against `intranet_test`: 781 passed.
+- Frontend: `typecheck`, `typecheck:tests`, `eslint src --max-warnings 0`,
+  `npm run build` and `check-initial-bundle.mjs` clean; `prettier --check` on
+  the changed files clean; vitest on the module: 50 files, 277 tests passed.
 
 ## Pass 8 (2026-12-05) — the public fundraising goals, pass 7's open list, and stale screens: 9 fixed, 5 flagged
 

@@ -431,7 +431,11 @@ else. The page is titled **Submit External Training**.
 6. If the training earned a certification, tick **This training earned a
    certification** and fill in its details.
 7. If required, or if you have supporting evidence, attach it on the same
-   form. It can be a PDF, JPG or PNG, up to 10 MB.
+   form. It can be a PDF, JPG, PNG or HEIC (an iPhone photo, kept as a JPEG
+   named `.jpg`), up to 10 MB. A photo is kept without the hidden details a
+   phone records, such as where it was taken; see
+   [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload). If the form says _"Attach a
+   PDF, JPG, PNG, or HEIC."_, the file is another type.
 8. Select **Submit Training**.
 
 Your department decides which fields are required. Required fields are marked
@@ -3507,11 +3511,7 @@ excused was not sent"_; submit again to send just the request.
   deadline, but asking does not: until your department's request deadline,
   use **Request to be excused** on the session's card, as in the steps above.
 
-> **Screenshot needed** (`02-198-rsvp-ask-to-be-excused-series.png`): a
-> recurring training session's RSVP form at **Not Going** with **Apply to all
-> future events in this series** ticked, the **Ask to be excused from each
-> session in this series** checkbox, the "This sends 3 requests" line and the
-> limit warning.
+![A recurring training session's RSVP form at Not Going with Apply to all future events in this series ticked: Ask to be excused from each session in this series, This sends 3 requests, the limit warning and the one session left out](./images/02-198-rsvp-ask-to-be-excused-series.png)
 
 The **Can't** button on the Dashboard and **Not Going** on an Events list card
 open this same form, set to Not going, on a session you could ask to be
@@ -3638,6 +3638,18 @@ Chief and the President):
    "Say why the request is denied. The member sees this note." when sent
    without one through the API or an email link)_.
 3. Select **Record decision** and confirm.
+
+**The member's limit is on the request's page** _(2026-12-10)_. Under a
+policy with a limit, a pending request you may decide shows **Waivers used**,
+for example _"Pat Doe has had 1 of 3 waivers approved for 2026 (2 left)."_ It
+counts the member's approved requests for this session's year, or under a
+rolling limit the fullest 12 months that include the session, and leaves
+this request out. When nothing is left, **Decide** warns _"Approving this
+would go past the department's limit and will be refused."_ before you
+choose: deny it, or the Chief can approve a denial on override. When
+approving uses the member's last waiver, the confirmation says so. The figure
+is not on the **Waiver Requests** list, and the member does not see it here:
+they see their own count on the request form.
 
 The first decision stands: another decider cannot change it. It is decided
 again only if the session moves (see
@@ -5710,7 +5722,10 @@ later.
 1. On the member's **Training History** page, find the record and select its
    **Files** action to open its attachments.
 2. Select **Upload certificate** and choose the file. Allowed types are PDF,
-   JPEG, PNG, GIF, WEBP, DOC and DOCX, up to **25 MB** each.
+   JPEG, PNG, GIF, WEBP, HEIC (kept as a JPEG named `.jpg`), DOC and DOCX, up
+   to **25 MB** each. Photos are kept without their hidden location details
+   _(WebP and GIF since 2026-12-09)_; see
+   [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload).
 3. The file appears in the list. Select **Download** beside any attachment to
    get it.
 

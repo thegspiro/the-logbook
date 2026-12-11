@@ -9,6 +9,11 @@ the whole site onto this router (``/about`` there is ``/public-site/about``
 here) and says so with ``X-Public-Site-Mapped``. The pages are not proxied on
 the members' address at all, so the two never share an origin or a cookie.
 
+The one exception is a preview: ``preview_router``, mounted beneath the
+members' API, serves the same pages to a signed-in member who manages the
+website, for their own department, published or not. See ``_previewing``
+and ``_PREVIEW_HEADERS``.
+
 Whether anything is served is decided on every request from the department's
 current settings, so switching the website or a page off takes effect at once;
 pages are ``no-store`` for the same reason. Until the website is switched on
@@ -29,12 +34,16 @@ against the archive's allowlist.
 """
 
 import hashlib
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone, tzinfo
+from email.utils import format_datetime
+from html import escape as html_escape
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, AsyncIterator, Callable, Optional
 from uuid import UUID
 from xml.sax.saxutils import escape as xml_escape
+from xml.sax.saxutils import quoteattr
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import Path as PathParam
@@ -44,6 +53,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies import require_permission
 from app.api.public.history import _article_pdf, _stored_file
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip, public_rate_limit
@@ -51,7 +61,7 @@ from app.models.event import EventType
 from app.models.history import HistoryArticle, HistoryDocument, HistoryMedia
 from app.models.minute import MinutesPublicCopy
 from app.models.public_site import PublicSitePost, PublicSiteSettings
-from app.models.user import Organization
+from app.models.user import Organization, User
 from app.services import branding_service
 from app.services import history_public_links as history_links
 from app.services import public_site_history as history_pages
@@ -72,7 +82,11 @@ from app.services.minutes_publishing_service import (
 )
 from app.services.organization_service import OrganizationService
 from app.services.public_events import upcoming_public_events
-from app.services.public_site_fundraising import website_goals
+from app.services.public_site_fundraising import (
+    website_goal,
+    website_goal_paths,
+    website_goals,
+)
 from app.services.public_site_news_service import PublicSiteNewsService
 from app.services.public_site_service import (
     FORMS_MODULE,
@@ -95,7 +109,31 @@ ROUTE_PREFIX = "/public-site"
 #: carry, so a caller who forges it gets broken links and nothing else.
 MAPPED_HEADER = "x-public-site-mapped"
 
-router = APIRouter(prefix=ROUTE_PREFIX, tags=["public-site"])
+#: Every address of the website, with no prefix of its own. ``router`` serves
+#: them to the public and ``preview_router`` to a signed-in member; both are
+#: built at the foot of this module, once every page is registered.
+pages = APIRouter()
+
+#: Where the preview sits beneath the members' API, and the key its
+#: dependency leaves on the request's database session.
+PREVIEW_PREFIX = "/public-site/preview"
+_PREVIEW_KEY = "public_site_preview"
+#: What every preview address holds, after the members' API's own prefix.
+_PREVIEW_MOUNT = "/public-site/"
+
+# The pages are otherwise kept off the members' address altogether (see the
+# module docstring), and a preview is the one place they are served on it,
+# with the member's session cookie in reach. So a previewed page may load the
+# website's stylesheet and images from this address and nothing else: no
+# script of any kind, no form, no frame. The security middleware's own policy
+# is sent as well, and a browser enforces both.
+_PREVIEW_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'none'; style-src 'self'; img-src 'self' data:; "
+        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    ),
+    "X-Robots-Tag": "noindex, nofollow",
+}
 
 _TEMPLATE_DIR = Path(__file__).resolve().parents[2] / "templates" / "public_site"
 
@@ -109,6 +147,12 @@ _env = Environment(
 
 _STYLESHEET = (_TEMPLATE_DIR / "site.css").read_bytes()
 _STYLESHEET_VERSION = hashlib.sha256(_STYLESHEET).hexdigest()[:12]
+_STYLESHEET_PATH = "/assets/site.css"
+# The same stylesheet at an address with no extension, which a preview links
+# instead. The members' web server (frontend/nginx.conf) answers any address
+# ending in .css from its own files, ahead of its API proxy, so the usual
+# address is a 404 there and the previewed page would arrive unstyled.
+_PREVIEW_STYLESHEET_PATH = "/assets/site-stylesheet"
 
 _NO_STORE = {"Cache-Control": "no-store"}
 # The stylesheet and the logo are addressed by a digest of their content, so a
@@ -133,6 +177,17 @@ class _Site:
     #: switch is off, the History module is off, or History has nothing
     #: switched on for the public.
     history: frozenset[str]
+    #: Set while a signed-in member is previewing the website.
+    preview: Optional["_Preview"] = None
+
+
+@dataclass(frozen=True)
+class _Preview:
+    """A signed-in member looking at their own department's website."""
+
+    organization_id: str
+    #: The prefix the preview's links carry, so they stay inside it.
+    base: str
 
 
 @dataclass(frozen=True)
@@ -175,6 +230,11 @@ _POSTS_PER_PAGE = 10
 #: The most posts the sitemap names. A department with more is still crawled
 #: through the News pages' own links.
 _SITEMAP_POSTS = 1000
+
+#: How many posts the news feed carries: the newest, which is all a feed
+#: reader asks for. Older posts stay on the News pages.
+_FEED_POSTS = 20
+_FEED_PATH = "/news/feed.xml"
 
 _MINUTES_PER_PAGE = 20
 
@@ -225,24 +285,41 @@ async def _site(db: AsyncSession) -> Optional[_Site]:
     ``limit(2)`` and an exact count of one is the whole safeguard: ``.first()``
     would publish an arbitrary department once a second exists.
     """
-    orgs = (await db.execute(select(Organization).limit(2))).scalars().all()
-    if len(orgs) != 1:
-        return None
-    org = orgs[0]
+    preview: Optional[_Preview] = db.info.get(_PREVIEW_KEY)
+    if preview is None:
+        orgs = (await db.execute(select(Organization).limit(2))).scalars().all()
+        if len(orgs) != 1:
+            return None
+        org = orgs[0]
+    else:
+        # A previewing member is shown their own department, by its id, so
+        # the single-department safeguard above has nothing to guard here.
+        found = await db.get(Organization, preview.organization_id)
+        if found is None:
+            return None
+        org = found
     enabled = (
         await OrganizationService(db).get_enabled_modules(org.id)
     ).enabled_modules
     if PUBLIC_SITE_MODULE not in enabled:
         return None
     row = await PublicSiteService(db).settings(str(org.id))
-    if not row.enabled:
+    # The one thing a preview sets aside: the website's own switch, so a
+    # department can look before it publishes. Every page's switch still holds.
+    if not row.enabled and preview is None:
         return None
     history = (
         await history_pages.website_history_parts(db, str(org.id), enabled)
         if row.show_history
         else frozenset()
     )
-    return _Site(org=org, row=row, modules=frozenset(enabled), history=history)
+    return _Site(
+        org=org,
+        row=row,
+        modules=frozenset(enabled),
+        history=history,
+        preview=preview,
+    )
 
 
 def _minutes_on(site: _Site) -> bool:
@@ -346,6 +423,44 @@ async def _posts(
     return [_post_view(post, zone) for post in posts], total
 
 
+def _feed_on(site: _Site) -> bool:
+    """Whether the news feed is served. A feed is read away from the website,
+    so every link in it is a full address, and there is none to give until
+    the department has said what the website's public address is."""
+    return bool(site.row.show_news) and bool(site.row.public_url)
+
+
+#: What XML 1.0 cannot carry at all, escaped or not: the control characters
+#: other than tab and the two line ends, the surrogates and two non-characters.
+_NOT_XML = re.compile("[^\\t\\n\\r\\x20-\\ud7ff\\ue000-\\ufffd\\U00010000-\\U0010ffff]")
+
+
+def _feed_text(text: str) -> str:
+    """Text as an XML element's content. One character XML forbids (a form
+    feed pasted from a document, say) would make a strict reader reject the
+    whole feed, not the one post, so such characters are dropped."""
+    return xml_escape(_NOT_XML.sub("", text))
+
+
+def _feed_item(post: PublicSitePost, public_url: str) -> str:
+    link = _feed_text(f"{public_url}/news/{post.slug}")
+    published = format_datetime(_aware(post.published_at or post.created_at))
+    return (
+        "<item>"
+        f"<title>{_feed_text(post.title)}</title>"
+        f"<link>{link}</link>"
+        # The post's own id, not its address: an address is free again once a
+        # post is deleted, and changes with the website's, and a reader that
+        # remembers items by guid would then miss a new post or repeat old ones.
+        f'<guid isPermaLink="false">urn:uuid:{_feed_text(str(post.id))}</guid>'
+        f"<pubDate>{published}</pubDate>"
+        # A reader shows a description as HTML, so the text is escaped once
+        # for the reader and once more for the XML that carries it.
+        f"<description>{_feed_text(html_escape(_excerpt(post.body)))}</description>"
+        "</item>"
+    )
+
+
 async def _form_url(
     db: AsyncSession, site: _Site, form_id: Optional[str]
 ) -> Optional[str]:
@@ -382,7 +497,7 @@ async def _context(
     ``None`` for the Not Found page, which has no address of its own. ``path``
     is the address of a page beneath one of those, such as a single post."""
     row = site.row
-    base = _base_path(request)
+    base = site.preview.base if site.preview else _base_path(request)
     logo_version = await _logo_version(db)
     pages = _pages_on(site)
     nav = [
@@ -396,24 +511,30 @@ async def _context(
         "base": base,
         "canonical_url": (
             f"{row.public_url}{path or current.path}"
-            if row.public_url and current
+            if row.public_url and current and site.preview is None
             else None
         ),
+        "preview": ({"published": bool(row.enabled)} if site.preview else None),
         "name": site.org.name,
         "tagline": row.tagline,
         "emergency_notice": row.emergency_notice,
         "theme": theme_of(row),
         "nav": nav,
         "home_href": f"{base}/",
-        "stylesheet_href": f"{base}/assets/site.css?v={_STYLESHEET_VERSION}",
+        "stylesheet_href": (
+            f"{base}{_PREVIEW_STYLESHEET_PATH if site.preview else _STYLESHEET_PATH}"
+            f"?v={_STYLESHEET_VERSION}"
+        ),
         "logo_href": (f"{base}/assets/logo?v={logo_version}" if logo_version else None),
         "member_login_url": _member_login_url() if row.show_member_login else None,
+        "feed_href": f"{base}{_FEED_PATH}" if _feed_on(site) else None,
     }
 
 
 def _html(template: str, context: dict[str, Any], status_code: int = 200) -> Response:
     body = _env.get_template(template).render(**context)
-    return HTMLResponse(body, status_code=status_code, headers=_NO_STORE)
+    headers = {**_NO_STORE, **(_PREVIEW_HEADERS if context.get("preview") else {})}
+    return HTMLResponse(body, status_code=status_code, headers=headers)
 
 
 def _bare_not_found() -> Response:
@@ -460,7 +581,7 @@ def _decade_year(text: str) -> Optional[int]:
 
 def _page(path: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Register an HTML page: GET and HEAD, rate limited, out of the schema."""
-    return router.api_route(
+    return pages.api_route(
         path,
         methods=["GET", "HEAD"],
         response_class=HTMLResponse,
@@ -591,6 +712,47 @@ async def news(
                 else None
             ),
         },
+    )
+
+
+# Registered ahead of ``/news/{slug}``. A slug cannot hold a full stop, so no
+# post's address can ever be this one.
+@pages.api_route(
+    _FEED_PATH,
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def news_feed(db: AsyncSession = Depends(get_db)) -> Response:
+    """The newest posts as an RSS 2.0 feed, for feed readers.
+
+    It carries what the News page lists and nothing more: each post's title,
+    date, address and opening, as text.
+    """
+    site = await _site(db)
+    public_url = site.row.public_url if site is not None else None
+    if site is None or not public_url or not _feed_on(site):
+        return _bare_not_found()
+    posts, _ = await PublicSiteNewsService(db).published(
+        str(site.org.id), limit=_FEED_POSTS
+    )
+    name = _feed_text(site.org.name)
+    described = _feed_text(site.row.tagline or f"News from {site.org.name}")
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
+        f"<title>{name}</title>"
+        f"<link>{xml_escape(public_url + '/news')}</link>"
+        f"<description>{described}</description>"
+        "<language>en</language>"
+        f"<atom:link href={quoteattr(public_url + _FEED_PATH)}"
+        ' rel="self" type="application/rss+xml"/>'
+        + "".join(_feed_item(post, public_url) for post in posts)
+        + "</channel></rss>\n"
+    )
+    return Response(
+        body, media_type="application/rss+xml; charset=utf-8", headers=_NO_STORE
     )
 
 
@@ -944,6 +1106,30 @@ async def support(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     )
 
 
+@_page("/support/{slug}")
+async def support_campaign(
+    slug: str, request: Request, db: AsyncSession = Depends(get_db)
+) -> Response:
+    """One campaign's own page, under the rule that lists it on the Support
+    page: both switches on, and the campaign marked for the website and
+    Active. Otherwise it is the website's Not Found."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    goal = (
+        await website_goal(db, str(site.org.id), site.modules, slug)
+        if site.row.show_support and site.row.show_fundraising
+        else None
+    )
+    if goal is None:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, "support", path=goal["path"])
+    return _html(
+        "support_campaign.html",
+        {**context, "goal": goal, "donation_links": donation_links(site.row)},
+    )
+
+
 @_page("/join")
 async def join(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
     """The Join page, while the department has it switched on."""
@@ -1139,7 +1325,7 @@ async def history_person(
     return _html("history_person.html", {**context, "person": person})
 
 
-@router.api_route(
+@pages.api_route(
     "/history/files/{token}",
     methods=["GET", "HEAD"],
     response_class=Response,
@@ -1265,8 +1451,15 @@ async def history_record(
     )
 
 
-@router.api_route(
-    "/assets/site.css",
+@pages.api_route(
+    _STYLESHEET_PATH,
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+@pages.api_route(
+    _PREVIEW_STYLESHEET_PATH,
     methods=["GET", "HEAD"],
     response_class=Response,
     include_in_schema=False,
@@ -1282,7 +1475,7 @@ async def stylesheet() -> Response:
     )
 
 
-@router.api_route(
+@pages.api_route(
     "/assets/logo",
     methods=["GET", "HEAD"],
     response_class=Response,
@@ -1305,7 +1498,7 @@ async def logo(
     return Response(rendered[1], media_type="image/png", headers=_VERSIONED_ASSET)
 
 
-@router.api_route(
+@pages.api_route(
     "/robots.txt",
     methods=["GET", "HEAD"],
     response_class=PlainTextResponse,
@@ -1324,7 +1517,7 @@ async def robots(db: AsyncSession = Depends(get_db)) -> Response:
     return PlainTextResponse("\n".join(lines) + "\n", headers=_NO_STORE)
 
 
-@router.api_route(
+@pages.api_route(
     "/sitemap.xml",
     methods=["GET", "HEAD"],
     response_class=Response,
@@ -1344,6 +1537,8 @@ async def sitemap(db: AsyncSession = Depends(get_db)) -> Response:
     if site.row.show_news:
         posts, _ = await _posts(db, site, limit=_SITEMAP_POSTS)
         paths.extend(post.path for post in posts)
+    if site.row.show_support and site.row.show_fundraising:
+        paths.extend(await website_goal_paths(db, str(site.org.id), site.modules))
     if _minutes_on(site):
         copies, _ = await MinutesPublishingService(db).list_public(
             site.org.id, limit=PUBLIC_LIST_LIMIT
@@ -1377,3 +1572,72 @@ async def unknown(
     if site is None:
         return _bare_not_found()
     return await _not_found(request, db, site)
+
+
+async def _previewing(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("settings.manage")),
+) -> AsyncIterator[None]:
+    """Mark this request as a member's preview of their own department.
+
+    The mark is left on the request's database session, which every page
+    already receives, and is taken off again afterwards so that a session
+    reused for another request can never carry it there.
+    """
+    path = request.url.path
+    members_api = path[: path.index(_PREVIEW_MOUNT)]
+    db.info[_PREVIEW_KEY] = _Preview(
+        organization_id=str(current_user.organization_id),
+        base=f"{members_api}{PREVIEW_PREFIX}",
+    )
+    try:
+        yield
+    finally:
+        db.info.pop(_PREVIEW_KEY, None)
+
+
+router = APIRouter(prefix=ROUTE_PREFIX, tags=["public-site"])
+router.include_router(pages)
+
+#: Mounted beneath the members' API. Every route on it is a preview.
+preview_router = APIRouter(include_in_schema=False, dependencies=[Depends(_previewing)])
+
+
+@preview_router.api_route(
+    f"{_PREVIEW_MOUNT}post-preview/{{post_id}}",
+    methods=["GET", "HEAD"],
+    response_class=HTMLResponse,
+)
+async def post_preview(
+    post_id: str, request: Request, db: AsyncSession = Depends(get_db)
+) -> Response:
+    """One news post as its page will look, whether or not it is published.
+
+    The preview of the website shows only what the public would see, so a
+    draft or a post scheduled for later is looked at here, on its own.
+    """
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    post = await PublicSiteNewsService(db).get_post(str(site.org.id), post_id)
+    if post is None:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, None)
+    state = "scheduled" if post.scheduled else post.status
+    view = _post_view(post, scheduling_timezone(site.org))
+    return _html(
+        "news_post.html",
+        {
+            **context,
+            "page": "news",
+            # The page's "All news" link, which the preview has only while
+            # the News page is switched on.
+            "href": {"news": context["home_href"], **context["href"]},
+            "post": view,
+            "preview": {**context["preview"], "post": state},
+        },
+    )
+
+
+preview_router.include_router(pages, prefix=PREVIEW_PREFIX)

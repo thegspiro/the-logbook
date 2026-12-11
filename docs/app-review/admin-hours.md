@@ -3,7 +3,7 @@
 **Prefix:** `AH2` · **Iteration:** B15 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-20 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8)
+2026-12-05 (pass 8), 2026-12-10 (pass 9)
 
 **Backend:** `endpoints/admin_hours.py` (1,042 L, 27 endpoints),
 `services/admin_hours_service.py` (1,545 L), model `models/admin_hours.py`
@@ -13,6 +13,123 @@ self-credit), AH-2 (cross-tenant stale-session mutation), AH-3, AH-4 (SoD) fixed
 AH-5 (minor scoping omissions, flagged not-exploitable) left open.
 
 ---
+
+## Pass 9 (2026-12-10) — the bulk-approve counts, a new writer, and pass 8's open list: 5 fixed, 0 new flags
+
+### Scope
+
+The delta since pass 8 (`01c70ebf0..origin/main`) touched this module twice:
+
+- `411244d3f` (security review pass 19, AH21-5): `bulk_approve` returns
+  `(approved_count, skipped_self)`, the endpoint, audit event and schema carry
+  `skipped_self`, and Pending Review's toast names it. Read in full, including
+  how it merged with pass 8's on-screen selection (AH2-40): the toast is built
+  from `selectedIds`, the ids still on screen.
+- `5512024fc` / `54d6e2238` (physicals self-service): a new admin-hours
+  writer. `ScreeningSelfService.mark_done` claims a physical's time through
+  `AdminHoursService.create_manual_entry`, so the entry gets every manual-entry
+  rule: active category in the caller's org, UTC times, no future, 1 minute to
+  24 hours, the member's user row locked before the overlap check, and always
+  `pending`. The entry says "Department physical" and nothing about the
+  screening (MS-18). The category is checked in-org when the info page is
+  saved and re-read as active at claim time. B1 pass 9 reviewed the medical
+  side.
+
+Then pass 8's open list, and every route again. All 30 routes in
+`endpoints/admin_hours.py` are gated: 13 use `get_current_user` — three read
+the department's own reference data (categories, a category's QR data, the
+event mappings), eight act on the caller's own id, and `/summary` and
+`/compliance/{user_id}` narrow a non-officer to themselves through
+`user_has_permission` — and the other 17 require `admin_hours.manage`. Every by-id
+read and write filters `organization_id`. There is no public route: the QR
+clock-in page calls the signed-in `clock-in`/`clock-out-by-category` routes.
+No `LIKE` search, the CSV export writes through `SafeCsvChunks`, the
+stale-session sweep and its scheduled task only touch `ACTIVE` rows (safe to
+run twice), the update payloads keep pass 8's omitted-means-unchanged rule,
+and dates are stored UTC and shown through the formatters with the
+department's zone. `check_endpoint_permissions.py --strict` reports 0 errors.
+Each fix has a test that was red on the unfixed code.
+
+### Fixed — backend
+
+#### AH2-47 — LOW — A repeated id in a bulk approve was counted twice — ✅ FIXED
+
+`admin_hours_service.py:1446`. A self-owned entry stays `pending`, so the loop
+over `sorted(entry_ids)` found it again for the second copy of its id and
+added it to `skipped_self` again. Since AH21-5 that count is what the screen
+reports. The loop now runs over the distinct ids. The screen sends distinct
+ids, so only a direct API call saw it. Test:
+`test_admin_hours_service.py` → `test_a_repeated_id_is_counted_once` (red:
+`(0, 2) == (0, 1)`).
+
+#### AH2-36 — INFO — The clock-in log line named the category — ✅ FIXED
+
+`admin_hours_service.py:389` logged the officer-typed category name; it logs
+the id (pitfall #33). Test: `test_log_line_names_the_category_by_id` (red:
+the line carried `'Station Duty'`).
+
+### Fixed — frontend
+
+#### AH2-48 — LOW — The bulk-approve toast left out entries no longer pending — ✅ FIXED
+
+`PendingReviewTab.tsx:134`. An entry another officer reviewed, or its member
+withdrew, after the page loaded is skipped by the server and counted nowhere,
+so three selected could read "Approved 1 entry (1 of your own left for
+another approver)". The toast now adds "1 no longer pending". With AH2-47 the
+remainder is exact. Test: `PendingReviewTab.bulkApprove.test.tsx` → "says how
+many had already left the queue".
+
+#### AH2-49 — LOW — Active Sessions showed a start time without its day — ✅ FIXED
+
+`ActiveSessionsTab.tsx:34`. A session still running from before the
+department's midnight read "Started 10:30 PM", which looks like tonight. A
+start on an earlier department day now shows the date too ("Oct 14, 10:30
+PM"); today's still shows only the time. New test file:
+`ActiveSessionsTab.test.tsx`.
+
+#### AH2-50 — LOW — End Session could be sent twice — ✅ FIXED
+
+`ActiveSessionsTab.tsx:173`. After the confirmation, the button stayed live
+while the request ran, so a second confirmation sent a second force clock-out
+that failed with "No active session found". The buttons are disabled until
+the request settles. Test: as AH2-49.
+
+### Closed without a change
+
+- **AH2-35 —** un-checking-in an attendee on a reopened event. No such path
+  exists: nothing sets one RSVP's `checked_in` back to false. Removing the
+  attendee deletes the credit (`remove_attendee`), postponing revokes every
+  attendee's (`_revoke_event_attendance_credit`), a 0-minute correction
+  deletes it (AH2-34), and re-adding an attendee never clears a check-in.
+
+### Flagged — owner decisions
+
+No new flags. AH2-2 to AH2-5 and AH2-27 to AH2-29 were re-read against the
+code and are unchanged in `KNOWN_LIMITATIONS.md`.
+
+### Open (LOW)
+
+- My Admin Hours hides the requirements section when its load fails, which
+  reads as "no requirements set"; the code says it is deliberate.
+- Active Sessions' elapsed time does not tick between refreshes.
+- My Admin Hours' category filter cannot pick a retired category.
+- A physical's claimed hours carry no link to the screening record, by
+  design (MS-18): reverting the record leaves the pending entry for the
+  approver to decide.
+
+### Completion gate
+
+- Backend: `flake8`, `black --check`, `isort --check-only` on the changed
+  files: clean. `check_endpoint_permissions.py --strict`: 0 errors, 0
+  warnings. `pytest -k admin_hours` on `intranet_test`: 214 passed, 1 skipped
+  (py_vapid). `test_screening_self_service.py` with the service tests: 107
+  passed. `test_log_call_shape.py` and `test_import_time_clock_sweep.py`: 8
+  passed. The unit job collects all 76 tests in `test_admin_hours_service.py`
+  (DB mocked).
+- Frontend: `typecheck`, `typecheck:tests`, `eslint src --max-warnings 0`:
+  clean. `prettier --check` on the changed files: clean. Vitest on the
+  module, medical screening and the auth store: 49 files, 423 passed. Build
+  clean; initial bundle 404.7 KB of a 407.0 KB budget.
 
 ## Pass 8 (2026-12-05) — pass 6 and 7's open lists, failed loads, and where a review lands: 15 fixed, 0 new flags
 

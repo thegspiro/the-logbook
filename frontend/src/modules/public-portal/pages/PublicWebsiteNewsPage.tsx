@@ -6,6 +6,9 @@
  * the News page is switched on (Public Website settings). Its address is cut
  * from its title when it is first saved and never changes, so the editor
  * shows it but does not offer to edit it.
+ *
+ * A published post may be given a time to appear. Until then it is saved as
+ * published but is on no page; nothing has to run for it to appear.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -18,8 +21,9 @@ import { EmptyState, ErrorSummary, FormField, SkeletonText } from '../../../comp
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useFieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useTimezone } from '../../../hooks/useTimezone';
-import { formatDate } from '../../../utils/dateFormatting';
+import { formatDate, formatDateTime, formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { PreviewButton } from '../components/PreviewButton';
 import {
   createPublicSitePost,
   deletePublicSitePost,
@@ -27,19 +31,37 @@ import {
   listPublicSitePosts,
   updatePublicSitePost,
 } from '../services/publicSiteApi';
+import { postPreviewUrl } from '../services/publicSitePreview';
 import type { PublicSitePost, PublicSitePostStatus, PublicSitePostValues } from '../types/publicSite';
 
-type PostField = 'title' | 'body';
+type PostField = 'title' | 'body' | 'publishAt';
 
 // Mirrors the limits in backend/app/schemas/public_site.py.
-const MAX_LENGTH: Record<PostField, number> = { title: 200, body: 20000 };
+const MAX_LENGTH: Record<'title' | 'body', number> = { title: 200, body: 20000 };
 
 const FIELDS: FieldSpecs<PostField> = {
   title: { id: 'public-site-post-title', label: 'Title' },
   body: { id: 'public-site-post-body', label: 'Text' },
+  publishAt: { id: 'public-site-post-publish-at', label: 'Appears on the website' },
 };
 
-const BLANK: PublicSitePostValues = { title: '', body: '', status: 'draft' };
+/** What the editor holds. `publishAt` is a date-time input's value in the department's time zone; '' is "now". */
+interface EditorValues {
+  title: string;
+  body: string;
+  status: PublicSitePostStatus;
+  publishAt: string;
+}
+
+const BLANK: EditorValues = { title: '', body: '', status: 'draft', publishAt: '' };
+
+/**
+ * Whether the post can still be given a time. One that has been on the
+ * website keeps its date (the backend refuses a new one), so the editor does
+ * not offer the field for it.
+ */
+const canBeTimed = (post: PublicSitePost | 'new'): boolean =>
+  post === 'new' || post.published_at === null || post.scheduled;
 
 /** The post being edited, or 'new' while one is being written. */
 type Editing = PublicSitePost | 'new' | null;
@@ -53,7 +75,7 @@ const PublicWebsiteNewsPage: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
-  const [values, setValues] = useState<PublicSitePostValues>(BLANK);
+  const [values, setValues] = useState<EditorValues>(BLANK);
   const [focusKey, setFocusKey] = useState(0);
   const { errors, formError, summary, clear, setError, setErrors, setFromApiError, focusFirst } =
     useFieldErrors(FIELDS);
@@ -75,17 +97,28 @@ const PublicWebsiteNewsPage: React.FC = () => {
     };
   }, [load]);
 
+  const valuesOf = (post: PublicSitePost): EditorValues => ({
+    title: post.title,
+    body: post.body,
+    status: post.status,
+    publishAt: post.scheduled ? formatForDateTimeInput(post.published_at, tz) : '',
+  });
+
   const open = (target: PublicSitePost | 'new') => {
     clear();
-    setValues(target === 'new' ? BLANK : { title: target.title, body: target.body, status: target.status });
+    setValues(target === 'new' ? BLANK : valuesOf(target));
     setEditing(target);
   };
 
   const close = () => setEditing(null);
 
-  const saved: PublicSitePostValues =
-    editing && editing !== 'new' ? { title: editing.title, body: editing.body, status: editing.status } : BLANK;
-  const dirty = values.title !== saved.title || values.body !== saved.body || values.status !== saved.status;
+  const saved: EditorValues = editing && editing !== 'new' ? valuesOf(editing) : BLANK;
+  const timed = editing !== null && canBeTimed(editing) && values.status === 'published';
+  const dirty =
+    values.title !== saved.title ||
+    values.body !== saved.body ||
+    values.status !== saved.status ||
+    (timed && values.publishAt !== saved.publishAt);
 
   const setText = (name: PostField, value: string) => {
     setValues((prev) => ({ ...prev, [name]: value }));
@@ -94,14 +127,22 @@ const PublicWebsiteNewsPage: React.FC = () => {
 
   const save = async () => {
     if (!editing) return;
+    const publishAt = timed && values.publishAt ? localToUTC(values.publishAt, tz) : null;
     const payload: PublicSitePostValues = {
       title: values.title.trim(),
       body: values.body.trim(),
       status: values.status,
+      // Sent only where a time can apply. null publishes now, which is also
+      // how a waiting post's time is taken off.
+      ...(timed ? { publish_at: publishAt } : {}),
     };
+    const waits = publishAt !== null && new Date(publishAt).getTime() > Date.now();
     const missing = {
       ...(payload.title ? {} : { title: 'Give the post a title' }),
       ...(payload.body ? {} : { body: 'Write the post’s text' }),
+      ...(publishAt !== null && !waits
+        ? { publishAt: 'Choose a time that is still to come, or leave this empty to publish now' }
+        : {}),
     };
     if (Object.keys(missing).length > 0) {
       setErrors(missing);
@@ -118,7 +159,11 @@ const PublicWebsiteNewsPage: React.FC = () => {
       }
       await load();
       close();
-      toast.success(payload.status === 'published' ? 'Saved and published' : 'Saved as a draft');
+      if (waits) {
+        toast.success(`Saved. It will appear on ${formatDateTime(publishAt, tz)}`);
+      } else {
+        toast.success(payload.status === 'published' ? 'Saved and published' : 'Saved as a draft');
+      }
     } catch (err: unknown) {
       setFromApiError(err, 'Could not save the post');
       setFocusKey((key) => key + 1);
@@ -130,7 +175,8 @@ const PublicWebsiteNewsPage: React.FC = () => {
   const setStatus = async (post: PublicSitePost, status: PublicSitePostStatus) => {
     setBusy(true);
     try {
-      await updatePublicSitePost(post.id, { status });
+      // "Publish now" on a waiting post: the null takes its time off.
+      await updatePublicSitePost(post.id, post.scheduled && status === 'published' ? { publish_at: null } : { status });
       await load();
       toast.success(status === 'published' ? 'Published' : 'Taken back to draft');
     } catch (err: unknown) {
@@ -228,11 +274,13 @@ const PublicWebsiteNewsPage: React.FC = () => {
                 <div className="min-w-0">
                   <h2 className="text-theme-text-primary text-lg font-semibold break-words">{post.title}</h2>
                   <p className="text-theme-text-secondary mt-1 text-sm">
-                    {post.status === 'published'
-                      ? `Published ${formatDate(post.published_at, tz)}`
-                      : post.published_at
-                        ? `Draft, first published ${formatDate(post.published_at, tz)}`
-                        : 'Draft'}
+                    {post.scheduled
+                      ? `Scheduled for ${formatDateTime(post.published_at, tz)}. Not on the website until then.`
+                      : post.status === 'published'
+                        ? `Published ${formatDate(post.published_at, tz)}`
+                        : post.published_at
+                          ? `Draft, first published ${formatDate(post.published_at, tz)}`
+                          : 'Draft'}
                   </p>
                   <p className="text-theme-text-muted mt-1 text-sm break-all">Address: /news/{post.slug}</p>
                 </div>
@@ -249,6 +297,19 @@ const PublicWebsiteNewsPage: React.FC = () => {
                     {post.status === 'published' ? 'Take back to draft' : 'Publish'}
                     <span className="sr-only">: {post.title}</span>
                   </button>
+                  {(post.status === 'draft' || post.scheduled) && (
+                    <PreviewButton url={postPreviewUrl(post.id)} label="Preview" subject={post.title} disabled={busy} />
+                  )}
+                  {post.scheduled && (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={busy}
+                      onClick={() => void setStatus(post, 'published')}
+                    >
+                      Publish now<span className="sr-only">: {post.title}</span>
+                    </button>
+                  )}
                   <button type="button" className="btn-secondary" disabled={busy} onClick={() => void remove(post)}>
                     Delete<span className="sr-only">: {post.title}</span>
                   </button>
@@ -350,6 +411,28 @@ const PublicWebsiteNewsPage: React.FC = () => {
               </select>
             )}
           </FormField>
+          {timed && (
+            <FormField
+              id={FIELDS.publishAt.id}
+              label={<>{FIELDS.publishAt.label} (optional)</>}
+              hint={`Leave this empty to publish now. Set a date and time to keep the post off the website until then. Times are in ${tz}.`}
+              error={errors.publishAt}
+            >
+              {(field) => (
+                <input
+                  {...field}
+                  type="datetime-local"
+                  className="form-input"
+                  value={values.publishAt}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setValues((prev) => ({ ...prev, publishAt: event.target.value }));
+                    setError('publishAt', null);
+                  }}
+                />
+              )}
+            </FormField>
+          )}
         </div>
       </Modal>
     </div>

@@ -2028,6 +2028,68 @@ rider)**. They can then pick:
 When the shift is closed out, a draft report is made for that member against
 the chosen program, ready for the evaluator to finish.
 
+#### Training shifts: a training seat for the driver or officer
+
+A member working towards the driver or officer seat cannot hold that seat
+until they finish their program. A **training shift** gives them a seat of
+their own beside it. The qualified driver or officer still holds the real
+seat, and the trainee rides in the **Driver/Operator (training)** or
+**Officer (training)** seat.
+
+**To make a shift a training shift**, open the shift and find **Training
+seats** under the crew. Tick **Driver/Operator**, **Officer**, or both. This is
+for scheduling officers and the shift's officer. Untick a seat to remove it;
+a seat with a trainee in it cannot be removed until the trainee is moved or
+removed.
+
+**Who can take a training seat.** Only a member with an active enrollment in
+a training program for that seat, such as a driver candidate for the driver's
+training seat. Such a member sees a **Sign up** button on the open training
+seat, and can claim it from the calendar as well, where it is listed after the
+crew. An officer can also assign them with **Assign**. The program recorded is
+always the member's own program for that seat. A member who is not
+enrolled is refused, and an officer's override does not change that.
+
+**To convert a shift that is already filled**, use **Move a crew member into
+a training seat**, in the same section. Pick the member and the seat, then
+**Move**. The member moves into the training seat, which is added if the shift
+does not have one free, and the seat they left shows as open again for a
+qualified member.
+
+A trainee in a training seat does not count towards the shift's minimum
+staffing or its crew total, and is not counted as the shift's driver or
+officer. The trainee's training program is recorded on the assignment, so the
+draft report at close-out is made against it.
+
+**The trainer rides in the real seat** _(2026-12-10)_. A driver trainee is
+there to drive under a trainer who can take over if something goes wrong. On
+an ambulance, that crew is the officer, the driver trainer, the driver trainee
+and perhaps a fourth EMT. The same holds for an officer trainee and an officer
+trainer.
+
+- **Naming your trainers.** Give a member the **Driver Trainer** or **Officer
+  Trainer** qualification on their profile, with an expiry if your department
+  reviews it. The trainer qualification includes the seat: a Driver Trainer may
+  take the driver's seat on any shift, and an Officer Trainer the officer,
+  captain and lieutenant seats.
+- **While a trainee is in the training seat**, only a designated trainer can
+  sign up for the real seat beside them. Other qualified members do not see
+  **Sign up** on that seat, and are told why if they try.
+- **A trainee may sign up before a trainer has.** The shift then shows
+  **Driver/Operator trainer needed** (or **Officer trainer needed**) under the
+  trainee until a designated trainer takes the seat. It also shows when the
+  member already in that seat is not a designated trainer.
+- **An officer may still assign a member who is not a trainer** to the real
+  seat with **Assign**, for the day no trainer is available. The shift keeps
+  showing that a trainer is needed.
+- **The trainee's report.** Once the trainer is seated, the shift names them
+  under the trainee. If someone else is the evaluator on the trainee's report,
+  an officer is offered **Make … the evaluator for …'s report**. Nothing
+  changes unless they press it. The offer appears only when the trainer could
+  finish that report: they manage training or are the shift's officer, and
+  your department has not reserved reports for the shift's officer. Otherwise
+  the shift says the report stays with its current evaluator.
+
 ### Close-Out Rules and Other Shift Settings
 
 These settings are under **Scheduling Settings → General**, for administrators
@@ -4664,6 +4726,12 @@ clears these seats while it is in force on the day of the shift:
 | EMT, Advanced EMT           | EMT                            |
 | Paramedic                   | EMT, Paramedic                 |
 | Officer in Charge           | Officer, Captain, Lieutenant   |
+| Driver Trainer              | Driver/Operator                |
+| Officer Trainer             | Officer, Captain, Lieutenant   |
+
+**Driver Trainer** and **Officer Trainer** _(2026-12-10)_ also name the
+members who may hold the real seat beside a trainee. See
+[Training shifts](#training-shifts-a-training-seat-for-the-driver-or-officer).
 
 A qualification also clears any of your department's own seats you have
 ticked it on under **Position Names** _(2026-11-05)_. See
@@ -4920,10 +4988,37 @@ _"Exception requested — it takes effect only once a chief approves it."_ The
 member stays off the driver seat until it is approved. A request does not page
 anyone, so contact the approver as you normally would.
 
+- _(2026-12-09)_ If you start typing a justification or restrictions and then
+  close the window with Escape or the X, it asks before throwing the request
+  away.
+- _(2026-12-09)_ If the list of approvers cannot be looked up, the window
+  says _"Could not look up who can approve an exception. You can still
+  request one below."_ Before, a failed lookup read as if nobody held the
+  permission.
+
 **Approving exceptions.** Only members holding **Approve exceptions to the
 EVOC driving requirement** can approve. By default, that is the chief ranks.
 Requests are reviewed on **Who Can Fill What → Driver exceptions**, with
 **Approve**, **Deny** and **Revoke**.
+
+The same tab has **Request exception**, for a request made ahead of time
+rather than from a refused assignment. Its **Apparatus** list _(2026-12-09)_
+offers the vehicles in the Apparatus module, or **Any apparatus (broader —
+prefer a specific unit)**. Before, it listed the scheduling rigs, and picking
+any of them was refused, so only **Any apparatus** could be sent. A department
+without the Apparatus module asks for **Any apparatus**. If the vehicles cannot
+be loaded, the form says only **Any apparatus** is offered; close and reopen
+the form to try again.
+
+> **Screenshot needed** (`03-630-driver-exception-request-apparatus.png`):
+> **Who Can Fill What → Driver exceptions** with **New exception request**
+> open and its **Apparatus** list dropped down, showing **Any apparatus
+> (broader — prefer a specific unit)** above Apparatus-module unit numbers
+> such as Engine 1 and Ladder 2.
+
+If the exceptions themselves cannot be loaded _(2026-12-09)_, the tab says
+_"Driver exceptions could not be loaded."_ with **Try again**. Before, it
+showed an empty list, which read as nobody needing an exception.
 
 - You cannot approve your own request.
 - Every exception has an end date, at most a year ahead. There is no

@@ -139,7 +139,9 @@ export const MoveNfcTagDialog: React.FC<MoveNfcTagDialogProps> = ({ tag, onClose
           <button
             type="button"
             className="btn-primary inline-flex items-center gap-2"
-            disabled={saving}
+            // While a search is loading, the choice still points into the old
+            // results, which the answer may drop.
+            disabled={saving || loading}
             onClick={() => void submit()}
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

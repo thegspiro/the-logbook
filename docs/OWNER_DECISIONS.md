@@ -4,6 +4,7 @@ The decisions still waiting on the owner, one line per entry in [KNOWN_LIMITATIO
 
 When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove its line here.
 
+- [Photo Location — Member Photos Lose Their Metadata; What Is Left Open](KNOWN_LIMITATIONS.md#photo-location--member-photos-lose-their-metadata-what-is-left-open-2026-11-26-extended-2026-12-02-and-2026-12-09) (an SVG email-template attachment can carry a photo's location; an equipment-check signature is stored as sent)
 - [Public Website — Owner Decisions and What the First Version Leaves Out](KNOWN_LIMITATIONS.md#public-website--owner-decisions-and-what-the-first-version-leaves-out-2026-11-26)
 - [Found by the December 3 – 4 Documentation Pass](KNOWN_LIMITATIONS.md#found-by-the-december-3--4-documentation-pass-2026-12-04)
 - [Found by the November 29 – 30 Documentation Pass](KNOWN_LIMITATIONS.md#found-by-the-november-29--30-documentation-pass-2026-11-30)
@@ -42,6 +43,7 @@ When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove 
 - [Security & Audit — Decisions From App Review B23 Pass 6](KNOWN_LIMITATIONS.md#security--audit--decisions-from-app-review-b23-pass-6-2026-11-30) (SEC2-11, SEC2-12, SEC2-13, SEC2-14)
 - [Medical Screening — Decisions From App Review B1 Pass 7](KNOWN_LIMITATIONS.md#medical-screening--decisions-from-app-review-b1-pass-7-2026-11-30) (MS2-18, MS2-19, MS2-20)
 - [Inventory — Decisions From App Review B3 Pass 7](KNOWN_LIMITATIONS.md#inventory--decisions-from-app-review-b3-pass-7-2026-11-30) (INV2-26, INV2-27, INV2-28, INV2-29, INV2-30, INV2-31, INV2-32)
+- [Inventory — Decisions From App Review B3 Pass 9](KNOWN_LIMITATIONS.md#inventory--decisions-from-app-review-b3-pass-9-2026-12-10) (INV2-61, INV2-62, INV2-63, INV2-64)
 - [Apparatus — Decisions From App Review B2 Pass 7](KNOWN_LIMITATIONS.md#apparatus--decisions-from-app-review-b2-pass-7-2026-11-30) (AP2-22, AP2-23, AP2-24, AP2-25)
 - [Apparatus — Decisions From App Review B2 Pass 8](KNOWN_LIMITATIONS.md#apparatus--decisions-from-app-review-b2-pass-8-2026-12-04) (AP2-30)
 - [Facilities — Decisions From App Review B4 Pass 7](KNOWN_LIMITATIONS.md#facilities--decisions-from-app-review-b4-pass-7-2026-11-30) (FAC2-24, FAC2-25, FAC2-26, FAC2-27, FAC2-28)
@@ -67,6 +69,7 @@ When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove 
 - [Meetings & Minutes — Decisions From App Review B6 Pass 7](KNOWN_LIMITATIONS.md#meetings--minutes--decisions-from-app-review-b6-pass-7-2026-11-30) (MM7-8, MM7-9, MM7-10)
 - [Elections — Decisions From App Review B5 Pass 8](KNOWN_LIMITATIONS.md#elections--decisions-from-app-review-b5-pass-8-2026-11-30) (ELEC2-30, ELEC2-31, ELEC2-32)
 - [Elections — Decisions From App Review B5 Pass 9](KNOWN_LIMITATIONS.md#elections--decisions-from-app-review-b5-pass-9-2026-12-05) (ELEC2-40, ELEC2-41)
+- [Elections — Decisions From App Review B5 Pass 9 (2026-12-10)](KNOWN_LIMITATIONS.md#elections--decisions-from-app-review-b5-pass-9-2026-12-10) (ELEC2-47 (MED), ELEC2-48 (LOW), ELEC2-49 (LOW), ELEC2-50 (MED))
 - [Security, Audit & IP — Decisions From App Review B23 Pass 7](KNOWN_LIMITATIONS.md#security-audit--ip--decisions-from-app-review-b23-pass-7-2026-12-01) (SEC7-6 (MED), SEC7-7 (LOW))
 - [Equipment Check — Decisions From App Review B7 Pass 7](KNOWN_LIMITATIONS.md#equipment-check--decisions-from-app-review-b7-pass-7-2026-11-30) (EC2-36, EC2-37, EC2-38, EC2-39, EC2-40, EC2-41)
 - [Reports & Analytics — Decisions From App Review B16 Pass 7](KNOWN_LIMITATIONS.md#reports--analytics--decisions-from-app-review-b16-pass-7-2026-12-01) (RPT2-59 (MED), RPT2-60 (LOW), RPT2-61 (LOW-MED), RPT2-62 (LOW))

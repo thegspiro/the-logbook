@@ -1854,11 +1854,6 @@ class FormsService:
     ) -> Tuple[Optional[FormSubmission], Optional[str]]:
         """Submit a public form while enforcing its identity policy."""
         try:
-            # Honeypot bot detection - if the hidden field has a value, it's a bot
-            if honeypot_value:
-                # Silently reject but return success to not tip off the bot
-                return None, None
-
             submission, form, error = await self._create_public_submission(
                 slug=slug,
                 data=data,
@@ -1868,11 +1863,16 @@ class FormsService:
                 user_agent=user_agent,
                 submitted_by=submitted_by,
                 enforce_daily_cap=enforce_daily_cap,
+                honeypot_caught=bool(honeypot_value),
             )
             if error:
                 return None, error
-            # Guaranteed by _create_public_submission whenever error is None.
-            assert submission is not None
+            if submission is None:
+                # Caught by the honeypot: nothing stored, and the caller
+                # answers as if it had been, so the bot is not tipped off.
+                return None, None
+            # Guaranteed by _create_public_submission whenever it returns a
+            # submission.
             assert form is not None
 
             # Process integrations only once a commit has definitely
@@ -1909,11 +1909,19 @@ class FormsService:
         user_agent: Optional[str],
         submitted_by: Optional[str],
         enforce_daily_cap: bool,
+        honeypot_caught: bool = False,
     ) -> Tuple[Optional[FormSubmission], Optional[Form], Optional[str]]:
         """Validate, lock-check, and insert a public form submission.
 
         Returns ``(submission, form, None)`` on success, or
         ``(None, None, error)`` to reject the submission with *error*.
+        With *honeypot_caught*, a submission that passes every check is
+        dropped instead of stored and ``(None, None, None)`` is returned.
+        The trap is sprung only after the answers are read, so a caught
+        submission is refused for exactly what a person's would be, and a
+        reply cannot tell a bot's author which field is the trap. It is
+        sprung before the daily allowance is reserved, so bots caught by it
+        do not use up the day's submissions for people.
 
         Retries once on a genuine InnoDB deadlock (MySQL error 1213). The
         no-repeat duplicate-check query below can match zero rows (no prior
@@ -2003,6 +2011,9 @@ class FormsService:
                 )
                 if info_error:
                     return None, None, info_error
+
+                if honeypot_caught:
+                    return None, None, None
 
                 # Reserve daily capacity only after the request has passed
                 # every rejection path, and only once across retries -- see

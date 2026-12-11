@@ -5,6 +5,57 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 9 – 10, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-9--10-2026).
+
+- **Every fundraising campaign has its own page on the public website**, at
+  `/support/<address>`, linked from its card on the Support page with
+  **More about …**. **Approved donor names have moved off the Support page**
+  onto each campaign's page, under **With thanks to**; tell whoever looks after
+  the website. A gift can also carry the **Name to show publicly** the donor
+  asked for; it is reviewed like any other name, and changing it after approval
+  sends it back for review. See [Grants & Fundraising](Module-Grants-Fundraising)
+  and [Public website](Public-Website).
+- **News posts can be scheduled.** Choose **Appears on the website** when
+  publishing, and the post stays off the site until then; **Publish now**
+  brings it forward. See [Public website](Public-Website).
+- **Reports download as Excel**, beside CSV and PDF. The workbook has real
+  numbers and dates under a frozen, filterable header.
+- **iPhone photos (HEIC) are accepted on nearly every upload**: training
+  records, Documents, event and minutes files, prospect documents, apparatus
+  and facility files, and finance receipts. They are kept as JPEGs with the
+  location and other hidden details removed, so `IMG_1234.HEIC` becomes
+  `IMG_1234.jpg`. WebP and GIF images now lose their hidden details too.
+  Profile photos, equipment checks, the store and logos still refuse HEIC. See
+  [Security & privacy](Security-Privacy).
+- **Automatic jobs run at their set times** on the department's timezone
+  (Settings → Organization → Profile) instead of whenever the server last
+  restarted. Daily emails therefore arrive at predictable hours. See
+  [Scheduling](Module-Scheduling).
+- **Compliance thresholds.** Saving a department threshold that would leave a
+  profile's at-risk mark above its compliant mark is refused, and the message
+  names the profile to change first.
+- **Events.** The Feedback list always keeps the low ratings nobody has
+  followed up; CRR **Edit** now warns about repeat visits; a request postponed
+  as TBD and then re-scheduled gets its apparatus crew back (seats open, nobody
+  emailed). A youth firesetter case's child age is now encrypted. See
+  [Events](Module-Events).
+- **Reviews of six modules** (medical screening, apparatus, facilities,
+  inventory, elections, meeting minutes) fixed dozens of smaller problems. The
+  ones you may notice: a list that fails to load now says so and offers
+  **Try again** instead of looking empty; **a kit is now issued whole or not at
+  all**; gear still with a member cannot be returned to service; facility
+  uploads take 50 MB documents and 20 MB photos; physicals reminders go out
+  between 06:00 and noon; nominations cannot be made after they close. See
+  [Medical screening](Module-Medical-Screening), [Apparatus](Module-Apparatus),
+  [Inventory](Module-Inventory), [Elections](Module-Elections) and
+  [Meeting minutes](Module-Meeting-Minutes).
+- **Training guides** were updated for all of the above. Thirteen new
+  screenshots are needed and four existing ones need replacing; the list is in
+  [`SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 8 – 9, 2026
 
 The engineering audit is

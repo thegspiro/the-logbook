@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   capSummary,
+  deciderCapSummary,
   closesUndecidedText,
   declineNoteDefault,
   hasAttendanceWaivers,
@@ -26,6 +27,32 @@ describe('capSummary', () => {
     expect(
       capSummary({ cap: 1, cap_used: 1, cap_remaining: 0, cap_period: 'rolling_12_months', session_date: '2026-11-20' })
     ).toBe('You have used 1 of 1 waiver in any 12 months that include this session (0 left).');
+  });
+});
+
+describe('deciderCapSummary', () => {
+  const base = {
+    member_name: 'Pat Doe',
+    session_date: '2026-11-20',
+    cap: 3,
+    cap_period: 'calendar_year' as const,
+    cap_used: 1,
+    cap_remaining: 2,
+  };
+
+  it('names the member and the session’s year', () => {
+    expect(deciderCapSummary(base)).toBe('Pat Doe has had 1 of 3 waivers approved for 2026 (2 left).');
+  });
+
+  it('words a rolling cap without a year', () => {
+    expect(deciderCapSummary({ ...base, cap: 1, cap_used: 0, cap_remaining: 1, cap_period: 'rolling_12_months' })).toBe(
+      'Pat Doe has had 0 of 1 waiver approved in any 12 months that include this session (1 left).'
+    );
+  });
+
+  it('is null when the server sent no usage', () => {
+    expect(deciderCapSummary({ ...base, cap: null, cap_used: null, cap_remaining: null, cap_period: null })).toBeNull();
+    expect(deciderCapSummary({ member_name: null, session_date: '2026-11-20' })).toBeNull();
   });
 });
 

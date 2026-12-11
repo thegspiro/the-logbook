@@ -157,6 +157,18 @@ a:focus-visible {
   text-align: center;
 }
 
+/* Shown only in a member's preview, above everything the public would see.
+   The page's own pair the other way round: it has the body text's contrast
+   on every theme and reads as no part of the site. */
+.preview-band {
+  margin: 0;
+  padding: 0.5rem 1.25rem;
+  background: var(--page-text);
+  color: var(--page-bg);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
 .site-header {
   background: var(--header-bg);
   color: var(--header-text);
@@ -681,11 +693,6 @@ a.event-brief-title {
   width: 100%;
   height: 1rem;
   accent-color: var(--accent);
-}
-
-.goals h4 {
-  margin: 1rem 0 0.25rem;
-  font-size: 1rem;
 }
 
 /* Columns by the list's own width, so a long honour list does not run a

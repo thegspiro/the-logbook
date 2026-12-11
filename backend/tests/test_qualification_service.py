@@ -210,6 +210,34 @@ class TestOfficerInCharge:
         assert qualification_label("officer_in_charge") == "Officer in Charge"
 
 
+class TestTrainerCards:
+    """The driver and officer trainer designations (2026-12-10)."""
+
+    def test_each_seat_with_a_trainer_rule_names_a_real_card(self):
+        from app.services.qualification_service import TRAINER_QUALIFICATIONS
+
+        assert TRAINER_QUALIFICATIONS == {
+            "driver": "driver_trainer",
+            "officer": "officer_trainer",
+        }
+        assert set(TRAINER_QUALIFICATIONS.values()) <= set(QUALIFICATIONS)
+
+    def test_a_driver_trainer_is_a_driver(self):
+        assert positions_for_qualifications(["driver_trainer"]) == {"driver"}
+
+    def test_an_officer_trainer_clears_exactly_the_officer_seats(self):
+        from app.services.shift_eligibility_service import OFFICER_SEATS
+
+        assert positions_for_qualifications(["officer_trainer"]) == set(OFFICER_SEATS)
+
+    def test_only_those_seats_have_a_trainer_rule(self):
+        from app.services.qualification_service import trainer_qualification
+
+        assert trainer_qualification("Driver") == "driver_trainer"
+        assert trainer_qualification("firefighter") is None
+        assert trainer_qualification(None) is None
+
+
 class TestGrantDateGatesCurrencyToo:
     """Both ends of the window, not just the expiry.
 

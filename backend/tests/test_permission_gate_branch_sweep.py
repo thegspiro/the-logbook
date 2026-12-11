@@ -78,6 +78,17 @@ ALLOWED = {
     # without a settings grant has no business editing settings at all.
     ("organizations.py", "PATCH", "/settings", "admin.access"),
     ("organizations.py", "PATCH", "/settings/email", "admin.access"),
+    # `training.manage` is required *in addition to* the compliance gate to
+    # preview the officer report and the chief's escalation, which list
+    # members' compliance by name (owner decision, 2026-12-09). It narrows
+    # which previews a settings or compliance manager may send themselves;
+    # the member summary preview shows only the caller's own record.
+    (
+        "compliance_config.py",
+        "POST",
+        "/monthly-emails/preview",
+        "training.manage",
+    ),
     # `evaluations.view_all` decides whether a template preview may use a
     # real member's figures or only sample ones (owner decision, 2026-11-03);
     # building the form is `evaluations.configure`. A view_all holder who
@@ -95,6 +106,12 @@ ALLOWED = {
     # applicant's private link need a full administrator (ADV-3). It cannot
     # be locked out by the gate, since `*` satisfies settings.manage.
     ("email_templates.py", "PUT", "/{template_id}", "*"),
+    # Scheduling a public request needs events.manage. The apparatus grant
+    # decides only whether a crew stood down by a postponement to a date TBD
+    # is copied onto the request's new calendar event (adding a crew needs
+    # both grants, so copying one does too); without it the request is still
+    # scheduled and the crew stays on the cancelled night.
+    ("event_requests.py", "PATCH", "/{request_id}/schedule", "apparatus_events.manage"),
 }
 
 

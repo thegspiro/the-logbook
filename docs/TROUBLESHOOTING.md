@@ -1711,13 +1711,32 @@ Login passwords must be at least **8 characters** (schema validation). New passw
 
 **Cause**: Document uploads are now validated using magic-byte detection (inspecting actual file content) rather than trusting the HTTP `Content-Type` header. The detected MIME type is not in the allowed list.
 
-**Allowed types**: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), PowerPoint (.ppt/.pptx), text, CSV, images (JPEG, PNG, GIF, WebP), ZIP archives.
+**Allowed types**: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), PowerPoint (.ppt/.pptx), text, CSV, images (JPEG, PNG, GIF, WebP, HEIC; a HEIC is kept as a JPEG), ZIP archives.
 
 **Solutions**:
 
 - Verify the file is a genuinely supported format (not just renamed with a supported extension)
 - If the file is a valid format but being rejected, the file may be corrupted — try re-exporting or re-saving it
 - For uncommon but legitimate file types, contact your administrator to request the type be added to the allowlist
+
+#### Photo Upload: "We couldn't read this photo" and the HEIC messages
+
+_(2026-12-02; WebP, GIF and HEIC on every member upload path 2026-12-09)_
+
+Every member upload path (training self-reports and record attachments, Documents, event, minutes and email-template attachments, prospect documents, apparatus and facility files, finance receipts, training waiver documents) rewrites a photo before storing it: a JPEG, PNG, WebP or GIF loses its EXIF, XMP and other metadata, and a HEIC or HEIF is converted to a metadata-free JPEG named `.jpg`. The type is the one detected from the bytes. History keeps its originals; PDFs and Office files are stored as filed.
+
+| Message                                                                                                                                | Status | Cause                                                                                                                                                                                                                                | Fix                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| "We couldn't read this photo. Save it again and retry."                                                                                | 400    | A JPEG, PNG, WebP or GIF whose structure cannot be walked (truncated, a chunk running past the end, no trailer, too many chunks or blocks). Before 2026-12-02 (JPEG, PNG) and 2026-12-09 (WebP, GIF) such a file was stored as filed | Re-save the photo, or upload a screenshot of it                                                                                 |
+| "We couldn't read this photo. Save it as a JPEG and try again (on an iPhone, choose Most Compatible under Settings, Camera, Formats)." | 400    | The HEIC decoder could not read the file                                                                                                                                                                                             | Upload it as a JPEG, or set the iPhone camera to Most Compatible                                                                |
+| "This photo is too large to accept. Save a smaller copy as a JPEG and try again."                                                      | 400    | The HEIC is over 25 megapixels (an iPhone's optional 48 MP mode). The 24 MP default is accepted                                                                                                                                      | Upload a smaller copy                                                                                                           |
+| "This photo is over _N_MB once converted to JPEG. Save a smaller copy and try again."                                                  | 400    | The converted JPEG is larger than that upload path's own size limit (10 MB on a training self-report, 25 MB on a record attachment, 50 MB in Documents)                                                                              | Upload a smaller copy                                                                                                           |
+| "Photos are being converted for other uploads. Please try again in a moment."                                                          | 503    | Each backend worker converts one HEIC at a time, now shared by every upload path, and the upload waited 15 s for its turn                                                                                                            | Retry. If it is constant, see the multi-worker item in `docs/KNOWN_LIMITATIONS.md` (HEIC entry)                                 |
+| "Photo conversion is temporarily unavailable."                                                                                         | 503    | The HEIC decoder (`pillow-heif`) is missing or failed to start in the image                                                                                                                                                          | Rebuild the backend image from `backend/requirements.txt`; see [UPGRADING.md](./UPGRADING.md) "The backend needs `pillow-heif`" |
+
+A HEIC on a path that re-encodes its images (profile photos, equipment-check photos, storefront images, suggestion screenshots, the organization logo) is refused as a type not allowed, by design.
+
+**Memory** _(measured 2026-12-09, pillow-heif 1.9.0)_: the decoder's child process peaks at about 190 MiB resident (320 MiB virtual) for a 24 MP photo and 352 MiB resident for 48 MP; it is refused above 25 MP and capped at 640 MiB of address space. The child counts against the backend container's own limit (768 MB, or 384 MB in the minimal compose file), and each uvicorn worker runs its own conversion, so a multi-worker image multiplies these figures (CI2-5 in `docs/KNOWN_LIMITATIONS.md`).
 
 #### MinIO: Container Fails to Start
 
@@ -2618,6 +2637,14 @@ Since 2026-09-28 each decision sends the member a bell entry linking to **My Iss
 > scheduler already runs it every 15 minutes; the crontab entry is only needed if
 > you drive scheduled tasks externally.
 
+> **Without a crontab** _(2026-12-09)_: the built-in scheduler runs each daily,
+> weekly and monthly task at the time in its `SCHEDULE` entry (the times
+> above), on the department's timezone from organization settings, not the
+> server's. At startup a task whose time has already passed that day runs once;
+> one whose time is still to come waits for it, and a weekly or monthly task
+> waits for its day. Before 2026-12-09 every task ran at startup and then every
+> 24 hours (7 or 30 days) from then, so its hour followed the last restart.
+
 **Manual trigger**: Any task can be run on-demand via the same endpoint.
 
 **View tasks**: `GET /api/v1/scheduled/tasks` lists all tasks with their schedules.
@@ -2901,7 +2928,7 @@ compliance matrix.
 
 **Causes**:
 
-1. The daily `property_return_reminders` task has not run since the member crossed the threshold. It runs once a day, and once at server start, in the built-in scheduler. Before 2026-09-24 nothing ran it at all, and reminders went out only when the process endpoint was called
+1. The daily `property_return_reminders` task has not run since the member crossed the threshold. It runs once a day at 07:45 on the department's clock in the built-in scheduler, and at server start if that time has already passed that day. Before 2026-09-24 nothing ran it at all, and reminders went out only when the process endpoint was called
 2. The member has no outstanding items (all were returned)
 3. The reminder was already sent previously (duplicate prevention)
 4. The 30-day reminder was **superseded**: each run sends a member only the latest threshold they have passed, so a member first picked up after day 90 gets the 90-day reminder and never the 30-day one
@@ -8653,7 +8680,7 @@ rate-limit or availability issue and run the pull again.
 
 ### Problem: A training attachment is rejected
 
-**Status (Configuration):** Maximum 25 MB, and the true MIME type is detected from the file's magic bytes rather than its extension. Allowed: PDF, JPEG, PNG, GIF, WEBP, DOC and DOCX (`ALLOWED_ATTACHMENT_MIME` in `endpoints/training_enhancements.py`). A renamed file is still rejected on its real type.
+**Status (Configuration):** Maximum 25 MB, and the true MIME type is detected from the file's magic bytes rather than its extension. Allowed: PDF, JPEG, PNG, GIF, WEBP, HEIC (kept as a JPEG), DOC and DOCX (`RECORD_ATTACHMENT_RULES` in `endpoints/training_enhancements.py`). A renamed file is still rejected on its real type.
 
 ### Problem: A training session cannot be finalized
 

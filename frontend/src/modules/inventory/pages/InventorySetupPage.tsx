@@ -50,6 +50,7 @@ import type { CategoryPreset, InventoryCategory, InventorySetupStatus, Location,
 import { STORAGE_TYPES, ITEM_TYPES } from '../types';
 import { INVENTORY_TERMS } from '../terminology';
 import { buildingNotInName } from '../../../utils/locationLabel';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 const STEPS = [
   { label: 'Rooms', description: 'Where equipment lives' },
@@ -167,8 +168,13 @@ const InventorySetupPage: React.FC = () => {
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [itemModalOpen, setItemModalOpen] = useState(false);
 
+  // A failed load replaces the wizard: shown anyway, every step read as not
+  // started ("No rooms yet") for a department that may be fully set up.
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [statusData, locationData, areaData, categoryData, presetData] = await Promise.all([
         inventoryService.getSetupStatus(),
@@ -183,7 +189,7 @@ const InventorySetupPage: React.FC = () => {
       setCategories(categoryData);
       setPresets(presetData);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load setup status'));
+      setLoadError(getErrorMessage(err, 'Failed to load setup status'));
     } finally {
       setLoading(false);
     }
@@ -348,6 +354,15 @@ const InventorySetupPage: React.FC = () => {
     return (
       <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
         <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="max-w-4xl space-y-6 py-6 sm:py-8">
+        <h2 className="text-theme-text-primary text-xl font-bold sm:text-2xl">Inventory Setup</h2>
+        <LoadErrorAlert message={loadError} onRetry={() => void loadAll()} />
       </div>
     );
   }

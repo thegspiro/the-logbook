@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import type { Election } from '../../types/election';
 import { formatDateTime } from '../../utils/dateFormatting';
@@ -26,20 +26,11 @@ const SendBallotEmailsModal: React.FC<SendBallotEmailsModalProps> = ({
   onClose,
   timezone,
 }) => {
-  const dialogRef = useDialog<HTMLDivElement>({ onClose });
+  const dialogRef = useDialog<HTMLDivElement>({ onClose, closeOnEscape: !sending });
 
   const [emailSubject, setEmailSubject] = useState('');
   const [emailMessage, setEmailMessage] = useState('');
   const [sendEligibilitySummary, setSendEligibilitySummary] = useState(true);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    },
-    [onClose]
-  );
 
   const handleSubmit = () => {
     onSubmit({
@@ -55,7 +46,6 @@ const SendBallotEmailsModal: React.FC<SendBallotEmailsModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="send-email-modal-title"
-      onKeyDown={handleKeyDown}
     >
       <div ref={dialogRef} className="modal-panel modal-panel-scroll w-full max-w-md">
         <div className="border-theme-surface-border border-b px-6 py-4">

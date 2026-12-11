@@ -753,7 +753,7 @@ async def create_member(
         from app.models.user import Organization as OrgModel
         from app.services.email_service import EmailService
 
-        logger.info(f"Welcome email requested for new user: {user_data.username}")
+        logger.info("Welcome email requested for new member {}", new_user_id)
 
         # Load organization for email config
         org_result = await db.execute(
@@ -834,7 +834,9 @@ async def create_member(
                             welcome_directory[0], welcome_org_id
                         )
             except Exception as e:
-                logger.error(f"Failed to send welcome email to {welcome_email}: {e}")
+                logger.error(
+                    "Failed to send welcome email to member {}: {}", new_user_id, e
+                )
 
         background_tasks.add_task(_send_welcome)
     elif directory_password and directory_provision_id is not None:

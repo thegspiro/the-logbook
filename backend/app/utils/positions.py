@@ -115,6 +115,71 @@ POSITION_LABELS = {
 }
 
 
+# A training seat is an extra seat beside a real one, for a member still in the
+# program that leads to it (owner decision, 2026-12-10): a driver candidate
+# rides in "training:driver" while a qualified driver holds "driver". The
+# trainee is stored under this distinct token, not under the seat they are
+# learning, so every reader that counts seats by name — the seat cap, required
+# coverage, the open-shifts list, shift-officer designation, the EVOC check —
+# sees a member who is NOT in the real seat without having to be taught about
+# training. A reader that has never heard of the token fails safe: it shows an
+# extra crew member, never a covered driver's seat.
+TRAINING_SEAT_PREFIX = "training:"
+
+
+def training_seat_token(seat: Any) -> str:
+    """The token a trainee in ``seat``'s training seat is stored under."""
+    name = canonical_position(str(getattr(seat, "value", seat) or ""))
+    if not name or training_seat_base(name):
+        return ""
+    return f"{TRAINING_SEAT_PREFIX}{name}"
+
+
+def training_seat_base(seat: Any) -> Optional[str]:
+    """The seat a training-seat token trains for, or None for any other seat."""
+    token = str(getattr(seat, "value", seat) or "").strip()
+    prefix_length = len(TRAINING_SEAT_PREFIX)
+    if token[:prefix_length].casefold() != TRAINING_SEAT_PREFIX:
+        return None
+    return canonical_position(token[prefix_length:]) or None
+
+
+# More training seats than this on one shift is a typo, not a plan, and the
+# list is expanded in memory on every read.
+MAX_TRAINING_SEATS = 10
+
+
+def normalize_training_positions(positions: Any) -> List[Dict[str, str]]:
+    """``shifts.training_positions`` in its one stored shape (Pitfall #20).
+
+    ``[{"position": "driver"}]`` — one entry per training seat, naming the seat
+    it trains for, never the ``training:`` token. Accepts bare names, dicts
+    and parsed request models; anything else, a blank name, or a training
+    token (there is no training seat for a training seat) is dropped.
+    """
+    if not isinstance(positions, list):
+        return []
+    seats: List[Dict[str, str]] = []
+    for entry in positions:
+        if isinstance(entry, BaseModel):
+            entry = entry.model_dump()
+        raw = entry.get("position") if isinstance(entry, dict) else entry
+        if not isinstance(raw, str):
+            continue
+        name = canonical_position(raw)
+        if name and not training_seat_base(name):
+            seats.append({"position": name})
+    return seats
+
+
+def training_seat_tokens(positions: Any) -> List[str]:
+    """The tokens of a shift's training seats, one per seat, in stored order."""
+    return [
+        training_seat_token(seat["position"])
+        for seat in normalize_training_positions(positions)
+    ]
+
+
 def custom_seat_labels(custom_positions: Any) -> Dict[str, str]:
     """The labels a department chose for its own seats, keyed casefolded.
 
@@ -152,6 +217,9 @@ def position_label(name: Any, custom_labels: Optional[Mapping[str, str]] = None)
     token = str(getattr(name, "value", name) or "").strip()
     if not token:
         return ""
+    trained_seat = training_seat_base(token)
+    if trained_seat:
+        return f"{position_label(trained_seat, custom_labels)} (training)"
     canonical = canonical_position(token)
     if custom_labels:
         chosen = custom_labels.get(canonical.casefold())

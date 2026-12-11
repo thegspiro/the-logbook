@@ -436,7 +436,8 @@ forecast print N/A where a requirement does not apply.
 ### Attachments
 
 `POST /training/records/{id}/attachments` stores the uploaded file (≤25MB; PDF,
-JPEG, PNG, GIF, WEBP, DOC or DOCX, detected by magic bytes and malware-scanned)
+JPEG, PNG, GIF, WEBP, HEIC converted to JPEG, DOC or DOCX, detected by magic
+bytes and malware-scanned)
 through `FileStorageService` under
 `/app/uploads/<org_id>/training-records/<record_id>/<uuid><ext>`, with metadata
 in the `TrainingRecord.attachments` JSON column. `GET .../attachments/{entry}/download`
@@ -545,7 +546,8 @@ revision request, a submission checklist and a receipt are distinct surfaces.
 ### The certificate travels with the submission
 
 The form sends the file with the submission as multipart
-(`POST /training/submissions/with-attachment`). PDF, JPG or PNG, up to 10 MB,
+(`POST /training/submissions/with-attachment`). PDF, JPG, PNG or HEIC (stored as
+a JPEG), up to 10 MB,
 validated by magic bytes and stored under a server-generated name, so a double
 extension cannot survive the trip and nothing is executed server-side. Files
 are stored by `FileStorageService` in the organization's self-reports area
@@ -1789,8 +1791,12 @@ switch and the officer's duty-email setting).
   `asyncio.to_thread`, crosses scans and fill bytes with compiled regular
   expressions, and joins its output once from views of the upload. Pure
   Python, no dependency. Files stored earlier, and
-  PDFs, stay as filed; other upload paths are not covered (see
-  `docs/KNOWN_LIMITATIONS.md`).
+  PDFs, stay as filed. The waiver path refuses WebP and GIF as types not
+  allowed. Every other member upload path, the self-report and record
+  attachments included, strips JPEG and PNG the same way since 2026-12-02,
+  WebP and GIF since 2026-12-09 where its allowlist takes them, and converts
+  HEIC to a metadata-free `.jpg` since 2026-12-09
+  ([Security & Privacy](Security-Privacy), "Photo Location Metadata").
 
 **Waiver requests, 2026-11-30** (#4829 defect fixes; #4833 owner decisions):
 

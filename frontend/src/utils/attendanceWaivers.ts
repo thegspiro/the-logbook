@@ -55,11 +55,34 @@ export const capSummary = (
 ): string | null => {
   const { cap, cap_used: used, cap_remaining: left, cap_period: period, session_date: sessionDate } = eligibility;
   if (cap === null || used === null || left === null) return null;
-  const where =
-    period === AttendanceWaiverCapPeriod.ROLLING_12_MONTHS
-      ? 'in any 12 months that include this session'
-      : `for ${(sessionDate ?? '').slice(0, 4) || 'this year'}`;
-  return `You have used ${used} of ${plural(cap, 'waiver')} ${where} (${left} left).`;
+  return `You have used ${used} of ${plural(cap, 'waiver')} ${capPeriodWords(period, sessionDate)} (${left} left).`;
+};
+
+/** "for 2026", or the rolling span's words: where a session's waiver is counted. */
+export const capPeriodWords = (
+  period: AttendanceWaiverCapPeriod | null | undefined,
+  sessionDate: string | null | undefined
+): string =>
+  period === AttendanceWaiverCapPeriod.ROLLING_12_MONTHS
+    ? 'in any 12 months that include this session'
+    : `for ${(sessionDate ?? '').slice(0, 4) || 'this year'}`;
+
+/** The cap fields a decider's one-request response carries; absent elsewhere. */
+type DeciderCapFields = Pick<AttendanceWaiverRequest, 'member_name' | 'session_date'> &
+  Partial<Pick<AttendanceWaiverRequest, 'cap' | 'cap_used' | 'cap_remaining' | 'cap_period'>>;
+
+/**
+ * "Pat Doe has had 1 of 3 waivers approved for 2026 (2 left)." for the
+ * decision page, or null when the server sent no usage (no cap, a list, a
+ * settled request, or a viewer who may not decide). The count is the one the
+ * approval checks, leaving this request out.
+ */
+export const deciderCapSummary = (request: DeciderCapFields): string | null => {
+  const { cap, cap_used: used, cap_remaining: left } = request;
+  if (cap == null || used == null || left == null) return null;
+  const who = request.member_name ?? 'The member';
+  const where = capPeriodWords(request.cap_period, request.session_date);
+  return `${who} has had ${used} of ${plural(cap, 'waiver')} approved ${where} (${left} left).`;
 };
 
 /** The note the latest decision was recorded with, for the member's card. */

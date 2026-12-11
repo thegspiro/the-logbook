@@ -16,6 +16,8 @@ const mockUseInspectionForm = vi.fn();
 const mockSetPage = vi.fn();
 let mockInspections: Record<string, unknown>[] = [];
 let mockShowModal = false;
+let mockLoadError = false;
+const mockReload = vi.fn();
 let mockAccess = { canCreate: false, canEdit: false, canDelete: false };
 
 vi.mock('../hooks/useFacilitiesAccess', () => ({
@@ -40,8 +42,8 @@ vi.mock('../hooks/useInspectionForm', () => ({
       inspections: mockInspections,
       setPage: mockSetPage,
       isLoading: false,
-      loadError: null,
-      reload: vi.fn(),
+      loadError: mockLoadError,
+      reload: mockReload,
       searchQuery: '',
       setSearchQuery: vi.fn(),
       resultFilter: 'all',
@@ -186,5 +188,26 @@ describe('InspectionsListPage actions by grant', () => {
 
     expect(screen.queryByRole('button', { name: /New Inspection/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit inspection' })).not.toBeInTheDocument();
+  });
+});
+
+describe('InspectionsListPage when the load fails', () => {
+  beforeEach(() => {
+    mockReload.mockReset();
+    mockInspections = [];
+    mockLoadError = true;
+  });
+
+  afterEach(() => {
+    mockLoadError = false;
+  });
+
+  it('says so in an alert, with Try again reloading the list', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<InspectionsListPage />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load inspections.');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockReload).toHaveBeenCalledTimes(1);
   });
 });

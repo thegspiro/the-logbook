@@ -353,7 +353,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                                   setSignupPosition('');
                                   setSignupShiftId(shift.id);
                                 }}
-                                className="flex items-center gap-1.5 rounded-lg bg-violet-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-violet-800 sm:text-sm"
+                                className="touch:min-h-11 flex items-center gap-1.5 rounded-lg bg-violet-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-violet-800 sm:text-sm"
                                 aria-label={`Sign up for ${shiftNoun(shift)} on ${when}`}
                               >
                                 <UserPlus className="h-4 w-4" /> <span className="hidden sm:inline">Sign Up</span>

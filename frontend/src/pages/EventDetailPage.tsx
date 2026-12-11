@@ -26,7 +26,7 @@ import { useAuthStore } from '../stores/authStore';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { EventTypeBadge } from '../components/EventTypeBadge';
 import { RSVPStatusBadge } from '../components/RSVPStatusBadge';
-import { downloadICSFile, SHARED_REQUEST_NOTE } from '../utils/eventHelpers';
+import { downloadICSFile, SHARED_REQUEST_NOTE, standingRequests } from '../utils/eventHelpers';
 import {
   formatDateTime,
   formatShortDateTime,
@@ -1218,7 +1218,10 @@ export const EventDetailPage: React.FC = () => {
     if (!rsvps || !event) return;
     // The file leaves the app, and the page, with what members asked the
     // event to know; say so before it is made rather than after it is sent on.
-    const carriesRequests = rsvps.some((r) => r.dietary_restrictions?.trim() || r.accessibility_needs?.trim());
+    // A declined member's old answer is not a request (EV2-60), so it is
+    // neither warned about nor written.
+    const requests = rsvps.map(standingRequests);
+    const carriesRequests = requests.some((r) => r.dietary || r.accessibility);
     if (carriesRequests) {
       const confirmed = await confirm({
         title: 'This file includes members\u2019 requests',
@@ -1249,7 +1252,7 @@ export const EventDetailPage: React.FC = () => {
       'Accessibility Needs',
       'Source',
     ];
-    const rows = rsvps.map((r) => [
+    const rows = rsvps.map((r, index) => [
       r.user_name || '',
       r.user_email || '',
       r.status,
@@ -1257,8 +1260,8 @@ export const EventDetailPage: React.FC = () => {
       r.checked_in ? 'Yes' : 'No',
       r.checked_in_at ? formatDateTime(r.checked_in_at, tz) : '',
       r.notes || '',
-      r.dietary_restrictions?.trim() || '',
-      r.accessibility_needs?.trim() || '',
+      requests[index]?.dietary ?? '',
+      requests[index]?.accessibility ?? '',
       r.source_label || '',
     ]);
     downloadCsv(buildCsv([headers, ...rows]), `${event.title.replace(/[^a-zA-Z0-9]/g, '_')}_attendance.csv`);

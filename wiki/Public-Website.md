@@ -63,7 +63,11 @@ hero photographs: the owner chose fixed sections with switches.
   raised, progress bar). _(2026-12-06)_ Each campaign also chooses what is
   said about donors: nothing (the default), "42 gifts so far", or **With
   thanks to** and the names a `fundraising.manage` holder approved one by one,
-  alphabetically and never with an amount or a gift marked anonymous. Needs the Grants &
+  alphabetically and never with an amount or a gift marked anonymous.
+  _(2026-12-09)_ Each listed campaign has a page of its own
+  (`/support/<address>`, cut from its name once and never changed), linked
+  from its card; the approved names are printed there and no longer on the
+  Support page. The page is gone the moment the campaign stops being listed. Needs the Grants &
   Fundraising module on. See
   [PUBLIC_WEBSITE.md](https://github.com/thegspiro/the-logbook/blob/main/docs/PUBLIC_WEBSITE.md#fundraising-goals).
 
@@ -97,7 +101,11 @@ audited (which fields changed, not the text).
 - **Text is plain.** A blank line starts a new paragraph.
 - **One department only.** On an installation holding more than one
   department, the website is not served and the page says so.
-- **No preview in the app.** Check the pages at the public address.
+- **Preview website** on the settings screen opens the website in its own tab,
+  published or not, as it was last saved. A band across the top says it is a
+  preview. A draft or scheduled news post has its own **Preview** button on
+  the News posts screen. If a preview tab says "Could not validate credentials", open the
+  preview again from the settings screen.
 - **Linked forms.** The two form pickers offer only published, public forms
   (Forms module). A public form opens at the members' address, so linking one
   makes that address public. The button disappears by itself if the form is
@@ -107,7 +115,8 @@ audited (which fields changed, not the text).
 - **Website address.** Type the public address (for example
   `https://www.yourdepartment.org`, nothing after the domain name) once the
   server points it at the website. Each page then carries its canonical
-  address and the website publishes `/sitemap.xml`, named in `robots.txt`.
+  address and the website publishes `/sitemap.xml`, named in `robots.txt`,
+  and the news feed (`/news/feed.xml`) while the News page is on.
   Empty, the website still works without them. It does not change where the
   website is served.
 
@@ -125,7 +134,14 @@ audited (which fields changed, not the text).
   changes**; a second post with the same title gets `-2`.
 - Its date is the first time it was published; republishing keeps it.
 - It is on the website only while published **and** the News page is on.
-- No pictures, formatting, scheduled publishing or RSS feed.
+- _(2026-12-09)_ With **Status** **Published**, **Appears on the website**
+  takes a date and time; the post is listed as **Scheduled for …** and stays
+  off the website until then. **Publish now** takes the time off. A post that
+  has already been on the website keeps its date.
+- _(2026-12-09)_ The newest twenty posts are also an RSS feed at
+  `/news/feed.xml`, once **Website address** is set. The News page links to
+  it.
+- No pictures or formatting.
 - The screen lists only the 50 most recently written posts, with no paging
   (an open item in `docs/KNOWN_LIMITATIONS.md`).
 - Creating, editing and deleting are audited by post id, address and state,

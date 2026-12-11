@@ -3,7 +3,205 @@
 **Prefix:** `ELEC2` · **Iteration:** B5 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-08-21 (pass 5), 2026-10-13 (pass 6), 2026-11-24 (pass 7), 2026-11-30 (pass 8),
-2026-12-05 (pass 9, for the rotation's pass 8)
+2026-12-05 (pass 9, for the rotation's pass 8), 2026-12-10 (pass 10, for the
+rotation's pass 9)
+
+---
+
+## Pass 10 (2026-12-10) — the officers' write paths: merges, status races, dialogs (5 fixed, 4 flagged)
+
+This is the rotation's pass 9; the module's own numbering runs one ahead (see
+Pass 9).
+
+**Backend:** `services/election_service.py`, `api/v1/endpoints/elections.py`
+**Frontend:** `components/election-detail/` (nine dialogs, `NominationsPanel.tsx`)
+
+### Scope
+
+Passes 7 to 9 read the tally, the vote routes, links, proxies and eligibility.
+This pass read what they left: the officers' write paths and the nomination
+phase. That is the candidate routes, nominations open and close, nominate,
+accept and decline, write-in merges, clone, the paper-batch attest and void,
+election update and delete, and saved ballot templates. On the frontend it
+read the dialogs on the election page and the nominations panel.
+
+It did not re-read the tally, the vote routes, the token routes or the proxy
+paths. Each fix has a test that was run against the unfixed code and failed
+there: 3 backend merge tests (2 red), 8 backend lock tests (8 red), 16 dialog
+tests (16 red) and 3 nominations tests (2 red; the third is the control).
+
+**Route gating, re-counted:** 77 routes. 57 need `elections.manage` and 7
+`elections.view` (3 of them the member's own nominate, accept and decline,
+which the service limits to the nominee). 1 takes view or manage. 7 need only
+sign-in: the member's own ballot, proxies, eligibility, vote, bulk vote, ballot
+submit and proxy vote. 5 are public and rate-limited: lookup, vote, bulk vote,
+and the receipt check as POST and GET. Every by-id candidate and batch read
+goes through an org-scoped election (pitfall #14b).
+
+### Fixed
+
+#### ELEC2-42 — MED — Merging a write-in that already had variants lost their votes — ✅ FIXED
+
+**Where:** `merge_write_in_candidates` in `election_service.py`.
+
+The merge screen offers as a source any write-in that is not itself merged.
+That includes one that other variants were already merged into. Merging
+"bob" into "Bob B" and then "Bob B" into "Bob Baker" left a chain, and the
+tally followed only one link. "bob"'s votes went to "Bob B", which had just
+left the results list, so they counted for no one. The PDF, the report email
+and the package sync all read the same results. In the test, 3 of 6 votes
+went missing.
+
+A merge now re-points the source's own variants to the new target in the same
+step, which records a results revision on a closed election, so no chain is
+left. The tally still follows one link. An earlier draft of this fix followed
+stored chains when reading results instead. Devin pointed out on the pull
+request that this would change a closed election's winner at deploy, with no
+revision and against the result filed with the minutes. Chains stored before
+this change are ELEC2-50, flagged below. Devin also found that two merges
+at once could each validate before the other committed and still leave a
+chain. The merge now takes the election lock, and its candidate reads are
+locking reads. The variant read scans one election's candidates, behind a lock
+every candidate writer takes first, so it cannot deadlock with them. Tests:
+`test_election_write_in_merge_chain.py` (integration), including a stored
+chain whose count must not change.
+
+#### ELEC2-43 — LOW — The service merged a write-in into another contest — ✅ FIXED
+
+**Where:** `election_service.py:6549`.
+
+The merge screen keeps a merge inside one contest (W50-30), but the service did
+not. A vote keeps the position it was cast in, so a variant merged into another
+position's candidate counted in neither contest. Only a direct API call could
+reach it. The service now refuses with "can only be merged into a candidate in
+the same contest". Tests: the same file, with a same-contest control.
+
+#### ELEC2-44 — MED — Writers that decide on an election's status read it unlocked — ✅ FIXED
+
+**Where:** `elections.py:1922` (`update_election`), `:2280`
+(`delete_election`), `:3175`, `:3275` and `:3417` (create, update and delete
+candidate); `election_service.py:5296` (`create_nomination`) and `:5553`
+(`respond_to_nomination`).
+
+Open, close, rollback and nominations open/close each lock the election row.
+These seven writers read it with a plain read, which does not wait for that
+lock, so each could act on a status that had already changed:
+
+- a ballot-builder save landing as Open Voting commits (it saves on every
+  keystroke, ELEC2-22) changed an open election's ballot;
+- a delete that read "draft" while voting opened removed an open election
+  without the reason and leadership alert a non-draft delete requires;
+- a candidate could be removed from a ballot that had just opened;
+- a nomination, or a nominee's decline, could land after Close Nominations had
+  frozen the slate. The owner closed that window on 2026-10-08 (W50-38),
+  because a late decline took a candidate off a finalized ballot.
+
+Each now reads the election with a locking read by primary key, the parent
+lock the transitions take, in the same parent-first order. Test:
+`test_election_status_writers_lock.py` (unit, with a mocked session that
+records the statements).
+
+#### ELEC2-45 — LOW — Election dialogs closed on Escape mid-request — ✅ FIXED
+
+**Where:** `SendBallotEmailsModal`, `RemindNonVotersModal`,
+`DeleteElectionModal`, `CloneElectionModal`, `RollbackElectionModal`,
+`MergeWriteInsModal`, `PreMeetingPackageModal`, `EditDatesModal`,
+`ExtendElectionModal`.
+
+Each dialog disables Cancel while its request is in flight. Each also kept its
+own Escape handler beside `useDialog`'s, so Escape still closed it. A failure
+then landed in a closed dialog, and the officer could reopen it and send the
+ballots, the reminder or the package again. The extra handler also made one
+Escape call `onClose` twice. The extra handlers are gone, and the seven with a
+busy state pass `closeOnEscape: !busy` (ELEC2-25 made the same change to the
+paper-ballot dialog). Test: `electionDialogs.escape.test.tsx`.
+
+#### ELEC2-46 — LOW — A failed nominations load read as an empty slate — ✅ FIXED
+
+**Where:** `NominationsPanel.tsx:35`, `:136`.
+
+A failed load showed a toast, "No nominations yet.", and a form whose nominee
+list held only "Myself". A member could not tell a failure from an empty
+slate, and could nominate no one else. The panel now shows an alert with Try
+again in place of the form and the list. Test:
+`NominationsPanel.load-error.test.tsx`, with an empty-slate control.
+
+The member directory is loaded separately. It needs a grant the nomination
+routes do not, and Devin pointed out that a member without directory access
+would otherwise lose the whole panel: the slate, Accept and self-nomination.
+Now a directory failure shows its own alert beside the nominee picker, which
+offers only "Myself", and the rest of the panel stays usable.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **ELEC2-47 (MED) —** Two officers attesting a paper batch at once can leave it
+  pending with both attestations on file. The count after the lock is a
+  snapshot read (`election_service.py:6098`). Pending batches stay out of the
+  results. The fix is a locking range scan or a counter column with a
+  migration, so the choice is left to the owner.
+- **ELEC2-48 (LOW) —** Two members nominating the same person at once can both
+  succeed. `candidates` has no unique key, and the duplicate check is still a
+  snapshot read after ELEC2-44's lock.
+- **ELEC2-49 (LOW) —** Add Candidate ignores the frozen slate and an open
+  ballot, though removal respects both.
+- **ELEC2-50 (MED) —** A merge chain stored before ELEC2-42's fix still loses
+  the first variant's votes. Recounting it would change a closed election's
+  result. That needs an audited correction, recorded as a results revision and
+  superseding the filed minutes result, so it is left to the owner.
+
+### Open (not fixed this pass)
+
+- `update_candidate`'s check for existing votes, which freezes a candidate's
+  name and position, is still a snapshot read. ELEC2-44's lock makes the status
+  check current, but the vote count is a range read, left as it is under the
+  same lock guidance as ELEC2-47.
+- Carried over: the proxy form's raw user IDs, the silent closing of ranking
+  gaps, and the order of the link route's first error (Pass 9's Open list).
+- Pass 8's ELEC2-30 to ELEC2-32 and Pass 9's ELEC2-40 and ELEC2-41 stay
+  flagged.
+
+### Verified good ✅
+
+- **Saved ballot templates:** the 200-per-org cap locks the organization row
+  and counts with a locking read; delete is org-scoped; names are unique per
+  org by a normalized key.
+- **Clone:** stateful fields (votes, tokens, attendees, salt, package links,
+  published results) are not copied; merged variants are not copied as
+  candidates.
+- **Paper batches:** attest and void lock the election, then the batch, in the
+  parent-first order `delete_election` uses. The recording officer cannot
+  attest their own batch, and a void is stamped as a results revision.
+- **Candidate edits:** null on a NOT NULL field is a 422 (`_refuse_cleared`).
+  Acceptance goes through the frozen-slate check, and name and position freeze
+  once a vote exists.
+- **Nominee checks:** a nominee must be a current member, using `is_active`,
+  which reads `ACTIVE_ACCOUNT_STATUSES` (pitfall #32), and must hold an
+  office-eligible tier. A pending-nomination cap limits spam.
+
+### Completion gate
+
+- Backend:
+  - `python -m flake8 app/ tests/`: 0 after splitting three PT018 asserts in
+    the new tests.
+  - `black --check app tests` and `isort --check-only app tests`: clean.
+  - `pytest tests/ -k "election or ballot or vote or candidate"` against
+    `intranet_test`: 1,720 passed, 1 skipped (the optional `py_vapid`). The
+    first run had one failure, in `test_zeffy_sync_service.py`: an unknown
+    column `donations.public_name_requested`, so the test schema was stale.
+    `scripts/repair_schema.py` against `intranet_test` added the missing
+    columns, and the re-run was clean.
+  - Marker routing (#30b): the merge tests are integration and the lock tests
+    are unit (they use no database).
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `npx eslint src --max-warnings 0`: clean.
+  - `npx prettier --check` on the 12 changed files: clean, after formatting
+    two of them.
+  - `vitest run` on `modules/elections`, `components/election-detail`,
+    `ElectionDetailPage`, `ElectionsPage`, `BallotVotingPage`,
+    `ElectionBallot` and `ElectionResults`: 91 files, 386 tests passed. The
+    29 tree-wide `src/*.test.ts` integrity sweeps: 192 passed.
+- No route was added, so the three registries of pitfall #30a are untouched.
 
 ---
 

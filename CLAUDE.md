@@ -2166,6 +2166,33 @@ Enabling `CAPTCHA_ENABLED` also widens the CSP in `SecurityHeadersMiddleware` fo
 
 Module availability is controlled **per organization** at runtime via the organization settings (`enabled_modules`), which the frontend navigation consumes. There are no deployment-level `MODULE_*_ENABLED` environment flags — they were removed because they gated nothing (all routers register unconditionally) and merely duplicated the per-org mechanism.
 
+## AWS Rules Apply Only to New-Experience AWS Projects
+
+The block between the `AWS Agent Toolkit rules` markers below is AWS's rules
+file for the new AWS experience, added word for word so that re-running the
+toolkit's setup can replace it in place. It is written as though every reader
+has a project in that experience ("This user has signed up for the new AWS
+experience"). People working on this repository may deploy The Logbook to
+Unraid, Docker or an ordinary AWS account, or do no AWS work at all, so the
+block applies only in the narrower case below.
+
+- **Apply it only to a person whose AWS account is a new-experience project**
+  — they signed up for AWS with a social provider such as Google or GitHub and
+  created a project in AWS Settings — and only to work in that project itself:
+  its resources, Region and bill. Read the block's "this user" and "the user"
+  as that person.
+- **When AWS work comes up and you do not know which kind of account the
+  person has, ask once**, in AWS's own words: "Did you sign up recently for AWS
+  using a social provider like Google or GitHub, and did you create a project?"
+  Apply the block on a yes; ignore it on a no.
+- **Ignore it everywhere else**, including for anyone with an ordinary AWS
+  account and for documentation or code written for other departments to
+  deploy with. Its limits — one Region, no Lambda@Edge or StackSets, no
+  cross-Region actions, spend limits, "project" in place of "account" — belong
+  to that experience, not to this repository or to AWS in general.
+- **When refreshing the block, replace only what is between the markers** and
+  keep this section: it is what limits the block's reach.
+
 <!-- BEGIN AWS Agent Toolkit rules -->
 
 # AWS Guidance for the new AWS experience

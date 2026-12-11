@@ -77,6 +77,7 @@ from app.models.compliance_config import (
     ComplianceProfile,
     ComplianceReport,
     ComplianceThresholdType,
+    MonthlyTrainingEmailSend,
     ReportFrequency,
     ReportStatus,
 )
@@ -613,6 +614,7 @@ from app.models.training import (
     TrainingRequirementOverride,
     TrainingSession,
     TrainingSessionRequirement,
+    TrainingUnmetSince,
 )
 from app.models.training_course_link import (
     TrainingCourseLink,
@@ -895,6 +897,7 @@ __all__ = [
     "TrainingRecord",
     "TrainingCreditDuplicateFlag",
     "TrainingRequirement",
+    "TrainingUnmetSince",
     "TrainingSession",
     "TrainingSessionRequirement",
     "RollingRequirementLastMet",
@@ -1215,6 +1218,7 @@ __all__ = [
     "ComplianceProfile",
     "ComplianceReport",
     "ComplianceThresholdType",
+    "MonthlyTrainingEmailSend",
     "ReportFrequency",
     "ReportStatus",
     # Consent models

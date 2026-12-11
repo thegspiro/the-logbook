@@ -17,6 +17,7 @@ import { computeCartTotals, useStorefrontStore } from './storefrontStore';
 import { EmbroideryThreadColor, PersonalizationMethod } from '../types';
 import type { Storefront, StorefrontProductOffer } from '../types';
 import { useAuthStore } from '../../../stores/authStore';
+import { runSessionResets } from '../../../utils/sessionReset';
 import type { CurrentUser } from '../../../types/auth';
 
 const offer = (overrides: Partial<StorefrontProductOffer> = {}): StorefrontProductOffer => ({
@@ -384,6 +385,26 @@ describe('storefrontStore', () => {
       expect(store().cart).toEqual([]);
     });
 
+    // The test above clears the store by hand, as if sign-out did. Nothing did
+    // (app review B27 pass 9, FE2-24): the next member on a shared station was
+    // handed the previous member's cart for the same window, and saved it as
+    // their own on the next add.
+    it('is cleared by the session reset, so the next member starts from their own', async () => {
+      mockGetStorefront.mockResolvedValue(storeFor('w1'));
+      await store().loadStorefront();
+      store().addToCart(shirt, undefined, 1);
+
+      runSessionResets();
+      useAuthStore.setState({ user: member('m2') });
+      await store().loadStorefront();
+      expect(store().cart).toEqual([]);
+
+      runSessionResets();
+      useAuthStore.setState({ user: member('m1') });
+      await store().loadStorefront();
+      expect(store().cart.map((l) => l.productId)).toEqual(['p1']);
+    });
+
     it('keeps one cart per window', async () => {
       mockGetStorefront.mockResolvedValue(storeFor('w1', [shirt, jacket], ['w2']));
       await store().loadStorefront();
@@ -459,5 +480,34 @@ describe('computeCartTotals', () => {
   it('handles an empty cart', () => {
     const totals = computeCartTotals([], 0.06);
     expect(totals).toEqual({ subtotal: 0, tax: 0, shipping: 0, total: 0 });
+  });
+
+  describe('across sessions', () => {
+    beforeEach(() => {
+      mockGetMyOrders.mockReset();
+    });
+
+    it("empties the member's orders at the session reset", async () => {
+      mockGetMyOrders.mockResolvedValue([{ id: 'o-1', orderNumber: 'ORD-1' }]);
+      await useStorefrontStore.getState().loadMyOrders();
+      expect(useStorefrontStore.getState().myOrders).toHaveLength(1);
+
+      runSessionResets();
+
+      expect(useStorefrontStore.getState().myOrders).toEqual([]);
+    });
+
+    it('drops an orders load that answers after the session changed', async () => {
+      let answer: (value: unknown) => void = () => undefined;
+      mockGetMyOrders.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+      const loading = useStorefrontStore.getState().loadMyOrders();
+      runSessionResets();
+      answer([{ id: 'o-1', orderNumber: 'ORD-1' }]);
+      await loading;
+
+      expect(useStorefrontStore.getState().myOrders).toEqual([]);
+      expect(useStorefrontStore.getState().isLoading).toBe(false);
+    });
   });
 });

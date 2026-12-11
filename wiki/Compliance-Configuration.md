@@ -62,7 +62,13 @@ server's reason — "at_risk_threshold must be less than or equal to
 compliant_threshold" — rather than a generic failure. Since 2026-11-30 the
 check is made against the values that will be stored, so a change to one of
 the two (through the API, or a profile override) cannot invert the pair
-either.
+either. Since 2026-12-10 a department save is also checked against every
+profile that overrides only one half: lowering **Compliant** under a profile's
+own **At-Risk** override, or raising **At-Risk** over its own **Compliant**
+override, is refused with a reason naming the profile. Change that profile's
+override first. A profile overriding both halves is not affected, and only an
+inversion the save itself causes is refused: a profile already inverted
+blocks no other change.
 
 **All Requirements Must Be Met** makes a member compliant only when every
 requirement that grades them is met. The screen then hides the two percentage
@@ -123,6 +129,49 @@ lapsed once more.
 
 A member who has turned training reminders off in their own email settings is
 not sent either, unless the department made that email kind required.
+
+### Monthly training emails
+
+Three emails sent on the 1st for the month before, each graded as of the last
+day of that month, the way the compliance matrix would grade it on that date.
+Each is off until switched on in this section and saved.
+
+| Email                   | Sent to                                                    | What it holds                                                                                                                                                                                                                                  |
+| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Member summary          | Every graded member, compliant or not                      | Each requirement and its status, hours and sessions logged in the month, and certificates expiring within the look-ahead (90 days unless changed)                                                                                              |
+| Training officer report | Current holders of the chosen positions (Training Officer) | Members out of compliance, each unmet requirement and since when; periodic requirements missed this month by members still in compliance overall; certificates expiring before the next report; who came back into compliance since last month |
+| Chief's escalation      | Current holders of the chosen positions (Chief)            | Members past a requirement's escalation limit, members who will pass it before the next report, and periodic requirements missed this period. Not sent in a quiet month                                                                        |
+
+**The send window is the first seven days of the month.** The daily
+`monthly_training_emails` task sends on the 1st; a send the mail server
+refused is retried the next day, up to the 7th. Each email goes to each person
+at most once per month, and a member holding two of the chosen positions gets
+one copy.
+
+**Escalation limits are set on each requirement**, in its edit form: "Tell the
+chief after this many days out of compliance". Blank never escalates; 0
+escalates at the next month end. Days are counted from the day the lapse
+began: a certificate's expiry date, the day after a rolling requirement was
+last met, a passed catch-up deadline, or otherwise the first month end the
+requirement was seen unmet. A periodic requirement whose window ended unmet
+during the month (an annual hours total, say, or a custom period ending on the
+15th) is listed once as missed, with the hours reached, and no day count; it
+is not listed again in later months. The grace period is not applied, matching
+the matrix.
+
+**A deleted position** stays in the recipient list until it is changed, and
+emails nobody meanwhile; saving other settings is not blocked by it.
+
+**Required.** Ticking "Required" means recipients cannot turn that email off
+in their own settings. It saves at once and needs settings access; for anyone
+else the box is read-only. Switching the chief's escalation on makes it
+required.
+
+**Send me a preview** emails you this month's version of that email, marked
+"[Preview]", from the saved settings. It records nothing, so the real send
+still goes out. The officer report and chief's escalation list members'
+compliance by name, so previewing either also needs training management
+access, the same as the compliance matrix.
 
 ---
 

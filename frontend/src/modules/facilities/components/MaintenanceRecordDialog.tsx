@@ -10,6 +10,7 @@ import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { inputCls, labelCls } from '../constants';
 import { MAINTENANCE_LIMITS, type useMaintenanceForm } from '../hooks/useMaintenanceForm';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 type MaintenanceForm = ReturnType<typeof useMaintenanceForm>;
 
@@ -28,6 +29,9 @@ export default function MaintenanceRecordDialog({ form, titleId, facilities }: P
     setField,
     setShowModal,
     maintenanceTypes,
+    typesLoadError,
+    typesLoaded,
+    reloadTypes,
     handleSave,
     fieldSpecs,
     errors,
@@ -38,6 +42,22 @@ export default function MaintenanceRecordDialog({ form, titleId, facilities }: P
   // (forms review F-6); DialogPanel is handed the guarded close, not isDirty,
   // so the question is asked once.
   const requestClose = useDiscardGuard({ isDirty, onClose: () => setShowModal(false) });
+  // The type list holds active types only. A record whose type has since been
+  // deactivated keeps it as an option, or the select would read blank and a
+  // save would look like it had lost the type.
+  const currentType = editingRecord?.maintenanceType;
+  const typeOptions =
+    editingRecord?.maintenanceTypeId && !maintenanceTypes.some((t) => t.id === editingRecord.maintenanceTypeId)
+      ? [
+          ...maintenanceTypes,
+          {
+            id: editingRecord.maintenanceTypeId,
+            // "Inactive" only once the active list has answered; before
+            // that, absence from it says nothing.
+            name: `${currentType?.name ?? 'Current type'}${typesLoaded ? ' (inactive)' : ''}`,
+          },
+        ]
+      : maintenanceTypes;
   const field = (name: keyof typeof fieldSpecs) => ({
     id: fieldSpecs[name].id,
     error: errors[name],
@@ -114,7 +134,10 @@ export default function MaintenanceRecordDialog({ form, titleId, facilities }: P
                 />
               )}
             </FormField>
-            {maintenanceTypes.length > 0 && (
+            {typesLoadError && (
+              <LoadFailedNotice message="Failed to load maintenance types." onRetry={() => void reloadTypes()} />
+            )}
+            {typeOptions.length > 0 && (
               <FormField {...field('maintenance_type_id')} label="Maintenance Type" required>
                 {(control) => (
                   <select
@@ -124,7 +147,7 @@ export default function MaintenanceRecordDialog({ form, titleId, facilities }: P
                     className={inputCls}
                   >
                     <option value="">Select type...</option>
-                    {maintenanceTypes.map((t) => (
+                    {typeOptions.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}
                       </option>

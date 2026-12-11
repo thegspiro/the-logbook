@@ -43,6 +43,21 @@ const POSITION_ALIASES: Record<string, string> = {
 };
 
 /**
+ * The prefix of a training seat's token. Mirrors `TRAINING_SEAT_PREFIX` in
+ * `backend/app/utils/positions.py`. Read here only to *label* a seat a
+ * response already named — a screen never builds a token from it; the shift's
+ * `training_positions` carries each seat's token for that.
+ */
+const TRAINING_SEAT_PREFIX = 'training:';
+
+/** The seat a training-seat token trains for, or null for any other seat. */
+export const trainingSeatBase = (position: string | null | undefined): string | null => {
+  const token = (position ?? '').trim();
+  if (!token.toLowerCase().startsWith(TRAINING_SEAT_PREFIX)) return null;
+  return token.slice(TRAINING_SEAT_PREFIX.length).trim() || null;
+};
+
+/**
  * The display name for one seat token.
  *
  * A seat the department defined itself carries an admin-chosen label, and the
@@ -55,6 +70,11 @@ const POSITION_ALIASES: Record<string, string> = {
 export const positionLabel = (position: string | null | undefined): string => {
   const token = (position ?? '').trim();
   if (!token) return '';
+
+  // A training seat reads as the seat it trains for, marked as training.
+  // Mirrors `position_label` in `backend/app/utils/positions.py`.
+  const trainedSeat = trainingSeatBase(token);
+  if (trainedSeat) return `${positionLabel(trainedSeat)} (training)`;
 
   // Sync read of a cache a background load fills, as getPositionOptions does
   // for the same list. The kick is single-flight per organization, so a board

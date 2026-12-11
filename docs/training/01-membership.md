@@ -1551,7 +1551,10 @@ The **Documents** area is in the applicant's drawer, below Linked Events.
 
 - **Upload** opens the file picker.
 - Each file can be up to **50 MB**. Allowed types are PDF, Word (DOC or DOCX),
-  JPEG, PNG and GIF.
+  JPEG, PNG, GIF and HEIC. A HEIC photo is kept as a JPEG named `.jpg`
+  _(2026-12-09)_, and every photo is kept without the hidden details a phone
+  records, such as where it was taken (GIF since 2026-12-09); see
+  [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload).
 - If the current stage needs certain documents, there is one button for each
   one. A green tick shows that document is filed.
 - Each file is listed with its type, its size and the date it arrived. Select
@@ -3936,8 +3939,8 @@ itself is pictured in
 
 1. Lt. Morrison moves Alex to **Stage 3: Background Check**, a document stage.
 2. The check takes three weeks. On January 31, the results are uploaded as a
-   PDF to Alex's record. Files can be up to 50 MB, as PDF, DOC, DOCX, JPEG, PNG
-   or GIF.
+   PDF to Alex's record. Files can be up to 50 MB, as PDF, DOC, DOCX, JPEG, PNG,
+   GIF or HEIC.
 3. Auto-advance is on for that stage, so once the document is uploaded Alex
    moves to **Stage 4: Interview**.
 

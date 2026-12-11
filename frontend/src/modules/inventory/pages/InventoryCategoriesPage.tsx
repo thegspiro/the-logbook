@@ -22,6 +22,7 @@ import { formCoercions } from '../../../utils/formValues';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { placeApiError } from '../../../hooks/useFieldErrors';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 const ITEM_TYPE_COLORS: Record<string, string> = {
   uniform: 'bg-blue-500/10 text-blue-900 dark:text-blue-300 border-blue-500/30',
@@ -110,13 +111,19 @@ const InventoryCategoriesPage: React.FC = () => {
   const [baseline, setBaseline] = useState<CategoryFormData>(EMPTY_FORM);
   const isDirty = showModal && JSON.stringify(formData) !== JSON.stringify(baseline);
 
+  // A failed load is said in place of the list: as an empty list it read as
+  // a department with nothing configured and offered to create the first.
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const loadCategories = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await inventoryService.getCategories(filterType || undefined, true);
       setCategories(data);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load categories'));
+      setCategories([]);
+      setLoadError(getErrorMessage(err, 'Failed to load categories'));
     } finally {
       setIsLoading(false);
     }
@@ -311,6 +318,8 @@ const InventoryCategoriesPage: React.FC = () => {
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
+      ) : loadError ? (
+        <LoadErrorAlert message={loadError} onRetry={() => void loadCategories()} />
       ) : categories.length === 0 ? (
         <div className="card-secondary px-4 py-16 text-center">
           <Tag className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />

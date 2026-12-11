@@ -1405,7 +1405,14 @@ Administration → Community Outreach → Apparatus Events**
   stands it down. Volunteer signups stay available alongside it. Schedule and
   Postpone re-check the crew's apparatus at the new date and answer 409 with
   the conflicts until `acknowledge_conflicts` is sent; an accepted conflict
-  is noted in the request's activity log.
+  is noted in the request's activity log. Re-scheduling a request postponed
+  to a date TBD copies the cancelled night's crew onto the new calendar event
+  (`ApparatusEventService.carry_over_plan`), every seat open, after the same
+  conflict check; the activity log records `apparatus_crew_carried_over`.
+  It needs `apparatus_events.manage` as well as `events.manage`; without it
+  the crew stays on the cancelled night and the log records
+  `apparatus_crew_not_carried_over`. Only a Schedule that creates a calendar
+  entry carries the crew (the screen always does); nobody is emailed.
 
 API under `/api/v1/apparatus-events/` (uncacheable — crew boards name
 members).
@@ -1507,14 +1514,16 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
   `feedback_followed_up` / `feedback_follow_up_cleared` in the request's
   activity (the note is in the activity row's text). `PUT` refuses a rating
   that is not low with 400; `DELETE` on an unmarked response changes and
-  logs nothing. _(2026-12-09)_ `PATCH` changes the note alone, keeping
-  `followed_up_at` and `followed_up_by` (owner decision); `note` is required
-  (a body without it is a 422, not a clear), a blank or null
-  note removes it, an unchanged one logs nothing, and a change logs
-  `feedback_follow_up_note_changed` under the editor. 400 when the rating is
-  not marked. The screen's **Edit note** uses it; it offers no re-mark. The request's
+  logs nothing. _(2026-12-10)_ `PATCH` with the same body changes the note
+  alone, keeping `followed_up_at` and `followed_up_by` (owner decision); an
+  empty note removes it, an unchanged one logs nothing, and an unmarked
+  rating is refused with 400. It logs `feedback_follow_up_note_changed` with
+  the editor as `performed_by`. The screen (`FeedbackFollowUpPanel`) offers
+  it as **Edit note** (**Add a note** when there is none). The request's
   feedback and each list row carry `low_rating` and `follow_up`; the list
   orders open low ratings, then followed-up ones, then the rest.
+  _(2026-12-09)_ That order is applied in the query, before the list's
+  500-row limit, so an open low rating is never the one cut off.
 
 ---
 
@@ -1763,8 +1772,11 @@ points to its own page, below.
   visit** with its count of earlier visits (the first visit has none).
   Addresses match after tidying case, punctuation and the common
   abbreviations (unit words and `#` read alike), within one ZIP; the lookup
-  is audited by activity id. Only the create form checks; **Edit** does not,
-  and the event page's **CRR activities** card shows no badge.
+  is audited by activity id. _(2026-12-09)_ **Edit** checks a changed street
+  address or ZIP code too ("This address has N other visits on record"),
+  sending `exclude_activity_id` so the activity is not counted as its own
+  visit; an unchanged address is not looked up. The event page's **CRR
+  activities** card shows the same **Repeat visit** badge.
 
 **Reporting.** **Outreach Impact** adds a **Community risk reduction** section for the
 period: counts **By activity** (with the change since the same point last
@@ -1787,14 +1799,18 @@ children. A case holds the referral date and source, the child's first name and
 age (never a surname or birth date), a guardian's contact, notes, the sessions
 held (date, minutes, who delivered it; no Admin Hours), where the child was
 referred on to, and the close date and outcome. The child's first name, the
-guardian's name, phone and email and the notes are encrypted at rest (the age
-is a plain number). Those details and the age are cleared a department-set
+guardian's name, phone and email and the notes are encrypted at rest, and
+so is the age since 2026-12-09 (`EncryptedInteger`, migration `585c20727398`;
+the API still takes and returns a whole number 0-17, checked by the schema
+and service now that the database cannot read it). Those details and the age are cleared a department-set
 period after the case closes (24 months by default, 1-120, set on the page by
 a holder; the `youth_firesetter_retention` task runs daily); open cases are
 never cleared, and a cleared case is read-only but can still be deleted.
 The permission is held by the seeded **Youth Firesetter Interventionist**
 position (assigned to nobody until the department chooses) and the Chief, and
-by the IT Manager through `*`; `events.*` does not reach it. Every list and
+by the IT Manager through `*`; `events.*` does not reach it. Since 2026-12-09
+the page's privacy line says so: "Only those who work these cases, the Chief
+and system administrators can see this page, and every view is recorded". Every list and
 case read and every change is audited by case id, the responses are excluded
 from the frontend API cache, and nothing is exported. Outreach Impact
 (`events.manage`) and its print summary show referrals, sessions and cases
