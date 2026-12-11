@@ -92,7 +92,7 @@ missing-column `OperationalError` surfaced on this feature's own `-k
 
 **Next feature:** 13 (Apparatus & NFC) — ⬜, once this PR merges.
 
-**PR (this pass, pass 21):** pending.
+**PR (this pass, pass 21):** [#5154](https://github.com/thegspiro/the-logbook/pull/5154).
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 11, Inventory, pass 21), preserved for history</summary>
