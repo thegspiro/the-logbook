@@ -52,6 +52,12 @@ send records, which is the owner's to decide:
 - **An email sent before a member changed their address counts as outside.**
   The log stores the fingerprint of the address used; the report matches it
   against the member's addresses today.
+- **Store notification previews and election test ballots count as real
+  sends.** "Send this to me" in the store settings and a test ballot email are
+  logged under the live template type with a `[TEST]` subject and no sender,
+  which is also how a department announcement titled `[TEST] …` is logged. Only
+  the Email Templates "Send Test to Me" records its sender and is left out.
+  Telling the rest apart needs a test flag on `message_history`.
 - **The weekly security report and the admin-only folder digest are missing.**
   They are sent through the server's mailer with no department on the history
   row, so the report's department filter leaves them out. They do not appear in
