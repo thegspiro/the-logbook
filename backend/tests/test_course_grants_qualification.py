@@ -908,6 +908,33 @@ class TestARecordKeepsWhatItConferred:
         assert card is not None
         assert card.expires_on is None
 
+    async def test_a_renewal_keeps_the_card_in_force_from_the_first_completion(
+        self, db_session
+    ):
+        """Found in review: the card's start moved to the latest completion,
+        so the days the earlier one covered read as not held."""
+        from app.models.training import TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session, months=12)
+        service = QualificationService(db_session)
+        for completed in (date(2026, 1, 10), date(2026, 6, 10)):
+            record = self._record(
+                org_id, user_id, course, status=TrainingStatus.COMPLETED
+            )
+            record.completion_date = completed
+            db_session.add(record)
+            await db_session.flush()
+            card = await service.sync_from_training_record(record)
+
+        assert (card.granted_on, card.expires_on) == (
+            date(2026, 1, 10),
+            date(2027, 6, 10),
+        )
+        assert await service.get_member_codes(user_id, org_id, date(2026, 5, 1)) == [
+            "paramedic"
+        ]
+
     async def test_a_record_moved_to_another_course_stops_counting(self, db_session):
         """The stamp was the first course's to give. On a course that
         certifies nothing it supports nothing."""
@@ -1096,3 +1123,48 @@ class TestARecordKeepsWhatItConferred:
         assert "LOCK IN SHARE MODE" in support[0]
         assert card
         assert "FOR UPDATE" in card[0]
+
+
+@pytest.mark.unit
+class TestWhereACardsCoverageBegins:
+    def test_one_completion(self):
+        from app.services.qualification_service import QualificationService
+
+        spans = [(date(2026, 1, 5), date(2027, 1, 5))]
+        assert QualificationService._covered_from(spans, date(2027, 1, 5)) == date(
+            2026, 1, 5
+        )
+
+    def test_a_gap_starts_the_run_again(self):
+        from app.services.qualification_service import QualificationService
+
+        spans = [
+            (date(2023, 1, 5), date(2024, 1, 5)),
+            (date(2026, 1, 5), date(2027, 1, 5)),
+        ]
+        assert QualificationService._covered_from(spans, date(2027, 1, 5)) == date(
+            2026, 1, 5
+        )
+
+    def test_overlapping_renewals_chain_back(self):
+        from app.services.qualification_service import QualificationService
+
+        spans = [
+            (date(2026, 6, 1), date(2027, 6, 1)),
+            (date(2024, 8, 1), date(2025, 8, 1)),
+            (date(2025, 7, 1), date(2026, 7, 1)),
+        ]
+        assert QualificationService._covered_from(spans, date(2027, 6, 1)) == date(
+            2024, 8, 1
+        )
+
+    def test_a_completion_that_never_lapses_anchors_the_run(self):
+        from app.services.qualification_service import QualificationService
+
+        spans = [(date(2026, 6, 1), date(2027, 6, 1)), (date(2025, 3, 1), None)]
+        assert QualificationService._covered_from(spans, None) == date(2025, 3, 1)
+
+    def test_nothing_dated_has_no_start(self):
+        from app.services.qualification_service import QualificationService
+
+        assert QualificationService._covered_from([(None, None)], None) is None
