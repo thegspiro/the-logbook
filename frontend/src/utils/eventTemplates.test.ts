@@ -74,14 +74,14 @@ describe('templateToInitialData', () => {
       { role: 'tour_guide', count: 2 },
       { role: 'greeter', count: 1, essential: false },
     ];
-    const data = templateToInitialData(template({ event_type: 'public_education', staffing_roles: roles }));
+    const data = templateToInitialData(template({ event_type: 'public_education', staffing_roles: roles }), 'UTC');
     expect(data.staffing_roles).toEqual(roles);
     expect(data.staffing_roles?.[0]).not.toBe(roles[0]);
   });
 
   it('carries no sheet for a template saved without one', () => {
-    expect(templateToInitialData(template({ staffing_roles: null })).staffing_roles).toBeUndefined();
-    expect(templateToInitialData(template({ staffing_roles: [] })).staffing_roles).toBeUndefined();
-    expect(templateToInitialData(template()).staffing_roles).toBeUndefined();
+    expect(templateToInitialData(template({ staffing_roles: null }), 'UTC').staffing_roles).toBeUndefined();
+    expect(templateToInitialData(template({ staffing_roles: [] }), 'UTC').staffing_roles).toBeUndefined();
+    expect(templateToInitialData(template(), 'UTC').staffing_roles).toBeUndefined();
   });
 });
