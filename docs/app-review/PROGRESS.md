@@ -53,7 +53,7 @@ from its open list.
 | B12 | integrations               | INT2   | ✅     |
 | B13 | forms                      | FORM2  | ⬜     |
 | B14 | grants & fundraising       | GF2    | ✅     |
-| B15 | admin-hours                | AH2    | ⬜     |
+| B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ⬜     |
 | B18 | training                   | TR2    | ⬜     |
@@ -4523,6 +4523,26 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B15 admin-hours ✅ (pass 9).** Read the delta since pass 8: security
+  review pass 19's bulk-approve `skipped_self` count (`411244d3f`) and the
+  physicals self-service, which claims a visit's time through
+  `create_manual_entry` and so gets every manual-entry rule and always lands
+  pending. Then pass 8's open list, and all 30 routes again for gate, org
+  scoping and the caller's own id. **5 fixed, 0 flagged:**
+  - AH2-47: a repeated id in a bulk approve counted a self-owned entry twice.
+  - AH2-48: the bulk-approve toast left out entries another officer had
+    reviewed, or a member withdrawn, since the page loaded.
+  - AH2-49: Active Sessions showed a start time without its day past the
+    department's midnight.
+  - AH2-50: End Session could send a second force clock-out while the first
+    ran.
+  - AH2-36 (INFO): the clock-in log line named the category, not its id.
+
+  AH2-35 closed: no path un-checks-in one attendee. AH2-2 to AH2-5 and AH2-27
+  to AH2-29 still match their flags. Still open (LOW): the elapsed time does
+  not tick, the retired-category filter, and the hidden requirements section.
+  Gate clean. See admin-hours.md → Pass 9. Next: B16 reports & analytics.
 
 - **B12 integrations ✅ (pass 9).** Read the delta since pass 8: secrets
   compared as bytes (`288a7476a`), iCal lines folded at 75 octets, and a
