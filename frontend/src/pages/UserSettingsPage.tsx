@@ -1413,8 +1413,12 @@ export const UserSettingsPage: React.FC = () => {
                     {PROFILE_VISIBILITY_FIELDS.map((field) => {
                       const value = profileVisibilityValue(field);
                       return (
-                        <div key={field} className="flex items-center justify-between gap-4 py-3.5">
-                          <div className="min-w-0">
+                        // The value claims a readable width before the marker
+                        // does. The marker never shrinks, and on a phone its
+                        // longest label left an email one character per line;
+                        // it now drops below the value instead.
+                        <div key={field} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
+                          <div className="min-w-0 flex-[1_1_14rem]">
                             <p className="text-theme-text-primary text-sm font-medium">
                               {PROFILE_VISIBILITY_LABELS[field]}
                             </p>
