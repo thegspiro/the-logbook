@@ -681,7 +681,50 @@ async function mockMessages(page: Page) {
 
 // ── My Account → Notifications ───────────────────────────────────────────────
 
+const ME_RECORD = {
+  id: ME,
+  organization_id: 'org-1',
+  username: 'atester',
+  email: 'alex.tester@your-department.invalid',
+  personal_email: null,
+  first_name: 'Alex',
+  last_name: 'Tester',
+  middle_name: null,
+  preferred_name: null,
+  full_name: 'Alex Tester',
+  photo_url: null,
+  membership_number: '100',
+  status: 'active',
+  is_active: true,
+  rank: 'lieutenant',
+  member_class: 'operational',
+  membership_type: 'active',
+  member_status: 'regular',
+  station: 'Station 1',
+  platoon: 'B',
+  service_since: '2016-04-11',
+  phone: null,
+  mobile: '555-0142',
+  address_street: '12 Mill Road',
+  address_city: 'Oakville',
+  address_state: 'NY',
+  address_zip: '10000',
+  address_country: 'USA',
+  emergency_contacts: [
+    { name: 'Sam Tester', relationship: 'Spouse', phone: '555-0199', email: null, is_primary: true },
+  ],
+  profile_visibility: { email: true, personal_email: false, phone: true, mobile: true, address: false },
+  notification_preferences: { email_notifications: true, sms_notifications: false },
+  roles: [],
+  past_positions: [],
+  permissions: [],
+};
+
 async function mockAccount(page: Page) {
+  // Without the member's own record the Account section paints empty name
+  // fields with "Enter your first name" errors under the email shot.
+  await page.route('**/api/v1/users/*/with-roles**', (route) => json(route, ME_RECORD));
+  await page.route('**/api/v1/users/*/contact-info**', (route) => json(route, ME_RECORD));
   await page.route('**/api/v1/users/me/email-choices**', (route) =>
     json(route, {
       email_notifications: true,
