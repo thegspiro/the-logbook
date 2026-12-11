@@ -368,6 +368,35 @@ class TestRecordingAnExport:
             "rsvps_with_needs": 1,
         }
 
+    async def test_a_declined_members_old_answer_is_not_counted(self, db_session, dept):
+        # EV2-60: the page leaves a declined member's old answer out of the
+        # file, so the record of what the file carried must not count it.
+        host = await self._host(db_session, dept)
+        await _seat(
+            db_session,
+            dept.org,
+            dept.banquet,
+            dept.other,
+            status=RSVPStatus.NOT_GOING,
+            dietary="Halal",
+        )
+
+        await record_attendance_export(dept.banquet, db=db_session, current_user=host)
+
+        entry = (
+            await db_session.execute(
+                select(AuditLog).where(
+                    AuditLog.event_type == "event_attendance_exported",
+                    AuditLog.user_id == dept.member,
+                )
+            )
+        ).scalar_one()
+        assert entry.event_data == {
+            "event_id": dept.banquet,
+            "rsvps": 1,
+            "rsvps_with_needs": 0,
+        }
+
     async def test_an_export_that_cannot_be_recorded_is_refused(self, db_session, dept):
         host = await self._host(db_session, dept)
 
