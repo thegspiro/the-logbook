@@ -61,7 +61,7 @@ from its open list.
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ⬜     |
-| B23 | security, audit & IP       | SEC2   | ⬜     |
+| B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
@@ -4523,6 +4523,30 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B23 security, audit & IP ✅ (pass 9).** No commit since pass 8 touches
+  this module's own files. Read the shared changes around it: the scheduler's
+  set-time timetable (archival and the IP-exception sweep now run at their
+  cron times on the department's clock; the weekly report keeps its hourly
+  check) and the new `UNCACHEABLE_PREFIXES` entry. Then pass 8's open list and
+  its flags, and the rule sweeps; `check_endpoint_permissions.py --strict` is
+  clean on 2,439 handlers. No control was loosened and no failure direction
+  changed. **3 fixed, 1 flagged:**
+  - SEC8-5: a member could file a second IP exception request for the same
+    host under its IPv4-mapped or a legacy spelling. The duplicate check now
+    compares by host, as the allow decision does.
+  - SEC9-F1 (MED-LOW): on the member audit history, a Load More answering
+    after a filter change appended the old filter's entries and skipped a
+    page of the new one. Only the latest load now writes, and a failed first
+    load offers Try again.
+  - SEC9-F2: the IP exception request's Submit is a 44px `btn-primary`.
+
+  Flagged SEC9-1 (the audit-log severity filters keep two `type: ignore`
+  comments; typing them makes an unknown severity a 422). SEC2-11 to SEC2-14,
+  SEC7-6, SEC7-7 and SEC8-4 are unchanged. Still open (LOW): the error export's
+  silent 1000-row cap, and two small touch targets on the audit history's
+  failure screen. Gate clean. See security-audit-ip.md → Pass 9. Next: B24
+  core infra.
 
 - **B21 orgs, roles & users ✅ (pass 9).** Read the delta since pass 8: the
   event-needs sync from `PUT /users/me/event-needs` to the member's own
