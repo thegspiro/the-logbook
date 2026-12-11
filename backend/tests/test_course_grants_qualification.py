@@ -762,6 +762,46 @@ class TestARecordKeepsWhatItConferred:
         assert card.expires_on is None
         assert card.notes == "Lifetime card"
 
+    async def test_an_undated_completion_on_a_renewing_course_confers_nothing(
+        self, db_session
+    ):
+        """Found in review: with no completion date there is nothing to count
+        the renewal cycle from, and the card came out with no expiry at all."""
+        from app.models.training import TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session, months=12)
+        record = self._record(org_id, user_id, course, status=TrainingStatus.COMPLETED)
+        record.completion_date = None
+        db_session.add(record)
+        await db_session.flush()
+        service = QualificationService(db_session)
+
+        assert await service.sync_from_training_record(record) is None
+        assert await self._held(db_session, org_id, user_id) == []
+
+        record.completion_date = date(2026, 1, 5)
+        await db_session.flush()
+        card = await service.sync_from_training_record(record)
+        assert card.expires_on == date(2027, 1, 5)
+
+    async def test_an_undated_completion_on_a_course_that_never_lapses_still_counts(
+        self, db_session
+    ):
+        from app.models.training import TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        record = self._record(org_id, user_id, course, status=TrainingStatus.COMPLETED)
+        record.completion_date = None
+        db_session.add(record)
+        await db_session.flush()
+
+        card = await QualificationService(db_session).sync_from_training_record(record)
+
+        assert card is not None
+        assert card.expires_on is None
+
     async def test_a_record_moved_to_another_course_stops_counting(self, db_session):
         """The stamp was the first course's to give. On a course that
         certifies nothing it supports nothing."""

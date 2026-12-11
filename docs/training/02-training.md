@@ -688,7 +688,9 @@ card through 2028, mapping or importing an older completion that lapsed in
 2025 leaves it at 2028. A card you entered with no expiry stays that way.
 
 A completion with no expiry date of its own takes its expiry from the
-course's renewal cycle. If you correct the cycle, cards already earned follow
+course's renewal cycle. A completion with no completion date either, on a
+course that has a renewal cycle, earns nothing until it is given a date:
+there is nothing to count the cycle from. If you correct the cycle, cards already earned follow
 it the next time one of that member's records for the course is saved. Once
 the course certifies something else, earlier cards keep the cycle they were
 earned under.

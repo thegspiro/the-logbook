@@ -780,7 +780,16 @@ class QualificationService:
             # order is the stamp write's: records first, then the card.
             .with_for_update(read=True)
         )
-        rows = supporting.all()
+        # A completion with no date of its own, on a course that renews,
+        # has no validity window that can be worked out: there is nothing to
+        # count the cycle from. It supports nothing until someone dates it.
+        # Found in review -- it used to read as a card that never lapses,
+        # which a provider row with a blank completion date then conferred.
+        rows = [
+            (completion, expiry, months)
+            for completion, expiry, months in supporting.all()
+            if expiry or completion or not months
+        ]
 
         existing = await self.db.execute(
             select(MemberQualification)
