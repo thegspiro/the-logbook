@@ -162,6 +162,16 @@ export interface AttendanceWaiverRequest {
   /** The documents filed with the request; the service always sets this. */
   attachments?: WaiverAttachment[];
   actions: AttendanceWaiverActionEntry[];
+  /**
+   * The member's usage of the cap for this session's period, as approving
+   * would count it (this request left out). Sent only on a one-request
+   * response to someone who may decide it while it is pending, under a
+   * policy with a cap; null or absent otherwise.
+   */
+  cap?: number | null;
+  cap_period?: AttendanceWaiverCapPeriod | null;
+  cap_used?: number | null;
+  cap_remaining?: number | null;
 }
 
 export interface AttendanceWaiverRequestPage {

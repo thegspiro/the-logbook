@@ -45,6 +45,7 @@ from app.services.qualification_service import (
     custom_qualification_seats,
     positions_for_qualifications,
     qualification_label,
+    trainer_qualification,
 )
 from app.services.scheduling_module_config_service import load_custom_positions
 from app.utils.membership import (
@@ -1117,6 +1118,30 @@ class ShiftEligibilityService:
                     {"slug": slug, "name": name}
                 )
         return by_user
+
+    async def holds_trainer_card(
+        self,
+        user_id: str,
+        organization_id: str,
+        seat: Any,
+        shift: Optional[Shift] = None,
+    ) -> bool:
+        """Whether the member is a designated trainer for ``seat`` on the shift's day.
+
+        The trainer card is a qualification like any other, so it is asked as
+        of the shift date: a card that lapses before the shift makes nobody a
+        trainer on it. False for a seat that has no trainer rule.
+        """
+        code = trainer_qualification(seat)
+        if code is None:
+            return False
+        org = await self._get_org(organization_id)
+        if org is None:
+            return False
+        codes = await QualificationService(self.db).get_member_codes(
+            str(user_id), str(organization_id), self._shift_date(shift, org)
+        )
+        return code in codes
 
     async def get_training_seat_programs(
         self, user_id: str, organization_id: str

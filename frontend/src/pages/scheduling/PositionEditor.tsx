@@ -7,7 +7,7 @@
 
 import React, { useState } from 'react';
 import { Pencil } from 'lucide-react';
-import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
+import { SeatName } from '../../modules/scheduling/components/SeatName';
 
 interface PositionEditorProps {
   assignmentId: string;
@@ -55,7 +55,7 @@ export const PositionEditor: React.FC<PositionEditorProps> = ({
     );
   }
 
-  const label = displayLabel || positionLabel(currentPosition);
+  const label = displayLabel || <SeatName position={currentPosition} />;
 
   return (
     <button

@@ -214,6 +214,36 @@ class TestDeciding:
         assert empty.json()["total"] == 0
         assert hidden.status_code == 404
 
+    async def test_one_request_carries_the_members_cap_usage(
+        self, as_user, db_session, dept
+    ):
+        await set_policy(
+            db_session,
+            dept.org,
+            approver_position_ids=[dept.officer_pos],
+            cap=2,
+            cap_period="calendar_year",
+        )
+        request_id = (await _submit(as_user, dept.member, dept.drill)).json()["id"]
+
+        async with as_user(dept.officer) as client:
+            detail = await client.get(f"{BASE}/{request_id}")
+            queue = await client.get(BASE, params={"status": "pending"})
+        assert detail.status_code == 200, detail.text
+        body = detail.json()
+        assert (
+            body["cap"],
+            body["cap_period"],
+            body["cap_used"],
+            body["cap_remaining"],
+        ) == (2, "calendar_year", 0, 2)
+        # The queue lists many members; it leaves the count to the page.
+        assert queue.json()["items"][0]["cap"] is None
+
+        async with as_user(dept.member) as client:
+            own = await client.get(f"{BASE}/{request_id}")
+        assert own.json()["cap"] is None
+
     async def test_approve(self, as_user, dept):
         request_id = (await _submit(as_user, dept.member, dept.drill)).json()["id"]
         async with as_user(dept.other) as client:

@@ -182,6 +182,92 @@ describe('TrainingSeatsSection', () => {
     expect(onAssign).toHaveBeenCalledWith('training:officer');
   });
 
+  describe('the trainer beside a trainee', () => {
+    const trainee = assignment('t1', 'Cody Candidate', 'training:driver');
+
+    it('says a trainer is needed when the trainee has none', () => {
+      setup({ trainingSeats: [{ ...DRIVER_SEAT, trainer_needed: true, trainer_user_id: null }], trainees: [trainee] });
+
+      expect(screen.getByRole('status')).toHaveTextContent('Driver/Operator trainer needed.');
+      expect(screen.queryByRole('button', { name: /the evaluator/ })).not.toBeInTheDocument();
+    });
+
+    it('says nothing about a trainer on a seat nobody is training in', () => {
+      setup({ trainingSeats: [DRIVER_SEAT] });
+
+      expect(screen.queryByText(/trainer needed/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/trainer:/)).not.toBeInTheDocument();
+    });
+
+    it('names the trainer and offers an officer the evaluator switch, changing nothing until taken', async () => {
+      const onSetEvaluator = vi.fn(() => Promise.resolve());
+      setup({
+        canManageSeats: true,
+        trainingSeats: [
+          {
+            ...DRIVER_SEAT,
+            trainer_needed: false,
+            trainer_user_id: 'user-fern',
+            trainer_name: 'Fern Trainer',
+            trainer_can_evaluate: true,
+          },
+        ],
+        trainees: [trainee],
+        onSetEvaluator,
+      });
+
+      expect(screen.getByText('Driver/Operator trainer: Fern Trainer')).toBeInTheDocument();
+      expect(screen.queryByText(/trainer needed/)).not.toBeInTheDocument();
+      expect(onSetEvaluator).not.toHaveBeenCalled();
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Make Fern Trainer the evaluator for Cody Candidate’s report' })
+      );
+      expect(onSetEvaluator).toHaveBeenCalledTimes(1);
+      expect(onSetEvaluator).toHaveBeenCalledWith('t1', 'user-fern');
+    });
+
+    it('offers no switch once the trainer is the evaluator', () => {
+      setup({
+        canManageSeats: true,
+        trainingSeats: [
+          { ...DRIVER_SEAT, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer', trainer_can_evaluate: true },
+        ],
+        trainees: [{ ...trainee, training_evaluator_id: 'user-fern' }],
+        onSetEvaluator: vi.fn(() => Promise.resolve()),
+      });
+
+      expect(screen.getByText('Driver/Operator trainer: Fern Trainer')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /the evaluator/ })).not.toBeInTheDocument();
+    });
+
+    it('offers no switch, and says why, when the trainer could not finish the report', () => {
+      setup({
+        canManageSeats: true,
+        trainingSeats: [
+          { ...DRIVER_SEAT, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer', trainer_can_evaluate: false },
+        ],
+        trainees: [trainee],
+        onSetEvaluator: vi.fn(() => Promise.resolve()),
+      });
+
+      expect(screen.queryByRole('button', { name: /the evaluator/ })).not.toBeInTheDocument();
+      expect(screen.getByText(/Fern Trainer cannot file trainee reports here/)).toBeInTheDocument();
+    });
+
+    it('offers a member who cannot manage the shift no switch', () => {
+      setup({
+        trainingSeats: [
+          { ...DRIVER_SEAT, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer', trainer_can_evaluate: true },
+        ],
+        trainees: [trainee],
+        onSetEvaluator: vi.fn(() => Promise.resolve()),
+      });
+
+      expect(screen.queryByRole('button', { name: /the evaluator/ })).not.toBeInTheDocument();
+    });
+  });
+
   it('gives a member with no authority no switches and no move form', () => {
     setup({
       trainingSeats: [DRIVER_SEAT],

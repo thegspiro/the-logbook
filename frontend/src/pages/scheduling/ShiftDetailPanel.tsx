@@ -704,6 +704,17 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     }
   };
 
+  const handleSetTrainingEvaluator = async (assignmentId: string, evaluatorId: string) => {
+    try {
+      await schedulingService.updateAssignment(assignmentId, { training_evaluator_id: evaluatorId });
+      toast.success('Evaluator updated for the trainee report');
+      await refreshAssignments();
+      onRefresh?.();
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Failed to change the evaluator'));
+    }
+  };
+
   const handleCloseLateSignup = async () => {
     if (pending.lateSignup) return;
     setPendingFlag('lateSignup', true);
@@ -2677,6 +2688,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   onAssign={canAssignNow ? openAssignFormForPosition : undefined}
                   onSetSeats={handleSetTrainingSeats}
                   onMove={handleMoveToTrainingSeat}
+                  onSetEvaluator={canAssignNow ? handleSetTrainingEvaluator : undefined}
                   renderAssignmentRow={renderAssignmentRow}
                 />
               )}
