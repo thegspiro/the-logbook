@@ -65,7 +65,7 @@ from its open list.
 | B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
-| B27 | frontend shared            | FE2    | ⬜     |
+| B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
 
@@ -4523,6 +4523,27 @@ secrets redacted for non-admins. See
   See apparatus.md → Pass 7. Next: B3 inventory.
 
 ### Pass 9 log
+
+- **B27 frontend shared ✅ (pass 9).** Read the shared layer's delta since
+  pass 8 (40 commits; the feature folders were left to their own pass-9
+  reviews): `useLoadData`'s failure flag and request order, `RichTextEditor`'s
+  described-by attributes, the `check_in_open` urgency and every consumer of
+  `live`, the new service calls against their routes, the `/analytics/metrics`
+  cache exclusion and the HEIC accept list. Then every store against the
+  session-reset registry, and every shared component for a typeless button in
+  a form. **2 fixed, 1 flagged:**
+  - FE2-24 (MED): the shop store outlived the session. On a shared station the
+    next member was shown the previous member's cart for the same window
+    (personalization names included) and saved it as their own on the next
+    add; My Orders kept the previous member's orders. The store now registers
+    its reset, and a load answering after it is dropped.
+  - FE2-25 (LOW): `InlineEdit`'s Save and Cancel submitted a surrounding form;
+    both are `type="button"`.
+
+  Flagged FE2-26 (LOW): sixteen module stores are not in the session-reset
+  registry; register each, or reload the page on sign-out. FE2-10 to FE2-13
+  still hold. Gate clean. See frontend-shared.md → Pass 9. Pass 9 complete once
+  this merges.
 
 - **B24 core infra ✅ (pass 9).** Read the delta since pass 8: the
   scheduler's set times (`scheduled_task_timetable.py` and the task loop in

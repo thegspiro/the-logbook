@@ -13989,6 +13989,37 @@ empty list.
 SEC8-4 (pass 8), SEC7-6 and SEC7-7 (pass 7), and SEC2-11 to SEC2-14 (pass 6)
 are unchanged.
 
+## Frontend Shared — Decisions From App Review B27 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/frontend-shared.md` → Pass 9.
+
+### FE2-26 (LOW) — Sixteen module stores keep the previous member's view after sign-out
+
+Signing out navigates within the app rather than reloading the page, so
+in-memory stores survive it unless they register with the session-reset
+registry (`frontend/src/utils/sessionReset.ts`), which the auth store runs at
+sign-in and sign-out. Admin hours, IP security, skills testing and, since this
+pass, the storefront are registered; scheduling is reset by name, and learning
+progress is keyed by member. Sixteen are not: footers, email templates,
+officers and scheduled emails (communications), medical screening, org chart,
+legal documents, membership, finance, grants, prospective members, facilities,
+onboarding, reports, minutes and apparatus.
+
+On a shared station, the next member who opens one of those screens sees what
+the previous member had loaded until their own load answers, and in some keeps
+it if that load fails. Each screen needs a module permission, and with one department
+per installation a member holding it can read the same department-wide lists,
+so the exposure is the previous member's selected record (a member's profile,
+a screening record or a prospect's detail) and their filters.
+
+**The decision:** give each of the sixteen stores a reset and register it (a
+change in every module, each needing a request guard like the storefront's), or
+reload the page on sign-out, which clears every store at once but also drops
+the API cache's warm entries and every loaded module chunk, so the next sign-in
+loads the app afresh.
+
+FE2-10 to FE2-13 (pass 6) are unchanged.
+
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/training.md` → Pass 8.
