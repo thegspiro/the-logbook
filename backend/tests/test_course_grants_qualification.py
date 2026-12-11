@@ -730,3 +730,64 @@ class TestARecordKeepsWhatItConferred:
         await db_session.refresh(record)
         assert record.granted_qualification == "paramedic"
         assert record.updated_at.replace(tzinfo=timezone.utc) == long_ago
+
+    async def test_a_record_detached_without_a_sync_is_settled_at_the_next_one(
+        self, db_session
+    ):
+        """Found in review: a path that takes a record off its course with no
+        sync left the stamp, the next sync for the member forgot it, and
+        nothing then said which card had lost its support."""
+        from sqlalchemy import update
+
+        from app.models.training import TrainingRecord
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        record = await self._completed(db_session, org_id, user_id, course)
+        await db_session.execute(
+            update(TrainingRecord)
+            .where(TrainingRecord.id == record.id)
+            .values(course_id=None)
+        )
+        # An unrelated record of the member's is saved.
+        other = self._record(org_id, user_id, course, status="scheduled")
+        other.course_id = None
+        db_session.add(other)
+        await db_session.flush()
+
+        await QualificationService(db_session).sync_from_training_record(other)
+
+        assert await self._held(db_session, org_id, user_id) == []
+
+    async def test_the_reads_that_decide_a_card_are_locking(self, db_session):
+        """A plain read answers from the transaction's snapshot and misses a
+        card or a completion committed since."""
+        from sqlalchemy.dialects import mysql
+
+        from app.services.qualification_service import QualificationService
+
+        org_id, user_id, course = await self._fixture(db_session)
+        await self._completed(db_session, org_id, user_id, course)
+        statements = []
+        real = db_session.execute
+
+        async def execute(statement, *args, **kwargs):
+            statements.append(statement)
+            return await real(statement, *args, **kwargs)
+
+        db_session.execute = execute
+        try:
+            await QualificationService(db_session).recompute(
+                org_id, user_id, "paramedic"
+            )
+        finally:
+            del db_session.execute
+        selects = [
+            str(s.compile(dialect=mysql.dialect()))
+            for s in statements
+            if getattr(s, "is_select", False)
+        ]
+        support = [q for q in selects if "granted_expiration_months" in q]
+        card = [q for q in selects if "FROM member_qualifications" in q]
+        assert support and "LOCK IN SHARE MODE" in support[0]
+        assert card and "FOR UPDATE" in card[0]

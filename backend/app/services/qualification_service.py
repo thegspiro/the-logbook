@@ -547,7 +547,13 @@ class QualificationService:
             # Counted or not, it is recomputed: a record since moved off the
             # course that conferred it no longer supports the card.
             codes.append(str(stamped))
-        await self._clear_stale_stamps(organization_id, user_id)
+        # A record taken off its course by a path that ran no sync (a
+        # provider course unmapped, a bulk edit) still names what it earned.
+        # Those cards are settled here, in the write that forgets the stamp;
+        # afterwards nothing would say which card had lost its support.
+        for stale in await self._clear_stale_stamps(organization_id, user_id):
+            if stale not in codes:
+                codes.append(stale)
         if course_id:
             result = await self.db.execute(
                 select(TrainingCourse.grants_qualification).where(
@@ -565,28 +571,43 @@ class QualificationService:
             granted = granted or held
         return granted
 
-    async def _clear_stale_stamps(self, organization_id: str, user_id: str) -> None:
+    async def _clear_stale_stamps(
+        self, organization_id: str, user_id: str
+    ) -> List[str]:
         """Forget what a member's records conferred on a course they have
-        since left.
+        since left, and say which qualifications those were.
 
         Such a stamp already counts for nothing. Left in place it would count
         again if the record were put back on that course, for whatever the
-        course certified the first time and not what it certifies now.
+        course certified the first time and not what it certifies now. The
+        codes are returned for the caller to recompute: each has just lost a
+        completion that may have been its only support.
+
+        The read locks the rows it finds, so it sees a stamp another
+        transaction has just committed and the clear below removes exactly
+        what was read.
         """
         from app.models.training import TrainingRecord
 
+        stale = (
+            TrainingRecord.user_id == str(user_id),
+            TrainingRecord.organization_id == str(organization_id),
+            TrainingRecord.granted_qualification.isnot(None),
+            or_(
+                TrainingRecord.course_id.is_(None),
+                TrainingRecord.granted_by_course_id.is_(None),
+                TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
+            ),
+        )
+        found = await self.db.execute(
+            select(TrainingRecord.granted_qualification).where(*stale).with_for_update()
+        )
+        codes = sorted({str(code) for (code,) in found.all() if code})
+        if not codes:
+            return []
         await self.db.execute(
             update(TrainingRecord)
-            .where(
-                TrainingRecord.user_id == str(user_id),
-                TrainingRecord.organization_id == str(organization_id),
-                TrainingRecord.granted_qualification.isnot(None),
-                or_(
-                    TrainingRecord.course_id.is_(None),
-                    TrainingRecord.granted_by_course_id.is_(None),
-                    TrainingRecord.granted_by_course_id != TrainingRecord.course_id,
-                ),
-            )
+            .where(*stale)
             .values(
                 granted_qualification=None,
                 granted_by_course_id=None,
@@ -595,6 +616,7 @@ class QualificationService:
             )
             .execution_options(synchronize_session=False)
         )
+        return codes
 
     async def recompute(
         self, organization_id: str, user_id: str, code: str
@@ -681,15 +703,24 @@ class QualificationService:
                 TrainingRecord.granted_qualification == code,
                 TrainingRecord.granted_by_course_id == TrainingRecord.course_id,
             )
+            # Locking reads, here and for the card below. A plain read
+            # answers from this transaction's snapshot, so a card or a
+            # completion another request committed a moment ago would be
+            # missed, and the card left standing with nothing behind it. The
+            # order is the stamp write's: records first, then the card.
+            .with_for_update(read=True)
         )
         rows = supporting.all()
 
         existing = await self.db.execute(
-            select(MemberQualification).where(
+            select(MemberQualification)
+            .where(
                 MemberQualification.user_id == user_id,
                 MemberQualification.organization_id == organization_id,
                 MemberQualification.qualification_code == code,
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         held = existing.scalar_one_or_none()
 

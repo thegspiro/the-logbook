@@ -401,6 +401,32 @@ class TestMappingCreditsMembers:
         await db_session.refresh(record)
         assert record.course_id is None
 
+    async def test_mapping_grants_and_unmapping_takes_back_the_qualification(
+        self, db_session
+    ):
+        """Found in review: unmapping took the course off the record and ran
+        no sync, so the card the mapped completion had earned stayed."""
+        from app.services.qualification_service import QualificationService
+
+        ctx = await _setup(db_session)
+        ctx.hipaa.grants_qualification = "emt"
+        await db_session.flush()
+        await _upload_report(db_session, ctx, _row("pat@dept.test", *HIPAA_2026, "T-1"))
+        mapping = await _mapping(db_session, ctx, "3088740")
+        qualifications = QualificationService(db_session)
+
+        await _map(db_session, ctx, mapping, ctx.hipaa.id)
+
+        held = await qualifications.list_for_member(ctx.member.id, ctx.org.id)
+        assert [row.qualification_code for row in held] == ["emt"]
+
+        await _map(db_session, ctx, mapping, None)
+
+        assert await qualifications.list_for_member(ctx.member.id, ctx.org.id) == []
+        record = await _record(db_session, ctx, "T-1")
+        await db_session.refresh(record)
+        assert record.granted_qualification is None
+
     async def test_a_record_linked_to_another_course_by_hand_is_left_alone(
         self, db_session
     ):

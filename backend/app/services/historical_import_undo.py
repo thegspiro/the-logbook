@@ -933,6 +933,21 @@ class HistoricalImportUndoService:
                     verified_by=undone_by,
                 )
         regrade = {(str(r.user_id), str(r.course_id)) for r in records if r.course_id}
+        # What each record conferred, which its course may no longer certify.
+        # Read from the row as it is now, with a lock: the records above may
+        # have been loaded before a sync stamped one.
+        conferred: set[tuple[str, str]] = set()
+        for chunk in _chunks(ids):
+            stamped = await self.db.execute(
+                select(TrainingRecord.user_id, TrainingRecord.granted_qualification)
+                .where(
+                    TrainingRecord.organization_id == org_id,
+                    TrainingRecord.id.in_(chunk),
+                    TrainingRecord.granted_qualification.isnot(None),
+                )
+                .with_for_update()
+            )
+            conferred.update((str(uid), str(code)) for uid, code in stamped.all())
         # An officer may have attached files to an imported record since the
         # import. Queued in the undo's transaction; the hourly sweep removes
         # each once it commits, keeping any another row still names.
@@ -959,6 +974,8 @@ class HistoricalImportUndoService:
                     organization_id=org_id, user_id=user_id, course_id=course_id
                 )
             )
+        for user_id, code in sorted(conferred):
+            await qualifications.recompute(org_id, user_id, code)
         return removed
 
     async def _delete_drills(
