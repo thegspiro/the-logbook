@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockGet = vi.fn();
+const mockPost = vi.fn();
 vi.mock('./apiClient', () => ({
-  default: { get: (...args: unknown[]) => mockGet(...args) as unknown },
+  default: {
+    get: (...args: unknown[]) => mockGet(...args) as unknown,
+    post: (...args: unknown[]) => mockPost(...args) as unknown,
+  },
 }));
 
-import { attendanceWaiverService } from './attendanceWaiverService';
+import { attendanceWaiverService, meetingWaiverService } from './attendanceWaiverService';
 
 // A body that is not the declared shape (the e2e catch-all `{}`, a captive
 // portal's HTML) must reach a screen as empty lists, not as a crash on .map.
@@ -62,5 +66,33 @@ describe('attendanceWaiverService response shapes', () => {
     mockGet.mockResolvedValue({ data: [] });
     await attendanceWaiverService.listMine();
     expect(String(mockGet.mock.calls[0]?.[0])).toMatch(/^\/training\/waivers\//);
+  });
+});
+
+describe('attendanceWaiverService series submission', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+  });
+
+  it('posts the whole series once and normalizes each request it returns', async () => {
+    mockPost.mockResolvedValue({ data: [{ id: 'r1' }, { id: 'r2' }] });
+    const body = { event_ids: ['e1', 'e2'], reason: 'Night shift' };
+    const made = await attendanceWaiverService.submitSeries(body);
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith('/training/waivers/requests/series', body);
+    expect(made.map((r) => r.id)).toEqual(['r1', 'r2']);
+    expect(made[0]?.actions).toEqual([]);
+  });
+
+  it('turns a non-array series body into an empty list', async () => {
+    mockPost.mockResolvedValue({ data: {} });
+    await expect(attendanceWaiverService.submitSeries({ event_ids: ['e1'] })).resolves.toEqual([]);
+  });
+
+  it('refuses documents where the workflow takes none', async () => {
+    await expect(
+      meetingWaiverService.submitSeriesWithAttachments({ event_ids: ['e1'] }, [new File(['x'], 'a.pdf')])
+    ).rejects.toThrow('Documents cannot be filed with this request.');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 });

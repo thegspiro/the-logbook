@@ -55,7 +55,12 @@ from app.api.dependencies import (
     require_permission,
     user_has_permission,
 )
-from app.api.v1.endpoints.attendance_waiver_requests import MAX_PAGE, _one, _refusals
+from app.api.v1.endpoints.attendance_waiver_requests import (
+    MAX_PAGE,
+    _many,
+    _one,
+    _refusals,
+)
 from app.core.database import get_db
 from app.models.attendance_waiver import (
     AttendanceWaiverStatus,
@@ -76,6 +81,7 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
     AttendanceWaiverSeriesEligibilityResponse,
+    AttendanceWaiverSeriesSubmit,
     AttendanceWaiverSubmit,
     QueueState,
     member_policy,
@@ -242,6 +248,36 @@ async def submit_meeting_waiver_request(
             body.reason,
         )
     return await _one(service, current_user, request)
+
+
+@router.post(
+    "/series",
+    response_model=List[AttendanceWaiverRequestResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_meeting_waiver_series(
+    body: AttendanceWaiverSeriesSubmit,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Ask to be excused from several occurrences of one business-meeting
+    series in one submission: one request each, all made or none. Always for
+    the caller; 400 naming the occurrence when any is refused. The deciders
+    are told once.
+
+    **Authentication required**
+    """
+    service = _service(db)
+    with _refusals():
+        requests = await service.submit_series(
+            str(current_user.organization_id),
+            current_user,
+            body.event_ids,
+            body.category,
+            body.reason,
+        )
+    return await _many(service, current_user, requests)
 
 
 @router.post("/declined-without-asking", status_code=status.HTTP_204_NO_CONTENT)

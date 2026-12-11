@@ -3503,10 +3503,18 @@ excused was not sent"_; submit again to send just the request.
   already asked to be excused from this session."_), and warns when approving
   them all would take you past your limit: _"You do not have enough waivers
   left for all of them: if every request were approved, 1 would be past your
-  limit."_ The officers decide each one, so sending them is still allowed. If
-  one cannot be sent, the form names its date and keeps the rest; submit again
-  to send the ones that did not go. Unticked, no reminder to ask is sent for
-  any of them.
+  limit."_ The officers decide each one, so sending them is still allowed.
+  Unticked, no reminder to ask is sent for any of them.
+- **A series is sent all at once** _(2026-12-10)_. The requests go in one
+  submission: either every one is made or none is. If one session cannot be
+  asked about, the form gives that session's title, date and reason (for
+  example, the deadline has passed for November 27), and says _"Your RSVP is
+  saved as Not going, but your requests to be excused were not sent. None of
+  them was made. Correct it below and submit again."_ Submitting again sends the whole series. The
+  officers who decide get **one** notice and one email for the series rather
+  than one per session. It lists the dates and its **Review requests** button
+  opens the Waiver Requests list, where each request is still approved or
+  denied on its own. The notice clears once none of the series is waiting.
 - **After the RSVP closes.** The RSVP form closes at the event's RSVP
   deadline, but asking does not: until your department's request deadline,
   use **Request to be excused** on the session's card, as in the steps above.
