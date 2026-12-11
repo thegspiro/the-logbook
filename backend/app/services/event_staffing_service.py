@@ -107,7 +107,9 @@ async def open_volunteer_seats(
     if not candidates:
         return {}
     org_id = str(organization_id)
-    requests: dict[str, EventRequest] = {}
+    # Not named ``requests``: Bandit reads ``requests.get(...)`` as the HTTP
+    # library called without a timeout (B113) and fails the security scan.
+    request_of: dict[str, EventRequest] = {}
     for request in (
         await db.execute(
             select(EventRequest)
@@ -118,8 +120,8 @@ async def open_volunteer_seats(
             .order_by(EventRequest.created_at, EventRequest.id)
         )
     ).scalars():
-        requests.setdefault(str(request.event_id), request)
-    owners = {str(e.id): requests.get(str(e.id), e) for e in candidates}
+        request_of.setdefault(str(request.event_id), request)
+    owners = {str(e.id): request_of.get(str(e.id), e) for e in candidates}
     counts = await staffing_counts_by_request(
         db=db, organization_id=org_id, requests=owners.values()
     )
