@@ -2060,7 +2060,10 @@ async def update_event(
 
         # Snapshot old values and RSVPs before update
         old_values: dict = {}
-        rsvps_to_notify = []
+        # Plain ids, not RSVP rows: a planned signup sheet that cannot open
+        # rolls the session back before the notices go out, and a row loaded
+        # here would be expired by then.
+        notify_ids: list[str] = []
         if changed_significant:
             result = await service.get_event(
                 event_id=event_id,
@@ -2073,8 +2076,8 @@ async def update_event(
             if old_event_obj is not None:
                 for field in changed_significant:
                     old_values[field] = getattr(old_event_obj, field, None)
-                rsvps_to_notify = [
-                    rsvp
+                notify_ids = [
+                    str(rsvp.user_id)
                     for rsvp in old_event_obj.rsvps
                     if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
                 ]
@@ -2126,7 +2129,7 @@ async def update_event(
         )
 
         # Notify RSVP'd members if significant fields changed
-        if changed_significant and rsvps_to_notify:
+        if changed_significant and notify_ids:
             # Check if values actually changed
             actually_changed = []
             for field in changed_significant:
@@ -2136,7 +2139,6 @@ async def update_event(
 
             if actually_changed:
                 changes_desc = ", ".join(f.replace("_", " ") for f in actually_changed)
-                notify_ids = [str(rsvp.user_id) for rsvp in rsvps_to_notify]
                 try:
                     # Inside the guard: the edit is already saved, and the
                     # email below filters to current members on its own.

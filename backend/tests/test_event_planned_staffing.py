@@ -409,6 +409,48 @@ class TestPublishing:
         assert event.staffing_shift_id is None
         assert await _live_shifts(db_session, org) == 0
 
+    async def test_an_edit_that_cannot_open_the_sheet_still_tells_the_attendees(
+        self, db_session
+    ):
+        # The members to tell were kept as RSVP rows, which the failed open's
+        # rollback expired: the edit answered 500 with the event already
+        # moved and published, and nobody was told.
+        from app.models.event import EventRSVP, RSVPStatus
+
+        org, officer = await _dept(db_session)
+        created = await _create(db_session, officer, is_draft=True)
+        member = await _member(db_session, org, "jordan")
+        db_session.add(
+            EventRSVP(
+                organization_id=org.id,
+                event_id=str(created.id),
+                user_id=member.id,
+                status=RSVPStatus.GOING,
+            )
+        )
+        org.settings = ONLY_EDUCATORS
+        await db_session.flush()
+        member_id = member.id
+
+        with patch.object(
+            EventService, "email_event_change", AsyncMock(return_value=None)
+        ) as emailed:
+            edited = await _edit(
+                db_session,
+                officer,
+                created.id,
+                is_draft=False,
+                start_datetime=START + timedelta(hours=1),
+                end_datetime=START + timedelta(hours=2),
+            )
+
+        assert edited.is_draft is False
+        emailed.assert_awaited_once()
+        assert emailed.await_args.args[1] == [member_id]
+        event = await _row(db_session, created.id)
+        assert event.staffing_shift_id is None
+        assert event.staffing_roles == SETTLED
+
 
 class TestTwoOpenersAtOnce:
     async def test_the_one_that_finds_a_sheet_linked_withdraws_its_own(
