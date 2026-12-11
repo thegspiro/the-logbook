@@ -981,6 +981,7 @@ class TestADeletedCodeHandedOutAgain:
         assert record.granted_qualification == row.code
 
 
+@pytest.mark.integration
 class TestTheNameInTheDatabase:
     """The check in code reads the other names, then writes. Two requests at
     once each read before the other writes, so the database has the last
@@ -1085,6 +1086,7 @@ class TestANameThatReadsAsACode:
             assert not is_department_code(str(entry["label"]).casefold())
 
 
+@pytest.mark.integration
 class TestNamesThatDifferOnlyByAnAccent:
     """The database's default collation calls "Côte" and "Cote" one word. The
     name's key is compared byte for byte so the index agrees with the code."""
@@ -1112,6 +1114,7 @@ class TestNamesThatDifferOnlyByAnAccent:
         assert column.type.collation == "utf8mb4_bin"
 
 
+@pytest.mark.integration
 class TestABuiltInSeatsNameAlreadyStored:
     async def test_a_built_in_qualification_ticked_on_it_clears_nobody(
         self, db_session
