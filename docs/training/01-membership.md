@@ -434,7 +434,7 @@ Training off saw an empty Training card on each one.
 | **Membership**          | Rank, member class and membership status, station, platoon and "Member since"                                       | Everyone; officers also see the status here                                               |
 | **Service History**     | Credited and earlier length of service, stint by stint                                                              | The member, and officers who can manage members                                           |
 | **Reports To**          | Who the member reports to now, and who they reported to before                                                      | The member, and officers who can manage members                                           |
-| **Qualifications**      | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                            | Officers who can manage members only                                                      |
+| **Qualifications**      | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                            | Officers who can manage members or training                                               |
 | **Quick Stats**         | Training, hours and equipment counts                                                                                | Only the counts you are allowed to see                                                    |
 | **Leave of Absence**    | Any active leave periods. On your own profile, **Ask for leave** when your department takes requests _(2026-11-14)_ | The member, and officers who can manage members                                           |
 
@@ -2112,6 +2112,14 @@ To fix the dates, select the pencil. To remove a qualification, select the bin
 and confirm. Each entry shows whether the scheduler counts it today: **In
 force** or **Not in force**. An expired card, or one with a granted date in
 the future, shows **Not in force**.
+
+**Your department's own qualifications** _(2026-12-11)_. A qualification your
+department defined (see
+[02 — Training](./02-training.md#department-qualifications-2026-12-11)) is
+offered in the same list, after the built-in ones. Officers who can manage
+training can add, edit and remove these on a member, without being able to
+manage members. They see the built-in qualifications on the card but cannot
+change them.
 
 **From a spreadsheet (CSV) file.** Go to **Members > Administration > Import
 Qualifications**. **Download template** gives you a starting file. The file

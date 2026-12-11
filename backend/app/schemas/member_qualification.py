@@ -42,6 +42,8 @@ class MemberQualificationResponse(BaseModel):
     notes: Optional[str] = None
     source: Literal["manual", "training_record"]
     in_force: bool
+    #: One the department defined for itself, rather than a built-in one.
+    department_defined: bool = False
 
 
 class QualificationImportRow(BaseModel):

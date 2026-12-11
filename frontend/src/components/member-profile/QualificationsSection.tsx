@@ -2,19 +2,24 @@
  * What the member is certified to do — EMT, Paramedic, Driver/Operator — as
  * shift eligibility reads it.
  *
- * Members-managers only, matching the endpoint. A qualification arrives two
- * ways: from a completed training record against a course that certifies it,
- * or entered here. Entering one here is how a department records a licence a
- * member already held before the system existed, without inventing a course
- * completion to match it.
+ * A qualification arrives two ways: from a completed training record against
+ * a course that certifies it, or entered here. Entering one here is how a
+ * department records a licence a member already held before the system
+ * existed, without inventing a course completion to match it.
+ *
+ * Two kinds, and who may change each follows the endpoint (owner decision,
+ * 2026-12-11). A built-in qualification is a member manager's. One the
+ * department defined for itself is also a training manager's — so a viewer
+ * with only that permission sees every row, and can add, edit and remove the
+ * department's own.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { memberQualificationService } from '../../services/api';
+import { memberQualificationService, qualificationCatalogueService } from '../../services/api';
 import { COURSE_QUALIFICATIONS } from '../../constants/enums';
-import type { MemberQualification } from '../../types/user';
+import type { DepartmentQualification, MemberQualification } from '../../types/user';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { formatDate } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
@@ -24,6 +29,10 @@ interface QualificationsSectionProps {
   userId: string;
   memberName: string;
   tz: string;
+  /** `members.manage`: may change any qualification. */
+  canManageMembers: boolean;
+  /** `training.manage`: may change the ones the department defined. */
+  canManageTraining: boolean;
 }
 
 interface DraftState {
@@ -37,9 +46,16 @@ interface DraftState {
 
 const emptyDraft = (): DraftState => ({ existing: null, code: '', grantedOn: '', expiresOn: '', notes: '' });
 
-export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ userId, memberName, tz }) => {
+export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
+  userId,
+  memberName,
+  tz,
+  canManageMembers,
+  canManageTraining,
+}) => {
   const { confirm } = useConfirm();
   const [rows, setRows] = useState<MemberQualification[]>([]);
+  const [departmentOptions, setDepartmentOptions] = useState<DepartmentQualification[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftState | null>(null);
@@ -63,8 +79,32 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
     void load();
   }, [load]);
 
+  // The department's own qualifications, to offer beside the built-in ones.
+  // If the read fails the built-in ones are still offered, so it is not
+  // allowed to take the card down with it.
+  useEffect(() => {
+    let cancelled = false;
+    qualificationCatalogueService
+      .get()
+      .then((catalogue) => {
+        if (!cancelled) setDepartmentOptions(catalogue.department);
+      })
+      .catch(() => {
+        if (!cancelled) setDepartmentOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const canChange = (row: MemberQualification): boolean =>
+    canManageMembers || (canManageTraining && row.department_defined === true);
+
   const heldCodes = new Set(rows.map((r) => r.qualification_code));
-  const addable = COURSE_QUALIFICATIONS.filter((q) => !heldCodes.has(q.value));
+  const addable = [
+    ...(canManageMembers ? COURSE_QUALIFICATIONS : []),
+    ...(canManageMembers || canManageTraining ? departmentOptions.map((q) => ({ value: q.code, label: q.label })) : []),
+  ].filter((q) => !heldCodes.has(q.value));
 
   const startEdit = (row: MemberQualification) => {
     setSaveError(null);
@@ -191,28 +231,30 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
                       </p>
                       {row.notes && <p className="text-theme-text-secondary mt-1 text-sm">{row.notes}</p>}
                     </div>
-                    <div className="flex shrink-0 gap-1">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(row)}
-                        className="btn-icon"
-                        aria-label={`Edit ${row.label}`}
-                        title="Edit"
-                        disabled={draft !== null}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void remove(row)}
-                        className="btn-icon text-red-700 dark:text-red-400"
-                        aria-label={`Remove ${row.label}`}
-                        title="Remove"
-                        disabled={draft !== null}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                    {canChange(row) && (
+                      <div className="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(row)}
+                          className="btn-icon"
+                          aria-label={`Edit ${row.label}`}
+                          title="Edit"
+                          disabled={draft !== null}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void remove(row)}
+                          className="btn-icon text-red-700 dark:text-red-400"
+                          aria-label={`Remove ${row.label}`}
+                          title="Remove"
+                          disabled={draft !== null}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
                   </li>
                 );
               })}

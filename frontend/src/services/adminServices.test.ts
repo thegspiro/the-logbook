@@ -18,7 +18,13 @@ vi.mock('./apiClient', () => ({
   },
 }));
 
-import { LIST_ALL_PAGE_SIZE, dashboardService, integrationsService, memberStatusService } from './adminServices';
+import {
+  LIST_ALL_PAGE_SIZE,
+  dashboardService,
+  integrationsService,
+  memberStatusService,
+  qualificationCatalogueService,
+} from './adminServices';
 
 const rows = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => ({ id: `${prefix}-${i}` }));
 
@@ -146,4 +152,30 @@ describe('dashboardService.getActionItems', () => {
     expect(page.items).toEqual([]);
     expect(page.total).toBe(0);
   });
+});
+
+describe('qualificationCatalogueService.get', () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+  });
+
+  it('returns both lists as the server sent them', async () => {
+    const catalogue = {
+      built_in: [{ code: 'emt', label: 'EMT', positions: ['ems'] }],
+      department: [{ id: 'd1', code: 'dept_swimmer', label: 'Swimmer', description: null, holders: 0, seats: [] }],
+    };
+    mockGet.mockResolvedValueOnce({ data: catalogue });
+
+    expect(await qualificationCatalogueService.get()).toEqual(catalogue);
+    expect(mockGet).toHaveBeenCalledWith('/qualifications');
+  });
+
+  it.each([[{}], [null], ['<html>'], [{ built_in: 'no', department: null }]])(
+    'reads a body without the lists (%j) as empty lists, so the screens that map over them do not throw',
+    async (data) => {
+      mockGet.mockResolvedValueOnce({ data });
+
+      expect(await qualificationCatalogueService.get()).toEqual({ built_in: [], department: [] });
+    }
+  );
 });

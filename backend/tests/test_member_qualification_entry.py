@@ -60,8 +60,17 @@ async def _add_org(db_session) -> str:
 
 
 def _officer(org_id: str, user_id: str):
+    # A member manager, which is what every endpoint here used to require
+    # outright. The writes now ask which permission the caller holds (a
+    # training manager may write only the department's own qualifications),
+    # so the stand-in has to carry one.
     return SimpleNamespace(
-        id=user_id, organization_id=org_id, username="officer", permissions=[]
+        id=user_id,
+        organization_id=org_id,
+        username="officer",
+        permissions=[],
+        rank=None,
+        positions=[SimpleNamespace(permissions=["members.manage"])],
     )
 
 

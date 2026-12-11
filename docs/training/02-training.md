@@ -604,6 +604,46 @@ Courses made up of several classes — a recruit school, a five-night EMT
 refresher — show a class count and a **Manage classes** action. See
 [Multi-Class Courses & Cohorts](#multi-class-courses--cohorts).
 
+### Department Qualifications _(2026-12-11)_
+
+The Logbook comes with a fixed list of qualifications: Firefighter I and II,
+Driver / Operator, EMT, Advanced EMT, Paramedic, Officer in Charge, Driver
+Trainer and Officer Trainer. A department qualification is one you add
+yourself, for a speciality your department trains for, such as Rescue Swimmer
+or Tiller Operator.
+
+Open **Training Admin → Curriculum → Qualifications**. Anyone who can manage
+training can use this page.
+
+1. Select **Add**.
+2. Enter a name, and optionally a description of what a member must do to
+   earn it.
+3. Save.
+
+Adding a qualification does not change who can fill any seat. To use it:
+
+- **Put it on a member.** Open the member's profile and add it on the
+  **Qualifications** card (see
+  [01 — Membership](./01-membership.md)). Officers who can manage training can
+  do this for department qualifications.
+- **Make it clear a seat.** In **Scheduling Settings → General → Position
+  Names**, tick it under **Certifications that qualify** for one of the seats
+  your department added (see [03 — Scheduling](./03-scheduling.md)). It cannot
+  clear a built-in seat such as driver or officer.
+
+Each qualification on the page shows how many members have it and which seats
+require it.
+
+**Renaming.** Select the pencil. The new name appears everywhere. Members who
+hold it and seats that require it keep it.
+
+**Deleting.** Select the bin. A qualification cannot be deleted while a member
+has it on record or a seat requires it. Remove it from those members and
+seats first.
+
+Not yet covered: a course's **Certifies** field and **Import Qualifications**
+offer the built-in qualifications only.
+
 ### Course Links — Records That Name No Course _(2026-11-16)_
 
 **Who can do this:** roles with `training.manage`.
@@ -2287,7 +2327,7 @@ The areas are:
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Overview**             | Dashboard, Compliance Matrix, Expiring Certs, Training Waivers                                                                               |
 | **Records**              | Submissions to Review, Waiver Requests, Sessions, Possible Double Credit, Course Cohorts, Shift Reports, Monthly Status                      |
-| **Curriculum**           | Requirements, Course Library, Course Links, Programs                                                                                         |
+| **Curriculum**           | Requirements, Course Library, Course Links, Programs, Qualifications                                                                         |
 | **Evaluations**          | Practical-skills tools, Knowledge Tests                                                                                                      |
 | **Program Management**   | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                               |
 | **Compliance Reporting** | Annual Report, ISO Readiness, Record Quality, Attestations, Forecast, and **Configure**                                                      |

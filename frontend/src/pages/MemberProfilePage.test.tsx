@@ -133,6 +133,14 @@ vi.mock('../services/api', () => ({
     getTierNames: (...args: Parameters<typeof getTierNames>) => getTierNames(...args),
     updateStatusChangeReason: () => Promise.reject(new Error('not used here')),
   },
+  // The Qualifications card reads both on mount, for anyone who manages
+  // members or training.
+  memberQualificationService: {
+    list: () => Promise.resolve([]),
+  },
+  qualificationCatalogueService: {
+    get: () => Promise.resolve({ built_in: [], department: [] }),
+  },
 }));
 
 vi.mock('../modules/admin-hours/services/api', () => ({
@@ -1537,5 +1545,38 @@ describe('MemberProfilePage app review B21 pass 8: moving from one member to ano
     await waitFor(() => expect(getMemberLeaves).toHaveBeenCalledWith(OTHER_ID));
 
     expect(screen.queryByText('Jane’s surgery')).not.toBeInTheDocument();
+  });
+});
+
+describe('MemberProfilePage qualifications card', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeUserId = TARGET_ID;
+    grantedPermissions = [];
+    getUserWithRoles.mockReset();
+    getUserWithRoles.mockResolvedValue(targetUser);
+    checkContactInfoEnabled.mockReset();
+    checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getEnabledModules.mockResolvedValue({ enabled_modules: [] });
+  });
+
+  const renderPage = () => renderWithRouter(<MemberProfilePage />);
+
+  // The endpoint takes either permission (owner decision, 2026-12-11): a
+  // training manager grants the department's own qualifications, so the page
+  // has to show them the card it used to keep for member managers.
+  it.each([['members.manage'], ['training.manage']])('shows it to a viewer with %s', async (permission) => {
+    grantedPermissions = [permission];
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Qualifications' })).toBeInTheDocument();
+  });
+
+  it('does not show it to a viewer with neither', async () => {
+    grantedPermissions = ['members.view'];
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: /Jane Doe/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Qualifications' })).not.toBeInTheDocument();
   });
 });

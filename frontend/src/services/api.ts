@@ -230,6 +230,7 @@ export {
   reportsService,
   memberStatusService,
   memberQualificationService,
+  qualificationCatalogueService,
   shiftCompletionService,
   integrationsService,
 } from './adminServices';

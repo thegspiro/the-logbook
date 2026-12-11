@@ -13,6 +13,7 @@ that, so this list cannot drift out of the seat vocabulary the way the
 apparatus editor's did (#1833).
 """
 
+import re
 from calendar import monthrange
 from datetime import date
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
@@ -20,7 +21,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.qualification import MemberQualification
+from app.models.qualification import MemberQualification, OrganizationQualification
 from app.utils.org_timezone import resolve_org_today
 
 # code -> (label, shift positions it clears the holder for)
@@ -105,13 +106,51 @@ def trainer_qualification(seat: Any) -> Optional[str]:
     return TRAINER_QUALIFICATIONS.get(str(seat or "").strip().casefold())
 
 
-def qualification_label(code: str) -> str:
-    """Human-readable name for a code, or the code itself if unknown."""
+# What every department-defined code starts with, and no built-in code does
+# (``tests/test_qualification_service.py`` pins the second half). The prefix is
+# what lets a code be told apart without a query: a schema validator can let
+# one through for the service to look up, and a built-in added later can never
+# collide with a code a department already stores.
+DEPARTMENT_CODE_PREFIX = "dept_"
+_DEPARTMENT_CODE = re.compile(r"^dept_[a-z0-9]+(?:_[a-z0-9]+)*$")
+# ``member_qualifications.qualification_code`` and
+# ``organization_qualifications.code`` are both String(50).
+MAX_QUALIFICATION_CODE_LENGTH = 50
+
+
+def is_department_code(code: Any) -> bool:
+    """Whether ``code`` has the shape of a department-defined qualification.
+
+    Shape only: whether this department defined it is a question for
+    ``department_qualification_labels``.
+    """
+    return (
+        isinstance(code, str)
+        and len(code) <= MAX_QUALIFICATION_CODE_LENGTH
+        and bool(_DEPARTMENT_CODE.match(code))
+    )
+
+
+def qualification_label(
+    code: str, department_labels: Optional[Mapping[str, str]] = None
+) -> str:
+    """Human-readable name for a code, or the code itself if unknown.
+
+    ``department_labels`` is ``department_qualification_labels`` for the
+    member's department; without it one of the department's own reads as its
+    code.
+    """
     entry = QUALIFICATIONS.get(code)
-    return entry["label"] if entry else code
+    if entry:
+        return str(entry["label"])
+    if department_labels and code in department_labels:
+        return department_labels[code]
+    return code
 
 
-def known_qualification_codes(codes: Any) -> List[str]:
+def known_qualification_codes(
+    codes: Any, department_codes: Iterable[str] = ()
+) -> List[str]:
     """``codes`` settled to the one stored shape: known codes, unique, sorted.
 
     The canonical form of a custom seat's ``qualifications`` list in
@@ -121,19 +160,81 @@ def known_qualification_codes(codes: Any) -> List[str]:
     or a value that is not a list at all — is dropped rather than raised,
     because the readers are the eligibility check and the settings screen,
     and neither should fail on one stale entry.
+
+    ``department_codes`` are the department's own, known alongside the
+    built-in ones. A caller that passes none keeps built-in codes only.
     """
     if not isinstance(codes, (list, tuple, set, frozenset)):
         return []
+    known = set(QUALIFICATIONS) | set(department_codes)
     return sorted(
         {
             str(code).strip()
             for code in codes
-            if isinstance(code, str) and str(code).strip() in QUALIFICATIONS
+            if isinstance(code, str) and str(code).strip() in known
         }
     )
 
 
-def custom_qualification_seats(custom_positions: Any) -> Dict[str, Set[str]]:
+def department_codes_listed(custom_positions: Any) -> Set[str]:
+    """Every department-shaped code the Position Names entries list.
+
+    Shape only, like ``is_department_code``. Over the stored column it is what
+    to look up; over ``load_custom_positions`` (already settled against the
+    department's definitions) it is the department's codes in use.
+    """
+    listed: Set[str] = set()
+    for entry in custom_positions if isinstance(custom_positions, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        codes = entry.get("qualifications")
+        if not isinstance(codes, (list, tuple, set, frozenset)):
+            continue
+        listed.update(
+            code.strip()
+            for code in codes
+            if isinstance(code, str) and is_department_code(code.strip())
+        )
+    return listed
+
+
+async def department_qualification_labels(
+    db: AsyncSession,
+    organization_id: Any,
+    codes: Optional[Iterable[str]] = None,
+    lock: bool = False,
+) -> Dict[str, str]:
+    """code -> name for the qualifications this department defined.
+
+    ``codes`` narrows the answer to those codes, and an empty one answers
+    without a query -- the common case, a department that has defined none.
+
+    ``lock`` takes a shared lock on the rows read, held to the end of the
+    caller's transaction. A write that is about to store one of these codes
+    (a grant, a seat's list) asks for it so that deleting the qualification
+    waits for that write and then finds it, instead of both succeeding and
+    leaving a stored code nobody defined.
+    """
+    wanted: Optional[Set[str]] = None
+    if codes is not None:
+        wanted = {code for code in codes if is_department_code(code)}
+        if not wanted:
+            return {}
+    query = select(OrganizationQualification.code, OrganizationQualification.label)
+    query = query.where(
+        OrganizationQualification.organization_id == str(organization_id)
+    )
+    if wanted is not None:
+        query = query.where(OrganizationQualification.code.in_(sorted(wanted)))
+    if lock:
+        query = query.with_for_update(read=True)
+    result = await db.execute(query)
+    return {str(code): str(label) for code, label in result.all()}
+
+
+def custom_qualification_seats(
+    custom_positions: Any, department_codes: Iterable[str] = ()
+) -> Dict[str, Set[str]]:
     """code -> the department's own seats that qualification confers.
 
     Read from the department's Position Names (``custom_positions``), where
@@ -144,8 +245,14 @@ def custom_qualification_seats(custom_positions: Any) -> Dict[str, Set[str]]:
 
     An entry saved before the field existed carries no ``qualifications`` key,
     which means "no certification confers it" — the behaviour it had.
+
+    ``department_codes`` are the department's own qualifications, which a
+    custom seat may list beside the built-in ones. This is the only place one
+    of them reaches a seat, and the seat is always the department's: a
+    built-in seat has no entry here to list it in.
     """
     mapping: Dict[str, Set[str]] = {}
+    department = set(department_codes)
     if not isinstance(custom_positions, list):
         return mapping
     for entry in custom_positions:
@@ -154,7 +261,7 @@ def custom_qualification_seats(custom_positions: Any) -> Dict[str, Set[str]]:
         seat = str(entry.get("value") or "").strip()
         if not seat:
             continue
-        for code in known_qualification_codes(entry.get("qualifications")):
+        for code in known_qualification_codes(entry.get("qualifications"), department):
             mapping.setdefault(code, set()).add(seat)
     return mapping
 
@@ -506,10 +613,17 @@ class QualificationService:
         constraint enforces it at the database too.
         """
         if qualification_code not in QUALIFICATIONS:
-            raise ValueError(
-                f"Unknown qualification '{qualification_code}'. "
-                f"Known: {', '.join(sorted(QUALIFICATIONS))}."
+            # One of the department's own, or nothing. Locked so the
+            # definition cannot be deleted between this check and the grant.
+            defined = await department_qualification_labels(
+                self.db, organization_id, [qualification_code], lock=True
             )
+            if qualification_code not in defined:
+                raise ValueError(
+                    f"Unknown qualification '{qualification_code}'. "
+                    f"Known: {', '.join(sorted(QUALIFICATIONS))}, "
+                    "and the qualifications this department has defined."
+                )
 
         result = await self.db.execute(
             select(MemberQualification).where(

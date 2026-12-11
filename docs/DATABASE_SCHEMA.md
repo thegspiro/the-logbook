@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**448 tables · 6846 columns · 1476 foreign keys**
+**449 tables · 6854 columns · 1478 foreign keys**
 
 ---
 
@@ -762,6 +762,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`member_qualifications`](#member_qualifications) | `MemberQualification` | 9 | One qualification held by one member. |
+| [`organization_qualifications`](#organization_qualifications) | `OrganizationQualification` | 8 | A qualification a department defined for itself. |
 
 ### Scheduling_Module_Config
 
@@ -11189,6 +11190,27 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_member_qualification` (`user_id`, `qualification_code`)
 
+### `organization_qualifications`
+
+**OrganizationQualification** · `app/models/qualification.py`
+
+> A qualification a department defined for itself. The built-in vocabulary (``QUALIFICATIONS``) covers what every department certifies. This is the rest: the rescue swimmer, the tiller operator, the hazmat technician -- a speciality one department trains for and staffs a seat of its own with. It names nothing about seats. Which seats it clears is said where every custom seat's certifications are said, in the department's Position Names (``scheduling_module_configs.custom_positions``), and only a seat the department created can list it (owner decision, 2026-12-11) -- so defining one can never become a second route into the driver's or officer's seat. ``code`` is what ``member_qualifications.qualification_code`` and a seat's ``qualifications`` list store. It is derived from the name once, carries the ``dept_`` prefix no built-in code has, and never changes afterwards: renaming the qualification changes ``label`` only, so no holder and no seat has to be rewritten.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `code` | VARCHAR(50) | no |  |  |  |
+| `label` | VARCHAR(100) | no |  |  |  |
+| `description` | TEXT | yes |  |  |  |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+
+**Constraints**
+
+- UNIQUE `uq_org_qualification_code` (`organization_id`, `code`)
+
 ## Scheduling_Module_Config
 
 ### `scheduling_module_configs`
@@ -14971,7 +14993,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (525 references)
+### → `users` (526 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15345,6 +15367,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `org_chart_nodes` | `updated_by` | SET NULL | yes |
 | `organization_officers` | `updated_by` | SET NULL | yes |
 | `organization_officers` | `user_id` | SET NULL | yes |
+| `organization_qualifications` | `created_by` | SET NULL | yes |
 | `outreach_goals` | `created_by` | SET NULL | yes |
 | `password_history` | `user_id` | CASCADE | no |
 | `pledges` | `created_by` | RESTRICT | yes |
@@ -15501,7 +15524,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (357 references)
+### → `organizations` (358 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15751,6 +15774,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `org_chart_nodes` | `organization_id` | CASCADE | no |
 | `organization_locks` | `organization_id` | CASCADE | no |
 | `organization_officers` | `organization_id` | CASCADE | no |
+| `organization_qualifications` | `organization_id` | CASCADE | no |
 | `outreach_goals` | `organization_id` | CASCADE | no |
 | `pending_file_deletions` | `organization_id` | CASCADE | no |
 | `pledges` | `organization_id` | CASCADE | no |

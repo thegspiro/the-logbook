@@ -770,6 +770,52 @@ export interface NotificationsSummary {
 }
 
 /** Qualifications entered directly on a member's record (QUAL-1). */
+type QualificationCatalogue = import('../types/user').QualificationCatalogue;
+type DepartmentQualificationSave = import('../types/user').DepartmentQualificationSave;
+
+/**
+ * The catalogue with both lists present. Three screens map over them on
+ * arrival, so a body missing either one (a proxy's error page served as 200,
+ * an older server) would otherwise throw in render instead of showing an
+ * empty list.
+ */
+const settledCatalogue = (data: Partial<QualificationCatalogue> | null | undefined): QualificationCatalogue => ({
+  built_in: Array.isArray(data?.built_in) ? data.built_in : [],
+  department: Array.isArray(data?.department) ? data.department : [],
+});
+
+/**
+ * The qualification catalogue: the built-in list and the department's own.
+ * Every write resolves with the catalogue as it now stands.
+ */
+export const qualificationCatalogueService = {
+  async get(): Promise<QualificationCatalogue> {
+    const response = await api.get<Partial<QualificationCatalogue>>('/qualifications');
+    return settledCatalogue(response.data);
+  },
+
+  async create(data: DepartmentQualificationSave): Promise<QualificationCatalogue> {
+    const response = await api.post<Partial<QualificationCatalogue>>('/qualifications/department', data);
+    return settledCatalogue(response.data);
+  },
+
+  async update(id: string, data: DepartmentQualificationSave): Promise<QualificationCatalogue> {
+    const response = await api.put<Partial<QualificationCatalogue>>(
+      `/qualifications/department/${encodeURIComponent(id)}`,
+      data
+    );
+    return settledCatalogue(response.data);
+  },
+
+  /** Refused with 409 while a member has it on record or a seat lists it. */
+  async remove(id: string): Promise<QualificationCatalogue> {
+    const response = await api.delete<Partial<QualificationCatalogue>>(
+      `/qualifications/department/${encodeURIComponent(id)}`
+    );
+    return settledCatalogue(response.data);
+  },
+};
+
 export const memberQualificationService = {
   async list(userId: string): Promise<import('../types/user').MemberQualification[]> {
     const response = await api.get<import('../types/user').MemberQualification[]>(`/users/${userId}/qualifications`);

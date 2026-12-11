@@ -8,7 +8,7 @@ keyed by the caller's organization_id.
 """
 
 import copy
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from pydantic.alias_generators import to_camel
 from sqlalchemy import select
@@ -18,7 +18,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.scheduling_module_config import SchedulingModuleConfig
 from app.models.user import Organization
 from app.schemas.scheduling_module_config import ShiftSettingsSchema
-from app.services.qualification_service import known_qualification_codes
+from app.services.qualification_service import (
+    department_codes_listed,
+    department_qualification_labels,
+    is_department_code,
+    known_qualification_codes,
+)
 from app.utils.positions import custom_seat_labels
 
 # Built-in defaults, kept in lockstep with the frontend's DEFAULT_SETTINGS in
@@ -151,25 +156,44 @@ async def apparatus_type_defaults_for_org(
     return apparatus_type_defaults_for(getattr(org_type, "value", org_type))
 
 
-def _settled_custom_positions(custom_positions: Any) -> List[Dict[str, Any]]:
+def _settled_custom_positions(
+    custom_positions: Any, department_codes: Iterable[str] = ()
+) -> List[Dict[str, Any]]:
     """The stored Position Names entries, each in the shape the schema reads.
 
     A fresh list of fresh dicts, never the row's own JSON (Pitfall #12), with
     each entry's ``qualifications`` settled by ``known_qualification_codes``:
     an entry saved before the field existed gains ``[]``, and a code that has
     left the vocabulary is dropped instead of failing the settings screen's
-    GET on response validation.
+    GET on response validation. ``department_codes`` are the department's own
+    qualifications, kept alongside the built-in ones.
     """
+    department = set(department_codes)
     settled: List[Dict[str, Any]] = []
     for entry in custom_positions if isinstance(custom_positions, list) else []:
         if not isinstance(entry, dict):
             continue
         copied = copy.deepcopy(entry)
         copied["qualifications"] = known_qualification_codes(
-            entry.get("qualifications")
+            entry.get("qualifications"), department
         )
         settled.append(copied)
     return settled
+
+
+async def _settle_for_department(
+    db: AsyncSession, organization_id: Any, custom_positions: Any
+) -> List[Dict[str, Any]]:
+    """``_settled_custom_positions`` against this department's definitions.
+
+    Costs a query only when an entry lists a department-shaped code, so a
+    department that has defined no qualification of its own reads its seats
+    exactly as before.
+    """
+    defined = await department_qualification_labels(
+        db, organization_id, department_codes_listed(custom_positions)
+    )
+    return _settled_custom_positions(custom_positions, defined)
 
 
 async def load_custom_positions(
@@ -188,7 +212,7 @@ async def load_custom_positions(
             )
         )
     ).scalar_one_or_none()
-    return _settled_custom_positions(stored)
+    return await _settle_for_department(db, organization_id, stored)
 
 
 async def department_seat_labels(
@@ -250,8 +274,8 @@ class SchedulingModuleConfigService:
                 value = getattr(row, column)
                 if value is not None:
                     settings[column] = value
-            settings["custom_positions"] = _settled_custom_positions(
-                settings["custom_positions"]
+            settings["custom_positions"] = await _settle_for_department(
+                self.db, organization_id, settings["custom_positions"]
             )
         return settings, row
 
@@ -266,6 +290,29 @@ class SchedulingModuleConfigService:
         The panel owns every field and sends them all on each save, so this
         is a wholesale write — no merge, no exclude_unset ambiguity.
         """
+        # A seat may list one of the department's own qualifications. The
+        # schema let any department-shaped code through, because whose it is
+        # needs the database: here it is refused unless this department
+        # defined it (Pitfall #19). The read locks those definitions until
+        # the commit below, so none can be deleted under this save.
+        listed = {
+            code
+            for position in payload.custom_positions
+            for code in position.qualifications
+            if is_department_code(code)
+        }
+        if listed:
+            defined = await department_qualification_labels(
+                self.db, organization_id, listed, lock=True
+            )
+            unknown = sorted(listed - set(defined))
+            if unknown:
+                raise ValueError(
+                    "Unknown qualification: "
+                    f"{', '.join(unknown)}. A seat can list the built-in "
+                    "qualifications and the ones this department has defined."
+                )
+
         row = await self._get_row(organization_id)
         if row is None:
             row = await self._create_row(organization_id)

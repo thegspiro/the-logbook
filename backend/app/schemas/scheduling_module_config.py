@@ -13,6 +13,7 @@ from pydantic.alias_generators import to_camel
 
 from app.services.qualification_service import (
     QUALIFICATIONS,
+    is_department_code,
     known_qualification_codes,
 )
 
@@ -39,18 +40,23 @@ class CustomPositionSchema(BaseModel):
     def _known_qualifications(cls, codes: List[str]) -> List[str]:
         """Refuse a code nobody defined, then settle the canonical shape.
 
-        The qualification vocabulary is the system's, not per department, so
-        "belongs to the organization" for a certification means "is one this
-        installation knows" — a code outside it would confer nothing and
-        save as a promise that never applies (Pitfall #19).
+        A built-in code is checked here. One with the shape of a department's
+        own (``dept_…``) is let through for
+        ``SchedulingModuleConfigService.update_settings`` to check, because
+        "this department defined it" needs the database -- and anything else
+        would confer nothing and save as a promise that never applies
+        (Pitfall #19).
         """
-        unknown = sorted({c.strip() for c in codes} - set(QUALIFICATIONS))
+        cleaned = {c.strip() for c in codes}
+        department = {c for c in cleaned if is_department_code(c)}
+        unknown = sorted(cleaned - set(QUALIFICATIONS) - department)
         if unknown:
             raise ValueError(
                 f"Unknown qualification: {', '.join(unknown)}. "
-                f"Known: {', '.join(sorted(QUALIFICATIONS))}."
+                f"Known: {', '.join(sorted(QUALIFICATIONS))}, and the "
+                "qualifications this department has defined."
             )
-        return known_qualification_codes(codes)
+        return known_qualification_codes(codes, department)
 
 
 class ApparatusTypeDefaultsSchema(BaseModel):

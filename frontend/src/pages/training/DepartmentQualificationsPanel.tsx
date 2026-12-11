@@ -1,0 +1,278 @@
+/**
+ * The department's own qualifications: a speciality it trains for and staffs
+ * a seat of its own with (rescue swimmer, tiller operator, hazmat technician).
+ *
+ * A definition is a name. It clears a seat only when a seat the department
+ * created lists it, in Scheduling Settings → Position Names, and it is put on
+ * a member from the Qualifications card on their profile. Neither is done
+ * here, so the panel says where both are.
+ *
+ * The built-in list is shown beside it, read-only, so nobody defines a second
+ * "Paramedic" — the server refuses that too.
+ */
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { qualificationCatalogueService } from '../../services/api';
+import type { DepartmentQualification, QualificationCatalogue } from '../../types/user';
+import { useConfirm } from '../../contexts/ConfirmContext';
+import { getErrorMessage } from '../../utils/errorHandling';
+import { blankToNull } from '../../utils/formValues';
+
+interface DraftState {
+  /** Set when editing an existing definition. */
+  existing: DepartmentQualification | null;
+  label: string;
+  description: string;
+}
+
+const emptyDraft = (): DraftState => ({ existing: null, label: '', description: '' });
+
+const usedBy = (q: DepartmentQualification): string => {
+  const parts: string[] = [];
+  parts.push(q.holders === 1 ? '1 member has it' : `${q.holders} members have it`);
+  parts.push(q.seats.length === 0 ? 'no seat requires it yet' : `qualifies for ${q.seats.join(', ')}`);
+  return parts.join(' · ');
+};
+
+export const DepartmentQualificationsPanel: React.FC = () => {
+  const { confirm } = useConfirm();
+  const [catalogue, setCatalogue] = useState<QualificationCatalogue | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<DraftState | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      setCatalogue(await qualificationCatalogueService.get());
+    } catch (err: unknown) {
+      setLoadError(getErrorMessage(err, 'Unable to load qualifications.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const save = async () => {
+    if (!draft) return;
+    const label = draft.label.trim();
+    if (!label) {
+      setSaveError('Give the qualification a name.');
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      // Both fields on every save: a cleared description is an explicit null.
+      const data = { label, description: blankToNull(draft.description) };
+      setCatalogue(
+        draft.existing
+          ? await qualificationCatalogueService.update(draft.existing.id, data)
+          : await qualificationCatalogueService.create(data)
+      );
+      setDraft(null);
+      toast.success(draft.existing ? 'Qualification saved' : 'Qualification added');
+    } catch (err: unknown) {
+      setSaveError(getErrorMessage(err, 'Unable to save the qualification.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async (q: DepartmentQualification) => {
+    const confirmed = await confirm({
+      title: 'Delete qualification?',
+      message: `${q.label} will no longer be offered on member profiles or in Position Names.`,
+      confirmLabel: 'Delete',
+      cancelLabel: 'Keep it',
+    });
+    if (!confirmed) return;
+    try {
+      setCatalogue(await qualificationCatalogueService.remove(q.id));
+      toast.success('Qualification deleted');
+    } catch (err: unknown) {
+      // The server refuses while a member holds it or a seat lists it, and
+      // says which; the counts on screen may be older than that answer.
+      toast.error(getErrorMessage(err, 'Unable to delete the qualification.'));
+      void load();
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-8" role="status" aria-live="polite">
+        <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
+
+  if (loadError || !catalogue) {
+    return (
+      <div className="card p-6">
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {loadError ?? 'Unable to load qualifications.'}
+        </p>
+        <button type="button" onClick={() => void load()} className="btn-secondary mt-3 text-sm">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="card p-6">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <h2 className="text-theme-text-primary text-lg font-semibold">Department qualifications</h2>
+          {!draft && (
+            <button
+              type="button"
+              onClick={() => {
+                setSaveError(null);
+                setDraft(emptyDraft());
+              }}
+              className="btn-secondary inline-flex shrink-0 items-center gap-1.5 text-sm"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add
+            </button>
+          )}
+        </div>
+        <p className="text-theme-text-muted mb-4 text-sm">
+          Specialities this department certifies for itself. Put one on a member from the Qualifications card on their
+          profile. To make it clear a member for a seat, tick it for one of the department’s own seats in Scheduling
+          Settings → Position Names. It cannot clear a built-in seat such as driver or officer.
+        </p>
+
+        {catalogue.department.length === 0 && !draft && (
+          <p className="text-theme-text-secondary text-sm">None defined yet.</p>
+        )}
+
+        {catalogue.department.length > 0 && (
+          <ul className="divide-theme-surface-border divide-y">
+            {catalogue.department.map((q) => {
+              const inUse = q.holders > 0 || q.seats.length > 0;
+              return (
+                <li key={q.id} className="flex items-start justify-between gap-2 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-theme-text-primary font-medium break-words">{q.label}</p>
+                    {q.description && <p className="text-theme-text-secondary text-sm break-words">{q.description}</p>}
+                    <p className="text-theme-text-muted text-xs break-words">{usedBy(q)}</p>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSaveError(null);
+                        setDraft({ existing: q, label: q.label, description: q.description ?? '' });
+                      }}
+                      className="btn-icon"
+                      aria-label={`Edit ${q.label}`}
+                      title="Edit"
+                      disabled={draft !== null}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void remove(q)}
+                      className="btn-icon text-red-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-red-400"
+                      aria-label={`Delete ${q.label}`}
+                      title={inUse ? 'In use: remove it from members and seats first' : 'Delete'}
+                      disabled={draft !== null || inUse}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {draft && (
+          <fieldset
+            className="border-theme-surface-border m-0 mt-4 min-w-0 space-y-3 rounded-lg border p-3"
+            disabled={saving}
+          >
+            <legend className="text-theme-text-secondary px-1 text-xs font-medium uppercase">
+              {draft.existing ? `Edit ${draft.existing.label}` : 'Add a qualification'}
+            </legend>
+            {draft.existing && (
+              <p className="text-theme-text-muted text-sm">
+                Renaming it changes the name everywhere. Members who hold it and seats that require it keep it.
+              </p>
+            )}
+            <div>
+              <label htmlFor="department-qualification-label" className="form-label">
+                Name
+              </label>
+              <input
+                id="department-qualification-label"
+                type="text"
+                className="form-input"
+                maxLength={100}
+                placeholder="e.g. Rescue Swimmer"
+                value={draft.label}
+                onChange={(e) => setDraft({ ...draft, label: e.target.value })}
+              />
+            </div>
+            <div>
+              <label htmlFor="department-qualification-description" className="form-label">
+                Description <span className="text-theme-text-muted font-normal">(optional)</span>
+              </label>
+              <textarea
+                id="department-qualification-description"
+                className="form-input"
+                rows={2}
+                maxLength={2000}
+                placeholder="What a member must do to earn it"
+                value={draft.description}
+                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+              />
+            </div>
+            {saveError && (
+              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                {saveError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setDraft(null)} className="btn-secondary">
+                Cancel
+              </button>
+              <button type="button" onClick={() => void save()} className="btn-primary inline-flex items-center gap-2">
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save qualification
+              </button>
+            </div>
+          </fieldset>
+        )}
+      </div>
+
+      <div className="card p-6">
+        <h2 className="text-theme-text-primary mb-1 text-lg font-semibold">Built-in qualifications</h2>
+        <p className="text-theme-text-muted mb-3 text-sm">
+          Every department has these. They cannot be changed here, and a department qualification cannot take one of
+          their names.
+        </p>
+        <ul className="text-theme-text-secondary flex flex-wrap gap-2 text-sm">
+          {catalogue.built_in.map((q) => (
+            <li key={q.code} className="bg-theme-surface-hover rounded-sm px-2 py-1">
+              {q.label}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+};
+
+export default DepartmentQualificationsPanel;

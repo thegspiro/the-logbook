@@ -413,6 +413,7 @@ export const MemberProfilePage: React.FC = () => {
   }, [userId, inventoryModuleEnabled, canViewTargetInventory, fetchInventoryItems]);
 
   const canManageMembers = checkPermission('members.manage');
+  const canManageTraining = checkPermission('training.manage');
   const canManageElections = checkPermission('elections.manage');
 
   // Rank codes are stored on the member; the display name lives on the org's
@@ -1584,9 +1585,16 @@ export const MemberProfilePage: React.FC = () => {
             )}
 
             {/* What the member is certified to do, as shift eligibility reads
-                it. members.manage only, matching the endpoint. */}
-            {userId && canManageMembers && (
-              <QualificationsSection userId={userId} memberName={displayNameOf(user)} tz={tz} />
+                it. members.manage or training.manage, matching the endpoint;
+                the card decides which rows each may change. */}
+            {userId && (canManageMembers || canManageTraining) && (
+              <QualificationsSection
+                userId={userId}
+                memberName={displayNameOf(user)}
+                tz={tz}
+                canManageMembers={canManageMembers}
+                canManageTraining={canManageTraining}
+              />
             )}
 
             {/* The member's voting waiting period and the secretary's

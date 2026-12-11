@@ -520,7 +520,7 @@ from app.models.public_site import (
     PublicSiteSettings,
     PublicSiteTheme,
 )
-from app.models.qualification import MemberQualification
+from app.models.qualification import MemberQualification, OrganizationQualification
 from app.models.scheduling_module_config import SchedulingModuleConfig
 from app.models.security_alert import AlertType, SecurityAlertRecord, ThreatLevel
 from app.models.shift_evaluation import (
@@ -1116,6 +1116,7 @@ __all__ = [
     # Operational rank models
     "OperationalRank",
     "MemberQualification",
+    "OrganizationQualification",
     # Department office holders
     "OrgChartNode",
     "OrgChartNodeHolder",

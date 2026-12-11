@@ -81,6 +81,7 @@ from app.services.member_service_history_service import (
 from app.services.membership_tier_service import tally_attendance
 from app.services.qualification_service import (
     QualificationService,
+    department_qualification_labels,
     qualification_label,
 )
 from app.services.scheduling_service import SchedulingService
@@ -1237,7 +1238,7 @@ class EvaluationDataService:
     async def _held_certifications(
         self, org_id: str, member: User, coverage: Coverage
     ) -> List[Tuple[str, Optional[date]]]:
-        """``(code, expires_on)`` for each qualification in force at coverage
+        """``(label, expires_on)`` for each qualification in force at coverage
         end, sorted by label. Shared by both certification sources so they
         cannot disagree on what the member held."""
         windows = await QualificationService(self.db).get_member_code_windows(
@@ -1254,7 +1255,15 @@ class EvaluationDataService:
                     current is not None and (expires is None or expires > current)
                 ):
                     held[code] = expires
-        return sorted(held.items(), key=lambda kv: qualification_label(kv[0]))
+        # One of the department's own reads as the department named it.
+        department_labels = await department_qualification_labels(self.db, org_id, held)
+        return sorted(
+            (
+                (qualification_label(code, department_labels), expires)
+                for code, expires in held.items()
+            ),
+            key=lambda kv: kv[0],
+        )
 
     async def _certifications(
         self, org_id: str, member: User, coverage: Coverage
@@ -1263,10 +1272,10 @@ class EvaluationDataService:
         return _value(
             [
                 {
-                    "label": qualification_label(code),
+                    "label": label,
                     "expires_on": expires.isoformat() if expires else None,
                 }
-                for code, expires in held
+                for label, expires in held
             ]
         )
 
@@ -1284,10 +1293,10 @@ class EvaluationDataService:
         return _value(
             [
                 {
-                    "label": qualification_label(code),
+                    "label": label,
                     "expires_on": expires.isoformat(),
                 }
-                for code, expires in held
+                for label, expires in held
                 if expires is not None and expires <= horizon
             ]
         )

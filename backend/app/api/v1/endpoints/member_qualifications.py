@@ -11,6 +11,12 @@ POST   /users/qualifications/import             - CSV bulk entry (dry run first)
 
 Shift eligibility reads these rows as of the shift date, so every write here
 changes who may be rostered for an EMT, medic, driver or firefighter seat.
+
+Two permissions, by whose qualification it is (owner decision, 2026-12-11).
+A built-in one is ``members.manage``'s to grant and remove, as it always was.
+One the department defined for itself is also ``training.manage``'s: the
+people who define a speciality are the people who say who has earned it.
+Either permission reads the list.
 """
 
 from typing import List
@@ -19,7 +25,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission
+from app.api.dependencies import require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, handle_service_errors
@@ -33,6 +39,7 @@ from app.services.qualification_import_service import QualificationImportService
 from app.services.qualification_service import (
     QUALIFICATIONS,
     QualificationService,
+    department_qualification_labels,
     qualification_label,
 )
 from app.services.upload_scanning import reject_if_malicious
@@ -56,6 +63,31 @@ async def _load_member(db: AsyncSession, user_id: str, organization_id: str) -> 
     return ensure_found(member, "Member")
 
 
+#: Either reads a member's qualifications; which may write one depends on the
+#: qualification (``_require_write``).
+_READERS = ("members.manage", "training.manage")
+
+
+async def _require_write(db: AsyncSession, current_user: User, code: str) -> None:
+    """Refuse a write to a qualification this caller may not grant.
+
+    ``members.manage`` writes any. ``training.manage`` alone writes only one
+    this department defined -- so a built-in code, and a code nobody defined,
+    are both refused for it, and it cannot clear a member for the driver's or
+    officer's seat.
+    """
+    if user_has_permission(current_user, "members.manage"):
+        return
+    defined = await department_qualification_labels(
+        db, str(current_user.organization_id), [code]
+    )
+    if code not in defined:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a member manager can change this qualification.",
+        )
+
+
 async def _list_response(
     db: AsyncSession, member: User
 ) -> List[MemberQualificationResponse]:
@@ -69,15 +101,19 @@ async def _list_response(
             [(r.qualification_code, r.granted_on, r.expires_on) for r in rows], today
         )
     )
+    department_labels = await department_qualification_labels(
+        db, str(member.organization_id), [r.qualification_code for r in rows]
+    )
     return [
         MemberQualificationResponse(
             id=str(r.id),
             user_id=str(r.user_id),
             qualification_code=r.qualification_code,
-            label=qualification_label(r.qualification_code),
+            label=qualification_label(r.qualification_code, department_labels),
             positions=list(
                 QUALIFICATIONS.get(r.qualification_code, {}).get("positions", [])
             ),
+            department_defined=r.qualification_code in department_labels,
             granted_on=r.granted_on,
             expires_on=r.expires_on,
             notes=None if service.is_record_sourced(r) else r.notes,
@@ -94,16 +130,17 @@ async def _list_response(
 async def list_member_qualifications(
     user_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("members.manage")),
+    current_user: User = Depends(require_permission(*_READERS)),
 ):
     """
     Every qualification on a member's record, lapsed ones included.
 
     `in_force` says whether shift eligibility would count it today; `source`
     says whether it came from a completed training record or was entered
-    directly.
+    directly; `department_defined` says whether it is one of the department's
+    own.
 
-    **Requires permission: members.manage**
+    **Requires permission: members.manage or training.manage**
     """
     member = await _load_member(db, user_id, current_user.organization_id)
     return await _list_response(db, member)
@@ -118,7 +155,7 @@ async def upsert_member_qualification(
     code: str,
     payload: MemberQualificationUpsert,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("members.manage")),
+    current_user: User = Depends(require_permission(*_READERS)),
 ):
     """
     Record a qualification a member holds, or correct its dates.
@@ -126,8 +163,10 @@ async def upsert_member_qualification(
     An entry made here is the officer's: voiding a training record for the
     same qualification later does not remove it.
 
-    **Requires permission: members.manage**
+    **Requires permission: members.manage, or training.manage for a
+    qualification the department defined**
     """
+    await _require_write(db, current_user, code)
     member = await _load_member(db, user_id, current_user.organization_id)
     async with handle_service_errors("Failed to save the qualification"):
         await QualificationService(db).grant_manual(
@@ -169,13 +208,15 @@ async def delete_member_qualification(
     user_id: str,
     code: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("members.manage")),
+    current_user: User = Depends(require_permission(*_READERS)),
 ):
     """
     Withdraw a qualification from a member's record.
 
-    **Requires permission: members.manage**
+    **Requires permission: members.manage, or training.manage for a
+    qualification the department defined**
     """
+    await _require_write(db, current_user, code)
     member = await _load_member(db, user_id, current_user.organization_id)
     removed = await QualificationService(db).revoke(
         str(member.id), str(member.organization_id), code
