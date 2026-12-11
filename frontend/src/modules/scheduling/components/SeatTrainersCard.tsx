@@ -14,6 +14,7 @@ import { COURSE_QUALIFICATIONS, POSITION_LABELS } from '../../../constants/enums
 import { qualificationCatalogueService } from '../../../services/api';
 import type { PositionOption, ShiftSettings } from '../types/shiftSettings';
 import { BUILTIN_POSITIONS } from '../types/shiftSettings';
+import { BUILTIN_POSITION_OPTIONS } from './shiftTemplateTypes';
 
 interface SeatTrainersCardProps {
   settings: ShiftSettings;
@@ -23,8 +24,8 @@ interface SeatTrainersCardProps {
 type CatalogueState = 'loading' | 'loaded' | 'failed';
 
 /**
- * The seats the card lists: the built-in seats the department has enabled,
- * then its own.
+ * The seats the card lists: the built-in seats a shift can always be given
+ * and any others the department has enabled, then its own.
  *
  * A built-in seat that is not enabled but still has a card stored is listed
  * too. The rule is in force for it either way, and a rule nobody can see is
@@ -38,7 +39,15 @@ const seatsOf = (settings: ShiftSettings): PositionOption[] => {
   for (const [value, label] of Object.entries(POSITION_LABELS)) {
     if (!builtIn.some((seat) => seat.value === value)) builtIn.push({ value, label });
   }
-  const listed = builtIn.filter((seat) => settings.enabledPositions.includes(seat.value) || Boolean(cards[seat.value]));
+  // The seats a template or shift can always be given are listed whether or
+  // not they are ticked in Position Names: that list has no reader yet, so an
+  // unticked seat (Other is never ticked, having no box) is still staffed.
+  const listed = builtIn.filter(
+    (seat) =>
+      BUILTIN_POSITION_OPTIONS.some((offered) => offered.value === seat.value) ||
+      settings.enabledPositions.includes(seat.value) ||
+      Boolean(cards[seat.value])
+  );
   for (const custom of settings.customPositions) {
     if (builtIn.some((seat) => seat.value === custom.value)) continue;
     if (listed.some((seat) => seat.value === custom.value)) continue;

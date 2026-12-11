@@ -55,7 +55,7 @@ describe('SeatTrainersCard', () => {
     mockCatalogue.mockResolvedValue({ built_in: [], department: [ROPE] });
   });
 
-  it('lists the enabled built-in seats and then the department’s own, each by its label', async () => {
+  it('lists the seats a shift can be given and then the department’s own, each by its label', async () => {
     setup({
       ...DEFAULT_SETTINGS,
       enabledPositions: ['officer', 'driver', 'ems'],
@@ -64,9 +64,18 @@ describe('SeatTrainersCard', () => {
 
     expect(
       screen.getAllByRole('combobox').map((select) => (select as HTMLSelectElement).labels[0]?.textContent)
-    ).toEqual(['Officer trainer card', 'Driver/Operator trainer card', 'EMT trainer card', 'Rope Team trainer card']);
-    // Firefighter is a built-in seat this department has not enabled.
-    expect(screen.queryByLabelText('Firefighter trainer card')).not.toBeInTheDocument();
+    ).toEqual([
+      'Officer trainer card',
+      'Driver/Operator trainer card',
+      'Firefighter trainer card',
+      'EMT trainer card',
+      'Probationary trainer card',
+      'Volunteer trainer card',
+      'Other trainer card',
+      'Rope Team trainer card',
+    ]);
+    // Paramedic is not offered to a shift and this department has not enabled it.
+    expect(screen.queryByLabelText('Paramedic trainer card')).not.toBeInTheDocument();
   });
 
   it('shows the stored cards, with no card on a seat that has none', () => {
@@ -176,11 +185,11 @@ describe('SeatTrainersCard', () => {
     setup({
       ...DEFAULT_SETTINGS,
       enabledPositions: ['officer'],
-      trainerQualifications: { driver: 'driver_trainer' },
+      trainerQualifications: { paramedic: 'driver_trainer' },
     });
 
-    expect(screen.getByLabelText('Driver/Operator trainer card')).toHaveValue('driver_trainer');
-    expect(screen.queryByLabelText('EMT trainer card')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Paramedic trainer card')).toHaveValue('driver_trainer');
+    expect(screen.queryByLabelText('Captain trainer card')).not.toBeInTheDocument();
   });
 
   it('explains the rule the cards set', () => {

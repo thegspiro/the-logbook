@@ -801,16 +801,16 @@ describe('clearing a field on an edit sends null', () => {
     it('saves a value neither list names back unchanged', async () => {
       const user = userEvent.setup();
       renderWithRouter(
-        <EditProgramModal program={{ ...program, target_position: 'ems' }} onClose={vi.fn()} onSaved={vi.fn()} />
+        <EditProgramModal program={{ ...program, target_position: 'tiller' }} onClose={vi.fn()} onSaved={vi.fn()} />
       );
 
       const target = screen.getByLabelText(/^Target position/);
-      expect(target).toHaveValue('ems');
-      expect(within(target).getByRole('option', { name: 'ems' })).toBeInTheDocument();
+      expect(target).toHaveValue('tiller');
+      expect(within(target).getByRole('option', { name: 'tiller' })).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Save' }));
 
       await waitFor(() => expect(mockUpdateProgram).toHaveBeenCalledTimes(1));
-      expect(mockUpdateProgram).toHaveBeenCalledWith('prog-1', expect.objectContaining({ target_position: 'ems' }));
+      expect(mockUpdateProgram).toHaveBeenCalledWith('prog-1', expect.objectContaining({ target_position: 'tiller' }));
     });
   });
 

@@ -1,7 +1,8 @@
 /**
  * What a training program's Target Position can name.
  *
- * The fixed list is the one the program wizard has always offered. Beside it
+ * The fixed list is the one the program wizard has always offered, with the
+ * built-in EMT and Paramedic seats added. Beside it
  * a department's own crew seats are offered (owner decision, 2026-12-11): a
  * program whose target position is a seat's value trains for that seat, which
  * is what lets its members take the training seat beside it on a shift. The
@@ -21,6 +22,10 @@ export const TARGET_POSITIONS = [
   { value: 'driver', label: 'Driver' },
   { value: 'officer', label: 'Officer' },
   { value: 'aic', label: 'AIC (Attendant in Charge)' },
+  // Built-in crew seats a program can train for. The edit dialog took free
+  // text before it became this select, and 'ems' was typed there.
+  { value: 'ems', label: 'EMT' },
+  { value: 'paramedic', label: 'Paramedic' },
 ] as const;
 
 /**

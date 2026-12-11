@@ -28,6 +28,8 @@ const FIXED = [
   'Driver',
   'Officer',
   'AIC (Attendant in Charge)',
+  'EMT',
+  'Paramedic',
 ];
 
 const optionNames = () =>
@@ -99,10 +101,10 @@ describe('TargetPositionSelect', () => {
 
   it('keeps a saved value neither list names selectable, as it is', () => {
     settings.customPositions = [{ value: 'rope_team', label: 'Rope Team' }];
-    render(<TargetPositionSelect id="target" value="ems" onChange={vi.fn()} />);
+    render(<TargetPositionSelect id="target" value="tiller" onChange={vi.fn()} />);
 
-    expect(screen.getByRole('combobox')).toHaveValue('ems');
-    expect(optionNames()).toEqual([...FIXED, 'ems', 'Rope Team']);
+    expect(screen.getByRole('combobox')).toHaveValue('tiller');
+    expect(optionNames()).toEqual([...FIXED, 'tiller', 'Rope Team']);
   });
 
   it('does not offer a department seat that spells a fixed position a second time', () => {
