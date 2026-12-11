@@ -13866,6 +13866,28 @@ leaves active. The options are to leave them (today's behaviour, with the
 officer moving the member by hand), to tell the shift officer, or to release
 the seat. Completing the program might also offer the member the real seat.
 
+## Compliance & Skills — Decisions From App Review B22 Pass 9 (2026-12-11)
+
+Details in `docs/app-review/compliance-skills.md` → Pass 9.
+
+### CS9-2 (LOW) — A failed online knowledge test reads "In progress" on every compliance screen
+
+Since #5016 the shared grader credits a `knowledge_test` requirement from the
+member's online attempts (`_grade_member_requirement` in
+`backend/app/services/training_compliance.py`). A submitted, passed attempt in
+the window grades the requirement completed. Any other attempt in the window,
+a submitted failure included, grades it `in_progress`. So a member who sat the
+annual exam in March and failed reads "In progress" on the compliance matrix,
+the member's own requirements and the officer reports until the window
+closes, even once they have no attempts left under `max_attempts`.
+Reproduced: one attempt `(2026-03-01, submitted, failed)` graded on
+2026-05-15 returns `in_progress`. Either way the member counts as not
+compliant; only the label differs.
+
+**The decision:** whether a failed attempt means "In progress" (the member has
+started), or the requirement reads as not started (or a failed state) until a
+pass, perhaps "In progress" only while an attempt is open or attempts remain.
+
 ## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/training.md` → Pass 8.

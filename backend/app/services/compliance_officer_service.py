@@ -541,7 +541,10 @@ class ComplianceAttestationService:
 
         attestations: List[Dict[str, Any]] = []
         for log_entry in logs:
-            data = log_entry.event_data or {}
+            # A copy: the two keys added below must not land on the audit
+            # row's own event_data. Only top-level keys are added, so a
+            # shallow copy is enough.
+            data = dict(log_entry.event_data or {})
             if data.get("organization_id") != organization_id:
                 continue
             data["audit_log_id"] = log_entry.id
