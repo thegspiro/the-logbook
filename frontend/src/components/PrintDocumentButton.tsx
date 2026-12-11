@@ -27,6 +27,12 @@ interface PrintDocumentButtonProps {
   recordId: string;
   /** Button text; the icon is always shown. */
   label?: string;
+  /**
+   * The button's accessible name when `label` is empty and only the icon
+   * shows. An icon-only button falls back to "Print" without it, which a list
+   * of several records should not rely on: every row would announce the same.
+   */
+  ariaLabel?: string;
   className?: string;
   /**
    * Notified as this button's print dialog opens and closes.
@@ -67,6 +73,7 @@ export const PrintDocumentButton: React.FC<PrintDocumentButtonProps> = ({
   document,
   recordId,
   label = 'Print',
+  ariaLabel,
   className,
   onOpenChange,
 }) => {
@@ -145,6 +152,7 @@ export const PrintDocumentButton: React.FC<PrintDocumentButtonProps> = ({
   return (
     <>
       <button
+        aria-label={label ? undefined : (ariaLabel ?? 'Print')}
         onClick={() => {
           void open();
         }}

@@ -324,6 +324,7 @@ export const EquipmentCheckTemplateList: React.FC = () => {
                     document={StationDocument.APPARATUS_CHECK_SHEET}
                     recordId={template.id}
                     label=""
+                    ariaLabel={`Print ${template.name} check sheet`}
                     className="text-theme-text-muted touch:min-h-[44px] touch:min-w-[44px] hover:bg-theme-surface-hover hover:text-theme-text-primary flex items-center justify-center rounded-md p-2 transition-colors sm:p-1.5"
                   />
                   <button
