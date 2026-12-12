@@ -7,7 +7,9 @@
 > Where this document and the code disagree, the code wins. In particular:
 >
 > - **§2.1 / §2.2 are out of date.** The module is not `comingSoon` (it is an
->   optional module in `frontend/src/types/modules.ts`), and the grant side has
+>   optional module in `frontend/src/modules/onboarding/config/moduleRegistry.ts`;
+>   the `types/modules.ts` catalogue §2.1 cites was never read and has been
+>   removed), and the grant side has
 >   tables: eleven in all — `grant_opportunities`, `grant_applications`,
 >   `grant_budget_items`, `grant_expenditures`, `grant_compliance_tasks`,
 >   `grant_notes`, plus the five fundraising tables listed in §2.1.
