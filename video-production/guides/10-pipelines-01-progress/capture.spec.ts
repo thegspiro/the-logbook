@@ -180,7 +180,7 @@ test('capture 10-pipelines-01-progress', async ({ page }) => {
       await centre(page, main.getByText('Pass ≥ 70%', { exact: false }).first());
     });
     await shot('locked', async () => {
-      await centre(page, main.getByText('Locked until you finish Firefighter I Written Exam.').first());
+      await centre(page, main.getByText('Locked until you finish Live Fire Evolutions.').first());
     });
     await shot('outro', async () => {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));

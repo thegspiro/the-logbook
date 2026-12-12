@@ -6,7 +6,8 @@ import { dayKey, zoneDay } from '../../lib/recorder';
  * One recruit's pipeline, shared by the three Training Pipelines member
  * guides (Script 10). "Recruit Academy, Spring Class" has three phases; the
  * member is in Phase 2 with orientation behind them, hours, ride-alongs and a
- * written exam open, and live fire locked behind that exam. Every name, date
+ * written exam open. In Phase 3 the certification is locked behind live fire,
+ * as a prerequisite locks only its own phase. Every name, date
  * and number is invented, and every date is relative to the render day.
  * Responses are snake_case, as the training schemas are.
  */
@@ -92,7 +93,9 @@ export const PROGRAM_REQUIREMENTS = (Object.keys(REQS) as ReqKey[]).map((key, i)
   phase_id: PHASE_OF[key],
   requirement_id: REQS[key].id,
   is_required: true,
-  is_prerequisite: false,
+  // Live fire gates the certification in its own phase, the only scope a
+  // prerequisite reaches (TrainingProgramService.prerequisite_locks).
+  is_prerequisite: key === 'livefire',
   sort_order: i,
   created_at: stamp(-200),
   requirement: REQS[key],
@@ -201,7 +204,7 @@ export const PROGRESS = {
   milestones: MILESTONES,
   time_remaining_days: 62,
   is_behind_schedule: false,
-  locked_requirements: { [REQS.livefire.id]: ['Firefighter I Written Exam'] },
+  locked_requirements: { [REQS.cert.id]: ['Live Fire Evolutions'] } as Record<string, string[]>,
 };
 
 /** The card My Training draws, from the summary endpoint's own shape. */
