@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 const mockExpiring = vi.fn();
 let manager = true;
@@ -42,5 +43,46 @@ describe('ExpiringCertsTab alert settings', () => {
 
     await screen.findByText(/No certifications expiring within/);
     expect(screen.queryByText('alert settings panel')).not.toBeInTheDocument();
+  });
+});
+
+describe('ExpiringCertsTab summary cards', () => {
+  const cert = (days: number) => ({
+    user_id: `u${days}`,
+    member_name: `Member ${days}`,
+    requirement_id: `r${days}`,
+    requirement_name: 'CPR',
+    expiry_date: '2027-06-01',
+    days_until_expiry: days,
+    status: days < 0 ? 'expired' : 'expiring',
+  });
+
+  beforeEach(() => {
+    mockExpiring.mockReset();
+    manager = false;
+  });
+
+  // The list runs to the chosen window, so every row it shows is counted on a
+  // card: a year's window listed cards 91-365 days out under no card at all.
+  it('counts every listed certificate past thirty days as a warning, out to the window', async () => {
+    mockExpiring.mockResolvedValue([cert(-3), cert(12), cert(45), cert(200)]);
+    const user = userEvent.setup();
+    render(<ExpiringCertsTab />);
+    await screen.findByText('Member 200');
+
+    await user.selectOptions(screen.getByLabelText('Expiring within'), '365');
+    await screen.findByText('Member 200');
+
+    expect(screen.getByRole('group', { name: 'Warning' })).toHaveTextContent('Warning (31–365d)2');
+    expect(screen.getByRole('group', { name: 'Expired' })).toHaveTextContent('Expired1');
+    expect(screen.getByRole('group', { name: 'Critical' })).toHaveTextContent('Critical (≤30d)1');
+  });
+
+  it('names the default ninety-day window on the warning card', async () => {
+    mockExpiring.mockResolvedValue([cert(45)]);
+    render(<ExpiringCertsTab />);
+    await screen.findByText('Member 45');
+
+    expect(screen.getByText(/^Warning/)).toHaveTextContent('Warning (31–90d)');
   });
 });
