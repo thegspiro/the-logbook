@@ -43,6 +43,22 @@ describe('ProductFormModal status', () => {
   });
 });
 
+describe('ProductFormModal personalization prompt', () => {
+  // A blank prompt shows the member the method's own wording, so the hint in
+  // the empty field is that wording: an engraved plaque never says embroider.
+  it('hints the prompt a blank field gives the member, for the method chosen', async () => {
+    const user = userEvent.setup();
+    render(<ProductFormModal isOpen product={null} onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    await user.click(screen.getByRole('checkbox', { name: /Members can personalize this item/ }));
+    const prompt = screen.getByRole('textbox', { name: 'Prompt shown to the member' });
+    expect(prompt).toHaveAttribute('placeholder', 'Add name embroidery');
+
+    await user.click(screen.getByRole('radio', { name: /Engraved/ }));
+    expect(prompt).toHaveAttribute('placeholder', 'Add name engraving');
+  });
+});
+
 describe('ProductFormModal price', () => {
   beforeEach(() => {
     mockCreateProduct.mockReset();
