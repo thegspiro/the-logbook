@@ -8,7 +8,7 @@ current, and only an officer brings it back -- restoring it, or entering it
 by hand. A later completion does not.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -263,6 +263,14 @@ class TestThroughTheProfile:
         assert row.withdrawn is True
         assert row.in_force is False
         assert row.withdrawn_at is not None
+        # Found in review: the column reads back without an offset, and the
+        # profile then showed the date in the browser's zone as if it were
+        # local time -- a day out for a withdrawal just after midnight UTC.
+        db_session.expire_all()
+        (read_back,) = await endpoints.list_member_qualifications(
+            user_id=user_id, db=db_session, current_user=officer
+        )
+        assert read_back.withdrawn_at.utcoffset() == timedelta(0)
         assert row.withdrawn_reason == "Licence suspended by the state"
         assert row.withdrawn_by_name
         assert row.source == "training_record"

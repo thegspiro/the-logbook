@@ -8,6 +8,8 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.schemas.base import UTCResponseBase
+
 
 class MemberQualificationUpsert(BaseModel):
     """Record or correct one qualification. Every field is sent on every save:
@@ -45,7 +47,7 @@ class MemberQualificationRemoval(BaseModel):
         return v.strip() or None
 
 
-class MemberQualificationResponse(BaseModel):
+class MemberQualificationResponse(UTCResponseBase):
     id: str
     user_id: str
     qualification_code: str
