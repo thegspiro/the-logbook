@@ -1264,16 +1264,6 @@ input:is(.form-checkbox, [class~='h-4']) {
 }
 
 /* --- Dynamic Color Dot/Badge --- */
-@utility color-dot {
-  /* For user-selected category colors applied via inline style.
-     Add filter: brightness() in dark mode so the dot stays visible. */
-  @apply rounded-full;
-  /* Dark mode: brighten dynamic colors for better visibility */
-  .dark & {
-    filter: brightness(1.2);
-  }
-}
-
 /* --- Mobile-Responsive Patterns --- */
 @utility action-bar {
   /* Drawer / modal action-button bars — wrap gracefully on small screens */
@@ -1927,15 +1917,6 @@ input:is(.form-checkbox, [class~='h-4']) {
   overflow-y: auto;
 }
 
-@utility modal-header {
-  /* The standard dialog header block, as rendered by components/Modal.tsx. The
-     same string was copied into nine sibling modals verbatim. */
-  @apply bg-theme-surface-modal px-4 pt-5 pb-4;
-  @media (min-width: 640px) {
-    padding: 1.5rem 1.5rem 1rem;
-  }
-}
-
 @utility modal-content {
   /* The flexible, independently scrolling region in the shared Modal. min-h-0
      is required for overflow to work inside a flex column on mobile Safari. */
@@ -2051,16 +2032,6 @@ input:is(.form-checkbox, [class~='h-4']) {
   @apply border-l-3 border-l-red-800 bg-red-800 text-white;
 }
 
-@utility glass-surface {
-  /* #17 Glassmorphism surface for overlays */
-  @apply bg-theme-surface/80 border-theme-surface-border/50 border backdrop-blur-md;
-}
-
-@utility text-gradient {
-  /* #18 Gradient text for headings/hero elements */
-  @apply bg-gradient-to-r from-red-600 to-red-400 bg-clip-text text-transparent;
-}
-
 @utility focus-ring-inset {
   /* #19 Inset focus ring for contained elements */
   @apply focus:ring-theme-focus-ring focus:ring-2 focus:outline-hidden focus:ring-inset;
@@ -2135,41 +2106,6 @@ input:is(.form-checkbox, [class~='h-4']) {
     justify-content: center;
     min-height: 44px;
     min-width: 44px;
-  }
-}
-
-@utility mobile-stack {
-  /* #22 Stack layout on mobile, flex row on desktop */
-  @apply flex flex-col gap-2;
-  @media (min-width: 640px) {
-    @apply flex-row items-center;
-  }
-}
-
-@utility mobile-full-btn {
-  /* #23 Full-width buttons on mobile, auto on desktop */
-  @apply w-full;
-  @media (min-width: 640px) {
-    @apply w-auto;
-  }
-}
-
-@utility responsive-text-lg {
-  /* #24 Responsive heading that scales with viewport */
-  @apply text-lg;
-  @media (min-width: 640px) {
-    @apply text-xl;
-  }
-  @media (min-width: 1024px) {
-    @apply text-2xl;
-  }
-}
-
-@utility responsive-text-base {
-  /* #25 Responsive body text */
-  @apply text-sm;
-  @media (min-width: 640px) {
-    @apply text-base;
   }
 }
 
