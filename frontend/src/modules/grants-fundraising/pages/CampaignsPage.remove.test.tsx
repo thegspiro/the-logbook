@@ -11,6 +11,7 @@ import { renderWithRouter } from '../../../test/utils';
 const mockListCampaigns = vi.fn();
 const mockDeleteCampaign = vi.fn();
 const mockToastSuccess = vi.fn();
+const mockToastError = vi.fn();
 
 vi.mock('../../../stores/authStore', () => {
   const state = { checkPermission: (_permission: string) => true };
@@ -18,7 +19,10 @@ vi.mock('../../../stores/authStore', () => {
 });
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('react-hot-toast', () => ({
-  default: { success: (...a: unknown[]) => mockToastSuccess(...a) as unknown, error: vi.fn() },
+  default: {
+    success: (...a: unknown[]) => mockToastSuccess(...a) as unknown,
+    error: (...a: unknown[]) => mockToastError(...a) as unknown,
+  },
 }));
 vi.mock('../services/api', () => ({
   fundraisingService: {
@@ -55,6 +59,7 @@ describe('CampaignsPage remove', () => {
     mockDeleteCampaign.mockReset();
     mockDeleteCampaign.mockResolvedValue(undefined);
     mockToastSuccess.mockReset();
+    mockToastError.mockReset();
   });
 
   it('removes the campaign after the officer confirms and drops it from the list', async () => {
@@ -66,6 +71,24 @@ describe('CampaignsPage remove', () => {
     await waitFor(() => expect(mockDeleteCampaign).toHaveBeenCalledWith('c1'));
     expect(mockToastSuccess).toHaveBeenCalledWith('Engine Fund removed');
     await waitFor(() => expect(screen.queryByText('Engine Fund')).not.toBeInTheDocument());
+  });
+
+  it('shows why the server refused a campaign that is in use', async () => {
+    mockDeleteCampaign.mockReset();
+    mockDeleteCampaign.mockRejectedValue(
+      new Error('This campaign has donations recorded against it, so it cannot be removed.')
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<CampaignsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Remove Engine Fund' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove campaign' }));
+
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith(
+        'This campaign has donations recorded against it, so it cannot be removed.'
+      )
+    );
+    expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 
   it('leaves the campaign alone when the officer keeps it', async () => {

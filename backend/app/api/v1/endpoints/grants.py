@@ -1193,7 +1193,10 @@ async def delete_campaign(
     current_user: User = Depends(require_permission("fundraising.manage")),
 ):
     """
-    Soft delete a fundraising campaign (sets active=False)
+    Remove a fundraising campaign nothing refers to (sets active=False)
+
+    Refused with a 400 while any donation, pledge, event, Zeffy link, grant
+    application or Finance record points at it.
 
     **Authentication required**
     **Requires permission: fundraising.manage**
@@ -1212,6 +1215,10 @@ async def delete_campaign(
         return {"detail": "Campaign deleted"}
     except HTTPException:
         raise
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+        )
     except Exception as e:
         logger.error(f"Error deleting campaign: {e}")
         raise HTTPException(

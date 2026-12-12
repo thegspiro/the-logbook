@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import log_audit_event
 from app.core.security import email_fingerprints
 from app.models.event import Event
+from app.models.finance import CheckRequest, ExpenseLineItem, PurchaseRequest
 from app.models.grant import (
     CampaignStatus,
     Donation,
@@ -23,10 +24,12 @@ from app.models.grant import (
     DonorType,
     FundraisingCampaign,
     FundraisingEvent,
+    GrantApplication,
     PaymentStatus,
     Pledge,
     PledgeStatus,
 )
+from app.models.zeffy import ZeffyCampaignLink
 from app.services.public_site_fundraising import free_campaign_slug
 from app.services.restricted_funds import is_charged
 from app.utils.model_updates import apply_updates, reload_updated_at
@@ -272,10 +275,49 @@ class FundraisingService:
         await reload_updated_at(self.db, campaign)
         return campaign
 
+    # What can point at a campaign, named the way the refusal reads it.
+    _CAMPAIGN_REFERENCES = (
+        ("donations", Donation.campaign_id),
+        ("pledges", Pledge.campaign_id),
+        ("fundraising events", FundraisingEvent.campaign_id),
+        ("a Zeffy fundraiser link", ZeffyCampaignLink.fundraising_campaign_id),
+        ("grant applications", GrantApplication.linked_campaign_id),
+        ("purchase requests", PurchaseRequest.fund_campaign_id),
+        ("expense lines", ExpenseLineItem.fund_campaign_id),
+        ("check requests", CheckRequest.fund_campaign_id),
+    )
+
     async def delete_campaign(self, campaign_id: str, organization_id: str) -> bool:
+        """Remove a campaign entered by mistake.
+
+        Owner decision (2026-12-12): only a campaign nothing refers to. Removal
+        clears ``active``, and an inactive campaign is treated as not found
+        everywhere, so anything still pointing at it breaks quietly: a Zeffy
+        link keeps importing gifts that can no longer be posted, a restricted
+        fund's balance stays in the Finance report but cannot be charged, and
+        donations lose their campaign. A campaign that has been used is ended
+        by its status, Completed or Cancelled, which keeps all of that working.
+        """
         campaign = await self.get_campaign(campaign_id, organization_id)
         if not campaign:
             return False
+        in_use = []
+        for label, column in self._CAMPAIGN_REFERENCES:
+            found = await self.db.scalar(
+                select(column).where(column == campaign.id).limit(1)
+            )
+            if found:
+                in_use.append(label)
+        if in_use:
+            listed = (
+                in_use[0]
+                if len(in_use) == 1
+                else ", ".join(in_use[:-1]) + " and " + in_use[-1]
+            )
+            raise ValueError(
+                f"This campaign has {listed} recorded against it, so it cannot "
+                "be removed. Set its status to Completed or Cancelled instead."
+            )
         campaign.active = False
         await self.db.flush()
         return True

@@ -349,6 +349,8 @@ class TestCrudGuards:
     async def test_delete_campaign_soft_deactivates(self):
         campaign = SimpleNamespace(id="c1", active=True)
         db = _db([_one(campaign)])
+        # Nothing refers to the campaign, so the removal is allowed.
+        db.scalar = AsyncMock(return_value=None)
         assert await FundraisingService(db).delete_campaign("c1", "org-1") is True
         assert campaign.active is False
 
