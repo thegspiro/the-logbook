@@ -31,26 +31,6 @@ export const STAGE_TYPE_ICONS: Record<StageType, React.ElementType> = {
   follow_up_form: ClipboardPen,
 };
 
-/**
- * Base Tailwind hue per stage type. Consumers compose full class strings
- * from this to avoid slight divergence across components.
- */
-export const STAGE_TYPE_HUE: Record<StageType, string> = {
-  form_submission: 'blue',
-  document_upload: 'amber',
-  election_vote: 'purple',
-  manual_approval: 'emerald',
-  meeting: 'teal',
-  status_page_toggle: 'sky',
-  automated_email: 'rose',
-  reference_check: 'orange',
-  checklist: 'cyan',
-  interview_requirement: 'indigo',
-  multi_approval: 'lime',
-  medical_screening: 'pink',
-  follow_up_form: 'violet',
-};
-
 /** Badge style: text + bg for stage type labels/pills. */
 export const STAGE_TYPE_COLORS: Record<StageType, string> = {
   form_submission: 'text-blue-700 dark:text-blue-400 bg-blue-500/10',

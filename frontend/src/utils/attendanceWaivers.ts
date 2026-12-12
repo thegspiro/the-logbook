@@ -154,10 +154,5 @@ export const ATTENDANCE_WAIVER_ACTION_LABELS: Record<string, string> = {
 export const awaitsReconfirmation = (request: Pick<AttendanceWaiverRequest, 'status' | 'reconfirm_requested_at'>) =>
   request.status === AttendanceWaiverStatus.PENDING && Boolean(request.reconfirm_requested_at);
 
-/** The decision page every queue row and email button opens. */
-export const attendanceWaiverPath = (requestId: string) => `/attendance-waivers/${encodeURIComponent(requestId)}`;
-
-export const ATTENDANCE_WAIVER_QUEUE_PATH = '/attendance-waivers';
-
 /** Matches `MAX_TEXT_LENGTH` in backend/app/schemas/attendance_waiver.py. */
 export const WAIVER_TEXT_MAX_LENGTH = 2000;

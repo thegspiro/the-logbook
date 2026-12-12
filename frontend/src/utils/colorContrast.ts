@@ -1,5 +1,3 @@
-import type React from 'react';
-
 /**
  * WCAG-compliant color contrast utilities.
  *
@@ -138,19 +136,3 @@ export const accessibleTextColor = (hex: string, resolvedTheme: 'light' | 'dark'
 
   return rgbToHex(r, g, b);
 };
-
-/**
- * Generate inline styles for a colored card element (shift, event, etc.).
- *
- * - Background: hex at ~10% opacity
- * - Border: hex at ~30% opacity
- * - Text: WCAG AA compliant against the current theme's surface background
- */
-export const colorCardStyle = (
-  hex: string,
-  resolvedTheme: 'light' | 'dark' | 'high-contrast'
-): React.CSSProperties => ({
-  backgroundColor: `${hex}18`,
-  borderColor: `${hex}4D`,
-  color: accessibleTextColor(hex, resolvedTheme),
-});

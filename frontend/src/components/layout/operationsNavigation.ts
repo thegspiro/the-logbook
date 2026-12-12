@@ -1,5 +1,5 @@
 import type { SectionNavItem } from './sectionNavigation';
-import { activeSection, visibleSectionNavItems } from './sectionNavigation';
+import { visibleSectionNavItems } from './sectionNavigation';
 import { Boxes, Building2, ClipboardCheck, Package, ShieldCheck, Stethoscope, Truck } from 'lucide-react';
 import { APPARATUS_ENTRY_PERMISSIONS } from '../../modules/apparatus/routes';
 import { FACILITY_ENTRY_PERMISSIONS } from '../../modules/facilities/routes';
@@ -123,6 +123,3 @@ export function operationsNavItems(
 
 /** The rows a viewer's grants open. */
 export const visibleOperationsNavItems = visibleSectionNavItems<OperationsNavItem>;
-
-/** The section a URL belongs to; see `activeSection`. */
-export const activeOperationsSection = activeSection<OperationsNavItem>;

@@ -28,6 +28,3 @@ export const timelineEntryWhen = (entry: TimelineEntry): string =>
     end_precision: entry.end_precision,
     end_circa: entry.end_circa,
   });
-
-/** The year an entry falls in, for grouping a decade's entries. */
-export const timelineEntryYear = (entry: TimelineEntry): number => Number(entry.date.slice(0, 4));
