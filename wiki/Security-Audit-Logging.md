@@ -155,6 +155,13 @@ database: **`AUDIT_LOG_LEGACY_MAX_ID`** (default `0`).
 
 ### Audit Log Export — `session_id` Redaction
 
+**Administration → Audit Log** offers **Export** to members holding
+`audit.export`. It applies the page's severity and category filters (the route
+has no free-text search, so the search box is not applied), pages through the
+route 10,000 rows at a time by id, and saves the result as one JSON file. The
+route requires a recent step-up, so the page asks the member to re-verify
+first when needed.
+
 `GET /api/v1/security/audit-log/export` is scoped to the caller's organization
 and returns the full chain values for offline integrity verification. The raw
 `session_id` is **redacted to a non-reversible SHA-256 fingerprint** — an

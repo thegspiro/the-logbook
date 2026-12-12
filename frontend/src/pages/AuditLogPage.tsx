@@ -8,7 +8,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ShieldCheck, Search, AlertTriangle, AlertCircle, Info, RefreshCw } from 'lucide-react';
+import { ShieldCheck, Search, AlertTriangle, AlertCircle, Info, RefreshCw, Download } from 'lucide-react';
+import toast from 'react-hot-toast';
 import {
   auditLogService,
   type AuditLogEntry,
@@ -17,8 +18,10 @@ import {
   type AuditSeverity,
 } from '../services/api';
 import { useTimezone } from '../hooks/useTimezone';
-import { formatDateTime } from '../utils/dateFormatting';
+import { formatDateTime, getTodayLocalDate } from '../utils/dateFormatting';
 import { getErrorMessage } from '../utils/errorHandling';
+import { saveBlob } from '../utils/saveBlob';
+import { useAuthStore } from '../stores/authStore';
 import { Pagination, EmptyState, SkeletonText } from '../components/ux';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../constants/config';
@@ -43,6 +46,10 @@ const inputClass = 'form-input px-3 text-sm focus:ring-red-500';
 
 const AuditLogPage: React.FC = () => {
   const tz = useTimezone();
+  // The export route requires audit.export, which audit.view (this page's
+  // gate) does not imply; offered without it, the button could only fail.
+  const canExport = useAuthStore((state) => state.checkPermission('audit.export'));
+  const [exporting, setExporting] = useState(false);
   const [entries, setEntries] = useState<AuditLogEntry[]>([]);
   const [stats, setStats] = useState<AuditLogStats | null>(null);
   const [total, setTotal] = useState(0);
@@ -144,6 +151,32 @@ const AuditLogPage: React.FC = () => {
 
   const categories = stats ? Object.keys(stats.by_category) : [];
 
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const data = await auditLogService.exportAll({
+        severity: severity || undefined,
+        event_category: category || undefined,
+      });
+      saveBlob(
+        new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+        `audit-log-${getTodayLocalDate(tz)}.json`
+      );
+      // The export route has no free-text search, so a search shown on screen
+      // is not in the file; saying so keeps the file from being read as the
+      // filtered list.
+      toast.success(
+        search
+          ? `Exported ${data.total_entries} entries. The search box does not apply to exports; severity and category do.`
+          : `Exported ${data.total_entries} entries.`
+      );
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not export the audit log'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="mx-auto min-h-screen max-w-7xl p-4 sm:p-6">
       <AdminPageHeader
@@ -151,14 +184,27 @@ const AuditLogPage: React.FC = () => {
         description="A tamper-evident record of administrative and security events in your organization."
         className="mb-6"
         actions={
-          <button
-            onClick={() => void load()}
-            className="btn-secondary btn-md inline-flex items-center gap-1.5 text-sm"
-            aria-label="Refresh audit log"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            Refresh
-          </button>
+          <>
+            {canExport && (
+              <button
+                type="button"
+                onClick={() => void handleExport()}
+                disabled={exporting}
+                className="btn-secondary btn-md inline-flex items-center gap-1.5 text-sm"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {exporting ? 'Exporting…' : 'Export'}
+              </button>
+            )}
+            <button
+              onClick={() => void load()}
+              className="btn-secondary btn-md inline-flex items-center gap-1.5 text-sm"
+              aria-label="Refresh audit log"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              Refresh
+            </button>
+          </>
         }
       />
 

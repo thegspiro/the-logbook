@@ -327,6 +327,40 @@ export interface AuditLogFilters {
   limit?: number | undefined;
 }
 
+/** The filters the export route accepts; it has no free-text search. */
+interface AuditLogExportFilters {
+  event_category?: string | undefined;
+  severity?: AuditSeverity | undefined;
+}
+
+/**
+ * One exported row as the server serializes it for offline verification:
+ * every field the row hash covers, plus `username` and a fingerprinted
+ * `session_id`. Kept opaque beyond `id` so the file carries the fields exactly
+ * as sent, whatever the server adds.
+ */
+interface AuditLogExportEntry extends Record<string, unknown> {
+  id: number;
+}
+
+interface AuditLogExport {
+  exported_at: string;
+  exported_by: string;
+  filters: AuditLogExportFilters;
+  total_entries: number;
+  entries: AuditLogExportEntry[];
+}
+
+interface AuditLogExportPage {
+  exported_at: string;
+  exported_by: string;
+  total_entries: number;
+  entries: AuditLogExportEntry[];
+}
+
+/** The export route's own maximum per request (`le=10000`). */
+export const AUDIT_EXPORT_PAGE_SIZE = 10000;
+
 export const auditLogService = {
   async list(filters: AuditLogFilters = {}): Promise<AuditLogListResponse> {
     const response = await api.get<AuditLogListResponse>('/audit-logs', { params: filters });
@@ -336,6 +370,47 @@ export const auditLogService = {
   async getStats(): Promise<AuditLogStats> {
     const response = await api.get<AuditLogStats>('/audit-logs/stats');
     return response.data;
+  },
+
+  /**
+   * Every entry matching `filters`, with the hash-chain fields needed to
+   * verify it offline. The route returns at most AUDIT_EXPORT_PAGE_SIZE rows
+   * in id order, so this walks forward by id until a short page. The route
+   * needs `audit.export` and a recent step-up; the shared client prompts for
+   * the step-up and retries.
+   *
+   * Each request writes its own `audit_log_exported` entry, which lands after
+   * the rows already read, so the walk picks those up and still ends: a page
+   * can only be full while unread rows remain.
+   */
+  async exportAll(filters: AuditLogExportFilters = {}): Promise<AuditLogExport> {
+    const entries: AuditLogExportEntry[] = [];
+    let startId: number | undefined;
+    let last: AuditLogExportPage | undefined;
+    for (;;) {
+      const response = await api.get<AuditLogExportPage>('/security/audit-log/export', {
+        params: { ...filters, start_id: startId, limit: AUDIT_EXPORT_PAGE_SIZE },
+      });
+      const page = response.data;
+      // A well-formed JSON body that is not this route's answer (a proxy page,
+      // a renamed field) must fail rather than save a file that looks like an
+      // empty log.
+      if (!Array.isArray(page?.entries)) {
+        throw new Error('The audit log export returned an unexpected response.');
+      }
+      last = page;
+      entries.push(...page.entries);
+      const tail = page.entries[page.entries.length - 1];
+      if (page.entries.length < AUDIT_EXPORT_PAGE_SIZE || !tail) break;
+      startId = tail.id + 1;
+    }
+    return {
+      exported_at: last.exported_at,
+      exported_by: last.exported_by,
+      filters,
+      total_entries: entries.length,
+      entries,
+    };
   },
 };
 

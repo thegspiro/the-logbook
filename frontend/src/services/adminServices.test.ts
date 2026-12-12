@@ -19,7 +19,9 @@ vi.mock('./apiClient', () => ({
 }));
 
 import {
+  AUDIT_EXPORT_PAGE_SIZE,
   LIST_ALL_PAGE_SIZE,
+  auditLogService,
   dashboardService,
   integrationsService,
   memberQualificationService,
@@ -222,4 +224,62 @@ describe('memberQualificationService.list', () => {
       expect(await memberQualificationService.list('member-2')).toEqual([]);
     }
   );
+});
+
+describe('auditLogService.exportAll', () => {
+  const page = (ids: number[]) => ({
+    data: {
+      exported_at: '2026-12-12T13:00:00+00:00',
+      exported_by: 'it.manager',
+      total_entries: ids.length,
+      entries: ids.map((id) => ({ id, event_type: 'login', current_hash: `h${id}` })),
+    },
+  });
+  const ids = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
+
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockGet.mockResolvedValue(page([]));
+  });
+
+  it('walks forward by id until a short page, and keeps every entry', async () => {
+    mockGet
+      .mockResolvedValueOnce(page(ids(1, AUDIT_EXPORT_PAGE_SIZE)))
+      .mockResolvedValueOnce(page(ids(AUDIT_EXPORT_PAGE_SIZE + 1, 2)));
+
+    const result = await auditLogService.exportAll({ severity: 'warning', event_category: 'security' });
+
+    expect(mockGet).toHaveBeenCalledTimes(2);
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/security/audit-log/export', {
+      params: { severity: 'warning', event_category: 'security', start_id: undefined, limit: AUDIT_EXPORT_PAGE_SIZE },
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/security/audit-log/export', {
+      params: {
+        severity: 'warning',
+        event_category: 'security',
+        start_id: AUDIT_EXPORT_PAGE_SIZE + 1,
+        limit: AUDIT_EXPORT_PAGE_SIZE,
+      },
+    });
+    expect(result.total_entries).toBe(AUDIT_EXPORT_PAGE_SIZE + 2);
+    expect(result.entries[result.entries.length - 1]).toEqual({
+      id: AUDIT_EXPORT_PAGE_SIZE + 2,
+      event_type: 'login',
+      current_hash: `h${AUDIT_EXPORT_PAGE_SIZE + 2}`,
+    });
+    expect(result.filters).toEqual({ severity: 'warning', event_category: 'security' });
+    expect(result.exported_by).toBe('it.manager');
+  });
+
+  it('makes one request when the first page is short', async () => {
+    mockGet.mockResolvedValueOnce(page([4, 9]));
+    const result = await auditLogService.exportAll();
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    expect(result.entries.map((e) => e.id)).toEqual([4, 9]);
+  });
+
+  it('rejects a body that is not the export rather than saving an empty file', async () => {
+    mockGet.mockResolvedValueOnce({ data: '<html>proxy error</html>' });
+    await expect(auditLogService.exportAll()).rejects.toThrow('unexpected response');
+  });
 });
