@@ -71,6 +71,7 @@ async def _position(db, org_id, permissions, *, slug, is_system) -> str:
     return position_id
 
 
+@pytest.mark.integration
 async def test_migration_adds_the_grant_only_where_the_evidence_holds(db_session):
     migration = _load_migration()
     # Slugs are unique per department, so each case lives in its own.

@@ -175,7 +175,8 @@ async def seed_event_hour_mappings(
 ) -> int:
     """Seed default event-type-to-admin-hours-category mappings.
 
-    Idempotent: skips mappings that already exist.
+    Idempotent, and never adds to a type the department has already mapped:
+    a default is seeded only for an event type with no mapping at all.
 
     Returns the number of mappings created.
     """
@@ -192,16 +193,22 @@ async def seed_event_hour_mappings(
             )
             continue
 
+        # Any mapping for the event type, not only this default's own pair.
+        # Each mapping credits its share of the event's hours, and a default
+        # is 100%: adding it beside a mapping the department made to another
+        # category would credit every attendee twice. A department that has
+        # decided where a type's hours go keeps that decision.
         result = await db.execute(
-            select(EventHourMapping).where(
+            select(EventHourMapping.id)
+            .where(
                 EventHourMapping.organization_id == organization_id,
                 EventHourMapping.event_type == mapping_data["event_type"],
-                EventHourMapping.admin_hours_category_id == cat_id,
             )
+            .limit(1)
         )
         if result.scalar_one_or_none():
             logger.info(
-                "Event mapping already exists: {} -> {}",
+                "Event type {} is already mapped; default to {} not added",
                 mapping_data["event_type"],
                 cat_name,
             )
