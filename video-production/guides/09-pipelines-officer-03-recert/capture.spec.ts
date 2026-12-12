@@ -211,6 +211,10 @@ const record = (id: string, course: string, daysAgo: number, hours: number, extr
   hours_completed: hours,
   voided_at: null as string | null,
   void_reason: null as string | null,
+  // An approved self-report becomes an ordinary record, so it reads as entered
+  // in The Logbook like everything else; the backend has no "self-reported" label.
+  source: 'logbook',
+  source_label: 'The Logbook',
   created_at: stamp(-daysAgo),
   updated_at: stamp(-daysAgo),
   ...extra,
@@ -220,7 +224,7 @@ const RECORDS = [
   record('tr-peds-2', 'Pediatric Assessment Refresher', 9, 2),
   record('tr-peds-1', 'Pediatric Assessment Refresher', 9, 2),
   record('tr-airway', 'Airway Management Lab', 23, 3),
-  record('tr-trauma', 'Trauma Patient Assessment', 41, 4, { source_label: 'Self-reported, approved' }),
+  record('tr-trauma', 'Trauma Patient Assessment', 41, 4),
   record('tr-cpr', 'CPR for Healthcare Providers', 64, 4, { expiration_date: inDays(666) }),
 ];
 
