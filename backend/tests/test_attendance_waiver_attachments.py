@@ -512,7 +512,7 @@ class TestSubmittingASeries:
             file_storage_service.FileStorageService, "store_bytes", second_write_fails
         )
         async with as_user(dept.member) as client:
-            with pytest.raises(OSError):
+            with pytest.raises(OSError, match="disk full"):
                 await client.post(
                     f"{BASE}/series/with-attachments",
                     data={"event_ids": ids},
