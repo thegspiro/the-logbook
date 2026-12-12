@@ -9,7 +9,7 @@
  * a decision the commit reads, like a member assigned to an unfilled seat.
  */
 
-import React, { useCallback, useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Pagination } from '../../../components/ux';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -21,6 +21,7 @@ import {
   type StaffingLeftover,
   type StaffingLeftoverHours,
   type StaffingLeftoversUpdate,
+  type StaffingLeftoversReviewShown,
   type StaffingLeftoversView,
 } from '../../../modules/integrations/types/historicalImport';
 import { formatDate, formatNumber, formatTime } from '../../../utils/dateFormatting';
@@ -55,27 +56,39 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
   const [showResolved, setShowResolved] = useState(false);
   const [page, setPage] = useState(1);
   const [view, setView] = useState<StaffingLeftoversView | null>(null);
+  const [viewFilters, setViewFilters] = useState<StaffingLeftoversReviewShown | null>(null);
   const [busy, setBusy] = useState(false);
   const { confirm } = useConfirm();
 
+  // Reads can overlap when the filters change faster than the server
+  // answers. Only the newest read may replace the list, and the list keeps
+  // the filters it was read with, so "Mark all N reviewed" sends exactly the
+  // selection whose count the dialog names.
+  const latestRead = useRef(0);
   const load = useCallback(async () => {
+    const read = ++latestRead.current;
+    const filters: StaffingLeftoversReviewShown = {
+      kind,
+      member_id: memberId || undefined,
+      date_from: dateFrom || undefined,
+      date_to: dateTo || undefined,
+    };
     setBusy(true);
     try {
-      setView(
-        await historicalImportService.getStaffingLeftovers(importId, {
-          kind,
-          member_id: memberId || undefined,
-          date_from: dateFrom || undefined,
-          date_to: dateTo || undefined,
-          show_resolved: showResolved,
-          offset: (page - 1) * PAGE_SIZE,
-          limit: PAGE_SIZE,
-        })
-      );
+      const result = await historicalImportService.getStaffingLeftovers(importId, {
+        ...filters,
+        show_resolved: showResolved,
+        offset: (page - 1) * PAGE_SIZE,
+        limit: PAGE_SIZE,
+      });
+      if (read !== latestRead.current) return;
+      setView(result);
+      setViewFilters(filters);
     } catch (err: unknown) {
+      if (read !== latestRead.current) return;
       toast.error(getErrorMessage(err, 'Could not read the unpaired seats and hours'));
     } finally {
-      setBusy(false);
+      if (read === latestRead.current) setBusy(false);
     }
   }, [importId, kind, memberId, dateFrom, dateTo, showResolved, page]);
 
@@ -100,9 +113,10 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
   // marked. Offered only while the list shows open entries alone, when its
   // total is that count.
   const markAllReviewed = async () => {
-    if (!view || view.total === 0) return;
-    const noun = kind === StaffingLeftoverKind.SIGNUPS ? 'seat' : 'hours entry';
-    const plural = kind === StaffingLeftoverKind.SIGNUPS ? 'seats' : 'hours entries';
+    if (!view || !viewFilters || view.total === 0) return;
+    const shown = viewFilters;
+    const noun = shown.kind === StaffingLeftoverKind.SIGNUPS ? 'seat' : 'hours entry';
+    const plural = shown.kind === StaffingLeftoverKind.SIGNUPS ? 'seats' : 'hours entries';
     const ok = await confirm({
       title: `Mark ${formatNumber(view.total)} reviewed?`,
       message: `Every open ${view.total === 1 ? noun : plural} these filters show, on every page, will be accepted as unpaired. You can mark any of them open again with Show paired and reviewed.`,
@@ -112,12 +126,7 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
     if (!ok) return;
     setBusy(true);
     try {
-      const marked = await historicalImportService.reviewShownStaffingLeftovers(importId, {
-        kind,
-        member_id: memberId || undefined,
-        date_from: dateFrom || undefined,
-        date_to: dateTo || undefined,
-      });
+      const marked = await historicalImportService.reviewShownStaffingLeftovers(importId, shown);
       toast.success(`Marked ${formatNumber(marked)} reviewed`);
       onChanged();
       setPage(1);
