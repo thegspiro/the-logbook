@@ -1536,6 +1536,10 @@ class AttendanceWaiverService:
             planned.append((event, assessment, given[index], files[index]))
 
         made: List[Tuple[AttendanceWaiverRequest, AttendanceWaiverRequestAction]] = []
+        # One submission, one moment: the queue sorts by it and then by session
+        # date, so a series reaches each page earliest first. Stamped one at a
+        # time, the last session was the newest and was listed first.
+        submitted_at = _now()
         try:
             # One savepoint for every insert, so a lost race on any live_key
             # writes none of them.
@@ -1545,6 +1549,7 @@ class AttendanceWaiverService:
                         org_id, member, event, assessment, category, reason, request_id
                     )
                     request.series_batch_id = batch_id
+                    request.submitted_at = submitted_at
                     submitted = self._action(
                         request, AttendanceWaiverAction.SUBMITTED, member
                     )
@@ -2649,6 +2654,12 @@ class AttendanceWaiverService:
             .where(*conditions)
             .order_by(
                 AttendanceWaiverRequest.submitted_at.desc(),
+                # A series shares one submitted_at; keep it together and in
+                # session order, so a page that splits it shows its earliest
+                # sessions and "Approve all" spends the limit on them first.
+                AttendanceWaiverRequest.series_batch_id,
+                AttendanceWaiverRequest.session_date,
+                AttendanceWaiverRequest.event_start_snapshot,
                 AttendanceWaiverRequest.id.desc(),
             )
             .offset(skip)

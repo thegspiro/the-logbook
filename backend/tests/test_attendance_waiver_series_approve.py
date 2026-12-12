@@ -511,6 +511,26 @@ class TestOneNoticeForTheBatch:
 
 
 class TestTheQueueGroupsASeries:
+    async def test_a_series_reaches_the_queue_earliest_session_first(
+        self, db_session, dept, outbox, monkeypatch
+    ):
+        # The queue pages by request, so a series can be split across pages:
+        # its earliest sessions must come first, or "Approve all" on the first
+        # page spends the member's limit on later ones. Real time moves on
+        # while a series is written, so the clock ticks here too.
+        ticks = iter(range(10_000))
+        monkeypatch.setattr(
+            engine, "_now", lambda: NOW + timedelta(microseconds=next(ticks))
+        )
+        _, ids = await _submitted(db_session, dept, 3)
+
+        first_page, total = await _svc(db_session).list_for_decider(
+            dept.org, dept.officer, state="pending", limit=2
+        )
+
+        assert total == 3
+        assert [r.event_id for r in first_page] == ids[:2]
+
     async def test_a_listed_request_carries_its_series_id(
         self, db_session, dept, outbox
     ):
