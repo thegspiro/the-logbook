@@ -45,7 +45,8 @@ import { displayNameOf } from '../utils/memberName';
 import { StatGrid } from '@/components/ux/StatGrid';
 import { seatHoursService, type SeatHoursMember } from '../services/seatHoursService';
 import { RosterSeatFilter } from './members/RosterSeatFilter';
-import { SeatPeriod, seatPeriodDates } from './members/rosterSeatPeriod';
+import { SEAT_PERIOD_LABELS, SeatPeriod, seatPeriodDates } from './members/rosterSeatPeriod';
+import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 
 /**
  * A roster row. A coordinator's rows are full `GET /users` records; everybody
@@ -418,17 +419,29 @@ const Members: React.FC = () => {
   const handleExportCSV = useCallback(() => {
     const exportSet = selectedIds.size > 0 ? filteredMembers.filter((m) => selectedIds.has(m.id)) : filteredMembers;
     const headers = ['First Name', 'Last Name', 'Username', 'Email', 'Status', 'Membership #', 'Hire Date'];
-    const rows = exportSet.map((m) => [
-      m.first_name || '',
-      m.last_name || '',
-      m.username || '',
-      m.email || '',
-      m.status || '',
-      m.membership_number || '',
-      m.hire_date ? formatDate(m.hire_date, tz) : '',
-    ]);
+    // With Time in seat on, the export carries what the roster shows beside
+    // each name, so the file answers the question the filter was set for.
+    const seat = seatHours ? positionLabel(seatFilter.position) : '';
+    const period = SEAT_PERIOD_LABELS[seatFilter.period];
+    if (seatHours) headers.push('Seat', 'Period', 'Hours in Seat', 'Shifts in Seat', 'Calls in Seat');
+    const rows = exportSet.map((m) => {
+      const row: (string | number)[] = [
+        m.first_name || '',
+        m.last_name || '',
+        m.username || '',
+        m.email || '',
+        m.status || '',
+        m.membership_number || '',
+        m.hire_date ? formatDate(m.hire_date, tz) : '',
+      ];
+      if (seatHours) {
+        const time = seatHours.get(m.id);
+        row.push(seat, period, Math.round((time?.hours ?? 0) * 100) / 100, time?.shifts ?? 0, time?.calls ?? 0);
+      }
+      return row;
+    });
     downloadCsv(buildCsv([headers, ...rows]), `members-${getTodayLocalDate(tz)}.csv`);
-  }, [filteredMembers, selectedIds, tz]);
+  }, [filteredMembers, selectedIds, tz, seatHours, seatFilter]);
 
   const openMemberProfile = useCallback(
     (memberId: string) => {
