@@ -4358,7 +4358,7 @@ _(2026-12-11)_, and selecting it opens the event on its signup sheet.
 > **Screenshot needed** (`04-169-events-list-volunteers-needed.png`): an
 > Events list card for an upcoming outreach event with the **Volunteers
 > needed · 3 open** badge. There
-are three places to sign up, and they all work the same way:
+> are three places to sign up, and they all work the same way:
 
 - **On the event's page.** An outreach event with an open sheet shows a
   **Volunteer staffing** card with one row per seat _(2026-11-23)_, on the
@@ -4409,7 +4409,12 @@ example "You are number 2 in line for Tour Guide."
 - You cannot join the list for a date you have approved time off or another
   shift at the same time. If that changes after you join, you keep your place
   and the next person able to come is signed up. If the seat is still open
-  when you give up the shift that was in the way, you are signed up then.
+  when you give up the shift that was in the way, you are signed up then. The
+  same happens when the event is moved to a time you are free.
+- The "A seat opened up" email is sent once per event in 24 hours, and at
+  most three times a day across events. If you are moved up again within
+  that time you are still signed up and still get the notification, without
+  another email.
 - A seat also opens for the line when its holder's time off or leave of
   absence is approved for that date.
 - Taking an open seat in another role takes you off the waiting list.

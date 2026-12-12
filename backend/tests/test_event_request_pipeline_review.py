@@ -1612,6 +1612,40 @@ class TestStaffingLifecycle:
         assert shift.shift_date == date(2026, 10, 3)
 
     @pytest.mark.asyncio
+    async def test_a_moved_sheet_is_noted_for_its_waiting_list(self):
+        """The line is tried after the request's commit (2026-12-12): the
+        move is remembered on the session, with the date the sheet left."""
+        from app.models.training import ShiftStatus
+        from app.services.event_request_service import _MOVED_SHEETS_KEY
+
+        request = _request_row(
+            staffing_shift_id="shift-9",
+            event_date=datetime(2026, 10, 3, 14, 0, tzinfo=timezone.utc),
+        )
+        shift = SimpleNamespace(
+            id="shift-9",
+            organization_id="org-1",
+            status=ShiftStatus.SCHEDULED,
+            is_finalized=False,
+            shift_date=date(2026, 9, 12),
+            start_time=datetime(2026, 9, 12, 14, 0, tzinfo=timezone.utc),
+            end_time=datetime(2026, 9, 12, 16, 0, tzinfo=timezone.utc),
+        )
+        db = AsyncMock()
+        db.add = MagicMock()
+        db.info = {}
+        db.scalar = AsyncMock(return_value=shift)
+
+        await sync_staffing_shift_date(db, request, _org(), USER_ID)
+
+        assert db.info[_MOVED_SHEETS_KEY] == [
+            ("shift-9", "org-1", date(2026, 9, 12), date(2026, 10, 3))
+        ]
+        # A second sync finds the sheet where it belongs and notes nothing.
+        await sync_staffing_shift_date(db, request, _org(), USER_ID)
+        assert len(db.info[_MOVED_SHEETS_KEY]) == 1
+
+    @pytest.mark.asyncio
     async def test_a_finalized_sheet_is_left_alone(self):
         """Its data is locked for hours and training credit."""
         from app.models.training import ShiftStatus

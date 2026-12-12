@@ -1478,6 +1478,7 @@ class EventService:
                 [training_follow_up], organization_id
             )
         await self._send_waiver_notices(waiver_notices, organization_id)
+        await self._retry_moved_sheet_waitlists()
 
         return event
 
@@ -1650,6 +1651,7 @@ class EventService:
         sheets, self._deferred_sheet_stand_downs = self._deferred_sheet_stand_downs, []
         for sheet_id, reason in sheets:
             await self._stand_down_own_staffing(sheet_id, organization_id, reason)
+        await self._retry_moved_sheet_waitlists()
 
     async def publish_event(
         self, event_id: UUID, organization_id: UUID | str
@@ -2340,6 +2342,7 @@ class EventService:
         await self.db.refresh(event)
         await self._reverse_pipeline_after_commit(pending_reversals, organization_id)
         await self._send_waiver_notices(waiver_notices, organization_id)
+        await self._retry_moved_sheet_waitlists()
 
         if send_notifications and notify_ids:
             await self._notify_postponement(
@@ -3096,6 +3099,18 @@ class EventService:
             select(Organization).where(Organization.id == str(organization_id))
         )
         await move_event_staffing(self.db, event, org)
+
+    async def _retry_moved_sheet_waitlists(self) -> None:
+        """Try the waiting lists of sheets this session moved with an event.
+
+        After the commit, never before: a line is seated against committed
+        seats. Covers every event the batch moved, not only the one in hand.
+        """
+        from app.services.event_request_service import (
+            retry_waitlists_of_moved_sheets,
+        )
+
+        await retry_waitlists_of_moved_sheets(self.db)
 
     async def _stand_down_own_staffing(
         self,

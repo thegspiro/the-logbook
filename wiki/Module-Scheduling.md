@@ -302,6 +302,15 @@ positions. Owner decisions of 2026-11-24 make it outreach, not a duty shift:
   which credits Admin Hours to the category the event type maps to when the
   event is ended (only Public Education maps to Community Outreach by
   default). Applies to past sheets too, so shift hours can drop on upgrade.
+- **Its time is its event's** _(2026-12-12)_ — a sheet that belongs to an
+  event or an event request cannot have its date, start or end changed from
+  the schedule; the save is refused with "This signup sheet follows its
+  event…". Change the event (or the request's confirmed date) and the sheet
+  moves with it. Other edits are unaffected.
+- **Who may assign on it** _(2026-12-12)_ — `scheduling.assign`, the sheet's
+  event lead, or `scheduling.assign_outreach`, which the Community Outreach
+  Manager holds and which reaches signup sheets only: on a duty shift its
+  holder is treated as any member.
 - **Catch-up** — **Settings → General → Community outreach hours** (needs
   `scheduling.manage`): **Check past outreach sheets** previews, **Credit the
   hours** runs it; safe to run twice. Nothing is credited on upgrade.

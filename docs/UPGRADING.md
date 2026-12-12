@@ -148,6 +148,35 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### The Community Outreach Manager's assignment is limited to signup sheets (2026-12-12)
+
+- **Permission.** A migration (`b7d2f4a91c35`) takes `scheduling.assign` off
+  the seeded Community Outreach Manager position and gives it the new
+  `scheduling.assign_outreach` instead. The new permission seats and removes
+  members on a community outreach signup sheet and on no other shift, so the
+  holder can no longer change who is on a duty shift. This supersedes the
+  breadth described in the entry below.
+- **Who is changed.** Every seeded Community Outreach Manager position holding
+  `scheduling.assign` loses it, including one an administrator gave it to by
+  hand: nothing in the stored position tells the two apart. Grant
+  `scheduling.assign` again on the positions screen if your department wants
+  this position to assign duty shifts. A position covered by `scheduling.*`
+  is left as it is, as is any position a department created itself.
+- **Downgrade.** The downgrade puts `scheduling.assign` back in place of the
+  new permission on the same seeded position.
+- **A signup sheet's date and time are changed on its event.** Editing a
+  community outreach signup sheet in Scheduling can no longer change its date,
+  start or end when the sheet belongs to an event or an event request: the
+  save is refused and says to change the event (or the request's confirmed
+  date), which moves the sheet with it. Other edits to the sheet are
+  unaffected, and a sheet that had already been moved apart can be edited back
+  onto its event's time. Rescheduling or postponing the event now also tries
+  the sheet's waiting list.
+- **Waiting-list emails are limited.** The "A seat opened up" email is sent to
+  a member at most once per signup sheet in 24 hours, and at most three times
+  across all sheets in 24 hours. Past that the member is still seated and
+  still gets the in-app notice. Nothing to configure.
+
 ### The Community Outreach Manager can assign shifts; Recruitment events can open a signup sheet (2026-12-12)
 
 - **Permission.** A migration (`e14ad4643db8`) adds `scheduling.assign` to the

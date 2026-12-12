@@ -413,6 +413,18 @@ def _roster_deadline_from(shift: Any, settings: Dict[str, Any]) -> Optional[date
 MEMBER_SHIFT_WINDOW_DAYS = 366
 
 
+#: The subject of the notice a member gets when the waiting list seats them.
+#: Also how ``_waitlist_seat_email_allowed`` finds the earlier ones.
+WAITLIST_SEAT_SUBJECT = "A seat opened up for you"
+
+#: How far back a seat from the waiting list counts against the email limit.
+WAITLIST_SEAT_EMAIL_WINDOW = timedelta(hours=24)
+
+#: The most seats from the waiting list a member is emailed about, across all
+#: sheets, within the window. One sheet is emailed about once in it.
+WAITLIST_SEAT_EMAIL_CAP = 3
+
+
 class SignupActor(str, Enum):
     """Who is doing the seating, which is what decides the deadline.
 
@@ -2935,6 +2947,12 @@ class SchedulingService:
                 if comparison_end is not None and comparison_end <= comparison_start:
                     return None, "end_time must be after start_time"
 
+            off_its_event = await self._refuse_moving_a_sheet_off_its_event(
+                shift, organization_id, update_data
+            )
+            if off_its_event:
+                return None, off_its_event
+
             # A client-supplied shift_officer_id must belong to the caller's org
             # before it is persisted (and before _sync_officer_assignment mints
             # an apparatus assignment for it), or a foreign user id could be
@@ -3020,10 +3038,9 @@ class SchedulingService:
                 # whom this shift was in the way of can now be seated. So can
                 # one in this sheet's own line, if it is a sheet, whose other
                 # shift it has moved clear of, but only while the sheet sits
-                # on its event's time. An edit made here moves the sheet and
-                # not the event; seating a member because they are free at
-                # the sheet's new time would record them as going to an event
-                # that is still when they are not.
+                # on its event's time. A sheet with an event can only be
+                # edited onto that time (see the refusal above); one tied to
+                # no event has no RSVP to get wrong and no line to seat.
                 if await self._sheet_is_on_its_events_time(shift, organization_id):
                     await self._promote_sheet_waitlist(shift_id, organization_id)
                 await self._promote_nearby_waitlists(
@@ -7266,6 +7283,46 @@ class SchedulingService:
         await self._promote_sheet_waitlist(shift_id, organization_id)
         await self._promote_nearby_waitlists(shift_id, organization_id)
 
+    async def _refuse_moving_a_sheet_off_its_event(
+        self, shift: Shift, organization_id: UUID | str, update_data: Dict[str, Any]
+    ) -> Optional[str]:
+        """Why this edit may not change when a signup sheet is, or None.
+
+        Owner decision, 2026-12-12: a sheet and the event it staffs are kept
+        at the same time. Every check a seat passes, the overlap check above
+        all, is made against the sheet's time, and the seat is then recorded
+        as an RSVP to the event. Moved apart, a member free at the sheet's
+        time was signed up, assigned or seated from the waiting list for an
+        event that is when they are not. Changing the event (or the request's
+        confirmed date) moves the sheet with it, so that is where the time is
+        changed. An edit that leaves the time alone is not looked at, and one
+        that puts a sheet back on its event's time is allowed, which is how a
+        sheet that already drifted is repaired.
+        """
+        if getattr(shift, "is_outreach", False) is not True:
+            return None
+        new_date = update_data.get("shift_date", shift.shift_date)
+        new_start = _as_utc(update_data.get("start_time", shift.start_time))
+        new_end = _as_utc(update_data.get("end_time", shift.end_time))
+        if (
+            new_date == shift.shift_date
+            and new_start == _as_utc(shift.start_time)
+            and new_end == _as_utc(shift.end_time)
+        ):
+            return None
+        from app.services.event_request_service import sheet_owner_times
+
+        owner = await sheet_owner_times(self.db, str(shift.id), str(organization_id))
+        if owner is None:
+            return None
+        noun, start, end = owner
+        if new_start == start and new_end == end:
+            return None
+        return (
+            f"This signup sheet follows its {noun}. Change the date and time "
+            f"on the {noun} and the sheet moves with it."
+        )
+
     async def _sheet_is_on_its_events_time(
         self, shift: Shift, organization_id: UUID | str
     ) -> bool:
@@ -7530,6 +7587,46 @@ class SchedulingService:
         except Exception as e:
             logger.warning("Shift decline notification failed: {}", e)
 
+    async def _waitlist_seat_email_allowed(
+        self,
+        user_id: str,
+        shift_id: str,
+        organization_id: UUID | str,
+    ) -> bool:
+        """Whether a seat from the waiting list may be emailed to this member.
+
+        Owner decision, 2026-12-12. The email is sent whatever the
+        department's assignment-email setting says, so nothing else bounds how
+        often it goes out: a seat given up and taken again, round after round,
+        would email the same address each time. A member is emailed about a
+        given sheet once in ``WAITLIST_SEAT_EMAIL_WINDOW``, and at most
+        ``WAITLIST_SEAT_EMAIL_CAP`` times across all sheets in that window.
+        Past either limit the seat is still theirs and the in-app notice still
+        says so; only the email is withheld.
+
+        Counted from the in-app notices already written, one per promotion
+        whether or not it was emailed, so a member who has email switched off
+        and one who has it on are counted alike and the limit needs no table
+        of its own. Called before this promotion's notice is written.
+        """
+        since = datetime.now(timezone.utc) - WAITLIST_SEAT_EMAIL_WINDOW
+        rows = await self.db.execute(
+            select(NotificationLog.notification_metadata).where(
+                NotificationLog.organization_id == str(organization_id),
+                NotificationLog.recipient_id == str(user_id),
+                NotificationLog.channel == "in_app",
+                NotificationLog.category == "shift_assignment",
+                NotificationLog.subject == WAITLIST_SEAT_SUBJECT,
+                NotificationLog.sent_at >= since,
+            )
+        )
+        earlier = [metadata or {} for (metadata,) in rows.all()]
+        if len(earlier) >= WAITLIST_SEAT_EMAIL_CAP:
+            return False
+        return all(
+            str(metadata.get("shift_id")) != str(shift_id) for metadata in earlier
+        )
+
     async def _notify_shift_assignment(
         self,
         shift_id: str,
@@ -7547,7 +7644,9 @@ class SchedulingService:
         department has assignment notices or their email switched off: those
         settings are about telling a member what they or an officer just did,
         and nobody did this in front of them. Their own email preference
-        (``EmailKind.SHIFT_NOTICES``) still decides.
+        (``EmailKind.SHIFT_NOTICES``) still decides, and the email is rate
+        limited per member (``_waitlist_seat_email_allowed``); the in-app
+        notice is not.
 
         Reads ``org.settings["scheduling_assignment"]`` to decide
         whether to notify and whether to send email.  Failures are
@@ -7644,12 +7743,17 @@ class SchedulingService:
                 DEFAULT_SHIFT_ASSIGNMENT_TEXT,
             )
 
-            wants_email = from_waitlist or assign_cfg.get("send_email", False)
+            if from_waitlist:
+                wants_email = await self._waitlist_seat_email_allowed(
+                    user_id, shift_id, organization_id
+                )
+            else:
+                wants_email = assign_cfg.get("send_email", False)
 
             await self._send_notification(
                 recipient_ids={str(user_id)},
                 subject=(
-                    "A seat opened up for you"
+                    WAITLIST_SEAT_SUBJECT
                     if from_waitlist
                     else f"New {wording.noun_title} Assignment"
                 ),
