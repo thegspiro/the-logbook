@@ -27,8 +27,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import HTTPException
+from loguru import logger
 from sqlalchemy import event, func, select, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import selectinload
 from starlette.requests import Request
 
@@ -159,7 +160,8 @@ async def _settle() -> None:
     """Wait for the deliveries the committed starts scheduled."""
     pending = deps._grace_notice_tasks
     while pending:
-        await asyncio.gather(*list(pending))
+        # Bounded, so a delivery that hangs fails its test rather than the run.
+        await asyncio.wait_for(asyncio.gather(*list(pending)), timeout=10)
         # A finished task leaves the set from a done-callback, which runs only
         # once the loop gets a turn; awaiting tasks that are already done
         # does not give it one.
@@ -319,15 +321,28 @@ async def test_with_no_grace_period_every_request_arriving_together_is_refused(
 
 
 async def test_a_request_that_loses_reads_the_start_the_winner_committed(chief, mail):
+    """The loser reads the stored start with a locking read. A plain one would
+    answer NULL from its snapshot and fall back to its own clock, which a
+    stored start an hour earlier tells apart."""
     first = database_manager.session_factory()
     second = database_manager.session_factory()
     try:
         # Both read the unstarted clock; the second's snapshot predates the
-        # first's commit.
+        # commits below.
         first_user = await _load(first, chief["user_id"])
         second_user = await _load(second, chief["user_id"])
-        won = await deps.evaluate_mfa_requirement(first, first_user, False)
+        await deps.evaluate_mfa_requirement(first, first_user, False)
         await first.commit()
+        stored = (NOW - timedelta(hours=1)).replace(microsecond=0)
+        other = database_manager.session_factory()
+        try:
+            await other.execute(
+                text("UPDATE users SET mfa_grace_started_at = :at WHERE id = :u"),
+                {"at": stored.replace(tzinfo=None), "u": chief["user_id"]},
+            )
+            await other.commit()
+        finally:
+            await other.close()
         lost = await deps.evaluate_mfa_requirement(second, second_user, False)
         await second.commit()
     finally:
@@ -336,8 +351,9 @@ async def test_a_request_that_loses_reads_the_start_the_winner_committed(chief, 
     await _settle()
 
     started, notices = await _stored(chief["user_id"])
-    assert lost.grace_ends_at == won.grace_ends_at == grace_ends_at(started)
-    assert second_user.mfa_grace_started_at == started.replace(tzinfo=timezone.utc)
+    assert started.replace(tzinfo=timezone.utc) == stored
+    assert lost.grace_ends_at == grace_ends_at(stored)
+    assert second_user.mfa_grace_started_at == stored
     assert notices == 1
     assert _notices_to(mail, chief["email"]) == 1
 
@@ -512,9 +528,9 @@ async def test_the_request_that_starts_it_sees_the_start(chief, mail):
 async def test_an_expired_password_stamped_in_the_same_request_does_not_block_the_start(
     mail,
 ):
-    """The password-expiry stamp locks the member's row in the request's
-    transaction; the grace start, on a session of its own, must come first or it
-    waits on the request itself until the lock-wait timeout."""
+    """The password-expiry stamp locks the member's row earlier in the same
+    request; the grace start runs in that same transaction, so it already holds
+    the lock and does not wait on it."""
     ids = await _make_member(
         ["audit.export"], password_changed_at=NOW - timedelta(days=400)
     )
@@ -766,3 +782,91 @@ async def test_a_password_reset_holding_the_member_row_is_a_deadlock_mysql_sees(
     deadlocks = [o for o in outcomes if isinstance(o, OperationalError)]
     assert len(deadlocks) == 1
     assert "1213" in str(deadlocks[0])
+
+
+async def _start_then_fail_a_flush(db, chief: dict[str, str]) -> None:
+    """Start the clock in a savepoint, then flush a row its foreign key
+    refuses, so the savepoint is rolled back by the failed flush."""
+    async with db.begin_nested():
+        await deps.evaluate_mfa_requirement(
+            db, await _load(db, chief["user_id"]), False
+        )
+        db.add(
+            NotificationLog(
+                organization_id=chief["org_id"],
+                recipient_id=str(uuid.uuid4()),
+                channel="in_app",
+                subject="No such member",
+                message="The foreign key refuses this row.",
+                delivered=True,
+            )
+        )
+        await db.flush()
+
+
+async def test_a_start_in_a_savepoint_a_failed_flush_rolled_back_tells_no_one(
+    chief, mail
+):
+    """A failed flush inside the savepoint ends the flush's own subtransaction,
+    not the savepoint, so the rollback listener never sees the savepoint the
+    notice was staged in. The outer commit must still not deliver it: the
+    start went with the savepoint."""
+    db = database_manager.session_factory()
+    try:
+        with pytest.raises(IntegrityError):
+            await _start_then_fail_a_flush(db, chief)
+        await db.commit()
+    finally:
+        await db.close()
+    await _settle()
+
+    started, notices = await _stored(chief["user_id"])
+    assert started is None
+    assert notices == 0
+    assert _notices_to(mail, chief["email"]) == 0
+
+
+async def test_only_a_committed_start_is_logged(chief, mail):
+    lines: list[str] = []
+    sink = logger.add(lambda m: lines.append(m.record["message"]), level="INFO")
+    try:
+        with patch.object(
+            AuthService, "get_user_from_token", _token_resolves_to(chief["user_id"])
+        ):
+            await _authenticate(chief["user_id"], commit=False)
+            assert not [line for line in lines if "grace period started" in line]
+            await _authenticate(chief["user_id"])
+    finally:
+        logger.remove(sink)
+
+    assert [line for line in lines if "grace period started" in line] == [
+        f"MFA grace period started for user {chief['user_id']}"
+    ]
+
+
+async def test_the_delivered_notice_is_the_one_staged(chief, mail):
+    with patch.object(
+        AuthService, "get_user_from_token", _token_resolves_to(chief["user_id"])
+    ):
+        await _authenticate(chief["user_id"])
+
+    reader = database_manager.session_factory()
+    try:
+        row = (
+            await reader.execute(
+                select(NotificationLog).where(
+                    NotificationLog.recipient_id == chief["user_id"]
+                )
+            )
+        ).scalar_one()
+    finally:
+        await reader.close()
+    assert row.organization_id == chief["org_id"]
+    assert row.channel == "in_app"
+    assert row.category == "security"
+    assert row.subject == NOTICE_SUBJECT
+    assert row.action_url == "/account?tab=security"
+    assert "My Account > Security" in row.message
+    (email,) = mail.await_args_list
+    assert email.kwargs["to_emails"] == [chief["email"]]
+    assert email.kwargs["subject"] == NOTICE_SUBJECT
