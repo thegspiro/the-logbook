@@ -39,7 +39,7 @@
     {
       "id": "options",
       "section": "Options",
-      "say": "Options are anything a member has to pick between. Sizes, colours, a men's or women's cut. Each one gets its own stock count and price."
+      "say": "An option is anything a member has to choose between, like a size, a colour, or a men's or women's cut. Each one gets its own stock count and price."
     },
     {
       "id": "delta",
@@ -65,7 +65,7 @@
     },
     {
       "id": "photoshown",
-      "say": "Members shop by picture. A catalog of text rows sells nothing."
+      "say": "Members buy what they can see. A list of words sells nothing."
     },
     {
       "id": "active",
