@@ -3157,27 +3157,6 @@ export interface XAPIBatchResponse {
   errors: string[];
 }
 
-// ==================== Document/Certificate Upload Types ====================
-
-export interface DocumentUploadResponse {
-  file_id: string;
-  file_name: string;
-  file_size: number;
-  content_type: string;
-  upload_url: string;
-  created_at: string;
-}
-
-export interface TrainingRecordAttachment {
-  file_id: string;
-  file_name: string;
-  file_size: number;
-  content_type: string;
-  url: string;
-  uploaded_at: string;
-  uploaded_by?: string;
-}
-
 // ==================== Report Export Types ====================
 
 export interface ReportExportRequest {
@@ -3191,16 +3170,6 @@ export interface ReportExportRequest {
   filters?: Record<string, unknown> | undefined;
   /** End a PDF with Prepared by / Reviewed by / Approved by lines. */
   signature_lines?: boolean | undefined;
-}
-
-export interface ReportExportResponse {
-  report_id: string;
-  report_type: string;
-  format: string;
-  file_name: string;
-  download_url: string;
-  generated_at: string;
-  record_count: number;
 }
 
 export interface ComplianceForecast {
@@ -3242,16 +3211,6 @@ export interface ComplianceForecastReport {
     days_60: ComplianceForecastAverage;
     days_90: ComplianceForecastAverage;
   };
-}
-
-export interface DepartmentComplianceTrend {
-  period: string;
-  compliance_percentage: number;
-  total_members: number;
-  compliant_members: number;
-  total_hours: number;
-  certifications_active: number;
-  certifications_expired: number;
 }
 
 // ============================================
