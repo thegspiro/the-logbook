@@ -18,20 +18,83 @@ feature. The rotation cannot outrun its own review queue.
 
 **None, pending this pass's own PR.** Step 0 (`gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
-filtered to `claude/security-review-*`) returned zero results (4 open PRs
-in total — a trainer-card feature PR, a Member Guide docs PR, and two
-Dependabot PRs, none with a `claude/security-review-` head), run fresh at
-the start of this iteration (2026-12-12). PR #5168 (Feature 14, Equipment
-check & shifts, pass 21) was confirmed merged via `gh api .../pulls/5168`
-→ `merged: true`, `merged_at: 2026-12-12T12:49:22Z` — rather than trusted
-from this section's own prior note, which still named it open; that note
-is preserved below, superseded. Row 15 (Scheduling) was confirmed the next
-`⬜` row on a freshly fetched `origin/main` and flipped to `🔄`, now
-`✅ (pending this PR's merge)`.
+filtered to `claude/security-review-*`) returned zero results, run fresh
+at the start of this iteration (2026-12-12). PR #5175 (Feature 15,
+Scheduling, pass 20) was confirmed merged via `gh api .../pulls/5175` →
+`merged: true`, `merged_at: 2026-12-12T15:55:23Z`. Row 16 (Events &
+requests) was confirmed the next `⬜` row on a freshly fetched
+`origin/main` and flipped to `🔄`, now `✅ (pending this PR's merge)`.
 
-This worktree's checkout was 3 commits behind `origin/main` at the time of
-the fetch (`37f8cfb43` vs the worktree's prior `c55642ffa`) and was
-fast-forwarded before any review began.
+This iteration worked **16 (Events & requests), pass 20** — 3 fixed
+(EV-33), 0 new findings, EV-32 and EV2-10 re-verified still open. Prior
+art loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own
+pass 22 section, `docs/module-audit/events.md` (all findings `✅ FIXED`/
+resolved), `docs/app-review/events.md`'s own pass 9 (2026-12-11 — 5 fixed,
+2 flagged) and `EV-16-events-requests.md`'s own pass 19 section
+(2026-12-05 — 0 fixed, 1 flagged, EV-32), all in full. Baseline
+`531816b94` (pass 19's own head, PR #4965's merge) → head `b4ad2a103`
+(`origin/main`'s tip at the start of this iteration): 1645 commits — the
+near-zero-backend-delta streak pass 19 reported ends here. Real delta,
+confined to 8 of the declared backend files (+1455/−258) and 34 frontend
+files (+1643/−666, already given a full pass-9 review by app-review):
+an outreach signup waiting list, Recruitment events gaining the ability to
+open a signup sheet, outreach templates carrying a planned sheet, editable
+feedback follow-up notes, and the public request-status page gaining a
+per-address rate limit (closing module-audit EV-7/app-review EV2-43's
+long-standing residual, re-verified rather than claimed as a new fix).
+
+The task's own carried-over item from Feature 13/Apparatus & NFC's pass 28
+— `schedule_request` had no row lock between its read of a request's
+status and its commit, so a double-submitted PATCH could create two
+calendar events for one request — was checked against the current code
+and confirmed real (**EV-33**). Fixed by adding `.with_for_update()` to
+the request's initial `SELECT` in `schedule_request` and, for the
+identical shape, its two siblings `update_event_request_status` and
+`postpone_request`; a new guard test
+(`test_event_request_schedule_race.py`) follows this repo's own two-phase
+race-test technique (`test_emergency_contact_name_race.py`) and was seen
+to fail on the pre-fix code. Route inventory re-enumerated by AST at
+**117** (up from 113: `events.py` 74, `event_requests.py` 32, up by 3 and
+1 respectively — `POST /{event_id}/rsvps/export-record`, `GET
+/templates/starters`, `POST /templates/starters/{starter_key}`, `PATCH
+/{request_id}/feedback/follow-up`); every one carries an auth dependency,
+re-walked by AST rather than diffed alone. `check_route_permissions.py
+--strict`: 355 routes repo-wide, 0 errors/warnings (unchanged — no new
+frontend page this delta). **0 new findings** beyond EV-33: the waiting
+list's own new capacity-shaped reads
+(`resolve_outreach_signup_role`/`resolve_outreach_waitlist_role`,
+`event_request_service.py`, this feature's own declared file) are
+org-scoped and locking reads under the request/event's own owner lock,
+matching the existing `test_capacity_locking.py` sweep's shape. Also
+spot-checked, out of this feature's own declared scope but called from
+it: `sheet_waitlist_service.py`/`scheduling.py`'s waitlist join/leave
+routes and `models/training.py`'s new `ShiftWaitlistEntry` (Scheduling's
+own files — a signup sheet is modelled as a `Shift`), confirmed org-scoped
+and locked at the one call site this feature's own code makes into them,
+not re-reviewed as Scheduling's surface. Full write-up:
+`EV-16-events-requests.md`'s **Pass 20** section.
+
+Completion gate: `flake8`/`isort` clean on `app/ tests/ alembic/` with the
+versions already on `PATH` (7.4.1/9.0.2, matching CI); `black` on `PATH`
+resolved a stray 26.5.1 ahead of the pinned 26.10.1 — `python3 -m black`
+reported clean (3871 files unchanged, after formatting the 1 new test
+file); `validate_migrations.py --strict` (single head `99c298b044c6`, 889
+revisions, no fork); `generate_schema_docs.py --check` (up to date);
+`check_route_permissions.py --strict` (355 routes, 0 errors/warnings);
+`npm ci` restored this worktree's missing `node_modules`; frontend
+typecheck clean (0 errors) and lint clean (0 errors/warnings). Scoped
+backend tests (`-k "event or outreach_feedback or event_guest or
+event_leave or event_attendance_petition"`, `DB_NAME=intranet_test`
+passed explicitly per this worktree's own shell already exporting
+`DB_NAME=intranet_db`): **2825 passed, 1 pre-existing environment-only
+skip (`py_vapid`)**. Cross-cutting sweeps touching the fix
+(`test_capacity_locking.py`, `test_org_scoping_ratchet.py`,
+`test_endpoint_auth_coverage.py`): 92 passed.
+
+**Next feature:** 17 (Training core) — ⬜, once this PR merges.
+
+**PR (this pass, pass 20):** _recorded after this pass's PR is opened —
+see Step 7/8._
 
 This iteration worked **15 (Scheduling), pass 20**. Prior art loaded first:
 `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own pass 22 section,
@@ -2611,7 +2674,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 95 routes, up from 94 pass 28 — `restore_component`), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes, +29 L pass 27's AP2-26 unit-swap fix, +107 L pass 28's crew-carry-over), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅ (pending this PR's merge) |
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,277 L), `shift_completion_service.py` (2,683 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅ (pending this PR's merge) |
 | 15  | Scheduling                | SCH    | `scheduling.py` (117 routes, up from 115 pass 20 — training-seat set/move), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 121 total, re-enumerated by AST pass 20; `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅ (pending this PR's merge) |
-| 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (31 routes, +3 pass 18 — feedback follow-up; public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 113 total, re-enumerated by AST pass 19 (unchanged from pass 18); `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜                           |
+| 16  | Events & requests         | EV     | `events.py` (74 routes, up from 71 pass 20 — export-record, template starters), `event_requests.py` (32 routes, +1 pass 20 — feedback follow-up note editing), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 117 total, re-enumerated by AST pass 20; `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training), `event_staffing_service.py` (outreach signup waiting list, pass 20)                                                                                                                                                                                                                                                                                                                                                                                                              | ✅ (pending this PR's merge) |
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/requirement_seat.py` (added pass 17, credited-seat rule)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                           |
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (22, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19) — 131 total, re-enumerated by AST pass 19                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜                           |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,361 L, re-enumerated by AST pass 19, unchanged from pass 17/18), `services/skills_testing_service.py` (1,618 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                           |
@@ -2818,6 +2881,8 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-12 — Feature 15 (Scheduling, pass 20) merged (PR #5175); Feature 16 (Events & requests, pass 20): 3 fixed (EV-33, a carried-over duplicate-calendar-event race from Feature 13's own pass 28, fixed on `schedule_request` and two sibling routes), 0 new findings, EV-32 and EV2-10 re-verified still open
 
 ### 2026-12-12 — Feature 14 (Equipment check & shifts, pass 21) merged (PR #5168); Feature 15 (Scheduling, pass 20): 0 fixed, 0 new findings; a department-nameable training-seat trainer card worked against all seven checklist dimensions
 
