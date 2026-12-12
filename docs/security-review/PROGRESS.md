@@ -112,8 +112,7 @@ failures to 0.
 
 **Next feature:** 14 (Equipment check & shifts) — ⬜, once this PR merges.
 
-**PR (this pass, pass 28):** PR number recorded in a follow-up commit on
-this same branch once opened.
+**PR (this pass, pass 28):** [#5156](https://github.com/thegspiro/the-logbook/pull/5156).
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 12, Facilities, pass 21), preserved for history</summary>
