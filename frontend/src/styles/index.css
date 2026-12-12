@@ -3792,6 +3792,14 @@ tbody tr:last-child {
 }
 .app-toaster {
   top: calc(0.5rem + env(safe-area-inset-top)) !important;
+  /* react-hot-toast pins all four edges of its fixed container, so even with
+     no toast showing it is an invisible box over the whole screen. Its toasts
+     are absolutely positioned from the container's top, so releasing the
+     bottom edge shrinks the box to nothing without moving them. A screen-size
+     box at z-index 110 over the page is what axe-core 4.14.1 (which stopped
+     discounting fixed layers above text) reports as "overlapped by another
+     element" on every route's bottom navigation. */
+  bottom: auto !important;
   z-index: 110 !important;
 }
 .app-toast {
