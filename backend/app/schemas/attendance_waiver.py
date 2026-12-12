@@ -331,6 +331,9 @@ class AttendanceWaiverRequestResponse(UTCResponseBase):
     user_id: str
     member_name: Optional[str] = None
     event_id: Optional[str] = None
+    # Shared by the requests one series submission made; None for a request
+    # made on its own. The queue groups by it, and "Approve all" takes it.
+    series_batch_id: Optional[str] = None
     event_title: str
     event_start: datetime
     session_date: date
@@ -386,6 +389,21 @@ class AttendanceWaiverRequestPage(UTCResponseBase):
     total: int
     skip: int
     limit: int
+
+
+class AttendanceWaiverSeriesLeftPending(BaseModel):
+    """A request "Approve all" could not approve, and why; it stays pending."""
+
+    request: AttendanceWaiverRequestResponse
+    reason: str
+
+
+class AttendanceWaiverSeriesApproval(BaseModel):
+    """What "Approve all" did to a series: approved earliest first, and what
+    it left pending for a decision on its own."""
+
+    approved: List[AttendanceWaiverRequestResponse]
+    left_pending: List[AttendanceWaiverSeriesLeftPending]
 
 
 class AttendanceWaiverAlternateMember(BaseModel):

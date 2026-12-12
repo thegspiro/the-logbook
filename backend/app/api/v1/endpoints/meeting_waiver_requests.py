@@ -33,6 +33,8 @@ GET    /meetings/waiver-requests/{id}               - One request
 POST   /meetings/waiver-requests/{id}/withdraw      - Withdraw my pending request
 POST   /meetings/waiver-requests/{id}/confirm       - My moved meeting still needs it
 POST   /meetings/waiver-requests/{id}/approve       - Approve a pending request
+POST   /meetings/waiver-requests/series/{batch_id}/approve - Approve what of one
+                                                      series submission is pending
 POST   /meetings/waiver-requests/{id}/deny          - Deny a pending request
 POST   /meetings/waiver-requests/{id}/override      - The Chief approves a denial
 POST   /meetings/waiver-requests/{id}/request-info  - Ask the member a question
@@ -57,9 +59,11 @@ from app.api.dependencies import (
 )
 from app.api.v1.endpoints.attendance_waiver_requests import (
     MAX_PAGE,
+    SERIES_ID,
     _many,
     _one,
     _refusals,
+    _series_approval,
 )
 from app.core.database import get_db
 from app.models.attendance_waiver import (
@@ -80,6 +84,7 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverPositionOptions,
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
+    AttendanceWaiverSeriesApproval,
     AttendanceWaiverSeriesEligibilityResponse,
     AttendanceWaiverSeriesSubmit,
     AttendanceWaiverSubmit,
@@ -454,6 +459,31 @@ async def approve_meeting_waiver_request(
             str(current_user.organization_id), current_user, request_id, body.note
         )
     return await _one(service, current_user, request)
+
+
+@router.post(
+    "/series/{batch_id}/approve", response_model=AttendanceWaiverSeriesApproval
+)
+async def approve_meeting_waiver_series(
+    body: AttendanceWaiverDecision,
+    batch_id: str = SERIES_ID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Approve every pending request of one series submission, earliest first,
+    each written onto its meeting's minutes record as approving it alone
+    would. One that cannot be approved stays pending and is listed with the
+    reason. The member is told once. 400 when nothing in it is pending.
+
+    **Authentication required**
+    """
+    service = _service(db)
+    with _refusals():
+        result = await service.approve_series(
+            str(current_user.organization_id), current_user, batch_id, body.note
+        )
+    return await _series_approval(service, current_user, result)
 
 
 @router.post("/{request_id}/deny", response_model=AttendanceWaiverRequestResponse)

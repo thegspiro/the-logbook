@@ -26,6 +26,8 @@ GET    /training/waivers/requests/{id}               - One request
 POST   /training/waivers/requests/{id}/withdraw      - Withdraw my pending request
 POST   /training/waivers/requests/{id}/confirm       - My moved session still needs it
 POST   /training/waivers/requests/{id}/approve       - Approve a pending request
+POST   /training/waivers/requests/series/{batch_id}/approve - Approve what of one
+                                                       series submission is pending
 POST   /training/waivers/requests/{id}/deny          - Deny a pending request
 POST   /training/waivers/requests/{id}/override      - The Chief approves a denial
 POST   /training/waivers/requests/{id}/request-info  - Ask the member a question
@@ -51,6 +53,7 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Path,
     Query,
     UploadFile,
     status,
@@ -85,7 +88,9 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverPositionOptions,
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
+    AttendanceWaiverSeriesApproval,
     AttendanceWaiverSeriesEligibilityResponse,
+    AttendanceWaiverSeriesLeftPending,
     AttendanceWaiverSeriesSubmit,
     AttendanceWaiverSubmit,
     QueueState,
@@ -101,6 +106,7 @@ from app.services.attendance_waiver_service import (
     TRAINING_WORKFLOW,
     AttendanceWaiverNotFound,
     AttendanceWaiverService,
+    SeriesApproval,
 )
 from app.services.compliance_config_service import ComplianceConfigService
 
@@ -157,6 +163,29 @@ async def _many(
             str(viewer.organization_id), viewer, requests, with_actions=True
         )
     ]
+
+
+async def _series_approval(
+    service: AttendanceWaiverService, viewer: User, result: SeriesApproval
+) -> AttendanceWaiverSeriesApproval:
+    """``approve_series``'s result, each request as the queue lists it."""
+    left = [request for request, _ in result.left]
+    bodies = await service.describe(
+        str(viewer.organization_id), viewer, [*result.approved, *left]
+    )
+    responses = [AttendanceWaiverRequestResponse(**body) for body in bodies]
+    done = len(result.approved)
+    return AttendanceWaiverSeriesApproval(
+        approved=responses[:done],
+        left_pending=[
+            AttendanceWaiverSeriesLeftPending(request=response, reason=reason)
+            for response, (_, reason) in zip(responses[done:], result.left)
+        ],
+    )
+
+
+# A series id is a UUID; anything longer is not one.
+SERIES_ID = Path(..., min_length=1, max_length=36)
 
 
 @router.get(
@@ -601,6 +630,32 @@ async def approve_attendance_waiver_request(
             str(current_user.organization_id), current_user, request_id, body.note
         )
     return await _one(service, current_user, request)
+
+
+@router.post(
+    "/series/{batch_id}/approve", response_model=AttendanceWaiverSeriesApproval
+)
+async def approve_attendance_waiver_series(
+    body: AttendanceWaiverDecision,
+    batch_id: str = SERIES_ID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Approve every pending request of one series submission, earliest first,
+    each checked as approving it alone would be. One that cannot be approved
+    (past the member's limit, closed, waiting on the member) stays pending
+    and is listed with the reason. The member is told once. Only someone the
+    series is routed to, never its member; 400 when nothing in it is pending.
+
+    **Authentication required**
+    """
+    service = AttendanceWaiverService(db)
+    with _refusals():
+        result = await service.approve_series(
+            str(current_user.organization_id), current_user, batch_id, body.note
+        )
+    return await _series_approval(service, current_user, result)
 
 
 @router.post("/{request_id}/deny", response_model=AttendanceWaiverRequestResponse)

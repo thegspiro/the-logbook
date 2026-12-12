@@ -13,12 +13,18 @@
  * Pending requests come first and decided ones follow, each list a page at a
  * time; the server splits them (`state`), so each pages on its own count. Each row opens the decision page the approver's email links to.
  *
+ * The waiting requests one series submission made are shown together, with
+ * "Approve all" (owner decision 2026-12-10). The server approves them earliest
+ * first and leaves pending any it cannot approve, saying why; denials stay one
+ * request at a time.
+ *
  * Also rendered inside the Training Admin hub (`embedded`), without its own
  * page header.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import toast from 'react-hot-toast';
 import { CalendarX, ChevronRight } from 'lucide-react';
 import { EmptyState } from '../../components/ux';
 import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
@@ -35,6 +41,7 @@ import { getErrorMessage } from '../../utils/errorHandling';
 import { awaitsReconfirmation, closesUndecidedText } from '../../utils/attendanceWaivers';
 import { TRAINING_WAIVER_WORKFLOW, type AttendanceWaiverWorkflow } from '../../utils/attendanceWaiverWorkflows';
 import { useWaiverAttentionStore } from '../../hooks/useWaiverAttention';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const QUEUE_PAGE = 50;
 
@@ -87,6 +94,90 @@ const RequestRow: React.FC<{ request: AttendanceWaiverRequest; timezone: string;
   </li>
 );
 
+/** A waiting request on its own, or the waiting requests of one series submission. */
+type PendingEntry =
+  | { kind: 'one'; request: AttendanceWaiverRequest }
+  | { kind: 'series'; batchId: string; requests: AttendanceWaiverRequest[] };
+
+/**
+ * The waiting list with each series' requests together, where its first one
+ * falls, earliest session first. A series with one request left waiting is
+ * shown as that request.
+ */
+const groupSeries = (items: AttendanceWaiverRequest[]): PendingEntry[] => {
+  const entries: PendingEntry[] = [];
+  const series = new Map<string, AttendanceWaiverRequest[]>();
+  for (const request of items) {
+    const batchId = request.series_batch_id;
+    if (!batchId) {
+      entries.push({ kind: 'one', request });
+      continue;
+    }
+    const members = series.get(batchId);
+    if (members) {
+      members.push(request);
+    } else {
+      const started = [request];
+      series.set(batchId, started);
+      entries.push({ kind: 'series', batchId, requests: started });
+    }
+  }
+  return entries.map((entry) => {
+    if (entry.kind === 'one') return entry;
+    const [only] = entry.requests;
+    if (entry.requests.length === 1 && only) return { kind: 'one', request: only };
+    return {
+      ...entry,
+      requests: [...entry.requests].sort((a, b) => a.session_date.localeCompare(b.session_date)),
+    };
+  });
+};
+
+const SeriesGroup: React.FC<{
+  batchId: string;
+  requests: AttendanceWaiverRequest[];
+  timezone: string;
+  pathFor: (id: string) => string;
+  busy: boolean;
+  disabled: boolean;
+  onApproveAll: (batchId: string, requests: AttendanceWaiverRequest[]) => void;
+}> = ({ batchId, requests, timezone, pathFor, busy, disabled, onApproveAll }) => {
+  const [first] = requests;
+  const titles = new Set(requests.map((r) => r.event_title));
+  const what = titles.size === 1 ? `${first?.event_title ?? 'A session'} series` : 'Series';
+  const heading = `${first?.member_name ?? 'A member'} · ${what} · ${requests.length} sessions`;
+  const headingId = `waiver-series-${batchId}`;
+  return (
+    <li className="p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <span id={headingId} className="text-theme-text-primary min-w-0 flex-1 font-medium">
+          {heading}
+        </span>
+        <button
+          type="button"
+          onClick={() => onApproveAll(batchId, requests)}
+          disabled={disabled}
+          aria-describedby={headingId}
+          className="btn-primary text-sm font-medium disabled:opacity-50"
+        >
+          {busy ? 'Approving…' : 'Approve all'}
+        </button>
+      </div>
+      <ul aria-labelledby={headingId} className="border-theme-surface-border mt-2 border-l-2 pl-2">
+        {requests.map((request) => (
+          <RequestRow key={request.id} request={request} timezone={timezone} path={pathFor(request.id)} />
+        ))}
+      </ul>
+    </li>
+  );
+};
+
+/** What the last "Approve all" left waiting, and why, shown above the list. */
+interface LeftNotice {
+  count: number;
+  reasons: string[];
+}
+
 interface AttendanceWaiverQueuePageProps {
   embedded?: boolean;
   /** Training sessions when omitted. */
@@ -110,6 +201,11 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
   // A further page that failed is reported beside its own list, so the
   // requests already shown stay on screen.
   const [moreError, setMoreError] = useState<{ state: 'pending' | 'decided'; message: string } | null>(null);
+  const { confirm } = useConfirm();
+  // The series being approved; every "Approve all" waits for it.
+  const [approving, setApproving] = useState<string | null>(null);
+  const [leftNotice, setLeftNotice] = useState<LeftNotice | null>(null);
+  const [seriesError, setSeriesError] = useState<string | null>(null);
 
   const fetchPage = useCallback(
     async (state: 'pending' | 'decided', skip: number): Promise<QueueList> => {
@@ -140,6 +236,50 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
       cancelled = true;
     };
   }, [fetchPage, refreshAttention, workflow.key]);
+
+  const reload = async () => {
+    try {
+      const [waiting, closed] = await Promise.all([fetchPage('pending', 0), fetchPage('decided', 0)]);
+      setPending(waiting);
+      setDecided(closed);
+      setMoreError(null);
+      void refreshAttention(workflow.key);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Waiver requests could not be reloaded.'));
+    }
+  };
+
+  const approveAll = async (batchId: string, requests: AttendanceWaiverRequest[]) => {
+    const who = requests[0]?.member_name ?? 'The member';
+    const confirmed = await confirm({
+      title: `Approve all ${requests.length} requests?`,
+      message: `${who} will be excused from every session of this series still waiting, earliest first, and none of them will count toward their attendance requirement. Each is checked as approving it alone would be: one past the department's limit, closed, or waiting on the member stays pending for a decision on its own. ${who} is told once, for all of them.`,
+      confirmLabel: 'Approve all',
+      cancelLabel: 'Go back',
+      variant: 'info',
+    });
+    if (!confirmed) return;
+    setApproving(batchId);
+    setLeftNotice(null);
+    setSeriesError(null);
+    try {
+      const result = await service.approveSeries(batchId);
+      const done = result.approved.length;
+      if (done > 0) toast.success(`${done} request${done === 1 ? '' : 's'} approved`);
+      if (result.left_pending.length > 0) {
+        setLeftNotice({
+          count: result.left_pending.length,
+          reasons: [...new Set(result.left_pending.map((left) => left.reason))],
+        });
+      }
+    } catch (err: unknown) {
+      setSeriesError(getErrorMessage(err, 'The requests could not be approved.'));
+    } finally {
+      setApproving(null);
+    }
+    // Whatever happened, the list shows what the server now holds.
+    await reload();
+  };
 
   const showMore = async (state: 'pending' | 'decided') => {
     const current = state === 'pending' ? pending : decided;
@@ -200,13 +340,49 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
           <h2 id="waiver-queue-pending" className="text-theme-text-primary mb-2 text-lg font-semibold">
             Waiting for a decision ({pending.total})
           </h2>
+          {seriesError && (
+            <div className="alert-danger mb-3 rounded-lg p-4 text-sm" role="alert">
+              {seriesError}
+            </div>
+          )}
+          {leftNotice && (
+            <div className="alert-warning mb-3 rounded-lg p-4 text-sm" role="status">
+              <p>
+                {leftNotice.count === 1 ? '1 request is' : `${leftNotice.count} requests are`} still waiting, to be
+                decided on {leftNotice.count === 1 ? 'its' : 'their'} own:
+              </p>
+              <ul className="mt-1 list-disc pl-5">
+                {leftNotice.reasons.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {pending.items.length === 0 ? (
             <p className="text-theme-text-secondary text-sm">Nothing is waiting for you.</p>
           ) : (
             <ul className="card divide-theme-surface-border divide-y">
-              {pending.items.map((request) => (
-                <RequestRow key={request.id} request={request} timezone={tz} path={workflow.requestPath(request.id)} />
-              ))}
+              {groupSeries(pending.items).map((entry) =>
+                entry.kind === 'one' ? (
+                  <RequestRow
+                    key={entry.request.id}
+                    request={entry.request}
+                    timezone={tz}
+                    path={workflow.requestPath(entry.request.id)}
+                  />
+                ) : (
+                  <SeriesGroup
+                    key={entry.batchId}
+                    batchId={entry.batchId}
+                    requests={entry.requests}
+                    timezone={tz}
+                    pathFor={workflow.requestPath}
+                    busy={approving === entry.batchId}
+                    disabled={approving !== null}
+                    onApproveAll={(batchId, requests) => void approveAll(batchId, requests)}
+                  />
+                )
+              )}
             </ul>
           )}
           {showMoreButton('pending', pending, 'Show more waiting requests')}

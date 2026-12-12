@@ -96,3 +96,38 @@ describe('attendanceWaiverService series submission', () => {
     expect(mockPost).not.toHaveBeenCalled();
   });
 });
+
+describe('approveSeries', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+  });
+
+  it("posts to the workflow's series route and reads what was approved and left", async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        approved: [{ id: 'req-1' }],
+        left_pending: [{ request: { id: 'req-2' }, reason: "Approving this would exceed the department's cap" }],
+      },
+    });
+
+    const result = await meetingWaiverService.approveSeries('batch-1', 'For the rotation');
+
+    expect(mockPost).toHaveBeenCalledWith('/meetings/waiver-requests/series/batch-1/approve', {
+      note: 'For the rotation',
+    });
+    expect(result.approved.map((r) => [r.id, r.actions])).toEqual([['req-1', []]]);
+    expect(result.left_pending.map((l) => [l.request.id, l.reason])).toEqual([
+      ['req-2', "Approving this would exceed the department's cap"],
+    ]);
+  });
+
+  it('reads a body with no lists as nothing approved and nothing left', async () => {
+    mockPost.mockResolvedValue({ data: {} });
+
+    await expect(attendanceWaiverService.approveSeries('batch-1')).resolves.toEqual({
+      approved: [],
+      left_pending: [],
+    });
+    expect(mockPost).toHaveBeenCalledWith('/training/waivers/requests/series/batch-1/approve', { note: undefined });
+  });
+});
