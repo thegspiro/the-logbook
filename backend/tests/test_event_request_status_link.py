@@ -1,0 +1,171 @@
+"""An organizer emails a requester the link to follow their request.
+
+Owner decision, 2026-12-12: the status link is never sent on its own — an
+organizer may be keeping a group at arm's length — but an organizer who
+decides to share it can email it from the request page. Pinned here, against
+real rows:
+
+* the email goes to the requester alone, carries their private status link,
+  their name and what they asked for, and the organizer's note when given;
+* the send is recorded on the request and in its activity;
+* a department's edited template is the one sent;
+* a request with no email address is refused, and nothing is sent;
+* the endpoint is org-scoped, so another department's request is not found.
+"""
+
+import uuid
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import select
+
+from app.api.v1.endpoints.event_requests import email_request_status_link
+from app.models.email_template import EmailTemplate, EmailTemplateType
+from app.models.event_request import (
+    EventRequest,
+    EventRequestActivity,
+    EventRequestStatus,
+)
+from app.models.user import Organization, User, UserStatus
+from app.schemas.event_request import EventRequestStatusLinkSend
+from app.services.email_service import EmailService
+from app.services.email_template_service import EmailTemplateService
+
+pytestmark = pytest.mark.integration
+
+
+async def _dept(db):
+    org = Organization(
+        name="Status Link FD",
+        slug=f"status-link-{uuid.uuid4().hex[:10]}",
+        timezone="America/Chicago",
+        settings={},
+    )
+    db.add(org)
+    await db.flush()
+    officer = User(
+        organization_id=org.id,
+        username=f"officer-{org.id[:8]}",
+        email=f"officer-{org.id[:8]}@example.test",
+        first_name="Casey",
+        last_name="Morgan",
+        status=UserStatus.ACTIVE,
+    )
+    db.add(officer)
+    await db.flush()
+    return org, officer
+
+
+async def _request(db, org, **overrides):
+    values = {
+        "organization_id": org.id,
+        "contact_name": "Pat Rivera",
+        "contact_email": "pat@example.test",
+        "outreach_type": "station_tour",
+        "description": "A tour for a Cub Scout den.",
+        "status": EventRequestStatus.IN_PROGRESS,
+    }
+    values.update(overrides)
+    request = EventRequest(**values)
+    db.add(request)
+    await db.flush()
+    return request
+
+
+async def _send(db, request, officer, message=None):
+    sender = AsyncMock(return_value=(1, 0))
+    with patch.object(EmailService, "send_email", sender):
+        result = await email_request_status_link(
+            request_id=request.id,
+            data=EventRequestStatusLinkSend(message=message),
+            db=db,
+            current_user=officer,
+        )
+    return result, sender
+
+
+class TestEmailingTheStatusLink:
+    async def test_it_emails_the_requester_their_link(self, db_session):
+        org, officer = await _dept(db_session)
+        request = await _request(db_session, org)
+
+        result, sender = await _send(
+            db_session, request, officer, message="We look forward to it."
+        )
+
+        sender.assert_awaited_once()
+        sent = sender.await_args.kwargs
+        assert sent["to_emails"] == ["pat@example.test"]
+        assert sent["template_type"] == "event_request_status_link"
+        link = f"/event-request/status/{request.status_token}"
+        assert link in sent["html_body"]
+        assert link in sent["text_body"]
+        assert "Pat Rivera" in sent["text_body"]
+        assert "Station Tour" in sent["text_body"]
+        assert "We look forward to it." in sent["text_body"]
+        assert result.status_link_sent_at is not None
+
+    async def test_the_send_is_recorded(self, db_session):
+        org, officer = await _dept(db_session)
+        request = await _request(db_session, org)
+
+        result, _sender = await _send(db_session, request, officer)
+
+        await db_session.refresh(request)
+        assert request.status_link_sent_at is not None
+        activity = (
+            await db_session.execute(
+                select(EventRequestActivity).where(
+                    EventRequestActivity.request_id == request.id,
+                    EventRequestActivity.action == "status_link_sent",
+                )
+            )
+        ).scalar_one()
+        assert activity.performed_by == officer.id
+
+    async def test_a_departments_edited_template_is_the_one_sent(self, db_session):
+        org, officer = await _dept(db_session)
+        await EmailTemplateService(db_session).ensure_default_templates(org.id)
+        template = (
+            await db_session.execute(
+                select(EmailTemplate).where(
+                    EmailTemplate.organization_id == org.id,
+                    EmailTemplate.template_type
+                    == EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
+                )
+            )
+        ).scalar_one()
+        template.subject = "Track your {{outreach_type}} with Station 1"
+        await db_session.flush()
+        request = await _request(db_session, org)
+
+        _result, sender = await _send(db_session, request, officer)
+
+        assert sender.await_args.kwargs["subject"] == (
+            "Track your Station Tour with Station 1"
+        )
+
+    async def test_a_request_with_no_email_is_refused(self, db_session):
+        org, officer = await _dept(db_session)
+        request = await _request(
+            db_session, org, contact_email=None, contact_phone="703-555-0142"
+        )
+
+        with pytest.raises(HTTPException) as refused:
+            await _send(db_session, request, officer)
+
+        assert refused.value.status_code == 400
+        assert "no email address" in refused.value.detail
+        await db_session.refresh(request)
+        assert request.status_link_sent_at is None
+
+    async def test_another_departments_request_is_not_found(self, db_session):
+        org, _officer = await _dept(db_session)
+        _other_org, other_officer = await _dept(db_session)
+        request = await _request(db_session, org)
+
+        with pytest.raises(HTTPException) as missing:
+            await _send(db_session, request, other_officer)
+
+        assert missing.value.status_code == 404

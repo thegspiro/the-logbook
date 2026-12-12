@@ -2917,6 +2917,61 @@ class EmailService:
 
         return success_count > 0
 
+    async def send_event_request_status_link_email(
+        self,
+        to_email: str,
+        contact_name: str,
+        outreach_type: str,
+        status_url: str,
+        event_date: str = "",
+        message: str = "",
+        db: Optional[Any] = None,
+        organization_id: Optional[str] = None,
+    ) -> bool:
+        """Send an event requester the private link to their status page."""
+        from app.services.email_template_service import (
+            DEFAULT_EVENT_REQUEST_STATUS_LINK_HTML,
+            DEFAULT_EVENT_REQUEST_STATUS_LINK_SUBJECT,
+            DEFAULT_EVENT_REQUEST_STATUS_LINK_TEXT,
+        )
+
+        message = message.strip()
+        context = {
+            "contact_name": contact_name,
+            "outreach_type": outreach_type,
+            "status_url": status_url,
+            "event_date": event_date,
+            "message": message,
+            # Built here so a send with no note leaves no empty paragraph or
+            # stray blank line behind; the HTML one is a raw variable.
+            "message_html": f"<p>{_html.escape(message)}</p>" if message else "",
+            "message_text": f"{message}\n\n" if message else "",
+        }
+
+        rendered = await self._render_unless_switched_off(
+            template_type=EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
+            context=context,
+            db=db,
+            organization_id=organization_id,
+            default_subject=DEFAULT_EVENT_REQUEST_STATUS_LINK_SUBJECT,
+            default_html=DEFAULT_EVENT_REQUEST_STATUS_LINK_HTML,
+            default_text=DEFAULT_EVENT_REQUEST_STATUS_LINK_TEXT,
+        )
+        if rendered is None:
+            return False
+        subject, html_body, text_body = rendered
+
+        success_count, _ = await self.send_email(
+            to_emails=[to_email],
+            subject=subject,
+            html_body=html_body,
+            text_body=text_body,
+            db=db,
+            template_type=EmailTemplateType.EVENT_REQUEST_STATUS_LINK.value,
+        )
+
+        return success_count > 0
+
     async def send_follow_up_form_email(
         self,
         to_email: str,

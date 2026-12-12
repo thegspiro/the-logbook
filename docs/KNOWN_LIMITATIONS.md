@@ -3315,15 +3315,22 @@ checklist, plus a self-service cancel. Nothing puts that URL in front of the
 requester automatically: the acknowledgement email does not carry it, and the
 public form's confirmation response does not return the token. A coordinator
 hands it out from the **Copy status link** control on the request's own page
-in Events → Community Outreach → Outreach Requests.
+in Events → Community Outreach → Outreach Requests, or — since 2026-12-12 —
+with **Email status link** beside it, which sends the department-editable
+`event_request_status_link` email to the requester alone and records when it
+went (`status_link_sent_at`). Either way it is an organizer's choice to make
+for each request; nothing sends it on its own.
 
 That is the chosen posture, not an omission. The membership pipeline mails its
 equivalent (`/application-status/{token}`) because a prospect's application is
 a months-long relationship they are expected to track themselves; a station
 tour is a short exchange the department drives, and a link that reaches every
 requester's inbox is a link that reaches every forwarded inbox, spam filter and
-screenshot with it. **Do not "finish" this by adding the URL to the default
-`EVENT_REQUEST_STATUS` email template** — reopen the decision first.
+screenshot with it. The owner reaffirmed it on 2026-12-12 when adding the
+email button: an organizer may be deliberately keeping a group at arm's
+length. **Do not "finish" this by adding the URL to the default
+`EVENT_REQUEST_STATUS` email template, or by sending the status-link email
+from any automatic path** — reopen the decision first.
 
 **And do not paste a status link into a department email template as a
 workaround.** Templates are reusable and the renderer has no per-request token
@@ -3332,9 +3339,9 @@ placeholder — `render_request_template` substitutes only `contact_name`,
 and the send action supplies just a `template_id`. A pasted URL therefore
 hard-codes one requester's bearer token into a template that will be sent to
 the next requester, handing them the first one's status page and its
-self-service cancel. Enabling self-service tracking properly means adding a
-status-link placeholder resolved per request at send time, which is the change
-the decision above defers.
+self-service cancel. The link belongs in the **Event Request Status Link**
+email instead, whose `{{status_url}}` is resolved for each request at send
+time.
 
 **Publishing a request form is not the same as opting into public intake.**
 Since 2026-09-09 both intake paths honour

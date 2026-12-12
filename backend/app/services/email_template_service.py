@@ -613,6 +613,27 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
         {"name": "decline_reason", "description": "Reason for decline (if applicable)"},
         {"name": "message", "description": "Additional message from coordinator"},
     ],
+    "event_request_status_link": [
+        {"name": "contact_name", "description": "Requester's name"},
+        {
+            "name": "outreach_type",
+            "description": "What was requested, e.g. Station Tour",
+        },
+        {"name": "status_url", "description": "Link to the request's status page"},
+        {
+            "name": "event_date",
+            "description": "Scheduled date in the department's timezone, empty if none",
+        },
+        {"name": "message", "description": "The organizer's note, as written"},
+        {
+            "name": "message_html",
+            "description": "The organizer's note as a paragraph, empty if none",
+        },
+        {
+            "name": "message_text",
+            "description": "The organizer's note followed by a blank line, empty if none",
+        },
+    ],
     "it_password_notification": [
         {
             "name": "user_name",
@@ -1489,6 +1510,17 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
             "previous_status": "Dropped",
         }
     ),
+    "event_request_status_link": _sample(
+        {
+            "contact_name": "John Doe",
+            "outreach_type": "Station Tour",
+            "status_url": "https://example.com/event-request/status/sample-token",
+            "event_date": "April 15, 2026 at 06:00 PM",
+            "message": "We look forward to seeing your group.",
+            "message_html": "<p>We look forward to seeing your group.</p>",
+            "message_text": "We look forward to seeing your group.\n\n",
+        }
+    ),
     "event_request_status": _sample(
         {
             "contact_name": "John Doe",
@@ -1934,6 +1966,7 @@ TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
     "election_rollback": {"recipient_name": "legal_first"},
     "election_deleted": {"recipient_name": "legal_first"},
     "event_request_status": {"contact_name": "full"},
+    "event_request_status_link": {"contact_name": "full"},
     "duplicate_application": {"applicant_name": "full"},
     "application_withdrawn": {"applicant_name": "full"},
     "application_step_completed": {"first_name": "first", "applicant_name": "full"},
@@ -2060,6 +2093,7 @@ TEST_SAMPLE_DATES: Dict[
         "closed_at": (0, time(17, 0), _strf(_DATE_TIME)),
     },
     "event_request_status": {"event_date": (21, time(18, 0), _strf(_DATE_TIME))},
+    "event_request_status_link": {"event_date": (21, time(18, 0), _strf(_DATE_TIME))},
     "it_password_notification": {"request_time": (0, None, _strf(_DATE_TIME))},
     "duplicate_application": {"original_date": (-30, None, _strf(_DATE))},
     "application_withdrawn": {"withdrawal_date": (0, None, _strf(_DATE))},
@@ -2869,6 +2903,33 @@ Thank you for your request.
 {{footer_text}}"""
 
 DEFAULT_EVENT_REQUEST_STATUS_SUBJECT = "Event Request Update — {{status_label}}"
+
+# Sent by an organizer, when they choose, with the requester's private status
+# link (owner decision, 2026-12-12). Never automatic: an organizer may be
+# deliberately keeping a group at arm's length (see "Outreach Requests — Two
+# Deliberate Choices" in docs/KNOWN_LIMITATIONS.md).
+DEFAULT_EVENT_REQUEST_STATUS_LINK_HTML = build_shell(
+    "Follow Your Event Request",
+    """        <p>Hello {{contact_name}},</p>
+        {{message_html}}
+        <p>You can follow your {{outreach_type}} request with the department
+        online, and cancel it there if your plans change.</p>
+""" + action("{{status_url}}", "View Your Request"),
+    accent=ACCENT_BLUE,
+    chip="Request update",
+)
+
+DEFAULT_EVENT_REQUEST_STATUS_LINK_TEXT = """Follow Your Event Request
+
+Hello {{contact_name}},
+
+{{message_text}}You can follow your {{outreach_type}} request with the
+department online, and cancel it there if your plans change:
+{{status_url}}
+
+{{footer_text}}"""
+
+DEFAULT_EVENT_REQUEST_STATUS_LINK_SUBJECT = "Your {{outreach_type}} request"
 
 # Default IT password reset notification email
 DEFAULT_IT_PASSWORD_NOTIFICATION_HTML = build_shell(
@@ -4183,6 +4244,9 @@ ALWAYS_SENT_TYPES: frozenset = frozenset(
         EmailTemplateType.WELCOME,
         EmailTemplateType.BALLOT_NOTIFICATION,
         EmailTemplateType.APPLICATION_STATUS_LINK,
+        # Sent only when an organizer presses Email status link, so switching
+        # it off would leave the button doing nothing.
+        EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
         # The form link and the old-address notice: the first is the only way
         # the applicant reaches the form, the second the only warning of an
         # address taken over through a forwarded link.
@@ -5705,6 +5769,18 @@ class EmailTemplateService:
             "description": (
                 "Sent to the event requester and/or assigned coordinator when "
                 "an event request status changes (e.g. submitted, scheduled, declined)."
+            ),
+        },
+        {
+            "type": EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
+            "footer": "public",
+            "name": "Event Request Status Link",
+            "subject": DEFAULT_EVENT_REQUEST_STATUS_LINK_SUBJECT,
+            "html": DEFAULT_EVENT_REQUEST_STATUS_LINK_HTML,
+            "text": DEFAULT_EVENT_REQUEST_STATUS_LINK_TEXT,
+            "description": (
+                "Sent to an event requester when an organizer chooses to email "
+                "them the private link to follow their request online."
             ),
         },
         {
