@@ -17,6 +17,7 @@ import { formatCalendarDate, formatTime } from '../../utils/dateFormatting';
 import { getErrorMessage, toAppError } from '../../utils/errorHandling';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import { useEligiblePositions } from '../../hooks/useEligiblePositions';
+import { HELD_FOR_LINE_NOTE } from '../../modules/scheduling/components/OutreachRoleSignup';
 import OutreachTag from '../../modules/scheduling/components/OutreachTag';
 import {
   outreachTitle,
@@ -75,8 +76,15 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
   const signupShift = shifts.find((s) => s.id === signupShiftId);
   // An outreach signup sheet asks what job you will do, not which seat you
   // will ride. Only roles with a seat left are offered.
-  const openRoles = (signupShift?.outreach_roles ?? []).filter((r) => r.remaining > 0);
+  // A role with a line holds its open seats for that line, and the server
+  // refuses a direct signup for it, so it is not offered.
+  const sheetRoles = signupShift?.outreach_roles ?? [];
+  const openRoles = sheetRoles.filter((r) => r.remaining > 0 && !(r.waiting ?? 0));
   const isOutreachSignup = Boolean(signupShift?.is_outreach) && openRoles.length > 0;
+  const heldForLine =
+    Boolean(signupShift?.is_outreach) &&
+    openRoles.length === 0 &&
+    sheetRoles.some((r) => r.remaining > 0 && (r.waiting ?? 0) > 0);
 
   // Fetch eligible positions for the currently selected shift
   // `openPositions` and not `positions`: a seat someone already holds is one
@@ -420,6 +428,10 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                         wrong.
                       </p>
                     </div>
+                  ) : heldForLine ? (
+                    <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
+                      <p className="text-sm text-amber-700 dark:text-amber-400">{HELD_FOR_LINE_NOTE}</p>
+                    </div>
                   ) : seatsAllTaken && !isOutreachSignup ? (
                     /* Cleared for this shift, but every seat at those positions
                        is taken. Saying "not eligible" here sends the member to
@@ -482,23 +494,30 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                   >
                     Cancel
                   </button>
-                  {!isExcluded && eligiblePositions.length > 0 && (isOutreachSignup || !seatsAllTaken) && (
-                    <button
-                      onClick={() => {
-                        void handleSignup(signupShiftId);
-                      }}
-                      disabled={
-                        signingUp ||
-                        eligibilityLoading ||
-                        (targetShift ? boardClosedReason(targetShift) !== null : false) ||
-                        (isOutreachSignup ? !signupRole : !eligiblePositions.includes(signupPosition))
-                      }
-                      className="inline-flex items-center gap-1 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white hover:bg-violet-800 disabled:opacity-50"
-                    >
-                      {signingUp ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                      Confirm Sign Up
-                    </button>
-                  )}
+                  {!isExcluded &&
+                    eligiblePositions.length > 0 &&
+                    !heldForLine &&
+                    (isOutreachSignup || !seatsAllTaken) && (
+                      <button
+                        onClick={() => {
+                          void handleSignup(signupShiftId);
+                        }}
+                        disabled={
+                          signingUp ||
+                          eligibilityLoading ||
+                          (targetShift ? boardClosedReason(targetShift) !== null : false) ||
+                          (isOutreachSignup ? !signupRole : !eligiblePositions.includes(signupPosition))
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white hover:bg-violet-800 disabled:opacity-50"
+                      >
+                        {signingUp ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5" />
+                        )}
+                        Confirm Sign Up
+                      </button>
+                    )}
                 </div>
               </DialogPanel>
             </div>

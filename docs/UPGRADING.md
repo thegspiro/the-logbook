@@ -166,6 +166,18 @@ and refused to boot an existing one.
   adds only what is missing); until then a recruitment signup sheet records
   who came and credits no hours.
 
+### Full volunteer signup sheets have a waiting list (2026-12-12)
+
+- **Table.** A migration (`99c298b044c6`) adds `shift_waitlist_entries`. It
+  changes no existing table. Its downgrade drops the table, and with it every
+  member's place in line; no seat is affected.
+- **Behaviour.** A member can wait for a role whose seats are all taken on a
+  signup sheet. When a seat frees, the member who has waited longest is signed
+  up and told. That notice is sent, and emailed, even where the department has
+  shift-assignment notices or their email switched off under Scheduling
+  settings; a member's own shift-email preference still applies.
+- Nothing to configure. Duty shifts have no waiting list.
+
 ### Fundraising campaigns get public web addresses; donor names move off the Support page (2026-12-09)
 
 Nothing blocks a restart. Migration `d80173a8e14e` adds the nullable
