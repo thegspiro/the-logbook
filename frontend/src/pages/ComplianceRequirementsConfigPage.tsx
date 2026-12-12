@@ -312,9 +312,14 @@ export default function ComplianceRequirementsConfigPage() {
         latest = await emailTemplatesService.setEmailKindRequired(kind, requiredEmailKinds.includes(kind));
         // The saved baseline moves with each write that lands, so a box the
         // officer clears after a later write failed is still compared with
-        // what the server now holds, and undone on the next Save.
-        const stored = latest.emails.filter((k) => k.department_required).map((k) => k.key);
-        setSavedRequiredEmailKinds(stored);
+        // what the server now holds, and undone on the next Save. Only the
+        // kind written moves: the response also carries any change another
+        // administrator made meanwhile, which a retry must not undo.
+        const storedRequired = latest.emails.some((k) => k.key === kind && k.department_required);
+        setSavedRequiredEmailKinds((previous) => {
+          const remaining = previous.filter((k) => k !== kind);
+          return storedRequired ? [...remaining, kind] : remaining;
+        });
       }
     } catch (err: unknown) {
       // The draft is kept, so Save tries again.

@@ -257,6 +257,26 @@ describe('ComplianceRequirementsConfigPage — monthly training emails', () => {
     expect(mockSetRequired).toHaveBeenCalledWith(SUMMARY, false);
   });
 
+  it("a retry after a partial save leaves another administrator's change alone", async () => {
+    // The first write's response carries a change to the chief's email made
+    // elsewhere meanwhile; it is not this officer's to undo.
+    mockSetRequired
+      .mockImplementationOnce(() => Promise.resolve(policy([SUMMARY, CHIEF])))
+      .mockImplementationOnce(() => Promise.reject(new Error('nope')));
+    await renderLoaded();
+    await userEvent.click(requiredBox('Member summary'));
+    await userEvent.click(requiredBox('Training officer report'));
+    await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+    mockSetRequired.mockReset();
+    mockSetRequired.mockImplementation(() => Promise.resolve(policy([SUMMARY, OFFICER, CHIEF])));
+    await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Configuration saved'));
+    expect(mockSetRequired.mock.calls).toEqual([[OFFICER, true]]);
+  });
+
   it('marks a recipient position that nobody holds', async () => {
     await renderLoaded();
     const chief = screen.getByRole('region', { name: "Chief's escalation" });
