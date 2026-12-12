@@ -549,6 +549,33 @@ class TestALineUnblockedElsewhere:
         assert await _seat(db_session, shift, riley) is not None
         assert await _waiting(db_session, shift) == []
 
+    async def test_seating_the_line_keeps_what_the_callers_assignment_reported(
+        self, db_session
+    ):
+        # An officer's seat override is audited from a flag the service sets
+        # for the endpoint to read. Seating a member from a line runs another
+        # assignment on the same service, and must not wipe it.
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+        await _wait(db_session, shift, riley)
+        await _give_up(db_session, shift, jordan)
+        assert await _seat(db_session, shift, riley) is not None
+        casey = await _member(db_session, org, "casey")
+        await _wait(db_session, shift, casey)
+        service = SchedulingService(db_session)
+        service.last_assignment_overrode_seat = True
+        service.last_assignment_warnings = [{"code": "kept"}]
+
+        await service.delete_assignment(
+            uuid.UUID((await _seat(db_session, shift, riley)).id), org.id
+        )
+
+        assert await _seat(db_session, shift, casey) is not None
+        assert service.last_assignment_overrode_seat is True
+        assert service.last_assignment_warnings == [{"code": "kept"}]
+
     async def test_scheduling_reports_who_waits_for_each_role(self, db_session):
         org, officer, event, shift = await _sheet_with(
             db_session, ("educator", 1), ("tour_guide", 1)

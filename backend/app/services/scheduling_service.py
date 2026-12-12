@@ -7313,6 +7313,12 @@ class SchedulingService:
         if getattr(self, "_promoting_sheet_waitlist", False):
             return
         self._promoting_sheet_waitlist = True
+        # Seating a member runs create_assignment on this same service, which
+        # resets what the assignment that led here reported about itself. The
+        # endpoint still has to read that (a seat override is audited from
+        # it), so it is put back whatever the promotion did.
+        overrode_seat = self.last_assignment_overrode_seat
+        warnings = self.last_assignment_warnings
         try:
             from app.services.sheet_waitlist_service import promote_waitlist
 
@@ -7324,6 +7330,8 @@ class SchedulingService:
             )
         finally:
             self._promoting_sheet_waitlist = False
+            self.last_assignment_overrode_seat = overrode_seat
+            self.last_assignment_warnings = warnings
 
     async def _sync_outreach_credit(
         self, shift_id: UUID | str, organization_id: UUID | str
