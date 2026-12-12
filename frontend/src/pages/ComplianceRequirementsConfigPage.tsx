@@ -303,10 +303,14 @@ export default function ComplianceRequirementsConfigPage() {
     try {
       for (const kind of changed) {
         latest = await emailTemplatesService.setEmailKindRequired(kind, requiredEmailKinds.includes(kind));
+        // The saved baseline moves with each write that lands, so a box the
+        // officer clears after a later write failed is still compared with
+        // what the server now holds, and undone on the next Save.
+        const stored = latest.emails.filter((k) => k.department_required).map((k) => k.key);
+        setSavedRequiredEmailKinds(stored);
       }
     } catch (err: unknown) {
-      // The draft is kept, so Save tries again; a kind already written is
-      // written again with the same value, which changes nothing.
+      // The draft is kept, so Save tries again.
       toast.error(
         `The settings were saved, but the Required boxes were not: ${getErrorMessage(err, 'the email policy could not be changed')}`
       );

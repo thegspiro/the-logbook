@@ -209,6 +209,30 @@ describe('ComplianceRequirementsConfigPage — monthly training emails', () => {
     expect(requiredBox('Member summary')).toBeChecked();
   });
 
+  it('a write that succeeded before a later one failed is undone if the box is cleared', async () => {
+    mockSetRequired
+      .mockImplementationOnce(() => Promise.resolve(policy([SUMMARY])))
+      .mockImplementationOnce(() => Promise.reject(new Error('nope')));
+    await renderLoaded();
+    await userEvent.click(requiredBox('Member summary'));
+    await userEvent.click(requiredBox('Training officer report'));
+    await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(mockSetRequired.mock.calls).toEqual([
+      [SUMMARY, true],
+      [OFFICER, true],
+    ]);
+
+    mockSetRequired.mockReset();
+    mockSetRequired.mockImplementation(() => Promise.resolve(policy([OFFICER])));
+    await userEvent.click(requiredBox('Member summary'));
+    await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
+
+    await waitFor(() => expect(mockSetRequired).toHaveBeenCalledTimes(2));
+    expect(mockSetRequired).toHaveBeenCalledWith(OFFICER, true);
+    expect(mockSetRequired).toHaveBeenCalledWith(SUMMARY, false);
+  });
+
   it('marks a recipient position that nobody holds', async () => {
     await renderLoaded();
     const chief = screen.getByRole('region', { name: "Chief's escalation" });

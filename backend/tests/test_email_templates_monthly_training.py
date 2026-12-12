@@ -481,3 +481,42 @@ def test_a_missed_periods_name_is_escaped_in_the_callout():
     rendered = tpl.render_member_summary(ORG, month, _report(month), LINK_BASE)
     assert "<b>Drills</b>" not in rendered.body_html
     assert "&lt;b&gt;Drills&lt;/b&gt;" in rendered.body_html
+
+
+def test_a_missed_period_is_dated_by_its_own_window_not_the_report():
+    """A custom window can close mid-month, and the next need not have opened
+    by the time the email goes out: the callout names each requirement's own
+    end date and does not claim a new period has started."""
+    member = _member()
+    drills = _req("Monthly drills")
+    custom = _req("Annual hours")
+    drills_ev = RequirementEvaluation(
+        status="in_progress",
+        progress_current=1,
+        progress_required=4,
+        progress_unit="hours",
+        window_end=AS_OF.isoformat(),
+    )
+    custom_ev = RequirementEvaluation(
+        status="in_progress",
+        progress_current=10,
+        progress_required=40,
+        progress_unit="hours",
+        window_end="2026-11-15",
+    )
+    month = _month(
+        member,
+        standing="non_compliant",
+        evaluations=[(drills, drills_ev), (custom, custom_ev)],
+        lapses=[
+            Lapse(drills, drills_ev, None, True),
+            Lapse(custom, custom_ev, None, True),
+        ],
+    )
+    rendered = tpl.render_member_summary(ORG, month, _report(month), LINK_BASE)
+    assert (
+        "Missed last period: You did not meet Monthly drills "
+        "(period ended November 30, 2026), Annual hours "
+        "(period ended November 15, 2026)."
+    ) in rendered.text
+    assert "new period has started" not in rendered.text

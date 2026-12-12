@@ -421,6 +421,13 @@ def _member_status(
     return f"In progress: {progress}" if progress else "In progress"
 
 
+def _missed_name(lapse: Lapse) -> str:
+    """A missed requirement's name with the end of the window it missed."""
+    ended = _iso(lapse.evaluation.window_end)
+    name = _req_name(lapse.requirement)
+    return f"{name} (period ended {_long_date(ended)})" if ended else name
+
+
 def render_member_summary(
     org: Any, month: MemberMonth, report: MonthlyReport, link_base: str
 ) -> RenderedEmail:
@@ -527,11 +534,10 @@ def render_member_summary(
 
     missed = [lapse for lapse in month.lapses if lapse.missed_period]
     if missed:
-        names = ", ".join(_req_name(lapse.requirement) for lapse in missed)
-        note = (
-            f"You did not meet {names} in the period that ended "
-            f"{as_of_text}. A new period has started."
-        )
+        # Each window's own end: a custom period can close mid-month, and the
+        # next one need not have opened by the time this is sent.
+        names = ", ".join(_missed_name(lapse) for lapse in missed)
+        note = f"You did not meet {names}."
         body.append(callout("warning", "Missed last period", html.escape(note)))
         text.append(f"Missed last period: {note}")
 
