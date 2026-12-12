@@ -36,6 +36,7 @@ const fallOrder: StoreOrderWindow = {
   notifyOnOpen: true,
   notes: 'Vendor quote attached',
   orderCount: 0,
+  hasOrders: false,
   totalSales: '0.00',
   outstandingBalance: '0.00',
   offerings: [],

@@ -411,6 +411,8 @@ export interface StoreOrderWindow {
   cancelledAt?: string | null;
   notes?: string | null;
   orderCount: number;
+  /** Any order at all, cancelled ones included; set on the windows list only. */
+  hasOrders: boolean;
   totalSales: string;
   outstandingBalance: string;
   offerings: StoreWindowOffering[];
