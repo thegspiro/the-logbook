@@ -1,0 +1,75 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — CHAPTER 3",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 3",
+  "title": "Defining Compliance",
+  "callout": "Months on leave: Full month by default",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "what",
+      "say": "This is where you define what compliance means for your department. How far below the bar a member can fall, and which requirements each group of members owes."
+    },
+    {
+      "id": "where",
+      "say": "You reach it two ways. Compliance Reporting, then Configure, or Settings and Data, then Compliance. It's the same page. Saving needs the manage settings or manage compliance permission."
+    },
+    {
+      "id": "period",
+      "section": "Evaluation Period",
+      "say": "One setting worth knowing is the Evaluation Period. If your drills land late in the month, counting the current month makes members look non-compliant before they've had the class."
+    },
+    {
+      "id": "uncheck",
+      "say": "Uncheck it, and compliance stops at the end of last month. Members are measured against where they stood when the month began."
+    },
+    {
+      "id": "override",
+      "say": "It's a department-wide default. Any single requirement can override it from its own Evaluation Period setting."
+    },
+    {
+      "id": "leave",
+      "section": "Months on leave",
+      "say": "Right below it, months on leave. When a member's leave covers only part of a month, does that month still count?"
+    },
+    {
+      "id": "rules",
+      "say": "Full month, the default, excuses the whole month if leave touches any day of it. The two fifteen-day rules excuse it by the share of days, or by half at fifteen days. A month leave covers entirely is always excused."
+    },
+    {
+      "id": "everywhere",
+      "say": "It applies to leave and training waivers alike, on every screen, so a month reads the same everywhere. Save the configuration."
+    },
+    {
+      "id": "calendar",
+      "say": "One thing none of this touches. A certificate expiring soon is always flagged against the real calendar date."
+    },
+    {
+      "id": "profiles",
+      "section": "Profiles",
+      "say": "Now Profiles. A profile sets what a group of members owes. It can apply by membership type, and to the members holding a position."
+    },
+    {
+      "id": "position",
+      "say": "That's handy when two groups share a class and status but owe different training. Life members who still ride, and life members who've stopped. Tick the positions this one covers."
+    },
+    {
+      "id": "priority",
+      "say": "If two profiles share a priority, the one created first wins, and the form warns you as you type. Give one a higher number if you want to choose."
+    },
+    {
+      "id": "optional",
+      "say": "Required requirements are graded. Optional ones are shown to these members on their training page, marked optional, but never graded, and never reminded about. A requirement is one or the other, not both."
+    },
+    {
+      "id": "save",
+      "say": "Save the profile."
+    }
+  ]
+}
