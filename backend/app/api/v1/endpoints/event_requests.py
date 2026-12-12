@@ -345,20 +345,41 @@ async def _request_by_key(
     return result.scalar_one_or_none()
 
 
+# The request fields stored exactly as the caller sent them. A repeat must
+# match on every one: a corrected date or audience resent under the first
+# key would otherwise be answered with the first request, and the change
+# dropped without a word. The four preference fields that
+# `normalize_request_preferences` settles against department settings are
+# left out, so an identical retry still matches after a settings change.
+_REPEAT_MATCH_FIELDS = (
+    "contact_name",
+    "contact_email",
+    "contact_phone",
+    "organization_name",
+    "description",
+    "preferred_date_start",
+    "preferred_date_end",
+    "preferred_timeframe",
+    "audience_size",
+    "age_group",
+    "venue_address",
+    "special_requests",
+)
+
+
 def _repeat_reply(prior: EventRequest, data: EventRequestCreate) -> dict:
     """The first request's reply, for a repeat of that same request.
 
     The reply carries the status token, which can view and cancel the request,
     and a key alone does not prove the caller made it: a JSON client may send a
     guessable key, and only the form page is known to make a random one. A
-    genuine repeat resends the same body, so the key answers only when the
-    requester and their description match what is stored. Anything else is a
-    different request reusing a key, and is refused without the token.
+    genuine repeat resends the same body, so the key answers only when every
+    field in `_REPEAT_MATCH_FIELDS` matches what is stored. Anything else is a
+    different or changed request reusing a key, and is refused without the
+    token.
     """
-    if (prior.contact_name, prior.contact_email, prior.description) != (
-        data.contact_name,
-        data.contact_email,
-        data.description,
+    if any(
+        getattr(prior, field) != getattr(data, field) for field in _REPEAT_MATCH_FIELDS
     ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

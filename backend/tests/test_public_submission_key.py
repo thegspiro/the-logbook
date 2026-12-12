@@ -10,6 +10,7 @@ the unique constraint, and the loser answers with the winner's row.
 import hashlib
 import json
 import uuid
+from datetime import date
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -356,6 +357,8 @@ def _request_payload(key=None, **overrides) -> EventRequestCreate:
         "contact_email": "dana@example.org",
         "outreach_type": "station_tour",
         "description": "A station tour for a scout troop of twelve.",
+        "preferred_date_start": date(2027, 3, 20),
+        "audience_size": 12,
         "submission_key": key,
     }
     fields.update(overrides)
@@ -503,6 +506,9 @@ class TestPublicRequestRepeats:
             {"contact_email": "someone.else@example.org"},
             {"contact_name": "Someone Else"},
             {"description": "A different request entirely, for a school."},
+            {"preferred_date_start": date(2027, 3, 27)},
+            {"audience_size": 40},
+            {"special_requests": "Please bring the ladder truck."},
         ],
     )
     async def test_a_known_key_with_another_request_gets_no_token(
@@ -519,4 +525,23 @@ class TestPublicRequestRepeats:
 
         assert refused.value.status_code == 409
         assert "status_token" not in str(refused.value.detail)
+        assert await _request_rows(db_session, org_id) == 1
+
+    async def test_a_repeat_with_every_field_filled_still_matches(
+        self, db_session, request_side_effects
+    ):
+        org_id = await _org(db_session, _PIPELINE)
+        full = {
+            "contact_phone": "703-555-0100",
+            "organization_name": "Troop 12",
+            "preferred_date_end": date(2027, 3, 21),
+            "preferred_timeframe": "a weekend in March",
+            "age_group": "Ages 8 to 11",
+            "venue_address": "100 Main St",
+            "special_requests": "Wheelchair access, please.",
+        }
+        first = await _submit_request(db_session, org_id, KEY, **full)
+        second = await _submit_request(db_session, org_id, KEY, **full)
+
+        assert second == first
         assert await _request_rows(db_session, org_id) == 1
