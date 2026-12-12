@@ -1,0 +1,92 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/13-department-store.md — CHAPTER 3",
+  "series": "The Department Store",
+  "chapter": "Chapter 3",
+  "title": "The Catalog",
+  "callout": "Different names are always different lines",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Creating an item",
+      "say": "The catalog is everything your store sells. Each item is set up once, then offered in as many order windows as you like."
+    },
+    {
+      "id": "new",
+      "say": "New item. A name, a price, and whether it's taxable."
+    },
+    {
+      "id": "max",
+      "say": "Max per member caps how many one person can order. Useful when your budget assumed one each."
+    },
+    {
+      "id": "cost",
+      "say": "The department cost is what you pay the vendor. Members never see it, but it's how you know whether you're breaking even."
+    },
+    {
+      "id": "draft",
+      "say": "Leave it on draft while you build. A draft is invisible to members."
+    },
+    {
+      "id": "options",
+      "section": "Options",
+      "say": "Options are anything a member has to pick between. Sizes, colours, a men's or women's cut. Each one gets its own stock count and price."
+    },
+    {
+      "id": "delta",
+      "say": "And a price difference. Three dollars more on the bigger sizes, because that's what your vendor charges you."
+    },
+    {
+      "id": "pers",
+      "section": "Personalization",
+      "say": "Turn on personalization, and set the prompt the member sees, an upcharge, and the character limit your vendor allows."
+    },
+    {
+      "id": "method",
+      "say": "Then say which job it is. Embroidery asks for a thread colour, because there's thread."
+    },
+    {
+      "id": "save",
+      "say": "Save it, and it's in the catalog as a draft."
+    },
+    {
+      "id": "photo",
+      "section": "Photos",
+      "say": "Now add a photo. It takes up to five megabytes, and it's shrunk on upload so you're not storing a phone camera's full resolution."
+    },
+    {
+      "id": "photoshown",
+      "say": "Members shop by picture. A catalog of text rows sells nothing."
+    },
+    {
+      "id": "active",
+      "say": "When it's ready, set it to active, and it can go on sale."
+    },
+    {
+      "id": "engraved",
+      "say": "Here's an engraved challenge coin. Engraving asks for no thread colour, because there's no thread on a brass coin."
+    },
+    {
+      "id": "lines",
+      "section": "One name, one line",
+      "say": "On the member's side, two shirts with different names are always separate lines."
+    },
+    {
+      "id": "merge",
+      "say": "They never merge into one line of two. They're different items, and your vendor needs them listed separately."
+    },
+    {
+      "id": "outro",
+      "say": "Next, order windows, which is how all of this goes on sale."
+    }
+  ]
+}

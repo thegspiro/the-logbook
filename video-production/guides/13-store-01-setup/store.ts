@@ -107,3 +107,124 @@ export const confirmationEmail = `<!doctype html><html><body style="margin:0;bac
 <p style="margin:0 0 16px">Cash: hand it to the quartermaster at drill.</p>
 <p style="font-size:12px;color:#475569;margin:0">The Logbook never takes payments. Your money goes straight to the department.</p>
 </div></div></body></html>`;
+
+export const GOLD = '#c8a02c';
+
+export const variant = (productId: string, label: string, index: number, delta = '0.00') => ({
+  id: `${productId}-v${index}`,
+  productId,
+  label,
+  sku: null,
+  priceDelta: delta,
+  stockQuantity: null,
+  isActive: true,
+  sortOrder: index,
+});
+
+/** A catalog item as `/store/products` returns it. */
+export const product = (id: string, name: string, price: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  organizationId: 'org-1',
+  name,
+  sku: null as string | null,
+  description: null as string | null,
+  imageUrl: null as string | null,
+  category: 'Apparel',
+  inventoryItemId: null,
+  price,
+  cost: null as string | null,
+  isTaxable: true,
+  status: 'active',
+  maxPerMember: null,
+  trackStock: false,
+  stockQuantity: null,
+  requiresVariant: false,
+  personalizationEnabled: false,
+  personalizationRequired: false,
+  personalizationLabel: null,
+  personalizationMaxLength: 30,
+  personalizationPrice: '0.00',
+  personalizationThreadColor: 'gold',
+  personalizationThreadColorHex: GOLD,
+  personalizationMethod: 'embroidery',
+  sortOrder: 0,
+  internalNotes: null,
+  hasImage: false,
+  variants: [] as ReturnType<typeof variant>[],
+  ...extra,
+});
+
+export type Product = ReturnType<typeof product>;
+
+/** The same item as a member sees it in an open window. */
+export const offer = (item: Product) => ({
+  id: item.id,
+  name: item.name,
+  description: item.description,
+  imageUrl: item.imageUrl,
+  category: item.category,
+  price: item.price,
+  isTaxable: item.isTaxable,
+  requiresVariant: item.requiresVariant,
+  maxPerMember: item.maxPerMember,
+  personalizationEnabled: item.personalizationEnabled,
+  personalizationRequired: item.personalizationRequired,
+  personalizationLabel: item.personalizationLabel,
+  personalizationMaxLength: item.personalizationMaxLength,
+  personalizationPrice: item.personalizationPrice,
+  personalizationThreadColor: item.personalizationThreadColor,
+  personalizationThreadColorHex: item.personalizationThreadColorHex,
+  personalizationMethod: item.personalizationMethod,
+  availableQuantity: null,
+  stockAvailable: null,
+  isAvailable: true,
+  variants: item.variants.map((v) => ({
+    id: v.id,
+    label: v.label,
+    price: (Number(item.price) + Number(v.priceDelta)).toFixed(2),
+    availableQuantity: null,
+    stockAvailable: null,
+    isAvailable: true,
+  })),
+});
+
+export const FALL_WINDOW = {
+  id: 'win-fall27',
+  name: 'Fall Apparel 2027',
+  description: 'Job shirts, hoodies and coins. One vendor order when it closes.',
+  opensAt: '2027-09-07T13:00:00Z',
+  closesAt: '2027-09-21T04:59:00Z',
+  expectedDeliveryDate: '2027-10-26',
+  pickupInstructions: 'Pick up at the Station 1 office on drill night.',
+};
+
+/** What `/store/storefront` returns once the store is set up and a window is open. */
+export const storefront = (products: Product[], extra: Record<string, unknown> = {}) => ({
+  isEnabled: true,
+  storeName: 'Department Store',
+  tagline: 'Gear for the Oakville Fire Department',
+  description: null,
+  currency: 'USD',
+  showOpenOrderBanner: true,
+  termsText: null,
+  allowPickup: true,
+  allowShipping: true,
+  pickupLocation: 'Station 1 office',
+  shippingFlatRate: '9.00',
+  taxRate: '0.0600',
+  acceptedPaymentMethods: ['venmo', 'cash_app', 'zelle', 'check', 'cash'],
+  paymentMethods: [
+    { method: 'venmo', label: 'Venmo', handle: `@${VENMO}`, instructions: null },
+    { method: 'cash_app', label: 'Cash App', handle: `$${CASHTAG}`, instructions: null },
+    { method: 'zelle', label: 'Zelle', handle: ZELLE, instructions: null },
+    { method: 'check', label: 'Check', handle: PAYEE, instructions: null },
+    { method: 'cash', label: 'Cash', handle: null, instructions: 'Hand it to the quartermaster at drill.' },
+  ],
+  paymentInstructions: null,
+  paymentPolicy: 'before_pickup',
+  sendsOrderConfirmation: true,
+  window: FALL_WINDOW,
+  otherOpenWindows: [] as Record<string, unknown>[],
+  products: products.map(offer),
+  ...extra,
+});
