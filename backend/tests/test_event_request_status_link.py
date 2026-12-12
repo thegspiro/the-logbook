@@ -146,6 +146,52 @@ class TestEmailingTheStatusLink:
             "Track your Station Tour with Station 1"
         )
 
+    async def _edit(self, db, org, **fields):
+        await EmailTemplateService(db).ensure_default_templates(org.id)
+        template = (
+            await db.execute(
+                select(EmailTemplate).where(
+                    EmailTemplate.organization_id == org.id,
+                    EmailTemplate.template_type
+                    == EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
+                )
+            )
+        ).scalar_one()
+        for name, value in fields.items():
+            setattr(template, name, value)
+        await db.flush()
+
+    @pytest.mark.parametrize("body", ["html_body", "text_body"])
+    async def test_a_template_edited_to_drop_the_link_is_refused(
+        self, db_session, body
+    ):
+        org, officer = await _dept(db_session)
+        await self._edit(db_session, org, **{body: "Hello {{contact_name}}."})
+        request = await _request(db_session, org)
+
+        with pytest.raises(HTTPException) as refused:
+            await _send(db_session, request, officer)
+
+        assert refused.value.status_code == 400
+        assert "no longer includes the link" in refused.value.detail
+        await db_session.refresh(request)
+        assert request.status_link_sent_at is None
+
+    async def test_a_link_in_the_subject_is_refused(self, db_session):
+        # The sent-email history shows subjects to readers who should not
+        # hold a requester's bearer link.
+        org, officer = await _dept(db_session)
+        await self._edit(db_session, org, subject="Your link: {{status_url}}")
+        request = await _request(db_session, org)
+
+        with pytest.raises(HTTPException) as refused:
+            await _send(db_session, request, officer)
+
+        assert refused.value.status_code == 400
+        assert "subject" in refused.value.detail
+        await db_session.refresh(request)
+        assert request.status_link_sent_at is None
+
     async def test_a_request_with_no_email_is_refused(self, db_session):
         org, officer = await _dept(db_session)
         request = await _request(

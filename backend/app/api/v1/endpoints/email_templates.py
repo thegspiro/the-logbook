@@ -84,6 +84,7 @@ from app.services.email_template_service import (
     EmailTemplateService,
     is_always_sent,
     is_never_copied,
+    is_never_scheduled,
     live_sample_context,
 )
 from app.services.email_test_records import real_record_context
@@ -516,6 +517,7 @@ async def _with_list_metadata(
             "sent_count": counts.get(_type_value(template.template_type), 0),
             "always_sent": is_always_sent(template.template_type),
             "never_copied": is_never_copied(template.template_type),
+            "never_scheduled": is_never_scheduled(template.template_type),
         }
     )
     return response
@@ -572,6 +574,7 @@ async def list_email_templates(
                 "sent_count": counts.get(_type_value(template.template_type), 0),
                 "always_sent": is_always_sent(template.template_type),
                 "never_copied": is_never_copied(template.template_type),
+                "never_scheduled": is_never_scheduled(template.template_type),
             }
         )
         for template in templates
@@ -1369,6 +1372,16 @@ async def schedule_email(
     # task's own copy-merge only drops a template's *stored* default CC/BCC
     # for a never-copied type, never the per-email cc_emails/bcc_emails
     # typed on this request.
+    # Checked against the resolved type for the reason given below.
+    if is_never_scheduled(resolved_template_type):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "This email carries a private link built for one record when "
+                "it is sent, so it cannot be scheduled"
+            ),
+        )
+
     if is_never_copied(resolved_template_type) and (body.cc_emails or body.bcc_emails):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -2960,6 +2960,21 @@ class EmailService:
         if rendered is None:
             return False
         subject, html_body, text_body = rendered
+        # A department edits this template. The send is recorded as the link
+        # having been shared, so it must actually carry the link; and not in
+        # the subject, which the sent-email history shows to readers who
+        # should not hold a requester's bearer link.
+        if status_url in subject:
+            raise ValueError(
+                "The Event Request Status Link template puts the link in its "
+                "subject. Move {{status_url}} into the message in Email "
+                "Templates."
+            )
+        if status_url not in html_body or (text_body and status_url not in text_body):
+            raise ValueError(
+                "The Event Request Status Link template no longer includes the "
+                "link. Put {{status_url}} back in its message in Email Templates."
+            )
 
         success_count, _ = await self.send_email(
             to_emails=[to_email],

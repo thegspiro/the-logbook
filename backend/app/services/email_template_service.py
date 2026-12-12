@@ -4256,6 +4256,27 @@ ALWAYS_SENT_TYPES: frozenset = frozenset(
 )
 
 
+# Emails that carry a link built for one record at send time — an applicant's
+# or a requester's private status page. Scheduled by hand there is no record,
+# so the email would go out with an empty link; they are sent only by the
+# action that has the record, and refused by the scheduler.
+NEVER_SCHEDULED_TYPES: frozenset = frozenset(
+    {
+        EmailTemplateType.APPLICATION_STATUS_LINK,
+        EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
+    }
+)
+
+
+def is_never_scheduled(template_type: Any) -> bool:
+    try:
+        return EmailTemplateType(getattr(template_type, "value", template_type)) in (
+            NEVER_SCHEDULED_TYPES
+        )
+    except ValueError:
+        return False
+
+
 def is_always_sent(template_type: Any) -> bool:
     try:
         return EmailTemplateType(getattr(template_type, "value", template_type)) in (
