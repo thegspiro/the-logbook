@@ -350,12 +350,15 @@ export const auditLogService = {
    * parsed: `timestamp_nanos` is 19 digits, past a JavaScript number's exact
    * range, and a parsed copy would no longer match its row hash. The route
    * needs `audit.export` and a recent step-up; the shared client prompts for
-   * the step-up and retries.
+   * the step-up and retries. `timeout: 0` because the client's default is a
+   * deadline on the whole transfer, and a full log can take longer than that
+   * to arrive while still arriving.
    */
   async downloadExport(filters: AuditLogExportFilters = {}): Promise<Blob> {
     const response = await api.get<Blob>('/security/audit-log/export/file', {
       params: filters,
       responseType: 'blob',
+      timeout: 0,
     });
     return response.data;
   },

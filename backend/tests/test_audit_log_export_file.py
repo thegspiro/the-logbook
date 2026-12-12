@@ -6,6 +6,9 @@ first version of the button, which paged the JSON route from the browser:
 
 * one SELECT, so one consistent snapshot. Paging by id across requests
   missed an entry that took a lower id but committed after its page passed;
+* the export's own audit event is outside the snapshot. It is sealed in
+  the background after its commit, so a snapshot that included it could
+  save it with no hash to verify;
 * the body is the server's own JSON text. A browser that parses it rounds
   the 19-digit ``timestamp_nanos`` to a nearby double, and the row's hash no
   longer matches the row in the file.
@@ -76,8 +79,15 @@ class _Rows:
         return gen()
 
 
-async def _download(rows: _Rows, events: list, **filters):
+async def _download(rows: _Rows, events: list, last_id=7, **filters):
     db = MagicMock()
+
+    async def scalar(query):
+        events.append("bound")
+        rows.bound_query = query
+        return last_id
+
+    db.scalar = AsyncMock(side_effect=scalar)
     db.commit = AsyncMock(side_effect=lambda: events.append("commit"))
     audit = AsyncMock(side_effect=lambda **_: events.append("audit"))
     with (
@@ -128,9 +138,35 @@ class TestExportFile:
         assert entry["session_id"] != "raw-session-token"
         assert "raw-session-token" not in body
 
+    async def test_the_snapshot_stops_before_the_exports_own_event(self):
+        events: list = []
+        rows = _Rows([[_row(1)]], events)
+        await _download(rows, events, last_id=41)
+
+        bound = str(
+            rows.bound_query.compile(
+                dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+        ).lower()
+        assert "max(audit_logs.id)" in bound
+        assert "audit_logs.organization_id = 'org-1'" in bound
+        sql = str(
+            rows.query.compile(
+                dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+        ).lower()
+        assert "audit_logs.id <= 41" in sql
+
     async def test_an_empty_log_is_still_a_valid_document(self):
         events: list = []
-        _, body, _ = await _download(_Rows([], events), events)
+        rows = _Rows([], events)
+        _, body, _ = await _download(rows, events, last_id=None)
+        sql = str(
+            rows.query.compile(
+                dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+        ).lower()
+        assert "audit_logs.id <= 0" in sql
         assert json.loads(body)["entries"] == []
         assert json.loads(body)["total_entries"] == 0
 
@@ -155,7 +191,7 @@ class TestExportFile:
         rows = _Rows([[_row(1)]], events)
         _, _, audit = await _download(rows, events, severity="critical")
 
-        assert events == ["audit", "commit", "select"]
+        assert events == ["bound", "audit", "commit", "select"]
         recorded = audit.await_args.kwargs
         assert recorded["event_type"] == "audit_log_exported"
         assert recorded["organization_id"] == "org-1"

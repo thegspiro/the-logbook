@@ -242,6 +242,7 @@ describe('auditLogService.downloadExport', () => {
     expect(mockGet).toHaveBeenCalledWith('/security/audit-log/export/file', {
       params: { severity: 'warning', event_category: 'security' },
       responseType: 'blob',
+      timeout: 0,
     });
     expect(result).toBe(blob);
     expect(await result.text()).toContain('1797083760000123457');

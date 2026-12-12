@@ -674,7 +674,16 @@ async def download_audit_log_export(
     exact range) reaches the file as the integer its row hash covers.
     """
     org_id = str(current_user.organization_id)
-    query = select(AuditLog).where(AuditLog.organization_id == org_id)
+    # The snapshot ends at the last entry that exists before this export is
+    # recorded. The export's own event is sealed in the background after its
+    # commit, so a snapshot that reached it could save it with null hashes,
+    # and sealing the row later does not change the file.
+    last_id = await db.scalar(
+        select(func.max(AuditLog.id)).where(AuditLog.organization_id == org_id)
+    )
+    query = select(AuditLog).where(
+        AuditLog.organization_id == org_id, AuditLog.id <= (last_id or 0)
+    )
     if event_type:
         query = query.where(AuditLog.event_type == event_type)
     if event_category:
