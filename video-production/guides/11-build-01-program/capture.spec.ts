@@ -115,6 +115,7 @@ test('capture 11-build-01-program', async ({ page }) => {
   await recordShots(page, '11-build-01-program', async (shot) => {
     await shot('hook', async () => {
       await main.getByText(PROGRAM.name).first().waitFor();
+      await centre(page, main.getByText(PROGRAM.name).first());
       await page.waitForTimeout(1200);
     });
     await shot('templates', async () => {
@@ -149,7 +150,8 @@ test('capture 11-build-01-program', async ({ page }) => {
       await main.getByRole('heading', { name: 'Program Information' }).waitFor();
     });
     await shot('wizard', async () => {
-      await page.waitForTimeout(800);
+      await centre(page, main.getByRole('button', { name: 'Program Info', exact: true }));
+      await page.waitForTimeout(2500);
       await centre(page, main.getByText('How a training pipeline works'));
     });
     await shot('name', async () => {
@@ -176,7 +178,7 @@ test('capture 11-build-01-program', async ({ page }) => {
     await shot('onelist', async () => {
       await main.locator('#prog-structure').selectOption('flexible');
       await page.waitForTimeout(500);
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      await centre(page, main.getByRole('button', { name: 'Program Info', exact: true }));
       await page.waitForTimeout(900);
       if (await main.getByRole('button', { name: 'Phases', exact: true }).count())
         throw new Error('the Phases step should drop out for one list');
@@ -233,7 +235,7 @@ test('capture 11-build-01-program', async ({ page }) => {
       await centre(page, main.getByText("Members won't auto-advance", { exact: false }).last());
     });
     await shot('order', async () => {
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      await centre(page, main.getByRole('button', { name: 'Program Info', exact: true }));
       await page.waitForTimeout(900);
     });
     await shot('outro', async () => {
