@@ -7292,7 +7292,6 @@ class MembershipPipelineService:
         pipeline_id: str,
         organization_id: str,
         prospect_ids: Optional[List[str]] = None,
-        purged_by: Optional[str] = None,
         exclude_prospect_ids: Optional[Iterable[str]] = None,
     ) -> int:
         """Permanently delete inactive prospects from a pipeline.
