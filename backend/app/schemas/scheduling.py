@@ -246,6 +246,9 @@ class OutreachRoleSlot(UTCResponseBase):
     total: int
     filled: int
     remaining: int
+    # Members in line for this role. An open seat in a role with a line is
+    # held for the line, so it is not one a member can sign up for directly.
+    waiting: int = 0
     essential: bool = True
 
     model_config = _response_config
@@ -1796,6 +1799,20 @@ class ShiftSignupRequest(BaseModel):
     # facilitator) and it is not a crew seat, which is why it is a separate
     # field from ``position`` — see ShiftAssignment.outreach_role.
     outreach_role: Optional[str] = Field(None, max_length=100)
+
+
+class ShiftWaitlistRequest(BaseModel):
+    """A member asking to wait for a role on a full volunteer signup sheet."""
+
+    outreach_role: Optional[str] = Field(None, max_length=100)
+
+
+class ShiftWaitlistResponse(BaseModel):
+    """The member's place on a signup sheet's waiting list."""
+
+    shift_id: str
+    outreach_role: str
+    outreach_role_label: str
 
 
 # ============================================

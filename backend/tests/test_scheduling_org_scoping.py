@@ -178,6 +178,11 @@ class TestUpdateShiftApparatusScoping:
             is_finalized=False,
             positions=[{"position": "old-seat", "required": True}],
             min_staffing=1,
+            # update_shift compares these before and after to see whether
+            # the shift moved; this edit does not touch them.
+            shift_date=None,
+            start_time=None,
+            end_time=None,
         )
         apparatus = SimpleNamespace(
             id="app-2",

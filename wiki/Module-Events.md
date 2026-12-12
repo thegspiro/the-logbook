@@ -1659,6 +1659,18 @@ event type is not on it.
   **Open position** / **Optional position** with **Sign myself up** for the
   seat's role. A member's own seat has **Give up my spot** (confirmed first);
   users with `scheduling.assign` get **Assign someone** on an open seat.
+  **Waiting list** _(2026-12-12)_: below the seats, a member with no seat
+  can **Wait for** any role whose seats are all taken
+  (`POST /scheduling/shifts/{id}/waitlist`, `DELETE` to leave). When a seat in
+  that role frees by any path, the member who has waited longest is signed up
+  (confirmed), notified in-app and emailed (subject to their own shift-email
+  preference), through the same signup window and eligibility checks a
+  signup passes. A seat in a role members wait for is refused to a direct
+  signup (it goes to the first in line; an officer's **Assign someone** is
+  not held to that), and seats cancelled by approved time off or a leave are
+  freed for the line too. `waitable_roles` on the seat board is what the
+  server would accept, and is empty once member signups have closed. One
+  role per member per sheet; signup sheets only, not duty shifts. Rows live in `shift_waitlist_entries` and are deleted on seating.
   Officers who can manage events see the same board inside their **Volunteer
   staffing** card, including on an event scheduled from a request once the
   request's sheet is open (before then it links to the request). The shift's detail panel on the schedule

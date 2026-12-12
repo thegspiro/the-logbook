@@ -192,6 +192,7 @@ from app.services.qr_check_in_analytics import (
     record_check_in_outcome,
     record_qr_scan,
 )
+from app.services.sheet_waitlist_service import waitable_roles, waitlist_board
 from app.services.training_session_service import (
     SessionDetailsPlan,
     TrainingSessionService,
@@ -3776,7 +3777,21 @@ async def get_event_volunteer_seats(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="No volunteer signup sheet"
         )
-    return seat_board(state, str(current_user.id))
+    waitlist = await waitlist_board(
+        db,
+        str(state["shift_id"]),
+        str(current_user.organization_id),
+        org,
+        str(current_user.id),
+    )
+    from app.services.scheduling_service import SchedulingService
+
+    service = SchedulingService(db)
+    shift = await service.get_shift_by_id(
+        state["shift_id"], current_user.organization_id
+    )
+    waitable = await waitable_roles(service, shift, state, waitlist)
+    return seat_board(state, str(current_user.id), waitlist, waitable)
 
 
 @router.post(

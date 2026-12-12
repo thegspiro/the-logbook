@@ -49,6 +49,7 @@ from app.models.training import (
     ShiftCall,
     ShiftPosition,
     ShiftPreWorkSession,
+    ShiftWaitlistEntry,
     StandingShiftPattern,
     StandingShiftPeriod,
     SwapRequestStatus,
@@ -127,6 +128,8 @@ from app.schemas.scheduling import (
     ShiftTimeOffReview,
     ShiftTrainingSeatsUpdate,
     ShiftUpdate,
+    ShiftWaitlistRequest,
+    ShiftWaitlistResponse,
     StandingShiftCreate,
     StandingShiftCreateResult,
 )
@@ -172,6 +175,7 @@ from app.services.scheduling_widget_service import (
     MAX_WIDGET_WINDOW_DAYS,
     SchedulingWidgetService,
 )
+from app.services.sheet_waitlist_service import join_waitlist, leave_waitlist
 from app.services.shift_completion_service import reports_filed_by_shift_officer
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
@@ -420,8 +424,19 @@ async def _authorize_assignment_management(
 # ============================================
 
 
-def _outreach_role_slots(org, needed: list[dict], roster: list[dict]) -> list[dict]:
-    """How full each role on an outreach signup sheet is."""
+def _outreach_role_slots(
+    org,
+    needed: list[dict],
+    roster: list[dict],
+    waiting: dict[str, int] | None = None,
+) -> list[dict]:
+    """How full each role on an outreach signup sheet is.
+
+    ``waiting`` counts the members in line per role. An open seat in a role
+    with a line is held for that line, so a member cannot sign up for it
+    directly: the screens that offer signup read ``waiting`` to say so
+    instead of offering a seat the server will refuse.
+    """
     if not needed:
         return []
     filled: dict[str, int] = {}
@@ -436,6 +451,7 @@ def _outreach_role_slots(org, needed: list[dict], roster: list[dict]) -> list[di
             "total": entry["count"],
             "filled": min(filled.get(entry["role"], 0), entry["count"]),
             "remaining": max(entry["count"] - filled.get(entry["role"], 0), 0),
+            "waiting": (waiting or {}).get(entry["role"], 0),
             "essential": entry["essential"],
         }
         for entry in needed
@@ -510,6 +526,7 @@ async def _enrich_shifts(
     outreach_org = None
     outreach_needs: dict[str, list[dict]] = {}
     outreach_titles: dict[str, str] = {}
+    outreach_waiting: dict[str, dict[str, int]] = {}
     if outreach_ids:
         outreach_org = await service.db.scalar(
             select(Organization).where(Organization.id == str(organization_id))
@@ -537,6 +554,20 @@ async def _enrich_shifts(
         outreach_titles = await outreach_sheet_titles(
             service.db, outreach_org, str(organization_id), outreach_ids
         )
+        waiting_rows = await service.db.execute(
+            select(
+                ShiftWaitlistEntry.shift_id,
+                ShiftWaitlistEntry.outreach_role,
+                func.count(),
+            )
+            .where(
+                ShiftWaitlistEntry.shift_id.in_(outreach_ids),
+                ShiftWaitlistEntry.organization_id == str(organization_id),
+            )
+            .group_by(ShiftWaitlistEntry.shift_id, ShiftWaitlistEntry.outreach_role)
+        )
+        for sheet_id, waited_role, count in waiting_rows.all():
+            outreach_waiting.setdefault(str(sheet_id), {})[waited_role] = count
 
     # Resolve shift officer names
     officer_ids = list({s.shift_officer_id for s in shifts if s.shift_officer_id})
@@ -627,6 +658,7 @@ async def _enrich_shifts(
             outreach_org,
             outreach_needs.get(str(s.id), []),
             rosters.get(str(s.id), []),
+            outreach_waiting.get(str(s.id)),
         )
         d["outreach_title"] = outreach_titles.get(str(s.id))
         d["call_count"] = call_counts.get(str(s.id), 0)
@@ -3034,6 +3066,9 @@ async def create_assignment(
                 shift,
                 assignment_data.get("outreach_role"),
                 current_user.organization_id,
+                # An officer choosing who fills a seat is not jumping the
+                # waiting list; that is their call to make.
+                ahead_of_waitlist=True,
             )
         except ValueError as e:
             raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -4292,6 +4327,83 @@ async def withdraw_from_shift(
         raise HTTPException(
             status_code=400, detail=_safe_detail("Unable to withdraw.", error)
         )
+
+
+@router.post(
+    "/shifts/{shift_id}/waitlist",
+    response_model=ShiftWaitlistResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def join_shift_waitlist(
+    shift_id: UUID,
+    data: ShiftWaitlistRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Member joins the waiting list for a role on a full volunteer signup sheet.
+
+    Owner decision, 2026-12-12. Any member, as with signing up: when a seat in
+    the role frees, the member who has waited longest is signed up for it and
+    told. Only a signup sheet has a waiting list, only for a role whose seats
+    are all taken, and only while the member could still sign up (the signup
+    window and their eligibility are the ones signing up checks).
+    """
+    service = SchedulingService(db)
+    shift = await service.get_shift_by_id(shift_id, current_user.organization_id)
+    if not shift:
+        raise HTTPException(status_code=404, detail="Shift not found")
+    if shift.is_outreach:
+        eligible = await ShiftEligibilityService(db).get_eligible_positions(
+            user=current_user,
+            organization_id=current_user.organization_id,
+            shift_id=str(shift_id),
+        )
+        if OUTREACH_SEAT_POSITION not in eligible:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "You are not eligible to sign up for this shift, so you "
+                    "cannot wait for a seat on it. Ask a scheduling admin to "
+                    "review your qualifications and rank."
+                ),
+            )
+    try:
+        entry = await join_waitlist(service, shift, current_user, data.outreach_role)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    role = entry.outreach_role
+    response = ShiftWaitlistResponse(
+        shift_id=str(shift_id),
+        outreach_role=role,
+        outreach_role_label=outreach_role_label(
+            await db.scalar(
+                select(Organization).where(
+                    Organization.id == str(current_user.organization_id)
+                )
+            ),
+            role,
+        ),
+    )
+    # A role can be joined while a seat in it stands open, when the members
+    # ahead could not be seated. The line is settled at once, so a member who
+    # can take that seat is not left waiting beside it.
+    await service._promote_sheet_waitlist(shift_id, current_user.organization_id)
+    return response
+
+
+@router.delete("/shifts/{shift_id}/waitlist", status_code=status.HTTP_204_NO_CONTENT)
+async def leave_shift_waitlist(
+    shift_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Member leaves a signup sheet's waiting list. Their own place only: the
+    row is found by the caller's id and department.
+    """
+    if not await leave_waitlist(db, str(shift_id), current_user):
+        raise HTTPException(status_code=404, detail="You are not on this waiting list.")
 
 
 # ============================================

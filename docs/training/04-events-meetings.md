@@ -4341,6 +4341,38 @@ are three places to sign up, and they all work the same way:
   like to do"; that button is no longer shown on an outreach sheet.)_
 - **From Scheduling → Open Shifts**, as before.
 
+**When the role you want is full** _(2026-12-12)_, the card on the event's
+page shows a **Waiting list** box under the seats, with **Wait for Tour
+Guide** (one button per full role). Select it and you are in line for that
+role: the box lists everyone waiting, in order, and tells you your place, for
+example "You are number 2 in line for Tour Guide."
+
+- When a seat in your role opens, because someone gave theirs up or an
+  officer removed them, the member who has waited longest is signed up for it
+  automatically. You get a notification, and an email unless you have switched
+  shift emails off, that begins "A seat opened up". You are then on the sheet
+  like anyone else and can give the spot up if you can no longer come.
+- You wait for one role on a sheet and hold no seat while waiting. **Leave
+  the waiting list** takes you out of line.
+- You can wait only for a role with no open seat (or one others are already
+  waiting for), and only while signups are still open; after that the
+  **Wait for** buttons are not shown. If signups have closed when a seat
+  frees, nobody is moved up automatically; the organizer can still assign
+  someone from the list.
+- A seat that opens in a role people are waiting for goes to the first in
+  line. It is not offered for **Sign myself up**; join the waiting list to be
+  next.
+- You cannot join the list for a date you have approved time off or another
+  shift at the same time. If that changes after you join, you keep your place
+  and the next person able to come is signed up. If the seat is still open
+  when you give up the shift that was in the way, you are signed up then.
+- A seat also opens for the line when its holder's time off or leave of
+  absence is approved for that date.
+- Taking an open seat in another role takes you off the waiting list.
+- The waiting list is on the event's page only, not on the schedule. On the
+  schedule, an open seat held for the line is not offered for signup; the
+  signup box says to join the waiting list from the event page.
+
 Officers who can manage events see the organizer's **Volunteer staffing** card
 on the event instead, with the same seat rows. An officer seating someone else from the shift's **Assign someone to this shift**
 form chooses a **Role** rather than a position; **Fill All Open** is not

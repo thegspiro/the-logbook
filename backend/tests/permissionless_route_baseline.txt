@@ -487,6 +487,13 @@ app/api/v1/endpoints/scheduling.py::get_shift_handoff
 # shift outside the caller's org). Returns names of members seated on it.
 app/api/v1/endpoints/scheduling.py::get_shift_trainee_report_requirement
 app/api/v1/endpoints/scheduling.py::get_standing_claim_for_shift
+# Any member, as signup_for_shift is: the member puts only themselves in line,
+# on a sheet resolved in their own organization, through the eligibility and
+# signup-window checks their own signup passes.
+app/api/v1/endpoints/scheduling.py::join_shift_waitlist
+# Any member: removes only the caller's own place, matched on their user id
+# and organization.
+app/api/v1/endpoints/scheduling.py::leave_shift_waitlist
 app/api/v1/endpoints/scheduling.py::list_apparatus_options
 app/api/v1/endpoints/scheduling.py::list_basic_apparatus
 app/api/v1/endpoints/scheduling.py::list_exchange_candidates
