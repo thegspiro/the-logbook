@@ -12,6 +12,7 @@ import {
   VENMO,
   ZELLE,
   emptyDashboard,
+  metricSettings,
   order,
   settings,
   type Order,
@@ -158,6 +159,7 @@ const body = (route: Route) => route.request().postDataJSON() as Record<string, 
 
 async function mockStore(page: Page) {
   await page.route('**/api/v1/store/dashboard', (route) => json(route, DASHBOARD));
+  await page.route('**/api/v1/admin-hub/storefront/metrics', (route) => json(route, metricSettings));
   await page.route('**/api/v1/store/windows**', (route) => json(route, [FALL_WINDOW]));
   await page.route('**/api/v1/store/settings', (route) => {
     if (route.request().method() !== 'PUT') return json(route, state.settings);
