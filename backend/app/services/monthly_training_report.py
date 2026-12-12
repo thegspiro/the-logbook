@@ -475,12 +475,12 @@ async def build_monthly_report(
     )
     expiring_until = as_of + timedelta(days=expiring_within_days)
 
-    # The keys whose lapse is reported this month, and those met. A stored
-    # date is cleared when met, or when its lapse is not reported: no longer
+    # The keys whose lapse is reported this month, and every key graded. A
+    # stored date is cleared when its lapse is not reported: met, no longer
     # applying, in catch-up, excused or into a new period. Kept through such
     # a gap, it would date a later, unrelated lapse from the old one.
     ongoing: set[tuple[str, str]] = set()
-    met: set[tuple[str, str]] = set()
+    graded_keys: set[tuple[str, str]] = set()
     months: list[MemberMonth] = []
     for graded in graded_members:
         member_id = str(graded.member.id)
@@ -488,8 +488,8 @@ async def build_monthly_report(
         expiring: list[tuple[TrainingRequirement, date]] = []
         for req, ev in graded.evaluations:
             key = (member_id, str(req.id))
+            graded_keys.add(key)
             if ev.status == _COMPLETED:
-                met.add(key)
                 expires = _iso(ev.expiry_date)
                 if expires is not None and as_of < expires <= expiring_until:
                     expiring.append((req, expires))
@@ -543,14 +543,16 @@ async def build_monthly_report(
 
     if persist:
         # A row this month's report already counted is kept by a retry later
-        # in the send window: the requirement was switched off after the
-        # month end, not before it.
+        # in the send window only when the retry leaves it ungraded: the
+        # requirement or member was switched off after the month end, not
+        # before it. One the retry still grades but not as a lapse (not yet
+        # held, catch-up, met) is over, or a later lapse would be dated from it.
         stale = {
             key
             for key, row in stored_rows.items()
             if key not in ongoing
             and (
-                key in met
+                key in graded_keys
                 or row.last_reported_on is None
                 or row.last_reported_on < as_of
             )
