@@ -164,8 +164,12 @@ with one SELECT, so it is one consistent snapshot: paging by id across requests
 would miss an entry that took a lower id and committed after its page had
 passed. The browser saves the response without parsing it, so
 `timestamp_nanos` (19 digits, past a JavaScript number's exact range) stays the
-integer its row hash covers. The route requires a recent step-up, and the page
-asks the member to re-verify when needed.
+integer its row hash covers. The file ends at the last entry recorded before
+the export itself, whose own event is sealed only after it commits. One export
+runs per department at a time, because each holds a database connection while
+it streams; a second is refused with 429 until the first finishes. The route
+requires a recent step-up, and the page asks the member to re-verify when
+needed.
 
 `GET /api/v1/security/audit-log/export` is scoped to the caller's organization
 and returns the full chain values for offline integrity verification. The raw

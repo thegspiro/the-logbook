@@ -12,11 +12,13 @@ Provides endpoints for:
 
 import hashlib
 import json
+import secrets
 from datetime import datetime, timezone
 from typing import Any, AsyncIterator
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
+from loguru import logger
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
@@ -28,6 +30,7 @@ from app.core.audit import (
     log_audit_event,
     verify_audit_log_integrity,
 )
+from app.core.cache import cache_manager
 from app.core.config import settings
 from app.core.constants import AUDIT_EVENT_DATA_EXPORT
 from app.core.database import get_db
@@ -650,6 +653,53 @@ def _export_entry(log: AuditLog) -> dict[str, Any]:
     return entry
 
 
+# One full-history export per organization at a time. Each holds a database
+# connection for as long as its stream runs, so concurrent ones could take the
+# whole pool. The TTL frees a claim whose release never ran (a killed worker).
+_EXPORT_CLAIM_TTL_SECONDS = 30 * 60
+_local_export_claims: dict[str, str] = {}
+
+
+async def _claim_export(org_id: str) -> str | None:
+    """Claim the organization's export slot; return its token, or None if taken.
+
+    Redis makes the claim hold across workers. Without Redis the claim is
+    per process, which still bounds the exports to one per worker; the dict
+    holds at most one entry per organization exporting right now.
+    """
+    token = secrets.token_hex(16)
+    key = f"audit_export:{org_id}"
+    if cache_manager.is_connected and cache_manager.redis_client:
+        try:
+            taken = await cache_manager.redis_client.set(
+                key, token, nx=True, ex=_EXPORT_CLAIM_TTL_SECONDS
+            )
+            return token if taken else None
+        except Exception as exc:
+            logger.warning("Audit export claim fell back to this process: {!r}", exc)
+    if org_id in _local_export_claims:
+        return None
+    _local_export_claims[org_id] = token
+    return token
+
+
+async def _release_export(org_id: str, token: str) -> None:
+    """Release a claim, but only the one this export took.
+
+    A claim that outlived its TTL may since have gone to another export, so
+    a key now holding a different token is left alone.
+    """
+    if _local_export_claims.get(org_id) == token:
+        del _local_export_claims[org_id]
+    if cache_manager.is_connected and cache_manager.redis_client:
+        key = f"audit_export:{org_id}"
+        try:
+            if await cache_manager.redis_client.get(key) == token:
+                await cache_manager.redis_client.delete(key)
+        except Exception as exc:
+            logger.warning("Audit export claim release failed: {!r}", exc)
+
+
 @router.get("/audit-log/export/file")
 async def download_audit_log_export(
     request: Request,
@@ -674,6 +724,42 @@ async def download_audit_log_export(
     exact range) reaches the file as the integer its row hash covers.
     """
     org_id = str(current_user.organization_id)
+    claim = await _claim_export(org_id)
+    if claim is None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                "An audit log export is already running for this department. "
+                "Try again when it finishes."
+            ),
+        )
+    try:
+        return await _start_export_file(
+            request,
+            db,
+            current_user,
+            org_id,
+            claim,
+            event_type,
+            event_category,
+            severity,
+        )
+    except BaseException:
+        await _release_export(org_id, claim)
+        raise
+
+
+async def _start_export_file(
+    request: Request,
+    db: AsyncSession,
+    current_user: User,
+    org_id: str,
+    claim: str,
+    event_type: str | None,
+    event_category: str | None,
+    severity: str | None,
+) -> StreamingResponse:
+    """Record the export and open its stream; the stream releases ``claim``."""
     # The snapshot ends at the last entry that exists before this export is
     # recorded. The export's own event is sealed in the background after its
     # commit, so a snapshot that reached it could save it with null hashes,
@@ -722,27 +808,37 @@ async def download_audit_log_export(
         "filters": filters,
     }
     return StreamingResponse(
-        _export_file_chunks(db, query, header),
+        _export_file_chunks(db, query, header, org_id, claim),
         media_type="application/json",
         headers={"Content-Disposition": 'attachment; filename="audit-log.json"'},
     )
 
 
 async def _export_file_chunks(
-    db: AsyncSession, query: Select, header: dict[str, Any]
+    db: AsyncSession,
+    query: Select,
+    header: dict[str, Any],
+    org_id: str,
+    claim: str,
 ) -> AsyncIterator[str]:
     """The export file, one batch of rows at a time.
 
     ``total_entries`` closes the document because the count is only known
-    once the last row is written.
+    once the last row is written. The export slot is released however the
+    stream ends, including a download abandoned part-way.
     """
-    yield json.dumps(header)[:-1] + ', "entries": ['
-    total = 0
-    async for batch in iter_row_batches(db, query, scalars=True):
-        for log in batch:
-            yield ("," if total else "") + json.dumps(_export_entry(log), default=str)
-            total += 1
-    yield f'], "total_entries": {total}}}'
+    try:
+        yield json.dumps(header)[:-1] + ', "entries": ['
+        total = 0
+        async for batch in iter_row_batches(db, query, scalars=True):
+            for log in batch:
+                yield ("," if total else "") + json.dumps(
+                    _export_entry(log), default=str
+                )
+                total += 1
+        yield f'], "total_entries": {total}}}'
+    finally:
+        await _release_export(org_id, claim)
 
 
 @router.get("/intrusion-detection/status")

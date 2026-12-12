@@ -9,6 +9,8 @@ first version of the button, which paged the JSON route from the browser:
 * the export's own audit event is outside the snapshot. It is sealed in
   the background after its commit, so a snapshot that included it could
   save it with no hash to verify;
+* one export per organization at a time. Each holds a database connection
+  for as long as it streams, so concurrent ones could take the whole pool;
 * the body is the server's own JSON text. A browser that parses it rounds
   the 19-digit ``timestamp_nanos`` to a nearby double, and the row's hash no
   longer matches the row in the file.
@@ -20,6 +22,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy.dialects import mysql
 
 from app.api.v1.endpoints import security_monitoring
@@ -56,6 +59,19 @@ def _row(row_id: int, **overrides) -> AuditLog:
     return AuditLog(**values)
 
 
+@pytest.fixture(autouse=True)
+def _no_redis():
+    """Each test starts with no export claimed and Redis absent."""
+    security_monitoring._local_export_claims.clear()
+    with patch.object(
+        security_monitoring,
+        "cache_manager",
+        SimpleNamespace(is_connected=False, redis_client=None),
+    ):
+        yield
+    security_monitoring._local_export_claims.clear()
+
+
 def _user():
     return SimpleNamespace(id="admin-1", organization_id="org-1", username="it.mgr")
 
@@ -80,6 +96,14 @@ class _Rows:
 
 
 async def _download(rows: _Rows, events: list, last_id=7, **filters):
+    response, audit = await _open_download(rows, events, last_id, **filters)
+    with patch.object(security_monitoring, "iter_row_batches", rows):
+        body = "".join([chunk async for chunk in response.body_iterator])
+    return response, body, audit
+
+
+async def _open_download(rows: _Rows, events: list, last_id=7, **filters):
+    """Start a download and return its response with the body not yet read."""
     db = MagicMock()
 
     async def scalar(query):
@@ -102,8 +126,7 @@ async def _download(rows: _Rows, events: list, last_id=7, **filters):
             db,
             _user(),
         )
-        body = "".join([chunk async for chunk in response.body_iterator])
-    return response, body, audit
+    return response, audit
 
 
 class TestExportFile:
@@ -200,3 +223,97 @@ class TestExportFile:
             "event_category": None,
             "severity": "critical",
         }
+
+
+class FakeRedis:
+    """SET NX EX, GET and DELETE, shared as if by several workers."""
+
+    def __init__(self):
+        self.store: dict[str, str] = {}
+
+    async def set(self, key, value, nx=False, ex=None):
+        if nx and key in self.store:
+            return None
+        self.store[key] = value
+        return True
+
+    async def get(self, key):
+        return self.store.get(key)
+
+    async def delete(self, key):
+        self.store.pop(key, None)
+
+
+class TestOneExportAtATime:
+    async def test_a_second_export_is_refused_while_one_streams(self):
+        events: list = []
+        first, _ = await _open_download(_Rows([[_row(1)]], events), events)
+
+        second_events: list = []
+        with pytest.raises(HTTPException) as refused:
+            await _open_download(_Rows([[_row(1)]], second_events), second_events)
+        assert refused.value.status_code == 429
+        assert "already running" in refused.value.detail
+        assert second_events == []
+        await first.body_iterator.aclose()
+
+    async def test_the_slot_frees_once_the_file_is_sent(self):
+        events: list = []
+        await _download(_Rows([[_row(1)]], events), events)
+        again: list = []
+        _, body, _ = await _download(_Rows([[_row(2)]], again), again)
+        assert json.loads(body)["total_entries"] == 1
+
+    async def test_an_abandoned_download_frees_the_slot(self):
+        events: list = []
+        rows = _Rows([[_row(1)], [_row(2)]], events)
+        response, _ = await _open_download(rows, events)
+        with patch.object(security_monitoring, "iter_row_batches", rows):
+            iterator = response.body_iterator
+            await iterator.__anext__()
+            await iterator.aclose()
+
+        again: list = []
+        await _download(_Rows([[_row(3)]], again), again)
+        assert again.count("select") == 1
+
+    async def test_a_failure_before_streaming_frees_the_slot(self):
+        events: list = []
+        db = MagicMock()
+        db.scalar = AsyncMock(return_value=1)
+        db.commit = AsyncMock(side_effect=RuntimeError("commit failed"))
+        with (
+            patch.object(security_monitoring, "log_audit_event", AsyncMock()),
+            pytest.raises(RuntimeError),
+        ):
+            await security_monitoring.download_audit_log_export(
+                MagicMock(), None, None, None, db, _user()
+            )
+        assert security_monitoring._local_export_claims == {}
+
+        await _download(_Rows([[_row(1)]], events), events)
+        assert events.count("select") == 1
+
+    async def test_redis_holds_the_claim_across_workers_and_frees_only_its_own(
+        self,
+    ):
+        redis = FakeRedis()
+        with patch.object(
+            security_monitoring,
+            "cache_manager",
+            SimpleNamespace(is_connected=True, redis_client=redis),
+        ):
+            token = await security_monitoring._claim_export("org-1")
+            assert token is not None
+            assert redis.store == {"audit_export:org-1": token}
+            assert await security_monitoring._claim_export("org-1") is None
+            assert await security_monitoring._claim_export("org-2") is not None
+
+            # A claim that expired and went to another export is not freed.
+            redis.store["audit_export:org-1"] = "someone-else"
+            await security_monitoring._release_export("org-1", token)
+            assert redis.store["audit_export:org-1"] == "someone-else"
+
+            redis.store["audit_export:org-1"] = token
+            await security_monitoring._release_export("org-1", token)
+            assert "audit_export:org-1" not in redis.store
