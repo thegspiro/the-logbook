@@ -817,6 +817,21 @@ describe('MyTrainingPage', () => {
       expect(screen.getByRole('button', { name: 'Submit External Training' })).toBeInTheDocument();
     });
 
+    // The card's check covered every source but skills tests, so a member
+    // whose only results were skills tests was told nothing was on file
+    // directly beneath the list of them.
+    it('does not call a record empty when it holds skills-test results', async () => {
+      mockGetMyTraining.mockResolvedValue(emptyRecord);
+      mockGetTests.mockResolvedValue({ items: [], total: 2 });
+      renderWithRouter(<MyTrainingPage />);
+
+      expect(await screen.findByRole('button', { name: /^Skills Tests/ })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(mockGetTests).toHaveBeenCalledWith(expect.objectContaining({ candidate_id: 'user-1', limit: 1 }))
+      );
+      expect(screen.queryByRole('heading', { name: 'Nothing is on your training record yet' })).not.toBeInTheDocument();
+    });
+
     it('says no required training is assigned rather than N/A', async () => {
       mockGetMyTraining.mockResolvedValue(emptyRecord);
       renderWithRouter(<MyTrainingPage />);

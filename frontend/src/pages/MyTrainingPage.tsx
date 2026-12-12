@@ -596,10 +596,12 @@ const MyTrainingPage: React.FC = () => {
   const { user } = useAuthStore();
   const practicalSkillsMethod = usePracticalSkillsMethod();
   const showsSkillsTesting = offersSkillsTesting(practicalSkillsMethod);
-  // Under shift-report sign-offs the Skills Tests section is replaced by a
-  // read-only one, drawn only for a member who has results on file: switching
-  // deleted nothing, and this page is where a member reads their own results.
-  const [hasPastSkillTests, setHasPastSkillTests] = useState(false);
+  // Whether the member has any skills-test results on file. Under shift-report
+  // sign-offs it decides whether the read-only results section is drawn at all
+  // (switching deleted nothing, and this page is where a member reads their
+  // own results); under either method it keeps the empty-record card from
+  // telling a member with results that nothing is on file.
+  const [hasSkillTests, setHasSkillTests] = useState(false);
   // The cohorts this member is on the roster for — their recruit school or
   // other multi-class course. Empty hides the section.
   const [myCohorts, setMyCohorts] = useState<CourseCohort[]>([]);
@@ -660,24 +662,24 @@ const MyTrainingPage: React.FC = () => {
 
   const userId = user?.id;
   useEffect(() => {
-    if (showsSkillsTesting || !userId) return undefined;
+    if (!userId) return undefined;
     let cancelled = false;
     // candidate_id is required: for a training.manage holder the endpoint
     // otherwise answers for the whole department.
     skillsTestingService
       .getTests({ candidate_id: userId, include_practice: true, limit: 1 })
       .then((page) => {
-        if (!cancelled) setHasPastSkillTests(page.total > 0);
+        if (!cancelled) setHasSkillTests(page.total > 0);
       })
       .catch(() => {
         // Supplementary: a failed lookup leaves the section out rather than
         // putting an error on the member's training overview.
-        if (!cancelled) setHasPastSkillTests(false);
+        if (!cancelled) setHasSkillTests(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [showsSkillsTesting, userId]);
+  }, [userId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1056,7 +1058,7 @@ const MyTrainingPage: React.FC = () => {
               <MySkillTestsList userId={user.id} />
             </Section>
           )}
-          {user?.id && !showsSkillsTesting && hasPastSkillTests && (
+          {user?.id && !showsSkillsTesting && hasSkillTests && (
             <Section title="Past skills test results" icon={ClipboardCheck} defaultOpen={false}>
               <p className="text-theme-text-muted mb-3 text-sm">
                 Your department now records practical skills as sign-offs on shift reports, so no new skills tests are
@@ -1325,7 +1327,8 @@ const MyTrainingPage: React.FC = () => {
             !data.shift_reports?.length &&
             !shiftEvaluations.length &&
             !data.submissions?.length &&
-            !data.certifications?.length && (
+            !data.certifications?.length &&
+            !hasSkillTests && (
               <section className="card-secondary p-6" aria-labelledby="training-getting-started">
                 <h2 id="training-getting-started" className="text-theme-text-primary text-lg font-semibold">
                   Nothing is on your training record yet
