@@ -125,35 +125,6 @@ export interface UserWithRoles {
   roles: Role[];
 }
 
-export interface RoleWithUserCount extends Role {
-  user_count: number;
-}
-
-export interface RoleUserItem {
-  id: string;
-  username: string;
-  email: string;
-  first_name?: string;
-  last_name?: string;
-  preferred_name?: string | null;
-  /** Legal name (first + last). */
-  full_name?: string;
-  /** Preferred (else first) + last name. */
-  display_name?: string;
-  is_active: boolean;
-}
-
-export interface RoleUsersResponse {
-  role_id: string;
-  role_name: string;
-  users: RoleUserItem[];
-  total_count: number;
-}
-
-export interface RoleAssignment {
-  role_ids: string[];
-}
-
 export interface UserRoleResponse {
   user_id: string;
   username: string;

@@ -44,9 +44,6 @@ export const FUEL_TYPE_LABELS: Record<FuelType, string> = {
   other: 'Other',
 };
 
-export type CustomFieldType =
-  'text' | 'number' | 'decimal' | 'date' | 'datetime' | 'boolean' | 'select' | 'multi_select' | 'url' | 'email';
-
 export type MaintenanceCategory =
   'preventive' | 'repair' | 'inspection' | 'certification' | 'fluid' | 'cleaning' | 'other';
 
@@ -940,41 +937,6 @@ export interface ApparatusDocument {
   documentDate: string | null;
   uploadedBy: string | null;
   uploadedAt: string;
-}
-
-// =============================================================================
-// Custom Fields
-// =============================================================================
-
-export interface CustomFieldOption {
-  value: string;
-  label: string;
-}
-
-export interface ApparatusCustomField {
-  id: string;
-  organizationId: string;
-  name: string;
-  fieldKey: string;
-  description: string | null;
-  fieldType: CustomFieldType;
-  isRequired: boolean;
-  defaultValue: string | null;
-  placeholder: string | null;
-  options: CustomFieldOption[] | null;
-  minValue: number | null;
-  maxValue: number | null;
-  minLength: number | null;
-  maxLength: number | null;
-  regexPattern: string | null;
-  appliesToTypes: string[] | null;
-  sortOrder: number;
-  showInList: boolean;
-  showInDetail: boolean;
-  isActive: boolean;
-  createdBy: string | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
 // =============================================================================

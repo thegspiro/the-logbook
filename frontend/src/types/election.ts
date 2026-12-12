@@ -970,22 +970,6 @@ export interface ManualBallotBatch {
   total_ballots: number;
 }
 
-// Ballot Preview (secretary view with eligibility annotations)
-export interface BallotPreviewItem {
-  ballot_item: BallotItem;
-  eligible: boolean;
-  reason?: string;
-}
-
-export interface BallotPreview {
-  election_id: string;
-  user_id: string;
-  user_name: string;
-  items: BallotPreviewItem[];
-  total_eligible: number;
-  total_items: number;
-}
-
 // Eligibility Roster (secretary dashboard view)
 export interface RosterItemEligibility {
   ballot_item_id: string;

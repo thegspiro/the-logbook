@@ -276,21 +276,6 @@ export interface MinutesListItem {
   created_at: string;
 }
 
-export interface MinutesCreate {
-  title: string;
-  meeting_type: MeetingType;
-  meeting_date: string;
-  location?: string;
-  called_by?: string;
-  event_id?: string;
-  template_id?: string;
-  sections?: SectionEntry[];
-  header_config?: HeaderConfig;
-  footer_config?: FooterConfig;
-  motions?: MotionCreate[];
-  action_items?: ActionItemCreate[];
-}
-
 export interface MinutesUpdate {
   title?: string;
   meeting_type?: MeetingType;
