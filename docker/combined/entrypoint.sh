@@ -46,7 +46,7 @@ fi
 # A bind mount Docker had to create itself is owned by root, and the backend
 # runs as uid 1000, so the first upload would fail long after startup with an
 # error that does not name the directory. Refuse to start instead.
-for dir in /app/uploads /app/logs; do
+for dir in /app/uploads /app/logs /app/audit_archives; do
     if [ -d "$dir" ] && [ ! -w "$dir" ]; then
         log "$dir is not writable by uid $(id -u). On the host, run:"
         log "  chown -R $(id -u):$(id -g) <the folder mapped to $dir>"
