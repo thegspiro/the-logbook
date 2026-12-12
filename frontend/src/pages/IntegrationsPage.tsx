@@ -977,6 +977,11 @@ const IntegrationsPage: React.FC = () => {
       }
     }
 
+    // The reports folder is left out of the save when it is not a folder id
+    // (getConfigFromForm). The rest saves, but the dialog stays open with the
+    // entry and its message, so the refusal is not lost on close.
+    const folderRefused = integration.integration_type === 'google-workspace' && gwsSheetsFolderError !== null;
+
     setSaving(integrationId, true);
     try {
       const updated = await integrationsService.updateIntegration(
@@ -984,6 +989,13 @@ const IntegrationsPage: React.FC = () => {
         getConfigFromForm(integration.integration_type)
       );
       setIntegrations((prev) => prev.map((i) => (i.id === integrationId ? updated : i)));
+      if (folderRefused) {
+        setMcpConfigVersion((v) => v + 1);
+        toast.error(
+          `${integration.name} settings saved, but not the reports folder: it is not a Drive folder ID. Fix it and save again.`
+        );
+        return;
+      }
       if (openModalRef.current === integrationId) {
         setShowConnectModal(null);
         resetFormState();

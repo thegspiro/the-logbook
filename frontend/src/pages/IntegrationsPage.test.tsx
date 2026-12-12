@@ -2472,6 +2472,16 @@ describe('IntegrationsPage', () => {
       const sent = mockUpdateIntegration.mock.calls[0]?.[1] as Record<string, unknown> | undefined;
       expect(sent?.['suspend_on_retirement']).toBe(true);
       expect(sent).not.toHaveProperty('sheets_folder_id');
+
+      // The dialog stays open with the refused entry and its reason, rather
+      // than closing on the save and losing both.
+      await waitFor(() => expect(screen.getByTestId('settings-submit')).toBeEnabled());
+      expect(screen.getByLabelText('Reports folder for Google Sheets (optional)')).toHaveValue(
+        'https://drive.google.com/file/d/abc/view'
+      );
+      expect(screen.getByText(/Not a Drive folder ID/)).toBeInTheDocument();
+      expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining('but not the reports folder'));
+      expect(vi.mocked(toast.success)).not.toHaveBeenCalledWith('Google Workspace settings saved');
     });
 
     it('turns on suspending the account when a member retires', async () => {
