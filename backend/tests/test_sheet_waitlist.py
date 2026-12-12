@@ -529,6 +529,26 @@ class TestALineUnblockedElsewhere:
         assert await _seat(db_session, shift, riley) is not None
         assert await _waiting(db_session, shift) == []
 
+    async def test_cancelling_a_conflicting_shift_seats_the_member_in_line(
+        self, db_session
+    ):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+        await _wait(db_session, shift, riley)
+        duty = await self._overlapping_duty_shift(db_session, shift, riley)
+        await _give_up(db_session, shift, jordan)
+        assert await _seat(db_session, shift, riley) is None
+
+        _cancelled, error = await SchedulingService(db_session).cancel_shift(
+            uuid.UUID(duty.id), org.id, officer.id
+        )
+
+        assert error is None
+        assert await _seat(db_session, shift, riley) is not None
+        assert await _waiting(db_session, shift) == []
+
     async def test_scheduling_reports_who_waits_for_each_role(self, db_session):
         org, officer, event, shift = await _sheet_with(
             db_session, ("educator", 1), ("tour_guide", 1)

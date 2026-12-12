@@ -3356,6 +3356,10 @@ class SchedulingService:
             await self._cancel_swaps_for_vacated_seats(
                 organization_id, shift_ids=[shift_id]
             )
+            # Every seat on the shift is gone at once, without passing
+            # through the per-seat sync: a member in line elsewhere whom this
+            # shift was in the way of can now be seated.
+            await self._promote_nearby_waitlists(shift_id, organization_id)
             return shift, None
         except Exception as e:
             await self.db.rollback()
