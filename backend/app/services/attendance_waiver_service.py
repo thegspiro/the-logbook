@@ -92,7 +92,9 @@ from typing import (
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import and_, false, func, or_, select
+from sqlalchemy import and_, false, func
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -1851,7 +1853,26 @@ class AttendanceWaiverService:
                     await self._series_pending(org_id, str(batch_id)),
                     decisions,
                 )
+                # A failed notice or email rolls the session back, which
+                # expires every loaded instance: the officer and the requests
+                # left pending as well as those approved. The caller still
+                # describes them all, and an expired attribute raises in an
+                # async session rather than loading.
+                await self._reload(actor, *approved, *(r for r, _ in left))
         return SeriesApproval(approved=approved, left=left)
+
+    async def _reload(self, *instances: Any) -> None:
+        for instance in instances:
+            try:
+                await self.db.refresh(instance)
+            except Exception:
+                # The identity, not ``instance.id``: reading an attribute of
+                # an instance that failed to reload raises again.
+                logger.exception(
+                    "Failed to reload {} {}",
+                    type(instance).__name__,
+                    sa_inspect(instance).identity,
+                )
 
     async def _series_pending(self, org_id: str, batch_id: str) -> int:
         """How many of the series are still waiting, whether left by this
@@ -3415,11 +3436,6 @@ class AttendanceWaiverService:
             org_id, decision_ids, member_path
         )
         logger.info("Waiver series {}: {} decision email(s) sent", batch_id, sent)
-        for request in approved:
-            try:
-                await self.db.refresh(request)
-            except Exception:
-                logger.exception("Failed to reload waiver request {}", request.id)
 
     async def _add_series_copies(
         self,

@@ -584,6 +584,35 @@ class TestRoutes:
         stored = await _requests(db_session, dept.org)
         assert {r.status for r in stored} == {AttendanceWaiverStatus.PENDING}
 
+    async def test_a_failed_email_still_reports_what_was_approved_and_left(
+        self, as_user, db_session, dept, outbox
+    ):
+        # The email service rolls the session back on a failure, which
+        # expires every loaded request, the ones left pending included.
+        await dept.policy(cap=1, cap_period="calendar_year")
+        batch, ids = await _submitted(db_session, dept, 2)
+
+        async def broken(self, *args, **kwargs):
+            # A failure after the email service has read the database, so
+            # its rollback has an open transaction to end.
+            await self.db.execute(select(AttendanceWaiverRequest.id).limit(1))
+            raise RuntimeError("mail server down")
+
+        with patch.object(
+            engine.AttendanceWaiverEmails, "_send_for_series_decision", broken
+        ):
+            async with as_user(dept.officer) as client:
+                done = await client.post(
+                    f"/api/v1/training/waivers/requests/series/{batch}/approve",
+                    json={"request_ids": await _ids_in(db_session, batch)},
+                )
+
+        assert done.status_code == 200, done.text
+        assert [r["event_id"] for r in done.json()["approved"]] == ids[:1]
+        assert [p["request"]["event_id"] for p in done.json()["left_pending"]] == [
+            ids[1]
+        ]
+
     async def test_a_member_cannot_approve_their_own_series(
         self, as_user, db_session, dept, outbox
     ):
