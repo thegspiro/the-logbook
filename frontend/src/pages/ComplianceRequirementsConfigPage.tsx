@@ -148,6 +148,12 @@ export default function ComplianceRequirementsConfigPage() {
   // A failed list read is not a department that has never generated a report.
   const [reportsLoadFailed, setReportsLoadFailed] = useState(false);
   const reportsLoadSeq = useRef(0);
+  // The config payload as loaded, so a save that changed only the Required
+  // boxes does not send the whole form: PUT /config writes every field it is
+  // given, and an untouched threshold here would put back one saved from
+  // another tab since this page loaded.
+  const loadedConfigPayload = useRef<string | null>(null);
+  const snapshotPending = useRef(false);
 
   // Config form state
   const [thresholdType, setThresholdType] = useState('percentage');
@@ -221,6 +227,7 @@ export default function ComplianceRequirementsConfigPage() {
       }
       setConfig(data);
       setConfigLoadFailed(false);
+      snapshotPending.current = true;
       if (data) {
         setThresholdType(data.thresholdType);
         setCompliantThreshold(data.compliantThreshold);
@@ -366,44 +373,56 @@ export default function ComplianceRequirementsConfigPage() {
     void loadEmailPolicy();
   }, [loadEmailPolicy]);
 
+  const buildConfigUpdate = (): ComplianceConfigUpdate => {
+    const recipientsList = reportEmailRecipients
+      .split(',')
+      .map((s: string) => s.trim())
+      .filter(Boolean);
+    const daysList = notifyDaysBefore
+      .split(',')
+      .map((s: string) => parseInt(s.trim(), 10))
+      .filter((n: number) => !isNaN(n));
+
+    return {
+      threshold_type: thresholdType,
+      compliant_threshold: compliantThreshold,
+      at_risk_threshold: atRiskThreshold,
+      grace_period_days: gracePeriodDays,
+      include_current_month: includeCurrentMonth,
+      leave_month_rule: leaveMonthRule,
+      auto_report_frequency: autoReportFrequency,
+      // null (not undefined) when the officer clears the field: this same
+      // payload also drives PUT /config, whose partial-update semantics
+      // treat an omitted key as "leave untouched" — an emptied box would
+      // silently keep mailing the old recipient list. See CMP2-2.
+      report_email_recipients: recipientsList.length > 0 ? recipientsList : null,
+      report_day_of_month: reportDayOfMonth,
+      notify_non_compliant_members: notifyNonCompliant,
+      notify_days_before_deadline: daysList.length > 0 ? daysList : null,
+      monthly_emails: monthlyEmails,
+    };
+  };
+
+  // Taken once the loaded config has rendered into the form.
+  useEffect(() => {
+    if (snapshotPending.current) {
+      snapshotPending.current = false;
+      loadedConfigPayload.current = JSON.stringify(buildConfigUpdate());
+    }
+  });
+
   const handleSaveConfig = async () => {
     setIsSaving(true);
     try {
-      const recipientsList = reportEmailRecipients
-        .split(',')
-        .map((s: string) => s.trim())
-        .filter(Boolean);
-      const daysList = notifyDaysBefore
-        .split(',')
-        .map((s: string) => parseInt(s.trim(), 10))
-        .filter((n: number) => !isNaN(n));
-
-      const updateData: ComplianceConfigUpdate = {
-        threshold_type: thresholdType,
-        compliant_threshold: compliantThreshold,
-        at_risk_threshold: atRiskThreshold,
-        grace_period_days: gracePeriodDays,
-        include_current_month: includeCurrentMonth,
-        leave_month_rule: leaveMonthRule,
-        auto_report_frequency: autoReportFrequency,
-        // null (not undefined) when the officer clears the field: this same
-        // payload also drives PUT /config, whose partial-update semantics
-        // treat an omitted key as "leave untouched" — an emptied box would
-        // silently keep mailing the old recipient list. See CMP2-2.
-        report_email_recipients: recipientsList.length > 0 ? recipientsList : null,
-        report_day_of_month: reportDayOfMonth,
-        notify_non_compliant_members: notifyNonCompliant,
-        notify_days_before_deadline: daysList.length > 0 ? daysList : null,
-        monthly_emails: monthlyEmails,
-      };
-
-      if (config) {
-        await complianceConfigService.updateConfig(updateData);
-      } else {
-        await complianceConfigService.initializeConfig(updateData);
+      const updateData = buildConfigUpdate();
+      if (!config || JSON.stringify(updateData) !== loadedConfigPayload.current) {
+        if (config) {
+          await complianceConfigService.updateConfig(updateData);
+        } else {
+          await complianceConfigService.initializeConfig(updateData);
+        }
+        await loadConfig();
       }
-
-      await loadConfig();
       if (await saveRequiredEmailKinds()) {
         toast.success('Configuration saved');
       }

@@ -414,6 +414,46 @@ class TestTheReport:
         assert lapse.since == date(2027, 1, 31)
         assert member.id == back.members[0].graded.member.id
 
+    async def test_a_retry_in_the_same_period_keeps_a_reported_lapse_date(
+        self, db_session
+    ):
+        """The send rebuilds the month's report each day of its window. A
+        requirement switched off on the 2nd, after the 1st reported its lapse,
+        did not stop applying at that month end: the retry keeps the date, and
+        the lapse is still dated from it once switched back on."""
+        from app.models.training import DueDateType, TrainingUnmetSince
+
+        org, _member = await _department(db_session)
+        req = await _requirement(
+            db_session,
+            org,
+            name="Rolling CE",
+            required_hours=12.0,
+            due_date_type=DueDateType.ROLLING,
+            rolling_period_months=12,
+        )
+        await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        req.active = False
+        await db_session.flush()
+        await report.build_monthly_report(
+            db_session, org, date(2026, 12, 2), expiring_within_days=90
+        )
+        stored = await db_session.execute(
+            select(TrainingUnmetSince.unmet_since).where(
+                TrainingUnmetSince.organization_id == org.id
+            )
+        )
+        assert stored.scalars().all() == [date(2026, 11, 30)]
+
+        req.active = True
+        await db_session.flush()
+        later = await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        assert later.members[0].lapses[0].since == date(2026, 11, 30)
+
     async def test_a_preview_writes_no_row(self, db_session):
         from app.models.training import DueDateType, TrainingUnmetSince
 

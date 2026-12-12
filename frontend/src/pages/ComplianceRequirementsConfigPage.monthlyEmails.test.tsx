@@ -160,6 +160,29 @@ describe('ComplianceRequirementsConfigPage — monthly training emails', () => {
 
     await waitFor(() => expect(mockSetRequired).toHaveBeenCalledTimes(1));
     expect(mockSetRequired).toHaveBeenCalledWith(OFFICER, true);
+  });
+
+  it('a Required-only save does not write the configuration', async () => {
+    // The whole form is sent on a configuration save; a policy-only save that
+    // sent it too would put back any threshold saved from another tab since.
+    await renderLoaded();
+    await userEvent.click(requiredBox('Member summary'));
+
+    await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
+
+    await waitFor(() => expect(mockSetRequired).toHaveBeenCalledWith(SUMMARY, true));
+    expect(mockUpdateConfig).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith('Configuration saved');
+  });
+
+  it('a configuration change and a Required change are both saved', async () => {
+    await renderLoaded();
+    await userEvent.click(screen.getByRole('switch', { name: 'Member summary' }));
+    await userEvent.click(requiredBox('Training officer report'));
+
+    await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
+
+    await waitFor(() => expect(mockSetRequired).toHaveBeenCalledWith(OFFICER, true));
     expect(mockUpdateConfig).toHaveBeenCalledTimes(1);
   });
 
@@ -171,7 +194,7 @@ describe('ComplianceRequirementsConfigPage — monthly training emails', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
 
-    await waitFor(() => expect(mockUpdateConfig).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Configuration saved'));
     expect(mockSetRequired).not.toHaveBeenCalled();
   });
 
@@ -189,6 +212,7 @@ describe('ComplianceRequirementsConfigPage — monthly training emails', () => {
   it('a failed config save leaves the policy alone', async () => {
     mockUpdateConfig.mockRejectedValue(new Error('boom'));
     await renderLoaded();
+    await userEvent.click(screen.getByRole('switch', { name: 'Member summary' }));
     await userEvent.click(requiredBox('Member summary'));
 
     await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
