@@ -57,6 +57,23 @@ vi.mock('../stores/authStore', () => {
   };
 });
 
+// The department's seat names arrive after the first render; a test that
+// needs them holds the load open and releases it. Everything else reads the
+// real module's defaults.
+interface SeatNames {
+  custom: { value: string; label: string }[];
+  load: Promise<void>;
+}
+const seatNames = vi.hoisted((): SeatNames => ({ custom: [], load: Promise.resolve() }));
+vi.mock('../modules/scheduling/services/shiftSettingsApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../modules/scheduling/services/shiftSettingsApi')>();
+  return {
+    ...actual,
+    ensureShiftSettingsLoaded: () => seatNames.load,
+    getCachedShiftSettings: () => ({ ...actual.getCachedShiftSettings(), customPositions: seatNames.custom }),
+  };
+});
+
 // Callable as well: the page raises a non-blocking warning with toast(...).
 vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -65,6 +82,8 @@ vi.mock('react-hot-toast', () => ({
 describe('TrainingRequirementsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    seatNames.custom = [];
+    seatNames.load = Promise.resolve();
     mockGetRequirements.mockResolvedValue([
       {
         id: 'req-1',
@@ -125,6 +144,39 @@ describe('TrainingRequirementsPage', () => {
 
     expect(screen.getByText('Counts Time As:')).toBeInTheDocument();
     expect(screen.getByText('Driver/Operator')).toBeInTheDocument();
+  });
+
+  it('shows the department’s name for a seat once its seat names arrive', async () => {
+    let release: () => void = () => undefined;
+    seatNames.load = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockGetRequirements.mockResolvedValue([
+      {
+        id: 'req-rescue',
+        name: 'Rescue Shifts',
+        requirement_type: 'shifts',
+        source: 'department',
+        shift_credited: true,
+        credited_seat: 'rescue_tech',
+        required_shifts: 6,
+        frequency: 'annual',
+        applies_to_all: true,
+        active: true,
+        due_date_type: 'calendar_period',
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      },
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<TrainingRequirementsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Expand details' }));
+    expect(screen.getByText('rescue tech')).toBeInTheDocument();
+
+    seatNames.custom = [{ value: 'rescue_tech', label: 'Rescue Tech' }];
+    release();
+
+    expect(await screen.findByText('Rescue Tech')).toBeInTheDocument();
   });
 
   it('renders the requirements page', async () => {
