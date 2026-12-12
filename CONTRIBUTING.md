@@ -313,13 +313,18 @@ Business logic belongs in `backend/app/services/<module>_service.py`, ORM
 models in `models/`, Pydantic schemas in `schemas/`. Guard each route with
 `Depends(require_permission("my_module.view"))` and org-scope every query.
 
-3. **Register the module** in both registries:
-   - `frontend/src/types/modules.ts` (`AVAILABLE_MODULES`) — id, category
-     (`core` / `recommended` / `optional`), icon, route, feature list. The
-     category decides whether the module is on by default and whether an
-     organization may disable it.
+3. **Register the module** where setup and Settings can offer it:
+   - `ModuleSettings` in `backend/app/schemas/organization.py` — the stored
+     on/off field — and exactly one of the buckets in
+     `backend/app/services/onboarding.py` (`ONBOARDING_CORE_MODULES`,
+     `ONBOARDING_OFFERED_MODULES` or `ONBOARDING_SETTINGS_ONLY_MODULES`).
    - `frontend/src/modules/onboarding/config/moduleRegistry.ts` — the single
      source for onboarding, the module overview, and position setup.
+   - `STANDARD_MODULES` or `ADDITIONAL_MODULES` in
+     `frontend/src/pages/SettingsPage.tsx`, if an administrator should be able
+     to switch it on or off later.
+
+   `backend/tests/test_onboarding_module_parity.py` fails when these disagree.
 
    Availability is decided **per organization at runtime** (`enabled_modules`
    in organization settings), which the navigation reads. There are no
