@@ -35,7 +35,7 @@
     {
       "id": "settings",
       "section": "Two switches, not one",
-      "say": "Setup lives under Store Settings. Turning the module on put the store in your menu. This is the second switch."
+      "say": "All of this is under Store Settings. Turning the module on put the store in your menu. This is the second switch."
     },
     {
       "id": "live",
@@ -48,7 +48,7 @@
     },
     {
       "id": "methods",
-      "say": "Tick every method you accept, then fill in the details. A Venmo handle, your Cash App name, the email your Zelle account uses, and who checks are payable to."
+      "say": "Tick every method you accept, then fill in the details. A Venmo handle, your Cash App name, the email members send bank transfers to, and who checks are payable to."
     },
     {
       "id": "hidden",
