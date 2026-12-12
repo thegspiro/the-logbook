@@ -17,7 +17,7 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.election import Election
+from app.models.election import Candidate, Election
 from app.services.election_service import ElectionService
 
 pytestmark = [pytest.mark.integration]
@@ -173,3 +173,29 @@ async def test_runoff_carries_the_candidate_selection_items_only(
     assert [i["id"] for i in items] == ["chief"]
     assert items[0]["position"] == "Chief"
     assert "prospect_package_id" not in items[0]
+
+
+async def test_eliminate_lowest_reruns_a_two_way_tie_between_both(
+    db_session: AsyncSession, tied_chief_election
+):
+    """Eliminate Lowest drops the last candidate of the field, which on a
+    1-1 tie put one of the two tied candidates on the runoff ballot alone.
+    A tie re-runs between the tied candidates whatever the runoff type."""
+    await db_session.execute(
+        text("UPDATE elections SET runoff_type = 'eliminate_lowest' WHERE id = :id"),
+        {"id": tied_chief_election["election_id"]},
+    )
+    await db_session.flush()
+    runoff = await _close_after_a_one_one_tie(db_session, tied_chief_election)
+    names = (
+        (
+            await db_session.execute(
+                select(Candidate.name)
+                .where(Candidate.election_id == runoff.id)
+                .order_by(Candidate.name)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert names == ["A", "B"]

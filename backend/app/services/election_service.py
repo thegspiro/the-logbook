@@ -7412,7 +7412,17 @@ class ElectionService:
 
         seats = getattr(election, "seats_per_position", 1) or 1
 
-        def _advancing(ranked: List[Candidate]) -> List[Candidate]:
+        def _advancing(
+            ranked: List[Candidate], tied: Optional[set] = None
+        ) -> List[Candidate]:
+            # A race left without a winner by a tie re-runs between the tied
+            # candidates, whatever the runoff type: eliminate_lowest on a
+            # two-way tie would put one of them on the ballot unopposed, and
+            # on a ranked race it would bring back candidates the instant
+            # runoff already eliminated. Ballot order is kept.
+            tied_field = [c for c in ranked if str(c.id) in (tied or set())]
+            if len(tied_field) > seats:
+                return tied_field
             # A runoff needs more candidates than seats, or every one of
             # them would be elected unopposed.
             if len(ranked) <= seats:
@@ -7439,7 +7449,9 @@ class ElectionService:
                     key=lambda c: position_counts.get(str(c.id), 0),
                     reverse=True,
                 )
-                advancing = _advancing(ranked)
+                advancing = _advancing(
+                    ranked, {str(c.candidate_id) for c in pr.candidates if c.is_tied}
+                )
                 if advancing:
                     advancing_candidates.extend(advancing)
                     if pr.position in configured_positions:
@@ -7461,7 +7473,8 @@ class ElectionService:
                     all_candidates,
                     key=lambda c: candidate_vote_counts.get(c.id, 0),
                     reverse=True,
-                )
+                ),
+                {str(c.candidate_id) for c in results.overall_results if c.is_tied},
             )
 
         if not advancing_candidates:
