@@ -10,7 +10,10 @@
     "sub": "Free & Open Source",
     "url": "TheLogbook.us/help"
   },
-  "screen": { "width": 1180, "height": 820 },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
   "shots": [
     {
       "id": "decision",
@@ -48,7 +51,7 @@
     {
       "id": "override",
       "section": "One skill",
-      "say": "Then override it on a single skill, or a single test, where the norm doesn't fit. This is the trauma sheet."
+      "say": "Then override it on a single skill sheet where the norm doesn't fit. This is the trauma sheet."
     },
     {
       "id": "inherit",
