@@ -1,0 +1,89 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/10-training-pipelines-member-guide.md — CHAPTERS 5 and 6",
+  "series": "Training Pipelines, Member's Guide",
+  "chapter": "Chapters 5 & 6",
+  "title": "Staying on Pace, and Moving Forward",
+  "callout": "The earlier you flag it, the easier it is to fix",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "nudge",
+      "section": "The pipeline watches for you",
+      "say": "You've got a life outside the firehouse, and it's easy to drift behind without noticing. So the system keeps an eye out."
+    },
+    {
+      "id": "heads",
+      "say": "If you're falling behind pace, or a deadline is close and you're not where you should be, you get a heads-up, and so do your training officers. It's not a gotcha. It's an early nudge, so you can catch up while there's still time."
+    },
+    {
+      "id": "deadline",
+      "section": "Reading a deadline",
+      "say": "Open it, and you land on your progress. It always shows your time remaining, and here it says you're behind schedule."
+    },
+    {
+      "id": "milestone",
+      "say": "Your next milestone is just below. When a deadline's tight, that's your cue to log any outstanding training, ask about an upcoming session, or reach out to an officer. The earlier you flag it, the easier it is to fix."
+    },
+    {
+      "id": "expired",
+      "say": "If the date does pass, your enrollment goes to Expired, and you'll be told, as will your training officers."
+    },
+    {
+      "id": "reopen",
+      "say": "That's not the end of it. An officer can reopen it, usually with a new deadline. Everything you'd already finished is still there."
+    },
+    {
+      "id": "checklist",
+      "section": "Checklist steps you can read",
+      "say": "If you've got a checklist requirement, like this task book, you can read the actual steps, and see which ones are signed off."
+    },
+    {
+      "id": "count",
+      "say": "They're signed off one at a time, so six steps done reads as six of eight, instead of sitting at zero until the last one."
+    },
+    {
+      "id": "hidden",
+      "say": "A line like this at the bottom is steps your officer records on their side, like references or a background check. They still count toward the total, so a requirement can't read a hundred percent while something's still outstanding."
+    },
+    {
+      "id": "ahead",
+      "section": "Sessions for a later phase",
+      "say": "RSVP to a session for a phase you haven't reached yet, and you'll see a friendly warning that it's for a later phase."
+    },
+    {
+      "id": "anyway",
+      "say": "You can still attend. Choose RSVP and you're on the list. Just know it's ahead of where you are."
+    },
+    {
+      "id": "advance",
+      "section": "Advancing phases",
+      "say": "When you finish everything required in your current phase, you move to the next one automatically, and your You are here marker jumps forward."
+    },
+    {
+      "id": "signoff",
+      "say": "Some phases, like a live fire or certification phase, need an officer to sign off before you advance. If you're done but haven't moved, that's why. Your officer gives the final nod."
+    },
+    {
+      "id": "leave",
+      "section": "Leaving a program",
+      "say": "And if a program no longer applies to you, say you stepped back from a level you don't need to keep, choose Leave program from your progress view."
+    },
+    {
+      "id": "left",
+      "say": "It drops off your dashboard and stops the reminders. Your history is kept, and an officer can enroll you again later if things change."
+    },
+    {
+      "id": "outro",
+      "say": "That's your pipeline. Check it on your dashboard, let the automatic feeds do most of the work, submit anything you did on your own, and act on the nudges when they come."
+    }
+  ]
+}
