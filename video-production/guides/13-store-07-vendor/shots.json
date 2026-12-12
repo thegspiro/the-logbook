@@ -1,0 +1,95 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/13-department-store.md — CHAPTER 8",
+  "series": "The Department Store",
+  "chapter": "Chapter 8",
+  "title": "Closing the Window and Calling the Vendor",
+  "callout": "Two tables: buy this, stitch that",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The tally",
+      "say": "It's the last night of the fall window. Fourteen orders in, and the vendor needs one order from you, not fourteen."
+    },
+    {
+      "id": "close",
+      "say": "Close ordering. Leave the email ticked, so everyone who ordered hears what happens next."
+    },
+    {
+      "id": "closed",
+      "say": "Members can't add anything now."
+    },
+    {
+      "id": "tally",
+      "say": "Open the tally. Fourteen orders from thirteen members, most of it collected, a little still outstanding."
+    },
+    {
+      "id": "vendorlist",
+      "say": "And here's the number you came for. Three medium, six large, seven extra large, two double, one triple. Nineteen shirts. That's your vendor order, with no spreadsheet and no counting twice."
+    },
+    {
+      "id": "held",
+      "say": "This department runs the strictest payment rule, so two unpaid orders are held back, and they're not in those totals."
+    },
+    {
+      "id": "chase",
+      "say": "They're still shown, not quietly dropped, so you can chase them before the order goes in. Take their money, and they rejoin the totals on the spot."
+    },
+    {
+      "id": "lines",
+      "say": "Underneath, the same shirts broken out by name. That's what the vendor embroiders."
+    },
+    {
+      "id": "twotables",
+      "say": "Two tables, because they answer different questions. Nineteen shirts, eleven names, five sizes."
+    },
+    {
+      "id": "placed",
+      "section": "Tell the vendor",
+      "say": "Place the order with your vendor, then come back and record it. Who, their order number, and when you expect it."
+    },
+    {
+      "id": "three",
+      "say": "One press does three things. It stamps the window as ordered, moves every eligible order to ordered, and emails those members the expected date."
+    },
+    {
+      "id": "skipped",
+      "say": "The two held back orders are skipped, not moved along. They weren't on the sheet the vendor got, and the message says so."
+    },
+    {
+      "id": "wanted",
+      "say": "That email is the one members actually want. Six quiet weeks between ordering closed and come get it is six weeks of people asking you in the bay."
+    },
+    {
+      "id": "unpaid",
+      "section": "Chasing and the export",
+      "say": "For the chase list, filter the orders to unpaid. Two people."
+    },
+    {
+      "id": "export",
+      "say": "Export the spreadsheet for line by line detail, names, sizes and embroidery text. That's the file the vendor wants."
+    },
+    {
+      "id": "heldcol",
+      "say": "It keeps every order, unpaid ones too, because it's your treasurer's record as well. On the strict rule, drop the rows marked held from the vendor order before you send it."
+    },
+    {
+      "id": "fulfil",
+      "section": "Closing out",
+      "say": "The window itself closes out only once every order in it is handed over or cancelled. Until then, it says how many are left."
+    },
+    {
+      "id": "outro",
+      "say": "Shirts arrive, set them ready for pickup, hand them out at drill. The store never touched your members' money. It just made sure nobody has to remember who owes what."
+    }
+  ]
+}
