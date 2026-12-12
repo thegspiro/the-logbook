@@ -209,8 +209,10 @@ test('capture 11-build-01-program', async ({ page }) => {
     });
     await shot('more', async () => {
       for (let i = 1; i < PHASE_NAMES.length; i++) {
+        // The button sits at the top of the step, off screen once a few phases are open.
+        await centre(page, main.getByRole('button', { name: 'Add Phase' }));
         await tap(page, main.getByRole('button', { name: 'Add Phase' }));
-        await phaseName(i).waitFor();
+        await phaseName(i).waitFor({ timeout: 5000 });
         await centre(page, phaseName(i));
         await phaseName(i).pressSequentially(PHASE_NAMES[i] ?? '', {
           delay: 40,
