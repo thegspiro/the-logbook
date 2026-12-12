@@ -418,41 +418,6 @@ async def update_application(
         )
 
 
-@router.delete("/applications/{application_id}", status_code=status.HTTP_200_OK)
-async def delete_application(
-    application_id: UUID,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("fundraising.manage")),
-):
-    """
-    Delete a grant application
-
-    **Authentication required**
-    **Requires permission: fundraising.manage**
-    """
-    try:
-        service = GrantService(db)
-        deleted = await service.delete_application(
-            application_id=str(application_id),
-            organization_id=str(current_user.organization_id),
-            user_id=str(current_user.id),
-        )
-        if not deleted:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Grant application not found",
-            )
-        return {"detail": "Grant application deleted"}
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error deleting grant application: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=safe_error_detail(e),
-        )
-
-
 # ============================================
 # Grant Budget Item Endpoints
 # ============================================
@@ -2151,40 +2116,6 @@ async def update_opportunity(
         )
     except Exception as e:
         logger.error(f"Error updating grant opportunity: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=safe_error_detail(e),
-        )
-
-
-@router.delete("/{opportunity_id}", status_code=status.HTTP_200_OK)
-async def delete_opportunity(
-    opportunity_id: UUID,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("fundraising.manage")),
-):
-    """
-    Delete a grant opportunity
-
-    **Authentication required**
-    **Requires permission: fundraising.manage**
-    """
-    try:
-        service = GrantService(db)
-        deleted = await service.delete_opportunity(
-            opportunity_id=str(opportunity_id),
-            organization_id=str(current_user.organization_id),
-        )
-        if not deleted:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Grant opportunity not found",
-            )
-        return {"detail": "Grant opportunity deleted"}
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error deleting grant opportunity: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=safe_error_detail(e),
