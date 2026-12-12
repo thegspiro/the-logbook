@@ -234,6 +234,12 @@ this narration walks. The demo seeder produces both.]**
 > "Each event card shows the name, date, time, location, and how many people
 > have RSVPed. Click on any event to see the full details."
 
+> "If an outreach event still needs help, its card says **Volunteers needed**
+> and how many spots are open. Tap it and you land right on the signup sheet."
+
+**[PRODUCTION NOTE — 2026-12-12. New line, about 8 seconds (#5152). The badge
+shows only on a published, upcoming event whose sheet still has open seats.]**
+
 **[SCREEN: An event card carrying a "Counts toward attendance" badge beside
 "Mandatory"; the same badge on the calendar and the event page]**
 

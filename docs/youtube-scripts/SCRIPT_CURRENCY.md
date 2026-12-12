@@ -1,5 +1,35 @@
 # Script currency
 
+## 2026-12-12 pass
+
+**Edited:**
+
+- **03 IT manager.** A new beat, "Who is getting what: the Recipients tab",
+  with a production note (#5153).
+- **04 Fire Chief, Event Templates.** A starter-gallery beat and production
+  note; the note also says the "Events → Templates" path is the Events page's
+  **⋯** menu → **Event Templates** (#5152).
+- **05 Training officer.** The waiver production note extended: a declined
+  series now gives one notice and one email per decider, so footage of
+  per-session notices is out of date (#5146).
+- **06 Member, events list.** A **Volunteers needed** line and production note
+  (#5152).
+- **09 Pipelines officer.** Production note: the trainer rule applies from the
+  moment a training seat is added, so footage of a non-trainer signing into the
+  driver seat before the candidate arrives is wrong; the Seat trainers setting
+  and the wider **Target Position** list (#5155).
+- **16 Training officer part 2.** A production note on **Assigned Members
+  Only** in the template-builder beat (#5161), and an optional insert of about
+  40 seconds on department qualifications, filmed as an officer without
+  **Manage member profiles** so the greyed built-in choices show (#5150).
+
+**Flagged, not edited:**
+
+- **16.** Chapter timings and the clip table need re-timing if the optional
+  insert is used (as for the 2026-12-11 beat).
+- **13 Department store.** Unaffected; the removed `cancelWindow` client method
+  was never on screen.
+
 ## 2026-12-11 pass
 
 **Edited:**

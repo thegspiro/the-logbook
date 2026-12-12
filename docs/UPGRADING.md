@@ -154,7 +154,8 @@ and refused to boot an existing one.
   seeded Community Outreach Manager position, so its holder can seat members
   on the volunteer signup sheets they open. The permission is not limited to
   signup sheets: it also lets the holder assign members on duty shifts. The
-  position is changed only where it still holds `events.manage`; one an
+  position is changed only where it still holds `events.manage` or
+  `events.*`, and not where `scheduling.*` already covers it; one an
   administrator took event management off is left alone, as is any position
   a department created itself. Remove the permission on the positions screen
   if your department does not want it. The downgrade removes it from the same
