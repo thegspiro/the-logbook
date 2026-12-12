@@ -60,9 +60,7 @@ describe('RichTextEditor', () => {
     await user.click(box);
     await user.click(screen.getByRole('button', { name: 'Bold' }));
     expect(screen.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true');
-    // The editor takes focus back from the toolbar button asynchronously;
-    // keys typed before that would go nowhere.
-    await waitFor(() => expect(box).toHaveFocus());
+    expect(box).toHaveFocus();
     await user.keyboard('loud');
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('<p><strong>loud</strong></p>'));
   });
