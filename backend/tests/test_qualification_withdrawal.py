@@ -439,3 +439,126 @@ class TestABulkUpdateDoesNotUndoIt:
 
         assert result.imported == 1
         assert result.preview_token == preview.preview_token
+
+    async def test_an_add_does_not_overwrite_a_card_saved_meanwhile(
+        self, db_session, monkeypatch
+    ):
+        """Found in review. The preview said "Add"; an officer saved the card
+        while the import was writing, after everything the import had read.
+        The insert met that card and the import replaced its dates and notes
+        with the file's, reporting an addition."""
+        from app.services.qualification_import_service import (
+            ImportPreviewChanged,
+            QualificationImportService,
+        )
+
+        org_id, user_id, _course = await _fixture(None, db_session)
+        csv = self.CSV.format(email=await self._email(db_session, user_id))
+        importer = QualificationImportService(db_session)
+        preview = await importer.import_csv(csv, org_id, dry_run=True)
+        assert [row.action for row in preview.rows] == ["create"]
+
+        service = QualificationService(db_session)
+        await service.grant_manual(
+            user_id, org_id, "paramedic", expires_on=date(2027, 6, 1), notes="P-4471"
+        )
+
+        async def _nothing_held(_organization_id):
+            return set(), set()
+
+        async def _not_in_the_snapshot(*_args):
+            return None
+
+        monkeypatch.setattr(importer, "_held_pairs", _nothing_held)
+        monkeypatch.setattr(QualificationService, "_card_id", _not_in_the_snapshot)
+        with pytest.raises(ImportPreviewChanged):
+            await importer.import_csv(
+                csv, org_id, dry_run=False, preview_token=preview.preview_token
+            )
+        monkeypatch.undo()
+
+        card = await _card(service, org_id, user_id)
+        assert (card.expires_on, card.notes) == (date(2027, 6, 1), "P-4471")
+
+    async def test_a_replace_does_not_add_a_card_removed_meanwhile(
+        self, db_session, monkeypatch
+    ):
+        from app.services.qualification_import_service import (
+            ImportPreviewChanged,
+            QualificationImportService,
+        )
+
+        org_id, user_id, _course = await _fixture(None, db_session)
+        service = QualificationService(db_session)
+        await service.grant_manual(user_id, org_id, "paramedic", notes="P-4471")
+        csv = self.CSV.format(email=await self._email(db_session, user_id))
+        importer = QualificationImportService(db_session)
+        preview = await importer.import_csv(csv, org_id, dry_run=True)
+        assert [row.action for row in preview.rows] == ["update"]
+
+        await service.revoke(user_id, org_id, "paramedic")
+
+        async def _still_held(_organization_id):
+            return {(user_id, "paramedic")}, set()
+
+        monkeypatch.setattr(importer, "_held_pairs", _still_held)
+        with pytest.raises(ImportPreviewChanged):
+            await importer.import_csv(
+                csv, org_id, dry_run=False, preview_token=preview.preview_token
+            )
+
+        assert await service.list_for_member(user_id, org_id) == []
+
+    async def test_an_import_without_a_preview_still_writes_either_way(
+        self, db_session
+    ):
+        from app.services.qualification_import_service import (
+            QualificationImportService,
+        )
+
+        org_id, user_id, _course = await _fixture(None, db_session)
+        csv = self.CSV.format(email=await self._email(db_session, user_id))
+        importer = QualificationImportService(db_session)
+
+        assert (await importer.import_csv(csv, org_id, dry_run=False)).imported == 1
+        assert (await importer.import_csv(csv, org_id, dry_run=False)).imported == 1
+
+    async def test_a_stale_preview_is_a_conflict_through_the_endpoint(
+        self, db_session, monkeypatch
+    ):
+        """Found in review: the refusal reached the officer as a server
+        error, because the shared handler turned it into one before the
+        endpoint's own conflict handler saw it."""
+        from io import BytesIO
+
+        from fastapi import UploadFile
+
+        from app.services.qualification_import_service import (
+            QualificationImportService,
+        )
+
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+        csv = self.CSV.format(email=await self._email(db_session, user_id))
+        preview = await QualificationImportService(db_session).import_csv(
+            csv, org_id, dry_run=True
+        )
+        await service.restore(user_id, org_id, "paramedic")
+
+        async def _clean(*_args, **_kwargs):
+            return None
+
+        monkeypatch.setattr(endpoints, "reject_if_malicious", _clean)
+        with pytest.raises(HTTPException) as refused:
+            await endpoints.import_member_qualifications(
+                file=UploadFile(BytesIO(csv.encode()), filename="cards.csv"),
+                dry_run=False,
+                preview_token=preview.preview_token,
+                db=db_session,
+                current_user=_officer(org_id),
+            )
+
+        assert refused.value.status_code == 409
+        card = await _card(service, org_id, user_id)
+        assert service.is_record_sourced(card)
+        assert card.expires_on == date(2028, 1, 5)

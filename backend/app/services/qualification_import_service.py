@@ -27,6 +27,7 @@ from app.models.qualification import MemberQualification
 from app.models.user import User
 from app.services.qualification_service import (
     QUALIFICATIONS,
+    QualificationCardChanged,
     QualificationService,
     department_qualification_labels,
 )
@@ -286,17 +287,27 @@ class QualificationImportService:
                 raise ImportPreviewChanged()
             service = QualificationService(self.db)
             for item in result.rows:
-                await service.grant_manual(
-                    user_id=item.user_id,
-                    organization_id=organization_id,
-                    qualification_code=item.qualification_code,
-                    granted_on=item.granted_on,
-                    expires_on=item.expires_on,
-                    notes=item.notes,
-                    # Enforced again on the locked card, for one withdrawn
-                    # after the rows above were checked.
-                    restore_withdrawn=False,
-                )
+                try:
+                    await service.grant_manual(
+                        user_id=item.user_id,
+                        organization_id=organization_id,
+                        qualification_code=item.qualification_code,
+                        granted_on=item.granted_on,
+                        expires_on=item.expires_on,
+                        notes=item.notes,
+                        # Enforced again on the locked card, for one
+                        # withdrawn after the rows above were checked.
+                        restore_withdrawn=False,
+                        # The token compares what was read above, not what
+                        # the write meets: a card saved or removed while the
+                        # earlier rows were being written is refused there,
+                        # and the caller rolls the whole import back.
+                        card_expected=(
+                            None if preview_token is None else item.action == "update"
+                        ),
+                    )
+                except QualificationCardChanged:
+                    raise ImportPreviewChanged() from None
             result.imported = len(result.rows)
         return result
 

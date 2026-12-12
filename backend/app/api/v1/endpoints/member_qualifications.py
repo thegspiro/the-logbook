@@ -426,8 +426,8 @@ async def import_member_qualifications(
             status_code=400, detail="Unable to decode file. Please use UTF-8."
         )
 
-    try:
-        async with handle_service_errors("Failed to import qualifications"):
+    async with handle_service_errors("Failed to import qualifications"):
+        try:
             result = await QualificationImportService(db).import_csv(
                 text,
                 str(current_user.organization_id),
@@ -436,15 +436,18 @@ async def import_member_qualifications(
             )
             if not dry_run:
                 await db.commit()
-    except ImportPreviewChanged:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=(
-                "The members' records changed since this file was checked, so "
-                "the import would no longer do what the preview showed. "
-                "Check the file again."
-            ),
-        )
+        except ImportPreviewChanged:
+            # Translated inside the shared handler, which passes an HTTP
+            # error through. Found in review: caught outside it, the handler
+            # had already turned this into a 500. Nothing was committed.
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "The members' records changed since this file was checked, "
+                    "so the import would no longer do what the preview showed. "
+                    "Check the file again."
+                ),
+            )
 
     if not dry_run and result.imported:
         await log_audit_event(

@@ -329,6 +329,10 @@ class QualificationSourceChanged(Exception):
     """The card is no longer the kind the caller said it was removing."""
 
 
+class QualificationCardChanged(Exception):
+    """The card was added or removed since the caller looked at it."""
+
+
 class QualificationWithdrawn(ValueError):
     """A write that may not bring a withdrawn card back met one."""
 
@@ -1187,8 +1191,15 @@ class QualificationService:
         notes: Optional[str] = None,
         *,
         restore_withdrawn: bool = True,
+        card_expected: Optional[bool] = None,
     ) -> MemberQualification:
         """Record a qualification an officer entered directly (QUAL-1).
+
+        ``card_expected`` is for a caller that has told someone what this
+        write will be -- the CSV import's preview says "Add" or "Replace
+        dates". True means a card must already be there, False that none may
+        be, and ``QualificationCardChanged`` is raised when the card this
+        write meets is the other case. None, the default, writes either way.
 
         An officer entering a card they withdrew brings it back, which is what
         saving it on the profile means. A caller that is not one officer
@@ -1220,6 +1231,8 @@ class QualificationService:
         # first grants can each hold that gap, and each insert then waits on
         # the other until one is rolled back. Found in review.
         card_id = await self._card_id(user_id, organization_id, qualification_code)
+        if card_expected is not None and (card_id is not None) != card_expected:
+            raise QualificationCardChanged()
         if card_id is not None and await self._reads_withdrawn(
             card_id, organization_id
         ):
@@ -1238,6 +1251,9 @@ class QualificationService:
         if card_id is not None:
             existing = await self._locked_card(MemberQualification.id == card_id)
         if existing is None:
+            if card_expected:
+                # Removed between the read and the lock.
+                raise QualificationCardChanged()
             record = MemberQualification(
                 organization_id=organization_id,
                 user_id=user_id,
@@ -1252,6 +1268,12 @@ class QualificationService:
                     await self.db.flush()
                 return record
             except IntegrityError:
+                if card_expected is False:
+                    # Found in review: an import whose preview said "Add"
+                    # met a card an officer saved while it was running, and
+                    # replaced that officer's dates and notes with the
+                    # file's while reporting an addition.
+                    raise QualificationCardChanged() from None
                 # The card was created after this transaction's snapshot --
                 # a completion granting it while the officer's save was under
                 # way -- so the read above could not see it and the insert
