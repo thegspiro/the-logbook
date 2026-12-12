@@ -52,6 +52,10 @@ from tests.test_event_staffing import _open, _sheet
 pytestmark = pytest.mark.integration
 
 
+def _utc(value):
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
 async def _member(db, org, name):
     # Positions eagerly, as the request's own user has them: the endpoints
     # read the caller's grants, and a lazy load outside the request's
@@ -686,6 +690,33 @@ class TestALineUnblockedElsewhere:
 
         assert await _seat(db_session, shift, riley) is not None
         assert await _waiting(db_session, shift) == []
+
+    async def test_rescheduling_the_series_moves_the_sheet_and_seats_the_line(
+        self, db_session
+    ):
+        # "This and future occurrences" moved the events and left each one's
+        # sheet behind, its volunteers still booked for the old time.
+        from datetime import timedelta
+
+        from app.schemas.event import EventUpdate
+        from app.services.event_service import EventService
+        from app.services.event_staffing_service import sheet_event
+
+        org, shift, riley, duty = await self._passed_over(db_session)
+        event = await sheet_event(db_session, shift.id, org.id)
+        later = event.start_datetime + timedelta(days=7)
+
+        moved = await EventService(db_session).update_future_events(
+            event.id,
+            org.id,
+            EventUpdate(start_datetime=later, end_datetime=later + timedelta(hours=2)),
+        )
+
+        assert moved == 1
+        await db_session.refresh(shift)
+        await db_session.refresh(event)
+        assert _utc(shift.start_time) == _utc(event.start_datetime)
+        assert await _seat(db_session, shift, riley) is not None
 
     async def test_postponing_the_event_seats_the_member_in_line(self, db_session):
         from datetime import timedelta

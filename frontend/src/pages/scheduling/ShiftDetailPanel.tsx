@@ -1019,8 +1019,17 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     setPendingFlag('saving', true);
     try {
       const trimmedStaffing = editForm.min_staffing.trim();
+      // The date and times are sent only when their controls were changed.
+      // The form holds a date and two clock times, which cannot say that a
+      // shift ends two days after it starts, so rebuilding an untouched end
+      // from them shortened a multi-day shift on a notes-only save. On a
+      // signup sheet the server refuses a time that leaves its event's.
+      const whenChanged =
+        editForm.shift_date !== shift.shift_date ||
+        editForm.start_time !== toTimeValue(shift.start_time) ||
+        editForm.end_time !== toTimeValue(shift.end_time);
       const payload: Record<string, unknown> = {
-        shift_date: editForm.shift_date,
+        ...(whenChanged ? { shift_date: editForm.shift_date } : {}),
         notes: editForm.notes || null,
         shift_officer_id: editForm.shift_officer_id || null,
         apparatus_id: editForm.apparatus_id || null,
@@ -1028,10 +1037,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
         positions: editForm.positions.length > 0 ? editForm.positions : null,
         min_staffing: trimmedStaffing ? Number(trimmedStaffing) : null,
       };
-      if (editForm.start_time) {
+      if (whenChanged && editForm.start_time) {
         payload.start_time = localToUTC(`${editForm.shift_date}T${editForm.start_time}`, tz);
       }
-      if (editForm.end_time) {
+      if (whenChanged && editForm.end_time) {
         let end = localToUTC(`${editForm.shift_date}T${editForm.end_time}`, tz);
         // Overnight guard: an end on/before the start (19:00 → 07:00) is on the
         // next calendar day, at that day's own wall-clock time. Adding 24 UTC

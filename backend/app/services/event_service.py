@@ -1978,6 +1978,10 @@ class EventService:
                 start_wall = _wall_time(event.start_datetime, tz) + shift
                 event.start_datetime = _stored_time(start_wall, tz)
                 event.end_datetime = _stored_time(start_wall + length, tz)
+                # Each occurrence's own signup sheet moves with it, as it
+                # does when one event is edited; left behind, its volunteers
+                # stayed booked for the old time.
+                await self._move_own_staffing(event, organization_id)
             self._forget_sent_reminders_if_moved(event, old_start)
             if "rsvp_deadline" in timing:
                 event.rsvp_deadline = (
@@ -2017,6 +2021,7 @@ class EventService:
                 training_follow_ups, organization_id
             )
             await self._send_waiver_notices(waiver_notices, organization_id)
+            await self._retry_moved_sheet_waitlists()
 
         return updated_count
 

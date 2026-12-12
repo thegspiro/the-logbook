@@ -1966,10 +1966,15 @@ async def sheet_owner_times(
 ) -> Optional[tuple[str, datetime, Optional[datetime]]]:
     """What a signup sheet's time follows, and the time that gives it.
 
-    ``("event request", start, end)`` for a sheet a request opened, the times
-    ``sync_staffing_shift_date`` writes; ``("event", start, end)`` for an
-    event's own sheet, the times ``move_event_staffing`` writes. None for a
-    sheet tied to neither, or to a request with no confirmed date.
+    ``("event", start, end)`` when the sheet staffs a calendar event, its own
+    or the one its request was scheduled as: the event is what a seat is
+    recorded as an RSVP to, so its time is the one the sheet must match. A
+    request's calendar entry can be edited on its own, which leaves the
+    request's date behind; the entry still wins, so a sheet left behind by
+    such an edit can be brought onto it. ``("event request", start, end)``
+    for a request not yet on the calendar, the times
+    ``sync_staffing_shift_date`` writes. None for a sheet tied to neither, or
+    to a request with no confirmed date and no calendar entry.
     """
     request = await db.scalar(
         select(EventRequest).where(
@@ -1977,7 +1982,15 @@ async def sheet_owner_times(
             EventRequest.organization_id == str(organization_id),
         )
     )
-    if request is not None:
+    event = None
+    if request is not None and request.event_id:
+        event = await db.scalar(
+            select(Event).where(
+                Event.id == str(request.event_id),
+                Event.organization_id == str(organization_id),
+            )
+        )
+    if request is not None and event is None:
         if not request.event_date:
             return None
         start = request.event_date
@@ -1987,12 +2000,13 @@ async def sheet_owner_times(
         if end.tzinfo is None:
             end = end.replace(tzinfo=timezone.utc)
         return "event request", start, end
-    event = await db.scalar(
-        select(Event).where(
-            Event.staffing_shift_id == str(shift_id),
-            Event.organization_id == str(organization_id),
+    if event is None:
+        event = await db.scalar(
+            select(Event).where(
+                Event.staffing_shift_id == str(shift_id),
+                Event.organization_id == str(organization_id),
+            )
         )
-    )
     if event is None:
         return None
     start = event.start_datetime
