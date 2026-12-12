@@ -93,10 +93,6 @@ export const grantsService = {
     return response.data;
   },
 
-  async deleteOpportunity(id: string): Promise<void> {
-    await api.delete(`/grants/${id}`);
-  },
-
   // --- Applications ---
 
   async listApplications(params?: {
@@ -159,16 +155,7 @@ export const grantsService = {
     return response.data;
   },
 
-  async deleteApplication(id: string): Promise<void> {
-    await api.delete(`/grants/applications/${id}`);
-  },
-
   // --- Budget Items ---
-
-  async listBudgetItems(applicationId: string): Promise<GrantBudgetItem[]> {
-    const response = await api.get<GrantBudgetItem[]>(`/grants/applications/${applicationId}/budget-items`);
-    return asArray(response.data);
-  },
 
   async createBudgetItem(applicationId: string, data: Partial<GrantBudgetItem>): Promise<GrantBudgetItem> {
     const response = await api.post<GrantBudgetItem>(`/grants/applications/${applicationId}/budget-items`, data);
@@ -190,11 +177,6 @@ export const grantsService = {
 
   // --- Expenditures ---
 
-  async listExpenditures(applicationId: string): Promise<GrantExpenditure[]> {
-    const response = await api.get<GrantExpenditure[]>(`/grants/applications/${applicationId}/expenditures`);
-    return asArray(response.data);
-  },
-
   async createExpenditure(applicationId: string, data: Partial<GrantExpenditure>): Promise<GrantExpenditure> {
     const response = await api.post<GrantExpenditure>(`/grants/applications/${applicationId}/expenditures`, data);
     return response.data;
@@ -215,13 +197,6 @@ export const grantsService = {
 
   // --- Compliance Tasks ---
 
-  async listComplianceTasks(applicationId?: string): Promise<GrantComplianceTask[]> {
-    const response = await api.get<GrantComplianceTask[]>('/grants/compliance-tasks', {
-      params: { application_id: applicationId },
-    });
-    return asArray(response.data);
-  },
-
   async createComplianceTask(applicationId: string, data: Partial<GrantComplianceTask>): Promise<GrantComplianceTask> {
     const response = await api.post<GrantComplianceTask>(
       `/grants/applications/${applicationId}/compliance-tasks`,
@@ -239,16 +214,7 @@ export const grantsService = {
     return response.data;
   },
 
-  async deleteComplianceTask(_applicationId: string, taskId: string): Promise<void> {
-    await api.delete(`/grants/compliance-tasks/${taskId}`);
-  },
-
   // --- Notes ---
-
-  async listNotes(applicationId: string): Promise<GrantNote[]> {
-    const response = await api.get<GrantNote[]>(`/grants/applications/${applicationId}/notes`);
-    return asArray(response.data);
-  },
 
   async createNote(applicationId: string, data: Partial<GrantNote>): Promise<GrantNote> {
     const response = await api.post<GrantNote>(`/grants/applications/${applicationId}/notes`, data);
@@ -309,11 +275,6 @@ export const fundraisingService = {
     return asArray(response.data);
   },
 
-  async getCampaign(id: string): Promise<FundraisingCampaign> {
-    const response = await api.get<FundraisingCampaign>(`/grants/campaigns/${id}`);
-    return response.data;
-  },
-
   async createCampaign(data: Partial<FundraisingCampaign>): Promise<FundraisingCampaign> {
     const response = await api.post<FundraisingCampaign>('/grants/campaigns', data);
     return response.data;
@@ -322,10 +283,6 @@ export const fundraisingService = {
   async updateCampaign(id: string, data: Partial<FundraisingCampaign>): Promise<FundraisingCampaign> {
     const response = await api.put<FundraisingCampaign>(`/grants/campaigns/${id}`, data);
     return response.data;
-  },
-
-  async deleteCampaign(id: string): Promise<void> {
-    await api.delete(`/grants/campaigns/${id}`);
   },
 
   /**
@@ -393,11 +350,6 @@ export const fundraisingService = {
       },
     });
     return asArray(response.data);
-  },
-
-  async getDonor(id: string): Promise<Donor> {
-    const response = await api.get<Donor>(`/grants/donors/${id}`);
-    return response.data;
   },
 
   async createDonor(data: Partial<Donor>): Promise<Donor> {

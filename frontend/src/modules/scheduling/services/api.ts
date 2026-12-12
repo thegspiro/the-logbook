@@ -1084,10 +1084,6 @@ export const schedulingService = {
     const response = await api.post<ExternalShiftEntry>('/scheduling/external-hours', data);
     return response.data;
   },
-  async getMyExternalShifts(params?: { limit?: number; offset?: number }): Promise<ExternalShiftList> {
-    const response = await api.get<ExternalShiftList>('/scheduling/external-hours/my', { params });
-    return externalShiftList(response.data, 'outside shifts');
-  },
   async updateExternalShift(id: string, data: ExternalShiftUpdate): Promise<ExternalShiftEntry> {
     const response = await api.patch<ExternalShiftEntry>(`/scheduling/external-hours/${id}`, data);
     return response.data;
@@ -1632,13 +1628,6 @@ export const schedulingService = {
     return response.data ?? null;
   },
 
-  // --- Standing Shifts (recurring self-signup) ---
-  async getStandingShifts(activeOnly = true): Promise<StandingShiftClaim[]> {
-    const response = await api.get<StandingShiftClaim[]>('/scheduling/standing-shifts', {
-      params: { active_only: activeOnly },
-    });
-    return asArray(response.data);
-  },
   async previewStandingShift(params: StandingShiftPreviewParams): Promise<StandingShiftPreview> {
     const response = await api.get<StandingShiftPreview>('/scheduling/standing-shifts/preview', { params });
     return { ...response.data, dates: asArray(response.data?.dates) };

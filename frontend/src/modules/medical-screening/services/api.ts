@@ -38,11 +38,6 @@ export const medicalScreeningService = {
     return asArray(data);
   },
 
-  async getRequirement(id: string): Promise<ScreeningRequirement> {
-    const { data } = await api.get<ScreeningRequirement>(`${BASE}/requirements/${id}`);
-    return data;
-  },
-
   async createRequirement(payload: ScreeningRequirementCreate): Promise<ScreeningRequirement> {
     const { data } = await api.post<ScreeningRequirement>(`${BASE}/requirements`, payload);
     return data;
@@ -79,11 +74,6 @@ export const medicalScreeningService = {
       members: expectArray(data.members, 'screening members'),
       prospects: expectArray(data.prospects, 'screening prospects'),
     };
-  },
-
-  async getRecord(id: string): Promise<ScreeningRecord> {
-    const { data } = await api.get<ScreeningRecord>(`${BASE}/records/${id}`);
-    return data;
   },
 
   async createRecord(payload: ScreeningRecordCreate): Promise<ScreeningRecord> {

@@ -66,30 +66,6 @@ export const securityService = {
     const response = await api.post<{ status: string; alert_id: string }>(`/security/alerts/${alertId}/acknowledge`);
     return response.data;
   },
-
-  async verifyAuditIntegrity(params?: {
-    start_id?: number;
-    end_id?: number;
-  }): Promise<{ verified: boolean; total_checked: number; errors: string[] }> {
-    const response = await api.get<{ verified: boolean; total_checked: number; errors: string[] }>(
-      '/security/audit-log/integrity',
-      { params }
-    );
-    return response.data;
-  },
-
-  async triggerManualCheck(): Promise<{
-    check_completed: boolean;
-    overall_status: string;
-    integrity: Record<string, unknown>;
-  }> {
-    const response = await api.post<{
-      check_completed: boolean;
-      overall_status: string;
-      integrity: Record<string, unknown>;
-    }>('/security/manual-check');
-    return response.data;
-  },
 };
 
 // ============================================
@@ -219,15 +195,6 @@ export interface TrainingApprovalSubmit {
 }
 
 export const analyticsApiService = {
-  async trackEvent(data: {
-    event_type: string;
-    event_id: string;
-    user_id?: string | undefined;
-    metadata: Record<string, unknown>;
-  }): Promise<void> {
-    await api.post('/analytics/track', data);
-  },
-
   async getMetrics(eventId?: string): Promise<AnalyticsMetrics> {
     const response = await api.get<AnalyticsMetrics>('/analytics/metrics', {
       params: eventId ? { event_id: eventId } : undefined,
@@ -368,11 +335,6 @@ export const auditLogService = {
 
   async getStats(): Promise<AuditLogStats> {
     const response = await api.get<AuditLogStats>('/audit-logs/stats');
-    return response.data;
-  },
-
-  async getEntry(id: number): Promise<AuditLogEntry> {
-    const response = await api.get<AuditLogEntry>(`/audit-logs/${id}`);
     return response.data;
   },
 };
@@ -910,11 +872,6 @@ export const memberStatusService = {
     return response.data;
   },
 
-  async getArchivedMembers(): Promise<{ members: import('../types/user').ArchivedMember[] }> {
-    const response = await api.get<{ members: import('../types/user').ArchivedMember[] }>('/users/archived');
-    return response.data;
-  },
-
   async reactivateMember(
     userId: string,
     data: { reason?: string | undefined } & import('../types/user').RejoinServiceOptions
@@ -1035,11 +992,6 @@ export const memberStatusService = {
     return response.data;
   },
 
-  async advanceMembershipTiers(): Promise<Record<string, unknown>> {
-    const response = await api.post<Record<string, unknown>>('/users/advance-membership-tiers');
-    return response.data;
-  },
-
   // Leave of Absence
   async listLeavesOfAbsence(params?: { user_id?: string; active_only?: boolean }): Promise<LeaveOfAbsenceResponse[]> {
     return getAllPages<LeaveOfAbsenceResponse>('/users/leaves-of-absence', params);
@@ -1104,21 +1056,6 @@ export const memberStatusService = {
     requirement_ids?: string[];
   }): Promise<TrainingWaiverResponse> {
     const response = await api.post<TrainingWaiverResponse>('/training/waivers', data);
-    return response.data;
-  },
-
-  async updateTrainingWaiver(
-    waiverId: string,
-    data: {
-      waiver_type?: string;
-      reason?: string;
-      start_date?: string;
-      end_date?: string;
-      requirement_ids?: string[];
-      active?: boolean;
-    }
-  ): Promise<TrainingWaiverResponse> {
-    const response = await api.patch<TrainingWaiverResponse>(`/training/waivers/${waiverId}`, data);
     return response.data;
   },
 
@@ -1227,13 +1164,6 @@ export interface RoleOption {
 }
 
 export const shiftCompletionService = {
-  async createReport(
-    data: import('../types/training').ShiftCompletionReportCreate
-  ): Promise<import('../types/training').ShiftCompletionReport> {
-    const response = await api.post<import('../types/training').ShiftCompletionReport>('/training/shift-reports', data);
-    return response.data;
-  },
-
   async getMyReports(params?: {
     start_date?: string;
     end_date?: string;
@@ -1259,42 +1189,6 @@ export const shiftCompletionService = {
     const response = await api.get<import('../types/training').ShiftCompletionReport[]>(
       '/training/shift-reports/by-officer'
     );
-    return response.data;
-  },
-
-  async getReportsForTrainee(
-    traineeId: string,
-    params?: { start_date?: string; end_date?: string }
-  ): Promise<import('../types/training').ShiftCompletionReport[]> {
-    const response = await api.get<import('../types/training').ShiftCompletionReport[]>(
-      `/training/shift-reports/trainee/${traineeId}`,
-      { params }
-    );
-    return response.data;
-  },
-
-  async getTraineeStats(
-    traineeId: string,
-    params?: { start_date?: string; end_date?: string }
-  ): Promise<import('../types/training').TraineeShiftStats> {
-    const response = await api.get<import('../types/training').TraineeShiftStats>(
-      `/training/shift-reports/trainee/${traineeId}/stats`,
-      { params }
-    );
-    return response.data;
-  },
-
-  async getAllReports(params?: {
-    trainee_id?: string;
-    officer_id?: string;
-    start_date?: string;
-    end_date?: string;
-    limit?: number;
-    offset?: number;
-  }): Promise<import('../types/training').ShiftCompletionReport[]> {
-    const response = await api.get<import('../types/training').ShiftCompletionReport[]>('/training/shift-reports/all', {
-      params,
-    });
     return response.data;
   },
 
@@ -1389,16 +1283,6 @@ export const shiftCompletionService = {
     const response = await api.get<import('../types/training').OfficerShiftAnalytics>(
       '/training/shift-reports/officer-analytics',
       { params: { scope } }
-    );
-    return response.data;
-  },
-
-  async previewShiftData(
-    shiftId: string,
-    traineeId: string
-  ): Promise<{ hours_on_shift: number | null; calls_responded: number; call_types: string[] }> {
-    const response = await api.get<{ hours_on_shift: number | null; calls_responded: number; call_types: string[] }>(
-      `/training/shift-reports/shift-preview/${shiftId}/${traineeId}`
     );
     return response.data;
   },
@@ -1644,11 +1528,6 @@ export const integrationsService = {
     return asArray(response.data?.bookings);
   },
 
-  async salesforceSyncStatus(): Promise<SalesforceSyncStatus> {
-    const response = await api.get<SalesforceSyncStatus>('/integrations/salesforce/status');
-    return response.data;
-  },
-
   async salesforcePushMembers(): Promise<SalesforceSyncResult> {
     const response = await api.post<SalesforceSyncResult>('/integrations/salesforce/push/members');
     return response.data;
@@ -1703,11 +1582,6 @@ export const integrationsService = {
   async getMcpStatus(): Promise<McpStatus> {
     const response = await api.get<McpStatus>('/integrations/claude-mcp/status');
     return response.data;
-  },
-
-  async listMcpKeys(): Promise<McpServiceKey[]> {
-    const response = await api.get<{ keys: McpServiceKey[] }>('/integrations/claude-mcp/keys');
-    return asArray(response.data.keys);
   },
 
   // ``expiresInDays`` null issues a lifetime key.

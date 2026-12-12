@@ -628,10 +628,6 @@ export const facilitiesService = {
     const response = await api.get<Facility[]>('/facilities', { params });
     return asArray(response.data);
   },
-  async getDashboardCounts(): Promise<FacilityDashboardCounts> {
-    const response = await api.get<FacilityDashboardCounts>('/facilities/dashboard-counts');
-    return response.data;
-  },
   async getDashboard(): Promise<FacilityDashboardSummary> {
     const response = await api.get<FacilityDashboardSummary>('/facilities/dashboard');
     return response.data;
@@ -724,10 +720,6 @@ export const facilitiesService = {
     const response = await api.get<RecordPage<Inspection>>('/facilities/inspections/page', { params });
     return { ...response.data, items: asArray(response.data?.items) };
   },
-  async getInspection(inspectionId: string): Promise<Inspection> {
-    const response = await api.get<Inspection>(`/facilities/inspections/${inspectionId}`);
-    return response.data;
-  },
   async createInspection(data: InspectionCreate): Promise<Inspection> {
     const response = await api.post<Inspection>('/facilities/inspections', data);
     return response.data;
@@ -750,10 +742,6 @@ export const facilitiesService = {
   }): Promise<Room[]> {
     const response = await api.get<Room[]>('/facilities/rooms', { params });
     return asArray(response.data);
-  },
-  async getRoom(roomId: string): Promise<Room> {
-    const response = await api.get<Room>(`/facilities/rooms/${roomId}`);
-    return response.data;
   },
   async createRoom(data: RoomCreate): Promise<Room> {
     const response = await api.post<Room>('/facilities/rooms', data);
@@ -813,10 +801,6 @@ export const facilitiesService = {
   async getSystems(params?: { facility_id?: string; skip?: number; limit?: number }): Promise<FacilitySystem[]> {
     const response = await api.get<FacilitySystem[]>('/facilities/systems', { params });
     return asArray(response.data);
-  },
-  async getSystem(systemId: string): Promise<FacilitySystem> {
-    const response = await api.get<FacilitySystem>(`/facilities/systems/${systemId}`);
-    return response.data;
   },
   async createSystem(data: FacilitySystemCreate): Promise<FacilitySystem> {
     const response = await api.post<FacilitySystem>('/facilities/systems', data);
@@ -884,10 +868,6 @@ export const facilitiesService = {
     const response = await api.get<CapitalProject[]>('/facilities/capital-projects', { params });
     return asArray(response.data);
   },
-  async getCapitalProject(projectId: string): Promise<CapitalProject> {
-    const response = await api.get<CapitalProject>(`/facilities/capital-projects/${projectId}`);
-    return response.data;
-  },
   async createCapitalProject(data: CapitalProjectCreate): Promise<CapitalProject> {
     const response = await api.post<CapitalProject>('/facilities/capital-projects', data);
     return response.data;
@@ -909,10 +889,6 @@ export const facilitiesService = {
     const response = await api.get<InsurancePolicy[]>('/facilities/insurance-policies', { params });
     return asArray(response.data);
   },
-  async getInsurancePolicy(policyId: string): Promise<InsurancePolicy> {
-    const response = await api.get<InsurancePolicy>(`/facilities/insurance-policies/${policyId}`);
-    return response.data;
-  },
   async createInsurancePolicy(data: InsurancePolicyCreate): Promise<InsurancePolicy> {
     const response = await api.post<InsurancePolicy>('/facilities/insurance-policies', data);
     return response.data;
@@ -929,10 +905,6 @@ export const facilitiesService = {
   async getOccupants(params?: { facility_id?: string; skip?: number; limit?: number }): Promise<Occupant[]> {
     const response = await api.get<Occupant[]>('/facilities/occupants', { params });
     return asArray(response.data);
-  },
-  async getOccupant(occupantId: string): Promise<Occupant> {
-    const response = await api.get<Occupant>(`/facilities/occupants/${occupantId}`);
-    return response.data;
   },
   async createOccupant(data: OccupantCreate): Promise<Occupant> {
     const response = await api.post<Occupant>('/facilities/occupants', data);
@@ -954,10 +926,6 @@ export const facilitiesService = {
   }): Promise<UtilityAccount[]> {
     const response = await api.get<UtilityAccount[]>('/facilities/utility-accounts', { params });
     return asArray(response.data);
-  },
-  async getUtilityAccount(accountId: string): Promise<UtilityAccount> {
-    const response = await api.get<UtilityAccount>(`/facilities/utility-accounts/${accountId}`);
-    return response.data;
   },
   async createUtilityAccount(data: UtilityAccountCreate): Promise<UtilityAccount> {
     const response = await api.post<UtilityAccount>('/facilities/utility-accounts', data);
@@ -1013,10 +981,6 @@ export const facilitiesService = {
     const response = await api.get<FacilityDocument[]>('/facilities/documents', { params });
     return asArray(response.data);
   },
-  async createFacilityDocument(data: FacilityDocumentCreate): Promise<FacilityDocument> {
-    const response = await api.post<FacilityDocument>('/facilities/documents', data);
-    return response.data;
-  },
   /**
    * Upload a document in one step, filed in the facility's restricted Facility
    * Documents folder. Needs a facilities grant only, not documents.manage.
@@ -1050,22 +1014,11 @@ export const facilitiesService = {
     const response = await api.post<UtilityReading>(`/facilities/utility-accounts/${accountId}/readings`, data);
     return response.data;
   },
-  async updateUtilityReading(readingId: string, data: Partial<UtilityReadingCreate>): Promise<UtilityReading> {
-    const response = await api.patch<UtilityReading>(`/facilities/utility-readings/${readingId}`, data);
-    return response.data;
-  },
-  async deleteUtilityReading(readingId: string): Promise<void> {
-    await api.delete(`/facilities/utility-readings/${readingId}`);
-  },
 
   // Access Keys
   async getAccessKeys(params?: { facility_id?: string; skip?: number; limit?: number }): Promise<AccessKey[]> {
     const response = await api.get<AccessKey[]>('/facilities/access-keys', { params });
     return asArray(response.data);
-  },
-  async getAccessKey(keyId: string): Promise<AccessKey> {
-    const response = await api.get<AccessKey>(`/facilities/access-keys/${keyId}`);
-    return response.data;
   },
   async createAccessKey(data: AccessKeyCreate): Promise<AccessKey> {
     const response = await api.post<AccessKey>('/facilities/access-keys', data);
@@ -1090,37 +1043,12 @@ export const facilitiesService = {
     const response = await api.get<ComplianceChecklist[]>('/facilities/compliance-checklists', { params });
     return asArray(response.data);
   },
-  async getComplianceChecklist(checklistId: string): Promise<ComplianceChecklist> {
-    const response = await api.get<ComplianceChecklist>(`/facilities/compliance-checklists/${checklistId}`);
-    return response.data;
-  },
   async createComplianceChecklist(data: ComplianceChecklistCreate): Promise<ComplianceChecklist> {
     const response = await api.post<ComplianceChecklist>('/facilities/compliance-checklists', data);
     return response.data;
   },
-  async updateComplianceChecklist(checklistId: string, data: ComplianceChecklistUpdate): Promise<ComplianceChecklist> {
-    const response = await api.patch<ComplianceChecklist>(`/facilities/compliance-checklists/${checklistId}`, data);
-    return response.data;
-  },
   async deleteComplianceChecklist(checklistId: string): Promise<void> {
     await api.delete(`/facilities/compliance-checklists/${checklistId}`);
-  },
-
-  // Compliance Items
-  async getComplianceItems(checklistId: string): Promise<ComplianceItem[]> {
-    const response = await api.get<ComplianceItem[]>(`/facilities/compliance-checklists/${checklistId}/items`);
-    return asArray(response.data);
-  },
-  async createComplianceItem(checklistId: string, data: ComplianceItemCreate): Promise<ComplianceItem> {
-    const response = await api.post<ComplianceItem>(`/facilities/compliance-checklists/${checklistId}/items`, data);
-    return response.data;
-  },
-  async updateComplianceItem(itemId: string, data: Partial<ComplianceItemCreate>): Promise<ComplianceItem> {
-    const response = await api.patch<ComplianceItem>(`/facilities/compliance-items/${itemId}`, data);
-    return response.data;
-  },
-  async deleteComplianceItem(itemId: string): Promise<void> {
-    await api.delete(`/facilities/compliance-items/${itemId}`);
   },
 };
 
@@ -1182,11 +1110,6 @@ export const locationsService = {
   }): Promise<Location[]> {
     const response = await api.get<Location[]>('/locations', { params });
     return asArray(response.data);
-  },
-
-  async getLocation(locationId: string): Promise<Location> {
-    const response = await api.get<Location>(`/locations/${locationId}`);
-    return response.data;
   },
 
   async createLocation(data: LocationCreate): Promise<Location> {
@@ -1312,11 +1235,6 @@ export const ranksService = {
   async getRankLadder(params?: { is_active?: boolean }): Promise<OperationalRankResponse[]> {
     const response = await api.get<OperationalRankResponse[]>('/operational-ranks', { params });
     return expectArray(response.data, 'rank list');
-  },
-
-  async getRank(rankId: string): Promise<OperationalRankResponse> {
-    const response = await api.get<OperationalRankResponse>(`/operational-ranks/${rankId}`);
-    return response.data;
   },
 
   async createRank(data: OperationalRankCreate): Promise<OperationalRankResponse> {
