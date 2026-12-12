@@ -403,6 +403,11 @@ all read `getEventUrgency`, so they agree.
   those members. On an event with **Ask about dietary restrictions** off, the
   roster says members were not asked about food. The row menu opens upward
   when there is no room below it and its actions answer to the arrow keys.
+  _(2026-12-10, EV2-60)_ An answer left on an RSVP that now says Not going,
+  or one of only spaces, is not a request anywhere: not in the count or
+  filter, not as **Has a request** or in the row menu, not in the export's
+  warning, columns or audit count (`standingRequests` in `eventHelpers.ts`,
+  the same rule in SQL for `record_attendance_export`).
 - **Keeping the answers current, and for how long** _(2026-12-07)_. Saving
   **Event Needs** updates the member's RSVPs to events not yet over
   (accessibility needs everywhere, a dietary answer only where the event
@@ -1333,6 +1338,35 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   member is cleared, and a category, program, phase or requirement no longer
   active is dropped (`reconcileTemplateLinks`, against
   `useTrainingLinkageData`'s lists), each with a note on Training Info.
+- **An outreach template carries the volunteer signup sheet** _(owner request
+  2026-12-11)_ in `event_templates.staffing_roles`, the same
+  `[{role, count, essential}]` list an event keeps, checked against the
+  department's outreach roles on every write and cleared when the template
+  moves to a type that cannot open a sheet. `POST /events` takes
+  `staffing_roles` for an outreach type and opens the sheet in the same
+  request (`open_planned_staffing`); a draft keeps the roles and opens them on
+  publish (the Publish action, or unticking **Save as Draft** on Edit Event),
+  a duplicate copies them, and a recurring series opens none. `create_shift`
+  commits before the event's link is saved, so `open_event_staffing` takes the
+  event lock a second time and an opener that finds another sheet linked
+  withdraws its own. A sheet
+  that cannot be opened never fails the create or the publish: the roles stay
+  on the event and `GET /events/{id}/staffing` returns them as `planned_roles`.
+  **Save as Template** saves an outreach event's roles and every event's
+  length (`default_duration_minutes`).
+- **Starter templates** _(2026-12-11)_ — `GET /events/templates/starters`
+  lists ready-made outreach templates (`event_template_starters.py`: Station
+  Tour, School Visit, CPR Class, Smoke Alarm Install, Open House) with their
+  roles in the department's labels; `POST /events/templates/starters/{key}`
+  copies one into the department's templates, leaving out roles it does not
+  have. Both need `events.manage`. Nothing is seeded. A starter whose name an
+  active template already has is refused with 409.
+- **Volunteers needed** _(2026-12-11)_ — `EventListItem.volunteer_seats_open`
+  counts open seats on a published, upcoming event's sheet while a member may
+  still sign up (`open_volunteer_seats`, under the scheduling signup
+  deadline `create_assignment` enforces); the list card shows it as a badge and links to
+  `?tab=staffing`. `GET /event-requests/outreach-roles` also returns
+  `staffable_event_types`, so the forms do not keep their own list of types.
 
 ---
 
@@ -1514,9 +1548,11 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
   `feedback_followed_up` / `feedback_follow_up_cleared` in the request's
   activity (the note is in the activity row's text). `PUT` refuses a rating
   that is not low with 400; `DELETE` on an unmarked response changes and
-  logs nothing. _(2026-12-10)_ `PATCH` with the same body changes the note
-  alone, keeping `followed_up_at` and `followed_up_by` (owner decision); an
-  empty note removes it, an unchanged one logs nothing, and an unmarked
+  logs nothing. _(2026-12-10)_ `PATCH` changes the note alone, keeping
+  `followed_up_at` and `followed_up_by` (owner decision). Its body is
+  `FeedbackFollowUpNoteChange`, whose `note` is required: a body without it
+  is a 422, not a removal (pitfall #1), and a null or blank note removes it.
+  An unchanged note logs nothing, and an unmarked
   rating is refused with 400. It logs `feedback_follow_up_note_changed` with
   the editor as `performed_by`. The screen (`FeedbackFollowUpPanel`) offers
   it as **Edit note** (**Add a note** when there is none). The request's

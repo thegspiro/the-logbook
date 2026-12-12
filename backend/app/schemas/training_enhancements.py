@@ -237,14 +237,6 @@ class CompetencyHeatmapResponse(BaseModel):
     competencies: List[MemberCompetencyResponse]
 
 
-class MemberCompetencyUpdate(BaseModel):
-    """Schema for updating a member's competency"""
-
-    current_level: Optional[CompetencyLevelEnum] = None
-    decay_months: Optional[int] = Field(None, ge=1)
-    notes: Optional[str] = None
-
-
 # ============================================
 # Instructor Qualification Schemas
 # ============================================

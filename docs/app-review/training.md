@@ -720,12 +720,14 @@ keeps the field and a new one asserts the update is not sent.
 
 Fifteen routes are covered. Not covered, and not reviewed under this lens:
 `CertAlertSettingsUpdate`, the three `External*MappingUpdate` schemas,
-`MemberCompetencyUpdate`, `TrainingModuleConfigUpdate`, `ProgramEnrollmentUpdate`,
-`RequirementProgressUpdate`, `SkillCheckoffUpdate`, `TrainingSessionLinkageUpdate`,
+`TrainingModuleConfigUpdate`, `ProgramEnrollmentUpdate`,
+`RequirementProgressUpdate`, `TrainingSessionLinkageUpdate`,
 `SelfReportConfigUpdate`, `SkillTemplateUpdate`, `SkillTestUpdate`,
 `TrainingRequirementEnhancedUpdate` and `ProgramRequirementUpdate` (whose `PATCH` answers
 422 on nullable fields and was left for a separate look). The harness takes a route as one
 line in `_ROUTES`; adding these is mechanical and is the next training pass.
+(2026-12-12: `MemberCompetencyUpdate` and `SkillCheckoffUpdate`, once listed here,
+were removed — no route ever accepted either.)
 
 **Completion gate (pass 5):** `flake8 app/ tests/` 0 · `black --check app/ tests/` clean ·
 `isort` clean · `mypy` on the four changed schema modules clean · `npm run typecheck` 0 ·

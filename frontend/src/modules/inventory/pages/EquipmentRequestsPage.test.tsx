@@ -803,6 +803,17 @@ describe('EquipmentRequestsPage', () => {
     });
     expect(screen.queryByText('Fulfill')).not.toBeInTheDocument();
   });
+
+  it('names a checkout fulfilment as a temporary loan, not by its API value', async () => {
+    mockGetEquipmentRequests.mockResolvedValue({
+      requests: [
+        makeRequest({ status: 'fulfilled', fulfillment_type: 'checkout', fulfilled_at: '2026-01-16T10:00:00Z' }),
+      ],
+    });
+    renderWithRouter(<EquipmentRequestsPage />);
+    expect(await screen.findByText(/Fulfilled via temporary loan/)).toBeInTheDocument();
+    expect(screen.queryByText(/Fulfilled via checkout/)).not.toBeInTheDocument();
+  });
 });
 
 /**

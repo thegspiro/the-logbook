@@ -125,7 +125,3 @@ def create_session_manager(server: LogbookMcpServer) -> StreamableHTTPSessionMan
             enable_dns_rebinding_protection=False
         ),
     )
-
-
-def tool_names(server: LogbookMcpServer) -> list[str]:
-    return [t.name for t in server._tool_manager.list_tools()]

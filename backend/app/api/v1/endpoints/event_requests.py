@@ -70,6 +70,7 @@ from app.schemas.event_request import (
     EventRequestVolunteerCall,
     EventRequestVolunteerCallResult,
     FeedbackFollowUpMark,
+    FeedbackFollowUpNoteChange,
     FeedbackList,
     PublicFeedbackForm,
     PublicFeedbackSent,
@@ -82,6 +83,7 @@ from app.services.apparatus_event_service import (
     ApparatusEventService,
     ConflictsNotAcknowledged,
 )
+from app.services.dashboard_widget_service import PUBLIC_EVENT_TYPES
 from app.services.event_request_service import (
     AUTOMATIC_TASK_HINTS,
     apply_default_assignee,
@@ -1089,11 +1091,18 @@ async def list_outreach_roles(
     Any signed-in member, not ``events.manage``: this is what the Open Shifts
     signup picker reads to label the seats on an outreach sheet, and the member
     filling one is not an events administrator.
+
+    ``staffable_event_types`` names the event types that can open a signup
+    sheet, so the event and template forms offer one for exactly the types the
+    server will accept rather than keeping a list of their own (pitfall #29).
     """
     org = await db.scalar(
         select(Organization).where(Organization.id == current_user.organization_id)
     )
-    return {"roles": get_outreach_roles(org)}
+    return {
+        "roles": get_outreach_roles(org),
+        "staffable_event_types": list(PUBLIC_EVENT_TYPES),
+    }
 
 
 # Declared above the catch-all `/{request_id}` on purpose: FastAPI
@@ -1257,14 +1266,15 @@ async def mark_feedback_followed_up(
 )
 async def change_feedback_follow_up_note(
     request_id: str,
-    body: FeedbackFollowUpMark,
+    body: FeedbackFollowUpNoteChange,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
 ):
     """
     Change the note on a low rating already marked as followed up, keeping who
-    followed up and when. An empty note removes it. 400 when the rating has
-    not been marked; 404 when the request is not this department's or has no
+    followed up and when. `note` is required: null or a blank removes it, and
+    a body without it is refused with 422 rather than read as a removal. 400
+    when the rating has not been marked; 404 when the request is not this department's or has no
     feedback.
 
     **Requires permission: events.manage**

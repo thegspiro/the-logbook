@@ -21,6 +21,7 @@ import { FloatingActionButton } from '../../../components/ux/FloatingActionButto
 import { inventoryService } from '../../../services/api';
 import type { EquipmentRequestItem, FulfillmentOption, FulfillmentOptionsResponse } from '../types';
 import { EQUIPMENT_REQUEST_STATUS_LABELS, REQUEST_STATUS_BADGES, sizeLabel } from '../types';
+import { equipmentRequestTypeLabel } from '../terminology';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useDeepLinkedRecord } from '../../../hooks/useDeepLinkedRecord';
@@ -499,7 +500,7 @@ const EquipmentRequestsPage: React.FC = () => {
                     )}
                     {req.status === 'fulfilled' && req.fulfillment_type && (
                       <p className="mt-1 text-xs text-green-700 dark:text-green-400">
-                        Fulfilled via {req.fulfillment_type}
+                        Fulfilled via {equipmentRequestTypeLabel(req.fulfillment_type).toLowerCase()}
                         {req.fulfilled_at ? ` on ${fmtDate(req.fulfilled_at)}` : ''}
                       </p>
                     )}
@@ -749,7 +750,7 @@ const EquipmentRequestsPage: React.FC = () => {
                   onChange={(e) => setFulfillmentType(e.target.value as 'checkout' | 'assignment' | 'issuance')}
                   className="form-input w-full"
                 >
-                  <option value="checkout">Checkout — returnable individual item</option>
+                  <option value="checkout">Temporary loan — returnable individual item</option>
                   <option value="assignment">Assignment — assigned individual gear</option>
                   <option value="issuance">Issuance — pool-tracked stock</option>
                 </select>

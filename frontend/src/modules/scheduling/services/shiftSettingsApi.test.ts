@@ -92,6 +92,44 @@ describe('loadShiftSettings', () => {
     expect(result.customPositions).toEqual([{ value: 'diver', label: 'Rescue Diver' }]);
   });
 
+  it('keeps the trainer cards the department saved, an empty map included', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        settings: { ...serverSettings, trainerQualifications: { rescue_tech: 'dept_rope_rescue' } },
+        stored: true,
+      },
+    });
+    expect((await loadShiftSettings()).trainerQualifications).toEqual({ rescue_tech: 'dept_rope_rescue' });
+
+    // No seat has a trainer card: a real answer, not a missing one.
+    mockGet.mockResolvedValue({ data: { settings: { ...serverSettings, trainerQualifications: {} }, stored: true } });
+    expect((await loadShiftSettings()).trainerQualifications).toEqual({});
+  });
+
+  it.each([
+    ['is missing', undefined],
+    ['is null', null],
+    ['is a list', ['driver_trainer']],
+    ['is text', 'driver_trainer'],
+  ])('falls back to the default trainer cards when the stored value %s', async (_case, value) => {
+    // A mirror written before the field existed, read back while offline.
+    const { trainerQualifications: _dropped, ...older } = serverSettings;
+    localStorage.setItem(
+      mirrorKeyFor('org-a'),
+      JSON.stringify(value === undefined ? older : { ...older, trainerQualifications: value })
+    );
+    mockGet.mockRejectedValue(new Error('network down'));
+
+    const result = await loadShiftSettings();
+
+    expect(result.defaultDurationHours).toBe(24);
+    expect(result.trainerQualifications).toEqual({ driver: 'driver_trainer', officer: 'officer_trainer' });
+    expect(getCachedShiftSettings().trainerQualifications).toEqual({
+      driver: 'driver_trainer',
+      officer: 'officer_trainer',
+    });
+  });
+
   it('does not attempt the migration PUT without migrateLocal, but still uses the local copy', async () => {
     localStorage.setItem(mirrorKeyFor('org-a'), JSON.stringify(localOnly));
     mockGet.mockResolvedValue({ data: { settings: DEFAULT_SETTINGS, stored: false } });

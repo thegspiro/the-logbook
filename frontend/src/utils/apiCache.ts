@@ -352,7 +352,9 @@ export function invalidateByPrefix(prefix: string): void {
 const RELATED_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   // Signups, assignments, swaps and closes: event RSVPs and outreach staffing,
   // and the operations and community-engagement widgets.
-  '/scheduling': ['/events', '/dashboard'],
+  // Also a seat's certification ticks (shift settings): the qualification
+  // catalogue reports which seats list each of the department's own.
+  '/scheduling': ['/events', '/dashboard', '/qualifications'],
   // Scheduling, postponing or cancelling a request creates, moves or cancels
   // its calendar event.
   '/event-requests': ['/events', '/dashboard'],
@@ -366,6 +368,10 @@ const RELATED_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   // scheduling nights creates events, so the event page and the calendar
   // answered from cache for 90 seconds afterwards.
   '/apparatus-events': ['/events', '/dashboard'],
+  // Granting or removing a member's qualification changes the catalogue's
+  // holder counts, which decide whether a department qualification can be
+  // deleted.
+  '/users': ['/qualifications'],
 };
 
 /**

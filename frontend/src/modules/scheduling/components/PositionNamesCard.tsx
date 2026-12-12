@@ -4,9 +4,10 @@
  * Manages built-in position toggles and custom position creation/removal.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { COURSE_QUALIFICATIONS } from '../../../constants/enums';
+import { COURSE_QUALIFICATIONS, POSITION_LABELS } from '../../../constants/enums';
+import { qualificationCatalogueService } from '../../../services/api';
 import type { PositionOption, ShiftSettings } from '../types/shiftSettings';
 import { BUILTIN_POSITIONS } from '../types/shiftSettings';
 
@@ -23,6 +24,29 @@ export const PositionNamesCard: React.FC<PositionNamesCardProps> = ({
 }) => {
   const [newPositionValue, setNewPositionValue] = useState('');
   const [newPositionLabel, setNewPositionLabel] = useState('');
+  // The department's own qualifications, offered for its own seats beside the
+  // built-in ones. A failed read leaves the built-in ones, and a code already
+  // ticked stays in the settings untouched either way.
+  const [departmentQualifications, setDepartmentQualifications] = useState<{ value: string; label: string }[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    qualificationCatalogueService
+      .get()
+      .then((catalogue) => {
+        if (!cancelled) {
+          setDepartmentQualifications(catalogue.department.map((q) => ({ value: q.code, label: q.label })));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDepartmentQualifications([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const qualificationOptions = [...COURSE_QUALIFICATIONS, ...departmentQualifications];
 
   const togglePosition = (pos: string) => {
     onSettingsChange((prev) => ({
@@ -71,11 +95,22 @@ export const PositionNamesCard: React.FC<PositionNamesCardProps> = ({
   };
 
   const removeCustomPosition = (val: string) => {
-    onSettingsChange((prev) => ({
-      ...prev,
-      customPositions: prev.customPositions.filter((p) => p.value !== val),
-      enabledPositions: prev.enabledPositions.filter((p) => p !== val),
-    }));
+    onSettingsChange((prev) => {
+      // The seat's trainer card goes with it (Seat trainers card). Left in the
+      // map it would be saved for a seat that no longer exists, and would
+      // attach itself to a different seat later added under the same key. A
+      // custom entry that spells a built-in seat leaves that seat's card be.
+      const trainerQualifications = { ...prev.trainerQualifications };
+      if (!BUILTIN_POSITIONS.some((p) => p.value === val) && POSITION_LABELS[val] === undefined) {
+        delete trainerQualifications[val];
+      }
+      return {
+        ...prev,
+        customPositions: prev.customPositions.filter((p) => p.value !== val),
+        enabledPositions: prev.enabledPositions.filter((p) => p !== val),
+        trainerQualifications,
+      };
+    });
   };
 
   return (
@@ -185,7 +220,7 @@ export const PositionNamesCard: React.FC<PositionNamesCardProps> = ({
                 <fieldset className="mt-2">
                   <legend className="text-theme-text-muted mb-1 text-[11px]">Certifications that qualify</legend>
                   <div className="flex flex-wrap gap-x-3 gap-y-1">
-                    {COURSE_QUALIFICATIONS.map((q) => (
+                    {qualificationOptions.map((q) => (
                       <label
                         key={q.value}
                         className="touch-target-phone text-theme-text-secondary inline-flex cursor-pointer items-center gap-1.5 text-xs"

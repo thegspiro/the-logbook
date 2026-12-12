@@ -60,12 +60,17 @@ vi.mock('../services/api', () => ({
     approveAttendancePetition: vi.fn(),
     rejectAttendancePetition: vi.fn(),
     createTemplate: vi.fn(),
+    getStaffing: vi.fn(),
     uploadAttachment: vi.fn(),
     getAttachments: vi.fn(),
   },
   // Behind Save as Template on a Training event.
   trainingSessionService: {
     getSessionByEvent: vi.fn(),
+  },
+  // Behind Save as Template on an outreach event.
+  eventRequestService: {
+    getStaffingVocabulary: vi.fn(),
   },
 }));
 
@@ -1542,6 +1547,125 @@ describe('EventDetailPage', () => {
       );
       expect(eventService.createTemplate).not.toHaveBeenCalled();
       expect(toastModule.default.success).not.toHaveBeenCalledWith('Template saved');
+    });
+  });
+
+  // Owner request 2026-12-11: an outreach template carries the event's signup
+  // sheet, and every template the event's own length.
+  describe('Save as Template on an outreach event', () => {
+    const { eventRequestService } = apiModule;
+    // mockEvent runs 18:00 to 20:00.
+    const openHouse: Event = {
+      ...mockEvent,
+      title: 'Open House',
+      event_type: 'public_education',
+      can_staff_event: true,
+    };
+    const vocabulary = {
+      roles: [
+        { value: 'tour_guide', label: 'Tour Guide' },
+        { value: 'greeter', label: 'Greeter' },
+      ],
+      staffableEventTypes: ['public_education'],
+    };
+    const sheet = {
+      shift_id: 'shift-1',
+      roles: [
+        { role: 'tour_guide', total: 2, filled: 1, essential: true },
+        { role: 'greeter', total: 1, filled: 0, essential: false },
+        // Somebody holds a seat the sheet no longer asks for.
+        { role: 'cook', total: 0, filled: 1, essential: true },
+      ],
+    };
+
+    beforeEach(() => {
+      mockCheckPermission.mockReset();
+      mockCheckPermission.mockReturnValue(true);
+      mockAuthState.checkPermission = mockCheckPermission;
+      mockAuthState.user = { id: 'admin-1', permissions: ['events.manage'] } as CurrentUser;
+      vi.mocked(eventService.getEvent).mockReset();
+      vi.mocked(eventService.getEvent).mockResolvedValue(openHouse);
+      vi.mocked(eventService.getEventRSVPs).mockReset();
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
+      vi.mocked(eventService.getEventStats).mockReset();
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      vi.mocked(eventService.createTemplate).mockReset();
+      vi.mocked(eventService.createTemplate).mockResolvedValue({ id: 'tpl-new' } as never);
+      vi.mocked(eventService.getStaffing).mockReset();
+      vi.mocked(eventService.getStaffing).mockResolvedValue(sheet as never);
+      vi.mocked(eventRequestService.getStaffingVocabulary).mockReset();
+      vi.mocked(eventRequestService.getStaffingVocabulary).mockResolvedValue(vocabulary);
+    });
+
+    const saveAsTemplate = async (title: string) => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title));
+      await user.click(screen.getByRole('button', { name: /more/i }));
+      await user.click(screen.getByRole('button', { name: 'Save as Template' }));
+      await user.click(await screen.findByRole('button', { name: 'Save Template' }));
+    };
+    const savedTemplate = () => vi.mocked(eventService.createTemplate).mock.calls[0]?.[0];
+
+    it('saves the roles the sheet asks for, at the size it asks for', async () => {
+      await saveAsTemplate('Open House');
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(eventService.getStaffing).toHaveBeenCalledWith('evt-1');
+      expect(savedTemplate()).toEqual(
+        expect.objectContaining({
+          event_type: 'public_education',
+          staffing_roles: [
+            { role: 'tour_guide', count: 2, essential: true },
+            { role: 'greeter', count: 1, essential: false },
+          ],
+        })
+      );
+    });
+
+    it('saves the roles an event is still waiting to open', async () => {
+      vi.mocked(eventService.getStaffing).mockResolvedValue({
+        shift_id: null,
+        roles: [],
+        planned_roles: [{ role: 'greeter', count: 3, essential: true }],
+      } as never);
+      await saveAsTemplate('Open House');
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(savedTemplate()).toEqual(
+        expect.objectContaining({ staffing_roles: [{ role: 'greeter', count: 3, essential: true }] })
+      );
+    });
+
+    it('saves no roles for an outreach event without a sheet', async () => {
+      vi.mocked(eventService.getStaffing).mockResolvedValue({ shift_id: null, roles: [] } as never);
+      await saveAsTemplate('Open House');
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(savedTemplate()).not.toHaveProperty('staffing_roles');
+    });
+
+    it('says so, and saves nothing, when the sheet cannot be read', async () => {
+      const toastModule = await import('react-hot-toast');
+      vi.mocked(eventService.getStaffing).mockRejectedValue(new Error('offline'));
+      await saveAsTemplate('Open House');
+
+      await waitFor(() =>
+        expect(toastModule.default.error).toHaveBeenCalledWith(
+          "Could not read this event's volunteer signup sheet, so the template was not saved. Try again."
+        )
+      );
+      expect(eventService.createTemplate).not.toHaveBeenCalled();
+    });
+
+    it("saves the event's own length, and reads no sheet for an event that cannot have one", async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      await saveAsTemplate('Monthly Business Meeting');
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(savedTemplate()).toEqual(expect.objectContaining({ default_duration_minutes: 120 }));
+      expect(savedTemplate()).not.toHaveProperty('staffing_roles');
+      expect(eventService.getStaffing).not.toHaveBeenCalled();
     });
   });
 

@@ -33,6 +33,7 @@ vi.mock('../services/api', () => ({
     updateCourse: (...args: unknown[]) => mockUpdateCourse(...args) as unknown,
     createCourse: (...args: unknown[]) => mockCreateCourse(...args) as unknown,
   },
+  qualificationCatalogueService: { get: () => Promise.resolve({ built_in: [], department: [] }) },
 }));
 
 vi.mock('../services/trainingServices', () => ({

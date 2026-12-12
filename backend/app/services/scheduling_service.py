@@ -78,8 +78,10 @@ from app.services.member_leave_service import MemberLeaveService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.notifications_service import NotificationsService
 from app.services.position_recipients import current_holder_ids
-from app.services.qualification_service import trainer_qualification
-from app.services.scheduling_module_config_service import department_seat_labels
+from app.services.scheduling_module_config_service import (
+    department_seat_labels,
+    load_trainer_cards,
+)
 from app.services.shift_eligibility_service import (
     DEFAULT_LATE_SIGNUP_GRACE_MINUTES,
     DEFAULT_SIGNUP_CLOSES_MINUTES_BEFORE,
@@ -5523,8 +5525,9 @@ class SchedulingService:
         """Validate the live state needed to place a member in a shift seat.
 
         ``trainer_waived`` is the officer's call (owner decision, 2026-12-10).
-        While a trainee rides a driver or officer training seat, the real seat
-        beside it is for a designated trainer, and a member cannot put
+        While the shift has a training seat for a seat the department has
+        named a trainer card for (from the moment it is added, 2026-12-11),
+        the real seat is for a designated trainer, and a member cannot put
         themselves in it without the card: not by signup, standing claim,
         swap or pickup. An officer assigning from the roster may still seat a
         qualified member who is not a trainer, and the shift goes on saying a
@@ -5693,24 +5696,10 @@ class SchedulingService:
             else None
         )
         training_tokens = self._training_tokens(shift)
-        if (
-            not trainer_waived
-            and position_value
-            and training_base is None
-            and trainer_qualification(position_value)
-        ):
+        if not trainer_waived and position_value and training_base is None:
             seat_key = str(position_value).casefold()
-            # A locking read, for the reason given on filled_query below: the
-            # trainee who signed up a moment ago committed after this
-            # transaction's snapshot was taken, and a plain read would not
-            # see them.
-            awaiting = await self._seats_with_trainees(
-                organization_id,
-                [shift],
-                exclude_assignment_ids=excluded,
-                locking=True,
-            )
-            if seat_key in awaiting.get(str(shift.id), set()):
+            reserved = await self._trainer_seats(organization_id, [shift])
+            if seat_key in reserved.get(str(shift.id), set()):
                 from app.services.shift_eligibility_service import (
                     ShiftEligibilityService,
                 )
@@ -5723,10 +5712,9 @@ class SchedulingService:
                         await department_seat_labels(self.db, organization_id),
                     )
                     return (
-                        f"A trainee is riding the {seat} training seat on this "
-                        f"{context}, so the {seat} seat is for a designated "
-                        f"{seat} trainer. An officer can assign you if no "
-                        f"trainer is available"
+                        f"This {context} has a {seat} training seat, so the "
+                        f"{seat} seat is for a designated {seat} trainer. An "
+                        f"officer can assign you if no trainer is available"
                     )
         candidate: Optional[User] = None
         if enforce_position_eligibility:
@@ -6583,75 +6571,55 @@ class SchedulingService:
             if program_id:
                 data["training_program_id"] = program_id
 
-    async def _seats_with_trainees(
-        self,
-        organization_id: UUID | str,
-        shifts: Sequence[Any],
-        exclude_assignment_ids: Optional[Set[str]] = None,
-        locking: bool = False,
+    async def _trainer_seats(
+        self, organization_id: UUID | str, shifts: Sequence[Any]
     ) -> Dict[str, Set[str]]:
-        """shift id -> the seats (casefolded) whose training seat holds a trainee.
+        """shift id -> the seats (casefolded) that are a designated trainer's.
 
-        ``locking`` makes the roster read a locking one, for the caller that
-        decides a signup on the answer and already holds the shift's row
-        lock: under REPEATABLE READ only a locking read sees a trainee who
-        committed after the transaction's first read. The calendar and the
-        roster's status line read without it.
+        A seat is a trainer's from the moment the shift has a training seat
+        for it, trainee or no trainee (owner decision, 2026-12-11; it used to
+        wait for a trainee to sign up), and only where the department has
+        named a trainer card for that seat. Read from the shift itself, so a
+        caller that holds the shift's row lock decides on what is committed.
 
-        Only seats that have a trainer rule (driver, officer): those are the
-        ones where a trainee on board changes who may hold the real seat. A
-        shift with no such training seat costs no query.
+        A shift with no training seat costs no query.
         """
-        governed: Dict[str, Dict[str, str]] = {}
+        listed: Dict[str, Set[str]] = {}
         for shift in shifts:
-            tokens: Dict[str, str] = {}
-            for seat in normalize_training_positions(
-                getattr(shift, "training_positions", None)
-            ):
-                token = training_seat_token(seat["position"])
-                if (
-                    token
-                    and trainer_qualification(seat["position"])
-                    and self.training_seat_on_shift(shift, token) is not None
-                ):
-                    tokens[token.casefold()] = seat["position"].casefold()
-            if tokens:
-                governed[str(shift.id)] = tokens
-        if not governed:
+            seats = {
+                seat["position"].casefold()
+                for seat in normalize_training_positions(
+                    getattr(shift, "training_positions", None)
+                )
+                if self.training_seat_on_shift(
+                    shift, training_seat_token(seat["position"])
+                )
+                is not None
+            }
+            if seats:
+                listed[str(shift.id)] = seats
+        if not listed:
             return {}
-        roster_query = select(
-            ShiftAssignment.id, ShiftAssignment.shift_id, ShiftAssignment.position
-        ).where(
-            ShiftAssignment.shift_id.in_(list(governed)),
-            ShiftAssignment.organization_id == str(organization_id),
-            ShiftAssignment.assignment_status.notin_(self.INACTIVE_ASSIGNMENT_STATUSES),
-        )
-        if locking:
-            roster_query = roster_query.with_for_update()
-        rows = await self.db.execute(roster_query)
-        excluded = {str(value) for value in (exclude_assignment_ids or set())}
-        found: Dict[str, Set[str]] = {}
-        for assignment_id, shift_id, position in rows.all():
-            if str(assignment_id) in excluded:
-                continue
-            token = str(getattr(position, "value", position) or "").casefold()
-            base = governed.get(str(shift_id), {}).get(token)
-            if base:
-                found.setdefault(str(shift_id), set()).add(base)
-        return found
+        cards = await load_trainer_cards(self.db, organization_id)
+        governed = {
+            shift_id: {seat for seat in seats if seat in cards}
+            for shift_id, seats in listed.items()
+        }
+        return {shift_id: seats for shift_id, seats in governed.items() if seats}
 
     async def training_trainer_status(
         self, organization_id: UUID | str, shifts: Sequence[Any]
     ) -> Dict[str, Dict[str, Optional[str]]]:
-        """shift id -> seat -> the trainer in it, for seats with a trainee on board.
+        """shift id -> seat -> the trainer in it, for seats that are a trainer's.
 
-        A seat appears only while a trainee holds its training seat. Its value
+        A seat appears while the shift has a training seat for it and the
+        department has named its trainer card (``_trainer_seats``). Its value
         is the user id of the designated trainer in the real seat, or None
         when that seat is empty or held by a member without the trainer card:
         the "trainer needed" state the roster flags. Where several members
         hold the seat, the first seated trainer is the one named.
         """
-        with_trainees = await self._seats_with_trainees(organization_id, shifts)
+        with_trainees = await self._trainer_seats(organization_id, shifts)
         if not with_trainees:
             return {}
         # Imported here: the eligibility service imports this module.
@@ -6698,7 +6666,7 @@ class SchedulingService:
         shown a button whose only outcome is the refusal in
         ``_validate_assignment_candidate``.
         """
-        with_trainees = await self._seats_with_trainees(organization_id, shifts)
+        with_trainees = await self._trainer_seats(organization_id, shifts)
         if not with_trainees:
             return {}
         from app.services.shift_eligibility_service import ShiftEligibilityService

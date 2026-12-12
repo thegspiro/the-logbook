@@ -2,6 +2,71 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Email Recipients Tab — Owner Decisions and What It Cannot Show (2026-12-11)
+
+Email Templates → Recipients reports who received each email and in-app
+notification. The owner chose, on 2026-12-11:
+
+- **From the delivery logs, not from the senders' rules.** About 115 message
+  types each pick their recipients in their own code, so a catalogue of "who
+  would receive" would be a second copy that can drift. The cost: a message
+  that was not sent in the period is not listed, and the report cannot say why
+  a member received a message, only that they did. A position is therefore
+  credited with everything its holder received, including messages sent to
+  them as an ordinary member.
+- **View only, with links.** Recipients are changed on the existing screens.
+  A message whose recipients are hardcoded (the leadership group on an election
+  rollback alert, for example) links to its template only; changing who gets it
+  is a code change.
+- **Sensitive messages are counted but not attributed.** Any email template
+  type or in-app category with the word `evaluation`, `screening`, `medical` or
+  `leave` in its key (`open_ended_leave_digest` included) shows a total and names no member, in either view. If one of those is
+  what floods an officer's inbox, this tab will not show it against them; the
+  History tab still lists each send.
+- **Outside addresses are one count per message**, never listed.
+- **Positions use term history.** An email counts under a position only if the
+  member held it when the email was sent (`member_position_terms`).
+- **The period stops at the log's retention** (90 days by default for email),
+  and at 365 days on either channel however long the log is kept.
+
+What the report does and does not count, settled in review on 2026-12-11:
+
+- **A copied address is counted once per email of a bulk send.** One send to
+  40 members with the Chief on CC is 40 emails, each carrying the CC, so the
+  Chief is credited with 40. That is what arrives in the inbox.
+- **Template tests are left out** ("Send Test to Me", recognised by its
+  `[TEST]` subject). They stay in History.
+- **In-app subject lines need `notifications.manage` as well.** They are the
+  department-wide notification log's, which is gated on that permission; a
+  viewer with only `settings.manage` sees categories, counts and recipients and
+  a line saying why the subjects are missing. **Owner decision pending:**
+  whether `settings.manage` alone should show them.
+- **Opening the report is audited** (`recipient_report_viewed`).
+
+Not fixable from the log as it is stored today; each needs a change to what a
+send records, which is the owner's to decide:
+
+- **A partly failed bulk send counts every address it tried.** A
+  `message_history` row is marked sent when any address accepted, and keeps no
+  outcome per address.
+- **An email sent before a member changed their address counts as outside.**
+  The log stores the fingerprint of the address used; the report matches it
+  against the member's addresses today.
+- **Store notification previews and election test ballots count as real
+  sends.** "Send this to me" in the store settings and a test ballot email are
+  logged under the live template type with a `[TEST]` subject and no sender,
+  which is also how a department announcement titled `[TEST] …` is logged. Only
+  the Email Templates "Send Test to Me" records its sender and is left out.
+  Telling the rest apart needs a test flag on `message_history`.
+- **The weekly security report and the admin-only folder digest are missing.**
+  They are sent through the server's mailer with no department on the history
+  row, so the report's department filter leaves them out. They do not appear in
+  History either. The finance approval request writes no history row at all.
+
+Not done: text messages are not included, and in-app notifications cannot be
+grouped by the same message names as email because the notification log
+records a category and a subject, not a template type.
+
 ## Photo Location — Member Photos Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02 and 2026-12-09)
 
 ✅ **Owner decision 2026-11-26: a JPEG or PNG photo filed with an attendance

@@ -187,6 +187,13 @@ _(2026-12-06)_ **Test** is busy only on the card you tested, and the list
 refreshes when it finishes, so the card shows the result. Closing a settings
 dialog while it saves, and opening another integration's, no longer closes the
 second one.
+_(2026-12-10)_ A save still running for a dialog you closed no longer shows
+**Saving...** or **Connecting...** on the next integration's dialog.
+
+_(2026-12-10)_ **Test** and **Retry** on a Google or Microsoft calendar keep
+any new sign-in the provider issues while they check the connection. Before,
+the test could throw it away, and since the provider retires the old one the
+connection could then fail with **Reconnect required** later.
 
 ---
 
@@ -1029,6 +1036,13 @@ A connected chat integration posts when someone:
   ones, and nothing when none is completed _(2026-12-05; before, it counted
   every record added, whatever its status)_
 
+_(2026-12-10)_ **Event and shift times read in your department's time zone**,
+written the way emailed times are, for example "January 15, 2026 at 07:00 PM
+CST". Before, a post's **When** showed the stored UTC time as raw text, such
+as `2026-01-16T01:00:00+00:00`, hours off for most departments. The generic
+webhook is unchanged: it still sends `start_time` and `end_time` in ISO 8601,
+for a program to read.
+
 The training post names a member and a course in a service outside The
 Logbook. Whether training should be posted at all is open for the owner
 (INT2-15 in `docs/KNOWN_LIMITATIONS.md`).
@@ -1317,6 +1331,12 @@ A generic webhook sends signed messages to a web address that you choose.
 | **Webhook URL**       | The address of the system that will receive the messages       |
 | **Secret**            | Optional. Lets the receiving system check a message is genuine |
 | **Send these events** | Which events to send. Leave all unticked to send every one     |
+
+> **Check it yourself (INT2-43, owner decision open): the Webhook URL is shown
+> back in full.** Unlike a Slack, Discord or Teams address, which is stored
+> encrypted and never shown again, a generic webhook's **Webhook URL** is shown
+> to everyone who can manage integrations. If your receiving system puts a
+> token in the address, treat everyone with that permission as holding it.
 
 The Logbook sends a message when one of these happens. They are the same
 events Slack, Discord and Teams are told about:

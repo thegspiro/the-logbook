@@ -42,6 +42,14 @@ class MemberQualificationResponse(BaseModel):
     notes: Optional[str] = None
     source: Literal["manual", "training_record"]
     in_force: bool
+    #: One the department defined for itself, rather than a built-in one.
+    department_defined: bool = False
+    #: On a card entered by hand: whether completed training also supports
+    #: it, and for which dates. The card is in force while either its own
+    #: window or this one is.
+    training_supported: bool = False
+    training_granted_on: Optional[date] = None
+    training_expires_on: Optional[date] = None
 
 
 class QualificationImportRow(BaseModel):

@@ -434,7 +434,7 @@ Training off saw an empty Training card on each one.
 | **Membership**          | Rank, member class and membership status, station, platoon and "Member since"                                       | Everyone; officers also see the status here                                               |
 | **Service History**     | Credited and earlier length of service, stint by stint                                                              | The member, and officers who can manage members                                           |
 | **Reports To**          | Who the member reports to now, and who they reported to before                                                      | The member, and officers who can manage members                                           |
-| **Qualifications**      | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                            | Officers who can manage members only                                                      |
+| **Qualifications**      | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                            | Officers who can manage members or training                                               |
 | **Quick Stats**         | Training, hours and equipment counts                                                                                | Only the counts you are allowed to see                                                    |
 | **Leave of Absence**    | Any active leave periods. On your own profile, **Ask for leave** when your department takes requests _(2026-11-14)_ | The member, and officers who can manage members                                           |
 
@@ -1239,6 +1239,12 @@ page no longer adds "There are no recorded changes for this member yet"
 beneath it. If **Load More** fails, select it again: it asks for the same
 page. Before, a failed **Load More** skipped that page, leaving 50 entries out
 of a trail that looked complete.
+
+If the first page fails, the error now has a **Try again** button, so you do
+not have to leave the page and come back. Changing **Filter by** while a
+**Load More** is still loading is also safe _(2026-12-11)_: the late answer is
+dropped. Before, it added the old filter's entries under the new filter and
+moved the page count on, so the next **Load More** skipped a page.
 
 ---
 
@@ -2086,7 +2092,9 @@ A member gets a qualification in one of two ways:
 - **From a course.** In the Course Library, set **Certifies** on a course.
   When you record that a member completed the course, The Logbook adds or
   renews the qualification. Setting **Certifies** does not go back over
-  completions already recorded; enter those directly.
+  completions already recorded; enter those directly. Setting it to a
+  built-in qualification needs the **Manage member profiles** permission as
+  well as the one for managing training _(2026-12-11)_.
 - **Directly.** Enter it on the member's profile, or import it from a
   spreadsheet file (see below).
 
@@ -2112,6 +2120,14 @@ To fix the dates, select the pencil. To remove a qualification, select the bin
 and confirm. Each entry shows whether the scheduler counts it today: **In
 force** or **Not in force**. An expired card, or one with a granted date in
 the future, shows **Not in force**.
+
+**Your department's own qualifications** _(2026-12-11)_. A qualification your
+department defined (see
+[02 — Training](./02-training.md#department-qualifications-2026-12-11)) is
+offered in the same list, after the built-in ones. Officers who can manage
+training can add, edit and remove these on a member, without being able to
+manage members. They see the built-in qualifications on the card but cannot
+change them.
 
 **From a spreadsheet (CSV) file.** Go to **Members > Administration > Import
 Qualifications**. **Download template** gives you a starting file. The file
@@ -3287,6 +3303,25 @@ card in the department, in four tabs:
 
 Deleting old taps does not touch attendance. The check-in itself stays on the
 shift, event or admin-hours record.
+
+**If a tab cannot load** _(2026-12-11)_, it shows a red alert with
+**Try again** in place of its contents:
+
+- **Cards** clears the list, any ticked cards and the bulk-action bar, so you
+  cannot suspend or revoke cards from a list that may be out of date.
+- **Coverage** clears its lists and count when a new
+  **Treat a card as unused after** choice fails to load. Before, the previous window's cards stayed on screen, each
+  with its **Revoke** button.
+- **Settings** shows **Keep the tap log for (months)** and **Save** only after
+  the current period has loaded. Before, a failed load left the field blank
+  with **Save** available, and saving replaced a period nobody had seen. A
+  shorter period deletes older taps that night.
+
+> **Screenshot needed** (`01-95-id-cards-settings-load-failed.png`): the
+> **Settings** tab of Member ID Cards after a failed load: the red alert
+> "Unable to load ID card settings" (or the server's reason) with
+> **Try again**, and no **Keep the tap log for (months)** field or **Save**
+> beneath it.
 
 ![The Member ID Cards page on the Cards tab: the search and filters, two cards ticked, and the bar offering Suspend, Reactivate, Report lost and Revoke for them](./images/01-53-id-cards-roster.png)
 

@@ -770,10 +770,71 @@ export interface NotificationsSummary {
 }
 
 /** Qualifications entered directly on a member's record (QUAL-1). */
+type QualificationCatalogue = import('../types/user').QualificationCatalogue;
+type DepartmentQualificationSave = import('../types/user').DepartmentQualificationSave;
+type DepartmentQualificationUpdate = import('../types/user').DepartmentQualificationUpdate;
+
+/**
+ * The catalogue with both lists present. Three screens map over them on
+ * arrival, so a body missing either one (a proxy's error page served as 200,
+ * an older server) would otherwise throw in render instead of showing an
+ * empty list.
+ */
+const settledCatalogue = (data: Partial<QualificationCatalogue> | null | undefined): QualificationCatalogue => ({
+  built_in: Array.isArray(data?.built_in) ? data.built_in : [],
+  // Each entry's own lists too: the panel reads their lengths.
+  department: Array.isArray(data?.department)
+    ? data.department.map((q) => ({
+        ...q,
+        seats: Array.isArray(q.seats) ? q.seats : [],
+        courses: Array.isArray(q.courses) ? q.courses : [],
+      }))
+    : [],
+});
+
+/**
+ * The qualification catalogue: the built-in list and the department's own.
+ * Every write resolves with the catalogue as it now stands.
+ */
+export const qualificationCatalogueService = {
+  /** `fresh` reads past the GET cache, for a caller that knows it is stale. */
+  async get(options: { fresh?: boolean } = {}): Promise<QualificationCatalogue> {
+    const response = await api.get<Partial<QualificationCatalogue>>(
+      '/qualifications',
+      options.fresh ? { _skipCache: true } : undefined
+    );
+    return settledCatalogue(response.data);
+  },
+
+  async create(data: DepartmentQualificationSave): Promise<QualificationCatalogue> {
+    const response = await api.post<Partial<QualificationCatalogue>>('/qualifications/department', data);
+    return settledCatalogue(response.data);
+  },
+
+  async update(id: string, data: DepartmentQualificationUpdate): Promise<QualificationCatalogue> {
+    const response = await api.put<Partial<QualificationCatalogue>>(
+      `/qualifications/department/${encodeURIComponent(id)}`,
+      data
+    );
+    return settledCatalogue(response.data);
+  },
+
+  /** Refused with 409 while a member has it on record or a seat lists it. */
+  async remove(id: string): Promise<QualificationCatalogue> {
+    const response = await api.delete<Partial<QualificationCatalogue>>(
+      `/qualifications/department/${encodeURIComponent(id)}`
+    );
+    return settledCatalogue(response.data);
+  },
+};
+
 export const memberQualificationService = {
   async list(userId: string): Promise<import('../types/user').MemberQualification[]> {
     const response = await api.get<import('../types/user').MemberQualification[]>(`/users/${userId}/qualifications`);
-    return response.data;
+    // The profile maps over this on arrival, and since department
+    // qualifications the card opens for training officers too: a body that
+    // is not a list must read as none on record, not throw in render.
+    return Array.isArray(response.data) ? response.data : [];
   },
 
   /** Records or corrects one qualification; resolves with the member's updated list. */
@@ -789,9 +850,20 @@ export const memberQualificationService = {
     return response.data;
   },
 
-  async remove(userId: string, code: string): Promise<import('../types/user').MemberQualification[]> {
+  /**
+   * Removes one qualification. `source` is the kind of card the officer was
+   * looking at: removing an entry made by hand can leave the card standing on
+   * completed training, and the server refuses to then remove that on a
+   * repeat of the same request.
+   */
+  async remove(
+    userId: string,
+    code: string,
+    source: import('../types/user').MemberQualification['source']
+  ): Promise<import('../types/user').MemberQualification[]> {
     const response = await api.delete<import('../types/user').MemberQualification[]>(
-      `/users/${userId}/qualifications/${encodeURIComponent(code)}`
+      `/users/${userId}/qualifications/${encodeURIComponent(code)}`,
+      { params: { source } }
     );
     return response.data;
   },

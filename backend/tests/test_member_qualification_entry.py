@@ -60,8 +60,17 @@ async def _add_org(db_session) -> str:
 
 
 def _officer(org_id: str, user_id: str):
+    # A member manager, which is what every endpoint here used to require
+    # outright. The writes now ask which permission the caller holds (a
+    # training manager may write only the department's own qualifications),
+    # so the stand-in has to carry one.
     return SimpleNamespace(
-        id=user_id, organization_id=org_id, username="officer", permissions=[]
+        id=user_id,
+        organization_id=org_id,
+        username="officer",
+        permissions=[],
+        rank=None,
+        positions=[SimpleNamespace(permissions=["members.manage"])],
     )
 
 
@@ -205,6 +214,94 @@ class TestDirectEntry:
             member_id, org_id, date.today()
         )
         assert "driver" not in seats
+
+    async def test_a_repeated_removal_leaves_what_training_supports(
+        self, db_session, setup_org_and_admin
+    ):
+        """
+        Found in review. Removing an officer's entry leaves the card standing
+        where completed training supports it, under the same code -- so the
+        same DELETE sent again (a retry after a lost response) removed that
+        too, and the member lost a seat their training still earns.
+        """
+        org_id, admin_id = setup_org_and_admin
+        member_id = await _add_member(db_session, org_id, "M-105")
+        officer = _officer(org_id, admin_id)
+        await endpoints.upsert_member_qualification(
+            user_id=member_id,
+            code="driver_operator",
+            payload=endpoints.MemberQualificationUpsert(),
+            db=db_session,
+            current_user=officer,
+        )
+        held = await db_session.execute(
+            select(MemberQualification).where(MemberQualification.user_id == member_id)
+        )
+        card = held.scalar_one()
+        # What a completion's sync writes beside an officer's entry.
+        card.training_supported = True
+        card.training_granted_on = date.today() - timedelta(days=30)
+        card.training_expires_on = date.today() + timedelta(days=700)
+        await db_session.flush()
+
+        rows = await endpoints.delete_member_qualification(
+            user_id=member_id,
+            code="driver_operator",
+            source="manual",
+            db=db_session,
+            current_user=officer,
+        )
+        assert [r.source for r in rows] == ["training_record"]
+
+        with pytest.raises(HTTPException) as refused:
+            await endpoints.delete_member_qualification(
+                user_id=member_id,
+                code="driver_operator",
+                source="manual",
+                db=db_session,
+                current_user=officer,
+            )
+        assert refused.value.status_code == 409
+        seats = await ShiftEligibilityService(db_session)._get_qualification_positions(
+            member_id, org_id, date.today()
+        )
+        assert "driver" in seats
+
+    async def test_a_card_from_training_is_removed_when_that_is_what_was_asked(
+        self, db_session, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        member_id = await _add_member(db_session, org_id, "M-106")
+        officer = _officer(org_id, admin_id)
+        db_session.add(
+            MemberQualification(
+                id=str(uuid.uuid4()),
+                organization_id=org_id,
+                user_id=member_id,
+                qualification_code="driver_operator",
+                notes=QualificationService.RECORD_SOURCED_NOTE,
+            )
+        )
+        await db_session.flush()
+
+        with pytest.raises(HTTPException) as refused:
+            await endpoints.delete_member_qualification(
+                user_id=member_id,
+                code="driver_operator",
+                source="manual",
+                db=db_session,
+                current_user=officer,
+            )
+        assert refused.value.status_code == 409
+
+        rows = await endpoints.delete_member_qualification(
+            user_id=member_id,
+            code="driver_operator",
+            source="training_record",
+            db=db_session,
+            current_user=officer,
+        )
+        assert rows == []
 
 
 class TestCsvImport:

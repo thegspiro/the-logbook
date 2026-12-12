@@ -642,8 +642,8 @@ async def _add_training_trainers(
     """Say, on each training seat, whether its trainer is in place.
 
     Written onto the ``training_positions`` entries ``_enrich_shift_dict``
-    built. A shift with no trainee on a driver or officer training seat is
-    left as it is, and costs no query.
+    built. A shift with no training seat for a seat that has a trainer card
+    is left as it is, and costs no query.
     """
     status = await service.training_trainer_status(organization_id, shifts)
     if not status:

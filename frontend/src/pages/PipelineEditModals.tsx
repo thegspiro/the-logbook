@@ -23,6 +23,7 @@ import { useRequirementLibrary } from '../hooks/useRequirementLibrary';
 import { getErrorMessage } from '../utils/errorHandling';
 import { blankToNull } from '../utils/formValues';
 import { ShiftEvaluationTemplateSelect } from '../components/training/ShiftEvaluationTemplateSelect';
+import { TargetPositionSelect } from '../components/training/TargetPositionSelect';
 import {
   programRequirementSettingsError,
   programRequirementSettingsFrom,
@@ -327,13 +328,9 @@ export const EditProgramModal: React.FC<{
           <label className="form-label" htmlFor="ep-target">
             Target position
           </label>
-          <input
-            id="ep-target"
-            className="form-input"
-            value={targetPosition}
-            onChange={(e) => setTargetPosition(e.target.value)}
-            placeholder="e.g. probationary"
-          />
+          {/* A select, as in the wizard: typed by hand, a program for one of
+              the department's own seats needed that seat's internal key. */}
+          <TargetPositionSelect id="ep-target" value={targetPosition} onChange={setTargetPosition} />
         </div>
         <div>
           <label className="form-label" htmlFor="ep-limit">

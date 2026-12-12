@@ -11,15 +11,21 @@ POST   /users/qualifications/import             - CSV bulk entry (dry run first)
 
 Shift eligibility reads these rows as of the shift date, so every write here
 changes who may be rostered for an EMT, medic, driver or firefighter seat.
+
+Two permissions, by whose qualification it is (owner decision, 2026-12-11).
+A built-in one is ``members.manage``'s to grant and remove, as it always was.
+One the department defined for itself is also ``training.manage``'s: the
+people who define a speciality are the people who say who has earned it.
+Either permission reads the list.
 """
 
-from typing import List
+from typing import Annotated, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission
+from app.api.dependencies import require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, handle_service_errors
@@ -33,6 +39,8 @@ from app.services.qualification_import_service import QualificationImportService
 from app.services.qualification_service import (
     QUALIFICATIONS,
     QualificationService,
+    QualificationSourceChanged,
+    department_qualification_labels,
     qualification_label,
 )
 from app.services.upload_scanning import reject_if_malicious
@@ -56,6 +64,31 @@ async def _load_member(db: AsyncSession, user_id: str, organization_id: str) -> 
     return ensure_found(member, "Member")
 
 
+#: Either reads a member's qualifications; which may write one depends on the
+#: qualification (``_require_write``).
+_READERS = ("members.manage", "training.manage")
+
+
+async def _require_write(db: AsyncSession, current_user: User, code: str) -> None:
+    """Refuse a write to a qualification this caller may not grant.
+
+    ``members.manage`` writes any. ``training.manage`` alone writes only one
+    this department defined -- so a built-in code, and a code nobody defined,
+    are both refused for it, and it cannot clear a member for the driver's or
+    officer's seat.
+    """
+    if user_has_permission(current_user, "members.manage"):
+        return
+    defined = await department_qualification_labels(
+        db, str(current_user.organization_id), [code]
+    )
+    if code not in defined:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a member manager can change this qualification.",
+        )
+
+
 async def _list_response(
     db: AsyncSession, member: User
 ) -> List[MemberQualificationResponse]:
@@ -66,23 +99,31 @@ async def _list_response(
     # panel can never call a card current that the scheduler would refuse.
     in_force = set(
         QualificationService.codes_in_force(
-            [(r.qualification_code, r.granted_on, r.expires_on) for r in rows], today
+            [window for r in rows for window in QualificationService.windows_of(r)],
+            today,
         )
+    )
+    department_labels = await department_qualification_labels(
+        db, str(member.organization_id), [r.qualification_code for r in rows]
     )
     return [
         MemberQualificationResponse(
             id=str(r.id),
             user_id=str(r.user_id),
             qualification_code=r.qualification_code,
-            label=qualification_label(r.qualification_code),
+            label=qualification_label(r.qualification_code, department_labels),
             positions=list(
                 QUALIFICATIONS.get(r.qualification_code, {}).get("positions", [])
             ),
+            department_defined=r.qualification_code in department_labels,
             granted_on=r.granted_on,
             expires_on=r.expires_on,
             notes=None if service.is_record_sourced(r) else r.notes,
             source="training_record" if service.is_record_sourced(r) else "manual",
             in_force=r.qualification_code in in_force,
+            training_supported=bool(r.training_supported),
+            training_granted_on=r.training_granted_on,
+            training_expires_on=r.training_expires_on,
         )
         for r in rows
     ]
@@ -94,16 +135,17 @@ async def _list_response(
 async def list_member_qualifications(
     user_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("members.manage")),
+    current_user: User = Depends(require_permission(*_READERS)),
 ):
     """
     Every qualification on a member's record, lapsed ones included.
 
     `in_force` says whether shift eligibility would count it today; `source`
     says whether it came from a completed training record or was entered
-    directly.
+    directly; `department_defined` says whether it is one of the department's
+    own.
 
-    **Requires permission: members.manage**
+    **Requires permission: members.manage or training.manage**
     """
     member = await _load_member(db, user_id, current_user.organization_id)
     return await _list_response(db, member)
@@ -118,7 +160,7 @@ async def upsert_member_qualification(
     code: str,
     payload: MemberQualificationUpsert,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("members.manage")),
+    current_user: User = Depends(require_permission(*_READERS)),
 ):
     """
     Record a qualification a member holds, or correct its dates.
@@ -126,8 +168,10 @@ async def upsert_member_qualification(
     An entry made here is the officer's: voiding a training record for the
     same qualification later does not remove it.
 
-    **Requires permission: members.manage**
+    **Requires permission: members.manage, or training.manage for a
+    qualification the department defined**
     """
+    await _require_write(db, current_user, code)
     member = await _load_member(db, user_id, current_user.organization_id)
     async with handle_service_errors("Failed to save the qualification"):
         await QualificationService(db).grant_manual(
@@ -168,18 +212,46 @@ async def upsert_member_qualification(
 async def delete_member_qualification(
     user_id: str,
     code: str,
+    source: Annotated[
+        Optional[Literal["manual", "training_record"]],
+        Query(
+            description=(
+                "The kind of card being removed, as the caller saw it. When "
+                "given, a card that has since become the other kind is left "
+                "alone and the request is refused with 409."
+            ),
+        ),
+    ] = None,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("members.manage")),
+    current_user: User = Depends(require_permission(*_READERS)),
 ):
     """
     Withdraw a qualification from a member's record.
 
-    **Requires permission: members.manage**
+    Removing an entry an officer made leaves the card standing where
+    completed training still supports it. ``source`` keeps a repeated request
+    from then removing that as well.
+
+    **Requires permission: members.manage, or training.manage for a
+    qualification the department defined**
     """
+    await _require_write(db, current_user, code)
     member = await _load_member(db, user_id, current_user.organization_id)
-    removed = await QualificationService(db).revoke(
-        str(member.id), str(member.organization_id), code
-    )
+    try:
+        removed = await QualificationService(db).revoke(
+            str(member.id),
+            str(member.organization_id),
+            code,
+            expected_source=source,
+        )
+    except QualificationSourceChanged:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "This qualification has changed since the page was loaded. "
+                "Reload the member's qualifications and try again."
+            ),
+        )
     if not removed:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Qualification not found"

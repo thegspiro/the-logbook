@@ -207,10 +207,19 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
    member is qualified for as of the shift date (`QUALIFICATIONS` in
    `app/services/qualification_service.py`; `officer_in_charge` clears the
    three `OFFICER_SEATS`; `driver_trainer` and `officer_trainer` clear the
-   seat they train for and, via `TRAINER_QUALIFICATIONS`, are what
-   `_validate_assignment_candidate` asks of a member signing themselves into
-   that seat while a trainee holds its training seat), positions unlocked by completed training, and
-   org-wide open positions. A held RBAC position confers nothing.
+   seat they train for. The department names a trainer card per seat in
+   `scheduling_module_configs.trainer_qualifications`, read by
+   `load_trainer_cards` and defaulting to `TRAINER_QUALIFICATIONS`; that card
+   is what `_validate_assignment_candidate` asks of a member signing
+   themselves into a seat from the moment the shift has a training seat for
+   it), positions unlocked by completed training, and
+   org-wide open positions. A held RBAC position confers nothing. A
+   qualification the department defined itself (`organization_qualifications`,
+   codes prefixed `dept_`) is not in `QUALIFICATIONS` and clears only a custom
+   seat whose `qualifications` list names it, so it never reaches a built-in
+   seat. A custom seat cannot be saved under a built-in seat's name
+   (`CustomPositionSchema`), and one already stored that way confers nothing
+   (`custom_qualification_seats`).
 5. With a shift given, the result is intersected with the seats that shift
    actually has.
 
@@ -461,6 +470,23 @@ _(2026-11-21, #4531)_.
 - **Training-position crew slots** — an officer can mark a seat as a supervised
   training slot linked to the trainee's program and evaluator; finalizing drafts
   a completion report against that program.
+- **Training seats** _(2026-12-10, #5120, #5131)_ — under **Make this a
+  training shift**, an officer ticks **Driver/Operator training seat** and/or
+  **Officer training seat**. Each adds a **Driver/Operator (training)** or
+  **Officer (training)** seat beside the real one (`shifts.training_positions`;
+  the assignment is stored as `training:<seat>`). Only a member with an active
+  enrollment in a program for that seat may take it, and an officer's override
+  does not bypass that. A trainee does not count toward minimum staffing, the
+  crew total or the "positions filled" tally, and is never read as the shift's
+  driver or officer. **Move a crew member into a training seat** converts a
+  filled shift, adding a training seat if none is free. While a trainee is
+  aboard, only a member holding **Driver Trainer** / **Officer Trainer** may
+  sign into the real seat; an officer may still assign anyone, and the panel
+  shows **Driver/Operator trainer needed.** (or **Officer trainer needed.**)
+  until a designated trainer is in it. With the trainer seated, the officer is
+  offered **Make … the evaluator for …'s report** when that trainer could file
+  the report. A trainee keeps their training seats if the enrollment later
+  ends (SCH2-70, an open owner decision in `docs/KNOWN_LIMITATIONS.md`).
 - **Writing an apparatus NFC tag** from the panel needs
   `apparatus.manage_nfc_tags`.
 
@@ -1099,6 +1125,10 @@ Open Slots, Pending Changes, Incomplete Closeouts, Workload Balance, Special
 Operations — each linking into the schedule already filtered to what it
 counted. Each tile keeps its own horizon and filters, stored per member
 (`/scheduling/dashboard/widget-preferences`).
+
+A trainee in a training seat fills no crew seat on Open Slots or Future
+Coverage Gaps; Today's Staffing still counts them as on duty _(2026-12-11,
+SCH2-65)_.
 
 `GET /scheduling/dashboard/widgets` bounds its own window: a range that is
 inverted, or 93 days or longer, is a `422`. `station_id` and `platoon` are

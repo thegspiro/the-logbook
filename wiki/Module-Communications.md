@@ -524,14 +524,27 @@ editor until the library has loaded _(2026-11-30, MSG2-17)_. After a failed
 load it shows "The footers could not be loaded, so they cannot be edited yet."
 with **Try again**; before, it opened an empty editor whose save deleted every
 footer but the one just added. The save still carries no concurrency check, so
-two admins saving at once overwrite each other (MSG2-25, open), and it writes
-no audit event.
+two admins saving at once overwrite each other (MSG2-25, open). _(2026-12-11,
+MSG2-39)_ It now takes the organization row lock that the member email policy
+writers take, so a footer save can no longer write an older email policy back
+over a newer one, and it writes an `email_footers_updated` audit event
+(category `settings`) naming the default and footer keys before and after,
+never the footer text. The officer directory sync on the **Officers** tab
+re-reads the organization under the same lock before it writes, and only when
+something changed (MSG2-40).
 
 The **Scheduled** tab likewise says "The scheduled emails could not be loaded,
 so any still queued are not shown." with **Try again** after a failed load,
 instead of "No scheduled emails yet" _(2026-11-30, MSG2-20)_. The scheduled
 task sends, then stamps `SENT`, holding the row lock through the SMTP send, so
 a cancel during a slow batch can time out (MSG2-24, open).
+
+_(2026-12-11, MSG2-41)_ A scheduled email whose **To (comma-separated emails)**,
+**CC (comma-separated)** or **BCC (comma-separated)** list is too long to store (each list is kept encrypted in a 65,535-byte `TEXT` column)
+is refused with a 422, shown under that field: "Too many addresses for one
+scheduled email. Split the recipients across more than one." Before, it failed at the commit with a 500.
+The bound is measured on the encrypted value, so nothing that used to save is
+refused.
 
 ### Edge cases
 
@@ -755,6 +768,51 @@ badge and **Mark all read** — that expands to the individual rows. Pinned
 notifications never stack. On the dashboard a stack is one My Updates row that
 opens the inbox. `GET /api/v1/notifications/my/unread-by-category` and
 `POST /api/v1/notifications/my/read-category`, both self-scoped.
+
+## Recipients: who received each message _(2026-12-11)_
+
+**Administration → Email Templates → Recipients**
+(`/communications/email-templates?tab=recipients`, `settings.manage`) answers
+"why is the Chief getting so many messages". It is read-only, and it reads the
+delivery logs rather than the rules each sender uses to pick its recipients, so
+it cannot disagree with what was actually sent.
+
+- **Two kinds of message.** _Email_ is read from the sent-email log, grouped by
+  template. _In-app notifications_ is read from the notification log, grouped
+  by category, with the subject lines inside each category. The subject lines
+  are shown only to a viewer who also holds `notifications.manage`, the
+  permission the department-wide Send Log is gated on.
+- **Two views.** _By message_ lists each message with how many were sent, the
+  members who received it and the positions those members held. _By position_
+  lists each position with its current holders and everything they received.
+- **Period.** 7, 30, 90, 180 or 365 days, up to how long the log is kept
+  (Organization Settings → data retention; 90 days by default for email) and
+  never more than 365. The page shows the period it used.
+- **Change it in.** Each message links to the screens that change it: its own
+  template and copies (CC), Scheduling's notification settings for shift
+  messages, and Member Emails & Texts. A template link opens that template
+  directly (`?tab=templates&template=<type>`). A message whose recipients are
+  fixed in code has no recipient setting to link to.
+
+What it does and does not count:
+
+| Case                                    | How it is shown                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A member in To                          | Counted once per message                                                                   |
+| A member in CC or BCC                   | Counted once per email sent: a send to 40 members with one CC is 40 emails to that CC      |
+| A template test ("Send Test to Me")     | Not counted                                                                                |
+| An address that is not a member         | One "Not matched to a member" count per message; the address is never listed               |
+| A failed send                           | Not counted; a bulk send that partly failed counts every address it tried                  |
+| Evaluation, medical screening, leave    | Counted in the totals; no recipient, position or subject is shown, in either view          |
+| A message not sent in the period        | Not listed                                                                                 |
+| A position that changed hands           | Credited only with what was sent while each member held it, from the position term history |
+| A current holder's messages as a member | Counted under their position: the log records who received a message, not why              |
+
+Opening the report writes a `recipient_report_viewed` audit event. What the
+log cannot show is listed under "Email Recipients Tab" in
+`docs/KNOWN_LIMITATIONS.md`.
+
+API: `GET /api/v1/message-history/recipients?channel=email|in_app&days=30`.
 
 ## The Send Log is your own send log _(2026-09-05)_
 

@@ -2,19 +2,25 @@
  * What the member is certified to do — EMT, Paramedic, Driver/Operator — as
  * shift eligibility reads it.
  *
- * Members-managers only, matching the endpoint. A qualification arrives two
- * ways: from a completed training record against a course that certifies it,
- * or entered here. Entering one here is how a department records a licence a
- * member already held before the system existed, without inventing a course
- * completion to match it.
+ * A qualification arrives two ways: from a completed training record against
+ * a course that certifies it, or entered here. Entering one here is how a
+ * department records a licence a member already held before the system
+ * existed, without inventing a course completion to match it.
+ *
+ * Two kinds, and who may change each follows the endpoint (owner decision,
+ * 2026-12-11). A built-in qualification is a member manager's. One the
+ * department defined for itself is also a training manager's — so a viewer
+ * with only that permission sees every row, and can add, edit and remove the
+ * department's own.
  */
 
+import { useInlineFormFocus } from '../../hooks/useInlineFormFocus';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { memberQualificationService } from '../../services/api';
+import { memberQualificationService, qualificationCatalogueService } from '../../services/api';
 import { COURSE_QUALIFICATIONS } from '../../constants/enums';
-import type { MemberQualification } from '../../types/user';
+import type { DepartmentQualification, MemberQualification } from '../../types/user';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { formatDate } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
@@ -24,6 +30,10 @@ interface QualificationsSectionProps {
   userId: string;
   memberName: string;
   tz: string;
+  /** `members.manage`: may change any qualification. */
+  canManageMembers: boolean;
+  /** `training.manage`: may change the ones the department defined. */
+  canManageTraining: boolean;
 }
 
 interface DraftState {
@@ -37,9 +47,16 @@ interface DraftState {
 
 const emptyDraft = (): DraftState => ({ existing: null, code: '', grantedOn: '', expiresOn: '', notes: '' });
 
-export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ userId, memberName, tz }) => {
+export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
+  userId,
+  memberName,
+  tz,
+  canManageMembers,
+  canManageTraining,
+}) => {
   const { confirm } = useConfirm();
   const [rows, setRows] = useState<MemberQualification[]>([]);
+  const [departmentOptions, setDepartmentOptions] = useState<DepartmentQualification[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftState | null>(null);
@@ -63,8 +80,32 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
     void load();
   }, [load]);
 
+  // The department's own qualifications, to offer beside the built-in ones.
+  // If the read fails the built-in ones are still offered, so it is not
+  // allowed to take the card down with it.
+  useEffect(() => {
+    let cancelled = false;
+    qualificationCatalogueService
+      .get()
+      .then((catalogue) => {
+        if (!cancelled) setDepartmentOptions(catalogue.department);
+      })
+      .catch(() => {
+        if (!cancelled) setDepartmentOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const canChange = (row: MemberQualification): boolean =>
+    canManageMembers || (canManageTraining && row.department_defined === true);
+
   const heldCodes = new Set(rows.map((r) => r.qualification_code));
-  const addable = COURSE_QUALIFICATIONS.filter((q) => !heldCodes.has(q.value));
+  const addable = [
+    ...(canManageMembers ? COURSE_QUALIFICATIONS : []),
+    ...(canManageMembers || canManageTraining ? departmentOptions.map((q) => ({ value: q.code, label: q.label })) : []),
+  ].filter((q) => !heldCodes.has(q.value));
 
   const startEdit = (row: MemberQualification) => {
     setSaveError(null);
@@ -77,8 +118,10 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
     });
   };
 
+  const focus = useInlineFormFocus(draft !== null, draft?.existing?.id ?? null);
+
   const save = async () => {
-    if (!draft) return;
+    if (!draft || saving) return;
     if (!draft.code) {
       setSaveError('Choose a qualification.');
       return;
@@ -116,10 +159,12 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
     });
     if (!confirmed) return;
     try {
-      setRows(await memberQualificationService.remove(userId, row.qualification_code));
+      setRows(await memberQualificationService.remove(userId, row.qualification_code, row.source));
       toast.success('Qualification removed');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Unable to remove the qualification.'));
+      // A refusal can mean the card is no longer what this list shows.
+      void load();
     }
   };
 
@@ -141,6 +186,7 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
         <h2 className="text-theme-text-primary text-lg font-semibold">Qualifications</h2>
         {!draft && !loading && !loadError && addable.length > 0 && (
           <button
+            ref={focus.addButton}
             type="button"
             onClick={() => {
               setSaveError(null);
@@ -172,10 +218,14 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
               {rows.map((row) => {
                 const status = statusLabel(row);
                 return (
-                  <li key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
-                    <div className="min-w-0">
+                  // The text takes the row's free width and wraps inside it;
+                  // the buttons keep theirs. Letting the row itself wrap put
+                  // the buttons on a line of their own, at the left edge,
+                  // whenever a row's dates made its detail line long.
+                  <li key={row.id} className="flex items-start justify-between gap-2 py-3">
+                    <div className="min-w-0 flex-1">
                       <p className="text-theme-text-primary flex flex-wrap items-center gap-2 font-medium">
-                        {row.label}
+                        <span className="min-w-0 break-words">{row.label}</span>
                         <span className={status.className}>{status.text}</span>
                       </p>
                       <p className="text-theme-text-muted text-xs">
@@ -185,30 +235,44 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
                         {' · '}
                         {row.source === 'training_record' ? 'From a training record' : 'Entered directly'}
                       </p>
+                      {/* An entered card that completed training also supports
+                          counts while either set of dates does. Without this
+                          line a card past the date above would read "In force"
+                          with nothing on screen to say why. */}
+                      {row.training_supported && (
+                        <p className="text-theme-text-muted text-xs">
+                          {row.training_expires_on
+                            ? `Also supported by completed training until ${formatDate(row.training_expires_on, tz)}`
+                            : 'Also supported by completed training, with no expiry'}
+                        </p>
+                      )}
                       {row.notes && <p className="text-theme-text-secondary mt-1 text-sm">{row.notes}</p>}
                     </div>
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(row)}
-                        className="btn-icon"
-                        aria-label={`Edit ${row.label}`}
-                        title="Edit"
-                        disabled={draft !== null}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void remove(row)}
-                        className="btn-icon text-red-700 dark:text-red-400"
-                        aria-label={`Remove ${row.label}`}
-                        title="Remove"
-                        disabled={draft !== null}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                    {canChange(row) && (
+                      <div className="flex shrink-0 gap-1">
+                        <button
+                          ref={focus.editButton(row.id)}
+                          type="button"
+                          onClick={() => startEdit(row)}
+                          className="btn-icon"
+                          aria-label={`Edit ${row.label}`}
+                          title="Edit"
+                          disabled={draft !== null}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void remove(row)}
+                          className="btn-icon text-red-700 dark:text-red-400"
+                          aria-label={`Remove ${row.label}`}
+                          title="Remove"
+                          disabled={draft !== null}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -216,98 +280,104 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({ us
           )}
 
           {draft && (
-            <fieldset
-              className="border-theme-surface-border m-0 min-w-0 space-y-3 rounded-lg border p-3"
-              disabled={saving}
+            // A form, so Enter in a field saves. The fields are not disabled
+            // while it saves: that would drop focus from the button just
+            // pressed. A second submit is ignored instead.
+            <form
+              ref={focus.form}
+              noValidate
+              aria-busy={saving}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save();
+              }}
             >
-              <legend className="text-theme-text-secondary px-1 text-xs font-medium uppercase">
-                {draft.existing ? `Edit ${draft.existing.label}` : 'Add a qualification'}
-              </legend>
-              {draft.existing?.source === 'training_record' && (
-                <p className="alert-info text-sm">
-                  This came from a training record. Saving it here makes it a direct entry, so voiding that record will
-                  no longer remove it.
-                </p>
-              )}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {!draft.existing && (
-                  <div className="sm:col-span-2">
-                    <label htmlFor="qualification-code" className="form-label">
-                      Qualification
-                    </label>
-                    <select
-                      id="qualification-code"
-                      className="form-input"
-                      value={draft.code}
-                      onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-                    >
-                      <option value="">Select…</option>
-                      {addable.map((q) => (
-                        <option key={q.value} value={q.value}>
-                          {q.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+              <fieldset className="border-theme-surface-border m-0 min-w-0 space-y-3 rounded-lg border p-3">
+                <legend className="text-theme-text-secondary px-1 text-xs font-medium uppercase">
+                  {draft.existing ? `Edit ${draft.existing.label}` : 'Add a qualification'}
+                </legend>
+                {draft.existing?.source === 'training_record' && (
+                  <p className="alert-info text-sm">
+                    This came from a training record. Saving it here makes it a direct entry, so voiding that record
+                    will no longer remove it.
+                  </p>
                 )}
-                <div>
-                  <label htmlFor="qualification-granted" className="form-label">
-                    Granted <span className="text-theme-text-muted font-normal">(optional)</span>
-                  </label>
-                  <input
-                    id="qualification-granted"
-                    type="date"
-                    className="form-input"
-                    value={draft.grantedOn}
-                    onChange={(e) => setDraft({ ...draft, grantedOn: e.target.value })}
-                  />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {!draft.existing && (
+                    <div className="sm:col-span-2">
+                      <label htmlFor="qualification-code" className="form-label">
+                        Qualification
+                      </label>
+                      <select
+                        id="qualification-code"
+                        className="form-input"
+                        value={draft.code}
+                        onChange={(e) => setDraft({ ...draft, code: e.target.value })}
+                      >
+                        <option value="">Select…</option>
+                        {addable.map((q) => (
+                          <option key={q.value} value={q.value}>
+                            {q.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div>
+                    <label htmlFor="qualification-granted" className="form-label">
+                      Granted <span className="text-theme-text-muted font-normal">(optional)</span>
+                    </label>
+                    <input
+                      id="qualification-granted"
+                      type="date"
+                      className="form-input"
+                      value={draft.grantedOn}
+                      onChange={(e) => setDraft({ ...draft, grantedOn: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="qualification-expires" className="form-label">
+                      Expires <span className="text-theme-text-muted font-normal">(blank if it does not)</span>
+                    </label>
+                    <input
+                      id="qualification-expires"
+                      type="date"
+                      className="form-input"
+                      value={draft.expiresOn}
+                      onChange={(e) => setDraft({ ...draft, expiresOn: e.target.value })}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="qualification-notes" className="form-label">
+                      Notes <span className="text-theme-text-muted font-normal">(optional)</span>
+                    </label>
+                    <input
+                      id="qualification-notes"
+                      type="text"
+                      className="form-input"
+                      maxLength={2000}
+                      placeholder="e.g. State licence number, reciprocity"
+                      value={draft.notes}
+                      onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor="qualification-expires" className="form-label">
-                    Expires <span className="text-theme-text-muted font-normal">(blank if it does not)</span>
-                  </label>
-                  <input
-                    id="qualification-expires"
-                    type="date"
-                    className="form-input"
-                    value={draft.expiresOn}
-                    onChange={(e) => setDraft({ ...draft, expiresOn: e.target.value })}
-                  />
+                {saveError && (
+                  <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                    {saveError}
+                  </p>
+                )}
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setDraft(null)} className="btn-secondary">
+                    Cancel
+                  </button>
+                  <button type="submit" aria-disabled={saving} className="btn-primary inline-flex items-center gap-2">
+                    {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Save qualification
+                  </button>
                 </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="qualification-notes" className="form-label">
-                    Notes <span className="text-theme-text-muted font-normal">(optional)</span>
-                  </label>
-                  <input
-                    id="qualification-notes"
-                    type="text"
-                    className="form-input"
-                    maxLength={2000}
-                    placeholder="e.g. State licence number, reciprocity"
-                    value={draft.notes}
-                    onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
-                  />
-                </div>
-              </div>
-              {saveError && (
-                <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-                  {saveError}
-                </p>
-              )}
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setDraft(null)} className="btn-secondary">
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void save()}
-                  className="btn-primary inline-flex items-center gap-2"
-                >
-                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Save qualification
-                </button>
-              </div>
-            </fieldset>
+              </fieldset>
+            </form>
           )}
         </div>
       )}

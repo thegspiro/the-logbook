@@ -136,7 +136,27 @@ GET    /standing-shifts                 # Caller's standing claims
 POST   /standing-shifts                 # Create a standing claim
 DELETE /standing-shifts/{claim_id}      # End a standing claim
 GET    /shifts/{id}/standing-claim      # Caller's claim covering this shift
+PUT    /shifts/{id}/training-seats      # Set the shift's training seats; removing an occupied one is refused (scheduling.assign or the shift's officer)
+POST   /assignments/{id}/move-to-training # Move a seated member into a training seat, adding one if none is free (scheduling.assign or the shift's officer)
 ```
+
+**Training seats** _(2026-12-10, #5120, #5131)_. `shifts.training_positions`
+lists the seats; a trainee's assignment is `training:<seat>` with
+`is_training` set, so seat counts, required coverage, the shift-officer
+designation and the driver check never read a trainee as crew. Only an ACTIVE
+enrollment in a program targeting the seat grants the token, and a seat
+override does not bypass it. Each entry of `ShiftResponse.training_positions`
+is a `TrainingSeat` carrying `trainer_needed`, `trainer_user_id`,
+`trainer_name` and `trainer_can_evaluate` (the evaluator switch is offered
+only when true). While a trainee is aboard, `_validate_assignment_candidate`
+refuses a member without the `driver_trainer` / `officer_trainer` card for
+the real seat, with a locking read of the trainee; officer assignment, roster
+edits and a swap review carrying the qualification override set
+`trainer_waived`. Both eligibility endpoints and the claimable list leave such
+a seat out for a member without the card (`trainer_gated_seats`). A PATCH that
+changes a trainee's `is_training` or `training_program_id` goes through
+`_settle_training_seat` _(2026-12-11, SCH2-66)_, and a move on a finalized or
+roster-locked shift is refused before any seat is added (SCH2-67).
 
 A standing shift is a stored recurring claim, not a batch of assignments,
 and it has two readers: creating a claim seats the member on matching

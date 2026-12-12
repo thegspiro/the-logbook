@@ -401,6 +401,137 @@ class TestMappingCreditsMembers:
         await db_session.refresh(record)
         assert record.course_id is None
 
+    async def test_mapping_grants_and_unmapping_takes_back_the_qualification(
+        self, db_session
+    ):
+        """Found in review: unmapping took the course off the record and ran
+        no sync, so the card the mapped completion had earned stayed."""
+        from app.services.qualification_service import QualificationService
+
+        ctx = await _setup(db_session)
+        ctx.hipaa.grants_qualification = "emt"
+        await db_session.flush()
+        await _upload_report(db_session, ctx, _row("pat@dept.test", *HIPAA_2026, "T-1"))
+        mapping = await _mapping(db_session, ctx, "3088740")
+        qualifications = QualificationService(db_session)
+
+        await _map(db_session, ctx, mapping, ctx.hipaa.id)
+
+        held = await qualifications.list_for_member(ctx.member.id, ctx.org.id)
+        assert [row.qualification_code for row in held] == ["emt"]
+
+        await _map(db_session, ctx, mapping, None)
+
+        assert await qualifications.list_for_member(ctx.member.id, ctx.org.id) == []
+        record = await _record(db_session, ctx, "T-1")
+        await db_session.refresh(record)
+        assert record.granted_qualification is None
+
+    async def test_a_completion_arriving_after_the_mapping_grants_it_too(
+        self, db_session
+    ):
+        """Found in review: saving the mapping certified whoever's completion
+        had already arrived, and the next upload's member got the record and
+        not the card."""
+        from app.services.qualification_service import QualificationService
+
+        ctx = await _setup(db_session)
+        ctx.hipaa.grants_qualification = "emt"
+        await db_session.flush()
+        await _upload_report(db_session, ctx, _row("nobody@x.test", *HIPAA_2026, "T-0"))
+        await _map(
+            db_session, ctx, await _mapping(db_session, ctx, "3088740"), ctx.hipaa.id
+        )
+
+        await _upload_report(db_session, ctx, _row("pat@dept.test", *HIPAA_2026, "T-1"))
+
+        held = await QualificationService(db_session).list_for_member(
+            ctx.member.id, ctx.org.id
+        )
+        assert [row.qualification_code for row in held] == ["emt"]
+        record = await _record(db_session, ctx, "T-1")
+        await db_session.refresh(record)
+        assert record.granted_qualification == "emt"
+
+    async def test_unmapping_is_not_undone_by_an_older_completion_elsewhere(
+        self, db_session
+    ):
+        """Found in review: the card that lost the mapped completion was kept
+        by a completion on another course, finished before that course
+        certified anything."""
+        from app.models.training import TrainingStatus
+        from app.services.qualification_service import QualificationService
+
+        ctx = await _setup(db_session)
+        ctx.hipaa.grants_qualification = "emt"
+        other = TrainingCourse(
+            id=str(uuid.uuid4()),
+            organization_id=ctx.org.id,
+            name="Ride-along",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            active=True,
+        )
+        db_session.add(other)
+        await db_session.flush()
+        db_session.add(
+            TrainingRecord(
+                id=str(uuid.uuid4()),
+                organization_id=ctx.org.id,
+                user_id=ctx.member.id,
+                course_id=other.id,
+                course_name=other.name,
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                hours_completed=2.0,
+                status=TrainingStatus.COMPLETED,
+            )
+        )
+        await db_session.flush()
+        await _upload_report(db_session, ctx, _row("pat@dept.test", *HIPAA_2026, "T-1"))
+        mapping = await _mapping(db_session, ctx, "3088740")
+        await _map(db_session, ctx, mapping, ctx.hipaa.id)
+        other.grants_qualification = "emt"
+        await db_session.flush()
+        qualifications = QualificationService(db_session)
+        held = await qualifications.list_for_member(ctx.member.id, ctx.org.id)
+        assert [row.qualification_code for row in held] == ["emt"]
+
+        await _map(db_session, ctx, mapping, None)
+
+        assert await qualifications.list_for_member(ctx.member.id, ctx.org.id) == []
+
+    async def test_mapping_and_unmapping_leave_an_officers_card_as_it_was(
+        self, db_session
+    ):
+        from datetime import date
+
+        from app.services.qualification_service import QualificationService
+
+        ctx = await _setup(db_session)
+        ctx.hipaa.grants_qualification = "emt"
+        ctx.hipaa.expiration_months = 12
+        await db_session.flush()
+        qualifications = QualificationService(db_session)
+        await qualifications.grant(
+            ctx.member.id,
+            ctx.org.id,
+            "emt",
+            granted_on=date(2026, 11, 1),
+            expires_on=date(2029, 11, 1),
+            notes="Verified against the state registry",
+        )
+        await _upload_report(db_session, ctx, _row("pat@dept.test", *HIPAA_2026, "T-1"))
+        mapping = await _mapping(db_session, ctx, "3088740")
+
+        for course_id in (ctx.hipaa.id, None):
+            await _map(db_session, ctx, mapping, course_id)
+            (card,) = await qualifications.list_for_member(ctx.member.id, ctx.org.id)
+            await db_session.refresh(card)
+            assert (card.granted_on, card.expires_on, card.notes) == (
+                date(2026, 11, 1),
+                date(2029, 11, 1),
+                "Verified against the state registry",
+            )
+
     async def test_a_record_linked_to_another_course_by_hand_is_left_alone(
         self, db_session
     ):

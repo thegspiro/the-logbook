@@ -23,7 +23,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.qualification import MemberQualification
 from app.models.user import User
-from app.services.qualification_service import QUALIFICATIONS, QualificationService
+from app.services.qualification_service import (
+    QUALIFICATIONS,
+    QualificationService,
+    department_qualification_labels,
+)
 
 #: Large enough for any department's roster several times over, small enough
 #: that one request cannot turn into an unbounded write.
@@ -87,13 +91,23 @@ def _parse_date(raw: str) -> Optional[date]:
     raise ValueError(f"'{value}' is not a date (use YYYY-MM-DD)")
 
 
-def _resolve_code(raw: str) -> Optional[str]:
-    """Accept a code ("emt") or its label ("Driver / Operator"), any case."""
-    value = raw.strip().lower()
+def _resolve_code(
+    raw: str, department: Optional[Dict[str, str]] = None
+) -> Optional[str]:
+    """Accept a code ("emt") or its label ("Driver / Operator"), any case.
+
+    ``department`` is the department's own qualifications, code -> name,
+    accepted the same two ways. A built-in one wins a tie, which cannot
+    happen: a department's name may not repeat a built-in one.
+    """
+    value = " ".join(raw.split()).casefold()
     if value in QUALIFICATIONS:
         return value
     for code, entry in QUALIFICATIONS.items():
-        if entry["label"].lower() == value:
+        if entry["label"].casefold() == value:
+            return code
+    for code, label in (department or {}).items():
+        if value in (code, " ".join(label.split()).casefold()):
             return code
     return None
 
@@ -138,6 +152,11 @@ class QualificationImportService:
             )
 
         by_membership, by_email = await self._member_lookup(organization_id)
+        # The department's own, by code and by name. Unlocked: each row is
+        # written through ``grant``, which reads the definition again with
+        # the lock, so one deleted meanwhile fails the import rather than
+        # being stored.
+        department = await department_qualification_labels(self.db, organization_id)
         held = await self._held_pairs(organization_id)
 
         result = ImportResult(total_rows=0)
@@ -161,13 +180,14 @@ class QualificationImportService:
             )
 
             raw_code = row.get(col_code, "")
-            code = _resolve_code(raw_code)
+            code = _resolve_code(raw_code, department)
             if not raw_code.strip():
                 problems.append("qualification is blank")
             elif code is None:
                 problems.append(
                     f"unknown qualification '{raw_code.strip()}' (known: "
-                    f"{', '.join(sorted(QUALIFICATIONS))})"
+                    f"{', '.join(sorted(QUALIFICATIONS))}, and the names of "
+                    "the qualifications this department has defined)"
                 )
 
             granted_on = expires_on = None

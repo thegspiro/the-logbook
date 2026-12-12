@@ -43,11 +43,15 @@ from app.services.qualification_service import (
     QUALIFICATIONS,
     QualificationService,
     custom_qualification_seats,
+    department_codes_listed,
+    department_qualification_labels,
     positions_for_qualifications,
     qualification_label,
-    trainer_qualification,
 )
-from app.services.scheduling_module_config_service import load_custom_positions
+from app.services.scheduling_module_config_service import (
+    load_custom_positions,
+    load_trainer_cards,
+)
 from app.utils.membership import (
     effective_member_class,
     is_administrative,
@@ -166,6 +170,9 @@ def _disambiguate_label(label: str, slug: str, taken: set) -> str:
 class ShiftEligibilityService:
     def __init__(self, db: AsyncSession):
         self.db = db
+        # organization id -> seat -> trainer card, read once per instance: a
+        # calendar asks the same question for every seat of every shift.
+        self._trainer_cards: Dict[str, Dict[str, str]] = {}
 
     # ------------------------------------------------------------------
     # Org settings helpers
@@ -704,6 +711,12 @@ class ShiftEligibilityService:
             if qualification_map
             else {}
         )
+        # Names for the department's own qualifications among those held.
+        department_labels = await department_qualification_labels(
+            self.db,
+            organization_id,
+            {q["code"] for held in qualification_map.values() for q in held},
+        )
 
         members: List[Dict[str, Any]] = []
         for user in users:
@@ -735,7 +748,7 @@ class ShiftEligibilityService:
                     sources.append(
                         {
                             "type": "qualification",
-                            "label": qualification_label(code),
+                            "label": qualification_label(code, department_labels),
                             "expires_on": qualification["expires_on"],
                         }
                     )
@@ -1047,9 +1060,11 @@ class ShiftEligibilityService:
         self, organization_id: str
     ) -> Dict[str, Set[str]]:
         """The department's own certification -> custom seat mapping."""
-        return custom_qualification_seats(
-            await load_custom_positions(self.db, organization_id)
-        )
+        # ``load_custom_positions`` has already dropped any code this
+        # department did not define, so the department-shaped codes left in
+        # it are the department's own.
+        positions = await load_custom_positions(self.db, organization_id)
+        return custom_qualification_seats(positions, department_codes_listed(positions))
 
     async def seat_is_granted(self, organization_id: str, seat: str) -> bool:
         """Whether anything in the department can clear a member for ``seat``.
@@ -1072,7 +1087,12 @@ class ShiftEligibilityService:
             return True
         custom_seats = await self._get_custom_qualification_seats(organization_id)
         if _covers(
-            positions_for_qualifications(list(QUALIFICATIONS), custom_seats), seat
+            # Every built-in qualification, and every one a seat of the
+            # department's lists (which is where its own come in).
+            positions_for_qualifications(
+                [*QUALIFICATIONS, *custom_seats], custom_seats
+            ),
+            seat,
         ):
             return True
         result = await self.db.execute(
@@ -1130,9 +1150,15 @@ class ShiftEligibilityService:
 
         The trainer card is a qualification like any other, so it is asked as
         of the shift date: a card that lapses before the shift makes nobody a
-        trainer on it. False for a seat that has no trainer rule.
+        trainer on it. False for a seat the department has named no trainer
+        card for.
         """
-        code = trainer_qualification(seat)
+        key = str(organization_id)
+        cards = self._trainer_cards.get(key)
+        if cards is None:
+            cards = await load_trainer_cards(self.db, key)
+            self._trainer_cards[key] = cards
+        code = cards.get(str(seat or "").strip().casefold())
         if code is None:
             return False
         org = await self._get_org(organization_id)
@@ -1354,20 +1380,6 @@ class ShiftEligibilityService:
             for entry in types
             if isinstance(entry, dict) and str(entry.get("slug") or "").strip()
         }
-
-    async def effective_call_type_slugs_for(self, organization_id: str) -> set:
-        """:meth:`effective_call_type_slugs`, addressed by id.
-
-        For a caller that holds an organization id rather than the row — the
-        report editor, deciding whether an edited call-type list still holds
-        this department's slugs.
-
-        An organization that cannot be resolved yields the empty set, which
-        fails closed: callers use this to confirm that a value really is a
-        configured type, and an unresolvable organization confirms nothing.
-        """
-        org = await self._get_org(organization_id)
-        return self.effective_call_type_slugs(org) if org else set()
 
     def effective_call_type_slugs(self, org: Organization) -> set:
         """Every slug currently in force, before any normalization.

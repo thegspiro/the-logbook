@@ -843,13 +843,6 @@ class RequirementProgressBase(BaseModel):
     progress_notes: Optional[Dict[str, Any]] = None
 
 
-class RequirementProgressCreate(RequirementProgressBase):
-    """Schema for creating requirement progress tracking"""
-
-    enrollment_id: UUID
-    requirement_id: UUID
-
-
 class RequirementProgressUpdate(BaseModel):
     """Schema for updating requirement progress"""
 
@@ -1089,47 +1082,6 @@ class SkillEvaluatorCheckResponse(BaseModel):
     reason: str
 
 
-# Skill Checkoff Schemas
-
-
-class SkillCheckoffBase(BaseModel):
-    """Base skill checkoff schema"""
-
-    evaluation_results: Optional[Dict[str, Any]] = None
-    notes: Optional[str] = None
-
-
-class SkillCheckoffCreate(SkillCheckoffBase):
-    """Schema for creating a skill checkoff"""
-
-    user_id: UUID
-    skill_evaluation_id: UUID
-    evaluator_id: UUID
-
-
-class SkillCheckoffUpdate(BaseModel):
-    """Schema for updating a skill checkoff"""
-
-    status: Optional[str] = None  # pending, passed, failed, needs_retest
-    evaluation_results: Optional[Dict[str, Any]] = None
-    notes: Optional[str] = None
-
-
-class SkillCheckoffResponse(SkillCheckoffBase, UTCResponseBase):
-    """Schema for skill checkoff response"""
-
-    id: UUID
-    user_id: UUID
-    skill_evaluation_id: UUID
-    evaluator_id: UUID
-    status: str
-    evaluated_at: datetime
-    created_at: datetime
-    updated_at: datetime
-
-    model_config = _response_config
-
-
 # Comprehensive Program Details
 
 
@@ -1179,14 +1131,6 @@ class MemberProgramProgress(BaseModel):
 
 
 # Registry Import Schemas
-
-
-class RegistryRequirementImport(BaseModel):
-    """Schema for importing registry requirements"""
-
-    registry_name: str
-    registry_description: str
-    requirements: List[TrainingRequirementEnhancedCreate]
 
 
 class RegistryImportResult(BaseModel):

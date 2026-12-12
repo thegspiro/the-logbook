@@ -662,6 +662,62 @@ export interface MemberQualification {
   source: 'manual' | 'training_record';
   /** Whether shift eligibility counts it today — computed by the backend's own rule. */
   in_force: boolean;
+  /** One the department defined for itself, rather than a built-in one. */
+  department_defined?: boolean;
+  /**
+   * On a card entered directly: completed training also supports it, for the
+   * dates below. The card is in force while either window is.
+   */
+  training_supported?: boolean;
+  training_granted_on?: string | null;
+  training_expires_on?: string | null;
+}
+
+/** A qualification every department has. */
+export interface BuiltInQualification {
+  code: string;
+  label: string;
+  /** The shift seats it clears the holder for. */
+  positions: string[];
+}
+
+/**
+ * A qualification the department defined for itself. It clears a seat only
+ * by that seat listing it in Position Names, and only a seat the department
+ * created can.
+ */
+export interface DepartmentQualification {
+  id: string;
+  code: string;
+  label: string;
+  description: string | null;
+  /** Members with it on record, lapsed grants included. */
+  holders: number;
+  /** Names of the department's seats that list it. */
+  seats: string[];
+  /** Names of the courses whose completion certifies it. */
+  courses: string[];
+}
+
+export interface QualificationCatalogue {
+  built_in: BuiltInQualification[];
+  department: DepartmentQualification[];
+}
+
+/** Both fields are sent on every save: a null description is "none", not "unchanged". */
+export interface DepartmentQualificationSave {
+  label: string;
+  description: string | null;
+}
+
+/**
+ * An edit. `label` left out saves the description without touching the name,
+ * which is what the form does when the name it was given cannot be used:
+ * sending back the name it opened with would undo a rename made meanwhile.
+ */
+export interface DepartmentQualificationUpdate {
+  label?: string;
+  description: string | null;
 }
 
 /** Every field is sent on every save: a null date is "no bound", not "unchanged". */

@@ -130,14 +130,6 @@ def planning_stage(stage) -> BudgetPlanningStage:
     return BudgetPlanningStage(stage.value if hasattr(stage, "value") else stage)
 
 
-def takes_requests_clause():
-    """SQL for "this draft year's stage takes requests", NULL included."""
-    return or_(
-        FiscalYear.planning_stage.is_(None),
-        FiscalYear.planning_stage == BudgetPlanningStage.REQUESTS,
-    )
-
-
 def requests_open(
     status: FiscalYearStatus | str,
     is_locked: bool,

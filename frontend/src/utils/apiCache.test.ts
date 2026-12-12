@@ -936,6 +936,20 @@ describe('invalidateAfterMutation', () => {
     expect(getCached(getCacheKey('/dashboard/operations'))).toBeNull();
   });
 
+  // The catalogue carries each department qualification's holder count and
+  // the seats that list it, which decide whether it may be deleted.
+  it.each([
+    ['a member is granted one', '/users/u-1/qualifications/dept_swimmer'],
+    ['a seat\u2019s certification ticks are saved', '/scheduling/shift-settings'],
+    ['one is defined', '/qualifications/department'],
+  ])('clears the qualification catalogue after %s', (_what, url) => {
+    setCache(getCacheKey('/qualifications'), { built_in: [], department: [] });
+
+    invalidateAfterMutation(url);
+
+    expect(getCached(getCacheKey('/qualifications'))).toBeNull();
+  });
+
   it('clears only its own resource when nothing else is listed', () => {
     setCache(getCacheKey('/apparatus/a-1'), { id: 'a-1' });
     setCache(getCacheKey('/events/ev-1'), { id: 'ev-1' });

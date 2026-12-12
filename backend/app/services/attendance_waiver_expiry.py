@@ -43,6 +43,7 @@ from app.services.attendance_waiver_service import (
     REVIEW_PROMPT_CATEGORY,
     SPECS,
     AttendanceWaiverService,
+    archive_settled_series_prompt,
     expires_at_for,
     member_action_url,
 )
@@ -312,6 +313,7 @@ class AttendanceWaiverExpiry:
             str(request.id),
             commit=False,
         )
+        await archive_settled_series_prompt(self.db, org_id, request, commit=False)
         await self.db.commit()
         await self.db.refresh(request)
         return request
