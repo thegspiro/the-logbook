@@ -2332,7 +2332,10 @@ member's card on My Training, and the officer's view of the same member, read
 **Only time as Driver/Operator counts** under the requirement's name; the
 compliance matrix adds **as Driver/Operator** to the requirement's details;
 and the requirement's own details on this page list **Counts Time As**. Each
-uses the department's own name for the seat from Position Names.
+uses the department's own name for the seat from Position Names. My Training
+and the matrix name the seat only on a **Shifts** requirement: they grade an
+Hours requirement from training records, which hold no seat, so its seat
+applies in Scheduling's Shift Compliance report alone.
 
 ![Shift Credit on an Hours requirement with Shift attendance satisfies this requirement ticked: Only time in this seat set to Driver/Operator, with its help text](./images/02-181-requirement-seat-limit.png)
 

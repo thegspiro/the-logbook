@@ -126,9 +126,16 @@ class TestTheSeatRule:
         anyone = SimpleNamespace(
             requirement_type="shifts", shift_credited=True, credited_seat=None
         )
+        # An Hours requirement's seat is applied by Scheduling's Shift
+        # Compliance report, the one grader given shift hours; the training
+        # screens grade it from training records, where no seat applies.
+        hours = SimpleNamespace(
+            requirement_type="hours", shift_credited=True, credited_seat="driver"
+        )
         assert credited_seat_of(seated) == "driver"
         assert credited_seat_of(stale) is None
         assert credited_seat_of(anyone) is None
+        assert credited_seat_of(hours) is None
 
 
 async def _org_and_member(db):

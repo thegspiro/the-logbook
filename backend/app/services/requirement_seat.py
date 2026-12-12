@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.training import RequirementType
 from app.services.scheduling_module_config_service import department_seat_labels
+from app.services.training_compliance import counts_shift_attendance
 from app.utils.positions import canonical_position, position_label
 
 SEAT_LIMIT_MESSAGE = (
@@ -69,9 +70,16 @@ def settle_credited_seat(requirement: Any, *, sent: bool) -> None:
 
 
 def credited_seat_of(requirement: Any) -> Optional[str]:
-    """The seat ``requirement`` counts time in, or None when it counts any."""
+    """The seat the training screens count ``requirement``'s time in.
+
+    None when they count any seat. That includes a seat-limited Hours
+    requirement: its seat is applied by Scheduling's Shift Compliance report,
+    the only grader handed shift hours, while My Training and the compliance
+    matrix grade it from training records, which hold no seat. Naming the seat
+    beside those totals would describe a rule they were not counted by.
+    """
     seat = getattr(requirement, "credited_seat", None)
-    if not seat or not seat_limit_allowed(requirement):
+    if not seat or not counts_shift_attendance(requirement):
         return None
     return str(seat)
 

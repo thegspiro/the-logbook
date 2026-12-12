@@ -467,7 +467,9 @@ screen as `credited_seat_label` — on every requirement in the member
 requirement breakdown (`_evaluate_member_requirements`, behind My Training and
 the officer's view of a member) and on the compliance matrix's requirements —
 from `credited_seat_labels` in `app/services/requirement_seat.py`, which
-applies the department's Position Names; null where any seat counts.
+applies the department's Position Names; null where any seat counts, and
+null on an `hours` requirement, which these screens grade from training
+records rather than seated shift hours.
 
 ```
 shifts (shift_credited):
