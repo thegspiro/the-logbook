@@ -1,0 +1,95 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/14-multi-class-courses-and-cohorts.md — CHAPTERS 1 and 2",
+  "series": "Multi-Class Courses & Cohorts",
+  "chapter": "Chapters 1–2",
+  "title": "Building the Syllabus",
+  "callout": "Describe the course once · Generate every intake from it",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The problem",
+      "say": "Your recruit school starts in the spring. Fifteen classes, two nights a week, every one a different subject. So you sit down and build fifteen training events, one at a time. And in the fall, you do it all again."
+    },
+    {
+      "id": "better",
+      "say": "The Logbook does that in one screen. You describe the course once, what the classes are and how far apart they run, and every time a new class of recruits starts, you generate the schedule from it."
+    },
+    {
+      "id": "pieces",
+      "say": "There are two pieces to learn. The syllabus is the class list, and a cohort is one run of the course. This video builds the syllabus."
+    },
+    {
+      "id": "container",
+      "section": "Building the syllabus",
+      "say": "Start in the Course Library. You want one course that stands for the whole program, here, Recruit School. It's the container. The individual subjects go inside it."
+    },
+    {
+      "id": "manage",
+      "say": "Choose Manage classes. The list starts empty."
+    },
+    {
+      "id": "add",
+      "say": "Add a class. Every class points at a real course from your library. The course you pick carries the credit hours, the certification settings and the categories, so you never type them again."
+    },
+    {
+      "id": "first",
+      "say": "Now the timing, which is what makes this reusable. A class has no date. You say how many days after the course starts it happens. Orientation is the first day, day zero."
+    },
+    {
+      "id": "second",
+      "say": "The breathing apparatus class is the next day, so its day is one."
+    },
+    {
+      "id": "create",
+      "say": "Don't have the course yet? The plus button beside the picker creates it right here, without leaving this screen, and picks it for you."
+    },
+    {
+      "id": "third",
+      "say": "Ladders falls two days after that, on day three."
+    },
+    {
+      "id": "labels",
+      "say": "Look at the labels beside each one. Course start. Next day. Two days later. That's how you'd describe the schedule out loud, so that's how it's written down."
+    },
+    {
+      "id": "rest",
+      "section": "Fill from pattern",
+      "say": "Add the rest the same way. Here are all fifteen."
+    },
+    {
+      "id": "pattern",
+      "say": "If your school meets on a set rhythm, don't count days at all. Choose Fill from pattern."
+    },
+    {
+      "id": "days",
+      "say": "Pick the meeting days, Tuesdays and Thursdays, and the weekday the course starts on, a Monday."
+    },
+    {
+      "id": "apply",
+      "say": "Apply, and every class spaces itself out. Fifteen classes, a little over seven weeks. You can still adjust any one of them."
+    },
+    {
+      "id": "credit",
+      "section": "Credit-only classes",
+      "say": "One setting worth knowing. Most classes should count toward certification, so leave this on. But for an informal in-house drill inside a certification-grade school, turn it off."
+    },
+    {
+      "id": "save",
+      "say": "Members still get the hours and the training record. It just won't advance their certificate, because a certifying body wouldn't accept it."
+    },
+    {
+      "id": "outro",
+      "say": "The syllabus is done, and you never build it again. Next, generating a cohort from it."
+    }
+  ]
+}
