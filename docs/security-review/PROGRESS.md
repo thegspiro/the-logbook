@@ -93,8 +93,7 @@ skip (`py_vapid`)**. Cross-cutting sweeps touching the fix
 
 **Next feature:** 17 (Training core) — ⬜, once this PR merges.
 
-**PR (this pass, pass 20):** _recorded after this pass's PR is opened —
-see Step 7/8._
+**PR (this pass, pass 20):** [#5187](https://github.com/thegspiro/the-logbook/pull/5187).
 
 This iteration worked **15 (Scheduling), pass 20**. Prior art loaded first:
 `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own pass 22 section,
