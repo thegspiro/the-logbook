@@ -1,0 +1,102 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/11-building-a-pipeline-setup.md — CHAPTERS 1, 2 and 3",
+  "series": "Building a Training Pipeline",
+  "chapter": "Chapters 1–3",
+  "title": "Templates, Program Info, and Phases",
+  "callout": "Phases = stages, in order",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Before you build",
+      "say": "In this series we'll build a complete training pipeline from an empty screen: phases, requirements, milestones and recertification, and then enroll a recruit class. This part covers the program and its phases."
+    },
+    {
+      "id": "templates",
+      "say": "Before you build from scratch, open the Templates tab. Under Start from a sample template, there are three ready-made programs."
+    },
+    {
+      "id": "samples",
+      "say": "Firefighter Recruit School, aligned to NFPA 1001. EMT Recruit School, aligned to the national EMS standards. And New Member Orientation."
+    },
+    {
+      "id": "add",
+      "say": "Add to my department drops an editable copy into your department. If one of these is close to what you need, start there and customize it. It saves most of the work."
+    },
+    {
+      "id": "scratch",
+      "section": "Creating the program",
+      "say": "For this video we'll build from scratch, so you see every piece. Back on the Programs tab, choose New Pipeline."
+    },
+    {
+      "id": "wizard",
+      "say": "The wizard has five steps: program info, phases, requirements, milestones, and a review. Nothing is created until the last step, so stopping partway never leaves a half built program behind."
+    },
+    {
+      "id": "name",
+      "say": "First, the basics. Only the name is required. Add a description, so members know what the program is for."
+    },
+    {
+      "id": "code",
+      "say": "Then a program code, if your department uses one, and a target position. The position is for information only. It doesn't limit who you can enroll."
+    },
+    {
+      "id": "limit",
+      "say": "Set a time limit in days if the program has a hard deadline. It's counted from each member's enrollment date. We'll give our recruits one hundred and eighty days."
+    },
+    {
+      "id": "structure",
+      "say": "Next, the structure. Phases groups the requirements into stages that a member works through in order. That's what most recruit schools want."
+    },
+    {
+      "id": "onelist",
+      "say": "One list is everything in any order, which suits something like annual continuing education. Pick it, and the Phases step drops out of the wizard."
+    },
+    {
+      "id": "phased",
+      "say": "We'll choose Phases. The enrollment rules further down get their own chapter later in this series."
+    },
+    {
+      "id": "draft",
+      "say": "While you work, the wizard keeps a draft in this browser. Close the tab by mistake, and it picks up where you left off."
+    },
+    {
+      "id": "phases",
+      "section": "Building the phases",
+      "say": "Now lay out the journey. Choose Next, then Add First Phase."
+    },
+    {
+      "id": "first",
+      "say": "Give each phase a name, an optional description, and an optional time limit of its own."
+    },
+    {
+      "id": "more",
+      "say": "Add the rest in the order recruits will work them: Fireground Skills, Fire Attack and Live Fire, and Certification."
+    },
+    {
+      "id": "gate",
+      "say": "Here's the important box: Require officer approval to advance. Tick it on phases where a person has to sign off, like safety and certification."
+    },
+    {
+      "id": "flow",
+      "say": "With it ticked, a member waits in that phase until an officer moves them on, even after they've finished it. Leave it unticked, and members move forward on their own."
+    },
+    {
+      "id": "order",
+      "say": "Once the pipeline is saved, its page has up and down arrows, so you can reorder phases any time."
+    },
+    {
+      "id": "outro",
+      "say": "Next: adding the requirements inside each phase."
+    }
+  ]
+}

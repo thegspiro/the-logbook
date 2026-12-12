@@ -1,0 +1,92 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/11-building-a-pipeline-setup.md — CHAPTERS 5 and 8",
+  "series": "Building a Training Pipeline",
+  "chapter": "Chapters 5 & 8",
+  "title": "Milestones, Create, and Enroll Your First Class",
+  "callout": "Pipeline = what · Cohort = when",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Milestones",
+      "say": "Our recruit school has its phases and requirements. The next step, Milestones, is optional."
+    },
+    {
+      "id": "what",
+      "say": "A milestone is a checkpoint. When a member's overall progress in the program reaches the percentage you set, they get a notification with your message."
+    },
+    {
+      "id": "add",
+      "say": "Choose Add Milestone, give it a name, set the percentage, and write the message the member receives."
+    },
+    {
+      "id": "more",
+      "say": "Add as many as you like. We'll mark twenty five, fifty, and seventy five percent."
+    },
+    {
+      "id": "additive",
+      "say": "Milestones never hold anyone back. They're there for encouragement, so skip this step if you don't need them."
+    },
+    {
+      "id": "review",
+      "section": "Saving the build",
+      "say": "The Review step reads everything back: four phases, seven requirements, three milestones, and a one hundred and eighty day limit."
+    },
+    {
+      "id": "readback",
+      "say": "Each phase is listed with its requirements, and the gated phases are marked: officer must approve advancement."
+    },
+    {
+      "id": "create",
+      "say": "Choose Create Pipeline. Everything is built together in one step, and you land on the program's page."
+    },
+    {
+      "id": "editable",
+      "say": "From here the whole program stays editable. Add a phase, move a requirement, or adjust a target, and enrolled members' progress is recalculated."
+    },
+    {
+      "id": "enroll",
+      "section": "Enrolling your first class",
+      "say": "Now bring in people. Open the Enrollments tab and choose Enroll. The picker checks everyone's eligibility first."
+    },
+    {
+      "id": "select",
+      "say": "Select your recruit class, set a target date if you want one, and enroll them all in one action."
+    },
+    {
+      "id": "enrolled",
+      "say": "Every one of them starts in phase one, at zero percent."
+    },
+    {
+      "id": "cohort",
+      "section": "Or let a cohort do it",
+      "say": "One alternative. If the program is taught as a scheduled class series, you don't have to enroll people here at all. Generate a course cohort instead."
+    },
+    {
+      "id": "cohortb",
+      "say": "Pick your recruits on the cohort's roster step, and generating it schedules every class and enrolls them in the pipeline in the same action. The officer's guide walks through it."
+    },
+    {
+      "id": "think",
+      "say": "Think of it this way. The pipeline is what a recruit has to achieve. The cohort is when the classes meet."
+    },
+    {
+      "id": "live",
+      "section": "You're live",
+      "say": "That's it. You're live. From here, the feeds take over. Finalize their training, record their skills tests, approve their shift reports, and watch the bars climb."
+    },
+    {
+      "id": "outro",
+      "say": "Next: recertification cycles, prerequisites, and reminder schedules."
+    }
+  ]
+}
