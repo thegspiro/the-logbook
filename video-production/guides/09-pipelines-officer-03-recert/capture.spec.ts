@@ -441,6 +441,9 @@ test('capture 09-pipelines-officer-03-recert', async ({ page }) => {
     await shot('void', async () => {
       await page.goto(`/members/${NADIA.userId}/training`);
       await settle(page);
+      // This Year is the default period, which hides last December's records
+      // in a January render.
+      await main.getByRole('combobox', { name: 'Training period' }).selectOption({ label: 'Last 12 Months' });
       const voidButton = main.getByRole('button', { name: 'Void Pediatric Assessment Refresher' }).nth(1);
       await centre(page, voidButton);
       await page.waitForTimeout(500);

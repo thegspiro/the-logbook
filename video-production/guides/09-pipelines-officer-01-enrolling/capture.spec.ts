@@ -19,7 +19,7 @@ import {
  * The training officer opens the recruit academy the member guides used,
  * reads its phases, and opens the Enrollments tab: five members by name,
  * status and percentage. The Enroll picker answers from the eligibility
- * endpoint — six of twelve eligible, one flagged as in another program,
+ * endpoint — seven of twelve eligible (a graduate among them), one flagged as in another program,
  * three already enrolled, two held by a prerequisite program — in the
  * backend's own wording (TrainingProgramService). Four members are enrolled
  * with a target date (the POST is asserted) and join the roster at 0%.
@@ -112,8 +112,10 @@ const ELIGIBILITY = [
   eligibility(DANA, 'concurrent', true, 'Also enrolled in another program'),
   eligibility(ELENA, 'eligible', true),
   eligibility(FINN, 'eligible', true),
+  // A graduate may enroll again: only an active enrollment in this program
+  // blocks (TrainingProgramService.get_enrollment_eligibility).
+  eligibility(MORGAN, 'eligible', true),
   eligibility(JORDAN, 'enrolled', false, 'Already enrolled in this program'),
-  eligibility(MORGAN, 'enrolled', false, 'Already enrolled in this program'),
   eligibility(QUINN, 'prerequisite', false, PREREQUISITE),
   eligibility(RILEY, 'enrolled', false, 'Already enrolled in this program'),
   eligibility(SAM, 'enrolled', false, 'Already enrolled in this program'),
@@ -314,7 +316,7 @@ test('capture 09-pipelines-officer-01-enrolling', async ({ page }) => {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
       await page.waitForTimeout(600);
       await tap(page, main.getByRole('button', { name: 'Enroll', exact: true }));
-      await dialog.getByText('6 of 12 eligible').waitFor();
+      await dialog.getByText('7 of 12 eligible').waitFor();
     });
     await shot('picker', async () => {
       await centre(page, dialog.getByText('Show eligible only'));
