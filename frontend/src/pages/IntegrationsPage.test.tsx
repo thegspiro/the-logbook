@@ -2451,6 +2451,29 @@ describe('IntegrationsPage', () => {
       );
     });
 
+    it('saves the other settings and keeps the stored folder when the folder is not an id', async () => {
+      const user = userEvent.setup();
+      mockGetIntegrations.mockResolvedValue([
+        { ...workspaceConnected, config: { ...workspaceConnected.config, sheets_folder_id: '0OldFolderId1' } },
+      ]);
+      renderPage();
+      await screen.findByText('Google Workspace');
+      await user.click(screen.getByRole('button', { name: 'Google Workspace settings' }));
+
+      await user.click(screen.getByRole('checkbox', { name: /Suspend the account when a member retires/ }));
+      const folder = screen.getByLabelText('Reports folder for Google Sheets (optional)');
+      await user.clear(folder);
+      await user.type(folder, 'https://drive.google.com/file/d/abc/view');
+      expect(folder).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByText(/Not a Drive folder ID/)).toBeInTheDocument();
+      await user.click(screen.getByTestId('settings-submit'));
+
+      expect(mockUpdateIntegration).toHaveBeenCalledTimes(1);
+      const sent = mockUpdateIntegration.mock.calls[0]?.[1] as Record<string, unknown> | undefined;
+      expect(sent?.['suspend_on_retirement']).toBe(true);
+      expect(sent).not.toHaveProperty('sheets_folder_id');
+    });
+
     it('turns on suspending the account when a member retires', async () => {
       const user = userEvent.setup();
       mockGetIntegrations.mockResolvedValue([workspaceConnected]);

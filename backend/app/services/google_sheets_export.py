@@ -37,9 +37,12 @@ if TYPE_CHECKING:
 SHEET_MIME = "application/vnd.google-apps.spreadsheet"
 FOLDER_MIME = "application/vnd.google-apps.folder"
 SHEET_URL = "https://docs.google.com/spreadsheets/d/{}/edit"
-# Connect, read. Conversion happens before Drive answers, so the read
-# allowance is longer than the file store's.
-_TIMEOUT = (5, 90)
+# Connect, read. The read allowance is what bounds the whole request: the
+# deployment's nginx gives up on the backend at 60 seconds
+# (frontend/nginx.conf), and the report has to be re-run and rendered before
+# the upload starts. Past that, the officer would see a timeout for a sheet
+# Drive may still go on to make.
+_TIMEOUT = (5, 40)
 # Drive's own limit on a name is far higher; a sheet's title past this is
 # unreadable in the Drive list anyway.
 _MAX_NAME = 200

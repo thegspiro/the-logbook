@@ -101,6 +101,10 @@ class TestUpload:
         (call,) = session.calls
         assert call["method"] == "POST"
         assert call["url"] == "https://www.googleapis.com/upload/drive/v3/files"
+        # Drive must answer inside nginx's 60-second proxy limit, with time
+        # left for the report's re-run, or a made sheet reads as a failure.
+        connect, read = call["timeout"]
+        assert connect + read <= 45
         assert call["params"] == {
             "uploadType": "multipart",
             "fields": "id",
