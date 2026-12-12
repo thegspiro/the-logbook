@@ -2398,6 +2398,7 @@ describe('IntegrationsPage', () => {
         org_unit_path: '/Members',
         group_emails: ['members@firedept.org', 'all@firedept.org'],
         suspend_on_retirement: false,
+        sheets_folder_id: null,
       });
     });
 
@@ -2418,7 +2419,36 @@ describe('IntegrationsPage', () => {
         org_unit_path: '/Members',
         group_emails: ['members@firedept.org'],
         suspend_on_retirement: false,
+        sheets_folder_id: null,
       });
+    });
+
+    it('sets the reports folder from its address, and clears it when emptied', async () => {
+      const user = userEvent.setup();
+      mockGetIntegrations.mockResolvedValue([
+        { ...workspaceConnected, config: { ...workspaceConnected.config, sheets_folder_id: '0OldFolderId1' } },
+      ]);
+      renderPage();
+      await screen.findByText('Google Workspace');
+      await user.click(screen.getByRole('button', { name: 'Google Workspace settings' }));
+
+      const folder = screen.getByLabelText('Reports folder for Google Sheets (optional)');
+      expect(folder).toHaveValue('0OldFolderId1');
+      await user.clear(folder);
+      await user.type(folder, 'https://drive.google.com/drive/folders/1NewFolder_Id?usp=sharing');
+      await user.click(screen.getByTestId('settings-submit'));
+      expect(mockUpdateIntegration).toHaveBeenLastCalledWith(
+        'gws-1',
+        expect.objectContaining({ sheets_folder_id: '1NewFolder_Id' })
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Google Workspace settings' }));
+      await user.clear(screen.getByLabelText('Reports folder for Google Sheets (optional)'));
+      await user.click(screen.getByTestId('settings-submit'));
+      expect(mockUpdateIntegration).toHaveBeenLastCalledWith(
+        'gws-1',
+        expect.objectContaining({ sheets_folder_id: null })
+      );
     });
 
     it('turns on suspending the account when a member retires', async () => {

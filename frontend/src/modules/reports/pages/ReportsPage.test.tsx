@@ -9,6 +9,9 @@ vi.mock('../services/api', () => ({
   reportsApiService: {
     generateReport: vi.fn(),
     exportReport: (...args: unknown[]) => mockExportReport(...args) as unknown,
+    // ExportControls asks once whether to offer Google Sheets; these tests
+    // are about downloads, so it is never offered.
+    getGoogleSheetsExportStatus: () => Promise.resolve(false),
   },
   savedReportsService: {},
 }));

@@ -2,6 +2,44 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Reports to Google Sheets — Owner Decisions and What It Leaves Open (2026-12-12)
+
+The Reports page can save a report as a Google Sheet in a department Shared
+Drive (`docs/PDF_REPORTS.md`, "Reports page downloads"). The owner chose:
+
+- **Google only, through the existing Google Workspace integration**, into a
+  **shared department folder**, for **anyone who may export the report**: no
+  new permission, the download's gates exactly.
+- **The service account joins the Shared Drive; no delegation is added.** The
+  owner first chose a dedicated export account acting through domain-wide
+  delegation. Delegation grants a scope to the key itself, not to one account,
+  so that design would have let a leaked key read every user's Drive. The
+  account instead signs in as itself and is a Contributor on one Shared Drive,
+  the same bounding as Decision 32's file store. Approved on 2026-12-12.
+
+What it leaves open:
+
+- **A sheet leaves The Logbook's permissions behind.** Every member of the
+  Shared Drive can read it, including a roster that needs `members.view`
+  here. The drive's membership is the department's control, and nothing in
+  The Logbook checks it.
+- **Sheets are not tracked after they are made.** The Logbook does not update,
+  expire or delete them, and does not list them. The audit row's
+  `drive_file_id` is the link back.
+- **A lost answer can leave a sheet the officer was told failed.** Drive does
+  not support its duplicate-proof upload for a file it converts, so the
+  create is never retried; if the answer is lost after Drive made the sheet,
+  the officer sees an error, there is no audit row, and trying again makes a
+  second one.
+- **Not exercised against a live Google account in CI.** The tests check the
+  requests sent and the answers read against Google's documented API. The
+  Drive conversion itself (text cells stay text, number and date cells stay
+  typed) has not been confirmed on a real Shared Drive; an administrator
+  setting it up should export a roster once and check it.
+- **The settings screenshot** in `docs/training/16-integrations.md`
+  (`16-30-google-workspace-settings.png`) predates the reports folder field
+  and should be recaptured.
+
 ## Email Recipients Tab — Owner Decisions and What It Cannot Show (2026-12-11)
 
 Email Templates → Recipients reports who received each email and in-app

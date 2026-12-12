@@ -69,6 +69,7 @@ import {
   type GoogleWorkspaceAttentionItem,
 } from '../services/api';
 import type { McpStatus } from '../services/adminServices';
+import { driveFolderId } from '../utils/driveFolderId';
 import { getErrorMessage } from '../utils/errorHandling';
 import { ConnectionStatus, EventType } from '../constants/enums';
 import { getEventTypeLabel } from '../utils/eventHelpers';
@@ -530,6 +531,7 @@ const IntegrationsPage: React.FC = () => {
   const [gwsDomain, setGwsDomain] = useState('');
   const [gwsOrgUnitPath, setGwsOrgUnitPath] = useState('/');
   const [gwsGroups, setGwsGroups] = useState('');
+  const [gwsSheetsFolder, setGwsSheetsFolder] = useState('');
   const [msTenantId, setMsTenantId] = useState('');
   const [msClientId, setMsClientId] = useState('');
   const [msClientSecret, setMsClientSecret] = useState('');
@@ -756,6 +758,7 @@ const IntegrationsPage: React.FC = () => {
         ? stored['group_emails'].filter((g): g is string => typeof g === 'string').join('\n')
         : ''
     );
+    setGwsSheetsFolder(typeof stored['sheets_folder_id'] === 'string' ? stored['sheets_folder_id'] : '');
     // The client secret is never echoed back either.
     setMsTenantId(typeof stored['tenant_id'] === 'string' ? stored['tenant_id'] : '');
     setMsClientId(typeof stored['client_id'] === 'string' ? stored['client_id'] : '');
@@ -842,6 +845,8 @@ const IntegrationsPage: React.FC = () => {
             .map((g) => g.trim())
             .filter(Boolean),
           suspend_on_retirement: suspendOnRetirement,
+          // null, not omitted: emptying the box must clear a stored folder.
+          sheets_folder_id: driveFolderId(gwsSheetsFolder),
         };
       case 'microsoft-365':
         return {
@@ -1858,6 +1863,25 @@ const IntegrationsPage: React.FC = () => {
                 </span>
               </span>
             </label>
+            <div>
+              <label htmlFor="gws-sheets-folder" className={labelClass}>
+                Reports folder for Google Sheets (optional)
+              </label>
+              <input
+                id="gws-sheets-folder"
+                type="text"
+                value={gwsSheetsFolder}
+                onChange={(e) => setGwsSheetsFolder(e.target.value)}
+                placeholder="Folder ID or drive.google.com/drive/folders/… address"
+                className={inputClass}
+              />
+              <p className="text-theme-text-muted mt-1 text-xs">
+                Set this to add a Google Sheets button to the Reports page. Use a folder in a Shared Drive, and add the
+                service account&apos;s email (from its key file) to that drive as a Contributor. The account signs in as
+                itself to do this, so no domain-wide delegation is needed. Anyone with access to the drive can read the
+                reports sent there. Leave blank to turn it off.
+              </p>
+            </div>
             <p className="text-theme-text-muted text-xs">
               In the Google Admin console, open Security &rarr; API controls &rarr; Domain-wide delegation and authorize
               the service account&apos;s client ID for <code>https://www.googleapis.com/auth/admin.directory.user</code>{' '}
