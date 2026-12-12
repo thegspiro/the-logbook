@@ -21,7 +21,6 @@ import type {
   RSVP,
   RSVPCreate,
 } from '../types/event';
-import type { DocumentFolder } from './formsServices';
 import { enqueueGeneric } from '../utils/genericOfflineQueue';
 import { usePendingSyncStore } from '../stores/pendingSyncStore';
 import { asArray } from '../utils/asArray';
@@ -774,11 +773,6 @@ export const eventService = {
     return response.data;
   },
 
-  async getEventFolder(eventId: string): Promise<DocumentFolder> {
-    const response = await api.get<DocumentFolder>(`/events/${eventId}/folder`);
-    return response.data;
-  },
-
   // External Attendees
   async getExternalAttendees(eventId: string): Promise<ExternalAttendee[]> {
     const response = await api.get<ExternalAttendee[]>(`/events/${eventId}/external-attendees`);
@@ -786,17 +780,6 @@ export const eventService = {
   },
   async addExternalAttendee(eventId: string, data: ExternalAttendeeCreate): Promise<ExternalAttendee> {
     const response = await api.post<ExternalAttendee>(`/events/${eventId}/external-attendees`, data);
-    return response.data;
-  },
-  async updateExternalAttendee(
-    eventId: string,
-    attendeeId: string,
-    data: Record<string, unknown>
-  ): Promise<Record<string, unknown>> {
-    const response = await api.patch<Record<string, unknown>>(
-      `/events/${eventId}/external-attendees/${attendeeId}`,
-      data
-    );
     return response.data;
   },
   async checkInExternalAttendee(eventId: string, attendeeId: string): Promise<ExternalAttendeeCheckInResult> {
@@ -1012,24 +995,6 @@ export const eventRequestService = {
     trigger_days_before?: number | undefined;
   }): Promise<import('../types/event').EmailTemplate> {
     const response = await api.post<import('../types/event').EmailTemplate>('/event-requests/email-templates', data);
-    return response.data;
-  },
-  async updateEmailTemplate(
-    templateId: string,
-    data: Partial<{
-      name: string;
-      subject: string;
-      body_html: string;
-      body_text: string;
-      trigger: string;
-      trigger_days_before: number;
-      is_active: number;
-    }>
-  ): Promise<import('../types/event').EmailTemplate> {
-    const response = await api.patch<import('../types/event').EmailTemplate>(
-      `/event-requests/email-templates/${templateId}`,
-      data
-    );
     return response.data;
   },
   async deleteEmailTemplate(templateId: string): Promise<{ message: string }> {

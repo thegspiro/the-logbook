@@ -532,11 +532,6 @@ export const historyMediaService = {
     return normalizeAlbum(data);
   },
 
-  async setAlbumItems(id: string, mediaIds: string[]): Promise<AlbumDetail> {
-    const { data } = await api.put<AlbumDetail>(`${BASE}/albums/${id}/items`, { media_ids: mediaIds });
-    return normalizeAlbum(data);
-  },
-
   /** Photos and documents together, in order: replaces the whole album. */
   async setAlbumEntries(id: string, entries: AlbumEntryRef[]): Promise<AlbumDetail> {
     const { data } = await api.put<AlbumDetail>(`${BASE}/albums/${id}/items`, { entries });
