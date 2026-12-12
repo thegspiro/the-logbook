@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTER 4",
+  "series": "Skills Testing",
+  "chapter": "Chapter 4",
+  "title": "Two People, One Test",
+  "callout": "Autosave pauses on conflict. It won't pretend to be saving",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Here is a situation that used to lose work quietly. Two examiners on one evaluation. Or, more often, you are scoring on a tablet in the bay, and a training officer opens the same test on a desktop to fix a typo."
+    },
+    {
+      "id": "score",
+      "say": "You score the next step. Meanwhile, the officer saves their fix."
+    },
+    {
+      "id": "save",
+      "say": "Now your copy is out of date. One side used to overwrite the other, and the side that lost got a success message. You had no way to know."
+    },
+    {
+      "id": "banner",
+      "say": "Now the out of date save is refused, and the screen tells you. Someone else changed this test, and your scoring is not being saved."
+    },
+    {
+      "id": "paused",
+      "say": "Autosave stops, and the status says not saved."
+    },
+    {
+      "id": "retry",
+      "say": "It deliberately does not keep retrying. A save that can't succeed, retried every thirty seconds while you keep scoring, is worse than stopping."
+    },
+    {
+      "id": "reload",
+      "say": "Reload, and you are looking at what is actually saved, including their change."
+    },
+    {
+      "id": "reenter",
+      "say": "Then enter again whatever you scored in the meantime. Here, that is one step."
+    },
+    {
+      "id": "saved",
+      "say": "Save, and you are back in step."
+    },
+    {
+      "id": "outro",
+      "say": "Next, who gets to see the result."
+    }
+  ]
+}
