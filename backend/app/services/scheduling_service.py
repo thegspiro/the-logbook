@@ -7316,7 +7316,16 @@ class SchedulingService:
         if owner is None:
             return None
         noun, start, end = owner
-        if new_start == start and new_end == end:
+        # The date too: the overlap, leave and time-off checks a seat passes
+        # are windowed on ``shift_date``, so a sheet on its event's times but
+        # another day's date is checked against the wrong day.
+        from app.services.event_request_service import outreach_timezone
+
+        org = await self.db.scalar(
+            select(Organization).where(Organization.id == str(organization_id))
+        )
+        event_day = start.astimezone(outreach_timezone(org)).date()
+        if new_start == start and new_end == end and new_date == event_day:
             return None
         return (
             f"This signup sheet follows its {noun}. Change the date and time "

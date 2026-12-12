@@ -638,6 +638,22 @@ class TestALineUnblockedElsewhere:
         assert await _seat(db_session, shift, riley) is None
         assert await _waiting(db_session, shift) == [riley.id]
 
+    async def test_a_sheets_date_alone_cannot_leave_its_events(self, db_session):
+        # Start and end still match the event, but a seat's overlap, leave
+        # and time-off checks are windowed on the sheet's date.
+        from datetime import timedelta
+
+        org, shift, riley, duty = await self._passed_over(db_session)
+
+        moved, error = await SchedulingService(db_session).update_shift(
+            uuid.UUID(shift.id),
+            org.id,
+            {"shift_date": shift.shift_date + timedelta(days=1)},
+        )
+
+        assert moved is None
+        assert "follows its event" in error
+
     async def test_an_edit_that_leaves_a_sheets_time_alone_is_allowed(self, db_session):
         # The edit form sends the whole shift back, times included.
         org, shift, riley, duty = await self._passed_over(db_session)
