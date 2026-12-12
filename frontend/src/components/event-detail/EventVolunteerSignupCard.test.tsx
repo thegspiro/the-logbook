@@ -205,6 +205,12 @@ describe('EventVolunteerSignupCard', () => {
     expect(getVolunteerSeats).toHaveBeenCalledTimes(2);
   });
 
+  it('offers "Assign someone" to the sheet-only grant the outreach manager holds', async () => {
+    granted.current = ['scheduling.assign_outreach'];
+    renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+    expect(await screen.findByRole('button', { name: 'Assign someone as Educator' })).toBeInTheDocument();
+  });
+
   describe('the waiting list', () => {
     const full = (overrides: Partial<EventVolunteerSeatBoard> = {}) =>
       board({

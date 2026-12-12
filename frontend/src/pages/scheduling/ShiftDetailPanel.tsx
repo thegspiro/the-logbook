@@ -199,7 +199,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // Not `|| canManage`: creating, editing and removing an assignment require
   // scheduling.assign or being the shift officer, and scheduling.manage implies
   // neither, so a manage-only officer was offered a form the server refused.
-  const canAssign = checkPermission('scheduling.assign') || isShiftOfficer;
+  // The outreach manager's grant reaches a community outreach signup sheet and
+  // no other shift, which is the same line the server draws.
+  const canAssignThisSheet = shift.is_outreach === true && checkPermission('scheduling.assign_outreach');
+  const canAssign = checkPermission('scheduling.assign') || isShiftOfficer || canAssignThisSheet;
   // Filling the roster is not fitting out the rig: the officer who prints the
   // QR card may still not be the one who mounts the truck's NFC tag.
   const canWriteApparatusTags = checkPermission('apparatus.manage_nfc_tags');

@@ -261,13 +261,35 @@ def _with_lock(state: dict, user: User) -> dict:
     return {**state, "own_hours_locked_user_id": _own_hours_locked(user)}
 
 
-def _can_view_platoon_roster(shift, user: User) -> bool:
-    """True when ``user`` may see the shift's staffing availability details."""
+#: Seats and removes members on a community outreach signup sheet, and on no
+#: other shift (owner decision, 2026-12-12). ``scheduling.assign`` covers it.
+SHEET_ASSIGN_PERMISSION = "scheduling.assign_outreach"
+
+
+def _may_assign_on_sheet(shift, user: User) -> bool:
+    """Whether ``user`` holds the sheet-only assignment grant for this shift.
+
+    True only for a signup sheet. The flag is read from the shift the request
+    names, never from the request, so the grant cannot be carried onto a duty
+    shift by what the caller sends.
+    """
+    return getattr(shift, "is_outreach", False) is True and user_has_permission(
+        user, SHEET_ASSIGN_PERMISSION
+    )
+
+
+def _may_assign_on(shift, user: User) -> bool:
+    """Whether ``user`` may seat and remove members on this shift."""
     return (
         user_has_permission(user, "scheduling.assign")
-        or user_has_permission(user, "scheduling.manage")
         or _is_shift_officer(shift, user)
+        or _may_assign_on_sheet(shift, user)
     )
+
+
+def _can_view_platoon_roster(shift, user: User) -> bool:
+    """True when ``user`` may see the shift's staffing availability details."""
+    return user_has_permission(user, "scheduling.manage") or _may_assign_on(shift, user)
 
 
 def _roster_actor(user: User) -> SignupActor:
@@ -298,7 +320,7 @@ def _signup_actor(shift, user: User) -> SignupActor:
     """
     if user_has_permission(user, "scheduling.manage"):
         return SignupActor.MANAGER
-    if user_has_permission(user, "scheduling.assign") or _is_shift_officer(shift, user):
+    if _may_assign_on(shift, user):
         return SignupActor.ASSIGNER
     return SignupActor.MEMBER
 
@@ -308,6 +330,8 @@ async def _authorize_shift_management(
     current_user: User,
     shift_id: UUID,
     permission: str,
+    *,
+    on_sheet: bool = False,
 ):
     """Resolve a shift and authorize a roster/day-of-shift action on it.
 
@@ -316,6 +340,10 @@ async def _authorize_shift_management(
     running a shift can manage its crew, attendance, calls, and closeout
     without a department-wide scheduling grant). Raises 404 if the shift is not
     in the caller's org, 403 if neither condition is met. Returns the shift.
+
+    ``on_sheet`` marks an action the sheet-only assignment grant also admits:
+    with it, a holder of ``scheduling.assign_outreach`` is allowed when the
+    shift is a community outreach signup sheet, and refused on any other.
     """
     shift = await service.get_shift_by_id(shift_id, current_user.organization_id)
     if shift is None:
@@ -323,6 +351,8 @@ async def _authorize_shift_management(
     if user_has_permission(current_user, permission) or _is_shift_officer(
         shift, current_user
     ):
+        return shift
+    if on_sheet and _may_assign_on_sheet(shift, current_user):
         return shift
     raise HTTPException(status_code=403, detail="Insufficient permissions")
 
@@ -402,8 +432,10 @@ async def _authorize_assignment_management(
 ):
     """Authorize editing/removing an existing assignment (keyed by its id).
 
-    Allowed with ``scheduling.assign`` org-wide or when the caller is the
-    officer of the assignment's shift. Returns the assignment.
+    Allowed with ``scheduling.assign`` org-wide, when the caller is the
+    officer of the assignment's shift, or with ``scheduling.assign_outreach``
+    when that shift is a community outreach signup sheet. Returns the
+    assignment.
     """
     assignment = await service.get_assignment_by_id(
         assignment_id, current_user.organization_id
@@ -414,7 +446,7 @@ async def _authorize_assignment_management(
         shift = await service.get_shift_by_id(
             assignment.shift_id, current_user.organization_id
         )
-        if not (shift and _is_shift_officer(shift, current_user)):
+        if not (shift and _may_assign_on(shift, current_user)):
             raise HTTPException(status_code=403, detail="Insufficient permissions")
     return assignment
 
@@ -1540,10 +1572,12 @@ async def open_late_signup(
     so have nothing to reopen.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
+    On a community outreach signup sheet, scheduling.assign_outreach also
+    allows it.
     """
     service = SchedulingService(db)
     await _authorize_shift_management(
-        service, current_user, shift_id, "scheduling.assign"
+        service, current_user, shift_id, "scheduling.assign", on_sheet=True
     )
     shift, error = await service.open_late_signup(
         shift_id, current_user.organization_id, minutes=body.minutes
@@ -1643,10 +1677,12 @@ async def close_late_signup(
     Withdraw this shift's late-signup window, returning it to the org rule.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
+    On a community outreach signup sheet, scheduling.assign_outreach also
+    allows it.
     """
     service = SchedulingService(db)
     await _authorize_shift_management(
-        service, current_user, shift_id, "scheduling.assign"
+        service, current_user, shift_id, "scheduling.assign", on_sheet=True
     )
     shift, error = await service.close_late_signup(
         shift_id, current_user.organization_id
@@ -2942,14 +2978,28 @@ async def list_trade_candidates(
 async def get_unavailable_members(
     shift_id: UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("scheduling.assign")),
+    current_user: User = Depends(
+        require_permission("scheduling.assign", "scheduling.assign_outreach")
+    ),
 ):
     """Return user IDs that cannot be assigned to a shift (on leave, time-off, or already assigned).
 
     ``leave_requested_user_ids`` names members with an undecided leave request
     covering the shift date. They can still be assigned; the picker says so.
+
+    **Permissions required:** scheduling.assign, or scheduling.assign_outreach
+    when the shift is a community outreach signup sheet.
     """
     service = SchedulingService(db)
+    if not user_has_permission(current_user, "scheduling.assign"):
+        # The sheet-only grant got the caller through the gate above. It
+        # answers for a signup sheet and nothing else: who is on leave on a
+        # duty shift's date is not theirs to read.
+        shift = await service.get_shift_by_id(shift_id, current_user.organization_id)
+        if shift is None:
+            raise HTTPException(status_code=404, detail="Shift not found")
+        if not _may_assign_on_sheet(shift, current_user):
+            raise HTTPException(status_code=403, detail="Insufficient permissions")
     user_ids = await service.get_unavailable_user_ids(
         current_user.organization_id, shift_id
     )
@@ -3044,10 +3094,12 @@ async def create_assignment(
     soft warnings — they do not block the assignment.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
+    On a community outreach signup sheet, scheduling.assign_outreach also
+    allows it.
     """
     service = SchedulingService(db)
     shift = await _authorize_shift_management(
-        service, current_user, shift_id, "scheduling.assign"
+        service, current_user, shift_id, "scheduling.assign", on_sheet=True
     )
     assignment_data = assignment.model_dump(exclude_none=True)
     seat_override = _seat_override_requested(
@@ -3123,6 +3175,8 @@ async def update_assignment(
     """Update a shift assignment.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
+    On a community outreach signup sheet, scheduling.assign_outreach also
+    allows it.
     """
     service = SchedulingService(db)
     await _authorize_assignment_management(service, current_user, assignment_id)
@@ -3181,6 +3235,8 @@ async def move_assignment_to_training_seat(
     changes, the added seat included.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
+    On a community outreach signup sheet, scheduling.assign_outreach also
+    allows it.
     """
     service = SchedulingService(db)
     before = await _authorize_assignment_management(
@@ -3230,6 +3286,8 @@ async def delete_assignment(
     """Delete a shift assignment.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
+    On a community outreach signup sheet, scheduling.assign_outreach also
+    allows it.
     """
     service = SchedulingService(db)
     await _authorize_assignment_management(service, current_user, assignment_id)
