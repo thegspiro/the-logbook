@@ -1,0 +1,95 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTERS 1 and 2",
+  "series": "Skills Testing",
+  "chapter": "Chapters 1–2",
+  "title": "Building a Skill Sheet",
+  "callout": "Build a sheet · Run an evaluation · Decide who sees it · Withdraw one cleanly",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "What this replaces",
+      "say": "Here's the paper version. You score the sheet on the tailboard, carry it back to the office, and then it lives in a folder. The candidate never sees it unless they ask."
+    },
+    {
+      "id": "digital",
+      "say": "The digital version has to do all of that, plus one thing paper does for free. It must not change what has already been written down. That turns out to be the hard part."
+    },
+    {
+      "id": "cover",
+      "say": "This series covers four things. Building a skill sheet, running an evaluation on a phone, deciding how much of the result the candidate sees, and what to do when a result shouldn't stand."
+    },
+    {
+      "id": "new",
+      "section": "The template",
+      "say": "A template is a blank skill sheet. Start a new one, give it a name, and pick a category."
+    },
+    {
+      "id": "numbers",
+      "say": "Set a time limit if the skill has one, and the passing percentage."
+    },
+    {
+      "id": "sections",
+      "say": "Then come sections, and criteria inside them. A section is a phase of the skill, like the scene size-up. A criterion is one thing you are watching for."
+    },
+    {
+      "id": "critical",
+      "section": "Critical criteria",
+      "say": "Tick Critical on the ones that are automatic failures. That's the critical criteria box at the bottom of a paper sheet. Miss one, and the score no longer matters."
+    },
+    {
+      "id": "primary",
+      "say": "A second section for the primary survey. This step is scored rather than pass or fail, out of three points."
+    },
+    {
+      "id": "breathing",
+      "say": "And another scored step beside it."
+    },
+    {
+      "id": "watch",
+      "say": "Now watch the form when I mark a scored step critical. A Passing Points box appears, and I'll set it to two."
+    },
+    {
+      "id": "why",
+      "say": "That box only shows on a critical step. A step that isn't critical adds its points to the total and can't fail the test on its own, so a threshold there would just be ignored."
+    },
+    {
+      "id": "untick",
+      "say": "Untick Critical and the box goes away. Tick it again, and your two is still there."
+    },
+    {
+      "id": "keeps",
+      "say": "That's deliberate. An empty threshold counts as zero, so if the box were wiped by an accidental click, this step would quietly pass at any score. Better unused than wrong."
+    },
+    {
+      "id": "save",
+      "section": "Publish",
+      "say": "Save the draft."
+    },
+    {
+      "id": "publish",
+      "say": "Then publish it. Only a published template can be used for a test."
+    },
+    {
+      "id": "freeze",
+      "say": "Read the last line. Every test keeps a copy of the sheet it was taken against, so editing this template later only changes future tests."
+    },
+    {
+      "id": "published",
+      "say": "It's on the list, published and ready."
+    },
+    {
+      "id": "outro",
+      "say": "Next, running an evaluation on a phone, out in the bay."
+    }
+  ]
+}
