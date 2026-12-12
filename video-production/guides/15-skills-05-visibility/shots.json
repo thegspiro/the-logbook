@@ -1,0 +1,78 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTER 5",
+  "series": "Skills Testing",
+  "chapter": "Chapter 5",
+  "title": "Who Sees the Result",
+  "callout": "What they see · When they see it · Who else can",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "decision",
+      "say": "This chapter isn't really about a setting. It's about a decision your department has to make, and the software used to make it for you."
+    },
+    {
+      "id": "before",
+      "say": "Finishing a test used to show the candidate the whole scorecard straight away. Every mark, every point, and every note you wrote."
+    },
+    {
+      "id": "notes",
+      "say": "That is right for a Tuesday night drill, and wrong for a promotional evaluation. Your notes are usually working notes for the training file, not feedback written for the member to read."
+    },
+    {
+      "id": "three",
+      "say": "So there are three questions now. What they see, when they see it, and who else can."
+    },
+    {
+      "id": "what",
+      "section": "What and when",
+      "say": "What. Full results is the default, so nothing changed unless you change it. Scores only keeps every mark and point, and strips out the written notes. Or nothing at all."
+    },
+    {
+      "id": "when",
+      "say": "When. As soon as the examiner submits, which is the default. Or only after an officer releases it, for the evaluation a chief should read first, or a failure you would rather deliver in person."
+    },
+    {
+      "id": "nothing",
+      "say": "Set it to nothing, and the when question goes away, because there is nothing left to time."
+    },
+    {
+      "id": "defaults",
+      "say": "This department leaves its norm on the defaults. Full results, as soon as the examiner submits."
+    },
+    {
+      "id": "override",
+      "section": "One skill",
+      "say": "Then override it on a single skill, or a single test, where the norm doesn't fit. This is the trauma sheet."
+    },
+    {
+      "id": "inherit",
+      "say": "Look at what the inherit option says. It names what inheriting actually comes to, read from your department's settings, so you can tell what leaving this sheet alone does without opening another page."
+    },
+    {
+      "id": "promo",
+      "say": "For a promotional sheet, choose scores only, and only after an officer releases it."
+    },
+    {
+      "id": "save",
+      "say": "Save, and every other skill stays open."
+    },
+    {
+      "id": "clear",
+      "say": "Setting a field back to inherit genuinely clears it. It does not quietly leave the last value sitting underneath."
+    },
+    {
+      "id": "positions",
+      "say": "Positions can be named here too. If your department hasn't defined any, the picker simply isn't there, rather than an empty box that leaves you wondering."
+    },
+    {
+      "id": "outro",
+      "say": "Next, naming who else can see one particular result."
+    }
+  ]
+}
