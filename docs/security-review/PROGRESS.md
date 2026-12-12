@@ -109,7 +109,7 @@ failures to 0 across two re-runs.
 
 **Next feature:** 16 (Events & requests) — ⬜, once this PR merges.
 
-**PR (this pass, pass 20):** recorded below once opened.
+**PR (this pass, pass 20):** [#5175](https://github.com/thegspiro/the-logbook/pull/5175).
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 14, Equipment check & shifts, pass 21), preserved for history</summary>
