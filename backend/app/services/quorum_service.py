@@ -53,10 +53,6 @@ class QuorumService:
         config: Dict = settings.get("quorum_config", {"enabled": False})
         return config
 
-    async def get_org_quorum_config(self, organization_id: UUID | str) -> Dict:
-        """Get the organization's default quorum configuration."""
-        return self._quorum_config_in(await self._org_settings(organization_id))
-
     async def get_active_member_count(self, organization_id: UUID | str) -> int:
         """Count active members in the organization (denominator for percentage quorum)."""
         result = await self.db.execute(

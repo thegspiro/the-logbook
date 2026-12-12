@@ -835,11 +835,3 @@ def iter_criteria(sheet: dict[str, Any]):
     for si, section in enumerate(sheet["sections"]):
         for ci, criterion in enumerate(section["criteria"]):
             yield si, ci, section, criterion
-
-
-def sheet_by_name(name: str) -> dict[str, Any]:
-    """Look a blueprint up by name, for seeders that want a specific sheet."""
-    for sheet in SKILL_SHEETS:
-        if sheet["name"] == name:
-            return sheet
-    raise KeyError(f"No skill sheet named {name!r}")
