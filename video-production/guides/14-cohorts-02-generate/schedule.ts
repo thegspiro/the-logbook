@@ -15,7 +15,7 @@ export const COHORT_NAME = 'Recruit School — Fall 2027';
 export const START = '2027-10-04';
 export const COHORT_ROOM = 'loc-classroom';
 export const HOLIDAYS = ['2027-10-11', '2027-11-11'];
-/** Fire Behavior, on Thursday, October 14, meets the officers' meeting already in the classroom. */
+/** Fire Behavior, on Tuesday, October 19, meets the officers' meeting already in the classroom. */
 export const CLASH_CLASS = 'cls-5';
 export const CLASH_TITLE = 'Company Officers Meeting';
 
