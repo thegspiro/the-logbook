@@ -189,7 +189,7 @@ test('capture 15-skills-09-member', async ({ page }) => {
     await tap(page, section);
     await settle(page);
   };
-  await offCamera(openList);
+  await openList();
 
   await recordShots(page, '15-skills-09-member', async (shot) => {
     await shot('other', async () => {
