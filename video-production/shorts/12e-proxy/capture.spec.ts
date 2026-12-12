@@ -9,9 +9,9 @@ import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle, t
  * On a phone, as the secretary, who also holds the proxy: Election Settings →
  * Proxy Voting switched on (`PATCH /elections/settings`, asserted) and the
  * per-person cap set to 2. On the election's Proxies tab, + Add Authorization
- * with Jordan Lee absent and the signed-in member voting for them, chosen by
- * name (`POST /proxy-authorizations`, asserted). On Cast Your Vote, Voting
- * for → Jordan Lee (as their proxy) loads Jordan's ballot, which is cast
+ * with Jordan Lee absent and the signed-in member voting for them, both chosen
+ * by name from the election's eligibility roster (`POST /proxy-authorizations`,
+ * asserted). On Cast Your Vote, Voting for → Jordan Lee (as their proxy) loads Jordan's ballot, which is cast
  * (`POST /ballot` with the authorization id, asserted); it then reads that
  * Jordan has voted on every item. Last, the integrity section's audit log
  * with the grant, the proxy vote and a blocked second attempt.
@@ -233,10 +233,6 @@ const forensics = () => ({
 });
 
 async function mockApi(page: Page) {
-  await page.route(
-    (url) => url.pathname === '/api/v1/users',
-    (route) => json(route, USERS)
-  );
   await page.route('**/api/v1/elections/**', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -279,6 +275,10 @@ async function mockApi(page: Page) {
       }
       return json(route, ballot(url.searchParams.get('proxy_authorization_id') === AUTH));
     }
+    if (path === `/${ELECTION}/eligibility-roster`)
+      return json(route, {
+        roster: USERS.map((u) => ({ user_id: u.id, full_name: u.full_name, email: u.email })),
+      });
     if (path === `/${ELECTION}/forensics`) return json(route, forensics());
     if (path === `/${ELECTION}/manual-ballots`) return json(route, { batches: [] });
     return json(route, []);
