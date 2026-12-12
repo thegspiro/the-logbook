@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**450 tables · 6870 columns · 1481 foreign keys**
+**450 tables · 6872 columns · 1481 foreign keys**
 
 ---
 
@@ -263,7 +263,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_request_activity`](#event_request_activity) | `EventRequestActivity` | 9 | Audit trail for event request pipeline actions. |
 | [`event_request_email_templates`](#event_request_email_templates) | `EventRequestEmailTemplate` | 12 | Reusable email templates for the event request pipeline. |
 | [`event_request_feedback`](#event_request_feedback) | `EventRequestFeedback` | 10 | A requester's answers to the department's feedback form, one per request. |
-| [`event_requests`](#event_requests) | `EventRequest` | 38 | Public outreach event request. |
+| [`event_requests`](#event_requests) | `EventRequest` | 39 | Public outreach event request. |
 
 ### Events
 
@@ -353,7 +353,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`form_fields`](#form_fields) | `FormField` | 23 | Form Field model |
 | [`form_integrations`](#form_integrations) | `FormIntegration` | 9 | Form Integration model |
-| [`form_submissions`](#form_submissions) | `FormSubmission` | 16 | Form Submission model |
+| [`form_submissions`](#form_submissions) | `FormSubmission` | 17 | Form Submission model |
 | [`forms`](#forms) | `Form` | 20 | Form model |
 
 ### Grants & Fundraising
@@ -3935,6 +3935,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `status_token_hash` | VARCHAR(64) | yes | UQ, UQ-IDX |  |  |
 | `source` | VARCHAR(20) | no |  | `web` |  |
 | `form_submission_id` | VARCHAR(36) | yes | FK |  | → `form_submissions.id` ON DELETE SET NULL |
+| `submission_key` | VARCHAR(64) | yes |  |  |  |
 | `ip_address` | VARCHAR(45) | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -3945,6 +3946,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_event_request_org_type` (`organization_id`, `outreach_type`)
 - `ix_event_requests_status` (`status`)
 - UNIQUE `ix_event_requests_status_token_hash` (`status_token_hash`)
+
+**Constraints**
+
+- UNIQUE `uq_event_requests_submission_key` (`organization_id`, `submission_key`)
 
 ## Events
 
@@ -5769,6 +5774,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `submitter_name` | VARCHAR(255) | yes |  |  |  |
 | `submitter_email` | TEXT | yes |  |  |  |
 | `is_public_submission` | BOOL | yes |  | `False` |  |
+| `submission_key` | VARCHAR(64) | yes |  |  |  |
 | `ip_address` | VARCHAR(45) | yes |  |  |  |
 | `user_agent` | VARCHAR(500) | yes |  |  |  |
 | `integration_processed` | BOOL | yes |  | `False` |  |
@@ -5782,6 +5788,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_form_submissions_org_user` (`organization_id`, `submitted_by`)
 - `ix_form_submissions_form_id` (`form_id`)
 - `ix_form_submissions_submitted_by` (`submitted_by`)
+
+**Constraints**
+
+- UNIQUE `uq_form_submissions_submission_key` (`form_id`, `submission_key`)
 
 ### `forms`
 

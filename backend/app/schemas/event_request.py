@@ -20,7 +20,7 @@ from pydantic import (
 )
 
 from app.models.event_request import STAFF_ENTERED_SOURCES
-from app.schemas.base import UTCResponseBase, as_utc
+from app.schemas.base import SUBMISSION_KEY_PATTERN, UTCResponseBase, as_utc
 from app.schemas.member_audience import MemberAudiencePayload
 from app.schemas.membership_pipeline import PublicFollowUpFormField
 from app.services.member_audience import AudienceFilter
@@ -94,6 +94,9 @@ class EventRequestCreate(BaseModel):
     # field called "honeypot" is one a scraper skips. Only the public route
     # reads it; an authenticated create ignores it.
     hp_website: Optional[str] = Field(None, alias="website", max_length=255)
+    # Identifies one submission, so a repeat of it is answered with the first
+    # request instead of creating a second (EV2-64). Public route only.
+    submission_key: Optional[str] = Field(None, pattern=SUBMISSION_KEY_PATTERN)
 
     model_config = ConfigDict(populate_by_name=True)
 

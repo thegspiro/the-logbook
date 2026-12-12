@@ -462,7 +462,7 @@ the staff-entered details and the kiosk only fills blanks.
 ### Event requests (outreach pipeline)
 
 ```
-POST   /event-requests/public                         # Submit (public; CAPTCHA + rate limit)
+POST   /event-requests/public                         # Submit (public; CAPTCHA + rate limit); optional submission_key: a repeat returns the first request's reply
 GET    /event-requests/types/labels                   # Outreach type labels (public)
 GET    /event-requests/status/{token}                 # Public status (429 past 300/min per address, 30/min per found link, 30 unknown tokens/min per address; EV2-43, 2026-12-05)
 POST   /event-requests/status/{token}/cancel          # Public self-cancel

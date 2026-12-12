@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from loguru import logger
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -311,6 +312,32 @@ async def _rate_limit_public_request(request: Request) -> None:
         )
 
 
+_SUBMITTED_MESSAGE = (
+    "Your event request has been submitted. You will receive updates at the "
+    "provided email."
+)
+
+
+def _submitted_reply(event_request: EventRequest) -> dict:
+    return {
+        "message": _SUBMITTED_MESSAGE,
+        "status_token": event_request.status_token,
+        "request_id": event_request.id,
+    }
+
+
+async def _request_by_key(
+    db: AsyncSession, organization_id: str, submission_key: str
+) -> Optional[EventRequest]:
+    result = await db.execute(
+        select(EventRequest).where(
+            EventRequest.organization_id == organization_id,
+            EventRequest.submission_key == submission_key,
+        )
+    )
+    return result.scalar_one_or_none()
+
+
 @router.post(
     "/public",
     status_code=status.HTTP_201_CREATED,
@@ -361,6 +388,16 @@ async def submit_public_event_request(
             "status": EventRequestStatus.SUBMITTED.value,
             "message": "Request submitted successfully",
         }
+
+    # A repeat of a submission already received — a double tap, or a retry
+    # after a lost reply — gets the first one's answer and does nothing else:
+    # no second request, no email, no allowance spent (EV2-64, owner decision
+    # 2026-12-12). Ahead of every other check so the repeat is answered the
+    # same way even if a setting changed in between.
+    if data.submission_key:
+        prior = await _request_by_key(db, organization_id, data.submission_key)
+        if prior is not None:
+            return _submitted_reply(prior)
 
     # The department's minimum notice, enforced rather than merely stored.
     #
@@ -431,9 +468,24 @@ async def submit_public_event_request(
         special_requests=data.special_requests,
         status=EventRequestStatus.SUBMITTED,
         ip_address=get_client_ip(request),
+        submission_key=data.submission_key,
     )
     db.add(event_request)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError:
+        # Two copies of one submission raced past the lookup above; the
+        # unique (organization, key) constraint let one in. Answer with it.
+        # This copy has already spent a slot of the daily allowance.
+        await db.rollback()
+        prior = (
+            await _request_by_key(db, organization_id, data.submission_key)
+            if data.submission_key
+            else None
+        )
+        if prior is None:
+            raise
+        return _submitted_reply(prior)
 
     activity = EventRequestActivity(
         request_id=event_request.id,
@@ -451,11 +503,7 @@ async def submit_public_event_request(
     # Send notification emails (non-blocking)
     await _send_request_notification(db, event_request, "on_submitted", org)
 
-    return {
-        "message": "Your event request has been submitted. You will receive updates at the provided email.",
-        "status_token": event_request.status_token,
-        "request_id": event_request.id,
-    }
+    return _submitted_reply(event_request)
 
 
 _STATUS_LOOKUPS_PER_MINUTE = 30

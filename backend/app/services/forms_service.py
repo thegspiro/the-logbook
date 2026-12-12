@@ -27,7 +27,7 @@ from uuid import UUID
 
 from loguru import logger
 from sqlalchemy import delete, func, or_, select, update
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -1851,20 +1851,50 @@ class FormsService:
         honeypot_value: Optional[str] = None,
         submitted_by: Optional[str] = None,
         enforce_daily_cap: bool = False,
+        submission_key: Optional[str] = None,
     ) -> Tuple[Optional[FormSubmission], Optional[str]]:
-        """Submit a public form while enforcing its identity policy."""
+        """Submit a public form while enforcing its identity policy.
+
+        A *submission_key* already stored on this form (EV2-64) means this is
+        a repeat of a response already received — a double tap, or a retry
+        after a lost reply. The first submission is returned and nothing else
+        happens: no second row, no integration run, no email, and no daily
+        allowance spent. The lookup answers the common case; the unique
+        constraint on (form, key) catches two copies racing past it, and the
+        loser returns the winner's row. A racing copy has already reserved a
+        slot of the daily allowance by then, which is accepted: it takes two
+        requests landing within the same few milliseconds.
+        """
         try:
-            submission, form, error = await self._create_public_submission(
-                slug=slug,
-                data=data,
-                submitter_name=submitter_name,
-                submitter_email=submitter_email,
-                ip_address=ip_address,
-                user_agent=user_agent,
-                submitted_by=submitted_by,
-                enforce_daily_cap=enforce_daily_cap,
-                honeypot_caught=bool(honeypot_value),
-            )
+            if submission_key:
+                prior = await self._submission_by_key(
+                    slug, submission_key, submitted_by
+                )
+                if prior is not None:
+                    return prior, None
+            try:
+                submission, form, error = await self._create_public_submission(
+                    slug=slug,
+                    data=data,
+                    submitter_name=submitter_name,
+                    submitter_email=submitter_email,
+                    ip_address=ip_address,
+                    user_agent=user_agent,
+                    submitted_by=submitted_by,
+                    enforce_daily_cap=enforce_daily_cap,
+                    honeypot_caught=bool(honeypot_value),
+                    submission_key=submission_key,
+                )
+            except IntegrityError:
+                await self.db.rollback()
+                if not submission_key:
+                    raise
+                prior = await self._submission_by_key(
+                    slug, submission_key, submitted_by
+                )
+                if prior is None:
+                    raise
+                return prior, None
             if error:
                 return None, error
             if submission is None:
@@ -1899,6 +1929,29 @@ class FormsService:
             await self.db.rollback()
             return None, safe_error_detail(e)
 
+    async def _submission_by_key(
+        self, slug: str, submission_key: str, submitted_by: Optional[str]
+    ) -> Optional[FormSubmission]:
+        """The submission already stored on this public form under this key.
+
+        Matched on the submitter too, so a key only ever answers for the
+        person (or anonymous visitor) who sent it first.
+        """
+        form = await self.get_form_by_slug(slug)
+        if form is None:
+            return None
+        query = select(FormSubmission).where(
+            FormSubmission.organization_id == str(form.organization_id),
+            FormSubmission.form_id == str(form.id),
+            FormSubmission.submission_key == submission_key,
+        )
+        if submitted_by is None:
+            query = query.where(FormSubmission.submitted_by.is_(None))
+        else:
+            query = query.where(FormSubmission.submitted_by == str(submitted_by))
+        result = await self.db.execute(query)
+        return result.scalar_one_or_none()
+
     async def _create_public_submission(
         self,
         slug: str,
@@ -1910,6 +1963,7 @@ class FormsService:
         submitted_by: Optional[str],
         enforce_daily_cap: bool,
         honeypot_caught: bool = False,
+        submission_key: Optional[str] = None,
     ) -> Tuple[Optional[FormSubmission], Optional[Form], Optional[str]]:
         """Validate, lock-check, and insert a public form submission.
 
@@ -2039,6 +2093,7 @@ class FormsService:
                     ip_address=ip_address,
                     user_agent=user_agent,
                     submitted_by=submitted_by,
+                    submission_key=submission_key,
                 )
                 self.db.add(submission)
                 await self.db.commit()

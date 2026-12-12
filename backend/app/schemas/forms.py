@@ -20,7 +20,7 @@ from app.models.forms import (
     IntegrationTarget,
     IntegrationType,
 )
-from app.schemas.base import UTCResponseBase
+from app.schemas.base import SUBMISSION_KEY_PATTERN, UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
 
 _response_config = ConfigDict(from_attributes=True)
@@ -381,6 +381,9 @@ class PublicFormSubmissionCreate(BaseModel):
     submitter_email: Optional[str] = Field(None, max_length=255)
     # Honeypot field - hidden from real users, bots will fill it in
     hp_website: Optional[str] = Field(None, alias="website")
+    # Identifies one filled-in response, so a repeat of it (a double tap, a
+    # retry after a lost reply) is answered with the first, not stored again.
+    submission_key: Optional[str] = Field(None, pattern=SUBMISSION_KEY_PATTERN)
 
 
 class FormSubmissionResponse(UTCResponseBase):

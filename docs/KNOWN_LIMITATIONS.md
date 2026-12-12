@@ -13225,6 +13225,21 @@ Details in `docs/app-review/events.md` → Pass 9.
 
 ### EV2-64 (LOW/MED) — A public event request submitted twice is stored twice
 
+**Decided and fixed 2026-12-12.** Owner decision: the submitter's page sends a
+random key, and a repeat is answered with the first submission's success
+reply. Both public paths carry it, the Forms submit used by the department's
+own request form (`POST /api/public/v1/forms/{slug}/submit`) and the JSON
+endpoint. The public form page makes one key per filled-in response, keeps it
+across a failed attempt and makes a new one for **Submit Another Response**.
+`submission_key` (16 to 64 URL-safe characters) is stored on
+`form_submissions` (unique per form) and `event_requests` (unique per
+organization), revision `5c467f71e7e0`. A repeat stores nothing, runs no
+integration, sends no email and spends none of the daily allowance. Two copies
+landing within milliseconds of each other are settled by the unique
+constraint; the second answers with the first but has already used a slot of
+the daily allowance. A form filled in again from scratch is a new submission,
+as is any submission that sends no key. As recorded:
+
 `POST /event-requests/public` has no idempotency key. A double submit, or a
 browser retrying a request that timed out after it was processed, stores two
 requests, sends the requester two confirmations, notifies the coordinator

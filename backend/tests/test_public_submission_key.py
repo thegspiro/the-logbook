@@ -1,0 +1,328 @@
+"""A repeat of a public submission is answered, not stored again (EV2-64).
+
+The public form page and the JSON outreach-request endpoint each carry a
+random ``submission_key``. These drive both against real rows: the same key
+twice stores one row, runs one integration / sends one notice, and spends one
+slot of the daily allowance; two copies racing past the lookup are settled by
+the unique constraint, and the loser answers with the winner's row.
+"""
+
+import json
+import uuid
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from pydantic import ValidationError
+from sqlalchemy import func, select, text
+from starlette.requests import Request
+
+from app.api.public.forms import submit_public_form
+from app.api.v1.endpoints import event_requests as event_requests_endpoint
+from app.api.v1.endpoints.event_requests import submit_public_event_request
+from app.models.event_request import EventRequest
+from app.models.forms import FieldType, Form, FormField, FormStatus, FormSubmission
+from app.schemas.event_request import EventRequestCreate
+from app.schemas.forms import PublicFormSubmissionCreate
+from app.services.forms_service import FormsService
+
+KEY = "3f9c2a7b5d1e4f6081a2b3c4d5e6f708"
+OTHER_KEY = "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+
+
+def _uid() -> str:
+    return str(uuid.uuid4())
+
+
+def _request() -> Request:
+    return Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/public/v1/forms/x/submit",
+            "headers": [(b"user-agent", b"pytest")],
+            "client": ("203.0.113.9", 50000),
+        }
+    )
+
+
+async def _org(db, settings=None) -> str:
+    org_id = _uid()
+    await db.execute(
+        text(
+            "INSERT INTO organizations "
+            "(id, name, organization_type, slug, timezone, settings) "
+            "VALUES (:id, 'Dept', 'fire_department', :slug, 'UTC', :settings)"
+        ),
+        {
+            "id": org_id,
+            "slug": f"s-{org_id[:8]}",
+            "settings": json.dumps(settings or {}),
+        },
+    )
+    return org_id
+
+
+@pytest.mark.unit
+class TestTheKeyShape:
+    def test_a_short_key_is_refused(self):
+        with pytest.raises(ValidationError):
+            PublicFormSubmissionCreate(data={}, submission_key="abc")
+
+    def test_a_key_with_other_characters_is_refused(self):
+        with pytest.raises(ValidationError):
+            EventRequestCreate(
+                contact_name="Dana Reyes",
+                contact_email="dana@example.org",
+                outreach_type="station_tour",
+                description="A tour for a scout troop of twelve.",
+                submission_key="key with spaces in it!",
+            )
+
+    def test_the_form_pages_key_is_accepted(self):
+        assert (
+            PublicFormSubmissionCreate(data={}, submission_key=KEY).submission_key
+            == KEY
+        )
+
+
+# ---------------------------------------------------------------------------
+# Public forms
+# ---------------------------------------------------------------------------
+
+
+async def _open_form(db, org_id: str) -> Form:
+    form = Form(
+        id=_uid(),
+        organization_id=org_id,
+        name="Open House Sign-up",
+        status=FormStatus.PUBLISHED,
+        is_public=True,
+        require_authentication=False,
+        allow_multiple_submissions=True,
+    )
+    db.add(form)
+    db.add(
+        FormField(
+            id=_uid(),
+            form_id=form.id,
+            label="Name",
+            field_type=FieldType.TEXT,
+            required=True,
+            sort_order=0,
+        )
+    )
+    await db.flush()
+    loaded = await FormsService(db).get_form_by_slug(form.public_slug)
+    assert loaded is not None
+    return loaded
+
+
+async def _submit_form(db, form: Form, key=None, name="Pat Visitor"):
+    return await submit_public_form(
+        slug=form.public_slug,
+        submission=PublicFormSubmissionCreate(
+            data={str(form.fields[0].id): name},
+            submitter_name=name,
+            submission_key=key,
+        ),
+        request=_request(),
+        db=db,
+        current_user=None,
+    )
+
+
+async def _form_rows(db, form: Form) -> int:
+    return (
+        await db.execute(
+            select(func.count())
+            .select_from(FormSubmission)
+            .where(FormSubmission.form_id == form.id)
+        )
+    ).scalar_one()
+
+
+@pytest.fixture
+def form_cap():
+    cap = AsyncMock(return_value=False)
+    with patch("app.services.forms_service.daily_cap_exceeded", cap):
+        yield cap
+
+
+@pytest.mark.integration
+class TestPublicFormRepeats:
+    async def test_the_same_key_twice_stores_and_processes_one_response(
+        self, db_session, form_cap
+    ):
+        form = await _open_form(db_session, await _org(db_session))
+
+        with patch.object(
+            FormsService, "_process_integrations", AsyncMock()
+        ) as integrations:
+            first = await _submit_form(db_session, form, KEY)
+            second = await _submit_form(db_session, form, KEY)
+
+        assert second.id == first.id
+        assert second.submitted_at == first.submitted_at
+        assert await _form_rows(db_session, form) == 1
+        assert integrations.await_count == 1
+        assert form_cap.await_count == 1
+
+    async def test_two_keys_are_two_responses(self, db_session, form_cap):
+        form = await _open_form(db_session, await _org(db_session))
+
+        first = await _submit_form(db_session, form, KEY)
+        second = await _submit_form(db_session, form, OTHER_KEY, "Sam Roe")
+
+        assert second.id != first.id
+        assert await _form_rows(db_session, form) == 2
+
+    async def test_without_a_key_every_submission_is_stored(self, db_session, form_cap):
+        form = await _open_form(db_session, await _org(db_session))
+
+        await _submit_form(db_session, form)
+        await _submit_form(db_session, form)
+
+        assert await _form_rows(db_session, form) == 2
+
+    async def test_a_key_is_per_form(self, db_session, form_cap):
+        org_id = await _org(db_session)
+        form_a = await _open_form(db_session, org_id)
+        form_b = await _open_form(db_session, org_id)
+
+        await _submit_form(db_session, form_a, KEY)
+        await _submit_form(db_session, form_b, KEY)
+
+        assert await _form_rows(db_session, form_a) == 1
+        assert await _form_rows(db_session, form_b) == 1
+
+    async def test_a_copy_racing_past_the_lookup_answers_with_the_first(
+        self, db_session, form_cap
+    ):
+        form = await _open_form(db_session, await _org(db_session))
+        first = await _submit_form(db_session, form, KEY)
+
+        real_lookup = FormsService._submission_by_key
+        calls = []
+
+        async def lookup_misses_once(self, *args):
+            calls.append(args)
+            if len(calls) == 1:
+                return None
+            return await real_lookup(self, *args)
+
+        with patch.object(FormsService, "_submission_by_key", lookup_misses_once):
+            second = await _submit_form(db_session, form, KEY)
+
+        assert second.id == first.id
+        assert len(calls) == 2
+        assert await _form_rows(db_session, form) == 1
+
+
+# ---------------------------------------------------------------------------
+# POST /event-requests/public
+# ---------------------------------------------------------------------------
+
+_PIPELINE = {"events": {"request_pipeline": {"accept_public_requests": True}}}
+
+
+def _request_payload(key=None) -> EventRequestCreate:
+    return EventRequestCreate(
+        contact_name="Dana Reyes",
+        contact_email="dana@example.org",
+        outreach_type="station_tour",
+        description="A station tour for a scout troop of twelve.",
+        submission_key=key,
+    )
+
+
+async def _submit_request(db, org_id: str, key=None):
+    return await submit_public_event_request(
+        data=_request_payload(key),
+        request=_request(),
+        organization_id=org_id,
+        db=db,
+    )
+
+
+async def _request_rows(db, org_id: str) -> int:
+    return (
+        await db.execute(
+            select(func.count())
+            .select_from(EventRequest)
+            .where(EventRequest.organization_id == org_id)
+        )
+    ).scalar_one()
+
+
+@pytest.fixture
+def request_side_effects():
+    cap = AsyncMock(return_value=False)
+    notify = AsyncMock()
+    with (
+        patch("app.api.v1.endpoints.event_requests.daily_cap_exceeded", cap),
+        patch("app.api.v1.endpoints.event_requests._send_request_notification", notify),
+    ):
+        yield cap, notify
+
+
+@pytest.mark.integration
+class TestPublicRequestRepeats:
+    async def test_the_same_key_twice_is_one_request_and_one_notice(
+        self, db_session, request_side_effects
+    ):
+        cap, notify = request_side_effects
+        org_id = await _org(db_session, _PIPELINE)
+
+        first = await _submit_request(db_session, org_id, KEY)
+        second = await _submit_request(db_session, org_id, KEY)
+
+        assert second == first
+        assert first["status_token"]
+        assert await _request_rows(db_session, org_id) == 1
+        assert notify.await_count == 1
+        assert cap.await_count == 1
+
+    async def test_two_keys_are_two_requests(self, db_session, request_side_effects):
+        org_id = await _org(db_session, _PIPELINE)
+
+        first = await _submit_request(db_session, org_id, KEY)
+        second = await _submit_request(db_session, org_id, OTHER_KEY)
+
+        assert second["request_id"] != first["request_id"]
+        assert await _request_rows(db_session, org_id) == 2
+
+    async def test_without_a_key_every_request_is_stored(
+        self, db_session, request_side_effects
+    ):
+        org_id = await _org(db_session, _PIPELINE)
+
+        await _submit_request(db_session, org_id)
+        await _submit_request(db_session, org_id)
+
+        assert await _request_rows(db_session, org_id) == 2
+
+    async def test_a_copy_racing_past_the_lookup_answers_with_the_first(
+        self, db_session, request_side_effects
+    ):
+        _cap, notify = request_side_effects
+        org_id = await _org(db_session, _PIPELINE)
+        first = await _submit_request(db_session, org_id, KEY)
+
+        real_lookup = event_requests_endpoint._request_by_key
+        calls = []
+
+        async def lookup_misses_once(*args):
+            calls.append(args)
+            if len(calls) == 1:
+                return None
+            return await real_lookup(*args)
+
+        with patch.object(
+            event_requests_endpoint, "_request_by_key", lookup_misses_once
+        ):
+            second = await _submit_request(db_session, org_id, KEY)
+
+        assert second == first
+        assert len(calls) == 2
+        assert await _request_rows(db_session, org_id) == 1
+        assert notify.await_count == 1

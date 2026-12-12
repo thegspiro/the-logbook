@@ -131,3 +131,10 @@ def refuse_attachment_writes(upload_route: str) -> NoReturn:
         f"attachments cannot be set here; add a file by uploading it to "
         f"{upload_route}"
     )
+
+
+# A public submitter's repeat key (EV2-64): the public form page sends 32 hex
+# characters; API callers may send any URL-safe token in this range. Long
+# enough that guessing another submitter's key is hopeless, short enough to
+# fit the String(64) columns that hold it.
+SUBMISSION_KEY_PATTERN = r"^[A-Za-z0-9_-]{16,64}$"

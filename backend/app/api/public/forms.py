@@ -288,6 +288,7 @@ async def submit_public_form(
         honeypot_value=submission.hp_website,
         submitted_by=str(current_user.id) if current_user else None,
         enforce_daily_cap=True,
+        submission_key=submission.submission_key,
     )
 
     # Honeypot triggered - bot detected, return fake success. Built from the

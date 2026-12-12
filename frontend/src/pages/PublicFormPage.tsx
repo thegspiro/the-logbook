@@ -12,6 +12,7 @@ import DateTimeQuarterHour from '../components/ux/DateTimeQuarterHour';
 import { useCaptcha } from '../hooks/useCaptcha';
 import { getVisibleFieldIds } from '../utils/formVisibility';
 import { useEmbedHeight } from '../hooks/useEmbedHeight';
+import { newSubmissionKey } from '../utils/submissionKey';
 
 // Sanitize any text content that came from the server
 const clean = (text: string | null | undefined): string => {
@@ -51,6 +52,10 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
   // Honeypot ref - hidden from real users, bots will fill it
   const honeypotRef = useRef<HTMLInputElement>(null);
   const submitInFlight = useRef(false);
+  // One key per filled-in response, kept across a failed attempt so a retry
+  // of a submission the server did receive is recognised as the same one.
+  // A new key only for "Submit Another Response".
+  const submissionKey = useRef(newSubmissionKey());
   // The fields' default values, which "Submit Another Response" starts from.
   const defaultsRef = useRef<Record<string, string>>({});
   const [loadFailedRetryable, setLoadFailedRetryable] = useState(false);
@@ -155,7 +160,8 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
         slug ?? '',
         visibleAnswers,
         honeypotRef.current?.value || undefined,
-        captchaToken || undefined
+        captchaToken || undefined,
+        submissionKey.current
       );
       setSubmitted(true);
       setSubmitMessage(result.message);
@@ -426,6 +432,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
               onClick={() => {
                 setSubmitted(false);
                 setFormData({ ...defaultsRef.current });
+                submissionKey.current = newSubmissionKey();
               }}
               className="btn-info mt-6 px-6"
             >
