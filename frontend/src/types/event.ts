@@ -976,19 +976,6 @@ export interface EventAttachmentUploadResponse {
   total_attachments: number;
 }
 
-export interface EventDocumentFolder {
-  id: string;
-  organization_id: string;
-  name: string;
-  parent_id?: string;
-  description: string;
-  created_at: string;
-  updated_at: string;
-  created_by: string;
-  status: string;
-  document_count: number;
-}
-
 // Custom event category (organization-defined)
 export interface EventCategoryConfig {
   value: string;
@@ -1390,12 +1377,27 @@ export interface EventVolunteerSeat {
   essential?: boolean;
 }
 
+/** One member waiting for a role on a full signup sheet. */
+export interface EventVolunteerWaiting {
+  role: string;
+  label: string;
+  member_name: string;
+  is_me: boolean;
+}
+
 /** An outreach event's signup sheet seat by seat, laid out like a shift's crew board. */
 export interface EventVolunteerSeatBoard {
   shift_id: string;
   seats: EventVolunteerSeat[];
   signed_up: boolean;
   my_role_label?: string | null;
+  /** The waiting list, first in line first. Absent from an older backend. */
+  waitlist?: EventVolunteerWaiting[];
+  /**
+   * Roles the server would let a member join the waiting list for right now:
+   * full ones and ones members already wait for; none once signups have closed.
+   */
+  waitable_roles?: { role: string; label: string }[];
 }
 
 export interface EventStaffing extends EventRequestStaffing {

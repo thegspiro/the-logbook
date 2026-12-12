@@ -2574,9 +2574,11 @@ server's own configuration.
 
 **Who can open it:** officers with **settings.manage**.
 
-Open **Administration > Forms & Comms > Email Templates**. The screen has five
+Open **Administration > Forms & Comms > Email Templates**. The screen has six
 tabs: **Templates**, **Footers**, **Officers**, **Scheduled** (messages queued
-to send later) and **History** (what has been sent, and to whom).
+to send later), **History** (what has been sent, and to whom) and
+**Recipients** (who received each automated message; see
+[The Recipients tab](#the-recipients-tab-2026-12-11)).
 If the **Scheduled** list cannot be loaded, it says "The scheduled emails
 could not be loaded, so any still queued are not shown." with **Try again**.
 Do not schedule a message again until it loads: the first may still be
@@ -2983,6 +2985,78 @@ show whichever version is in use, so edit here, then check there.
 | You want to schedule a store email by hand                  | Not offered. Each one needs a specific order                                                                           |
 | You edit a template while a send is running                 | The change applies from the next send                                                                                  |
 | The store module is off                                     | The ten templates still exist and can be edited, but nothing sends them                                                |
+
+### The Recipients tab _(2026-12-11)_
+
+**Who can open it:** officers with **settings.manage**, like the rest of Email
+Templates.
+
+The **Recipients** tab answers "why is the Chief getting so many messages?".
+It lists who received each automated message over a period, and links to the
+screen that changes who gets it. It changes nothing itself. Its counts come
+from the delivery log, so it shows what was actually sent, not what a setting
+says should be.
+
+Across the top:
+
+- **Email** or **In-app notifications**. Email groups by template. In-app
+  groups by category, with the subject lines inside each category.
+- **By message** or **By position**. By message lists each message with how
+  many were sent, the members who received it and **Positions that received
+  it**. By position lists each position with its current holders (or
+  **Nobody holds it now**) and everything sent to them.
+- **Period**: **Last 7 days** up to **Last 365 days**, never longer than your
+  department keeps the log (Organization Settings, data retention). The line
+  above the list gives the dates it covers.
+- **Search** for a message, position or member name.
+
+Select a row to open it. Under it, **Change it in:** links to the template
+(**Template and copies (CC)**), **Scheduling notification settings** for shift
+messages, or **Member Emails & Texts**. A template link opens that template
+on the **Templates** tab. A message whose recipients are fixed in the
+application has no link: nothing in settings changes who gets it.
+
+What it counts:
+
+- **A member in To, CC or BCC.** Counted once per email. A CC on a send to 40
+  members is 40 emails to that CC.
+- **An address that is not a member** (an applicant, a vendor) is one **Not
+  matched to a member** count. The address is never shown.
+- **Not counted:** failed sends, and test emails sent with **Send Test to
+  Me**.
+- **Evaluation, medical screening and leave messages** are counted in the
+  totals but show no names, positions or subjects: "Recipients are not shown
+  for evaluation, medical screening and leave messages."
+- **A position** is credited only with what was sent while each member held
+  it, including messages sent to them as an ordinary member. The report
+  shows who received a message, not why.
+- **In-app subject lines** are shown only to an officer who also has the
+  **Manage Notifications** permission. Without it the page says the subject
+  lines are left out.
+
+Opening the tab is recorded in the audit log (`recipient_report_viewed`).
+
+> **Screenshot needed** (`08-183-email-recipients-by-message.png`): the
+> **Recipients** tab on **Email**, **By message**, **Last 30 days**, with one
+> message opened to show its members, **Positions that received it** and the
+> **Change it in:** links, and a sensitive message row below with its
+> "Recipients are not shown…" line.
+
+> **Screenshot needed** (`08-184-email-recipients-by-position.png`): the same
+> tab on **By position**, with the Fire Chief row opened to show what its
+> holder received.
+
+| What if …?                                                  | What happens                                                                                                                                     |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A message you know was sent is not listed                   | It was not sent in the period, or the send failed. Choose a longer period                                                                        |
+| The longest period offered is less than 365 days            | Your department keeps the log for less time than that. The page says how long                                                                    |
+| The in-app view shows categories but no subjects            | Your account lacks **Manage Notifications**                                                                                                      |
+| A position's count is more than its current holder received | It includes what earlier holders received while they held it. The opened row names them: "Includes … sent to earlier holders while they held it" |
+| The report cannot load                                      | "The recipient report could not be loaded." with **Try again**                                                                                   |
+
+Limits the owner has accepted, such as a bulk send that partly failed counting
+every address it tried, are listed under "Email Recipients Tab" in
+[`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md).
 
 ---
 

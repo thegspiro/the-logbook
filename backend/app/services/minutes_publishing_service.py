@@ -184,19 +184,6 @@ class MinutesPublishingService:
         )
         return copy
 
-    async def mark_under_correction(
-        self, minutes_id: str, organization_id: UUID | str
-    ) -> None:
-        """Flag a standing public copy because its minutes were reopened.
-
-        The page keeps showing the copy, marked as being corrected, until the
-        corrected version replaces it: the same rule the library copy follows.
-        Does not commit; the reopen's own commit carries it.
-        """
-        copy = await self._copy_for(minutes_id, organization_id)
-        if copy is not None and copy.withdrawn_at is None:
-            copy.under_correction_since = datetime.now(timezone.utc)
-
     async def status(
         self, minutes: MeetingMinutes, organization_id: UUID | str
     ) -> Dict[str, Any]:

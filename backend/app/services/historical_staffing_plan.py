@@ -24,7 +24,7 @@ import hashlib
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, time
+from datetime import date
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from app.services import historical_staffing_engine as engine
@@ -202,10 +202,6 @@ def build_plan(
         if entry.seats or kind == mapping_rules.EVENT:
             planned.append(entry)
     return Plan(events=planned, skipped=skipped, unfilled=unfilled)
-
-
-def clock_or(value: Optional[time], fallback: time) -> time:
-    return value if value is not None else fallback
 
 
 def unit_of(activity: str, units: Sequence[Tuple[str, str]]) -> Optional[str]:

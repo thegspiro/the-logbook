@@ -148,6 +148,37 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### The Community Outreach Manager can assign shifts; Recruitment events can open a signup sheet (2026-12-12)
+
+- **Permission.** A migration (`e14ad4643db8`) adds `scheduling.assign` to the
+  seeded Community Outreach Manager position, so its holder can seat members
+  on the volunteer signup sheets they open. The permission is not limited to
+  signup sheets: it also lets the holder assign members on duty shifts. The
+  position is changed only where it still holds `events.manage` or
+  `events.*`, and not where `scheduling.*` already covers it; one an
+  administrator took event management off is left alone, as is any position
+  a department created itself. Remove the permission on the positions screen
+  if your department does not want it. The downgrade removes it from the same
+  seeded position, including where an administrator had granted it by hand.
+- **Hours for recruitment events.** New departments get a default mapping
+  that credits a Recruitment event's hours to **Community Outreach**. An
+  existing department has no mapping for Recruitment until it adds one under
+  the event hour-tracking settings (or re-runs **seed defaults** there, which
+  adds only what is missing); until then a recruitment signup sheet records
+  who came and credits no hours.
+
+### Full volunteer signup sheets have a waiting list (2026-12-12)
+
+- **Table.** A migration (`99c298b044c6`) adds `shift_waitlist_entries`. It
+  changes no existing table. Its downgrade drops the table, and with it every
+  member's place in line; no seat is affected.
+- **Behaviour.** A member can wait for a role whose seats are all taken on a
+  signup sheet. When a seat frees, the member who has waited longest is signed
+  up and told. That notice is sent, and emailed, even where the department has
+  shift-assignment notices or their email switched off under Scheduling
+  settings; a member's own shift-email preference still applies.
+- Nothing to configure. Duty shifts have no waiting list.
+
 ### Fundraising campaigns get public web addresses; donor names move off the Support page (2026-12-09)
 
 Nothing blocks a restart. Migration `d80173a8e14e` adds the nullable

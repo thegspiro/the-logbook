@@ -641,7 +641,9 @@ other 13 pass either way. 0 of the 17 are selected under the unit job's marker e
 Owner chose option 1, recorded server-side (`app/services/qr_check_in_analytics.py`): the
 self-check-in page's first load records one `qr_scan` per member per event, and
 `POST /events/{id}/self-check-in` records `check_in_success`, or `check_in_failure` with one
-of four fixed reasons. Manual officer check-ins are not counted. Original finding below.
+of four fixed reasons. Manual officer check-ins are not counted. The uncalled client
+trackers named below, and `analyticsApiService.trackEvent`, were deleted on 2026-12-12
+(#5170); `POST /analytics/track` stays on the server. Original finding below.
 
 `/analytics/metrics` and `/analytics/export` read the `analytics_events` table, and the
 `AnalyticsDashboardPage` (per-event at `/events/:id/analytics`, and the admin route) renders

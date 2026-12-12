@@ -575,12 +575,6 @@ export const PositionKind = {
 } as const;
 export type PositionKind = (typeof PositionKind)[keyof typeof PositionKind];
 
-export const POSITION_KIND_LABELS: Record<PositionKind, string> = {
-  office: 'Office',
-  committee: 'Committee',
-  system: 'System',
-};
-
 export const MEMBER_CLASS_LABELS: Record<MemberClass, string> = {
   operational: 'Operational',
   administrative: 'Administrative',
@@ -1015,12 +1009,6 @@ export const DateRollPolicy = {
   NEXT_MEETING_DAY: 'next_meeting_day',
 } as const;
 export type DateRollPolicy = (typeof DateRollPolicy)[keyof typeof DateRollPolicy];
-
-export const DATE_ROLL_POLICY_LABELS: Record<string, string> = {
-  none: 'Keep the computed date',
-  next_business_day: 'Move weekends to the next weekday',
-  next_meeting_day: 'Move to the next meeting day',
-};
 
 // ============================================
 // Training Requirements

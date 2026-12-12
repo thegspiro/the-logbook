@@ -384,16 +384,6 @@ export interface UserProfileUpdate {
   emergency_contacts?: EmergencyContact[] | undefined;
 }
 
-export interface ArchivedMember {
-  user_id: string;
-  name: string;
-  email?: string;
-  membership_number?: string;
-  rank?: string;
-  archived_at?: string;
-  status_change_reason?: string;
-}
-
 /** `GET /users/{id}/status-change` — the member's most recent status change, as recorded. */
 export interface StatusChangeRecord {
   user_id: string;

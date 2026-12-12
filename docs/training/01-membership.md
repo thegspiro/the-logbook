@@ -2103,7 +2103,9 @@ A member gets a qualification in one of two ways:
 ### Entering Qualifications Directly
 
 **Who can do this:** officers who can manage member profiles (the **Manage
-member profiles** permission in Role Management).
+member profiles** permission in Role Management), for any qualification.
+Officers who can manage training can enter only the qualifications your
+department defined itself _(2026-12-11)_; see below.
 
 Use this for a licence a member held before your department used The Logbook,
 such as an old Paramedic card or a county Driver / Operator certificate. You do
@@ -2122,6 +2124,26 @@ To fix the dates, select the pencil. To remove a qualification, select the bin
 and confirm. Each entry shows whether the scheduler counts it today: **In
 force** or **Not in force**. An expired card, or one with a granted date in
 the future, shows **Not in force**.
+
+Each entry also says where it came from: **From a training record** (a
+completed course that certifies it) or **Entered directly**. The edit and
+remove buttons sit at the right of the entry's first line _(2026-12-11)_.
+
+**When you entered a card that training also supports** _(2026-12-11)_. Your
+entry keeps the dates and note you gave it. A course completion never
+overwrites them. If the member has also completed a course that certifies the
+same qualification, the entry adds **Also supported by completed training
+until …** (or **…, with no expiry**). The member is qualified while either
+set of dates is current. Removing your entry then leaves a **From a training
+record** entry in its place, which follows the training from then on. See
+[02 — Training](./02-training.md#department-qualifications-2026-12-11) for
+how a course grants and takes back a qualification.
+
+> **Screenshot needed** (`01-96-qualifications-card.png`): a member profile's
+> **Qualifications** card at phone width, with one entry **Entered directly**
+> that has an expiry date, a note and **Also supported by completed training
+> until …**, and one **From a training record** entry, each with **In force**
+> and the edit and remove buttons on the right of the first line.
 
 **Your department's own qualifications** _(2026-12-11)_. A qualification your
 department defined (see

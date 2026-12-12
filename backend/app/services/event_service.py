@@ -737,16 +737,16 @@ class EventService:
         if not roles:
             return None
         # Local imports: both modules import this one.
-        from app.services.dashboard_widget_service import PUBLIC_EVENT_TYPES
+        from app.services.dashboard_widget_service import (
+            SHEET_TYPES_REFUSAL,
+            STAFFABLE_EVENT_TYPES,
+        )
         from app.services.event_request_service import validate_staffing_roles
 
         if isinstance(event_type, Enum):
             event_type = event_type.value
-        if event_type not in PUBLIC_EVENT_TYPES:
-            raise ValueError(
-                "Only an outreach event can open volunteer signups: a public "
-                "education, fundraiser, ceremony or social event."
-            )
+        if event_type not in STAFFABLE_EVENT_TYPES:
+            raise ValueError(SHEET_TYPES_REFUSAL)
         org = await self.db.scalar(
             select(Organization).where(Organization.id == str(organization_id))
         )
@@ -6897,14 +6897,14 @@ class EventService:
     ) -> None:
         """Settle ``staffing_roles`` in a template create/update payload.
 
-        Only an outreach template carries a signup sheet, as only an outreach
-        event opens one. Roles on any other type are refused; a template that
+        Only a template of a type that can open a signup sheet carries one
+        (``STAFFABLE_EVENT_TYPES``). Roles on any other type are refused; a template that
         is (or becomes) another type has the column cleared, and an explicit
         null or an empty list clears it on any type. The stored value is the
         canonical shape (pitfall #20), checked against the department's roles
         at the write; applying the template drops a role removed since.
         """
-        from app.services.dashboard_widget_service import PUBLIC_EVENT_TYPES
+        from app.services.dashboard_widget_service import STAFFABLE_EVENT_TYPES
 
         resulting = data.get("event_type", current_type)
         if isinstance(resulting, Enum):
@@ -6913,7 +6913,7 @@ class EventService:
             data["staffing_roles"] = await self._settle_planned_staffing(
                 data["staffing_roles"], resulting, organization_id
             )
-        elif "staffing_roles" in data or resulting not in PUBLIC_EVENT_TYPES:
+        elif "staffing_roles" in data or resulting not in STAFFABLE_EVENT_TYPES:
             data["staffing_roles"] = None
 
     async def create_template(

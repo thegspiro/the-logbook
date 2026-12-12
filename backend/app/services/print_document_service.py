@@ -521,10 +521,6 @@ def _language_of(printer) -> str:
     return getattr(printer, "language", None) or "zpl"
 
 
-def is_known_document(document: str) -> bool:
-    return document in MODULE_DOCUMENTS
-
-
 def required_permissions_for_document(document: str) -> Optional[Tuple[str, ...]]:
     entry = MODULE_DOCUMENTS.get(document)
     return entry[0] if entry else None

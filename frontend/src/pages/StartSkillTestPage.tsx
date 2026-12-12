@@ -253,6 +253,13 @@ export const StartSkillTestPage: React.FC = () => {
   const isSelfCandidate = !!user?.id && candidates.some((c) => c.id === user.id);
   const isBatch = candidates.length > 1;
   const selfOfficialBlocked = !isPractice && isSelfCandidate;
+  const selectedTemplate = templates.find((t) => t.id === selectedTemplateId);
+  // A test naming a member as candidate is what grants them an assigned-only
+  // sheet, so below officer the server refuses one on anyone but yourself
+  // (create_test). Caught here as well because an offline start would score
+  // the colleague on the device and then lose it to that refusal at sync.
+  const assignedPeerBlocked =
+    !isOfficer && selectedTemplate?.visibility === 'assigned_only' && candidates.some((c) => c.id !== user?.id);
   const showRequirementStep = !isPractice && isOfficer;
 
   const handleStart = async () => {
@@ -266,6 +273,10 @@ export const StartSkillTestPage: React.FC = () => {
     }
     if (selfOfficialBlocked) {
       toast.error('An official evaluation needs a different examiner and candidate');
+      return;
+    }
+    if (assignedPeerBlocked) {
+      toast.error('Only an officer can test another member on this skill sheet');
       return;
     }
 
@@ -333,8 +344,6 @@ export const StartSkillTestPage: React.FC = () => {
       setIsStarting(false);
     }
   };
-
-  const selectedTemplate = templates.find((t) => t.id === selectedTemplateId);
 
   return (
     <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -582,6 +591,16 @@ export const StartSkillTestPage: React.FC = () => {
             </>
           }
 
+          {assignedPeerBlocked && (
+            <div className="alert-warning mt-3 flex items-start gap-2">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p className="text-sm">
+                This skill sheet is for assigned members only, so only an officer can test someone else on it. You can
+                still practise it yourself.
+              </p>
+            </div>
+          )}
+
           {selfOfficialBlocked && (
             <div className="alert-warning mt-3 flex items-start gap-2">
               <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -649,7 +668,9 @@ export const StartSkillTestPage: React.FC = () => {
         {/* Start Button */}
         <button
           onClick={() => void handleStart()}
-          disabled={!selectedTemplateId || candidates.length === 0 || selfOfficialBlocked || isStarting}
+          disabled={
+            !selectedTemplateId || candidates.length === 0 || selfOfficialBlocked || assignedPeerBlocked || isStarting
+          }
           className={`flex w-full items-center justify-center gap-3 rounded-xl py-4 text-lg font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
             isPractice ? 'bg-blue-600 hover:bg-blue-700' : 'bg-red-800 hover:bg-red-900'
           }`}

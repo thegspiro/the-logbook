@@ -24,8 +24,8 @@ again from that moment, because the decision is what the columns hold; take
 note of them first (``SELECT ... WHERE withdrawn_at IS NOT NULL``).
 
 Revision ID: 3e5a91c7d2b4
-Revises: 7c0e8d245cf9
-Create Date: 2026-12-12 01:00:00.000000
+Revises: 99c298b044c6
+Create Date: 2026-12-12 06:00:00.000000
 
 """
 
@@ -35,7 +35,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "3e5a91c7d2b4"
-down_revision: Union[str, None] = "7c0e8d245cf9"
+down_revision: Union[str, None] = "99c298b044c6"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -124,7 +124,10 @@ from app.schemas.training_session import TrainingSessionAttach
 from app.services import file_storage_service as file_storage
 from app.services.attendance_waiver_service import excuse_request_statuses
 from app.services.community_engagement_service import CommunityEngagementService
-from app.services.dashboard_widget_service import is_outreach_event
+from app.services.dashboard_widget_service import (
+    can_open_signup_sheet,
+    is_outreach_event,
+)
 from app.services.documents_service import DocumentsService
 from app.services.event_attendance_petition_service import (
     EventAttendancePetitionService,
@@ -192,6 +195,7 @@ from app.services.qr_check_in_analytics import (
     record_check_in_outcome,
     record_qr_scan,
 )
+from app.services.sheet_waitlist_service import waitable_roles, waitlist_board
 from app.services.training_session_service import (
     SessionDetailsPlan,
     TrainingSessionService,
@@ -1978,7 +1982,7 @@ async def get_event(
         can_staff_event=(
             user_has_permission(current_user, EVENT_MANAGER_PERMISSION)
             and not event.is_cancelled
-            and await is_outreach_event(db, current_user.organization_id, event.id)
+            and await can_open_signup_sheet(db, current_user.organization_id, event.id)
         ),
         can_record_crr=await crr_recording_offered(db, event, current_user),
         volunteer_signup=await member_signup_sheet(
@@ -3776,7 +3780,21 @@ async def get_event_volunteer_seats(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="No volunteer signup sheet"
         )
-    return seat_board(state, str(current_user.id))
+    waitlist = await waitlist_board(
+        db,
+        str(state["shift_id"]),
+        str(current_user.organization_id),
+        org,
+        str(current_user.id),
+    )
+    from app.services.scheduling_service import SchedulingService
+
+    service = SchedulingService(db)
+    shift = await service.get_shift_by_id(
+        state["shift_id"], current_user.organization_id
+    )
+    waitable = await waitable_roles(service, shift, state, waitlist)
+    return seat_board(state, str(current_user.id), waitlist, waitable)
 
 
 @router.post(

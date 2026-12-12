@@ -45,7 +45,6 @@ import type {
   InventoryTransferRequest,
   BatchReturnRequest,
   BatchReturnResponse,
-  LabelFormat,
   NFPACompliance,
   NFPACompliancePayload,
   NFPAExposureRecord,
@@ -705,13 +704,6 @@ export const inventoryService = {
     return response.data;
   },
 
-  async getUserIssuances(userId: string, activeOnly: boolean = true): Promise<ItemIssuance[]> {
-    const response = await api.get<ItemIssuance[]>(`/inventory/users/${userId}/issuances`, {
-      params: { active_only: activeOnly },
-    });
-    return asArray(response.data);
-  },
-
   // Barcode scan / quick-action methods
   async lookupByCode(code: string): Promise<ScanLookupResponse> {
     const response = await api.get<ScanLookupResponse>('/inventory/lookup', {
@@ -951,11 +943,6 @@ export const inventoryService = {
 
   async batchReturn(data: BatchReturnRequest): Promise<BatchReturnResponse> {
     const response = await api.post<BatchReturnResponse>('/inventory/batch-return', data);
-    return response.data;
-  },
-
-  async getLabelFormats(): Promise<{ formats: LabelFormat[] }> {
-    const response = await api.get<{ formats: LabelFormat[] }>('/inventory/labels/formats');
     return response.data;
   },
 
@@ -1278,10 +1265,6 @@ export const inventoryService = {
     return response.data;
   },
 
-  async deleteNFPACompliance(itemId: string): Promise<void> {
-    await api.delete(`/inventory/items/${itemId}/nfpa-compliance`);
-  },
-
   async getExposureRecords(itemId: string): Promise<NFPAExposureRecord[]> {
     const response = await api.get<NFPAExposureRecord[]>(`/inventory/items/${itemId}/exposures`);
     return asArray(response.data);
@@ -1360,12 +1343,6 @@ export const inventoryService = {
     return response.data;
   },
 
-  // Issuance history (all records, active + returned)
-  async getUserIssuanceHistory(userId: string): Promise<ItemIssuance[]> {
-    const response = await api.get<ItemIssuance[]>(`/inventory/users/${userId}/issuance-history`);
-    return asArray(response.data);
-  },
-
   // Reorder Requests
   async getReorderRequests(params?: {
     status?: string | undefined;
@@ -1374,11 +1351,6 @@ export const inventoryService = {
   }): Promise<ReorderRequest[]> {
     const response = await api.get<ReorderRequest[]>('/inventory/reorder-requests', { params });
     return asArray(response.data);
-  },
-
-  async getReorderRequest(id: string): Promise<ReorderRequest> {
-    const response = await api.get<ReorderRequest>(`/inventory/reorder-requests/${id}`);
-    return response.data;
   },
 
   async createReorderRequest(data: ReorderRequestCreate): Promise<ReorderRequest> {
@@ -1415,11 +1387,6 @@ export const inventoryService = {
   }): Promise<InventoryVendor[]> {
     const response = await api.get<InventoryVendor[]>('/inventory/vendors', { params });
     return asArray(response.data);
-  },
-
-  async getVendor(vendorId: string): Promise<InventoryVendor> {
-    const response = await api.get<InventoryVendor>(`/inventory/vendors/${vendorId}`);
-    return response.data;
   },
 
   async createVendor(data: InventoryVendorCreate): Promise<InventoryVendor> {

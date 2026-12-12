@@ -184,7 +184,7 @@ every seat there has the same one.
 > for Lincoln Elementary** with the **Community outreach** tag, its seat list
 > headed **Volunteers** with the people icon, a filled **Tour Guide** seat, an
 > open seat reading **Greeter** above **Open role**, and **Sign yourself up
-> for this outreach event** below.
+> for this event** below (the wording since 2026-12-12).
 
 **Seat names.** Every screen calls a seat by the same name. The EMT seat reads
 **EMT** on the board, the phone day sheet, **My Shifts**, shift reports, the
@@ -626,8 +626,8 @@ your schedule."_
 3. Choose the **Position**, then select **Confirm Sign Up**.
 
 **An outreach sheet asks for a role, not a seat** _(2026-11-22)_. Opening an
-outreach sheet from the calendar shows "Sign yourself up for this outreach
-event": pick the role you will do (tour guide, educator) and sign up. It
+outreach sheet from the calendar shows "Sign yourself up for this event"
+(worded "this outreach event" before 2026-12-12): pick the role you will do (tour guide, educator) and sign up. It
 replaces the per-seat **Sign myself up** the panel used to offer, which the
 server refused because it named no role. The same control is on the event's
 own page. See the events guide,
@@ -643,7 +643,10 @@ panel and phone day sheet, **Your next shift** (**Your next event** since
 past), the give-up dialog, the shift report picker and the printed roster —
 the sheet is headed by the event it staffs, for example **Station Tour for
 Lincoln Elementary**, with a **Community outreach** tag, instead of a crew
-name such as "Day Duty Crew". A request not yet on the calendar reads
+name such as "Day Duty Crew". A **Recruitment** event's sheet _(2026-12-12)_
+is handled the same way and carries the same tag; its note opens
+"Recruitment: _event title_" rather than "Community outreach: …", and its
+hours go to whatever category the department maps Recruitment events to. A request not yet on the calendar reads
 "_type_ for _requester_". Each seat is named by its role (**Tour Guide**,
 **Educator**) rather than "Volunteer", and an open one reads **Open role**.
 On the board, an open seat claims the role it names; when more than one role
@@ -2093,18 +2096,25 @@ trainer.
   Trainer** qualification on their profile, with an expiry if your department
   reviews it. The trainer qualification includes the seat: a Driver Trainer may
   take the driver's seat on any shift, and an Officer Trainer the officer,
-  captain and lieutenant seats.
+  captain and lieutenant seats. These are the defaults; your department can
+  choose another qualification for either seat, or name a trainer for any
+  other seat, under [Trainers for other seats](#trainers-for-other-seats-2026-12-11).
 - **From the moment a training seat is added** _(2026-12-11)_, only a
   designated trainer can sign up for the real seat beside it, whether or not a
   trainee has signed up yet. Other qualified members do not see **Sign up** on
-  that seat, and are told why if they try. Before this date the seat stayed
-  open to any qualified member until a trainee signed up.
+  that seat. A member who tries from the calendar is told _"This shift has a
+  Driver/Operator training seat, so the Driver/Operator seat is for a
+  designated Driver/Operator trainer. An officer can assign you if no trainer
+  is available"_. Before this date the seat stayed open to any qualified
+  member until a trainee signed up.
 - **The shift says when a trainer is needed.** It shows **Driver/Operator
-  trainer needed** (or **Officer trainer needed**) on the training seat until
+  trainer needed** (or **Officer trainer needed**, or the name of your own
+  seat followed by **trainer needed**) on the training seat until
   a designated trainer holds the real seat. That includes a shift where the
   member already in the real seat is not a designated trainer. They keep the
   seat, and the notice stays.
-- **A trainee may sign up before a trainer has.**
+- **A trainee may sign up before a trainer has.** The notice stays until a
+  designated trainer takes the real seat.
 - **An officer may still assign a member who is not a trainer** to the real
   seat with **Assign**, for the day no trainer is available. The shift keeps
   showing that a trainer is needed.
@@ -2137,10 +2147,12 @@ Any seat can have a trainer, not only the driver's and the officer's. Your
 department chooses which qualification makes a member a seat's trainer. That
 qualification is the seat's **trainer card**.
 
-Open **Scheduling Settings** and find **Seat trainers**. Each seat your
-department uses is listed. For each one, choose a qualification, either a
+Open **Scheduling Settings → General** and find the **Seat trainers** card,
+below **Position Names**. It is saved with the rest of General. Each seat
+your department uses is listed, as **<seat> trainer card**. For each one,
+choose a qualification, either a
 built-in one or one your department defined (see
-[Department Qualifications](./02-training.md)), or leave it at **No trainer
+[Department Qualifications](./02-training.md#department-qualifications-2026-12-11)), or leave it at **No trainer
 card**. Save.
 
 - **Driver/Operator** and **Officer** start set to **Driver Trainer** and
@@ -2154,6 +2166,17 @@ card**. Save.
   deleted.** Choose another card for the seat first, or clear it.
 - **Removing one of your department's own seats** removes its trainer card
   setting with it.
+
+> **Screenshot needed** (`03-634-seat-trainers-card.png`): **Scheduling
+> Settings → General**, the **Seat trainers** card below **Position Names**,
+> with **Driver/Operator trainer card** on **Driver Trainer**, **Officer
+> trainer card** on **Officer Trainer**, one of the department's own seats
+> set to a department qualification, and another seat on **No trainer card**.
+
+> **Screenshot needed** (`03-635-custom-seat-trainer-needed.png`): a shift's
+> **Training seats** section with a training seat for one of the department's
+> own seats, such as Rescue Swimmer, and the amber **Rescue Swimmer trainer
+> needed.** note.
 
 | What if …                                                          | What happens                                                                                   |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -4373,6 +4396,7 @@ settings** to go ahead, or **Keep settings**. Before, one tap reset them.
 | **Department Defaults**                                   | **Default Shift Duration (hours)** and **Default Min Staffing**. Since 2026-10-31 a new shift template starts with them: the end time is set that many hours after the 08:00 start, and minimum staffing is filled in. The built-in Day, Night and 24 Hour shift types use the minimum staffing too. Overtime is set under **Overtime advisory**, not here |
 | **Community outreach hours**                              | _(2026-11-24)_ A one-off catch-up that credits time worked on outreach signup sheets before outreach hours were credited through their events. See [Crediting past outreach sheets](#crediting-past-outreach-sheets) |
 | **Position Names**                                        | Add your own seats under **Add Custom Position**, and tick the **Certifications that qualify** for each _(2026-11-05)_. See [Your department's own seats](#your-departments-own-seats). The on/off ticks for built-in seats are saved but marked **Not in effect yet**: templates and shifts still offer the full built-in list                                                                  |
+| **Seat trainers** | _(2026-12-11)_ The qualification that makes a member a seat's trainer, per seat. Defaults to **Driver Trainer** and **Officer Trainer** on those two seats. See [Trainers for other seats](#trainers-for-other-seats-2026-12-11) |
 
 **The typed numbers are checked** _(2026-11-20)_. **Hours limit** (0 to 336),
 **Window (days)** (1 to 31) and **Weeks ahead** (1 to 52) must be whole
@@ -4852,8 +4876,10 @@ the seat, however they are seated: signing up, an officer's assignment,
 the shift date clears nobody. The certifications offered are the same as in
 the table under [Shift Position Eligibility](#shift-position-eligibility).
 Ticks are kept with the rest of General, so save them with the bar at the
-foot of the page (see [Saving your changes](#saving-your-changes)). Training
-programs still unlock built-in seats only.
+foot of the page (see [Saving your changes](#saving-your-changes)). Since
+2026-12-11 a training program's **Target Position** can name one of your own
+seats. A member enrolled in it can take that seat's training seat, and a
+member who completes it is cleared for the seat, as for a built-in one.
 
 **Your department's own qualifications** _(2026-12-11)_. A qualification your
 department defined under **Training Admin → Curriculum → Qualifications**

@@ -1497,17 +1497,4 @@ export const electionPackageService = {
     });
     return asArray(response.data).map(mapElectionPackageResponse);
   },
-
-  async getAllPackages(params?: {
-    pipeline_id?: string | undefined;
-    status?: string | undefined;
-  }): Promise<ElectionPackage[]> {
-    const response = await api.get<BackendElectionPackageResponse[]>('/prospective-members/election-packages', {
-      params: {
-        pipeline_id: params?.pipeline_id,
-        status: params?.status,
-      },
-    });
-    return asArray(response.data).map(mapElectionPackageResponse);
-  },
 };

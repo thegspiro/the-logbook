@@ -614,7 +614,9 @@ yourself, for a speciality your department trains for, such as Rescue Swimmer
 or Tiller Operator.
 
 Open **Training Admin → Curriculum → Qualifications**. Anyone who can manage
-training can use this page.
+training can use this page. It has two cards: **Department qualifications**,
+which you edit, and **Built-in qualifications**, which lists the fixed ones
+for reference.
 
 1. Select **Add**.
 2. Enter a name, and optionally a description of what a member must do to
@@ -640,7 +642,20 @@ Adding a qualification does not change who can fill any seat. To use it:
   clear a built-in seat such as driver or officer.
 
 Each qualification on the page shows how many members have it, which seats
-require it and which courses certify it.
+require it and which courses certify it, for example _"3 members have it ·
+qualifies for Rescue Swimmer · certified by Swiftwater Technician"_. A
+department can define up to 100.
+
+> **Screenshot needed** (`02-206-department-qualifications.png`): **Training
+> Admin → Curriculum → Qualifications** with two department qualifications,
+> each showing its holder, seat and course line and the pencil and bin, the
+> bin greyed on the one in use, and the **Built-in qualifications** card
+> below.
+
+> **Screenshot needed** (`02-207-department-qualification-add.png`): the
+> **Add a qualification** form open on the same page, **Name** filled in as
+> "Rescue Swimmer", the description, and a refusal under it such as
+> _"'Paramedic' is already one of the built-in qualifications."_
 
 **Renaming.** Select the pencil. The new name appears everywhere. Members who
 hold it and seats that require it keep it. If the new name cannot be used (it
@@ -648,10 +663,15 @@ is blank, or another qualification already has it), the qualification keeps
 its current name, a change to the description is still saved, and the name
 stays flagged until you fix it.
 
-**Deleting.** Select the bin. A qualification cannot be deleted while a member
-has it on record, a seat requires it or a course certifies it. Remove it from
-those members, seats and courses first. Members whose accounts have been
-deleted do not count.
+**Deleting.** Select the bin, then **Delete** (or **Keep it**). A
+qualification cannot be deleted while a member has it on record, a seat
+requires it, a course certifies it or it is a seat's trainer card (see
+[03 — Scheduling](./03-scheduling.md#trainers-for-other-seats-2026-12-11)).
+The bin is greyed out for the first three. For a trainer card it is not, and
+the refusal names the seat: _"… cannot be deleted while it is the trainer card
+for the Rescue Swimmer seat"_. Remove it from those members, seats, courses
+and trainer cards first. Members whose accounts have been deleted do not
+count.
 
 **From a course.** In the Course Library, a course's **Certifies** field
 lists your department's qualifications under the built-in ones. Completing the
@@ -666,6 +686,12 @@ manage training can set it to a department qualification. Setting it to a
 built-in qualification, or changing a course away from one, also needs the
 **Manage member profiles** permission. Without it the built-in choices are
 greyed out, and the rest of the course can still be edited.
+
+> **Screenshot needed** (`02-208-course-certifies-built-in-locked.png`): the
+> Course Library's course form, opened by a training officer without **Manage
+> member profiles**, with the **Certifies** list open: the built-in
+> qualifications greyed out and the department's own (such as Rescue Swimmer)
+> selectable.
 
 **Changing what a course certifies.** A member who already completed the
 course keeps the qualification it certified at the time. Completions recorded
@@ -1116,7 +1142,13 @@ step**. Its steps are:
 
 1. **Program Info** — enter the **Program Name** (the only required field),
    description, program type and **Program Code**. The code is a short name
-   such as `PROB-FF` used in reports and imports. You can also:
+   such as `PROB-FF` used in reports and imports. **Target Position** says
+   who the program is aimed at; it does not limit who you can enroll. When it
+   names a crew seat, enrolled members can take that seat's training seat on a
+   shift (see
+   [03 — Scheduling](./03-scheduling.md#training-shifts-a-training-seat-for-the-driver-or-officer)). Since
+   2026-12-11 the list also offers **EMT**, **Paramedic** and your
+   department's own seats. You can also:
    - tick **Prerequisite programs** — programs a member must finish before
      enrolling;
    - untick **Allow members to be enrolled in other programs at the same
@@ -3710,7 +3742,7 @@ excused was not sent"_; submit again to send just the request.
   left for all of them: if every request were approved, 1 would be past your
   limit."_ The officers decide each one, so sending them is still allowed.
   Unticked, no reminder to ask is sent for any of them.
-- **A series is sent all at once** _(2026-12-10)_. The requests go in one
+- **A series is sent all at once** _(2026-12-11)_. The requests go in one
   submission: either every one is made or none is. If one session cannot be
   asked about, the form gives that session's title, date and reason (for
   example, the deadline has passed for November 27), and says _"Your RSVP is

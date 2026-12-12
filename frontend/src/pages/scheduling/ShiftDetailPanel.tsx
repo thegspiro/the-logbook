@@ -3062,8 +3062,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               {isOutreachSheet && !isPast && !isUserAssigned && !memberSignupClosed && (
                 <div className="rounded-lg border border-dashed border-violet-500/30 bg-violet-500/5 p-4">
                   <h3 className="text-theme-text-primary mb-2 flex items-center gap-2 text-sm font-semibold">
-                    <UserPlus className="h-4 w-4 text-violet-500" aria-hidden="true" /> Sign yourself up for this
-                    outreach event
+                    <UserPlus className="h-4 w-4 text-violet-500" aria-hidden="true" /> Sign yourself up for this event
                   </h3>
                   <ul className="mb-3 space-y-1 text-sm">
                     {outreachRoles.map((r) => (

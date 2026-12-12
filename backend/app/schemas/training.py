@@ -1048,16 +1048,6 @@ class SyncStatus(str, Enum):
     PARTIAL = "partial"
 
 
-class ImportStatus(str, Enum):
-    """Status of individual record imports"""
-
-    PENDING = "pending"
-    IMPORTED = "imported"
-    FAILED = "failed"
-    SKIPPED = "skipped"
-    DUPLICATE = "duplicate"
-
-
 # External Training Provider Schemas
 
 
@@ -1249,10 +1239,6 @@ class ExternalCategoryMappingBase(BaseModel):
     internal_category_id: Optional[UUID] = None
 
 
-class ExternalCategoryMappingCreate(ExternalCategoryMappingBase):
-    """Schema for creating a new external category mapping"""
-
-
 class ExternalCategoryMappingUpdate(BaseModel):
     """Schema for updating an external category mapping"""
 
@@ -1288,10 +1274,6 @@ class ExternalUserMappingBase(BaseModel):
     external_email: Optional[str] = Field(None, max_length=255)
     external_name: Optional[str] = Field(None, max_length=255)
     internal_user_id: Optional[UUID] = None
-
-
-class ExternalUserMappingCreate(ExternalUserMappingBase):
-    """Schema for creating a new external user mapping"""
 
 
 class ExternalUserMappingUpdate(BaseModel):

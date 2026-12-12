@@ -45,12 +45,6 @@ class KnowledgeTestStatus(str, Enum):
     ARCHIVED = "archived"
 
 
-class KnowledgeQuestionType(str, Enum):
-    SINGLE_CHOICE = "single_choice"
-    MULTIPLE_CHOICE = "multiple_choice"
-    TRUE_FALSE = "true_false"
-
-
 class KnowledgeAttemptStatus(str, Enum):
     IN_PROGRESS = "in_progress"
     SUBMITTED = "submitted"
