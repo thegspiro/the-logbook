@@ -304,3 +304,112 @@ async def test_a_failed_quorum_keeps_the_leader_on_the_runoff_ballot(
         .all()
     )
     assert names == ["A", "B", "C", "D"]
+
+
+async def test_a_ranked_tie_without_positions_reruns_only_the_finalists(
+    db_session: AsyncSession,
+):
+    """An election with no positions or items decides its runoff field from
+    the pooled results. Sorting that field by raw vote rows credited every
+    rank of a ranked ballot, so a candidate the instant runoff eliminated
+    sorted level with the finalists and came back on the runoff ballot."""
+    org_id = _uid()
+    users = [_uid() for _ in range(6)]
+    election_id = _uid()
+    now = datetime.now(timezone.utc)
+    await db_session.execute(
+        text(
+            "INSERT INTO organizations (id, name, organization_type, slug, "
+            "timezone) VALUES (:id, 'Ranked FD', 'fire_department', :slug, 'UTC')"
+        ),
+        {"id": org_id, "slug": f"r-{org_id[:8]}"},
+    )
+    for i, uid in enumerate(users):
+        await db_session.execute(
+            text(
+                "INSERT INTO users (id, organization_id, username, first_name, "
+                "last_name, email, password_hash, status) VALUES "
+                "(:id, :org, :un, :fn, 'Voter', :em, 'hashed', 'active')"
+            ),
+            {
+                "id": uid,
+                "org": org_id,
+                "un": f"rv{i}-{uid[:8]}",
+                "fn": f"R{i}",
+                "em": f"rv{i}-{uid[:8]}@test.com",
+            },
+        )
+    await db_session.execute(
+        text(
+            "INSERT INTO elections (id, organization_id, title, election_type, "
+            "positions, start_date, end_date, status, anonymous_voting, "
+            "allow_write_ins, max_votes_per_position, voting_method, "
+            "victory_condition, tie_policy, voter_anonymity_salt, quorum_type, "
+            "created_by, email_sent, results_visible_immediately, "
+            "enable_runoffs, runoff_type, max_runoff_rounds, is_runoff, "
+            "runoff_round, created_at, updated_at) VALUES (:id, :org, "
+            "'Board 2026', 'general', '[]', :start, :end, 'open', 1, 0, 3, "
+            "'ranked_choice', 'most_votes', 'runoff', :salt, 'none', :creator, "
+            "0, 0, 1, 'top_two', 3, 0, 0, NOW(), NOW())"
+        ),
+        {
+            "id": election_id,
+            "org": org_id,
+            "start": now - timedelta(days=1),
+            "end": now + timedelta(days=1),
+            "salt": secrets.token_hex(32),
+            "creator": users[0],
+        },
+    )
+    candidates = {}
+    for order, name in enumerate(["A", "B", "C"]):
+        candidates[name] = _uid()
+        await db_session.execute(
+            text(
+                "INSERT INTO candidates (id, election_id, name, accepted, "
+                "is_write_in, display_order, nomination_date, created_at, "
+                "updated_at) VALUES (:id, :eid, :name, 1, 0, :ord, NOW(), "
+                "NOW(), NOW())"
+            ),
+            {"id": candidates[name], "eid": election_id, "name": name, "ord": order},
+        )
+    await db_session.flush()
+
+    # A is eliminated first and transfers to B: B and C finish level, 3-3.
+    rankings = [["A", "B", "C"], ["B", "C", "A"], ["B", "C", "A"]] + [
+        ["C", "B", "A"]
+    ] * 3
+    svc = ElectionService(db_session)
+    for user, ranking in zip(users, rankings):
+        for rank, name in enumerate(ranking, start=1):
+            _, err = await svc.cast_vote(
+                user_id=uuid.UUID(user),
+                election_id=uuid.UUID(election_id),
+                candidate_id=uuid.UUID(candidates[name]),
+                position=None,
+                organization_id=uuid.UUID(org_id),
+                vote_rank=rank,
+            )
+            assert err is None, err
+
+    _, err = await svc.close_election(uuid.UUID(election_id), uuid.UUID(org_id))
+    assert err is None
+    runoff = (
+        await db_session.execute(
+            select(Election)
+            .where(Election.parent_election_id == election_id)
+            .where(Election.is_runoff.is_(True))
+        )
+    ).scalar_one()
+    names = (
+        (
+            await db_session.execute(
+                select(Candidate.name)
+                .where(Candidate.election_id == runoff.id)
+                .order_by(Candidate.name)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert names == ["B", "C"]

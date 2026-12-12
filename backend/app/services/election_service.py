@@ -7460,21 +7460,17 @@ class ElectionService:
                     if pr.position in configured_positions:
                         runoff_positions.append(pr.position)
         else:
-            # Aggregate vote counts at the DB level instead of loading all
-            # vote rows into Python memory.
-            vote_counts_result = await self.db.execute(
-                select(Vote.candidate_id, func.count(Vote.id))
-                .where(Vote.election_id == election.id)
-                .where(Vote.deleted_at.is_(None))
-                .where(Vote.is_test.is_(False))
-                .where(self._is_attested_vote(election.id))
-                .group_by(Vote.candidate_id)
-            )
-            candidate_vote_counts = dict(vote_counts_result.all())
+            # The tally's own counts, as the per-contest branch reads them: a
+            # ranked race's are its final round, where a raw count of vote
+            # rows credits every rank and could put a candidate the instant
+            # runoff eliminated ahead of the finalists (pitfall 29).
+            overall_counts = {
+                str(c.candidate_id): c.vote_count for c in results.overall_results
+            }
             advancing_candidates = _advancing(
                 sorted(
                     all_candidates,
-                    key=lambda c: candidate_vote_counts.get(c.id, 0),
+                    key=lambda c: overall_counts.get(str(c.id), 0),
                     reverse=True,
                 ),
                 {str(c.candidate_id) for c in results.overall_results if c.is_tied},
