@@ -130,13 +130,17 @@ class TestGrace:
 
 @pytest.mark.unit
 class TestEvaluateRequirement:
-    async def _evaluate(self, user, org_requires=False):
+    async def _evaluate(self, user, org_requires=False, start_grace=True):
+        """``notify`` stands for the separately committed start, which tells
+        the member; tests/test_mfa_grace_notice_once.py drives the real one."""
         db = MagicMock()
         db.flush = AsyncMock()
-        with patch(
-            "app.utils.security_notifications.notify_security_event", AsyncMock()
+        with patch.object(
+            dependencies, "_start_mfa_grace", AsyncMock(return_value=NOW)
         ) as notify:
-            result = await evaluate_mfa_requirement(db, user, org_requires)
+            result = await evaluate_mfa_requirement(
+                db, user, org_requires, start_grace=start_grace
+            )
         return result, db, notify
 
     async def test_the_org_switch_requires_it_of_everyone(self):
@@ -155,12 +159,31 @@ class TestEvaluateRequirement:
         result, db, notify = await self._evaluate(user)
 
         assert not result.required
-        assert user.mfa_grace_started_at is not None
-        assert result.grace_ends_at == mfa_policy.grace_ends_at(
-            user.mfa_grace_started_at
-        )
-        db.flush.assert_awaited_once()
+        assert result.grace_ends_at == mfa_policy.grace_ends_at(NOW)
+        # Started on a session of its own, not in the caller's transaction.
+        db.flush.assert_not_awaited()
         notify.assert_awaited_once()
+        assert notify.await_args.args[0] is user
+
+    async def test_without_start_grace_the_period_is_reported_but_not_started(self):
+        user = _user({"audit.export"})
+        with patch.object(settings, "MFA_GRACE_DAYS", 14):
+            result, db, notify = await self._evaluate(user, start_grace=False)
+
+        assert not result.required
+        assert result.grace_ends_at is not None
+        assert result.grace_ends_at >= mfa_policy.grace_ends_at(NOW)
+        assert user.mfa_grace_started_at is None
+        db.flush.assert_not_awaited()
+        notify.assert_not_awaited()
+
+    async def test_without_start_grace_a_zero_day_period_still_closes_the_gate(self):
+        with patch.object(settings, "MFA_GRACE_DAYS", 0):
+            result, _, notify = await self._evaluate(
+                _user({"audit.export"}), start_grace=False
+            )
+        assert result.required
+        notify.assert_not_awaited()
 
     async def test_a_member_inside_the_period_is_not_told_again(self):
         user = _user({"*"}, grace=NOW - timedelta(days=3))

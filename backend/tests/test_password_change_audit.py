@@ -42,7 +42,7 @@ from app.services.auth_service import (
     PASSWORD_CHANGE_FAILURE_SAME_AS_CURRENT,
     PASSWORD_CHANGE_FAILURE_WEAK,
 )
-from app.utils.security_notifications import _send_security_email
+from app.utils.security_notifications import send_security_email
 
 pytestmark = pytest.mark.integration
 
@@ -186,7 +186,7 @@ class TestChangePasswordSuccess:
         assert [n.subject for n in notices] == ["Your password was changed"]
         # The email goes after the response, on its own session, and swallows
         # its own failures — it cannot turn a saved change into an error.
-        assert [t.func for t in tasks.tasks] == [_send_security_email]
+        assert [t.func for t in tasks.tasks] == [send_security_email]
         assert tasks.tasks[0].args[1] == user.email
 
 

@@ -28,7 +28,7 @@ from app.models.user import Organization, User
 SECURITY_CATEGORY = "security"
 
 
-def _record_in_app(
+def record_security_notice(
     db: AsyncSession,
     user: User,
     *,
@@ -38,8 +38,9 @@ def _record_in_app(
 ) -> None:
     """Add the in-app NotificationLog row to the caller's transaction.
 
-    Synchronous on purpose: it's a single insert that commits with the request,
-    so the member sees the notification even if the email never sends.
+    Synchronous on purpose: it's a single insert that commits with the caller's
+    transaction, so the member sees the notification even if the email never
+    sends.
     """
     notif = NotificationLog(
         id=generate_uuid(),
@@ -55,7 +56,7 @@ def _record_in_app(
     db.add(notif)
 
 
-async def _send_security_email(
+async def send_security_email(
     organization_id: str,
     to_email: str,
     subject: str,
@@ -64,9 +65,10 @@ async def _send_security_email(
     """Send the security email on a fresh DB session.
 
     Runs as a FastAPI background task — after the response, once the request's
-    session is already closed — so it must open its own session rather than
-    reuse the request's. Only primitive values are captured (no detached ORM
-    objects). Never raises.
+    session is already closed — or inline from a caller that must not send on
+    its own transaction (the MFA grace notice), so it opens its own session
+    rather than reuse the request's. Only primitive values are captured (no
+    detached ORM objects). Never raises.
     """
     from app.core.database import database_manager
     from app.services.email_service import EmailService, wrap_email_body
@@ -115,7 +117,7 @@ async def notify_security_event(
     put there, which is the last place a hijacked account's owner would look.
     """
     try:
-        _record_in_app(
+        record_security_notice(
             db, user, subject=subject, message=message, action_url=action_url
         )
         await db.flush()
@@ -132,7 +134,7 @@ async def notify_security_event(
 
     if background_tasks is not None:
         background_tasks.add_task(
-            _send_security_email,
+            send_security_email,
             organization_id,
             to_email,
             subject,
