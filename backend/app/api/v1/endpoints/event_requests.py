@@ -345,6 +345,28 @@ async def _request_by_key(
     return result.scalar_one_or_none()
 
 
+def _repeat_reply(prior: EventRequest, data: EventRequestCreate) -> dict:
+    """The first request's reply, for a repeat of that same request.
+
+    The reply carries the status token, which can view and cancel the request,
+    and a key alone does not prove the caller made it: a JSON client may send a
+    guessable key, and only the form page is known to make a random one. A
+    genuine repeat resends the same body, so the key answers only when the
+    requester and their description match what is stored. Anything else is a
+    different request reusing a key, and is refused without the token.
+    """
+    if (prior.contact_name, prior.contact_email, prior.description) != (
+        data.contact_name,
+        data.contact_email,
+        data.description,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This submission key was already used for a different request.",
+        )
+    return _submitted_reply(prior)
+
+
 @router.post(
     "/public",
     status_code=status.HTTP_201_CREATED,
@@ -409,7 +431,7 @@ async def submit_public_event_request(
     if key_digest:
         prior = await _request_by_key(db, organization_id, key_digest)
         if prior is not None:
-            return _submitted_reply(prior)
+            return _repeat_reply(prior, data)
 
     # The department's minimum notice, enforced rather than merely stored.
     #
@@ -460,7 +482,7 @@ async def submit_public_event_request(
         if key_digest:
             prior = await _request_by_key(db, organization_id, key_digest, lock=True)
             if prior is not None:
-                return _submitted_reply(prior)
+                return _repeat_reply(prior, data)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="This department is not accepting further requests today.",
@@ -503,7 +525,7 @@ async def submit_public_event_request(
         )
         if prior is None:
             raise
-        return _submitted_reply(prior)
+        return _repeat_reply(prior, data)
 
     activity = EventRequestActivity(
         request_id=event_request.id,

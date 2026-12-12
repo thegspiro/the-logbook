@@ -13,6 +13,7 @@ import uuid
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import func, select, text
 from starlette.requests import Request
@@ -349,19 +350,21 @@ class TestPublicFormRepeats:
 _PIPELINE = {"events": {"request_pipeline": {"accept_public_requests": True}}}
 
 
-def _request_payload(key=None) -> EventRequestCreate:
-    return EventRequestCreate(
-        contact_name="Dana Reyes",
-        contact_email="dana@example.org",
-        outreach_type="station_tour",
-        description="A station tour for a scout troop of twelve.",
-        submission_key=key,
-    )
+def _request_payload(key=None, **overrides) -> EventRequestCreate:
+    fields = {
+        "contact_name": "Dana Reyes",
+        "contact_email": "dana@example.org",
+        "outreach_type": "station_tour",
+        "description": "A station tour for a scout troop of twelve.",
+        "submission_key": key,
+    }
+    fields.update(overrides)
+    return EventRequestCreate(**fields)
 
 
-async def _submit_request(db, org_id: str, key=None):
+async def _submit_request(db, org_id: str, key=None, **overrides):
     return await submit_public_event_request(
-        data=_request_payload(key),
+        data=_request_payload(key, **overrides),
         request=_request(),
         organization_id=org_id,
         db=db,
@@ -493,3 +496,27 @@ class TestPublicRequestRepeats:
         assert second == first
         assert await _request_rows(db_session, org_id) == 1
         assert notify.await_count == 1
+
+    @pytest.mark.parametrize(
+        "changed",
+        [
+            {"contact_email": "someone.else@example.org"},
+            {"contact_name": "Someone Else"},
+            {"description": "A different request entirely, for a school."},
+        ],
+    )
+    async def test_a_known_key_with_another_request_gets_no_token(
+        self, db_session, request_side_effects, changed
+    ):
+        # The reply carries the status token, which can cancel the request. A
+        # key alone is not proof of being the requester: a JSON client may
+        # send a guessable one. A repeat must be the same request.
+        org_id = await _org(db_session, _PIPELINE)
+        await _submit_request(db_session, org_id, KEY)
+
+        with pytest.raises(HTTPException) as refused:
+            await _submit_request(db_session, org_id, KEY, **changed)
+
+        assert refused.value.status_code == 409
+        assert "status_token" not in str(refused.value.detail)
+        assert await _request_rows(db_session, org_id) == 1
