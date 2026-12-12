@@ -1943,8 +1943,10 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
             </button>
           </div>
 
-          {/* Bottom Save Bar */}
-          <div className="modal-footer-sticky -mx-4 flex justify-end gap-2 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          {/* Save bar. At the end of the form rather than pinned over it: a
+              pinned bar covered the fields beneath it on a phone, and
+              modal-footer-sticky is for a dialog's own scrolling body. */}
+          <div className="border-theme-surface-border flex justify-end gap-2 border-t pt-4">
             <button
               type="button"
               onClick={() => void leave()}
