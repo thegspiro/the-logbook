@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 
 from app.api.v1.endpoints import facilities as facility_endpoints
@@ -55,7 +55,7 @@ async def _make_facilities(count: int, *, photographed=()) -> dict:
         await setup.flush()
         officer = await _user(setup, org, "facilities.view", "facilities.edit")
         facility_ids = _adjacent(count)
-        documents, photos = {}, {}
+        documents, photos, photo_folders = {}, {}, {}
         for number, facility_id in enumerate(facility_ids, start=1):
             setup.add(
                 Facility(
@@ -74,9 +74,10 @@ async def _make_facilities(count: int, *, photographed=()) -> dict:
             facility_folder = await folders.ensure_facility_folder(
                 org.id, facility_id, f"Station {number}"
             )
-            await folders.ensure_facility_sub_folder(
+            photos_folder = await folders.ensure_facility_sub_folder(
                 org.id, facility_folder, FACILITY_PHOTOS_SUB_FOLDER
             )
+            photo_folders[facility_id] = str(photos_folder.id)
             document = Document(
                 organization_id=org.id,
                 name=f"Station {number}",
@@ -105,6 +106,7 @@ async def _make_facilities(count: int, *, photographed=()) -> dict:
             "facility_ids": facility_ids,
             "documents": documents,
             "photos": photos,
+            "photo_folders": photo_folders,
         }
     finally:
         await setup.close()
@@ -147,16 +149,44 @@ async def _photos(facility_id: str) -> list[tuple[str, bool]]:
         await reader.close()
 
 
-async def _document_count(organization_id: str) -> int:
+async def _assert_side_effects_once(ids: dict, linked) -> None:
+    """What a successful request leaves outside its photo row, once however
+    many attempts it took (pitfall #36): each document linked to a facility
+    in *linked* filed in that facility's Photos folder, the others left
+    where they were, no document copied, and no audit row or notification,
+    since neither endpoint writes one."""
     reader = database_manager.session_factory()
     try:
-        return (
-            await reader.execute(
-                select(func.count())
-                .select_from(Document)
-                .where(Document.organization_id == organization_id)
+        filed = dict(
+            (
+                await reader.execute(
+                    select(Document.id, Document.folder_id).where(
+                        Document.organization_id == ids["org_id"]
+                    )
+                )
+            ).all()
+        )
+        assert filed == {
+            ids["documents"][facility_id]: (
+                ids["photo_folders"][facility_id] if index in linked else None
             )
-        ).scalar_one()
+            for index, facility_id in enumerate(ids["facility_ids"])
+        }
+        for table, statement, value in (
+            (
+                "audit_logs",
+                "SELECT COUNT(*) FROM audit_logs WHERE user_id = :value",
+                ids["user_id"],
+            ),
+            (
+                "notification_logs",
+                "SELECT COUNT(*) FROM notification_logs"
+                " WHERE organization_id = :value",
+                ids["org_id"],
+            ),
+        ):
+            rows = await reader.execute(text(statement), {"value": value})
+            assert rows.scalar_one() == 0, table
     finally:
         await reader.close()
 
@@ -232,7 +262,7 @@ async def test_linking_primaries_to_neighbouring_facilities_all_succeed(count):
             assert await _photos(facility_id) == [
                 (f"document:{ids['documents'][facility_id]}", True)
             ]
-        assert await _document_count(ids["org_id"]) == count
+        await _assert_side_effects_once(ids, linked=range(count))
     finally:
         await _teardown(ids)
 
@@ -284,6 +314,9 @@ async def test_photos_made_primary_beside_primaries_being_linked_succeed(round_)
             assert await _photos(facility_id) == [
                 (f"document:{ids['documents'][facility_id]}", True)
             ]
+        await _assert_side_effects_once(
+            ids, linked=[i for i in range(count) if i not in photographed]
+        )
     finally:
         await _teardown(ids)
 
