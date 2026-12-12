@@ -327,6 +327,12 @@ export interface AuditLogFilters {
   limit?: number | undefined;
 }
 
+/** The filters the export route accepts; it has no free-text search. */
+interface AuditLogExportFilters {
+  event_category?: string | undefined;
+  severity?: AuditSeverity | undefined;
+}
+
 export const auditLogService = {
   async list(filters: AuditLogFilters = {}): Promise<AuditLogListResponse> {
     const response = await api.get<AuditLogListResponse>('/audit-logs', { params: filters });
@@ -335,6 +341,25 @@ export const auditLogService = {
 
   async getStats(): Promise<AuditLogStats> {
     const response = await api.get<AuditLogStats>('/audit-logs/stats');
+    return response.data;
+  },
+
+  /**
+   * Every entry matching `filters` as one JSON file, with the hash-chain
+   * fields needed to verify it offline. Kept as the server's bytes and never
+   * parsed: `timestamp_nanos` is 19 digits, past a JavaScript number's exact
+   * range, and a parsed copy would no longer match its row hash. The route
+   * needs `audit.export` and a recent step-up; the shared client prompts for
+   * the step-up and retries. `timeout: 0` because the client's default is a
+   * deadline on the whole transfer, and a full log can take longer than that
+   * to arrive while still arriving.
+   */
+  async downloadExport(filters: AuditLogExportFilters = {}): Promise<Blob> {
+    const response = await api.get<Blob>('/security/audit-log/export/file', {
+      params: filters,
+      responseType: 'blob',
+      timeout: 0,
+    });
     return response.data;
   },
 };

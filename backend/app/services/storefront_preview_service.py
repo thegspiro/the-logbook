@@ -246,7 +246,12 @@ class StorefrontPreviewService:
         }
 
     async def send_test(
-        self, notice: str, organization_id: str, recipient: Optional[str]
+        self,
+        notice: str,
+        organization_id: str,
+        recipient: Optional[str],
+        *,
+        sent_by: str,
     ) -> Dict[str, Any]:
         """Mail the previewed notice to *recipient* — the requester's own address.
 
@@ -303,6 +308,9 @@ class StorefrontPreviewService:
             text_body=f"[TEST — sample data]\n\n{message['text_body']}",
             db=self.db,
             template_type=message["template_type"],
+            # Who asked for it: the Recipients report tells a test from a real
+            # notice to this admin by its sender and its "[TEST] " subject.
+            sent_by=sent_by,
             # A test goes to the admin who asked for it, never to the
             # template's CC list.
             apply_template_copies=False,

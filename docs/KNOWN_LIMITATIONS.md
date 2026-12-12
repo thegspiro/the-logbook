@@ -34,34 +34,39 @@ What the report does and does not count, settled in review on 2026-12-11:
 - **A copied address is counted once per email of a bulk send.** One send to
   40 members with the Chief on CC is 40 emails, each carrying the CC, so the
   Chief is credited with 40. That is what arrives in the inbox.
-- **Template tests are left out** ("Send Test to Me", recognised by its
-  `[TEST]` subject). They stay in History.
+- **Template tests are left out** ("Send Test to Me", and the store
+  settings' "Send this to me", recognised by their `[TEST]` subject and the
+  sender they record). They stay in History.
 - **In-app subject lines need `notifications.manage` as well.** They are the
   department-wide notification log's, which is gated on that permission; a
   viewer with only `settings.manage` sees categories, counts and recipients and
   a line saying why the subjects are missing. **Owner decision pending:**
   whether `settings.manage` alone should show them.
 - **Opening the report is audited** (`recipient_report_viewed`).
+- **A partly refused bulk send counts only the addresses sent** (fixed
+  2026-12-12). The history writer records it as two rows, a sent one naming
+  the addresses the mail server took and a failed one naming the rest, so the
+  History tab shows the refusal too.
+- **The weekly security report and the admin-only folder digest are counted**
+  (fixed 2026-12-12). They are sent with the department's own mail settings
+  and filed under the department.
 
 Not fixable from the log as it is stored today; each needs a change to what a
 send records, which is the owner's to decide:
 
-- **A partly failed bulk send counts every address it tried.** A
-  `message_history` row is marked sent when any address accepted, and keeps no
-  outcome per address.
 - **An email sent before a member changed their address counts as outside.**
   The log stores the fingerprint of the address used; the report matches it
-  against the member's addresses today.
-- **Store notification previews and election test ballots count as real
-  sends.** "Send this to me" in the store settings and a test ballot email are
+  against the member's addresses today. Keeping the attribution needs the
+  send to record the recipient's member id beside the fingerprint — a new
+  column on `message_history`, filled by every sender that knows who it is
+  mailing. **Owner decision pending.**
+- **Election test ballots count as real sends.** A test ballot email is
   logged under the live template type with a `[TEST]` subject and no sender,
-  which is also how a department announcement titled `[TEST] …` is logged. Only
-  the Email Templates "Send Test to Me" records its sender and is left out.
-  Telling the rest apart needs a test flag on `message_history`.
-- **The weekly security report and the admin-only folder digest are missing.**
-  They are sent through the server's mailer with no department on the history
-  row, so the report's department filter leaves them out. They do not appear in
-  History either. The finance approval request writes no history row at all.
+  which is also how a department announcement titled `[TEST] …` is logged.
+  Telling the two apart needs the test send to record its sender, as the
+  Email Templates and store tests now do, or a test flag on
+  `message_history`.
+- **The finance approval request writes no history row at all.**
 
 Not done: text messages are not included, and in-app notifications cannot be
 grouped by the same message names as email because the notification log
@@ -11116,6 +11121,11 @@ counts as a new certification, and so refuses a former member the way adding
 one does.
 
 ### AP2-15 — Apparatus custom-field definitions are stored and never read
+
+**✅ Decided and fixed 2026-12-12.** Owner decision: retire them rather than
+build them out. Revision `82352ca576a9` drops `apparatus_custom_fields` and
+`apparatus.custom_field_values`, and the endpoints, schemas and service methods
+are gone. As recorded:
 
 The custom-field definitions (`apparatus_custom_fields`: required flag,
 options, minimum and maximum, length, pattern) have API endpoints and no

@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from app.core.utils import MAX_ERROR_DETAIL_LENGTH
 from app.models.grant import PaymentStatus
 from app.services.fundraising_service import FundraisingService
 
@@ -349,8 +350,22 @@ class TestCrudGuards:
     async def test_delete_campaign_soft_deactivates(self):
         campaign = SimpleNamespace(id="c1", active=True)
         db = _db([_one(campaign)])
+        # Nothing refers to the campaign, so the removal is allowed.
+        db.scalar = AsyncMock(return_value=None)
         assert await FundraisingService(db).delete_campaign("c1", "org-1") is True
         assert campaign.active is False
+
+    async def test_a_refusal_naming_every_reference_fits_the_detail_cap(self):
+        campaign = SimpleNamespace(id="c1", active=True)
+        db = _db([_one(campaign)])
+        db.scalar = AsyncMock(return_value="c1")
+        with pytest.raises(ValueError, match="cannot be removed") as refused:
+            await FundraisingService(db).delete_campaign("c1", "org-1")
+        message = str(refused.value)
+        assert "donations" in message
+        assert "check requests" in message
+        assert len(message) <= MAX_ERROR_DETAIL_LENGTH
+        assert campaign.active is True
 
     async def test_update_donation_missing_returns_none(self):
         db = _db([_one(None)])

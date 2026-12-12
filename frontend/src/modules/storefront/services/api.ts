@@ -212,6 +212,17 @@ export const storefrontService = {
     return response.data;
   },
 
+  /** Cancels the window and every order still open in it; refused while any of them holds money. */
+  async cancelWindow(windowId: string): Promise<StoreOrderWindow> {
+    const response = await api.post<StoreOrderWindow>(`/store/windows/${windowId}/cancel`, {});
+    return response.data;
+  },
+
+  /** Deletes a window that never took an order. */
+  async deleteWindow(windowId: string): Promise<void> {
+    await api.delete(`/store/windows/${windowId}`);
+  },
+
   async recordVendorOrder(
     windowId: string,
     payload: {

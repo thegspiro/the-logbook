@@ -326,15 +326,16 @@ NFC tags, email templates) are not gated this way.
 
 ### Security & Monitoring
 
-| Path                                                                     | Permission                             | Description                                                                                                     |
-| ------------------------------------------------------------------------ | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/security/status`                                            | `audit.view`                           | Security dashboard                                                                                              |
-| `GET /api/v1/security/alerts` (+ `POST …/{id}/acknowledge`, `…/resolve`) | `audit.view` / `audit.export`          | Security alerts (org-scoped — caller sees/acks/resolves only their own org's alerts)                            |
-| `GET /api/v1/security/audit-log/integrity`                               | `audit.view`                           | Audit log hash-chain verification                                                                               |
-| `GET /api/v1/security/audit-log/export`                                  | `audit.export`                         | Audit log export (org-scoped; redacts `session_id` to a fingerprint)                                            |
-| `POST /api/v1/security/audit-log/rehash`                                 | `audit.export`                         | Break-glass legacy-hash repair (`403` unless `AUDIT_ALLOW_CHAIN_REHASH` is set; fails closed on keyed mismatch) |
-| `GET /api/v1/security/intrusion-detection/status`                        | `audit.view`                           | IDS status                                                                                                      |
-| `/api/v1/ip-security/blocked-countries`                                  | `security.manage` or `settings.manage` | List / add / remove country blocks (add/remove refused unless `GEOIP_ALLOW_COUNTRY_RULE_MANAGEMENT` is set)     |
+| Path                                                                     | Permission                             | Description                                                                                                      |
+| ------------------------------------------------------------------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/security/status`                                            | `audit.view`                           | Security dashboard                                                                                               |
+| `GET /api/v1/security/alerts` (+ `POST …/{id}/acknowledge`, `…/resolve`) | `audit.view` / `audit.export`          | Security alerts (org-scoped — caller sees/acks/resolves only their own org's alerts)                             |
+| `GET /api/v1/security/audit-log/integrity`                               | `audit.view`                           | Audit log hash-chain verification                                                                                |
+| `GET /api/v1/security/audit-log/export`                                  | `audit.export`                         | Audit log export (org-scoped; redacts `session_id` to a fingerprint)                                             |
+| `GET /api/v1/security/audit-log/export/file`                             | `audit.export`                         | The sealed chain up to the export as one streamed JSON file, in chain order (the Audit Log page's Export button) |
+| `POST /api/v1/security/audit-log/rehash`                                 | `audit.export`                         | Break-glass legacy-hash repair (`403` unless `AUDIT_ALLOW_CHAIN_REHASH` is set; fails closed on keyed mismatch)  |
+| `GET /api/v1/security/intrusion-detection/status`                        | `audit.view`                           | IDS status                                                                                                       |
+| `/api/v1/ip-security/blocked-countries`                                  | `security.manage` or `settings.manage` | List / add / remove country blocks (add/remove refused unless `GEOIP_ALLOW_COUNTRY_RULE_MANAGEMENT` is set)      |
 
 ---
 

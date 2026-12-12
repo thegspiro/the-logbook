@@ -214,6 +214,10 @@ export const grantsService = {
     return response.data;
   },
 
+  async deleteComplianceTask(_applicationId: string, taskId: string): Promise<void> {
+    await api.delete(`/grants/compliance-tasks/${taskId}`);
+  },
+
   // --- Notes ---
 
   async createNote(applicationId: string, data: Partial<GrantNote>): Promise<GrantNote> {
@@ -283,6 +287,11 @@ export const fundraisingService = {
   async updateCampaign(id: string, data: Partial<FundraisingCampaign>): Promise<FundraisingCampaign> {
     const response = await api.put<FundraisingCampaign>(`/grants/campaigns/${id}`, data);
     return response.data;
+  },
+
+  /** Takes the campaign out of every list; its donations are kept. Needs `fundraising.manage`. */
+  async deleteCampaign(id: string): Promise<void> {
+    await api.delete(`/grants/campaigns/${id}`);
   },
 
   /**

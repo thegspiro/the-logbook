@@ -158,6 +158,24 @@ class TestTheWeeklyDigest:
         assert await send_admin_only_folder_digest(db_session, org) == 0
         send_email.assert_not_awaited()
 
+    async def test_it_is_sent_with_the_departments_own_mail_settings(
+        self, db_session, org
+    ):
+        """The mailer is the department's: its SMTP settings send the digest
+        and the history row is filed under the department, where the
+        Recipients report and the email history look for it."""
+        await _member(db_session, org, "documents.view")
+        await _member(db_session, org, "*")
+        await _shut_folder(db_session, org)
+
+        with patch.object(
+            EmailService, "send_email", autospec=True, return_value=(1, 0)
+        ) as send:
+            assert await send_admin_only_folder_digest(db_session, org) == 1
+
+        mailer = send.await_args.args[0]
+        assert mailer.organization is org
+
     async def test_a_failed_send_is_tried_again_the_next_day(
         self, db_session, org, send_email
     ):
@@ -167,6 +185,25 @@ class TestTheWeeklyDigest:
         send_email.return_value = (0, 1)
 
         assert await send_admin_only_folder_digest(db_session, org) == 0
+        assert DOCUMENTS_SETTINGS_KEY not in (org.settings or {})
+
+    async def test_a_run_that_reached_nobody_still_commits_its_failure_history(
+        self, db_session, org, send_email
+    ):
+        # The scheduler closes its session without committing, so the FAILED
+        # history rows the mailer wrote survive only if the job commits them.
+        await _member(db_session, org, "documents.view")
+        await _member(db_session, org, "*")
+        await _shut_folder(db_session, org)
+        send_email.return_value = (0, 1)
+
+        with patch.object(
+            db_session, "commit", AsyncMock(wraps=db_session.commit)
+        ) as commit:
+            assert await send_admin_only_folder_digest(db_session, org) == 0
+
+        send_email.assert_awaited()
+        commit.assert_awaited()
         assert DOCUMENTS_SETTINGS_KEY not in (org.settings or {})
 
     async def test_the_scheduled_task_runs_it_for_each_department(
