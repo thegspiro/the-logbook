@@ -147,16 +147,6 @@ class ErrorTrackingService {
 export const errorTracker = new ErrorTrackingService();
 
 /**
- * Enhanced error component props
- */
-export interface EnhancedErrorProps {
-  error: string | Error;
-  eventId?: string;
-  userId?: string;
-  onRetry?: () => void;
-}
-
-/**
  * Get enhanced error information
  */
 export function getEnhancedError(

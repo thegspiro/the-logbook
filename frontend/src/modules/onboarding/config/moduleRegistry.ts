@@ -38,11 +38,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export interface ModulePermissions {
-  view: string[];
-  manage: string[];
-}
-
 export interface ModuleDefinition {
   id: string;
   name: string;

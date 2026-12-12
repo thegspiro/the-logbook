@@ -1330,15 +1330,6 @@ export interface CalcomBooking {
   attendee_emails: string[];
 }
 
-export interface SalesforceSyncStatus {
-  connected: boolean;
-  last_sync_at: string | null;
-  sync_direction: string;
-  sync_types: string[];
-  environment: string;
-  field_mappings: Record<string, Record<string, string>>;
-}
-
 export interface SalesforceSyncResult {
   success: boolean;
   message: string;

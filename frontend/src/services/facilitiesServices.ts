@@ -459,18 +459,6 @@ export interface ComplianceChecklistCreate {
   due_date?: string;
 }
 
-// The PATCH applies only the keys sent (exclude_unset) and clears a column on
-// an explicit null, so nullable fields accept null for "clear" (pitfall #1).
-export interface ComplianceChecklistUpdate {
-  facility_id?: string;
-  compliance_type?: string;
-  checklist_name?: string;
-  description?: string | null;
-  due_date?: string | null;
-  is_completed?: boolean;
-  completed_date?: string | null;
-}
-
 export interface ComplianceItem {
   id: string;
   organizationId: string;
@@ -490,17 +478,6 @@ export interface ComplianceItem {
   notes?: string | null;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface ComplianceItemCreate {
-  description: string;
-  sort_order?: number;
-  is_compliant?: boolean;
-  findings?: string;
-  corrective_action?: string;
-  corrective_action_deadline?: string;
-  corrective_action_completed?: boolean;
-  notes?: string;
 }
 
 export interface FacilityPhoto {

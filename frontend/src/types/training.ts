@@ -8,7 +8,6 @@ import type {
   RequirementChangeScope,
   TrainingRecordSource,
 } from '../constants/enums';
-import type { Event } from './event';
 
 export type TrainingType =
   | 'certification'
@@ -28,70 +27,6 @@ export type DueDateType =
   | 'rolling' // Due X months from last completion
   | 'certification_period' // Due when certification expires
   | 'fixed_date'; // Due by a specific fixed date
-
-/**
- * Training Session
- *
- * Links a training event with a training course.
- * When created, generates both an Event (for scheduling/RSVP/QR codes)
- * and a TrainingCourse record.
- */
-export interface TrainingSession {
-  id: string;
-  organization_id?: string;
-  event_id: string;
-  course_id?: string;
-
-  // Category and program linkage
-  category_id?: string;
-  program_id?: string;
-  phase_id?: string;
-  requirement_id?: string;
-
-  // Training-specific details
-  course_name: string;
-  course_code?: string;
-  training_type: TrainingType;
-  credit_hours: number;
-  instructor?: string;
-  instructor_id?: string;
-  co_instructors?: string[];
-  apparatus_id?: string;
-  max_participants?: number;
-
-  // Certification details
-  issues_certification?: boolean;
-  certification_number_prefix?: string;
-  issuing_agency?: string;
-  expiration_months?: number;
-
-  // Auto-completion & approval settings
-  counts_toward_certification?: boolean;
-  auto_create_records?: boolean;
-  require_completion_confirmation?: boolean;
-  approval_deadline_days?: number;
-
-  // Finalization status
-  is_finalized?: boolean;
-  finalized_at?: string;
-  finalized_by?: string;
-
-  // Requirements
-  prerequisites?: string[];
-  materials_required?: string[];
-
-  // Populated from Event
-  event?: Event;
-
-  // Stats
-  registered_count?: number;
-  checked_in_count?: number;
-  completed_count?: number;
-
-  created_at: string;
-  updated_at: string;
-  created_by?: string;
-}
 
 /**
  * Who a set of session-attendance requirements grades, as an event's
@@ -456,17 +391,6 @@ export interface CourseCohortCreate extends CohortScheduleConfig {
   requires_rsvp?: boolean | undefined;
   auto_create_records?: boolean | undefined;
   notes?: string | undefined;
-}
-
-export interface CourseCohortUpdate {
-  name?: string | undefined;
-  code?: string | undefined;
-  description?: string | undefined;
-  status?: CohortStatus | undefined;
-  location_id?: string | undefined;
-  location?: string | undefined;
-  notes?: string | undefined;
-  blackout_dates?: string[] | undefined;
 }
 
 export interface CohortClassReschedule {
@@ -1375,13 +1299,6 @@ export interface ProgramEnrollment {
   current_phase?: ProgramPhase;
 }
 
-export interface ProgramEnrollmentCreate {
-  user_id: string;
-  program_id: string;
-  target_completion_date?: string;
-  notes?: string;
-}
-
 /** Structured notes on a requirement progress row (JSON in the API). */
 export interface RequirementProgressNotes {
   /** Most recent knowledge/skills test score (0-100) */
@@ -1869,29 +1786,9 @@ export interface TestConnectionResponse {
   details?: Record<string, unknown>;
 }
 
-export interface ImportRecordRequest {
-  external_import_id: string;
-  user_id: string;
-  category_id?: string;
-}
-
-export interface BulkImportRequest {
-  external_import_ids: string[];
-  auto_map_users?: boolean;
-  default_category_id?: string;
-}
-
 export interface ImportMatchedResponse {
   imported: number;
   failed: number;
-}
-
-export interface BulkImportResponse {
-  total: number;
-  imported: number;
-  skipped: number;
-  failed: number;
-  errors: string[];
 }
 
 // ==================== Self-Reported Training Types ====================
@@ -2840,22 +2737,6 @@ export interface RecertificationPathwayCreate {
   auto_create_record?: boolean | undefined;
 }
 
-export interface RecertificationPathwayUpdate {
-  name?: string;
-  description?: string | undefined;
-  source_requirement_id?: string | undefined;
-  renewal_type?: 'hours' | 'courses' | 'assessment' | 'combination';
-  required_hours?: number | undefined;
-  required_courses?: string[] | undefined;
-  category_hour_requirements?: CategoryHourRequirement[] | undefined;
-  requires_assessment?: boolean | undefined;
-  renewal_window_days?: number | undefined;
-  grace_period_days?: number | undefined;
-  prerequisite_pathway_ids?: string[] | undefined;
-  new_expiration_months?: number | undefined;
-  active?: boolean;
-}
-
 export type RenewalTaskStatus = 'pending' | 'in_progress' | 'completed' | 'expired' | 'lapsed';
 
 export interface RenewalTask {
@@ -2912,15 +2793,6 @@ export interface CompetencyMatrixCreate {
   position: string;
   role_id?: string | undefined;
   skill_requirements: CompetencySkillRequirement[];
-}
-
-export interface CompetencyMatrixUpdate {
-  name?: string;
-  description?: string | undefined;
-  position?: string;
-  role_id?: string | undefined;
-  skill_requirements?: CompetencySkillRequirement[];
-  active?: boolean;
 }
 
 export interface MemberCompetency {
@@ -2996,20 +2868,6 @@ export interface InstructorQualificationCreate {
   expiration_date?: string | undefined;
 }
 
-export interface InstructorQualificationUpdate {
-  qualification_type?: InstructorQualificationType;
-  course_id?: string | undefined;
-  skill_evaluation_id?: string | undefined;
-  category_id?: string | undefined;
-  certification_number?: string | undefined;
-  issuing_agency?: string | undefined;
-  certification_level?: string | undefined;
-  issued_date?: string | undefined;
-  expiration_date?: string | undefined;
-  active?: boolean;
-  verified?: boolean;
-}
-
 // ==================== Training Effectiveness Types ====================
 
 export type EvaluationLevel = 'reaction' | 'learning' | 'behavior' | 'results';
@@ -3051,18 +2909,6 @@ export interface TrainingEffectivenessCreate {
   behavior_rating?: number | undefined;
   results_metrics?: Record<string, unknown> | undefined;
   results_notes?: string | undefined;
-}
-
-export interface TrainingEffectivenessSummary {
-  course_id?: string;
-  session_id?: string;
-  course_name?: string;
-  total_evaluations: number;
-  avg_overall_rating?: number;
-  avg_knowledge_gain?: number;
-  avg_behavior_rating?: number;
-  completion_rate?: number;
-  evaluations_by_level: Record<string, number>;
 }
 
 // ==================== Multi-Agency Training Types ====================
@@ -3114,48 +2960,7 @@ export interface MultiAgencyTrainingCreate {
   exercise_date: string;
 }
 
-export interface MultiAgencyTrainingUpdate {
-  exercise_name?: string;
-  exercise_type?: 'joint_training' | 'mutual_aid_drill' | 'regional_exercise' | 'tabletop' | 'full_scale';
-  description?: string | undefined;
-  participating_organizations?: ParticipatingOrganization[];
-  lead_agency?: string | undefined;
-  total_participants?: number | undefined;
-  nims_compliant?: boolean;
-  after_action_report?: string | undefined;
-  lessons_learned?: Array<{ area: string; finding: string; recommendation: string }> | undefined;
-}
-
 // ==================== xAPI / SCORM Types ====================
-
-export interface XAPIStatement {
-  id: string;
-  organization_id: string;
-  actor_email?: string;
-  actor_name?: string;
-  user_id?: string;
-  verb_id: string;
-  verb_display?: string;
-  object_id: string;
-  object_name?: string;
-  score_scaled?: number;
-  score_raw?: number;
-  success?: boolean;
-  completion?: boolean;
-  duration_seconds?: number;
-  context_platform?: string;
-  processed: boolean;
-  training_record_id?: string;
-  statement_timestamp: string;
-  created_at: string;
-}
-
-export interface XAPIBatchResponse {
-  total: number;
-  accepted: number;
-  rejected: number;
-  errors: string[];
-}
 
 // ==================== Report Export Types ====================
 
@@ -3590,37 +3395,6 @@ export interface ComplianceReportDetail extends ComplianceReportSummary {
 // =============================================================================
 // Contributed Hours (combined training + admin hours for reporting)
 // =============================================================================
-
-export interface ContributedHoursMember {
-  user_id: string;
-  name: string;
-  training_hours: number;
-  admin_hours: number;
-  total_hours: number;
-}
-
-export interface ContributedHoursCategoryBreakdown {
-  category_id: string;
-  category_name: string;
-  hours: number;
-  entries: number;
-}
-
-export interface ContributedHoursResponse {
-  year: number;
-  total_training_hours: number;
-  total_admin_hours: number;
-  total_contributed_hours: number;
-  total_members: number;
-  members: ContributedHoursMember[];
-  admin_hours_by_category: ContributedHoursCategoryBreakdown[];
-}
-
-export interface SeedDefaultsResponse {
-  categories_count: number;
-  category_names: string[];
-  mappings_created: number;
-}
 
 // Month-at-a-glance member training roster (records → Monthly Status tab)
 export type MemberComplianceStatusColor = 'green' | 'yellow' | 'red' | 'exempt' | 'not_applicable';

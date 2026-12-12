@@ -136,5 +136,3 @@ export const EMAIL_LAYOUTS = [
   { id: 'receipt', label: 'Receipt', hint: 'A wide items table; narrower side padding.' },
   { id: 'digest', label: 'Digest', hint: 'A run of section headings and lists.' },
 ] as const;
-
-export type EmailLayout = (typeof EMAIL_LAYOUTS)[number]['id'];
