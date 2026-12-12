@@ -121,7 +121,7 @@ test('capture 15-skills-01-sheet', async ({ page }) => {
 
   await recordShots(page, '15-skills-01-sheet', async (shot) => {
     await shot('hook', async () => {
-      await page.waitForTimeout(1500);
+      await centre(page, main.getByRole('textbox', { name: 'Search templates...' }));
     });
     await shot('digital', async () => {
       await centre(page, main.getByText(LIBRARY[4]?.name ?? '', { exact: true }).first());
@@ -205,8 +205,8 @@ test('capture 15-skills-01-sheet', async ({ page }) => {
       await tap(page, dialog.getByRole('button', { name: 'Publish' }));
       await expect.poll(() => state.published).toBe(true);
       await page.waitForURL('**/training/admin**');
-      await main.getByText(NAME, { exact: true }).first().waitFor();
       await settle(page);
+      await centre(page, main.getByText(NAME, { exact: true }).first());
     });
     await shot('outro', async () => {
       await page.waitForTimeout(1000);
