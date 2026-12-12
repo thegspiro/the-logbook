@@ -187,7 +187,7 @@ test('capture 14-cohorts-02-generate', async ({ page }) => {
     });
     await shot('roster', async () => {
       await tap(page, next);
-      await main.getByRole('heading', { name: 'Who is taking this course?' }).waitFor();
+      await main.getByText('Who is taking this course?', { exact: true }).waitFor();
       for (const id of RECRUIT_IDS) {
         const m = MEMBERS.find((x) => x.id === id);
         await tap(page, main.getByRole('checkbox', { name: new RegExp(`${m?.first_name} ${m?.last_name}`) }));
