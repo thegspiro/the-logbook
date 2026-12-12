@@ -121,6 +121,17 @@ export async function settle(page: Page): Promise<void> {
 /** Tap a control the way a viewer should see it: marker, press, release. */
 export async function tap(page: Page, target: Locator): Promise<void> {
   await target.waitFor({ state: 'visible', timeout: 8000 });
+  // Leave a field just typed in before measuring. Otherwise the press itself
+  // blurs it, a blur-time validation message comes or goes, the page shifts,
+  // and the release lands beside the control, so nothing is clicked (the
+  // store settings' PayPal box and second Save in 13-store-01).
+  const blurred = await target.evaluate((el) => {
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || active === el || el.contains(active) || !active.matches('input, textarea, select')) return false;
+    active.blur();
+    return true;
+  });
+  if (blurred) await page.waitForTimeout(250);
   // The click goes to raw coordinates (so the marker and the press land on
   // the same spot), which, unlike locator.click(), does not scroll anything.
   // So scroll first when the target sits under the sticky header or bottom

@@ -155,6 +155,7 @@ test('capture 13-store-01-setup', async ({ page }) => {
     });
     await shot('hidden', async () => {
       await tap(page, method('PayPal'));
+      await expect(method('PayPal')).toBeChecked();
       await centre(page, main.locator('#settings-paypal-url'));
     });
     await shot('invalid', async () => {
