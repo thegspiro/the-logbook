@@ -144,10 +144,13 @@ export async function tap(page: Page, target: Locator): Promise<void> {
   // field or by centre() can still be running, and a press at the position
   // measured mid-scroll lands beside the control. 8E's Add Candidate missed
   // this way on one run in two.
-  for (let i = 0; i < 20 && box; i += 1) {
+  // Two still readings in a row, and up to three seconds: a smooth scroll up
+  // a long form (11-build-01's Add Phase, from the fourth phase) outlasted
+  // the old 1.2 s limit, and the press landed above the button.
+  for (let i = 0, still = 0; i < 50 && box && still < 2; i += 1) {
     await page.waitForTimeout(60);
     const again = await target.boundingBox();
-    if (again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5) break;
+    still = again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5 ? still + 1 : 0;
     box = again;
   }
   if (!box) throw new Error('tap target has no bounding box');
