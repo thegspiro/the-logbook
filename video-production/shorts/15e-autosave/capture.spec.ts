@@ -11,8 +11,9 @@ import { MODULE_CONFIG, TRAUMA, TRAUMA_ITEM } from '../../guides/15-skills-01-sh
  * On a phone, an examiner scores the first two steps of John Smith's trauma
  * evaluation and presses nothing. The screen's own autosave writes them
  * within its 30-second interval (asserted, on camera), the page is
- * then loaded afresh from what the server holds, and both marks are still set
- * (asserted). Every name is invented.
+ * then loaded afresh from what the server holds. It reopens on the section
+ * still to score, Section 1 reads two of two, and back in it both marks are
+ * still set (asserted). Every name is invented.
  */
 
 const TEST_ID = 'test-js-autosave';
@@ -80,10 +81,11 @@ test('capture 15e-autosave', async ({ page }) => {
   const status = (label: string) => main.getByText(label, { exact: true });
   const openTest = async () => {
     await page.goto(`/training/skills-testing/test/${TEST_ID}/active`);
-    await pass.first().waitFor();
+    await main.getByRole('button', { name: /^Section 1, / }).waitFor({ timeout: 30_000 });
     await settle(page);
   };
   await openTest();
+  await pass.first().waitFor({ timeout: 30_000 });
   // The autosave runs every 30 seconds from the page's load. Started this far
   // ahead, its first tick lands while the 'live' shot is on screen.
   const loaded = Date.now();
@@ -110,6 +112,12 @@ test('capture 15e-autosave', async ({ page }) => {
       }
     );
     await shot('back', async () => {
+      // Reopened, the screen goes to the first section still to score; the
+      // marks are in the section before it, two of two scored.
+      const first = main.getByRole('button', { name: 'Section 1, Scene Size-Up: 2 of 2 steps scored' });
+      await centre(page, first);
+      await page.waitForTimeout(900);
+      await tap(page, first);
       await expect(pass.nth(0)).toHaveAttribute('aria-pressed', 'true');
       await expect(pass.nth(1)).toHaveAttribute('aria-pressed', 'true');
       await centre(page, pass.nth(1));
