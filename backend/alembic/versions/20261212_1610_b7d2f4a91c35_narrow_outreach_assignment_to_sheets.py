@@ -9,7 +9,7 @@ which the scheduling endpoints honour only where ``Shift.is_outreach`` is set.
 this deploy (CLAUDE.md pitfall #23); ``e14ad4643db8`` is frozen, so the delta
 is this child revision.
 
-**Direction: revoking, unconditional; adding, gated on evidence.**
+**Direction: revoking, unconditional; adding, only in its place.**
 ``docs/rules/migrations.md`` makes a revocation unconditional, because nothing
 in a row tells a grant the seed wrote from one an administrator added, and
 leaving ``scheduling.assign`` on an unrecognized row leaves the outreach
@@ -18,12 +18,14 @@ row holding ``scheduling.assign`` loses it. When that is wrong, a department
 that gave this position shift assignment on purpose loses it, and an
 administrator re-adds it on the positions screen.
 
-The sheet-only grant is then added to a row that either held
-``scheduling.assign`` (it is strictly narrower than what the row had) or still
-holds ``events.manage`` / ``events.*`` — the same evidence ``e14ad4643db8``
-used that the row is still the position that opens signup sheets. A row
-already covered by ``scheduling.*`` or ``*`` is left as it is: the wildcard
-grants both, and it is an administrator's choice, not the seed's.
+The sheet-only grant is added only to a row that held ``scheduling.assign``:
+it is strictly narrower than what the row had, so nobody gains anything.
+``e14ad4643db8`` always runs before this revision and gave the grant to every
+seeded row that manages events, so a row that manages events and no longer
+holds ``scheduling.assign`` is one an administrator took assignment off. That
+choice is kept: managing events is not treated as a reason to hand assignment
+back. A row already covered by ``scheduling.*`` or ``*`` is left as it is: the
+wildcard grants both, and it is an administrator's choice, not the seed's.
 
 Idempotent: a second run finds no ``scheduling.assign`` to remove and the
 sheet-only grant already present.
@@ -54,10 +56,6 @@ _PERMISSION = "scheduling.assign_outreach"
 # Frozen at this revision, not imported: a migration must keep targeting the
 # rows it was written for after the registry moves on.
 _SLUGS = ("public_outreach",)
-
-# What a row that never held the revoked grant must still hold for the
-# sheet-only grant to be added to it.
-_EVIDENCE = frozenset({"events.manage", "events.*"})
 
 # Grants that already cover both, and that the seed never wrote.
 _WILDCARDS = frozenset({"scheduling.*", "*"})
@@ -99,11 +97,7 @@ def _narrow(permissions):
     held = set(permissions)
     had_assign = _REVOKED in held
     kept = [item for item in permissions if item != _REVOKED]
-    wants_sheet_grant = (
-        _PERMISSION not in held
-        and not held & _WILDCARDS
-        and (had_assign or bool(held & _EVIDENCE))
-    )
+    wants_sheet_grant = _PERMISSION not in held and not held & _WILDCARDS and had_assign
     if wants_sheet_grant:
         kept.append(_PERMISSION)
     if kept == permissions:

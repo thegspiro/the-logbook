@@ -198,7 +198,6 @@ def test_migration_targets_the_position_the_registry_changed():
     registry = set(DEFAULT_POSITIONS["public_outreach"]["permissions"])
     assert migration._PERMISSION in registry
     assert migration._REVOKED not in registry
-    assert registry & migration._EVIDENCE
 
 
 async def _org(db, name: str) -> str:
@@ -248,8 +247,9 @@ async def test_migration_swaps_the_grant_on_the_seeded_position(db_session):
     # An administrator took event management off, then kept assignment: the
     # revocation is unconditional, and the narrower grant takes its place.
     assign_only = await seeded("AssignOnly", ["events.view", "scheduling.assign"])
-    # Never reached by e14ad4643db8's upgrade, but still opens sheets.
-    untouched = await seeded("Untouched", ["events.*"])
+    # e14ad4643db8 gave this row assignment and an administrator took it
+    # off again. Managing events is no reason to hand it back.
+    taken_off = await seeded("TakenOff", ["events.*"])
     # No longer the position that opens sheets, and never held assignment.
     stripped = await seeded("Stripped", ["events.view"])
     # A wildcard is an administrator's choice and already covers both.
@@ -273,7 +273,7 @@ async def test_migration_swaps_the_grant_on_the_seeded_position(db_session):
         )
     assert await perms(widened) == ["events.manage", SHEET_GRANT]
     assert await perms(assign_only) == ["events.view", SHEET_GRANT]
-    assert await perms(untouched) == ["events.*", SHEET_GRANT]
+    assert await perms(taken_off) == ["events.*"]
     assert await perms(stripped) == ["events.view"]
     assert await perms(wildcard) == ["events.manage", "scheduling.*"]
     assert await perms(custom) == ["scheduling.assign"]
@@ -283,6 +283,6 @@ async def test_migration_swaps_the_grant_on_the_seeded_position(db_session):
         lambda s: migration._rewrite(s.connection(), migration._widen)
     )
     assert await perms(widened) == ["events.manage", "scheduling.assign"]
-    assert await perms(untouched) == ["events.*", "scheduling.assign"]
+    assert await perms(taken_off) == ["events.*"]
     assert await perms(stripped) == ["events.view"]
     assert await perms(wildcard) == ["events.manage", "scheduling.*"]

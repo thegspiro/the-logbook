@@ -157,8 +157,10 @@ and refused to boot an existing one.
   holder can no longer change who is on a duty shift. This supersedes the
   breadth described in the entry below.
 - **Who is changed.** Every seeded Community Outreach Manager position holding
-  `scheduling.assign` loses it, including one an administrator gave it to by
-  hand: nothing in the stored position tells the two apart. Grant
+  `scheduling.assign` loses it and gets the new permission in its place,
+  including one an administrator gave it to by hand: nothing in the stored
+  position tells the two apart. A position an administrator had already taken
+  `scheduling.assign` off gains nothing. Grant
   `scheduling.assign` again on the positions screen if your department wants
   this position to assign duty shifts. A position covered by `scheduling.*`
   is left as it is, as is any position a department created itself.
