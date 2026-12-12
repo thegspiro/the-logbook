@@ -90,7 +90,7 @@ POST   /api/v1/apparatus/{id}/archive        # Archive with a disposal record
 ```
 
 Sub-resources follow the same pattern: `/types`, `/statuses`,
-`/custom-fields`, `/maintenance-types`, `/maintenance` (and
+`/maintenance-types`, `/maintenance` (and
 `/maintenance/due`), `/fuel-logs`, `/operators`, `/equipment`, `/components`,
 `/component-notes`, `/service-providers`, `/report-configs`,
 `/{id}/photos`, `/{id}/documents`, `/{id}/folders`, `/{id}/service-report`,
@@ -203,10 +203,9 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   add/edit need `apparatus.maintenance`, `.edit` or `.manage`; equipment
   add/edit needs `.edit` or `.manage`; every delete (maintenance, equipment,
   photo, document) needs `.manage`, matching the backend.
-- **Open decisions** _(AP2-13, AP2-15)_: a fuel log, status change or edit
-  can set `current_mileage` / `current_hours` lower than before, and
-  custom-field definitions are stored but nothing validates values against
-  them. See `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Three Decisions From
+- **Open decision** _(AP2-13)_: a fuel log, status change or edit
+  can set `current_mileage` / `current_hours` lower than before. Custom
+  fields (AP2-15) were retired on 2026-12-12. See `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Three Decisions From
   App Review B2 Pass 6".
 
 ---

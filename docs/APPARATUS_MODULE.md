@@ -38,8 +38,8 @@ surface; the wiki page above covers it.
 
 ### Key Capabilities
 
-- **Fleet register** — apparatus with configurable types and statuses, custom
-  fields, photos and documents, pagination and filtering, plus an archive for
+- **Fleet register** — apparatus with configurable types and statuses,
+  photos and documents, pagination and filtering, plus an archive for
   previously-owned vehicles
 - **Maintenance** — typed maintenance records (preventive, repair, inspection,
   certification, fluid, cleaning), a due/overdue view, and per-apparatus service
@@ -135,7 +135,6 @@ All are `(str, Enum)` with lowercase values, per the repo convention.
 | `DefaultApparatusType`    | `engine`, `ladder`, `quint`, `rescue`, `ambulance`, `squad`, `tanker`, `brush`, `hazmat`, `command`, `utility`, `boat`, `atv`, `staff`, `reserve`, `other`                                                                              |
 | `DefaultApparatusStatus`  | `in_service`, `out_of_service`, `in_maintenance`, `reserve`, `on_order`, `sold`, `disposed`                                                                                                                                             |
 | `FuelType`                | `gasoline`, `diesel`, `electric`, `hybrid`, `propane`, `cng`, `other`                                                                                                                                                                   |
-| `CustomFieldType`         | `text`, `number`, `decimal`, `date`, `datetime`, `boolean`, `select`, `multi_select`, `url`, `email`                                                                                                                                    |
 | `MaintenanceCategory`     | `preventive`, `repair`, `inspection`, `certification`, `fluid`, `cleaning`, `other`                                                                                                                                                     |
 | `MaintenanceIntervalUnit` | `days`, `weeks`, `months`, `years`, `miles`, `kilometers`, `hours`                                                                                                                                                                      |
 | `ComponentType`           | `engine`, `pump`, `aerial`, `chassis`, `drivetrain`, `brakes`, `electrical`, `hydraulic`, `body`, `cab`, `tank`, `foam_system`, `cooling`, `exhaust`, `lighting`, `communications`, `safety_equipment`, `hvac`, `tires_wheels`, `other` |
@@ -166,7 +165,6 @@ documented with it.
 | `apparatus`                   | The vehicle register — identity, type, status, specs, expiry dates, disposal |
 | `apparatus_types`             | Per-org type rows (seeded from `DefaultApparatusType`)                       |
 | `apparatus_statuses`          | Per-org status rows (seeded from `DefaultApparatusStatus`)                   |
-| `apparatus_custom_fields`     | Per-org custom field definitions, typed by `CustomFieldType`                 |
 | `apparatus_photos`            | Photos attached to an apparatus                                              |
 | `apparatus_documents`         | Documents attached to an apparatus                                           |
 | `apparatus_maintenance_types` | Per-org maintenance type definitions, with default intervals                 |
@@ -242,21 +240,18 @@ moved on:
 | `GET`    | `/archived`               | `apparatus.view` / `.manage`   | List previously-owned apparatus            |
 | `GET`    | `/summary`                | `apparatus.view` / `.manage`   | Fleet summary for the dashboard            |
 
-### Types, statuses and custom fields
+### Types and statuses
 
-| Method             | Path                        | Permission                   | Description                   |
-| ------------------ | --------------------------- | ---------------------------- | ----------------------------- |
-| `GET`              | `/types`                    | `apparatus.view` / `.manage` | List apparatus types          |
-| `GET`              | `/types/{type_id}`          | `apparatus.view` / `.manage` | Get one type                  |
-| `POST`             | `/types`                    | `apparatus.manage`           | Create a type                 |
-| `PATCH` / `DELETE` | `/types/{type_id}`          | `apparatus.manage`           | Update / delete a type        |
-| `GET`              | `/statuses`                 | `apparatus.view` / `.manage` | List statuses                 |
-| `GET`              | `/statuses/{status_id}`     | `apparatus.view` / `.manage` | Get one status                |
-| `POST`             | `/statuses`                 | `apparatus.manage`           | Create a status               |
-| `PATCH` / `DELETE` | `/statuses/{status_id}`     | `apparatus.manage`           | Update / delete a status      |
-| `GET`              | `/custom-fields`            | `apparatus.view` / `.manage` | List custom field definitions |
-| `POST`             | `/custom-fields`            | `apparatus.manage`           | Create a definition           |
-| `PATCH` / `DELETE` | `/custom-fields/{field_id}` | `apparatus.manage`           | Update / delete a definition  |
+| Method             | Path                    | Permission                   | Description              |
+| ------------------ | ----------------------- | ---------------------------- | ------------------------ |
+| `GET`              | `/types`                | `apparatus.view` / `.manage` | List apparatus types     |
+| `GET`              | `/types/{type_id}`      | `apparatus.view` / `.manage` | Get one type             |
+| `POST`             | `/types`                | `apparatus.manage`           | Create a type            |
+| `PATCH` / `DELETE` | `/types/{type_id}`      | `apparatus.manage`           | Update / delete a type   |
+| `GET`              | `/statuses`             | `apparatus.view` / `.manage` | List statuses            |
+| `GET`              | `/statuses/{status_id}` | `apparatus.view` / `.manage` | Get one status           |
+| `POST`             | `/statuses`             | `apparatus.manage`           | Create a status          |
+| `PATCH` / `DELETE` | `/statuses/{status_id}` | `apparatus.manage`           | Update / delete a status |
 
 ### Maintenance
 
@@ -498,13 +493,12 @@ bare `date.today()` here.
 
 ## Known Gaps
 
-| Gap                                         | Detail                                                                                                                                                                          |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them                                                          |
-| Custom-field definitions are not enforced   | No screen manages them, and nothing checks `custom_field_values` against `is_required`, `options`, bounds or `regex_pattern`; renaming a key orphans stored values (**AP2-15**) |
-| Odometer and hours can move backwards       | A fuel log, status change or edit overwrites `current_mileage` / `current_hours` with a lower reading (**AP2-13**)                                                              |
-| Report configs are stored, not read         | `/report-configs` saves a schedule and recipients, and no task or sender reads them, so no report is ever sent (**AP2-49**, open)                                               |
-| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                                                                                   |
+| Gap                                         | Detail                                                                                                                            |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them            |
+| Odometer and hours can move backwards       | A fuel log, status change or edit overwrites `current_mileage` / `current_hours` with a lower reading (**AP2-13**)                |
+| Report configs are stored, not read         | `/report-configs` saves a schedule and recipients, and no task or sender reads them, so no report is ever sent (**AP2-49**, open) |
+| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                                     |
 
 ---
 

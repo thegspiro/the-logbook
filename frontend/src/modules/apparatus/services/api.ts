@@ -187,12 +187,6 @@ export const apparatusService = {
 };
 
 // =============================================================================
-// Custom Fields
-// =============================================================================
-
-export const apparatusCustomFieldService = {};
-
-// =============================================================================
 // Maintenance Types
 // =============================================================================
 
@@ -528,7 +522,6 @@ export default {
   types: apparatusTypeService,
   statuses: apparatusStatusService,
   apparatus: apparatusService,
-  customFields: apparatusCustomFieldService,
   maintenanceTypes: apparatusMaintenanceTypeService,
   maintenance: apparatusMaintenanceService,
   fuelLogs: apparatusFuelLogService,
