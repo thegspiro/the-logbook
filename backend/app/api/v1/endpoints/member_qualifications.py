@@ -46,7 +46,10 @@ from app.schemas.member_qualification import (
     MemberQualificationResponse,
     MemberQualificationUpsert,
 )
-from app.services.qualification_import_service import QualificationImportService
+from app.services.qualification_import_service import (
+    ImportPreviewChanged,
+    QualificationImportService,
+)
 from app.services.qualification_service import (
     QUALIFICATIONS,
     QualificationService,
@@ -373,6 +376,17 @@ async def import_member_qualifications(
         description="Validate and report without writing; false writes the "
         "rows that passed",
     ),
+    preview_token: Annotated[
+        Optional[str],
+        Query(
+            pattern="^[0-9a-f]{64}$",
+            description=(
+                "The ``preview_token`` of the dry run being confirmed. When "
+                "given, the import is refused with 409 if it would no longer "
+                "write exactly what that dry run reported."
+            ),
+        ),
+    ] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("members.manage")),
 ):
@@ -412,12 +426,25 @@ async def import_member_qualifications(
             status_code=400, detail="Unable to decode file. Please use UTF-8."
         )
 
-    async with handle_service_errors("Failed to import qualifications"):
-        result = await QualificationImportService(db).import_csv(
-            text, str(current_user.organization_id), dry_run=dry_run
+    try:
+        async with handle_service_errors("Failed to import qualifications"):
+            result = await QualificationImportService(db).import_csv(
+                text,
+                str(current_user.organization_id),
+                dry_run=dry_run,
+                preview_token=preview_token,
+            )
+            if not dry_run:
+                await db.commit()
+    except ImportPreviewChanged:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "The members' records changed since this file was checked, so "
+                "the import would no longer do what the preview showed. "
+                "Check the file again."
+            ),
         )
-        if not dry_run:
-            await db.commit()
 
     if not dry_run and result.imported:
         await log_audit_event(
@@ -438,6 +465,7 @@ async def import_member_qualifications(
         total_rows=result.total_rows,
         valid_rows=len(result.rows),
         imported=result.imported,
+        preview_token=result.preview_token,
         rows=[
             {
                 "row": r.row,

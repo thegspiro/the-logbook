@@ -736,7 +736,9 @@ again, leaves it withdrawn. Only an officer does, in one of two ways:
 
 A qualification import does not bring a withdrawn card back. A row for one
 is listed as an error in the preview, and nothing is written for it until the
-card is restored on the member's profile.
+card is restored on the member's profile. If members' records change between
+the preview and **Import**, so that the import would write something the
+preview did not show, it is refused and the file is checked again.
 
 A withdrawn card does not stop a department-defined qualification from being
 deleted.

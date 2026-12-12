@@ -842,13 +842,22 @@ export const memberQualificationService = {
   },
 
   /** Checks a CSV (dryRun) or writes the rows that pass. */
-  async importCsv(file: File, dryRun: boolean): Promise<import('../types/user').QualificationImportResult> {
+  async importCsv(
+    file: File,
+    dryRun: boolean,
+    previewToken?: string
+  ): Promise<import('../types/user').QualificationImportResult> {
     const formData = new FormData();
     formData.append('file', file);
     const response = await api.post<import('../types/user').QualificationImportResult>(
       '/users/qualifications/import',
       formData,
-      { params: { dry_run: dryRun }, headers: { 'Content-Type': 'multipart/form-data' } }
+      {
+        // The token of the check being confirmed: the server refuses to write
+        // anything that check did not show.
+        params: previewToken ? { dry_run: dryRun, preview_token: previewToken } : { dry_run: dryRun },
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }
     );
     return response.data;
   },

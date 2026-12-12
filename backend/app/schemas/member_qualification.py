@@ -93,5 +93,8 @@ class MemberQualificationImportResponse(BaseModel):
     total_rows: int
     valid_rows: int
     imported: int
+    #: A digest of what this result would write. Sent back with the
+    #: confirmation so that nothing the preview did not show is written.
+    preview_token: str
     rows: List[QualificationImportRow]
     errors: List[QualificationImportError]

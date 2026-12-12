@@ -377,7 +377,7 @@ class TestABulkUpdateDoesNotUndoIt:
         service, org_id, user_id, _course, record = await _trained(db_session)
         await service.revoke(user_id, org_id, "paramedic")
 
-        async def _not_yet(_card_id):
+        async def _not_yet(_card_id, _organization_id):
             return False
 
         monkeypatch.setattr(service, "_reads_withdrawn", _not_yet)
@@ -396,3 +396,46 @@ class TestABulkUpdateDoesNotUndoIt:
             True,
             date(2028, 1, 5),
         )
+
+    async def test_the_import_writes_only_what_the_preview_showed(self, db_session):
+        """Found in review. The confirmation sends the whole file again, so a
+        row the preview refused -- here, for a withdrawn card restored in the
+        meantime -- was written without ever having been shown."""
+        from app.services.qualification_import_service import (
+            ImportPreviewChanged,
+            QualificationImportService,
+        )
+
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+        csv = self.CSV.format(email=await self._email(db_session, user_id))
+        importer = QualificationImportService(db_session)
+        preview = await importer.import_csv(csv, org_id, dry_run=True)
+        assert preview.rows == []
+
+        await service.restore(user_id, org_id, "paramedic")
+        with pytest.raises(ImportPreviewChanged):
+            await importer.import_csv(
+                csv, org_id, dry_run=False, preview_token=preview.preview_token
+            )
+
+        card = await _card(service, org_id, user_id)
+        assert service.is_record_sourced(card)
+        assert card.expires_on == date(2028, 1, 5)
+
+    async def test_an_unchanged_preview_imports(self, db_session):
+        from app.services.qualification_import_service import (
+            QualificationImportService,
+        )
+
+        org_id, user_id, _course = await _fixture(None, db_session)
+        csv = self.CSV.format(email=await self._email(db_session, user_id))
+        importer = QualificationImportService(db_session)
+        preview = await importer.import_csv(csv, org_id, dry_run=True)
+
+        result = await importer.import_csv(
+            csv, org_id, dry_run=False, preview_token=preview.preview_token
+        )
+
+        assert result.imported == 1
+        assert result.preview_token == preview.preview_token

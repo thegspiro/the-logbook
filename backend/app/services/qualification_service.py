@@ -1220,7 +1220,9 @@ class QualificationService:
         # first grants can each hold that gap, and each insert then waits on
         # the other until one is rolled back. Found in review.
         card_id = await self._card_id(user_id, organization_id, qualification_code)
-        if card_id is not None and await self._reads_withdrawn(card_id):
+        if card_id is not None and await self._reads_withdrawn(
+            card_id, organization_id
+        ):
             if not restore_withdrawn:
                 raise QualificationWithdrawn(qualification_code)
             # Brought back before the card is locked here, because settling
@@ -1295,11 +1297,12 @@ class QualificationService:
         await self.db.flush()
         return existing
 
-    async def _reads_withdrawn(self, card_id: str) -> bool:
+    async def _reads_withdrawn(self, card_id: str, organization_id: str) -> bool:
         """Whether the card is withdrawn, as this transaction sees it."""
         found = await self.db.execute(
             select(MemberQualification.withdrawn_at).where(
-                MemberQualification.id == card_id
+                MemberQualification.id == card_id,
+                MemberQualification.organization_id == organization_id,
             )
         )
         return found.scalar_one_or_none() is not None

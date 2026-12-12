@@ -13,7 +13,9 @@ writer the profile panel uses, and the table shift eligibility reads.
 """
 
 import csv
+import hashlib
 import io
+import json
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Dict, List, Optional, Set, Tuple
@@ -71,12 +73,43 @@ class ImportRow:
     action: str  # "create" or "update"
 
 
+class ImportPreviewChanged(Exception):
+    """What would be written is no longer what the preview showed."""
+
+
 @dataclass
 class ImportResult:
     total_rows: int
     rows: List[ImportRow] = field(default_factory=list)
     errors: List[ImportRowError] = field(default_factory=list)
     imported: int = 0
+
+    @property
+    def preview_token(self) -> str:
+        """A digest of exactly what this result would write.
+
+        The confirmation sends the whole file again, and the rows are judged
+        again against the records as they then are. Sent back with the
+        confirmation, this lets the server refuse to write anything the
+        officer was not shown: a row the preview refused that would now pass,
+        or one that would now do something else.
+        """
+        digest = hashlib.sha256()
+        for item in self.rows:
+            digest.update(
+                json.dumps(
+                    [
+                        item.row,
+                        item.user_id,
+                        item.qualification_code,
+                        item.granted_on.isoformat() if item.granted_on else None,
+                        item.expires_on.isoformat() if item.expires_on else None,
+                        item.notes,
+                        item.action,
+                    ]
+                ).encode("utf-8")
+            )
+        return digest.hexdigest()
 
 
 def _parse_date(raw: str) -> Optional[date]:
@@ -122,6 +155,7 @@ class QualificationImportService:
         organization_id: str,
         *,
         dry_run: bool,
+        preview_token: Optional[str] = None,
     ) -> ImportResult:
         """Validate every row, then (unless ``dry_run``) write the valid ones."""
         reader = csv.DictReader(io.StringIO(text))
@@ -248,6 +282,8 @@ class QualificationImportService:
             )
 
         if not dry_run:
+            if preview_token is not None and preview_token != result.preview_token:
+                raise ImportPreviewChanged()
             service = QualificationService(self.db)
             for item in result.rows:
                 await service.grant_manual(

@@ -741,6 +741,8 @@ export interface QualificationImportResult {
   total_rows: number;
   valid_rows: number;
   imported: number;
+  /** Sent back when confirming, so nothing the preview did not show is written. */
+  preview_token?: string;
   rows: QualificationImportRow[];
   /** One entry per rejected row; `row` is the spreadsheet line number. */
   errors: { row: number; message: string }[];
