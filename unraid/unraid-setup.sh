@@ -270,6 +270,14 @@ create_directories() {
     chown -R 99:100 "$INSTALL_DIR/logs"
     chown -R 99:100 "$BACKUP_DIR"
 
+    # The backend runs as uid 1000 (backend/Dockerfile) and exports purged
+    # audit rows here before deleting them, so it must own this folder. Set
+    # after the recursive chown of data/ above, which would otherwise take
+    # the folder and its archives back on a re-run.
+    mkdir -p "$INSTALL_DIR/data/audit_archives"
+    chown -R 1000:1000 "$INSTALL_DIR/data/audit_archives"
+    chmod 700 "$INSTALL_DIR/data/audit_archives"
+
     print_success "Directories created with correct permissions"
 }
 

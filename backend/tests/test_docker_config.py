@@ -10,6 +10,7 @@ Run with:
 """
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -935,6 +936,37 @@ class TestAuditArchivesLandOnAMount:
         mapped = [t for t in targets if re.search(rf'Target="{re.escape(archive)}"', t)]
         assert mapped, f"the template maps no folder to {archive}"
         assert 'Required="true"' in mapped[0]
+
+    def test_unraid_setup_gives_the_archive_dir_to_the_backend_user(
+        self, tmp_path: Path
+    ):
+        """The backend image runs as uid 1000 and the installer hands appdata
+        to 99:100, so the archive folder needs its own ownership, applied
+        after the recursive chown of data/ so a re-run cannot take it back.
+        Runs the installer's own create_directories with chown and chmod
+        recorded rather than applied, which needs no root."""
+        script = ROOT_DIR / "unraid" / "unraid-setup.sh"
+        harness = f"""
+set -eu
+log="{tmp_path}/calls"
+chown() {{ echo "chown $*" >> "$log"; }}
+chmod() {{ echo "chmod $*" >> "$log"; }}
+print_header() {{ :; }}
+print_success() {{ :; }}
+eval "$(sed -n '/^create_directories() {{/,/^}}/p' "{script}")"
+INSTALL_DIR="{tmp_path}/appdata"
+BACKUP_DIR="{tmp_path}/backups"
+create_directories
+"""
+        subprocess.run(["bash", "-c", harness], check=True)
+        calls = (tmp_path / "calls").read_text().splitlines()
+        archive = f"{tmp_path}/appdata/data/audit_archives"
+        assert (tmp_path / "appdata" / "data" / "audit_archives").is_dir()
+        give = f"chown -R 1000:1000 {archive}"
+        assert give in calls, calls
+        data_chown = f"chown -R 99:100 {tmp_path}/appdata/data"
+        assert calls.index(give) > calls.index(data_chown), calls
+        assert f"chmod 700 {archive}" in calls
 
     def test_combined_entrypoint_checks_the_archive_dir_is_writable(self):
         entrypoint = _read(ROOT_DIR / "docker" / "combined" / "entrypoint.sh")

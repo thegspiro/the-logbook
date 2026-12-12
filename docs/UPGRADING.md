@@ -158,8 +158,17 @@ image update throws away.
 - **Compose Manager installs** (`docker-compose-unraid.yml`,
   `docker-compose-build-from-source.yml`): the default is now
   `/app/data/audit_archives`, inside the existing
-  `/mnt/user/appdata/the-logbook/data` mount. Nothing to do unless you set
-  `AUDIT_ARCHIVE_DIR` yourself in `.env`.
+  `/mnt/user/appdata/the-logbook/data` mount. The backend runs as uid 1000,
+  so give it that folder (`unraid-setup.sh` now does this on every run):
+
+  ```bash
+  mkdir -p /mnt/user/appdata/the-logbook/data/audit_archives
+  chown -R 1000:1000 /mnt/user/appdata/the-logbook/data/audit_archives
+  chmod 700 /mnt/user/appdata/the-logbook/data/audit_archives
+  ```
+
+  Skip this if you set `AUDIT_ARCHIVE_DIR` yourself in `.env`.
+
 - **Community Applications template** (`the-logbook.xml`): a new required
   **Audit Archives** path maps `/mnt/user/appdata/the-logbook/audit_archives`
   to `/app/audit_archives`, and the container now refuses to start, naming
