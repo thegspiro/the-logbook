@@ -1,0 +1,65 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — CHAPTER 2",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Chapter 2",
+  "title": "Meeting Minutes",
+  "callout": "Record the meeting, then write its minutes",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Recording the meeting",
+      "say": "Meeting minutes are often the secretary's main job. Open Minutes. Every meeting the department has recorded is listed here, with its minutes and where they stand. Last month's are adopted."
+    },
+    {
+      "id": "record",
+      "say": "Select Record Minutes. This records the meeting itself. Give it a title, and pick the meeting type. Business is the usual one, and there are special, committee, board, trustee, executive and annual meetings too. Then enter who called it, the date, the time and the place."
+    },
+    {
+      "id": "open",
+      "say": "Select Start Recording, and the meeting has a card on the list. The book icon on the card opens its minutes. The first time, that starts them from the department's outline. Once minutes exist, it opens those, rather than starting a second set."
+    },
+    {
+      "id": "roll",
+      "section": "Roll call",
+      "say": "Under Attendance, select Take roll call, then Suggest from event or members. With no event linked, every active member is listed as absent, so no names are typed by hand. Then select Mark all members present."
+    },
+    {
+      "id": "absent",
+      "say": "Now change anyone who was not there. Pat Delgado sent apologies, so Pat is excused, and Taylor Quinn was absent. Save attendance. The roll is kept with the minutes, and if your department counts a quorum, it is worked out from it."
+    },
+    {
+      "id": "order",
+      "section": "The order of business",
+      "say": "Below is the department's order of business, from Call to Order, through the reports and old and new business, to Adjournment. On Call to Order, Use scheduled time records when the meeting began."
+    },
+    {
+      "id": "write",
+      "say": "Select Edit on a section to write it. The editor takes bold, italics, headings, lists and links. Save, and the section is done. Add Section, at the top, adds one the outline does not have."
+    },
+    {
+      "id": "motion",
+      "section": "Motions",
+      "say": "Open Motions and select Add Motion. Write the motion, choose who moved it and who seconded it from the roll, set the result, and enter the vote. Motions are kept apart from the text, so the minutes search can find them later."
+    },
+    {
+      "id": "action",
+      "section": "Action items",
+      "say": "Anything that needs follow up is an action item. Open Action Items and select Add Action Item. Describe it, assign it to any active member, and give it a due date and a priority. John Smith will get quotes for new hose."
+    },
+    {
+      "id": "carry",
+      "say": "Carry forward open items lists what is still open from earlier adopted minutes. Last month, the treasurer was to report on the fundraiser account. Tick it and carry it forward. It now belongs to these minutes, and no longer counts as open on last month's."
+    },
+    {
+      "id": "tracked",
+      "say": "Nobody is told yet. When these minutes are adopted, John and Kara are each emailed their items, and find them under Assigned to me on the Minutes page, where they can start them or mark them done. Every item is also on the Action Items screen."
+    }
+  ]
+}

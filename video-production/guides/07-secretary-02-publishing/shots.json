@@ -1,0 +1,60 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — PUBLISHING & ARCHIVING and MINUTES DETAIL VIEW",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Chapter 2",
+  "title": "Adopting and Publishing Minutes",
+  "callout": "Another officer adopts them; then publish the record to Documents",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "open",
+      "section": "Circulating",
+      "say": "This chapter starts from minutes that are written and ready. On the Minutes page, the meeting's card reads Draft, and so do its minutes. Open them."
+    },
+    {
+      "id": "circulate",
+      "say": "When your minutes are complete, press Circulate for Review. Members are emailed that they're out for review, and can suggest changes. You won't be offered Adopt Minutes, though. The page says it's waiting for another officer, because nobody signs off their own minutes."
+    },
+    {
+      "id": "second",
+      "section": "Adopting",
+      "say": "Here's the same page for another officer. They can Adopt Minutes, or Return for Changes, which sends them back with a note saying what to fix. The note above says a later meeting has already voted to accept them."
+    },
+    {
+      "id": "dialog",
+      "say": "Adopting is a step with a date on it: when the body voted, at which meeting, and whether as presented or as amended. Because that later meeting recorded a motion to accept these minutes, the dialog opens already filled in from it."
+    },
+    {
+      "id": "adopted",
+      "say": "Choose Adopt Minutes. They're locked now, as the record. Adopting also approves the meeting these minutes record, at the same moment, in the adopting officer's name."
+    },
+    {
+      "id": "pdf",
+      "say": "Need it on paper? Download PDF gives you a printable copy with signature lines. Until minutes are adopted, every page says draft, so nobody mistakes a working copy for the record."
+    },
+    {
+      "id": "meeting",
+      "say": "Back on the Minutes page, the meeting no longer reads Draft. It reads Approved, and its delete button is gone, because an approved meeting can't be deleted."
+    },
+    {
+      "id": "publish",
+      "section": "Publishing",
+      "say": "Once they're adopted, press Publish to Documents. That files a formatted copy in the department's Documents. Posting a public copy as well stays off unless the department turns it on."
+    },
+    {
+      "id": "documents",
+      "say": "View in Documents opens the department's Documents. Published minutes are filed in the Meeting Minutes folder. Open the copy to read it. That's the official record, and the one to share."
+    },
+    {
+      "id": "search",
+      "section": "Search",
+      "say": "To find something later, type in the search box on the Minutes page. It looks through the sections, motions and action items of the department's minutes, and highlights each match."
+    }
+  ]
+}
