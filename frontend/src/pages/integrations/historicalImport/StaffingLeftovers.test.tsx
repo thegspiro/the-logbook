@@ -1,16 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { StaffingLeftoversView } from '../../../modules/integrations/types/historicalImport';
 
 const mockList = vi.fn();
 const mockUpdate = vi.fn();
+const mockReviewShown = vi.fn();
 
 vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
   historicalImportService: {
     getStaffingLeftovers: (...a: unknown[]) => mockList(...a) as unknown,
     updateStaffingLeftovers: (...a: unknown[]) => mockUpdate(...a) as unknown,
+    reviewShownStaffingLeftovers: (...a: unknown[]) => mockReviewShown(...a) as unknown,
   },
 }));
 
@@ -70,6 +72,8 @@ describe('StaffingLeftovers', () => {
       Promise.resolve(query.kind === 'hours' ? hours : seats)
     );
     mockUpdate.mockResolvedValue(undefined);
+    mockReviewShown.mockReset();
+    mockReviewShown.mockResolvedValue(1);
   });
 
   it('pairs a seat with one of its member’s hours entries', async () => {
@@ -114,5 +118,47 @@ describe('StaffingLeftovers', () => {
         limit: 25,
       })
     );
+  });
+
+  it('marks every open entry the filters show reviewed, after asking', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<StaffingLeftovers importId="imp-1" tz="UTC" onChanged={onChanged} />);
+
+    await screen.findByText('Alice Ng · Driver');
+    await user.selectOptions(screen.getByLabelText('Member'), 'u-1');
+    await user.click(screen.getByRole('button', { name: 'Mark all 1 reviewed' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Mark 1 reviewed?')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Mark reviewed' }));
+
+    await waitFor(() =>
+      expect(mockReviewShown).toHaveBeenCalledWith('imp-1', {
+        kind: 'signups',
+        member_id: 'u-1',
+        date_from: undefined,
+        date_to: undefined,
+      })
+    );
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+  });
+
+  it('marks nothing when the reviewer keeps them open', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<StaffingLeftovers importId="imp-1" tz="UTC" onChanged={onChanged} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Mark all 1 reviewed' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Keep them open' }));
+
+    expect(mockReviewShown).not.toHaveBeenCalled();
+  });
+
+  it('is not offered while paired and reviewed entries are shown too', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<StaffingLeftovers importId="imp-1" tz="UTC" onChanged={onChanged} />);
+
+    await screen.findByRole('button', { name: 'Mark all 1 reviewed' });
+    await user.click(screen.getByRole('checkbox', { name: 'Show paired and reviewed' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Mark all/ })).not.toBeInTheDocument());
   });
 });

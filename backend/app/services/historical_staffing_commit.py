@@ -280,6 +280,81 @@ class HistoricalStaffingCommitService:
         if kind not in LEFTOVER_KINDS:
             raise ValueError("Choose seats or hours.")
         record = await self.imports.get(organization_id, import_id)
+        rows = await self._leftover_rows(
+            record,
+            kind=kind,
+            member_id=member_id,
+            date_from=date_from,
+            date_to=date_to,
+            show_resolved=show_resolved,
+        )
+        members = sorted(
+            {(r["member_id"], r["member"]) for r in rows if r["member_id"]},
+            key=lambda m: (m[1].casefold(), m[0]),
+        )
+        return {
+            "kind": kind,
+            "items": rows[offset : offset + limit],
+            "total": len(rows),
+            "members": [{"id": mid, "name": name} for mid, name in members],
+        }
+
+    async def review_shown_leftovers(
+        self,
+        organization_id: str,
+        import_id: str,
+        *,
+        kind: str,
+        member_id: Optional[str] = None,
+        date_from: Optional[date] = None,
+        date_to: Optional[date] = None,
+    ) -> int:
+        """Mark reviewed every open leftover the list shows for these filters,
+        and return how many were marked.
+
+        A roster can leave hundreds of seats unpaired, most of them settled
+        by one look at a member or a month, so marking them one row at a
+        time was the slow part of the review. The rows are the list's own
+        (``_leftover_rows``), so the button marks exactly what the reviewer
+        was looking at, across every page. Run twice, the second marks none.
+        """
+        if kind not in LEFTOVER_KINDS:
+            raise ValueError("Choose seats or hours.")
+        record = await self.imports.get(organization_id, import_id, for_update=True)
+        rows = await self._leftover_rows(
+            record,
+            kind=kind,
+            member_id=member_id,
+            date_from=date_from,
+            date_to=date_to,
+            show_resolved=False,
+        )
+        prefix = (
+            mapping_rules.SIGNUP_LEFTOVER
+            if kind == LEFTOVERS_SIGNUPS
+            else mapping_rules.HOURS_LEFTOVER
+        )
+        decisions = mapping_rules.Decisions.from_stored(record.staffing_settings)
+        marks = set(decisions.reviewed)
+        added = {prefix + row["key"] for row in rows} - marks
+        if not added:
+            return 0
+        decisions.reviewed = sorted(marks | added)
+        record.staffing_settings = decisions.to_stored()
+        await self.db.commit()
+        return len(added)
+
+    async def _leftover_rows(
+        self,
+        record: Any,
+        *,
+        kind: str,
+        member_id: Optional[str],
+        date_from: Optional[date],
+        date_to: Optional[date],
+        show_resolved: bool,
+    ) -> List[Dict[str, Any]]:
+        """The leftovers of one kind the filters select, oldest first."""
         plan, _, _ = await self._plan(record)
         resolutions = await self._resolve_members(record, plan)
         member_of = self._preview_member_of(resolutions)
@@ -380,16 +455,7 @@ class HistoricalStaffingCommitService:
                     }
                 )
         rows.sort(key=lambda r: (r["date"] or date.min, r["member"], r["key"]))
-        members = sorted(
-            {(r["member_id"], r["member"]) for r in rows if r["member_id"]},
-            key=lambda m: (m[1].casefold(), m[0]),
-        )
-        return {
-            "kind": kind,
-            "items": rows[offset : offset + limit],
-            "total": len(rows),
-            "members": [{"id": mid, "name": name} for mid, name in members],
-        }
+        return rows
 
     async def update_leftovers(
         self,

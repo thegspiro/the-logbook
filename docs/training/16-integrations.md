@@ -1125,6 +1125,12 @@ paired and reviewed** brings those back, with **Unpair** or **Mark open
 again**. Each choice is saved as you make it; nothing is written to the
 roster until you write it.
 
+_(2026-12-12)_ **Mark all N reviewed**, beside the count, marks every open
+entry the side and filters show reviewed, on every page, after asking. It is
+offered while **Show paired and reviewed** is off, when the count is the
+number it marks; seats you paired by hand are left as they are. Any of them
+can be marked open again one at a time.
+
 _(2026-12-02)_ An hours cell reading `inf` or `nan` is a row error,
 "<column> '<cell>' is not a number of hours.", listed with the other row
 errors. Before, an `inf` cell failed the whole upload and a `nan` row was

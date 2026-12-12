@@ -12,6 +12,7 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Pagination } from '../../../components/ux';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { historicalImportService } from '../../../modules/integrations/services/historicalImportApi';
 import {
   STAFFING_LEFTOVER_PREFIX,
@@ -55,6 +56,7 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
   const [page, setPage] = useState(1);
   const [view, setView] = useState<StaffingLeftoversView | null>(null);
   const [busy, setBusy] = useState(false);
+  const { confirm } = useConfirm();
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -89,6 +91,39 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
       await load();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not save that change'));
+      setBusy(false);
+    }
+  };
+
+  // Marks what the filters select on every page, not just this one: the
+  // server applies the same filters, so the count asked about is the count
+  // marked. Offered only while the list shows open entries alone, when its
+  // total is that count.
+  const markAllReviewed = async () => {
+    if (!view || view.total === 0) return;
+    const noun = kind === StaffingLeftoverKind.SIGNUPS ? 'seat' : 'hours entry';
+    const plural = kind === StaffingLeftoverKind.SIGNUPS ? 'seats' : 'hours entries';
+    const ok = await confirm({
+      title: `Mark ${formatNumber(view.total)} reviewed?`,
+      message: `Every open ${view.total === 1 ? noun : plural} these filters show, on every page, will be accepted as unpaired. You can mark any of them open again with Show paired and reviewed.`,
+      confirmLabel: 'Mark reviewed',
+      cancelLabel: 'Keep them open',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const marked = await historicalImportService.reviewShownStaffingLeftovers(importId, {
+        kind,
+        member_id: memberId || undefined,
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
+      });
+      toast.success(`Marked ${formatNumber(marked)} reviewed`);
+      onChanged();
+      setPage(1);
+      await load();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not mark them reviewed'));
       setBusy(false);
     }
   };
@@ -260,9 +295,16 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
       </div>
 
       {view && (
-        <p className="text-theme-text-secondary text-sm" aria-live="polite">
-          {formatNumber(view.total)} {view.total === 1 ? 'entry' : 'entries'}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-theme-text-secondary text-sm" aria-live="polite">
+            {formatNumber(view.total)} {view.total === 1 ? 'entry' : 'entries'}
+          </p>
+          {!showResolved && view.total > 0 && (
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => void markAllReviewed()}>
+              Mark all {formatNumber(view.total)} reviewed
+            </button>
+          )}
+        </div>
       )}
 
       {view && view.items.length > 0 ? (
