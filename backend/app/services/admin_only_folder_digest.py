@@ -150,5 +150,8 @@ async def send_admin_only_folder_digest(
             )
     if sent_total:
         await _record_digest(db, organization, today)
-        await db.commit()
+    # Committed whatever the outcome: the mailer has written a history row for
+    # every attempt, refused ones included, and the scheduler closes this
+    # session without committing. Only the digest stamp waits on a success.
+    await db.commit()
     return sent_total

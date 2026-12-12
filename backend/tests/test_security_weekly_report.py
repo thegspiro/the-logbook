@@ -566,6 +566,31 @@ class TestSend:
             )
         assert report.read_schedule(org).last_sent_at is None
 
+    async def test_a_run_that_reached_nobody_still_commits_its_failure_history(
+        self, db_session, org, send_email, clean_chain
+    ):
+        # The scheduler closes its session without committing, so the FAILED
+        # history rows the mailer wrote survive only if the job commits them.
+        await _member(db_session, org, slug="it_manager", permissions=["*"])
+        moment = await self._due_now(org)
+        send_email.return_value = (0, 1)
+
+        with (
+            patch.object(
+                report, "_is_single_organization", AsyncMock(return_value=False)
+            ),
+            patch.object(
+                db_session, "commit", AsyncMock(wraps=db_session.commit)
+            ) as commit,
+        ):
+            assert (
+                await report.send_weekly_security_report(db_session, org, now=moment)
+                == 0
+            )
+
+        commit.assert_awaited()
+        assert report.read_schedule(org).last_sent_at is None
+
     async def _two_recipients(self, db_session, org):
         reached = await _member(db_session, org, slug="it_manager", permissions=["*"])
         position = (
