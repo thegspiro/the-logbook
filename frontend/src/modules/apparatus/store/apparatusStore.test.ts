@@ -124,7 +124,6 @@ const makeApparatus = (overrides: Record<string, unknown> = {}) => ({
   disposalReason: null,
   disposalNotes: null,
   nfpaTrackingEnabled: false,
-  customFieldValues: {},
   description: null,
   notes: null,
   createdBy: null,

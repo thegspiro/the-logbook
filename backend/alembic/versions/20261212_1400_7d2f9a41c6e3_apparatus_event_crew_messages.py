@@ -1,7 +1,7 @@
 """Record each "Message crew" send for an apparatus night
 
 Revision ID: 7d2f9a41c6e3
-Revises: 99c298b044c6
+Revises: 82352ca576a9
 Create Date: 2026-12-12 10:00:00.000000
 
 Adds one table, ``apparatus_event_crew_messages``. Nothing existing is altered
@@ -16,7 +16,7 @@ from alembic import op
 from sqlalchemy.dialects import mysql
 
 revision: str = "7d2f9a41c6e3"
-down_revision: Union[str, None] = "99c298b044c6"
+down_revision: Union[str, None] = "82352ca576a9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

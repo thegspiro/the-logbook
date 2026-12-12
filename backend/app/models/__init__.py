@@ -16,7 +16,6 @@ from app.models.analytics import AnalyticsEvent
 from app.models.apparatus import (
     Apparatus,
     ApparatusCategory,
-    ApparatusCustomField,
     ApparatusDocument,
     ApparatusEquipment,
     ApparatusFuelLog,
@@ -32,7 +31,6 @@ from app.models.apparatus import (
     ApparatusType,
     CheckTemplateCompartment,
     CheckTemplateItem,
-    CustomFieldType,
     DefaultApparatusStatus,
     DefaultApparatusType,
     EquipmentCheckTemplate,
@@ -776,7 +774,6 @@ __all__ = [
     "Apparatus",
     "ApparatusType",
     "ApparatusStatus",
-    "ApparatusCustomField",
     "ApparatusPhoto",
     "ApparatusDocument",
     "ApparatusMaintenanceType",
@@ -797,7 +794,6 @@ __all__ = [
     "DefaultApparatusType",
     "DefaultApparatusStatus",
     "FuelType",
-    "CustomFieldType",
     "MaintenanceCategory",
     "MaintenanceIntervalUnit",
     # Minutes models
