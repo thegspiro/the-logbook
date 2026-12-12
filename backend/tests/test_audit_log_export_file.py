@@ -16,6 +16,7 @@ first version of the button, which paged the JSON route from the browser:
   longer matches the row in the file.
 """
 
+import asyncio
 import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -97,9 +98,25 @@ class _Rows:
 
 async def _download(rows: _Rows, events: list, last_id=7, **filters):
     response, audit = await _open_download(rows, events, last_id, **filters)
+    sent: list = []
+
+    async def send(message):
+        sent.append(message)
+
     with patch.object(security_monitoring, "iter_row_batches", rows):
-        body = "".join([chunk async for chunk in response.body_iterator])
-    return response, body, audit
+        await response(_http_scope("2.4"), _never_disconnects, send)
+    body = b"".join(
+        m.get("body", b"") for m in sent if m["type"] == "http.response.body"
+    )
+    return response, body.decode(), audit
+
+
+def _http_scope(spec_version: str) -> dict:
+    return {"type": "http", "asgi": {"spec_version": spec_version}}
+
+
+async def _never_disconnects():
+    await asyncio.Event().wait()
 
 
 async def _open_download(rows: _Rows, events: list, last_id=7, **filters):
@@ -258,9 +275,11 @@ class FakeRedis:
         return True
 
     async def get(self, key):
+        await asyncio.sleep(0)
         return self.store.get(key)
 
     async def delete(self, key):
+        await asyncio.sleep(0)
         self.store.pop(key, None)
 
 
@@ -284,18 +303,114 @@ class TestOneExportAtATime:
         _, body, _ = await _download(_Rows([[_row(2)]], again), again)
         assert json.loads(body)["total_entries"] == 1
 
-    async def test_an_abandoned_download_frees_the_slot(self):
+
+class _BlockedRows(_Rows):
+    """Rows whose read never finishes, as a slow database read."""
+
+    def __init__(self, events):
+        super().__init__([], events)
+        self.reading = asyncio.Event()
+
+    def __call__(self, db, query, batch_size=None, *, scalars=False):
+        self.events.append("select")
+
+        async def gen():
+            self.reading.set()
+            await asyncio.Event().wait()
+            yield []
+
+        return gen()
+
+
+class TestAnAbandonedDownloadFreesTheSlot:
+    """A download the member abandons must not hold the slot until expiry.
+
+    Starlette cancels the streaming task when the client goes away, so the
+    release runs under cancellation. With Redis it awaits, and an unshielded
+    await there is cancelled before the claim is deleted.
+    """
+
+    @pytest.fixture
+    def redis(self):
+        redis = FakeRedis()
+        with patch.object(
+            security_monitoring,
+            "cache_manager",
+            SimpleNamespace(is_connected=True, redis_client=redis),
+        ):
+            yield redis
+
+    async def _start(self, rows, events):
+        response, _ = await _open_download(rows, events)
+        return response
+
+    async def _settle(self):
+        for _ in range(10):
+            await asyncio.sleep(0)
+
+    async def test_a_disconnect_during_a_database_read(self, redis):
+        events: list = []
+        rows = _BlockedRows(events)
+        response = await self._start(rows, events)
+        disconnected = asyncio.Event()
+
+        async def receive():
+            await rows.reading.wait()
+            disconnected.set()
+            return {"type": "http.disconnect"}
+
+        async def send(message):
+            pass
+
+        with patch.object(security_monitoring, "iter_row_batches", rows):
+            await asyncio.wait_for(response(_http_scope("2.3"), receive, send), 5)
+        await self._settle()
+
+        assert disconnected.is_set()
+        assert redis.store == {}
+
+    async def test_a_cancel_while_the_stream_reads(self, redis):
+        events: list = []
+        rows = _BlockedRows(events)
+        response = await self._start(rows, events)
+
+        async def send(message):
+            pass
+
+        with patch.object(security_monitoring, "iter_row_batches", rows):
+            task = asyncio.create_task(
+                response(_http_scope("2.4"), _never_disconnects, send)
+            )
+            await rows.reading.wait()
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        await self._settle()
+
+        assert redis.store == {}
+
+    async def test_a_cancel_while_a_chunk_is_being_sent(self, redis):
         events: list = []
         rows = _Rows([[_row(1)], [_row(2)]], events)
-        response, _ = await _open_download(rows, events)
-        with patch.object(security_monitoring, "iter_row_batches", rows):
-            iterator = response.body_iterator
-            await iterator.__anext__()
-            await iterator.aclose()
+        response = await self._start(rows, events)
+        sending = asyncio.Event()
 
-        again: list = []
-        await _download(_Rows([[_row(3)]], again), again)
-        assert again.count("select") == 1
+        async def send(message):
+            if message["type"] == "http.response.body":
+                sending.set()
+                await asyncio.Event().wait()
+
+        with patch.object(security_monitoring, "iter_row_batches", rows):
+            task = asyncio.create_task(
+                response(_http_scope("2.4"), _never_disconnects, send)
+            )
+            await sending.wait()
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        await self._settle()
+
+        assert redis.store == {}
 
     async def test_a_failure_before_streaming_frees_the_slot(self):
         events: list = []

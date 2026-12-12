@@ -10,6 +10,7 @@ Provides endpoints for:
 - Data exfiltration monitoring
 """
 
+import asyncio
 import hashlib
 import json
 import secrets
@@ -22,6 +23,7 @@ from loguru import logger
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
+from starlette.types import Receive, Scope, Send
 
 from app.api.dependencies import require_permission, require_stepup
 from app.core.audit import (
@@ -700,6 +702,48 @@ async def _release_export(org_id: str, token: str) -> None:
             logger.warning("Audit export claim release failed: {!r}", exc)
 
 
+# Strong references to releases still running after their request was
+# cancelled: the event loop keeps only weak ones. One entry per abandoned
+# export at most, removed as each finishes.
+_pending_releases: set[asyncio.Task] = set()
+
+
+async def _release_export_shielded(org_id: str, token: str) -> None:
+    """Release a claim even when the caller is being cancelled.
+
+    Starlette cancels the streaming task when the client disconnects, and on
+    the ASGI 2.3 path it does so in a cancel scope that re-cancels every await
+    beneath it. An unshielded Redis call there is cancelled before the claim
+    is deleted, and the department is refused exports until the TTL lapses.
+    """
+    task = asyncio.ensure_future(_release_export(org_id, token))
+    _pending_releases.add(task)
+    task.add_done_callback(_pending_releases.discard)
+    await asyncio.shield(task)
+
+
+class _ClaimedExportResponse(StreamingResponse):
+    """A streamed export that releases its claim however the response ends.
+
+    The release is here rather than in the body iterator: a client that
+    goes away while a chunk is being sent leaves the iterator suspended and
+    never closed, so its ``finally`` would not run.
+    """
+
+    def __init__(
+        self, content: AsyncIterator[str], *, org_id: str, claim: str, **kwargs: Any
+    ) -> None:
+        super().__init__(content, **kwargs)
+        self._org_id = org_id
+        self._claim = claim
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            await _release_export_shielded(self._org_id, self._claim)
+
+
 @router.get("/audit-log/export/file")
 async def download_audit_log_export(
     request: Request,
@@ -759,7 +803,7 @@ async def _start_export_file(
     event_category: str | None,
     severity: str | None,
 ) -> StreamingResponse:
-    """Record the export and open its stream; the stream releases ``claim``."""
+    """Record the export and open its stream; the response releases ``claim``."""
     # The file is the sealed chain up to the last position sealed before this
     # export is recorded, in chain order. A cut by id would not do: ids commit
     # out of order and the sealer chains rows in commit order, so an id cut
@@ -817,38 +861,30 @@ async def _start_export_file(
         "filters": filters,
         "chain_seq_through": sealed_through,
     }
-    return StreamingResponse(
-        _export_file_chunks(db, query, header, org_id, claim),
+    return _ClaimedExportResponse(
+        _export_file_chunks(db, query, header),
+        org_id=org_id,
+        claim=claim,
         media_type="application/json",
         headers={"Content-Disposition": 'attachment; filename="audit-log.json"'},
     )
 
 
 async def _export_file_chunks(
-    db: AsyncSession,
-    query: Select,
-    header: dict[str, Any],
-    org_id: str,
-    claim: str,
+    db: AsyncSession, query: Select, header: dict[str, Any]
 ) -> AsyncIterator[str]:
     """The export file, one batch of rows at a time.
 
     ``total_entries`` closes the document because the count is only known
-    once the last row is written. The export slot is released however the
-    stream ends, including a download abandoned part-way.
+    once the last row is written.
     """
-    try:
-        yield json.dumps(header)[:-1] + ', "entries": ['
-        total = 0
-        async for batch in iter_row_batches(db, query, scalars=True):
-            for log in batch:
-                yield ("," if total else "") + json.dumps(
-                    _export_entry(log), default=str
-                )
-                total += 1
-        yield f'], "total_entries": {total}}}'
-    finally:
-        await _release_export(org_id, claim)
+    yield json.dumps(header)[:-1] + ', "entries": ['
+    total = 0
+    async for batch in iter_row_batches(db, query, scalars=True):
+        for log in batch:
+            yield ("," if total else "") + json.dumps(_export_entry(log), default=str)
+            total += 1
+    yield f'], "total_entries": {total}}}'
 
 
 @router.get("/intrusion-detection/status")
