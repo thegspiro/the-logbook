@@ -7,10 +7,8 @@
 
 import React, { useEffect, useId, useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { electionService, userService } from '../services/api';
+import { electionService } from '../services/api';
 import type { ProxyAuthorization, ProxyAuthorizationCreate } from '../types/election';
-import type { User } from '../types/user';
-import { UserStatus } from '../constants/enums';
 import { getErrorMessage } from '../utils/errorHandling';
 import { formatDate } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
@@ -58,7 +56,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
   const [formData, setFormData] = useState<ProxyFormState>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
-  const [members, setMembers] = useState<User[]>([]);
+  const [members, setMembers] = useState<{ id: string; label: string }[]>([]);
   const fieldId = useId();
 
   const fetchAuthorizations = useCallback(async () => {
@@ -81,22 +79,29 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
   }, [fetchAuthorizations]);
 
   // Both members used to be typed in as user IDs, which no screen shows a
-  // secretary; they are chosen by name instead, as the voter-override form
-  // chooses its member.
+  // secretary; they are chosen by name instead. The names come from the
+  // election's eligibility roster rather than the member directory: the
+  // roster needs elections.manage, the grant the authorization itself needs,
+  // while the directory needs a roster grant an election secretary may not
+  // hold. Two members who share a name get their email beside it, so the
+  // secretary cannot authorize the wrong one.
   useEffect(() => {
     if (!showForm || members.length > 0) return;
-    userService
-      .getUsers()
-      .then((data) =>
-        setMembers(data.filter((m) => m.status === UserStatus.ACTIVE || m.status === UserStatus.PROBATIONARY))
-      )
+    electionService
+      .getEligibilityRoster(electionId)
+      .then((data) => {
+        const counts = new Map<string, number>();
+        for (const m of data.roster) counts.set(m.full_name, (counts.get(m.full_name) ?? 0) + 1);
+        setMembers(
+          data.roster.map((m) => ({
+            id: m.user_id,
+            label:
+              (counts.get(m.full_name) ?? 0) > 1 ? `${m.full_name} (${m.email || m.user_id.slice(0, 8)})` : m.full_name,
+          }))
+        );
+      })
       .catch((err: unknown) => toast.error(getErrorMessage(err, 'Failed to load members')));
-  }, [showForm, members.length]);
-
-  const memberLabel = (m: User) =>
-    `${m.full_name || `${m.first_name ?? ''} ${m.last_name ?? ''}`.trim() || m.username}${
-      m.membership_number ? ` (#${m.membership_number})` : ''
-    }`;
+  }, [showForm, members.length, electionId]);
 
   const handleAdd = async () => {
     if (!formData.delegating_user_id.trim() || !formData.proxy_user_id.trim() || !formData.reason.trim()) {
@@ -247,7 +252,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
                   .filter((m) => m.id !== formData.proxy_user_id)
                   .map((m) => (
                     <option key={m.id} value={m.id}>
-                      {memberLabel(m)}
+                      {m.label}
                     </option>
                   ))}
               </select>
@@ -267,7 +272,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
                   .filter((m) => m.id !== formData.delegating_user_id)
                   .map((m) => (
                     <option key={m.id} value={m.id}>
-                      {memberLabel(m)}
+                      {m.label}
                     </option>
                   ))}
               </select>

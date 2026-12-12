@@ -15,13 +15,13 @@ vi.mock('../services/api', () => ({
     getProxyAuthorizations: (...args: unknown[]) => mockGetProxyAuthorizations(...args) as unknown,
     addProxyAuthorization: vi.fn(),
     revokeProxyAuthorization: vi.fn(),
-  },
-  userService: {
-    getUsers: vi.fn(() =>
-      Promise.resolve([
-        { id: 'u-absent', username: 'absent', full_name: 'Absent Member', status: 'active' },
-        { id: 'u-proxy', username: 'proxy', full_name: 'Proxy Holder', status: 'active' },
-      ])
+    getEligibilityRoster: vi.fn(() =>
+      Promise.resolve({
+        roster: [
+          { user_id: 'u-absent', full_name: 'Absent Member', email: 'absent@example.org' },
+          { user_id: 'u-proxy', full_name: 'Proxy Holder', email: 'proxy@example.org' },
+        ],
+      })
     ),
   },
 }));
