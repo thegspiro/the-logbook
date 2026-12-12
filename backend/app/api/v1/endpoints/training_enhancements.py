@@ -1058,6 +1058,19 @@ async def download_record_attachment(
     if not await file_storage.exists(real_path):
         raise HTTPException(status_code=404, detail="Attachment file not found")
 
+    await log_audit_event(
+        db=db,
+        event_type="training_attachment_downloaded",
+        event_category="training",
+        severity="info",
+        event_data={
+            "record_id": record_id,
+            "attachment_id": attachment.get("id"),
+            "member_id": str(record.user_id),
+        },
+        user_id=str(current_user.id),
+    )
+
     filename = download_names.descriptive_filename(
         record.completion_date,
         await download_names.member_name_for(

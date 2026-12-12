@@ -1,5 +1,36 @@
 # Screenshot currency
 
+## Queued by the December 11 – 12 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-11--12-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; the ids were checked against `images/`,
+every guide and this file, and none collide.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 01 | A member's Qualifications card at phone width: an **Entered directly** entry with **Also supported by completed training until …**, a **From a training record** entry, buttons on the first line (#5150, #5147) | Create `01-96-qualifications-card` |
+| 02 | **Curriculum → Qualifications**: two department qualifications with their usage lines, one bin greyed, the **Built-in qualifications** card (#5150) | Create `02-206-department-qualifications` |
+| 02 | **Add a qualification** with a refusal, e.g. "'Paramedic' is already one of the built-in qualifications." (#5150) | Create `02-207-department-qualification-add` |
+| 02 | The course form's **Certifies** list with the built-in choices greyed for an officer without **Manage member profiles** (#5150) | Create `02-208-course-certifies-built-in-locked` |
+| 03 | **Scheduling Settings → General → Seat trainers** (#5155) | Create `03-634-seat-trainers-card` |
+| 03 | A department seat's training seat with "Rescue Swimmer trainer needed." (#5155) | Create `03-635-custom-seat-trainer-needed` |
+| 04 | Event Templates **Starter templates** gallery, one card reading **In your templates** (#5152) | Create `04-167-event-templates-starter-gallery` |
+| 04 | Create Event from Station Tour with **Volunteer Sign-Up** filled (#5152) | Create `04-168-create-event-volunteer-signup` |
+| 04 | An events list card with **Volunteers needed · 3 open** (#5152) | Create `04-169-events-list-volunteers-needed` |
+| 08 | **Recipients**, Email, By message: one row opened, plus a sensitive row with totals only (#5153) | Create `08-183-email-recipients-by-message` |
+| 08 | **Recipients**, By position: the Chief's row opened (#5153) | Create `08-184-email-recipients-by-position` |
+| 04 | `04-09-event-templates`: the starter gallery now heads the page (#5152) | Replace |
+| 04 | `04-05-create-event`: **Volunteer Sign-Up** for outreach types (#5152) | Check |
+| 04 | `04-01-events-list`: the badge, if an outreach event is in frame (#5152) | Check |
+| 08 | `08-34-email-templates`: the sidebar now has six sections (#5153) | Check |
+| 05 | `05-68-equipment-request-states`: a loan-fulfilled row reads "Fulfilled via temporary loan" (#5160) | Check |
+| 02 | `02-136-curriculum-programs`: Curriculum now lists **Qualifications** (#5150) | Check |
+| 02 | `02-11-pipeline-wizard`: the **Target Position** list, if in frame (#5155) | Check |
+| 03 | `03-32-settings-general-closeout`: **Seat trainers** below **Position Names**, depending on the crop (#5155) | Check |
+| 09 | `09-02-create-template`: the **Visibility** field (#5161) | Check |
+| 03 | Placeholders `03-156` (wording updated) and `03-632` (may be taken on an empty training seat) | Check |
+
 ## Queued by the December 10 – 11 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-10--11-2026).

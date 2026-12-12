@@ -5,6 +5,44 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 11 – 12, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-11--12-2026).
+
+- **Department qualifications.** A training officer can define the
+  department's own qualifications (a rescue swimmer, a tiller operator) under
+  **Training Admin → Curriculum → Qualifications**, record them on members, and
+  require them for seats the department created. Built-in qualifications are
+  still entered by whoever can manage member profiles. A course can certify a
+  department qualification; pointing a course at a built-in one also needs
+  **Manage member profiles**. A card an officer entered keeps its own dates,
+  and the profile shows when completed training also supports it. See
+  [Training](Module-Training).
+- **Trainers for any seat.** **Scheduling Settings → General → Seat trainers**
+  names the trainer card for any seat, including the department's own. Once a
+  shift has a training seat for that seat, only a member with the card can sign
+  into it; an officer can still assign someone else, with a warning. A training
+  program can now target a department seat. See [Scheduling](Module-Scheduling).
+- **Waivers for a whole series.** Declining a recurring series and asking to be
+  excused sends every request in one go: all are made or none is, and each
+  decider gets one notice and one email for the series.
+- **Outreach events.** Event templates keep the volunteer signup sheet, and
+  five ready-made outreach templates can be added from **Starter templates**.
+  Members see **Volunteers needed · N open** on the events list. The Community
+  Outreach Manager can now seat members (this also lets them assign duty
+  shifts), and a Recruitment event can open a signup sheet. See
+  [Events](Module-Events).
+- **Who receives what.** **Email Templates → Recipients** shows who received
+  each automated email and notification over a period, by message or by
+  position, with a link to the setting that changes it. See
+  [Communications](Module-Communications).
+- **Smaller changes.** Skill sheets marked **Assigned Members Only** are now
+  visible to the member a test names; the equipment request queue calls a
+  returnable fulfilment a **Temporary loan**; a qualification's edit and remove
+  buttons stay on its row. Unused code, types, styles and API client methods
+  were removed, with no visible effect.
+
 ## Recent changes: December 10 – 11, 2026
 
 The engineering audit is

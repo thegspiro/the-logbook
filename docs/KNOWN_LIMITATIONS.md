@@ -428,9 +428,9 @@ pass, which records them so they are decided rather than rediscovered.
 
 - **A store window cannot be cancelled from the console.** #4513 rebuilt
   `POST /store/windows/{id}/cancel` so cancelling a window cancels its
-  orders, but `StoreWindowsTab.tsx` has no Cancel control and
-  `storefrontService.cancelWindow`
-  (`frontend/src/modules/storefront/services/api.ts`) has no caller. The
+  orders, but `StoreWindowsTab.tsx` has no Cancel control. The uncalled
+  client method `storefrontService.cancelWindow` was removed on 2026-12-12
+  (#5170); a control would add it back. The
   training guide says nothing about cancelling a window until a control
   exists. Decide whether the console should offer it.
 - **History's settings page has two names.** The overview card reads

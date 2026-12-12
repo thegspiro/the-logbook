@@ -13,6 +13,11 @@ applications either crashed (an implicit async lazy-load of `applications`)
 or silently deleted every linked application, along with its budget items,
 expenditures, compliance tasks, and notes.
 
+No endpoint deletes an opportunity any more (Retire covers that), but a
+row can still go through the ORM -- an organization purge, an admin script --
+so the relationship's configuration is still what decides whether linked
+applications survive. The test deletes through the session directly.
+
 Runs against a real database and asserts on what is still there afterwards.
 """
 
@@ -23,7 +28,6 @@ from sqlalchemy import select
 
 from app.models.grant import GrantApplication, GrantOpportunity
 from app.models.user import Organization
-from app.services.grant_service import GrantService
 
 pytestmark = pytest.mark.integration
 
@@ -52,9 +56,8 @@ async def test_deleting_an_opportunity_orphans_its_application_rather_than_delet
     await db_session.flush()
     application_id = application.id
 
-    service = GrantService(db_session)
-    deleted = await service.delete_opportunity(opportunity.id, org.id)
-    assert deleted is True
+    await db_session.delete(opportunity)
+    await db_session.flush()
 
     # The DB's own ON DELETE SET NULL fired as part of that flush, but the
     # `application` object in this session's identity map still holds the

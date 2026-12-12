@@ -148,9 +148,16 @@ enrollment in a program targeting the seat grants the token, and a seat
 override does not bypass it. Each entry of `ShiftResponse.training_positions`
 is a `TrainingSeat` carrying `trainer_needed`, `trainer_user_id`,
 `trainer_name` and `trainer_can_evaluate` (the evaluator switch is offered
-only when true). While a trainee is aboard, `_validate_assignment_candidate`
-refuses a member without the `driver_trainer` / `officer_trainer` card for
-the real seat, with a locking read of the trainee; officer assignment, roster
+only when true). Since 2026-12-11 (#5155) a seat is governed when the shift
+has a training seat for it and the seat has a trainer card
+(`SchedulingService._trainer_seats`, replacing `_seats_with_trainees`; it
+reads `scheduling_module_configs.trainer_qualifications`, seat → code, NULL
+reading as driver → `driver_trainer`, officer → `officer_trainer`, and no
+longer reads the roster). Shift settings carry it as `trainerQualifications`;
+a save naming an unknown qualification is refused, entries for a seat that no
+longer exists are dropped, and a department code is checked in-org under a
+lock on its definition. `_validate_assignment_candidate` refuses a
+self-signup by a member without that seat's card; officer assignment, roster
 edits and a swap review carrying the qualification override set
 `trainer_waived`. Both eligibility endpoints and the claimable list leave such
 a seat out for a member without the card (`trainer_gated_seats`). A PATCH that

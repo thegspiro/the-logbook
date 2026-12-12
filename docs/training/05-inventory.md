@@ -1178,7 +1178,8 @@ the request into an actual issuance, loan or assignment in one step.
 
 1. Select **Fulfill** on the approved request.
 2. Choose how it goes out:
-   - **Checkout — returnable individual item** (a temporary loan)
+   - **Temporary loan — returnable individual item** _(2026-12-12; it read
+     **Checkout — …** before)_
    - **Assignment — assigned individual gear**
    - **Issuance — pool-tracked stock** (checked against the member's
      allowance unless you override it)
@@ -1193,15 +1194,16 @@ the request into an actual issuance, loan or assignment in one step.
    be a whole number of at least 1: a blank box or 0 is refused with "Enter a
    whole quantity of at least 1". (Before 2026-11-21 a blank box quietly issued
    the full requested quantity.)
-5. For a **Checkout**, set **Expected Return**, the day the item is due back.
+5. For a **Temporary loan**, set **Expected Return**, the day the item is due back.
    It must be in the future _(2026-12-10)_: a date today or earlier is
    refused, because the loan would be overdue the moment it was made. The field
-   appears for a checkout only. A date typed before you switch the method to
+   appears for a temporary loan only. A date typed before you switch the method to
    **Issuance** or **Assignment** is not sent.
 6. Confirm.
 
 The request then shows **Issued** and a line saying how and when, for example
-"Fulfilled via issuance on 8/11/2026". The line does not name who fulfilled it
+"Fulfilled via issuance on 8/11/2026"; a loan reads "Fulfilled via temporary
+loan" _(2026-12-12; it read "Fulfilled via checkout" before)_. The line does not name who fulfilled it
 or link to the record created. To trace it, find the issuance or loan by member
 and date.
 

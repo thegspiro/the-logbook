@@ -229,7 +229,10 @@ services:
 
       # Audit retention, archive and off-host shipping
       HIPAA_AUDIT_RETENTION_DAYS: ${HIPAA_AUDIT_RETENTION_DAYS:-2555}
-      AUDIT_ARCHIVE_DIR: ${AUDIT_ARCHIVE_DIR:-./audit_archives}
+      # Purged audit rows are exported here before deletion, and after a purge
+      # these files are the only copy. /app/data is a host mount, so they
+      # survive a container rebuild; ./audit_archives was inside the image.
+      AUDIT_ARCHIVE_DIR: ${AUDIT_ARCHIVE_DIR:-/app/data/audit_archives}
       AUDIT_SHIP_WEBHOOK_URL: ${AUDIT_SHIP_WEBHOOK_URL:-}
       AUDIT_SHIP_BATCH_SIZE: ${AUDIT_SHIP_BATCH_SIZE:-500}
       AUDIT_SHIP_ALLOW_PRIVATE_DESTINATION: ${AUDIT_SHIP_ALLOW_PRIVATE_DESTINATION:-false}

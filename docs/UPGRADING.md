@@ -159,13 +159,46 @@ and refused to boot an existing one.
   back to it, run the downgrade (which rebuilds the table and column empty)
   or restore the backup taken before the upgrade.
 
+### Unraid: audit archives move onto a host folder (2026-12-12)
+
+Rows past `HIPAA_AUDIT_RETENTION_DAYS` are exported to `AUDIT_ARCHIVE_DIR` and
+then deleted, so those files become the only copy of that history. On Unraid
+the default was `./audit_archives` inside the container, which a rebuild or
+image update throws away.
+
+- **Compose Manager installs** (`docker-compose-unraid.yml`,
+  `docker-compose-build-from-source.yml`): the default is now
+  `/app/data/audit_archives`, inside the existing
+  `/mnt/user/appdata/the-logbook/data` mount. The backend runs as uid 1000,
+  so give it that folder (`unraid-setup.sh` now does this on every run):
+
+  ```bash
+  mkdir -p /mnt/user/appdata/the-logbook/data/audit_archives
+  chown -hR 1000:1000 /mnt/user/appdata/the-logbook/data/audit_archives
+  chmod 700 /mnt/user/appdata/the-logbook/data/audit_archives
+  ```
+
+  Skip this if you set `AUDIT_ARCHIVE_DIR` yourself in `.env`.
+
+- **Community Applications template** (`the-logbook.xml`): a new required
+  **Audit Archives** path maps `/mnt/user/appdata/the-logbook/audit_archives`
+  to `/app/audit_archives`, and the container now refuses to start, naming
+  that folder, when uid 1000 cannot write to it, as it already does for
+  uploads and logs. Create it before updating:
+
+  ```bash
+  mkdir -p /mnt/user/appdata/the-logbook/audit_archives
+  chown -R 1000:1000 /mnt/user/appdata/the-logbook/audit_archives
+  ```
+
 ### The Community Outreach Manager can assign shifts; Recruitment events can open a signup sheet (2026-12-12)
 
 - **Permission.** A migration (`e14ad4643db8`) adds `scheduling.assign` to the
   seeded Community Outreach Manager position, so its holder can seat members
   on the volunteer signup sheets they open. The permission is not limited to
   signup sheets: it also lets the holder assign members on duty shifts. The
-  position is changed only where it still holds `events.manage`; one an
+  position is changed only where it still holds `events.manage` or
+  `events.*`, and not where `scheduling.*` already covers it; one an
   administrator took event management off is left alone, as is any position
   a department created itself. Remove the permission on the positions screen
   if your department does not want it. The downgrade removes it from the same

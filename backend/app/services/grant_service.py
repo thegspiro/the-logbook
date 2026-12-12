@@ -193,16 +193,6 @@ class GrantService:
         await reload_updated_at(self.db, opportunity)
         return opportunity
 
-    async def delete_opportunity(
-        self, opportunity_id: str, organization_id: str
-    ) -> bool:
-        opportunity = await self.get_opportunity(opportunity_id, organization_id)
-        if not opportunity:
-            return False
-        await self.db.delete(opportunity)
-        await self.db.flush()
-        return True
-
     # ------------------------------------------------------------------
     # Grant Applications
     # ------------------------------------------------------------------
@@ -681,26 +671,6 @@ class GrantService:
                 created_by=user_id,
             )
             self.db.add(note)
-
-    async def delete_application(
-        self, application_id: str, organization_id: str, user_id: str
-    ) -> bool:
-        application = await self.get_application(application_id, organization_id)
-        if not application:
-            return False
-
-        await self._audit(
-            "grant_application_deleted",
-            {
-                "application_id": application.id,
-                "program": application.grant_program_name,
-            },
-            severity="warning",
-            user_id=user_id,
-        )
-        await self.db.delete(application)
-        await self.db.flush()
-        return True
 
     # ------------------------------------------------------------------
     # Budget Items

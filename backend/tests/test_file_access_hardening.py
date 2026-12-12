@@ -32,7 +32,7 @@ from app.api.v1.endpoints import email_templates as email_templates_endpoint
 from app.api.v1.endpoints import equipment_check as equipment_check_endpoint
 from app.api.v1.endpoints import events as events_endpoint
 from app.api.v1.endpoints import membership_pipeline as pipeline_endpoint
-from app.api.v1.endpoints import training_enhancements
+from app.api.v1.endpoints import training_enhancements, training_submissions
 from app.core import file_encryption
 from app.services import (
     file_storage_service,
@@ -415,6 +415,14 @@ class TestEquipmentCheckPhotos:
 
 
 class TestTrainingRecordDownload:
+    @pytest.fixture(autouse=True)
+    def audit(self, monkeypatch):
+        """The download's audit write, captured. The real one would consume the
+        member lookup ``_db_returning`` queues for the file name."""
+        recorder = AsyncMock()
+        monkeypatch.setattr(training_enhancements, "log_audit_event", recorder)
+        return recorder
+
     @pytest.fixture
     def roots(self, uploads):
         """The org's training-records and self-reports areas."""
@@ -503,6 +511,83 @@ class TestTrainingRecordDownload:
         legacy = _write(uploads.joinpath(*relative))
         assert isinstance(await self._download(legacy), FileResponse)
 
+    async def test_a_served_attachment_is_written_to_the_audit_log(self, roots, audit):
+        records, _ = roots
+        own = _write(records / "cert.pdf")
+        owner = _user()
+        record = SimpleNamespace(
+            id="rec-1",
+            user_id=owner.id,
+            organization_id=ORG,
+            completion_date=date(2026, 10, 8),
+            course_name="EMT Recertification",
+            attachments=[{"id": "att-1", "file_path": str(own), "file_name": "c"}],
+        )
+        db = _db_returning(record)
+        await training_enhancements.download_record_attachment(
+            "rec-1", "att-1", db, owner
+        )
+        audit.assert_awaited_once_with(
+            db=db,
+            event_type="training_attachment_downloaded",
+            event_category="training",
+            severity="info",
+            event_data={
+                "record_id": "rec-1",
+                "attachment_id": "att-1",
+                "member_id": owner.id,
+            },
+            user_id=owner.id,
+        )
+
+    async def test_a_refused_download_writes_no_audit_entry(self, uploads, audit):
+        theirs = _write(uploads / OTHER_ORG / "training-records" / "rec-1" / "c.pdf")
+        with pytest.raises(HTTPException):
+            await self._download(theirs)
+        audit.assert_not_awaited()
+
+
+class TestTrainingSubmissionDownload:
+    async def test_a_served_attachment_is_written_to_the_audit_log(
+        self, uploads, monkeypatch
+    ):
+        own = _write(uploads / ORG / "self-reports" / "sub-1" / "cert.pdf")
+        member = _user()
+        submission = SimpleNamespace(
+            id="sub-1",
+            submitted_by=member.id,
+            organization_id=ORG,
+            completion_date=date(2026, 10, 8),
+            course_name="EMT Recertification",
+            attachments=[{"id": "att-1", "file_path": str(own), "file_name": "c"}],
+        )
+        monkeypatch.setattr(
+            training_submissions,
+            "_load_submission_for_attachment",
+            AsyncMock(return_value=submission),
+        )
+        audit = AsyncMock()
+        monkeypatch.setattr(training_submissions, "log_audit_event", audit)
+        db = _db_returning()
+
+        response = await training_submissions.download_submission_attachment(
+            "sub-1", "att-1", db, member
+        )
+
+        assert isinstance(response, FileResponse)
+        audit.assert_awaited_once_with(
+            db=db,
+            event_type="training_submission_attachment_downloaded",
+            event_category="training",
+            severity="info",
+            event_data={
+                "submission_id": "sub-1",
+                "attachment_id": "att-1",
+                "member_id": member.id,
+            },
+            user_id=member.id,
+        )
+
 
 # ---------------------------------------------------------------------------
 # Prospect documents
@@ -524,6 +609,70 @@ class TestProspectDocuments:
                 uuid4(), doc.id, MagicMock(), _user("prospective_members.view")
             )
         assert refused.value.status_code == 403
+
+    async def test_a_served_document_is_written_to_the_audit_log(
+        self, uploads, monkeypatch
+    ):
+        """Applicant files are identity and background paperwork: each read
+        is attributed by id, with no file name, applicant name or free-text
+        document type."""
+        own = _write(uploads / ORG / "applicants" / "p" / "licence.pdf", PDF_BYTES)
+        prospect_id, document_id = uuid4(), uuid4()
+        doc = SimpleNamespace(
+            id=str(document_id),
+            file_path=str(own),
+            file_name="licence.pdf",
+            mime_type="application/pdf",
+            document_type="drivers_license",
+            created_at=datetime(2026, 10, 8, tzinfo=timezone.utc),
+        )
+        service = SimpleNamespace(
+            get_prospect_documents=AsyncMock(return_value=[doc]),
+            get_prospect=AsyncMock(
+                return_value=SimpleNamespace(first_name="Ann", last_name="Lee")
+            ),
+        )
+        monkeypatch.setattr(
+            pipeline_endpoint, "MembershipPipelineService", lambda db: service
+        )
+        audit = AsyncMock()
+        monkeypatch.setattr(pipeline_endpoint, "log_audit_event", audit)
+        member = _user("prospective_members.view")
+        db = _db_returning()
+
+        response = await pipeline_endpoint.download_prospect_document(
+            prospect_id, document_id, db, member
+        )
+
+        assert isinstance(response, FileResponse)
+        audit.assert_awaited_once_with(
+            db=db,
+            event_type="prospect_document_downloaded",
+            event_category="membership",
+            severity="info",
+            event_data={
+                "prospect_id": str(prospect_id),
+                "document_id": str(document_id),
+            },
+            user_id=member.id,
+        )
+
+    async def test_a_refused_download_writes_no_audit_entry(self, uploads, monkeypatch):
+        theirs = _write(uploads / OTHER_ORG / "applicants" / "p" / "licence.jpg")
+        doc = SimpleNamespace(
+            id=str(uuid4()), file_path=str(theirs), file_name="x", mime_type=None
+        )
+        service = SimpleNamespace(get_prospect_documents=AsyncMock(return_value=[doc]))
+        monkeypatch.setattr(
+            pipeline_endpoint, "MembershipPipelineService", lambda db: service
+        )
+        audit = AsyncMock()
+        monkeypatch.setattr(pipeline_endpoint, "log_audit_event", audit)
+        with pytest.raises(HTTPException):
+            await pipeline_endpoint.download_prospect_document(
+                uuid4(), doc.id, MagicMock(), _user("prospective_members.view")
+            )
+        audit.assert_not_awaited()
 
     async def test_storing_a_path_in_another_orgs_subtree_is_refused(
         self, uploads, monkeypatch
