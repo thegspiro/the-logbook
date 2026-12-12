@@ -593,14 +593,10 @@ class TestALineUnblockedElsewhere:
         assert moved is not None
         assert await _seat(db_session, shift, riley) is not None
 
-    async def test_moving_the_sheet_itself_seats_the_member_in_its_line(
-        self, db_session
-    ):
+    async def _move_a_week(self, db_session, org, shift):
         from datetime import timedelta
 
-        org, shift, riley, duty = await self._passed_over(db_session)
-
-        moved, error = await SchedulingService(db_session).update_shift(
+        return await SchedulingService(db_session).update_shift(
             uuid.UUID(shift.id),
             org.id,
             {
@@ -609,6 +605,34 @@ class TestALineUnblockedElsewhere:
                 "end_time": shift.end_time + timedelta(days=7),
             },
         )
+
+    async def test_a_sheet_moved_apart_from_its_event_seats_nobody(self, db_session):
+        # Scheduling moves the sheet and not the event. Riley is free at the
+        # sheet's new time, but the event is still when Riley is on duty, and
+        # a seat would record them as going to it.
+        org, shift, riley, duty = await self._passed_over(db_session)
+
+        moved, error = await self._move_a_week(db_session, org, shift)
+
+        assert error is None
+        assert moved is not None
+        assert await _seat(db_session, shift, riley) is None
+        assert await _waiting(db_session, shift) == [riley.id]
+
+    async def test_a_sheet_moved_onto_its_events_time_seats_the_member_in_line(
+        self, db_session
+    ):
+        from datetime import timedelta
+
+        from app.services.event_staffing_service import sheet_event
+
+        org, shift, riley, duty = await self._passed_over(db_session)
+        event = await sheet_event(db_session, shift.id, org.id)
+        event.start_datetime = event.start_datetime + timedelta(days=7)
+        event.end_datetime = event.end_datetime + timedelta(days=7)
+        await db_session.commit()
+
+        moved, error = await self._move_a_week(db_session, org, shift)
 
         assert error is None
         assert moved is not None

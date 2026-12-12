@@ -3019,8 +3019,13 @@ class SchedulingService:
                 # Moved off a time it overlapped: a member in line elsewhere
                 # whom this shift was in the way of can now be seated. So can
                 # one in this sheet's own line, if it is a sheet, whose other
-                # shift it has moved clear of.
-                await self._promote_sheet_waitlist(shift_id, organization_id)
+                # shift it has moved clear of, but only while the sheet sits
+                # on its event's time. An edit made here moves the sheet and
+                # not the event; seating a member because they are free at
+                # the sheet's new time would record them as going to an event
+                # that is still when they are not.
+                if await self._sheet_is_on_its_events_time(shift, organization_id):
+                    await self._promote_sheet_waitlist(shift_id, organization_id)
                 await self._promote_nearby_waitlists(
                     shift_id,
                     organization_id,
@@ -7260,6 +7265,19 @@ class SchedulingService:
             )
         await self._promote_sheet_waitlist(shift_id, organization_id)
         await self._promote_nearby_waitlists(shift_id, organization_id)
+
+    async def _sheet_is_on_its_events_time(
+        self, shift: Shift, organization_id: UUID | str
+    ) -> bool:
+        """Whether a signup sheet starts when the event it staffs does."""
+        if not shift.is_outreach:
+            return False
+        from app.services.event_staffing_service import sheet_event
+
+        event = await sheet_event(self.db, str(shift.id), str(organization_id))
+        if event is None:
+            return False
+        return _as_utc(event.start_datetime) == _as_utc(shift.start_time)
 
     async def _promote_nearby_waitlists(
         self,
