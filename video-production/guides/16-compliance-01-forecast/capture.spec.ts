@@ -148,13 +148,7 @@ test('capture 16-compliance-01-forecast', async ({ page }) => {
 
   await recordShots(page, '16-compliance-01-forecast', async (shot) => {
     await shot('area', async () => {
-      await centre(
-        page,
-        main
-          .getByRole('link', { name: /Annual Report/ })
-          .or(main.getByRole('button', { name: /Annual Report/ }))
-          .first()
-      );
+      await centre(page, main.getByRole('tab', { name: 'Annual Report' }));
     });
     await shot('forecast', async () => {
       await centre(page, heading);
