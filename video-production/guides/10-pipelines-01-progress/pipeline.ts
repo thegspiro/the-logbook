@@ -44,7 +44,7 @@ export const PHASES = [
   phase(3, 'Live Fire & Certification', true),
 ];
 
-const req = (id: string, name: string, type: string, extra: Record<string, unknown> = {}) => ({
+export const req = (id: string, name: string, type: string, extra: Record<string, unknown> = {}) => ({
   id,
   organization_id: 'org-1',
   name,
@@ -73,7 +73,7 @@ export const REQS = {
   cert: req('rq-cert', 'Firefighter I Certification', 'certification'),
 };
 
-type ReqKey = keyof typeof REQS;
+export type ReqKey = keyof typeof REQS;
 const PHASE_OF: Record<ReqKey, string> = {
   orientation: 'ph-1',
   sog: 'ph-1',
@@ -100,7 +100,7 @@ export const PROGRAM_REQUIREMENTS = (Object.keys(REQS) as ReqKey[]).map((key, i)
 
 export const ENROLLMENT_ID = 'enr-recruit';
 
-const record = (
+export const record = (
   key: ReqKey,
   status: string,
   percentage: number,
@@ -221,7 +221,11 @@ export const MY_TRAINING_ENROLLMENT = {
 };
 
 /** The member's enrollment, its progress, and the program's phases and links. */
-export async function mockPipeline(page: Page, progress: () => typeof PROGRESS = () => PROGRESS) {
+export async function mockPipeline(
+  page: Page,
+  progress: () => typeof PROGRESS = () => PROGRESS,
+  programRequirements: unknown[] = PROGRAM_REQUIREMENTS
+) {
   await page.route('**/api/v1/training/programs/enrollments/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/enrollments/me')) return json(route, [{ ...progress().enrollment }]);
@@ -230,6 +234,6 @@ export async function mockPipeline(page: Page, progress: () => typeof PROGRESS =
   });
   await page.route(`**/api/v1/training/programs/programs/${PROGRAM.id}/phases**`, (route) => json(route, PHASES));
   await page.route(`**/api/v1/training/programs/programs/${PROGRAM.id}/requirements**`, (route) =>
-    json(route, PROGRAM_REQUIREMENTS)
+    json(route, programRequirements)
   );
 }
