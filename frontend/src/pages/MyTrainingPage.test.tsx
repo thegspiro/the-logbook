@@ -415,6 +415,36 @@ describe('MyTrainingPage', () => {
       expect(screen.getByRole('button', { name: 'Save 2 Changes' })).toBeInTheDocument();
     });
 
+    // The count used to be of fields touched, not fields changed: putting a
+    // setting back to its saved value still offered "Save 2 Changes", and
+    // saving wrote values identical to the stored ones.
+    it('drops a change once the setting is put back to its saved value', async () => {
+      auth.permissions = ['training.configure'];
+      mockGetConfig.mockResolvedValue({
+        show_training_history: true,
+        skills_result_disclosure: 'full',
+        skills_result_release: 'on_completion',
+        report_review_required: false,
+        rating_scale_type: 'stars',
+      });
+      const user = userEvent.setup();
+      renderWithRouter(<MyTrainingPage />);
+
+      await user.click(await screen.findByRole('button', { name: /member visibility settings/i }));
+      const history = await screen.findByRole('checkbox', { name: /training history/i });
+      const what = screen.getByRole('combobox', { name: 'What the member sees' });
+
+      await user.click(history);
+      await user.selectOptions(what, 'scores');
+      expect(screen.getByRole('button', { name: 'Save 2 Changes' })).toBeInTheDocument();
+
+      await user.click(history);
+      expect(screen.getByRole('button', { name: 'Save 1 Change' })).toBeInTheDocument();
+
+      await user.selectOptions(what, 'full');
+      expect(screen.queryByRole('button', { name: /^save/i })).not.toBeInTheDocument();
+    });
+
     it('says so when the settings cannot be saved', async () => {
       // A refused save used to return the button to "Save 1 Change" with
       // nothing said.

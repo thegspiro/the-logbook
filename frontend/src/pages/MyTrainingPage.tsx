@@ -273,6 +273,21 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
 
   const groups = [...new Set(VISIBILITY_FIELDS.map((f) => f.group))];
 
+  // A draft holds only real differences from the saved config, so the save
+  // bar's count is of changes, and a setting put back to its saved value stops
+  // counting. An unset boolean reads as off, which is how its checkbox shows it.
+  const edit = (patch: Partial<TMConfig>) => {
+    const next: Partial<TMConfig> = { ...draft, ...patch };
+    for (const key of Object.keys(patch) as (keyof TMConfig)[]) {
+      const saved = config[key];
+      const value = next[key];
+      if (JSON.stringify(value) === JSON.stringify(saved) || (saved === undefined && value === false)) {
+        delete next[key];
+      }
+    }
+    setDraft(next);
+  };
+
   const getCurrentValue = (key: keyof TMConfig) => {
     return draft[key] !== undefined ? (draft[key] as boolean) : (config[key] as boolean);
   };
@@ -321,7 +336,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
             <input
               type="checkbox"
               checked={getCurrentValue(field.key)}
-              onChange={(e) => setDraft({ ...draft, [field.key]: e.target.checked })}
+              onChange={(e) => edit({ [field.key]: e.target.checked })}
               className="form-checkbox shrink-0"
             />
           </label>
@@ -368,7 +383,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                   <select
                     aria-label="What the member sees"
                     value={getStringValue('skills_result_disclosure') || 'full'}
-                    onChange={(e) => setDraft({ ...draft, skills_result_disclosure: e.target.value })}
+                    onChange={(e) => edit({ skills_result_disclosure: e.target.value })}
                     className="form-input text-sm"
                   >
                     {SKILLS_DISCLOSURE_OPTIONS.map((opt) => (
@@ -389,7 +404,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                     <select
                       aria-label="When they see it"
                       value={getStringValue('skills_result_release') || 'on_completion'}
-                      onChange={(e) => setDraft({ ...draft, skills_result_release: e.target.value })}
+                      onChange={(e) => edit({ skills_result_release: e.target.value })}
                       className="form-input text-sm"
                     >
                       {SKILLS_RELEASE_OPTIONS.map((opt) => (
@@ -441,7 +456,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                   <input
                     type="checkbox"
                     checked={getCurrentValue('report_review_required')}
-                    onChange={(e) => setDraft({ ...draft, report_review_required: e.target.checked })}
+                    onChange={(e) => edit({ report_review_required: e.target.checked })}
                     className="form-checkbox shrink-0"
                   />
                 </label>
@@ -455,7 +470,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                     <select
                       aria-label="Review Role"
                       value={getStringValue('report_review_role') || 'training_officer'}
-                      onChange={(e) => setDraft({ ...draft, report_review_role: e.target.value })}
+                      onChange={(e) => edit({ report_review_role: e.target.value })}
                       className="form-input text-sm"
                     >
                       {REVIEW_ROLE_OPTIONS.map((opt) => (
@@ -485,7 +500,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                     type="text"
                     aria-label="Rating Label"
                     value={getStringValue('rating_label') || 'Performance Rating'}
-                    onChange={(e) => setDraft({ ...draft, rating_label: e.target.value })}
+                    onChange={(e) => edit({ rating_label: e.target.value })}
                     placeholder="Performance Rating"
                     className="form-input text-sm"
                   />
@@ -498,12 +513,12 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                     aria-label="Scale Type"
                     value={currentScaleType}
                     onChange={(e) => {
-                      const newDraft: Partial<TMConfig> = { ...draft, rating_scale_type: e.target.value };
+                      const patch: Partial<TMConfig> = { rating_scale_type: e.target.value };
                       // Set default labels when switching to competency
                       if (e.target.value === 'competency') {
-                        newDraft.rating_scale_labels = DEFAULT_COMPETENCY_LABELS;
+                        patch.rating_scale_labels = DEFAULT_COMPETENCY_LABELS;
                       }
-                      setDraft(newDraft);
+                      edit(patch);
                     }}
                     className="form-input text-sm"
                   >
@@ -531,7 +546,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                               value={labels[String(level)] || ''}
                               onChange={(e) => {
                                 const updated = { ...getLabelsValue(), [String(level)]: e.target.value };
-                                setDraft({ ...draft, rating_scale_labels: updated });
+                                edit({ rating_scale_labels: updated });
                               }}
                               placeholder={DEFAULT_COMPETENCY_LABELS[String(level)]}
                               className="form-input-sm flex-1"
