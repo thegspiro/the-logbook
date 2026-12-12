@@ -34,7 +34,7 @@
     },
     {
       "id": "delivery",
-      "say": "An expected delivery date and pickup instructions go into the emails, so members know what happens next."
+      "say": "The delivery date and pickup instructions go into the emails. That way members know what happens next."
     },
     {
       "id": "all",
