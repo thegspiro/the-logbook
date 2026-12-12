@@ -10,7 +10,10 @@
     "sub": "Free & Open Source",
     "url": "TheLogbook.us/help"
   },
-  "screen": { "width": 1180, "height": 820 },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
   "shots": [
     {
       "id": "hook",
@@ -18,7 +21,7 @@
     },
     {
       "id": "pertest",
-      "say": "This is on the test, not the template, and that is deliberate. The relationship is to the person being tested, not to the skill. Granted on the template, a trainee's preceptor would follow that skill onto every other candidate's results too."
+      "say": "This is on the test, not the template, and that is deliberate. The relationship is to the person being tested, not to the skill. Had it been granted on the template, a trainee's preceptor would follow that skill onto every other candidate's results too."
     },
     {
       "id": "search",
@@ -30,7 +33,7 @@
     },
     {
       "id": "add",
-      "say": "Kara is John's preceptor. Add her."
+      "say": "Kara Smithers is John's preceptor. Add her to this result."
     },
     {
       "id": "never",
@@ -55,7 +58,7 @@
     },
     {
       "id": "release",
-      "say": "Release John's, and he is told it is ready."
+      "say": "Release the result for John, and he is told it is ready."
     },
     {
       "id": "outro",
