@@ -964,9 +964,41 @@ create_directories
         assert (tmp_path / "appdata" / "data" / "audit_archives").is_dir()
         give = f"chown -hR 1000:1000 {archive}"
         assert give in calls, calls
-        data_chown = f"chown -R 99:100 {tmp_path}/appdata/data"
+        data_chown = f"chown -hR 1000:1000 {tmp_path}/appdata/data"
         assert calls.index(give) > calls.index(data_chown), calls
         assert f"chmod 700 {archive}" in calls
+
+    def test_unraid_setup_gives_backend_folders_to_the_backend_user(
+        self, tmp_path: Path
+    ):
+        """The backend image runs as uid 1000 and writes data/, uploads/ and
+        logs/; handed to 99:100 they were read-only to it, so uploads, log
+        files and audit archives could not be written. MySQL and Redis take ownership of their own folders as
+        they start, and the backup sidecar runs as root, so those stay with
+        Unraid's nobody:users."""
+        script = ROOT_DIR / "unraid" / "unraid-setup.sh"
+        harness = f"""
+set -eu
+log="{tmp_path}/calls"
+chown() {{ echo "chown $*" >> "$log"; }}
+chmod() {{ echo "chmod $*" >> "$log"; }}
+print_header() {{ :; }}
+print_success() {{ :; }}
+eval "$(sed -n '/^create_directories() {{/,/^}}/p' "{script}")"
+INSTALL_DIR="{tmp_path}/appdata"
+BACKUP_DIR="{tmp_path}/backups"
+create_directories
+"""
+        subprocess.run(["bash", "-c", harness], check=True)
+        calls = (tmp_path / "calls").read_text().splitlines()
+        app = f"{tmp_path}/appdata"
+        for folder in ("data", "uploads", "logs"):
+            assert f"chown -hR 1000:1000 {app}/{folder}" in calls, calls
+            assert not [
+                c for c in calls if c.endswith(f" {app}/{folder}") and "99:100" in c
+            ], calls
+        for folder in (f"{app}/mysql", f"{app}/redis", f"{tmp_path}/backups"):
+            assert f"chown -R 99:100 {folder}" in calls, calls
 
     def test_unraid_setup_refuses_a_symlink_in_place_of_the_archive_dir(
         self, tmp_path: Path

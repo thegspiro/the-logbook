@@ -84,7 +84,8 @@ A fresh install:
    `the-logbook_logbook-internal` network.
 2. Clones the repository to `/mnt/user/appdata/the-logbook`.
 3. Creates `mysql/`, `redis/`, `data/`, `uploads/`, `logs/` and
-   `/mnt/user/backups/the-logbook`, owned by `nobody:users` (99:100).
+   `/mnt/user/backups/the-logbook`. `data/`, `uploads/` and `logs/` go to uid
+   1000, which the backend runs as; the rest to `nobody:users` (99:100).
 4. Writes `.env` (mode `600`) with generated secrets and passwords, the HTTPS
    URL as `ALLOWED_ORIGINS` and `FRONTEND_URL`, `ENVIRONMENT=production`,
    `SECURITY_ENFORCE_HTTPS=true`, `SECURITY_REQUIRE_TLS=false` (the bundled
@@ -125,7 +126,8 @@ Then create the data directories and start:
 
 ```bash
 mkdir -p mysql redis data uploads logs /mnt/user/backups/the-logbook
-chown -R 99:100 mysql redis data uploads logs /mnt/user/backups/the-logbook
+chown -R 99:100 mysql redis /mnt/user/backups/the-logbook
+chown -hR 1000:1000 data uploads logs
 docker compose build
 docker compose up -d
 ```
