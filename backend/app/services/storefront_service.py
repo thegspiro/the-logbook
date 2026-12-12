@@ -1229,6 +1229,33 @@ class StorefrontService:
 
     _WINDOW_CANCEL_REASON = "The order window was cancelled"
 
+    async def _lock_window(
+        self, window_id: str, organization_id: str
+    ) -> Optional[StoreOrderWindow]:
+        """Lock a window the way checkout does, and re-read it under the lock.
+
+        Store settings first, then the window: the order `_price_lines` takes
+        them in, so a change to the window and a checkout into it serialize
+        instead of deadlocking, and whichever runs second sees what the first
+        committed.
+        """
+        await self.db.execute(
+            select(StoreSettings.id)
+            .where(StoreSettings.organization_id == str(organization_id))
+            .with_for_update()
+        )
+        result = await self.db.execute(
+            select(StoreOrderWindow)
+            .where(
+                StoreOrderWindow.id == str(window_id),
+                StoreOrderWindow.organization_id == str(organization_id),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        window: Optional[StoreOrderWindow] = result.scalar_one_or_none()
+        return window
+
     async def cancel_window(
         self, window_id: str, organization_id: str, actor_id: Optional[str]
     ) -> StoreOrderWindow:
@@ -1236,34 +1263,45 @@ class StorefrontService:
 
         Owner decision (W67b-12, 2026-11-21). A cancelled window's orders used
         to stay open, so payment reminders kept chasing members for goods that
-        would never be ordered. Each open order now goes through cancel_order,
-        so it gets its date, reason, timeline entry and cancellation notice.
+        would never be ordered. Each open order now gets its date, reason,
+        timeline entry and cancellation notice, as cancel_order gives one.
 
         Refused while any of those orders has money recorded or a payment report
         waiting: cancelling leaves amount_paid alone, and a whole window of
         cancelled orders still holding money is W67b-2 in bulk. Staff refund or
         settle those first; the refusal names them.
 
-        Safe to run twice: a cancelled window is returned as it is, and a run
-        that stopped part way skips the orders it already cancelled, so nobody
-        is emailed twice.
+        Safe to run twice: a cancelled window is returned as it is. The window
+        and its orders are cancelled in one transaction, under the same locks
+        checkout takes, so a run cannot stop part way, a checkout cannot slip an
+        order in, and a payment cannot land on an order after the check.
         """
-        window = await self.get_window(window_id, organization_id)
+        window = await self._lock_window(window_id, organization_id)
         if not window:
             raise ValueError("Order window not found")
         if window.status == StoreWindowStatus.CANCELLED:
-            return window
+            again = await self.get_window(window_id, organization_id, reload=True)
+            return again or window
         if window.status == StoreWindowStatus.FULFILLED:
             raise ValueError("A fulfilled window cannot be cancelled")
 
+        # Locking reads: record_payment and report_payment lock an order row
+        # before they change it, so a payment either commits before this read
+        # (and the check below sees it) or waits and then finds the order
+        # cancelled. The whole window is cancelled in this one transaction for
+        # the same reason; committing order by order released the locks part
+        # way through.
         result = await self.db.execute(
-            select(StoreOrder).where(
+            select(StoreOrder)
+            .where(
                 StoreOrder.window_id == str(window_id),
                 StoreOrder.organization_id == str(organization_id),
                 StoreOrder.status.notin_(
                     [StoreOrderStatus.CANCELLED, StoreOrderStatus.FULFILLED]
                 ),
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         open_orders = list(result.scalars().all())
         holding_money = sorted(
@@ -1282,23 +1320,23 @@ class StorefrontService:
             )
 
         order_ids = [str(order.id) for order in open_orders]
-        for order_id in order_ids:
-            await self.cancel_order(
-                order_id,
-                organization_id,
-                actor_id,
-                reason=self._WINDOW_CANCEL_REASON,
-                notify_member=True,
+        for order in open_orders:
+            self._mark_order_cancelled(
+                order, organization_id, actor_id, self._WINDOW_CANCEL_REASON
             )
-
-        window = await self.get_window(window_id, organization_id)
-        if not window:
-            raise ValueError("Order window not found")
         window.status = StoreWindowStatus.CANCELLED
         window.cancelled_at = _utcnow()
         await self.db.commit()
-        await self.db.refresh(window)
-        return window
+
+        # Notices go out only after the cancellations are committed, so no
+        # member is told about a cancellation that then rolled back. A crash
+        # part way through the sends leaves some members unemailed rather than
+        # emailing anyone twice; their orders show the cancellation either way.
+        await self._send_cancellation_notices(
+            order_ids, organization_id, self._WINDOW_CANCEL_REASON
+        )
+        refreshed = await self.get_window(window_id, organization_id, reload=True)
+        return refreshed or window
 
     async def fulfill_window(
         self, window_id: str, organization_id: str
@@ -1338,16 +1376,22 @@ class StorefrontService:
         return window
 
     async def delete_window(self, window_id: str, organization_id: str) -> None:
-        window = await self.get_window(window_id, organization_id)
+        # Under checkout's locks, and the check is a locking (current) read: a
+        # checkout that took the lock first has committed its order by the
+        # time this reads, and one that arrives later finds the window gone.
+        window = await self._lock_window(window_id, organization_id)
         if not window:
             raise ValueError("Order window not found")
-        order_count = await self.db.scalar(
-            select(func.count(StoreOrder.id)).where(
+        has_order = await self.db.scalar(
+            select(StoreOrder.id)
+            .where(
                 StoreOrder.window_id == str(window_id),
                 StoreOrder.organization_id == str(organization_id),
             )
+            .limit(1)
+            .with_for_update()
         )
-        if order_count:
+        if has_order:
             raise ValueError(
                 "This window already has orders — cancel it instead of deleting"
             )
@@ -2027,11 +2071,18 @@ class StorefrontService:
             .where(StoreSettings.organization_id == str(organization_id))
             .with_for_update()
         )
-        await self.db.execute(
-            select(StoreOrderWindow.id)
+        # The window's status is read again under its lock. `create_order`
+        # chose the window from a read taken before any lock, so a window that
+        # was cancelled or deleted while this order waited would otherwise
+        # take the order anyway: cancel_window and delete_window take the same
+        # two locks, in the same order, before they change the window.
+        locked_status = await self.db.scalar(
+            select(StoreOrderWindow.status)
             .where(StoreOrderWindow.id == window.id)
             .with_for_update()
         )
+        if locked_status != StoreWindowStatus.OPEN:
+            raise ValueError("That order window is not open")
 
         # Then the products, then count: the counts below must not be able to
         # change under a concurrent order between here and the insert.
@@ -2753,8 +2804,13 @@ class StorefrontService:
 
         This deliberately does NOT move ``amount_paid`` — nothing self-reported
         is allowed to settle the ledger.
+
+        The order row is locked, so a report and a window cancellation cannot
+        pass each other: whichever waits re-reads what the other committed.
         """
-        order = await self.get_order(order_id, organization_id, user_id=user_id)
+        order = await self.get_order(
+            order_id, organization_id, user_id=user_id, for_update=True
+        )
         if not order:
             raise ValueError("Order not found")
         if order.status == StoreOrderStatus.CANCELLED:
@@ -2995,10 +3051,25 @@ class StorefrontService:
                 "quartermaster to cancel it"
             )
 
+        self._mark_order_cancelled(order, organization_id, actor_id, reason)
+        await self.db.commit()
+
+        refreshed = await self.get_order(order_id, organization_id, reload=True)
+        if refreshed and notify_member:
+            await self._send_cancellation_notices([order_id], organization_id, reason)
+        return refreshed or order
+
+    def _mark_order_cancelled(
+        self,
+        order: StoreOrder,
+        organization_id: str,
+        actor_id: Optional[str],
+        reason: Optional[str],
+    ) -> None:
+        """Set an order cancelled and add its timeline entry; the caller commits."""
         order.status = StoreOrderStatus.CANCELLED
         order.cancelled_at = _utcnow()
         order.cancellation_reason = reason
-
         self.db.add(
             StoreOrderEvent(
                 id=generate_uuid(),
@@ -3011,17 +3082,21 @@ class StorefrontService:
                 created_by=actor_id,
             )
         )
-        await self.db.commit()
 
-        refreshed = await self.get_order(order_id, organization_id, reload=True)
-        if refreshed and notify_member:
-            settings = await self.get_settings(organization_id)
-            # A cancellation is a status change, and rides the same switch.
-            if settings.send_status_updates:
-                await self.notifications.send_order_cancelled(
-                    refreshed, reason, settings
-                )
-        return refreshed or order
+    async def _send_cancellation_notices(
+        self, order_ids: Sequence[str], organization_id: str, reason: Optional[str]
+    ) -> None:
+        """Tell each member their order was cancelled, after the commit."""
+        if not order_ids:
+            return
+        settings = await self.get_settings(organization_id)
+        # A cancellation is a status change, and rides the same switch.
+        if not settings.send_status_updates:
+            return
+        for order_id in order_ids:
+            order = await self.get_order(order_id, organization_id, reload=True)
+            if order:
+                await self.notifications.send_order_cancelled(order, reason, settings)
 
     async def add_order_message(
         self,
@@ -3770,10 +3845,28 @@ class StorefrontService:
     async def get_window_rollups(
         self, organization_id: str, window_ids: Sequence[str]
     ) -> Dict[str, Dict[str, Any]]:
-        """Counters for many windows in one query (the admin windows list)."""
+        """Counters for many windows (the admin windows list).
+
+        ``has_orders`` counts cancelled orders too, which the rollup leaves
+        out: it is what decides whether a window may still be deleted.
+        """
         rollups = await self._order_rollup(organization_id, window_ids)
+        with_orders: set[str] = set()
+        if window_ids:
+            result = await self.db.execute(
+                select(StoreOrder.window_id)
+                .where(
+                    StoreOrder.organization_id == str(organization_id),
+                    StoreOrder.window_id.in_([str(w) for w in window_ids]),
+                )
+                .distinct()
+            )
+            with_orders = {str(w) for w in result.scalars().all()}
         return {
-            str(window_id): rollups.get(str(window_id), self._empty_rollup())
+            str(window_id): {
+                **rollups.get(str(window_id), self._empty_rollup()),
+                "has_orders": str(window_id) in with_orders,
+            }
             for window_id in window_ids
         }
 

@@ -2937,6 +2937,50 @@ class TestWindowCancelAndFulfil:
         done = await service.fulfill_window(window.id, org.id)
         assert done.status == StoreWindowStatus.FULFILLED
 
+    async def test_a_checkout_that_chose_the_window_before_it_was_cancelled_is_refused(
+        self, db_session
+    ):
+        # create_order picks its window from a read taken before any lock. A
+        # window cancelled while the order waited for checkout's locks took
+        # the order anyway, and it sat open in a cancelled window.
+        service, org, window, _ = await self._window_with_orders(db_session, count=0)
+        product = await _make_product(db_session, org, price=Decimal("10.00"))
+        member = await _make_member(db_session, org)
+        await service.cancel_window(window.id, org.id, None)
+        chosen_before = await service.get_window(window.id, org.id)
+
+        with patch.object(
+            service, "get_open_windows", AsyncMock(return_value=[chosen_before])
+        ):
+            with pytest.raises(ValueError, match="not open"):
+                await service.create_order(org.id, member, _cart(product.id))
+
+    async def test_a_window_whose_orders_were_all_cancelled_still_has_orders(
+        self, db_session
+    ):
+        # The windows list's order_count leaves cancelled orders out, so the
+        # admin screen offered Delete on such a window and the delete refused.
+        service, org, window, orders = await self._window_with_orders(
+            db_session, count=1
+        )
+        await service.cancel_order(orders[0].id, org.id, None, notify_member=False)
+
+        rollups = await service.get_window_rollups(org.id, [window.id])
+
+        assert rollups[window.id]["order_count"] == 0
+        assert rollups[window.id]["has_orders"] is True
+        with pytest.raises(ValueError, match="already has orders"):
+            await service.delete_window(window.id, org.id)
+
+    async def test_a_window_that_never_took_an_order_has_none(self, db_session):
+        service, org, window, _ = await self._window_with_orders(db_session, count=0)
+
+        rollups = await service.get_window_rollups(org.id, [window.id])
+
+        assert rollups[window.id]["has_orders"] is False
+        await service.delete_window(window.id, org.id)
+        assert await service.get_window(window.id, org.id, reload=True) is None
+
     async def test_no_payment_reminder_for_an_order_in_a_cancelled_window(
         self, db_session
     ):

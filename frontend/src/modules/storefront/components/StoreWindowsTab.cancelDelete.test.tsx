@@ -48,6 +48,7 @@ const withOrders = {
   name: 'Fall shirt order',
   status: 'open',
   orderCount: 3,
+  hasOrders: true,
 } as unknown as StoreOrderWindow;
 const empty = {
   ...base,
@@ -55,6 +56,7 @@ const empty = {
   name: 'Spring hats',
   status: 'scheduled',
   orderCount: 0,
+  hasOrders: false,
 } as unknown as StoreOrderWindow;
 
 const renderTab = () => {
@@ -79,6 +81,16 @@ describe('StoreWindowsTab — cancelling and deleting a window', () => {
     await screen.findByText('Fall shirt order');
     expect(screen.getAllByRole('button', { name: /Cancel window/ })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: /^Delete$/ })).toHaveLength(1);
+  });
+
+  it('offers Cancel, not Delete, on a window whose orders were all cancelled', async () => {
+    // orderCount leaves cancelled orders out, but the delete still refuses
+    // such a window, so it is Cancel that has to be offered.
+    mockGetWindows.mockResolvedValue([{ ...withOrders, orderCount: 0 }]);
+    renderTab();
+    await screen.findByText('Fall shirt order');
+    expect(screen.getByRole('button', { name: /Cancel window/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Delete$/ })).not.toBeInTheDocument();
   });
 
   it('cancels the window once confirmed and reloads the list', async () => {

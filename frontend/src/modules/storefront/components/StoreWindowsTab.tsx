@@ -347,24 +347,24 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
                     <Pencil className="h-3.5 w-3.5" />
                     Edit
                   </button>
-                  {/* A window with orders is cancelled, so its orders and their
-                      members are dealt with; one that never took an order can
-                      simply go. The backend enforces the same split. */}
-                  {windowItem.orderCount > 0 &&
-                    windowItem.status !== 'cancelled' &&
-                    windowItem.status !== 'fulfilled' && (
-                      <button
-                        type="button"
-                        className="btn-secondary btn-sm text-red-700 dark:text-red-300"
-                        onClick={() => {
-                          void cancelWindow(windowItem);
-                        }}
-                      >
-                        <Ban className="h-3.5 w-3.5" />
-                        Cancel window
-                      </button>
-                    )}
-                  {windowItem.orderCount === 0 && (
+                  {/* A window that ever took an order is cancelled, so its orders
+                      and their members are dealt with; one that never took an
+                      order can simply go. The backend enforces the same split.
+                      hasOrders, not orderCount: orderCount leaves cancelled
+                      orders out, and the delete counts them. */}
+                  {windowItem.hasOrders && windowItem.status !== 'cancelled' && windowItem.status !== 'fulfilled' && (
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm text-red-700 dark:text-red-300"
+                      onClick={() => {
+                        void cancelWindow(windowItem);
+                      }}
+                    >
+                      <Ban className="h-3.5 w-3.5" />
+                      Cancel window
+                    </button>
+                  )}
+                  {!windowItem.hasOrders && (
                     <button
                       type="button"
                       className="btn-secondary btn-sm text-red-700 dark:text-red-300"

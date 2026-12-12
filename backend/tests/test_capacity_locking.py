@@ -688,6 +688,44 @@ class TestStorefrontStockCapacity:
         )
 
 
+class TestStoreWindowChangesLockLikeCheckout:
+    """Cancelling or deleting a store window races a checkout into it, and
+    cancelling one races a payment on its orders. Each side must take the same
+    locks, and read again under them, or the second one acts on what it read
+    before the first committed: an order left open in a cancelled window, an
+    order whose window was deleted out from under it, or money recorded on an
+    order the batch then cancelled."""
+
+    def test_checkout_rereads_the_window_status_under_its_lock(self):
+        source = _source_of(storefront_service.StorefrontService._price_lines)
+        assert "select(StoreOrderWindow.status)" in source
+        assert "StoreWindowStatus.OPEN" in source
+
+    def test_cancel_and_delete_take_checkouts_locks(self):
+        for method in (
+            storefront_service.StorefrontService.cancel_window,
+            storefront_service.StorefrontService.delete_window,
+        ):
+            source = _source_of(method)
+            assert "self._lock_window(" in source, method.__name__
+            assert "with_for_update()" in source, method.__name__
+
+    def test_the_window_lock_follows_checkouts_order(self):
+        source = _source_of(storefront_service.StorefrontService._lock_window)
+        assert source.index("select(StoreSettings") < source.index(
+            "select(StoreOrderWindow"
+        )
+
+    def test_cancelling_a_window_commits_once(self):
+        source = _source_of(storefront_service.StorefrontService.cancel_window)
+        assert source.count("commit()") == 1
+        assert "self.cancel_order(" not in source
+
+    def test_a_payment_report_locks_its_order(self):
+        source = _source_of(storefront_service.StorefrontService.report_payment)
+        assert "for_update=True" in source
+
+
 class TestMembershipTierEligibility:
     """A tier id is what `User.membership_type` stores, and two different
     endpoints decide whether one is a legal value to write or a safe one to
