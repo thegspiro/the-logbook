@@ -30,7 +30,7 @@
     },
     {
       "id": "review",
-      "say": "Review order takes you to checkout."
+      "say": "The review button opens the checkout page."
     },
     {
       "id": "reload",
@@ -42,7 +42,7 @@
     },
     {
       "id": "how",
-      "say": "Choose how you'll pay, and pickup or shipping."
+      "say": "Next, choose how you will pay, and whether you are picking it up or having it shipped."
     },
     {
       "id": "submit",

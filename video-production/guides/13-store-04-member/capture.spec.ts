@@ -176,7 +176,7 @@ test('capture 13-store-04-member', async ({ page }) => {
     await shot('how', async () => {
       // The radio itself is visually hidden inside its tile; the tile takes the tap.
       const venmo = main.getByRole('radio', { name: /^Venmo/ });
-      const venmoTile = main.locator('label').filter({ has: venmo });
+      const venmoTile = main.locator('label').filter({ has: page.getByRole('radio', { name: /^Venmo/ }) });
       await centre(page, venmoTile);
       await tap(page, venmoTile);
       await expect(venmo).toBeChecked();
