@@ -593,6 +593,27 @@ class TestALineUnblockedElsewhere:
         assert moved is not None
         assert await _seat(db_session, shift, riley) is not None
 
+    async def test_moving_the_sheet_itself_seats_the_member_in_its_line(
+        self, db_session
+    ):
+        from datetime import timedelta
+
+        org, shift, riley, duty = await self._passed_over(db_session)
+
+        moved, error = await SchedulingService(db_session).update_shift(
+            uuid.UUID(shift.id),
+            org.id,
+            {
+                "shift_date": shift.shift_date + timedelta(days=7),
+                "start_time": shift.start_time + timedelta(days=7),
+                "end_time": shift.end_time + timedelta(days=7),
+            },
+        )
+
+        assert error is None
+        assert moved is not None
+        assert await _seat(db_session, shift, riley) is not None
+
     async def test_seating_the_line_keeps_what_the_callers_assignment_reported(
         self, db_session
     ):

@@ -3017,7 +3017,10 @@ class SchedulingService:
             await self.db.refresh(shift)
             if (shift.shift_date, shift.start_time, shift.end_time) != old_when:
                 # Moved off a time it overlapped: a member in line elsewhere
-                # whom this shift was in the way of can now be seated.
+                # whom this shift was in the way of can now be seated. So can
+                # one in this sheet's own line, if it is a sheet, whose other
+                # shift it has moved clear of.
+                await self._promote_sheet_waitlist(shift_id, organization_id)
                 await self._promote_nearby_waitlists(
                     shift_id,
                     organization_id,
