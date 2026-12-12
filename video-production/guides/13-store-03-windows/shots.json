@@ -60,7 +60,7 @@
     },
     {
       "id": "auto",
-      "say": "Or let it run itself. Give it an opening time, a closing time, and tick both boxes."
+      "say": "Or let it run itself. Give it an opening time, a closing time, and leave both boxes ticked."
     },
     {
       "id": "scheduled",

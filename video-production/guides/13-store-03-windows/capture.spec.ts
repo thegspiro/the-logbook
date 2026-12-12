@@ -114,7 +114,7 @@ async function mockStore(page: Page) {
       const body = request.postDataJSON() as Record<string, unknown>;
       state.created.push(body);
       const id = state.created.length === 1 ? FALL_WINDOW.id : CLASS_B.id;
-      const created = orderWindow(id, String(body.name), body.autoOpen && body.opensAt ? 'scheduled' : 'draft', {
+      const created = orderWindow(id, String(body.name), body.opensAt ? 'scheduled' : 'draft', {
         description: body.description as string | null,
         opensAt: body.opensAt as string | null,
         closesAt: body.closesAt as string | null,
@@ -236,8 +236,11 @@ test('capture 13-store-03-windows', async ({ page }) => {
       await centre(page, field('window-opens'));
       await field('window-opens').fill('2027-09-13T08:00');
       await field('window-closes').fill('2027-09-26T23:59');
-      await tap(page, form.getByRole('checkbox', { name: 'Open automatically at the scheduled time' }));
-      await tap(page, form.getByRole('checkbox', { name: 'Close automatically at the scheduled time' }));
+      // Both boxes start ticked; the shot shows them rather than clicking them.
+      const autoOpen = form.getByRole('checkbox', { name: 'Open automatically at the scheduled time' });
+      await centre(page, autoOpen);
+      await expect(autoOpen).toBeChecked();
+      await expect(form.getByRole('checkbox', { name: 'Close automatically at the scheduled time' })).toBeChecked();
     });
     await shot('scheduled', async () => {
       await tap(page, form.getByRole('button', { name: 'Save window' }));
@@ -268,9 +271,9 @@ test('capture 13-store-03-windows', async ({ page }) => {
   expect(state.created[0]).toMatchObject({
     name: FALL_WINDOW.name,
     includeAllProducts: true,
-    autoOpen: false,
     expectedDeliveryDate: FALL_WINDOW.expectedDeliveryDate,
   });
+  expect(state.created[0]).not.toHaveProperty('opensAt');
   expect(state.opened).toMatchObject({ notifyMembers: true });
   expect(state.created[1]).toMatchObject({
     name: CLASS_B.name,

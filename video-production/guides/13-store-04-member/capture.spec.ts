@@ -174,9 +174,12 @@ test('capture 13-store-04-member', async ({ page }) => {
       await page.waitForTimeout(800);
     });
     await shot('how', async () => {
+      // The radio itself is visually hidden inside its tile; the tile takes the tap.
       const venmo = main.getByRole('radio', { name: /^Venmo/ });
-      await centre(page, venmo);
-      await tap(page, venmo);
+      const venmoTile = main.locator('label').filter({ has: venmo });
+      await centre(page, venmoTile);
+      await tap(page, venmoTile);
+      await expect(venmo).toBeChecked();
       await expect(main.getByRole('radio', { name: /^Pick up/ })).toBeChecked();
     });
     await shot('submit', async () => {
@@ -191,7 +194,7 @@ test('capture 13-store-04-member', async ({ page }) => {
       await centre(page, card.getByRole('link', { name: /^Pay \$56\.18 with Venmo/ }));
     });
     await shot('cashapp', async () => {
-      await centre(page, card.getByText(`Include reference ${NUMBER}`, { exact: false }).first());
+      await centre(page, card.getByText('as the reference on your payment.', { exact: false }));
     });
     await shot('zelle', async () => {
       await tap(page, card.getByRole('button', { name: `Copy Zelle handle ${ZELLE}` }));
