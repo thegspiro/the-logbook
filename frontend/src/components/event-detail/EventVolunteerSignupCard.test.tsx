@@ -8,6 +8,10 @@ const createAssignment = vi.fn();
 const joinSheetWaitlist = vi.fn();
 const leaveSheetWaitlist = vi.fn();
 const getVolunteerSeats = vi.fn();
+const getShift = vi.fn();
+const getTradeCandidates = vi.fn();
+const getStandingClaimForShift = vi.fn();
+const createSwapRequest = vi.fn();
 // Which permissions the viewer holds; assigning needs scheduling.assign.
 const granted = vi.hoisted(() => ({ current: [] as string[] }));
 
@@ -18,6 +22,10 @@ vi.mock('../../modules/scheduling/services/api', () => ({
     createAssignment: (...args: unknown[]) => createAssignment(...args) as unknown,
     joinSheetWaitlist: (...args: unknown[]) => joinSheetWaitlist(...args) as unknown,
     leaveSheetWaitlist: (...args: unknown[]) => leaveSheetWaitlist(...args) as unknown,
+    getShift: (...args: unknown[]) => getShift(...args) as unknown,
+    getTradeCandidates: (...args: unknown[]) => getTradeCandidates(...args) as unknown,
+    getStandingClaimForShift: (...args: unknown[]) => getStandingClaimForShift(...args) as unknown,
+    createSwapRequest: (...args: unknown[]) => createSwapRequest(...args) as unknown,
   },
 }));
 vi.mock('../../stores/authStore', () => {
@@ -37,6 +45,12 @@ vi.mock('../../modules/scheduling/store/schedulingStore', () => {
     ],
     membersLoaded: true,
     loadMembers: () => Promise.resolve(),
+    // Read by the schedule board's offer dialog (useSignupWindow).
+    settingsLoaded: true,
+    loadSettings: () => Promise.resolve(),
+    signupClosesMinutesBefore: 0,
+    lateSignupGraceMinutes: 0,
+    openEndedCushionHours: 0,
   };
   return { useSchedulingStore: (selector: (s: typeof state) => unknown) => selector(state) };
 });
@@ -165,6 +179,57 @@ describe('EventVolunteerSignupCard', () => {
 
     await waitFor(() => expect(withdrawSignup).toHaveBeenCalledWith('shift-7'));
     expect(getVolunteerSeats).toHaveBeenCalledTimes(2);
+  });
+
+  // Owner decision, 2026-12-12: hand the spot to a named colleague from here,
+  // through the schedule board's own offer, so the seat is held until they accept.
+  it('offers the spot to a named colleague, keeping it until they accept', async () => {
+    const user = userEvent.setup();
+    getVolunteerSeats.mockResolvedValue(
+      board({
+        seats: [{ role: 'educator', label: 'Educator', member_name: 'Pat Doe', is_me: true }],
+        signed_up: true,
+        my_role_label: 'Educator',
+      })
+    );
+    getShift.mockReset();
+    getShift.mockResolvedValue({
+      id: 'shift-7',
+      organization_id: 'org',
+      shift_date: '2026-12-20',
+      start_time: '2026-12-20T15:00:00Z',
+      end_time: '2026-12-20T18:00:00Z',
+      is_outreach: true,
+      positions: [{ position: 'volunteer', required: true }],
+      attendee_count: 1,
+      call_count: 0,
+      is_finalized: false,
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+      roster: [{ assignment_id: 'a1', user_id: 'me', user_name: 'Pat Doe', position: 'volunteer', status: 'assigned' }],
+    });
+    getTradeCandidates.mockReset();
+    getTradeCandidates.mockResolvedValue([
+      { user_id: 'u9', user_name: 'Lee Park', position: 'volunteer', shifts_this_month: 1, owes_trade: false },
+    ]);
+    getStandingClaimForShift.mockReset();
+    getStandingClaimForShift.mockResolvedValue(null);
+    createSwapRequest.mockReset();
+    createSwapRequest.mockResolvedValue({ id: 'sw1' });
+    renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Offer my spot as Educator to someone' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /continue/i }));
+    await user.click(await within(dialog).findByText('Lee Park'));
+    await user.click(within(dialog).getByRole('button', { name: 'Send offer to Lee Park' }));
+
+    await waitFor(() =>
+      expect(createSwapRequest).toHaveBeenCalledWith({ offering_shift_id: 'shift-7', target_user_id: 'u9' })
+    );
+    expect(getShift).toHaveBeenCalledWith('shift-7');
+    expect(await within(dialog).findByText(/on the roster until Lee Park accepts\./)).toBeInTheDocument();
+    expect(withdrawSignup).not.toHaveBeenCalled();
   });
 
   it('keeps the spot when the member changes their mind', async () => {
