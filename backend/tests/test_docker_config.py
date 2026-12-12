@@ -949,8 +949,9 @@ class TestAuditArchivesLandOnAMount:
         harness = f"""
 set -eu
 log="{tmp_path}/calls"
-chown() {{ echo "chown $*" >> "$log"; }}
-chmod() {{ echo "chmod $*" >> "$log"; }}
+_args() {{ if [ "${{!#}}" = . ]; then echo "$* in $(pwd -P)"; else echo "$*"; fi; }}
+chown() {{ echo "chown $(_args "$@")" >> "$log"; }}
+chmod() {{ echo "chmod $(_args "$@")" >> "$log"; }}
 print_header() {{ :; }}
 print_success() {{ :; }}
 eval "$(sed -n '/^create_directories() {{/,/^}}/p' "{script}")"
@@ -960,13 +961,15 @@ create_directories
 """
         subprocess.run(["bash", "-c", harness], check=True)
         calls = (tmp_path / "calls").read_text().splitlines()
-        archive = f"{tmp_path}/appdata/data/audit_archives"
-        assert (tmp_path / "appdata" / "data" / "audit_archives").is_dir()
-        give = f"chown -hR 1000:1000 {archive}"
+        archive = tmp_path / "appdata" / "data" / "audit_archives"
+        assert archive.is_dir()
+        # Changed from inside the folder, so a swap of the path for a link
+        # after the check cannot redirect chmod.
+        give = f"chown -hR 1000:1000 . in {archive.resolve()}"
         assert give in calls, calls
         data_chown = f"chown -hR 1000:1000 {tmp_path}/appdata/data/"
         assert calls.index(give) > calls.index(data_chown), calls
-        assert f"chmod 700 {archive}" in calls
+        assert f"chmod 700 . in {archive.resolve()}" in calls
 
     def test_unraid_setup_gives_backend_folders_to_the_backend_user(
         self, tmp_path: Path
@@ -980,8 +983,9 @@ create_directories
         harness = f"""
 set -eu
 log="{tmp_path}/calls"
-chown() {{ echo "chown $*" >> "$log"; }}
-chmod() {{ echo "chmod $*" >> "$log"; }}
+_args() {{ if [ "${{!#}}" = . ]; then echo "$* in $(pwd -P)"; else echo "$*"; fi; }}
+chown() {{ echo "chown $(_args "$@")" >> "$log"; }}
+chmod() {{ echo "chmod $(_args "$@")" >> "$log"; }}
 print_header() {{ :; }}
 print_success() {{ :; }}
 eval "$(sed -n '/^create_directories() {{/,/^}}/p' "{script}")"
@@ -1014,8 +1018,9 @@ create_directories
         harness = f"""
 set -eu
 log="{tmp_path}/calls"
-chown() {{ echo "chown $*" >> "$log"; }}
-chmod() {{ echo "chmod $*" >> "$log"; }}
+_args() {{ if [ "${{!#}}" = . ]; then echo "$* in $(pwd -P)"; else echo "$*"; fi; }}
+chown() {{ echo "chown $(_args "$@")" >> "$log"; }}
+chmod() {{ echo "chmod $(_args "$@")" >> "$log"; }}
 print_header() {{ :; }}
 print_success() {{ :; }}
 print_error() {{ echo "$*" >&2; }}
@@ -1031,19 +1036,32 @@ create_directories
 
     @staticmethod
     def _run_update_step(
-        tmp_path: Path, uid: int, env_text: str = "", chown_fails: bool = False
+        tmp_path: Path,
+        uid: int,
+        env_text: str = "",
+        chown_fails: bool = False,
+        swap_archive_for: Path | None = None,
     ):
         """Runs update.sh's give_backend_folders with chown and chmod recorded,
         as root or not, against an install under tmp_path."""
         script = ROOT_DIR / "unraid" / "update.sh"
         (tmp_path / ".env").write_text(env_text)
+        # Stands in for the backend swapping the archive folder for a link
+        # between the update's symlink check and its chmod.
+        swap = (
+            f"""mkdir() {{ command mkdir "$@"; rm -rf "$2"; ln -s "{swap_archive_for}" "$2"; }}"""
+            if swap_archive_for
+            else ""
+        )
         harness = f"""
 set -euo pipefail
 cd "{tmp_path}"
 log="{tmp_path}/calls"
-chown() {{ echo "chown $*" >> "$log"; {"return 1" if chown_fails else ":"}; }}
-chmod() {{ echo "chmod $*" >> "$log"; }}
+_args() {{ if [ "${{!#}}" = . ]; then echo "$* in $(pwd -P)"; else echo "$*"; fi; }}
+chown() {{ echo "chown $(_args "$@")" >> "$log"; {"return 1" if chown_fails else ":"}; }}
+chmod() {{ echo "chmod $(_args "$@")" >> "$log"; }}
 id() {{ echo {uid}; }}
+{swap}
 err() {{ echo "$*" >&2; }}
 warn() {{ echo "$*" >&2; }}
 eval "$(sed -n '/^give_backend_folders() {{/,/^}}/p' "{script}")"
@@ -1070,8 +1088,8 @@ if ! give_backend_folders; then exit 1; fi
         assert not [c for c in calls if "mysql" in c], calls
         archive = app / "data" / "audit_archives"
         assert archive.is_dir()
-        assert f"chown -hR 1000:1000 {archive}" in calls
-        assert f"chmod 700 {archive}" in calls
+        assert f"chown -hR 1000:1000 . in {archive.resolve()}" in calls
+        assert f"chmod 700 . in {archive.resolve()}" in calls
 
     def test_unraid_update_stops_when_a_chown_fails(self, tmp_path: Path):
         """Run as an if condition, the function does not get set -e, so a
@@ -1118,6 +1136,22 @@ if ! give_backend_folders; then exit 1; fi
         assert "symbolic link" in result.stderr
         assert calls == []
 
+    def test_unraid_update_does_not_chmod_through_a_link_swapped_in_late(
+        self, tmp_path: Path
+    ):
+        """The backend can write data/ while the update runs, so the folder
+        can become a link after the symlink check; the change must not
+        follow it."""
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        (tmp_path / "appdata" / "data").mkdir(parents=True)
+        result, calls = self._run_update_step(
+            tmp_path, uid=0, swap_archive_for=elsewhere
+        )
+        assert result.returncode != 0
+        assert "Could not secure" in result.stderr
+        assert not [c for c in calls if "elsewhere" in c or "chmod" in c], calls
+
     def test_unraid_update_as_another_user_changes_nothing_and_says_how(
         self, tmp_path: Path
     ):
@@ -1126,7 +1160,7 @@ if ! give_backend_folders; then exit 1; fi
         result, calls = self._run_update_step(tmp_path, uid=1000)
         assert result.returncode == 0, result.stderr
         assert calls == []
-        assert "chown -hR 1000:1000" in result.stderr
+        assert f"chown -hR 1000:1000 '{app}/data/' '{app}/uploads/'" in result.stderr
 
     def test_unraid_setup_refuses_a_symlink_in_place_of_the_archive_dir(
         self, tmp_path: Path
@@ -1142,8 +1176,9 @@ if ! give_backend_folders; then exit 1; fi
         harness = f"""
 set -eu
 log="{tmp_path}/calls"
-chown() {{ echo "chown $*" >> "$log"; }}
-chmod() {{ echo "chmod $*" >> "$log"; }}
+_args() {{ if [ "${{!#}}" = . ]; then echo "$* in $(pwd -P)"; else echo "$*"; fi; }}
+chown() {{ echo "chown $(_args "$@")" >> "$log"; }}
+chmod() {{ echo "chmod $(_args "$@")" >> "$log"; }}
 print_header() {{ :; }}
 print_success() {{ :; }}
 print_error() {{ echo "$*" >&2; }}

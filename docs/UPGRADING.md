@@ -162,7 +162,7 @@ hand:
 
 ```bash
 cd /mnt/user/appdata/the-logbook
-chown -hR 1000:1000 data uploads logs
+chown -hR 1000:1000 data/ uploads/ logs/
 ```
 
 ### Unraid: audit archives move onto a host folder (2026-12-12)

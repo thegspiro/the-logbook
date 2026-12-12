@@ -311,7 +311,7 @@ chmod -R 755 .
 
 # Unraid permissions (the backend runs as uid 1000 and writes data, uploads, logs)
 chown -R 99:100 /mnt/user/appdata/the-logbook/
-chown -hR 1000:1000 /mnt/user/appdata/the-logbook/data /mnt/user/appdata/the-logbook/uploads /mnt/user/appdata/the-logbook/logs
+chown -hR 1000:1000 /mnt/user/appdata/the-logbook/data/ /mnt/user/appdata/the-logbook/uploads/ /mnt/user/appdata/the-logbook/logs/
 ```
 
 ### Database Connection Failed

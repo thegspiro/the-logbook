@@ -293,8 +293,16 @@ create_directories() {
         exit 1
     fi
     mkdir -p "$archive_dir"
-    chown -hR 1000:1000 "$archive_dir"
-    chmod 700 "$archive_dir"
+    # The check above can be raced: the folder can be swapped for a link
+    # before chmod, which follows links. So change it from inside: cd -P lands
+    # in the real folder, its resolved path must be data/audit_archives, and
+    # "." is that folder whatever the path points to afterwards.
+    if ! (cd -P -- "$archive_dir" \
+        && [ "$(pwd -P)" = "$(cd -P -- "$INSTALL_DIR/data" && pwd -P)/audit_archives" ] \
+        && chown -hR 1000:1000 . && chmod 700 .); then
+        print_error "Could not secure $archive_dir; check that it is a folder and run setup again"
+        exit 1
+    fi
 
     print_success "Directories created with correct permissions"
 }

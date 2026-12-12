@@ -312,7 +312,7 @@ give_backend_folders() {
     if [ "$(id -u)" -ne 0 ]; then
         warn "Not running as root, so the backend's folders were left as they are."
         warn "If uploads or the audit archive fail, run as root:"
-        warn "    chown -hR 1000:1000 $APPDATA_DIR/data $APPDATA_DIR/uploads $APPDATA_DIR/logs"
+        warn "    chown -hR 1000:1000 '$APPDATA_DIR/data/' '$APPDATA_DIR/uploads/' '$APPDATA_DIR/logs/'"
         return 0
     fi
     for dir in data uploads logs; do
@@ -323,8 +323,17 @@ give_backend_folders() {
     # A custom AUDIT_ARCHIVE_DIR in .env is the operator's to provision.
     if [ -d "$APPDATA_DIR/data" ] && ! grep -q '^AUDIT_ARCHIVE_DIR=' .env 2>/dev/null; then
         mkdir -p "$archive" || return 1
-        chown -hR 1000:1000 "$archive" || return 1
-        chmod 700 "$archive" || return 1
+        # The backend can still write data/ while this runs, so the check
+        # above can be raced, and chmod follows links. Change the folder from
+        # inside instead, as unraid-setup.sh does: cd -P lands in the real
+        # folder, which must resolve to data/audit_archives, and "." stays
+        # that folder whatever the path points to afterwards.
+        if ! (cd -P -- "$archive" \
+            && [ "$(pwd -P)" = "$(cd -P -- "$APPDATA_DIR/data" && pwd -P)/audit_archives" ] \
+            && chown -hR 1000:1000 . && chmod 700 .); then
+            err "Could not secure $archive; check that it is a folder and re-run."
+            return 1
+        fi
     fi
     return 0
 }

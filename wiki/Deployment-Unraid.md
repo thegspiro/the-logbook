@@ -127,7 +127,7 @@ Then create the data directories and start:
 ```bash
 mkdir -p mysql redis data uploads logs /mnt/user/backups/the-logbook
 chown -R 99:100 mysql redis /mnt/user/backups/the-logbook
-chown -hR 1000:1000 data uploads logs
+chown -hR 1000:1000 data/ uploads/ logs/
 docker compose build
 docker compose up -d
 ```
