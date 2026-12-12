@@ -106,6 +106,13 @@ DEFAULT_EVENT_HOUR_MAPPINGS: List[Dict[str, str]] = [
         "event_type": "business_meeting",
         "category_name": "Meetings & Governance",
     },
+    # Owner decision, 2026-12-12: members who work a recruitment event are
+    # credited for it. Without a mapping an event type credits nothing, so a
+    # recruitment night's signup sheet would record attendance and no hours.
+    {
+        "event_type": "recruitment",
+        "category_name": "Community Outreach",
+    },
 ]
 
 

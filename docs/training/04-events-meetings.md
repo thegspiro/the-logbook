@@ -3996,7 +3996,15 @@ How it differs from a public submission:
 
 An outreach event you put on the calendar yourself — a **Public Education**,
 **Fundraiser**, **Ceremony** or **Social** event no request asked for — can
-open the same volunteer signup sheet a request can.
+open the same volunteer signup sheet a request can. So can a **Recruitment**
+event _(2026-12-12)_: everything below works the same way for one, though a
+recruitment event is not counted in the outreach reports.
+
+Members who sign up and attend are credited hours in the category your
+department maps the event's type to under the event hour-tracking settings.
+New departments start with Recruitment mapped to **Community Outreach**; if
+yours has no mapping for a type, its sheet records who came and credits no
+hours.
 
 1. Open the event. The **Volunteer staffing** card is shown on an outreach
    event that is not cancelled.
@@ -4025,7 +4033,9 @@ open and red while none is, and how many seats are still open.
 
 - **Assign someone**, on an open seat, seats a member you choose in that
   seat's role. It is shown to officers who can assign shifts (the same
-  permission the crew board uses).
+  permission the crew board uses). The built-in **Community Outreach
+  Manager** position has that permission _(2026-12-12)_; it covers duty
+  shifts as well as signup sheets.
 - **Give up my spot**, on your own seat, asks first (**Give up your spot?**,
   with **Keep it**) and then opens the seat again.
 

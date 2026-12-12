@@ -282,7 +282,7 @@ positions. Owner decisions of 2026-11-24 make it outreach, not a duty shift:
 - **Claiming** — on the board, an open seat claims the role it names; with
   more than one role open, the panel reads "Choose a role above to sign up."
   instead of a single **Take a seat on this event**. The details window's
-  **Sign yourself up for this outreach event** picks a role, essential roles
+  **Sign yourself up for this event** picks a role, essential roles
   first, an optional one reading "(1 open, optional)".
 - **Says "event", not "shift"** _(2026-12-05)_ — on a sheet the buttons,
   confirmations, toasts and the server's check-in and signup-closed messages
