@@ -109,7 +109,7 @@ const SECTIONS = (
     [
       'new_business',
       'New Business',
-      'A motion to buy replacement supply hose carried. Captain Smith will get a quote before the next meeting.',
+      'A motion to buy replacement supply hose carried. John Smith will get a quote before the next meeting.',
     ],
     ['adjournment', 'Adjournment', 'Adjourned at 8:41 PM.'],
   ] as [string, string, string][]
