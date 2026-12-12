@@ -1321,12 +1321,23 @@ async def update_event_request_status(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
 ):
-    """Update the status of an event request."""
+    """Update the status of an event request.
+
+    The read is locking (CLAUDE.md pitfall #36, same reasoning as
+    ``schedule_request``): two submissions of the same transition would
+    otherwise both read the pre-transition status and both pass the check
+    below before either commits, each writing its own notes/assignee/decline
+    reason over the other's. Locking the row serializes them so the second
+    re-reads the already-transitioned status and is rejected by the same
+    check.
+    """
     result = await db.execute(
-        select(EventRequest).where(
+        select(EventRequest)
+        .where(
             EventRequest.id == request_id,
             EventRequest.organization_id == current_user.organization_id,
         )
+        .with_for_update()
     )
     event_request = result.scalar_one_or_none()
     if not event_request:
@@ -1650,6 +1661,20 @@ async def schedule_request(
     Transitions the request to SCHEDULED status, stores the confirmed date,
     and optionally creates a calendar Event with location/room booking
     (which checks for double-booking via LocationService).
+
+    The initial read is a locking one (CLAUDE.md pitfall #36): the handler
+    reads the request's status, decides the transition is legal, and only
+    commits once at the end, with real work (creating the calendar event,
+    copying an apparatus crew, moving the staffing sheet) in between. Two
+    submissions of the same PATCH -- a double-click, or a retry of a request
+    that timed out after it was processed -- would otherwise both read the
+    pre-transition status, both pass the check, and both create their own
+    calendar ``Event``: one commit's `event_id` wins the request's own
+    column, and the other's event is never linked to anything, a phantom
+    entry on the department's calendar. Locking this row serializes the two
+    submissions; the second then re-reads the already-`SCHEDULED` status
+    after the first commits and is rejected by the same transition check
+    below, rather than creating a second event.
     """
     result = await db.execute(
         select(EventRequest)
@@ -1658,6 +1683,7 @@ async def schedule_request(
             EventRequest.id == request_id,
             EventRequest.organization_id == current_user.organization_id,
         )
+        .with_for_update()
     )
     event_request = result.scalar_one_or_none()
     if not event_request:
@@ -2007,12 +2033,19 @@ async def postpone_request(
     Postpone an event request, optionally setting a new date or leaving it open.
 
     Can transition from in_progress or scheduled to postponed.
+
+    The read is locking (CLAUDE.md pitfall #36, same reasoning as
+    ``schedule_request``): without it, two submissions of the same postpone
+    could both read the pre-transition status and both pass the check below
+    before either commits.
     """
     result = await db.execute(
-        select(EventRequest).where(
+        select(EventRequest)
+        .where(
             EventRequest.id == request_id,
             EventRequest.organization_id == current_user.organization_id,
         )
+        .with_for_update()
     )
     event_request = result.scalar_one_or_none()
     if not event_request:
