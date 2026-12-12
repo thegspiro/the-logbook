@@ -1,0 +1,89 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/09-training-pipelines-officer-guide.md — CHAPTERS 1 and 2",
+  "series": "Training Pipelines, Officer's Guide",
+  "chapter": "Chapters 1 & 2",
+  "title": "What a Pipeline Is, and Enrolling Members",
+  "callout": "Requirement → Pipeline → Enrollment",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "What a training pipeline is",
+      "say": "Certifications tell you what a member has. A pipeline tells you where they are on the way there. If you run a recruit school, a driver-operator program, or any path where people earn their way forward, this tracks every one of them, from day one to certified."
+    },
+    {
+      "id": "requirement",
+      "say": "Quick vocabulary, because these get mixed up. A requirement is one thing a member has to do: forty hours of fundamentals, a written exam, a skills evaluation."
+    },
+    {
+      "id": "program",
+      "say": "A program, or pipeline, is an ordered collection of those requirements, here in three phases. And an enrollment is one member's journey through it."
+    },
+    {
+      "id": "spreadsheet",
+      "section": "Why it beats a spreadsheet",
+      "say": "Once a member is enrolled, their progress updates on its own, from the shifts they work, the training they attend, the skills they pass and the courses they import. Your job shifts from data entry to watching who needs help."
+    },
+    {
+      "id": "roster",
+      "section": "The Enrollments tab",
+      "say": "Every pipeline has an Enrollments tab. It's your roster: each member by name, their status, and their overall percentage. No user IDs, no guessing."
+    },
+    {
+      "id": "open",
+      "say": "To add someone, press the green Enroll button at the top of the page."
+    },
+    {
+      "id": "picker",
+      "section": "The eligibility-aware picker",
+      "say": "The picker checks who can actually be enrolled, and it starts on Show eligible only."
+    },
+    {
+      "id": "tags",
+      "say": "Turn that off to see everyone. Each member is tagged: already enrolled here, blocked by a prerequisite they haven't finished, or a note that they're also in another program."
+    },
+    {
+      "id": "hard",
+      "say": "Two things are hard blocks: already being enrolled in this program, and a missing prerequisite. Being in another program is only advisory. A recruit can be in several paths at once, so they stay selectable, just flagged."
+    },
+    {
+      "id": "bulk",
+      "section": "Bulk enroll",
+      "say": "Enrolling a whole recruit class? Select them all, set a target date if you like, and enroll them in one action."
+    },
+    {
+      "id": "result",
+      "say": "Anyone a real gate blocks is held back and reported, so there's never a silent half-enrollment. Each member starts at the first phase, with a fresh progress record."
+    },
+    {
+      "id": "cohort",
+      "section": "Enrolling by generating a cohort",
+      "say": "There's a third way in, for a program taught as a scheduled class series. Open Course Cohorts, and start a new cohort."
+    },
+    {
+      "id": "wizard",
+      "say": "Pick the course, set the start date and pattern, and check the dates it works out."
+    },
+    {
+      "id": "roster-step",
+      "say": "On the roster step, the members you pick are enrolled in the pipeline and added to every class on their calendar."
+    },
+    {
+      "id": "confirm",
+      "say": "Same pipeline, same fresh progress records. A recruit who's already enrolled, say one repeating the school, keeps the progress they had. To reset them, pick Start new cycle on their enrollment."
+    },
+    {
+      "id": "outro",
+      "say": "That's how members get in. Next: how their progress updates, and the feeds behind it."
+    }
+  ]
+}
