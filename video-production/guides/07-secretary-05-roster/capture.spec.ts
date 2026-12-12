@@ -457,6 +457,16 @@ async function mock(page: Page) {
       }
       if (sub === 'supervisor') return json(route, { member_id: target.id, current: null, history: [] });
       if (sub === 'leaves-of-absence') return json(route, []);
+      if (sub === 'qualifications') return json(route, []);
+      if (sub === 'status-change') {
+        return json(route, {
+          user_id: target.id,
+          status: target.status,
+          status_changed_at: null,
+          status_change_reason: null,
+          allowed_next_statuses: ['leave', 'inactive', 'suspended', 'retired'],
+        });
+      }
       return route.fallback();
     }
   );
