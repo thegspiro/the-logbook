@@ -896,6 +896,13 @@ None of these is a regression from the range. Each is a gap the pass found
 while checking the guides against the code; the guides describe the behaviour
 as it stands. The Website News limit is under the Public Website section above.
 
+- **Settled 2026-12-05 by #4958; nothing left to enforce.** The owner's
+  decision of that date replaced the required note with an **Ask to be
+  excused** section in the same form, ticked by default. The reason now lives
+  on the excuse request, whose fields the server checks. Unticking it is
+  allowed on purpose and declines through `POST …/declined-without-asking`,
+  so requiring a reason in `POST /events/{id}/rsvp` would reverse that
+  decision. As recorded:
 - **The reason for declining a counting session or meeting is required only
   in the browser.** The RSVP form will not save **Not going** without an
   answer to **Why can't you attend?** (#4771, #4801), but
