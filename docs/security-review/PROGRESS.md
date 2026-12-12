@@ -95,6 +95,29 @@ third, cascading failure the same way) across two re-runs.
 
 **PR (this pass, pass 21):** [#5168](https://github.com/thegspiro/the-logbook/pull/5168).
 
+**Watchdog tend, 2026-12-12.** Step 0 found exactly one open
+`claude/security-review-*` PR (#5168, this one) — re-checked immediately
+before this note. CI on the current head (`8122def5d`): every job that runs
+for a docs-only change is green (`CI Success`, `Backend Lint`, `Backend Unit
+Tests`, both `Frontend Tests` shards, `Migration Chain`, `Docs Link Check`,
+`Changed Areas`, `Gitleaks`, `Trivy`, SBOM, Docker image, `Claude review`);
+the backend-type-check/security-scan/integration and frontend
+lint-build/E2E jobs are `skipped`, correctly, since the diff touches only
+`docs/security-review/EC-14-equipment-check-shifts.md` and this file.
+`mergeable_state`: `clean`. Review activity: Devin — no issues found; Codex
+— code review and security review both completed with `has_any_findings:
+false`; Copilot's two attempts both failed on reviewer quota, not on the PR,
+and left no thread. No unresolved review threads of any kind.
+
+Armed auto-merge (`pulls/5168/ccr/auto_merge -X PUT -f
+merge_method=squash`) per Step 0 bullet 5. It returned `422 Pull request is
+in clean status` rather than succeeding, and a re-fetch immediately after
+shows `auto_merge: null`, `merged: false`, `state: open` — the documented
+edge case where GitHub treats an already-clean PR as having nothing left to
+wait for, rather than scheduling a merge. Not retried. This PR is fully
+green and needs a maintainer's direct merge; reported to the user. Ending
+the turn without starting Feature 15.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 13, Apparatus & NFC, pass 28), preserved for history</summary>
 
