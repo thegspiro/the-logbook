@@ -132,6 +132,7 @@ from app.utils.org_timezone import (
     org_today,
     scheduling_timezone,
 )
+from app.utils.submission_keys import hash_submission_key
 
 if TYPE_CHECKING:
     # Only for the helper's annotation; the handlers import Event where they
@@ -327,14 +328,20 @@ def _submitted_reply(event_request: EventRequest) -> dict:
 
 
 async def _request_by_key(
-    db: AsyncSession, organization_id: str, submission_key: str
+    db: AsyncSession, organization_id: str, key_digest: str, lock: bool = False
 ) -> Optional[EventRequest]:
-    result = await db.execute(
-        select(EventRequest).where(
-            EventRequest.organization_id == organization_id,
-            EventRequest.submission_key == submission_key,
-        )
+    """The request already stored in this organization under this key digest.
+
+    *lock* makes it a locking read, which sees (or waits for) a racing copy's
+    row where the transaction's REPEATABLE READ snapshot would not.
+    """
+    query = select(EventRequest).where(
+        EventRequest.organization_id == organization_id,
+        EventRequest.submission_key == key_digest,
     )
+    if lock:
+        query = query.with_for_update()
+    result = await db.execute(query)
     return result.scalar_one_or_none()
 
 
@@ -394,8 +401,13 @@ async def submit_public_event_request(
     # no second request, no email, no allowance spent (EV2-64, owner decision
     # 2026-12-12). Ahead of every other check so the repeat is answered the
     # same way even if a setting changed in between.
-    if data.submission_key:
-        prior = await _request_by_key(db, organization_id, data.submission_key)
+    # Only the key's digest is stored: the reply carries the status token, so
+    # a plain key read out of the table could be replayed to obtain it.
+    key_digest = (
+        hash_submission_key(data.submission_key) if data.submission_key else None
+    )
+    if key_digest:
+        prior = await _request_by_key(db, organization_id, key_digest)
         if prior is not None:
             return _submitted_reply(prior)
 
@@ -443,6 +455,12 @@ async def submit_public_event_request(
         f"pub_event_request:{organization_id}",
         public_daily_limit(pipeline),
     ):
+        # A copy that missed the lookup above while the first copy took the
+        # day's last slot is still a repeat: answer it, don't refuse it.
+        if key_digest:
+            prior = await _request_by_key(db, organization_id, key_digest, lock=True)
+            if prior is not None:
+                return _submitted_reply(prior)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="This department is not accepting further requests today.",
@@ -468,7 +486,7 @@ async def submit_public_event_request(
         special_requests=data.special_requests,
         status=EventRequestStatus.SUBMITTED,
         ip_address=get_client_ip(request),
-        submission_key=data.submission_key,
+        submission_key=key_digest,
     )
     db.add(event_request)
     try:
@@ -479,8 +497,8 @@ async def submit_public_event_request(
         # This copy has already spent a slot of the daily allowance.
         await db.rollback()
         prior = (
-            await _request_by_key(db, organization_id, data.submission_key)
-            if data.submission_key
+            await _request_by_key(db, organization_id, key_digest)
+            if key_digest
             else None
         )
         if prior is None:

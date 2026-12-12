@@ -255,7 +255,9 @@ class EventRequest(Base):
     # a double tap, or a retry after a lost reply — a no-op rather than a
     # second request: the lookup before the insert answers the common case,
     # and the constraint catches two copies racing past it. NULL for requests
-    # made in the app, and for API callers that send no key.
+    # made in the app, and for API callers that send no key. Holds the key's
+    # SHA-256 digest, never the key: presenting the key returns the request's
+    # status token (app/utils/submission_keys.py).
     submission_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
 
     # Metadata

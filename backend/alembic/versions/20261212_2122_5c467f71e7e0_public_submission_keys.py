@@ -10,7 +10,8 @@ Adds a nullable ``submission_key`` (String 64) to ``form_submissions`` and
 ``event_requests``, each with a unique constraint: per form on submissions,
 per organization on requests. Every existing row gets NULL, and MySQL and
 MariaDB allow any number of NULLs in a unique index, so the constraint holds
-on a populated table without settling anything first.
+on a populated table without settling anything first. The column holds the
+key's SHA-256 digest (64 hex characters), never the key itself.
 
 ``event_requests`` is one of the tables only ``create_all`` builds on a fresh
 install, and ``form_submissions`` is checked the same way, so each step is

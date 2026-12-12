@@ -52,10 +52,14 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
   // Honeypot ref - hidden from real users, bots will fill it
   const honeypotRef = useRef<HTMLInputElement>(null);
   const submitInFlight = useRef(false);
-  // One key per filled-in response, kept across a failed attempt so a retry
-  // of a submission the server did receive is recognised as the same one.
-  // A new key only for "Submit Another Response".
+  // One key per set of answers sent (EV2-64). A retry of the same answers
+  // after a failed attempt reuses the key, so a submission the server did
+  // receive is recognised as the same one. Answers edited after a failed
+  // attempt get a new key: the first attempt may have landed, and resending
+  // its key would be answered with that first submission, dropping the edit.
+  // "Submit Another Response" also starts a new key.
   const submissionKey = useRef(newSubmissionKey());
+  const answersSentWithKey = useRef<string | null>(null);
   // The fields' default values, which "Submit Another Response" starts from.
   const defaultsRef = useRef<Record<string, string>>({});
   const [loadFailedRetryable, setLoadFailedRetryable] = useState(false);
@@ -156,6 +160,11 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
       const visibleAnswers = Object.fromEntries(
         Object.entries(formData).filter(([fieldId]) => visibleFieldIds.has(fieldId))
       );
+      const answers = JSON.stringify(Object.entries(visibleAnswers).sort(([a], [b]) => a.localeCompare(b)));
+      if (answersSentWithKey.current !== null && answersSentWithKey.current !== answers) {
+        submissionKey.current = newSubmissionKey();
+      }
+      answersSentWithKey.current = answers;
       const result = await publicFormsService.submitForm(
         slug ?? '',
         visibleAnswers,
@@ -433,6 +442,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
                 setSubmitted(false);
                 setFormData({ ...defaultsRef.current });
                 submissionKey.current = newSubmissionKey();
+                answersSentWithKey.current = null;
               }}
               className="btn-info mt-6 px-6"
             >

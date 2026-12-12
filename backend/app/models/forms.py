@@ -357,7 +357,8 @@ class FormSubmission(Base):
     # The random key the public form page sends with each response (EV2-64),
     # unique per form so a repeat of the same response is answered with the
     # first one instead of stored, processed and notified again. NULL for
-    # in-app submissions and callers that send none.
+    # in-app submissions and callers that send none. Holds the key's SHA-256
+    # digest, never the key (app/utils/submission_keys.py).
     submission_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
 
     # Metadata

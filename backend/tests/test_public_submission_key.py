@@ -7,6 +7,7 @@ slot of the daily allowance; two copies racing past the lookup are settled by
 the unique constraint, and the loser answers with the winner's row.
 """
 
+import hashlib
 import json
 import uuid
 from unittest.mock import AsyncMock, patch
@@ -27,6 +28,7 @@ from app.services.forms_service import FormsService
 
 KEY = "3f9c2a7b5d1e4f6081a2b3c4d5e6f708"
 OTHER_KEY = "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+KEY_DIGEST = hashlib.sha256(KEY.encode()).hexdigest()
 
 
 def _uid() -> str:
@@ -204,11 +206,11 @@ class TestPublicFormRepeats:
         real_lookup = FormsService._submission_by_key
         calls = []
 
-        async def lookup_misses_once(self, *args):
+        async def lookup_misses_once(self, *args, **kwargs):
             calls.append(args)
             if len(calls) == 1:
                 return None
-            return await real_lookup(self, *args)
+            return await real_lookup(self, *args, **kwargs)
 
         with patch.object(FormsService, "_submission_by_key", lookup_misses_once):
             second = await _submit_form(db_session, form, KEY)
@@ -216,6 +218,128 @@ class TestPublicFormRepeats:
         assert second.id == first.id
         assert len(calls) == 2
         assert await _form_rows(db_session, form) == 1
+
+    async def test_the_key_is_stored_as_its_digest(self, db_session, form_cap):
+        # The key is a bearer secret for the first submission's reply, so a
+        # reader of the table or a backup must not be able to replay it.
+        form = await _open_form(db_session, await _org(db_session))
+        await _submit_form(db_session, form, KEY)
+
+        stored = (
+            await db_session.execute(
+                select(FormSubmission.submission_key).where(
+                    FormSubmission.form_id == form.id
+                )
+            )
+        ).scalar_one()
+        assert stored == KEY_DIGEST
+
+    async def test_a_repeat_refused_by_the_cap_answers_with_the_first(
+        self, db_session, form_cap
+    ):
+        # The first copy took the last slot of the day while this one was
+        # past its lookup: the cap must not answer for a submission received.
+        form = await _open_form(db_session, await _org(db_session))
+        first = await _submit_form(db_session, form, KEY)
+        form_cap.return_value = True
+
+        real_lookup = FormsService._submission_by_key
+        calls = []
+
+        async def lookup_misses_once(self, *args, **kwargs):
+            calls.append(args)
+            if len(calls) == 1:
+                return None
+            return await real_lookup(self, *args, **kwargs)
+
+        with patch.object(FormsService, "_submission_by_key", lookup_misses_once):
+            second = await _submit_form(db_session, form, KEY)
+
+        assert second.id == first.id
+        assert await _form_rows(db_session, form) == 1
+
+    async def test_a_member_repeat_on_a_one_response_form_answers_with_the_first(
+        self, db_session, form_cap
+    ):
+        org_id = await _org(db_session)
+        member_id = _uid()
+        await db_session.execute(
+            text(
+                "INSERT INTO users (id, organization_id, username, first_name, "
+                "last_name, email, password_hash, status) VALUES (:id, :org, "
+                ":un, 'Pat', 'Member', :em, 'hashed', 'active')"
+            ),
+            {
+                "id": member_id,
+                "org": org_id,
+                "un": f"m-{member_id[:8]}",
+                "em": f"{member_id[:8]}@example.org",
+            },
+        )
+        form = await _open_form(db_session, org_id)
+        form.allow_multiple_submissions = False
+        form.require_authentication = True
+        await db_session.flush()
+        service = FormsService(db_session)
+        answers = {str(form.fields[0].id): "Pat Member"}
+        first, error = await service.submit_public_form(
+            form.public_slug, answers, submitted_by=member_id, submission_key=KEY
+        )
+        assert error is None
+        assert first is not None
+
+        real_lookup = FormsService._submission_by_key
+        calls = []
+
+        async def lookup_misses_once(self, *args, **kwargs):
+            calls.append(args)
+            if len(calls) == 1:
+                return None
+            return await real_lookup(self, *args, **kwargs)
+
+        with patch.object(FormsService, "_submission_by_key", lookup_misses_once):
+            second, error = await service.submit_public_form(
+                form.public_slug, answers, submitted_by=member_id, submission_key=KEY
+            )
+
+        assert error is None
+        assert second is not None
+        assert second.id == first.id
+
+    async def test_a_new_key_on_a_one_response_form_is_still_refused(
+        self, db_session, form_cap
+    ):
+        org_id = await _org(db_session)
+        member_id = _uid()
+        await db_session.execute(
+            text(
+                "INSERT INTO users (id, organization_id, username, first_name, "
+                "last_name, email, password_hash, status) VALUES (:id, :org, "
+                ":un, 'Pat', 'Member', :em, 'hashed', 'active')"
+            ),
+            {
+                "id": member_id,
+                "org": org_id,
+                "un": f"m-{member_id[:8]}",
+                "em": f"{member_id[:8]}@example.org",
+            },
+        )
+        form = await _open_form(db_session, org_id)
+        form.allow_multiple_submissions = False
+        form.require_authentication = True
+        await db_session.flush()
+        service = FormsService(db_session)
+        answers = {str(form.fields[0].id): "Pat Member"}
+        await service.submit_public_form(
+            form.public_slug, answers, submitted_by=member_id, submission_key=KEY
+        )
+
+        second, error = await service.submit_public_form(
+            form.public_slug, answers, submitted_by=member_id, submission_key=OTHER_KEY
+        )
+
+        assert second is None
+        assert error == "You have already submitted this form"
 
 
 # ---------------------------------------------------------------------------
@@ -311,11 +435,11 @@ class TestPublicRequestRepeats:
         real_lookup = event_requests_endpoint._request_by_key
         calls = []
 
-        async def lookup_misses_once(*args):
+        async def lookup_misses_once(*args, **kwargs):
             calls.append(args)
             if len(calls) == 1:
                 return None
-            return await real_lookup(*args)
+            return await real_lookup(*args, **kwargs)
 
         with patch.object(
             event_requests_endpoint, "_request_by_key", lookup_misses_once
@@ -324,5 +448,48 @@ class TestPublicRequestRepeats:
 
         assert second == first
         assert len(calls) == 2
+        assert await _request_rows(db_session, org_id) == 1
+        assert notify.await_count == 1
+
+    async def test_the_key_is_stored_as_its_digest(
+        self, db_session, request_side_effects
+    ):
+        # A reader of the table holding the plain key could replay it and be
+        # handed the request's status token, which can cancel the request.
+        org_id = await _org(db_session, _PIPELINE)
+        await _submit_request(db_session, org_id, KEY)
+
+        stored = (
+            await db_session.execute(
+                select(EventRequest.submission_key).where(
+                    EventRequest.organization_id == org_id
+                )
+            )
+        ).scalar_one()
+        assert stored == KEY_DIGEST
+
+    async def test_a_repeat_refused_by_the_cap_answers_with_the_first(
+        self, db_session, request_side_effects
+    ):
+        cap, notify = request_side_effects
+        org_id = await _org(db_session, _PIPELINE)
+        first = await _submit_request(db_session, org_id, KEY)
+        cap.return_value = True
+
+        real_lookup = event_requests_endpoint._request_by_key
+        calls = []
+
+        async def lookup_misses_once(*args, **kwargs):
+            calls.append(args)
+            if len(calls) == 1:
+                return None
+            return await real_lookup(*args, **kwargs)
+
+        with patch.object(
+            event_requests_endpoint, "_request_by_key", lookup_misses_once
+        ):
+            second = await _submit_request(db_session, org_id, KEY)
+
+        assert second == first
         assert await _request_rows(db_session, org_id) == 1
         assert notify.await_count == 1

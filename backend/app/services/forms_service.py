@@ -56,6 +56,7 @@ from app.utils.org_timezone import (
     today_in,
 )
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
+from app.utils.submission_keys import hash_submission_key
 
 if TYPE_CHECKING:
     from app.models.membership_pipeline import ProspectiveMember
@@ -1864,12 +1865,20 @@ class FormsService:
         loser returns the winner's row. A racing copy has already reserved a
         slot of the daily allowance by then, which is accepted: it takes two
         requests landing within the same few milliseconds.
+
+        A copy that missed the lookup can also be refused by a check the first
+        copy's row now trips — the one-response rule, or the daily allowance
+        the first copy took the last slot of. Before such a refusal is
+        returned, the key is looked up again with a locking read, which sees
+        (or waits for) the first copy's row, and the first submission is
+        returned instead.
+
+        Only the key's digest is stored and compared (``hash_submission_key``).
         """
+        key_digest = hash_submission_key(submission_key) if submission_key else None
         try:
-            if submission_key:
-                prior = await self._submission_by_key(
-                    slug, submission_key, submitted_by
-                )
+            if key_digest:
+                prior = await self._submission_by_key(slug, key_digest, submitted_by)
                 if prior is not None:
                     return prior, None
             try:
@@ -1883,19 +1892,23 @@ class FormsService:
                     submitted_by=submitted_by,
                     enforce_daily_cap=enforce_daily_cap,
                     honeypot_caught=bool(honeypot_value),
-                    submission_key=submission_key,
+                    submission_key=key_digest,
                 )
             except IntegrityError:
                 await self.db.rollback()
-                if not submission_key:
+                if not key_digest:
                     raise
-                prior = await self._submission_by_key(
-                    slug, submission_key, submitted_by
-                )
+                prior = await self._submission_by_key(slug, key_digest, submitted_by)
                 if prior is None:
                     raise
                 return prior, None
             if error:
+                if key_digest:
+                    prior = await self._submission_by_key(
+                        slug, key_digest, submitted_by, lock=True
+                    )
+                    if prior is not None:
+                        return prior, None
                 return None, error
             if submission is None:
                 # Caught by the honeypot: nothing stored, and the caller
@@ -1930,12 +1943,18 @@ class FormsService:
             return None, safe_error_detail(e)
 
     async def _submission_by_key(
-        self, slug: str, submission_key: str, submitted_by: Optional[str]
+        self,
+        slug: str,
+        key_digest: str,
+        submitted_by: Optional[str],
+        lock: bool = False,
     ) -> Optional[FormSubmission]:
         """The submission already stored on this public form under this key.
 
         Matched on the submitter too, so a key only ever answers for the
-        person (or anonymous visitor) who sent it first.
+        person (or anonymous visitor) who sent it first. *lock* makes it a
+        locking read: under REPEATABLE READ a plain read answers from the
+        transaction's snapshot, which predates a racing copy's commit.
         """
         form = await self.get_form_by_slug(slug)
         if form is None:
@@ -1943,8 +1962,10 @@ class FormsService:
         query = select(FormSubmission).where(
             FormSubmission.organization_id == str(form.organization_id),
             FormSubmission.form_id == str(form.id),
-            FormSubmission.submission_key == submission_key,
+            FormSubmission.submission_key == key_digest,
         )
+        if lock:
+            query = query.with_for_update()
         if submitted_by is None:
             query = query.where(FormSubmission.submitted_by.is_(None))
         else:

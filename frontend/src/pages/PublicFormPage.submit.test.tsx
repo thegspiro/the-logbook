@@ -149,6 +149,28 @@ describe('PublicFormPage submission key', () => {
     expect(keyOfCall(1)).toBe(keyOfCall(0));
   });
 
+  it('sends a new key when the answers were edited after a failed attempt', async () => {
+    // The first attempt may have reached the server even though its reply was
+    // lost. Resending its key with different answers would be answered with
+    // the first submission and the edit silently dropped.
+    const user = userEvent.setup();
+    mockSubmitForm.mockRejectedValueOnce(new Error('Network Error'));
+    renderPage();
+
+    const name = await screen.findByLabelText(/Full name/);
+    await user.type(name, 'Pat Doe');
+    await user.click(screen.getByRole('button', { name: /Submit/ }));
+    await screen.findByText('Network Error');
+    await user.type(name, ' Jr');
+    await user.click(screen.getByRole('button', { name: /Submit/ }));
+
+    await screen.findByText('Thanks');
+    expect(mockSubmitForm).toHaveBeenCalledTimes(2);
+    expect(mockSubmitForm.mock.calls[1]?.[1]).toEqual(expect.objectContaining({ name: 'Pat Doe Jr' }));
+    expect(keyOfCall(1)).toMatch(/^[0-9a-f]{32}$/);
+    expect(keyOfCall(1)).not.toBe(keyOfCall(0));
+  });
+
   it('sends a new key for another response', async () => {
     const user = userEvent.setup();
     renderPage();
