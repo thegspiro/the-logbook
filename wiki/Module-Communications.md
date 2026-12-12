@@ -769,6 +769,51 @@ notifications never stack. On the dashboard a stack is one My Updates row that
 opens the inbox. `GET /api/v1/notifications/my/unread-by-category` and
 `POST /api/v1/notifications/my/read-category`, both self-scoped.
 
+## Recipients: who received each message _(2026-12-11)_
+
+**Administration → Email Templates → Recipients**
+(`/communications/email-templates?tab=recipients`, `settings.manage`) answers
+"why is the Chief getting so many messages". It is read-only, and it reads the
+delivery logs rather than the rules each sender uses to pick its recipients, so
+it cannot disagree with what was actually sent.
+
+- **Two kinds of message.** _Email_ is read from the sent-email log, grouped by
+  template. _In-app notifications_ is read from the notification log, grouped
+  by category, with the subject lines inside each category. The subject lines
+  are shown only to a viewer who also holds `notifications.manage`, the
+  permission the department-wide Send Log is gated on.
+- **Two views.** _By message_ lists each message with how many were sent, the
+  members who received it and the positions those members held. _By position_
+  lists each position with its current holders and everything they received.
+- **Period.** 7, 30, 90, 180 or 365 days, up to how long the log is kept
+  (Organization Settings → data retention; 90 days by default for email) and
+  never more than 365. The page shows the period it used.
+- **Change it in.** Each message links to the screens that change it: its own
+  template and copies (CC), Scheduling's notification settings for shift
+  messages, and Member Emails & Texts. A template link opens that template
+  directly (`?tab=templates&template=<type>`). A message whose recipients are
+  fixed in code has no recipient setting to link to.
+
+What it does and does not count:
+
+| Case                                    | How it is shown                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A member in To                          | Counted once per message                                                                   |
+| A member in CC or BCC                   | Counted once per email sent: a send to 40 members with one CC is 40 emails to that CC      |
+| A template test ("Send Test to Me")     | Not counted                                                                                |
+| An address that is not a member         | One "Not matched to a member" count per message; the address is never listed               |
+| A failed send                           | Not counted; a bulk send that partly failed counts every address it tried                  |
+| Evaluation, medical screening, leave    | Counted in the totals; no recipient, position or subject is shown, in either view          |
+| A message not sent in the period        | Not listed                                                                                 |
+| A position that changed hands           | Credited only with what was sent while each member held it, from the position term history |
+| A current holder's messages as a member | Counted under their position: the log records who received a message, not why              |
+
+Opening the report writes a `recipient_report_viewed` audit event. What the
+log cannot show is listed under "Email Recipients Tab" in
+`docs/KNOWN_LIMITATIONS.md`.
+
+API: `GET /api/v1/message-history/recipients?channel=email|in_app&days=30`.
+
 ## The Send Log is your own send log _(2026-09-05)_
 
 **`GET /notifications/logs` filtered on the organization and nothing else**, so

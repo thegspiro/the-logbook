@@ -502,6 +502,105 @@ class MessageHistoryListResponse(BaseModel):
     limit: int
 
 
+# --- Recipient report schemas ---
+
+
+class RecipientReportMember(UTCResponseBase):
+    """One member who received a message, and how often."""
+
+    user_id: str
+    name: str
+    # Positions the member holds today, for recognising them in the list.
+    positions: List[str] = []
+    count: int
+    last_sent_at: Optional[datetime] = None
+
+
+class RecipientReportPositionCount(BaseModel):
+    position_id: Optional[str] = None
+    name: str
+    count: int
+
+
+class RecipientReportSubject(BaseModel):
+    subject: str
+    count: int
+
+
+class RecipientReportMessage(UTCResponseBase):
+    """One message type (email) or category (in-app) sent in the period."""
+
+    key: str
+    label: str
+    # True for evaluation, medical screening and leave messages: counted, with
+    # no recipients, positions or subjects.
+    sensitive: bool
+    total: int
+    member_count: int
+    non_member_count: int
+    last_sent_at: Optional[datetime] = None
+    recipients: List[RecipientReportMember] = []
+    positions: List[RecipientReportPositionCount] = []
+    subjects: List[RecipientReportSubject] = []
+
+
+class RecipientReportHolder(BaseModel):
+    user_id: str
+    name: str
+
+
+class RecipientReportPositionMessage(UTCResponseBase):
+    key: str
+    label: str
+    count: int
+    last_sent_at: Optional[datetime] = None
+
+
+class RecipientReportPositionMember(BaseModel):
+    user_id: str
+    name: str
+    count: int
+    # False for a member who held the position when the message was sent and
+    # no longer does.
+    current: bool
+
+
+class RecipientReportPosition(UTCResponseBase):
+    """What the holders of one position received while they held it."""
+
+    # None for a position that has since been deleted.
+    position_id: Optional[str] = None
+    name: str
+    holders: List[RecipientReportHolder] = []
+    total: int
+    messages: List[RecipientReportPositionMessage] = []
+    members: List[RecipientReportPositionMember] = []
+
+
+class RecipientReportResponse(UTCResponseBase):
+    """Who received each message in a period, by message and by position."""
+
+    channel: str
+    # The period reported, which is the one asked for unless it was longer
+    # than ``max_days``.
+    days: int
+    # How far back the delivery log reaches (its retention period).
+    max_days: int
+    since: datetime
+    until: datetime
+    total: int
+    member_count: int
+    non_member_count: int
+    # Deliveries of sensitive messages to members: in ``total``, attributed
+    # to nobody.
+    hidden_count: int
+    # In-app subject lines are left out for a caller who could not read the
+    # department-wide notification log (``notifications.manage``).
+    subjects_withheld: bool = False
+    messages: List[RecipientReportMessage] = []
+    positions: List[RecipientReportPosition] = []
+
+
 class SendTestEmailRequest(BaseModel):
     """Request schema for sending a test email"""
 

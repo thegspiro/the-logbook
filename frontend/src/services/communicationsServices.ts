@@ -911,6 +911,62 @@ export interface SendTestEmailRequest {
   template_id?: string | undefined;
 }
 
+/** Which delivery log a recipient report reads. */
+export type RecipientReportChannel = 'email' | 'in_app';
+
+export interface RecipientReportMember {
+  user_id: string;
+  name: string;
+  /** Positions the member holds today. */
+  positions: string[];
+  count: number;
+  last_sent_at: string | null;
+}
+
+/** One email template type, or one in-app category, sent in the period. */
+export interface RecipientReportMessage {
+  key: string;
+  label: string;
+  /** Counted, with no recipients, positions or subjects. */
+  sensitive: boolean;
+  total: number;
+  member_count: number;
+  non_member_count: number;
+  last_sent_at: string | null;
+  recipients: RecipientReportMember[];
+  positions: { position_id: string | null; name: string; count: number }[];
+  subjects: { subject: string; count: number }[];
+}
+
+/** What the holders of one position received while they held it. */
+export interface RecipientReportPosition {
+  /** Null for a position that has since been deleted. */
+  position_id: string | null;
+  name: string;
+  holders: { user_id: string; name: string }[];
+  total: number;
+  messages: { key: string; label: string; count: number; last_sent_at: string | null }[];
+  members: { user_id: string; name: string; count: number; current: boolean }[];
+}
+
+export interface RecipientReport {
+  channel: RecipientReportChannel;
+  /** The period reported; shorter than asked for when the log is kept for less. */
+  days: number;
+  max_days: number;
+  since: string;
+  until: string;
+  total: number;
+  member_count: number;
+  non_member_count: number;
+  /** Sensitive messages sent to members: in `total`, attributed to nobody. */
+  hidden_count: number;
+  /** In-app subject lines left out: the viewer lacks `notifications.manage`. */
+  subjects_withheld?: boolean;
+  messages: RecipientReportMessage[];
+  positions: RecipientReportPosition[];
+}
+
 export const messageHistoryService = {
   async list(params?: {
     skip?: number | undefined;
@@ -921,6 +977,11 @@ export const messageHistoryService = {
     sent_before?: string | undefined;
   }): Promise<MessageHistoryListResponse> {
     const response = await api.get<MessageHistoryListResponse>('/message-history', { params });
+    return response.data;
+  },
+
+  async recipients(params: { channel: RecipientReportChannel; days: number }): Promise<RecipientReport> {
+    const response = await api.get<RecipientReport>('/message-history/recipients', { params });
     return response.data;
   },
 
