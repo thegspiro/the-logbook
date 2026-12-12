@@ -13,7 +13,7 @@ The downgrade drops the table, and with it every member's place in line. No
 seat is affected: a waiting member holds none.
 
 Revision ID: 99c298b044c6
-Revises: 7c0e8d245cf9
+Revises: e14ad4643db8
 Create Date: 2026-12-12 05:28:00.000000
 """
 
@@ -22,7 +22,7 @@ from alembic import op
 from sqlalchemy.dialects import mysql
 
 revision = "99c298b044c6"
-down_revision = "7c0e8d245cf9"
+down_revision = "e14ad4643db8"
 branch_labels = None
 depends_on = None
 

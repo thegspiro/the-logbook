@@ -83,6 +83,3 @@ export interface AdminMetricSettingsUpdate {
 
 /** Open slots an admin may choose. The fourth is fixed, so three. */
 export const ADMIN_METRIC_OPEN_SLOTS = 3;
-
-/** Key of the always-on fourth slot. */
-export const ADMIN_ATTENTION_METRIC_KEY = 'needs_attention';

@@ -80,11 +80,6 @@ export const meetingsService = {
     return response.data;
   },
 
-  async getMeeting(meetingId: string): Promise<MeetingRecord> {
-    const response = await api.get<MeetingRecord>(`/meetings/${meetingId}`);
-    return response.data;
-  },
-
   async updateMeeting(meetingId: string, data: Record<string, unknown>): Promise<MeetingRecord> {
     const response = await api.patch<MeetingRecord>(`/meetings/${meetingId}`, data);
     return response.data;
@@ -92,11 +87,6 @@ export const meetingsService = {
 
   async deleteMeeting(meetingId: string): Promise<void> {
     await api.delete(`/meetings/${meetingId}`);
-  },
-
-  async approveMeeting(meetingId: string): Promise<MeetingRecord> {
-    const response = await api.post<MeetingRecord>(`/meetings/${meetingId}/approve`);
-    return response.data;
   },
 
   async addAttendee(
@@ -109,11 +99,6 @@ export const meetingsService = {
 
   async removeAttendee(meetingId: string, attendeeId: string): Promise<void> {
     await api.delete(`/meetings/${meetingId}/attendees/${attendeeId}`);
-  },
-
-  async createActionItem(meetingId: string, data: Record<string, unknown>): Promise<MeetingActionItem> {
-    const response = await api.post<MeetingActionItem>(`/meetings/${meetingId}/action-items`, data);
-    return response.data;
   },
 
   async updateActionItem(itemId: string, data: Record<string, unknown>): Promise<MeetingActionItem> {

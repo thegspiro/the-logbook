@@ -21,7 +21,6 @@ import type {
   ApparatusStatus,
   ApparatusStatusCreate,
   ApparatusStatusUpdate,
-  ApparatusCustomField,
   ApparatusMaintenanceType,
   ApparatusMaintenanceTypeCreate,
   ApparatusMaintenanceTypeUpdate,
@@ -70,11 +69,6 @@ export const apparatusTypeService = {
       },
     });
     return asArray(response.data);
-  },
-
-  async getType(typeId: string): Promise<ApparatusType> {
-    const response = await api.get<ApparatusType>(`/apparatus/types/${typeId}`);
-    return response.data;
   },
 
   async createType(typeData: ApparatusTypeCreate): Promise<ApparatusType> {
@@ -157,16 +151,6 @@ export const apparatusService = {
     return response.data;
   },
 
-  async getArchivedApparatus(params?: { page?: number; pageSize?: number }): Promise<PaginatedApparatusList> {
-    const response = await api.get<PaginatedApparatusList>('/apparatus/archived', {
-      params: {
-        page: params?.page ?? 1,
-        page_size: params?.pageSize ?? 25,
-      },
-    });
-    return response.data;
-  },
-
   async getApparatus(apparatusId: string): Promise<Apparatus> {
     const response = await api.get<Apparatus>(`/apparatus/${apparatusId}`);
     return response.data;
@@ -206,31 +190,7 @@ export const apparatusService = {
 // Custom Fields
 // =============================================================================
 
-export const apparatusCustomFieldService = {
-  async getCustomFields(params?: { isActive?: boolean; apparatusTypeId?: string }): Promise<ApparatusCustomField[]> {
-    const response = await api.get<ApparatusCustomField[]>('/apparatus/custom-fields', {
-      params: {
-        is_active: params?.isActive ?? true,
-        apparatus_type_id: params?.apparatusTypeId,
-      },
-    });
-    return asArray(response.data);
-  },
-
-  async createCustomField(fieldData: Partial<ApparatusCustomField>): Promise<ApparatusCustomField> {
-    const response = await api.post<ApparatusCustomField>('/apparatus/custom-fields', fieldData);
-    return response.data;
-  },
-
-  async updateCustomField(fieldId: string, fieldData: Partial<ApparatusCustomField>): Promise<ApparatusCustomField> {
-    const response = await api.patch<ApparatusCustomField>(`/apparatus/custom-fields/${fieldId}`, fieldData);
-    return response.data;
-  },
-
-  async deleteCustomField(fieldId: string): Promise<void> {
-    await api.delete(`/apparatus/custom-fields/${fieldId}`);
-  },
-};
+export const apparatusCustomFieldService = {};
 
 // =============================================================================
 // Maintenance Types
@@ -465,11 +425,6 @@ export const apparatusDocumentService = {
     return asArray(response.data);
   },
 
-  async createDocument(apparatusId: string, documentData: Partial<ApparatusDocument>): Promise<ApparatusDocument> {
-    const response = await api.post<ApparatusDocument>(`/apparatus/${apparatusId}/documents`, documentData);
-    return response.data;
-  },
-
   async uploadDocument(apparatusId: string, upload: ApparatusDocumentUpload): Promise<ApparatusDocument> {
     const form = new FormData();
     form.append('file', upload.file);
@@ -504,11 +459,6 @@ export const evocLevelService = {
       },
     });
     return asArray(response.data);
-  },
-
-  async getLevel(levelId: string): Promise<EvocLevel> {
-    const response = await api.get<EvocLevel>(`/apparatus/evoc-levels/${levelId}`);
-    return response.data;
   },
 
   async createLevel(data: EvocLevelCreate): Promise<EvocLevel> {

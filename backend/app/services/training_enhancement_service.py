@@ -853,11 +853,16 @@ class TrainingEffectivenessService:
         return list(result.scalars().all())
 
     async def get_course_effectiveness_summary(
-        self, course_id: str, organization_id: str
+        self, course_id: str, organization_id: str, user_id: Optional[str] = None
     ) -> dict:
-        """Get aggregate effectiveness metrics for a course"""
+        """Get aggregate effectiveness metrics for a course.
+
+        ``user_id`` confines the aggregate to that member's own evaluations,
+        as ``get_evaluations`` does for the list: an average over one
+        submission is that submission's rating.
+        """
         evals = await self.get_evaluations(
-            organization_id=organization_id, course_id=course_id
+            organization_id=organization_id, course_id=course_id, user_id=user_id
         )
 
         if not evals:
@@ -2311,19 +2316,6 @@ class ReportExportService:
 
         pdf = await asyncio.to_thread(render_report, meta, body)
         return io.BytesIO(pdf)
-
-    async def generate_hours_summary_csv(
-        self,
-        organization_id: str,
-        start_date: Optional[date] = None,
-        end_date: Optional[date] = None,
-    ) -> str:
-        """The same export as one string (see ``stream_hours_summary_csv``)."""
-        return await collect_csv(
-            await self.stream_hours_summary_csv(
-                organization_id, start_date=start_date, end_date=end_date
-            )
-        )
 
     async def stream_hours_summary_csv(
         self,

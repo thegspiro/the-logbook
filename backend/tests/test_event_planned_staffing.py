@@ -263,7 +263,10 @@ class TestCreatingWithASheet:
     @pytest.mark.parametrize(
         ("overrides", "message"),
         [
-            ({"event_type": "business_meeting"}, "Only an outreach event"),
+            (
+                {"event_type": "business_meeting"},
+                "Only an outreach or recruitment event",
+            ),
             (
                 {"staffing_roles": [{"role": "puppeteer", "count": 1}]},
                 "Unknown outreach role",
@@ -528,7 +531,7 @@ class TestTemplateRoles:
                     "event_type": "business_meeting",
                     "staffing_roles": EDUCATORS_AND_A_GREETER,
                 },
-                "Only an outreach event",
+                "Only an outreach or recruitment event",
             ),
             (
                 {"staffing_roles": [{"role": "puppeteer", "count": 1}]},

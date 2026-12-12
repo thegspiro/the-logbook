@@ -1472,10 +1472,6 @@ class OnboardingService:
 
         return created_users
 
-    # Backward-compatible alias
-    async def create_admin_user(self, **kwargs) -> "User":
-        return await self.create_system_owner(**kwargs)
-
     async def create_system_owner(
         self,
         organization_id: str,

@@ -269,12 +269,6 @@ export function countedOnTruck(item: CheckTemplateItem): number | null {
   return item.quantityOnTruck ?? null;
 }
 
-/** True when the row is an actual check rather than layout. */
-export function isCheckType(value?: string | null): boolean {
-  const normalized = normalizeCheckType(value);
-  return (CANONICAL_CHECK_TYPES as readonly string[]).includes(normalized);
-}
-
 export const TemplateType = {
   EQUIPMENT: 'equipment',
   VEHICLE: 'vehicle',

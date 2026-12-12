@@ -7,6 +7,7 @@ import {
   RSVPStatus,
   EventType,
   FormStatus,
+  TRAINING_TYPE_LABELS,
 } from './enums';
 
 describe('Inventory condition constants', () => {
@@ -115,5 +116,11 @@ describe('Enum value conventions', () => {
     expect(UserStatus.INACTIVE).toBe('inactive');
     expect(UserStatus.SUSPENDED).toBe('suspended');
     expect(UserStatus.RETIRED).toBe('retired');
+  });
+});
+
+describe('Training type labels', () => {
+  it('has a full label for a policy acknowledgment', () => {
+    expect(TRAINING_TYPE_LABELS.policy_acknowledgment).toBe('Policy Acknowledgment');
   });
 });

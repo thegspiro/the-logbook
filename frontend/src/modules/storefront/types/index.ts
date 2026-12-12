@@ -63,12 +63,6 @@ export const StorePaymentPolicy = {
 } as const;
 export type StorePaymentPolicy = (typeof StorePaymentPolicy)[keyof typeof StorePaymentPolicy];
 
-export const PAYMENT_POLICY_LABELS: Record<string, string> = {
-  none: 'No payment gate',
-  before_pickup: 'Payment required before pickup',
-  before_vendor_order: 'Payment required before the vendor order',
-};
-
 /** What each rule does to an unpaid order, as a side-by-side comparison. The
  *  quartermaster picks this before building a catalog, so the consequences
  *  have to be legible without reading the manual. */

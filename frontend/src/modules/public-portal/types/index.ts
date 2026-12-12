@@ -118,13 +118,6 @@ export interface CreateAPIKeyRequest {
   expires_at?: string | undefined;
 }
 
-export interface UpdateAPIKeyRequest {
-  name?: string;
-  rate_limit_override?: number;
-  expires_at?: string;
-  is_active?: boolean;
-}
-
 export interface UpdateConfigRequest {
   enabled?: boolean;
   allowed_origins?: string[];
