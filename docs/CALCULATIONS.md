@@ -76,7 +76,7 @@ rule, and the modules do not all answer it the same way. Today:
 | Department compliance %, no requirements     | 100.0 (callers say "not set up") |
 | Department compliance %, no one graded       | none (not applicable)            |
 | Meeting attendance % for voting, no meetings | 100.0                            |
-| Requirement fully excused by leave           | "Not applicable"                 |
+| Requirement fully excused by leave           | met ("Excused"), counted         |
 | Budget % used, zero budget                   | 0.0 (line list) / none (report)  |
 | Election candidate %, no votes               | 0.0                              |
 | Quorum %, no active members                  | 1 member required                |
@@ -335,9 +335,11 @@ date never counts when a freshness window is set.
   request excuses its own session; leave excuses sessions inside it. A
   session the member attended is charged even if excused. 60% of 5 sessions
   is 3, not 4.
-- **Catch-up period.** A requirement a new member is still within their
-  catch-up period for, and a session requirement with no session held yet,
-  is left out of the member's tally entirely — neither met nor missed.
+- **Catch-up period.** An unmet requirement for an existing member (one who
+  joined before its `new_member_cutoff_date`) is left out of their tally
+  until its `existing_member_deadline`, neither met nor missed. A met one
+  still counts, and new members are graded normally. A session requirement
+  with no session held yet is left out the same way.
 - **Chief's override.** Where the requirement allows it, an override marks a
   member who is short as met; the counts are still reported as they are.
 
@@ -394,9 +396,11 @@ not the pace the department set.
 owes a smaller target for the period, in proportion to the time excused.
 
 ```
-month share     = 1 if any day of the month is covered    (rule "full_month", the default)
-                  or covered days / days in month         (rule "proportional")
-                  or 0.5 for 15+ days, 1 for the whole month (rule "half")
+days in window  = the month's days that fall inside the evaluation window
+month share     = 1 if all days in window are covered     (every rule)
+                  otherwise 1 if any day is covered       (rule "full_month", the default)
+                  or covered days / days in window        (rule "proportional")
+                  or 0.5 for 15+ covered days, else 0     (rule "half")
 excused months  = sum of month shares in the window
 active months   = max(total months − excused months, 1)
 adjusted target = base target × active months / total months
@@ -411,10 +415,11 @@ adjusted target = base target × active months / total months
 
 - Overlapping waivers never count a day twice; covered days are the union.
 - A waiver with no requirement list covers every requirement.
-- **Fully excused.** When leave covers every month of the window, the
-  requirement is "Not applicable", not a target of one month's share. The
-  one-month floor in `adjust_required` applies only to partly excused
-  periods.
+- **Fully excused.** When leave covers every month of the window, an hours,
+  shifts, calls or counted-evaluation requirement is met and labelled
+  "Excused": it counts as met in the member's tally rather than leaving them
+  owing one month's share. The one-month floor in `adjust_required` applies
+  only to partly excused periods.
 - A prorated shift or call target can round down to zero, which the member
   has already met.
 - Course-count targets are not prorated: two of four required courses is 50%
