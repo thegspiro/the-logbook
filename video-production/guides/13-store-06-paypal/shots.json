@@ -1,0 +1,107 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/13-department-store.md — CHAPTER 7",
+  "series": "The Department Store",
+  "chapter": "Chapter 7",
+  "title": "Letting PayPal Do It For You",
+  "callout": "Exact order number, exact amount. Nothing else applies itself.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The connection",
+      "say": "If your department has a PayPal business account, you can skip marking those orders paid by hand."
+    },
+    {
+      "id": "business",
+      "say": "It lives under integrations, not in the store."
+    },
+    {
+      "id": "connect",
+      "say": "Press connect."
+    },
+    {
+      "id": "never",
+      "say": "Same rule as the rest of the store. The Logbook never takes a payment. PayPal just tells it what your account received."
+    },
+    {
+      "id": "keys",
+      "say": "Start in sandbox, PayPal's practice mode, and paste the client I D and secret from your PayPal app."
+    },
+    {
+      "id": "callback",
+      "say": "This address goes into PayPal as a webhook. PayPal then gives you a webhook I D to copy back here."
+    },
+    {
+      "id": "skip",
+      "say": "Skip that step and it still connects."
+    },
+    {
+      "id": "test",
+      "say": "But the test doesn't pretend everything's fine."
+    },
+    {
+      "id": "rejected",
+      "say": "Without the webhook I D there's no way to prove a message really came from PayPal, so every one would be turned away."
+    },
+    {
+      "id": "paste",
+      "say": "So open the settings and paste it in."
+    },
+    {
+      "id": "rule",
+      "section": "The matching rule",
+      "say": "Below it is the rule for settling orders on their own. The reference has to name exactly one order number, and the amount has to equal that order's balance exactly."
+    },
+    {
+      "id": "both",
+      "say": "Both, every time. Nothing else applies itself, and that's deliberate."
+    },
+    {
+      "id": "payer",
+      "say": "Matching on the payer's name was considered and turned down. Two members can easily owe the same amount, and money on the wrong member's order is worse than an afternoon's wait."
+    },
+    {
+      "id": "clean",
+      "say": "Save, test again, and it comes back clean."
+    },
+    {
+      "id": "queue",
+      "section": "The review queue",
+      "say": "Everything that doesn't settle itself lands on the store's payments page."
+    },
+    {
+      "id": "short",
+      "say": "Casey named the right order but sent forty dollars against forty two forty owed. Close is not exact, so it waits for you."
+    },
+    {
+      "id": "apply",
+      "say": "Apply it, and it goes on the order as a partial payment."
+    },
+    {
+      "id": "dues",
+      "say": "This one has no order at all. It's association dues. Dismiss it."
+    },
+    {
+      "id": "decide",
+      "say": "And this one could belong to either of two orders, so it waits for a person to decide."
+    },
+    {
+      "id": "nothing",
+      "section": "Nothing dropped",
+      "say": "Show the resolved ones, and the payment that settled itself is here too. Every payment lands on this page, even when it matches nothing, so none of them quietly disappears while a member's order still says unpaid."
+    },
+    {
+      "id": "outro",
+      "say": "Next, closing the window and calling the vendor."
+    }
+  ]
+}
