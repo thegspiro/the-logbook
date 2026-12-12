@@ -101,21 +101,6 @@ class FuelType(str, enum.Enum):
     OTHER = "other"
 
 
-class CustomFieldType(str, enum.Enum):
-    """Types for custom fields"""
-
-    TEXT = "text"
-    NUMBER = "number"
-    DECIMAL = "decimal"
-    DATE = "date"
-    DATETIME = "datetime"
-    BOOLEAN = "boolean"
-    SELECT = "select"
-    MULTI_SELECT = "multi_select"
-    URL = "url"
-    EMAIL = "email"
-
-
 class MaintenanceCategory(str, enum.Enum):
     """Categories for maintenance types"""
 
@@ -648,13 +633,6 @@ class Apparatus(Base):
     )
 
     # ===========================================
-    # Custom Fields (JSON storage for user-defined fields)
-    # ===========================================
-    custom_field_values: Mapped[Optional[dict[str, Any]]] = mapped_column(
-        JSON, default=dict
-    )
-
-    # ===========================================
     # Notes and Description
     # ===========================================
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -764,114 +742,6 @@ class Apparatus(Base):
         if self.model:
             parts.append(self.model)
         return " ".join(parts) if parts else self.unit_number
-
-
-# =============================================================================
-# Apparatus Custom Field Definition
-# =============================================================================
-
-
-class ApparatusCustomField(Base):
-    """
-    Custom field definitions for apparatus
-
-    Allows organizations to define their own tracking fields beyond
-    the standard apparatus fields.
-    """
-
-    __tablename__ = "apparatus_custom_fields"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
-    organization_id: Mapped[str] = mapped_column(
-        String(36),
-        ForeignKey("organizations.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-
-    # Field Definition
-    name: Mapped[str] = mapped_column(String(100), nullable=False)  # Display name
-    field_key: Mapped[str] = mapped_column(
-        String(100), nullable=False
-    )  # Unique key for storage
-    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    field_type: Mapped[CustomFieldType] = mapped_column(
-        Enum(CustomFieldType, values_callable=lambda x: [e.value for e in x]),
-        nullable=False,
-        default=CustomFieldType.TEXT,
-        server_default="text",
-    )
-
-    # Configuration
-    is_required: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False, server_default="0"
-    )
-    default_value: Mapped[Optional[str]] = mapped_column(
-        Text, nullable=True
-    )  # Default value as string
-    placeholder: Mapped[Optional[str]] = mapped_column(
-        String(200), nullable=True
-    )  # Input placeholder
-
-    # For SELECT and MULTI_SELECT types
-    options: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
-        JSON, nullable=True
-    )  # Array of {value, label} objects
-
-    # Validation
-    min_value: Mapped[Optional[Decimal]] = mapped_column(
-        Numeric(20, 6), nullable=True
-    )  # For number fields
-    max_value: Mapped[Optional[Decimal]] = mapped_column(Numeric(20, 6), nullable=True)
-    min_length: Mapped[Optional[int]] = mapped_column(
-        Integer, nullable=True
-    )  # For text fields
-    max_length: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    regex_pattern: Mapped[Optional[str]] = mapped_column(
-        String(500), nullable=True
-    )  # Custom validation pattern
-
-    # Applicability
-    applies_to_types: Mapped[Optional[list[str]]] = mapped_column(
-        JSON, nullable=True
-    )  # Array of apparatus_type_ids (null = all types)
-
-    # Display
-    sort_order: Mapped[Optional[int]] = mapped_column(Integer, default=0)
-    show_in_list: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False, server_default="0"
-    )  # Show in apparatus list view
-    show_in_detail: Mapped[bool] = mapped_column(
-        Boolean, default=True, nullable=False, server_default="1"
-    )  # Show in detail view
-
-    # Status
-    is_active: Mapped[bool] = mapped_column(
-        Boolean, default=True, nullable=False, server_default="1"
-    )
-
-    # Timestamps
-    created_by: Mapped[Optional[str]] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
-    updated_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
-    )
-
-    __table_args__ = (
-        Index(
-            "idx_apparatus_custom_fields_org_key",
-            "organization_id",
-            "field_key",
-            unique=True,
-        ),
-        Index("idx_apparatus_custom_fields_org_active", "organization_id", "is_active"),
-    )
-
-    def __repr__(self):
-        return f"<ApparatusCustomField(name={self.name}, type={self.field_type})>"
 
 
 # =============================================================================

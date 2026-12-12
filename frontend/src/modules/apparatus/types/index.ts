@@ -262,9 +262,6 @@ export interface Apparatus {
   hasDeficiency: boolean;
   deficiencySince: string | null;
 
-  // Custom Fields
-  customFieldValues: Record<string, unknown>;
-
   // Notes
   description: string | null;
   notes: string | null;
@@ -357,7 +354,6 @@ export interface ApparatusCreate {
   registrationExpiration?: string | undefined;
   inspectionExpiration?: string | undefined;
   nfpaTrackingEnabled?: boolean | undefined;
-  customFieldValues?: Record<string, unknown> | undefined;
   description?: string | undefined;
   notes?: string | undefined;
 }

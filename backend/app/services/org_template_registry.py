@@ -26,7 +26,6 @@ from typing import Any, Callable, Optional
 
 from app.models.admin_hours import AdminHoursCategory, EventHourMapping
 from app.models.apparatus import (
-    ApparatusCustomField,
     ApparatusMaintenanceType,
     ApparatusStatus,
     ApparatusType,
@@ -279,11 +278,6 @@ INCLUDE_SPECS: tuple[TableSpec, ...] = (
     # ---- Apparatus ----
     TableSpec(ApparatusType, "apparatus", system_seed=True),
     TableSpec(ApparatusStatus, "apparatus", system_seed=True),
-    TableSpec(
-        ApparatusCustomField,
-        "apparatus",
-        json_id_paths=("applies_to_types",),
-    ),
     TableSpec(
         ApparatusMaintenanceType,
         "apparatus",
