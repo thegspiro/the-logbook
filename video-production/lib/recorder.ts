@@ -329,6 +329,9 @@ export async function recordShots(page: Page, shortId: string, run: (shot: Shot)
   let index = 0;
   const shot: Shot = async (id, act) => {
     if (!(id in durations)) throw new Error(`shot "${id}" has no narration; check shots.json`);
+    // `marks.end` records when the capture stopped; a shot of that name would
+    // be overwritten by it and its narration placed after the last shot.
+    if (id === 'end') throw new Error('a shot cannot be named "end"; that mark is the end of the capture');
     const t0 = Date.now();
     marks[id] = t0 / 1000;
     await act();

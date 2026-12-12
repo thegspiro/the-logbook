@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AT",
+  "title": "Applicants Move When You Close the Event Out",
+  "callout": "Nobody finalized? It settles itself after 7 days",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "An applicant signing in at your open house doesn't jump to the next stage any more. A sign-in isn't the final roster.",
+      "caption": "Signed in, not moved"
+    },
+    {
+      "id": "close",
+      "say": "They move when the event is closed out: End Event, the actual end time, or Finalize Attendance.",
+      "caption": "End Event"
+    },
+    {
+      "id": "moved",
+      "say": "Dana is now on to the officer interview.",
+      "caption": "On to the next stage"
+    },
+    {
+      "id": "settle",
+      "say": "And if nobody ever closes it out, it settles on its own a week later. So, organizers, finalize your events.",
+      "caption": "Settles after a week"
+    }
+  ]
+}
