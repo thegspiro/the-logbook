@@ -140,7 +140,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: 'Every member, active and inactive, with email, rank, station, and roles',
     icon: 'Users',
     category: 'member',
-    available: true,
   },
   {
     id: 'training-summary',
@@ -149,7 +148,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
       'Training hours and course completion by member and course, and training-program progress by requirement — not requirement compliance',
     icon: 'TrendingUp',
     category: 'training',
-    available: true,
     usesDateRange: true,
   },
   {
@@ -158,7 +156,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: 'RSVPs and attendance for each event in the reporting period',
     icon: 'CalendarIcon',
     category: 'event',
-    available: true,
     usesDateRange: true,
   },
   {
@@ -167,7 +164,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: "Each member's progress through their training programs and requirements",
     icon: 'ClipboardList',
     category: 'training',
-    available: true,
   },
   {
     id: 'annual-training',
@@ -175,7 +171,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: 'Training hours, shift experience, calls, and performance ratings for each active member',
     icon: 'BarChart3',
     category: 'training',
-    available: true,
     usesDateRange: true,
   },
   {
@@ -184,7 +179,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: 'Administrative hours logged by members, broken down by category',
     icon: 'Briefcase',
     category: 'admin',
-    available: true,
     usesDateRange: true,
   },
   {
@@ -193,7 +187,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: 'Department totals for members, training, events, and open action items',
     icon: 'Building',
     category: 'compliance',
-    available: true,
     usesDateRange: true,
   },
   {
@@ -202,7 +195,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: "Every member's certifications and expiration dates, flagging expired and expiring ones",
     icon: 'Award',
     category: 'compliance',
-    available: true,
   },
   {
     id: 'compliance-status',
@@ -211,7 +203,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
       "Each member's progress on training requirements through their training programs, with outstanding items and upcoming deadlines — not requirement compliance",
     icon: 'Shield',
     category: 'compliance',
-    available: true,
   },
   {
     id: 'apparatus-status',
@@ -219,7 +210,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: 'Vehicle status, inspection due dates, mileage, and open work orders',
     icon: 'Truck',
     category: 'operations',
-    available: true,
   },
   {
     id: 'inventory-status',
@@ -227,7 +217,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: 'Stock levels, assigned equipment, and low-stock alerts',
     icon: 'Package',
     category: 'operations',
-    available: true,
   },
   {
     id: 'call-volume',
@@ -235,7 +224,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: 'Call volume trends, incident type breakdown, and peak activity',
     icon: 'PhoneCall',
     category: 'operations',
-    available: true,
     usesDateRange: true,
   },
   {
@@ -244,7 +232,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: "Each member's credited shift hours, shifts, and calls by the seat they held",
     icon: 'Truck',
     category: 'operations',
-    available: true,
     usesDateRange: true,
   },
   {
@@ -253,7 +240,6 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: 'Applicants in the prospective member pipeline, by stage, year, and referral source',
     icon: 'UserPlus',
     category: 'member',
-    available: true,
     usesDateRange: true,
   },
 ];
@@ -618,18 +604,13 @@ export const ReportsPage: React.FC = () => {
             return (
               <div
                 key={report.id}
-                className={`card-secondary p-6 backdrop-blur-xs transition-all ${report.available ? 'hover:bg-theme-surface hover:border-theme-surface-border cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
+                className="card-secondary hover:bg-theme-surface hover:border-theme-surface-border cursor-pointer p-6 backdrop-blur-xs transition-all"
               >
                 <div className="mb-4 flex items-start justify-between">
                   <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-red-600/20">
                     <Icon className="h-6 w-6 text-red-500" aria-hidden="true" />
                   </div>
-                  {!report.available && (
-                    <span className="rounded-sm bg-yellow-500/20 px-2 py-1 text-xs font-medium text-yellow-800 dark:text-yellow-300">
-                      Coming Soon
-                    </span>
-                  )}
-                  {report.usesDateRange && report.available && (
+                  {report.usesDateRange && (
                     <span className="rounded-sm bg-blue-500/20 px-2 py-1 text-xs font-medium text-blue-900 dark:text-blue-300">
                       Date Range
                     </span>
@@ -639,32 +620,30 @@ export const ReportsPage: React.FC = () => {
                 <h2 className="text-theme-text-primary mb-2 text-lg font-semibold">{report.title}</h2>
                 <p className="text-theme-text-secondary mb-4 text-sm">{report.description}</p>
 
-                {report.available && (
-                  // aria-disabled rather than disabled: a disabled button drops
-                  // focus to <body>, so the results dialog would record <body>
-                  // as its opener and have nowhere to return focus on close.
-                  <button
-                    type="button"
-                    aria-disabled={isGenerating}
-                    className="btn-primary flex w-full items-center justify-center space-x-2 text-sm font-medium aria-disabled:cursor-wait aria-disabled:opacity-70"
-                    onClick={() => {
-                      if (isGenerating) return;
-                      void handleGenerateReport(report);
-                    }}
-                  >
-                    {isGenerating ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        <span>Generating...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-4 w-4" aria-hidden="true" />
-                        <span>Generate Report</span>
-                      </>
-                    )}
-                  </button>
-                )}
+                {/* aria-disabled rather than disabled: a disabled button drops
+                    focus to <body>, so the results dialog would record <body>
+                    as its opener and have nowhere to return focus on close. */}
+                <button
+                  type="button"
+                  aria-disabled={isGenerating}
+                  className="btn-primary flex w-full items-center justify-center space-x-2 text-sm font-medium aria-disabled:cursor-wait aria-disabled:opacity-70"
+                  onClick={() => {
+                    if (isGenerating) return;
+                    void handleGenerateReport(report);
+                  }}
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span>Generating...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      <span>Generate Report</span>
+                    </>
+                  )}
+                </button>
               </div>
             );
           })}
