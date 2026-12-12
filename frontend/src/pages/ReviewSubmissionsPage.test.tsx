@@ -238,6 +238,32 @@ describe('ReviewSubmissionsPage', () => {
     expect(screen.queryByText(/settings could not be loaded/i)).not.toBeInTheDocument();
   });
 
+  describe('field labels', () => {
+    beforeEach(() => {
+      getConfig.mockReset();
+      getConfig.mockResolvedValue({
+        require_approval: true,
+        approval_deadline_days: 14,
+        field_config: { instructor: { visible: true, required: false, label: 'Instructor' } },
+      });
+    });
+
+    it('stops a label at the length the server accepts', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ReviewSubmissionsPage />);
+      await user.click(await screen.findByRole('button', { name: 'Settings' }));
+      const label = await screen.findByLabelText('Label shown for instructor');
+
+      await user.clear(label);
+      await user.click(label);
+      await user.paste('x'.repeat(300));
+      await user.click(screen.getByRole('button', { name: /Save Configuration/ }));
+
+      const saved = updateConfig.mock.calls[0]?.[0] as { field_config?: Record<string, { label: string }> };
+      expect(saved.field_config?.instructor?.label).toBe('x'.repeat(255));
+    });
+  });
+
   describe('certificate file retention', () => {
     const openSettings = async () => {
       const user = userEvent.setup();
