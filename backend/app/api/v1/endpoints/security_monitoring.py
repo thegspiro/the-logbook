@@ -10,13 +10,20 @@ Provides endpoints for:
 - Data exfiltration monitoring
 """
 
+import asyncio
 import hashlib
+import json
+import secrets
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, AsyncIterator
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
+from fastapi.responses import StreamingResponse
+from loguru import logger
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Select
+from starlette.types import Receive, Scope, Send
 
 from app.api.dependencies import require_permission, require_stepup
 from app.core.audit import (
@@ -25,6 +32,7 @@ from app.core.audit import (
     log_audit_event,
     verify_audit_log_integrity,
 )
+from app.core.cache import cache_manager
 from app.core.config import settings
 from app.core.constants import AUDIT_EVENT_DATA_EXPORT
 from app.core.database import get_db
@@ -43,6 +51,7 @@ from app.services.security_monitoring import (
     ThreatLevel,
     security_monitor,
 )
+from app.utils.streamed_query import iter_row_batches
 
 router = APIRouter()
 
@@ -644,6 +653,304 @@ def _export_entry(log: AuditLog) -> dict[str, Any]:
     # credential and leaves only as its fingerprint.
     entry["session_id"] = _fingerprint_session_id(log.session_id)
     return entry
+
+
+# One full-history export per organization at a time. Each holds a database
+# connection for as long as its stream runs, so concurrent ones could take the
+# whole pool. The claim is a lease: the stream renews it with every batch and
+# stops if it was lost, and the response renews it on a timer as well, since a
+# client that stops reading parks the stream inside a send, between batches,
+# for as long as it likes. So an export cannot outlive its claim and let a
+# second one start beside it. The TTL frees a claim whose holder died (a
+# killed worker) without waiting for a release that will never run.
+_EXPORT_CLAIM_TTL_SECONDS = 30 * 60
+_EXPORT_CLAIM_RENEW_SECONDS = _EXPORT_CLAIM_TTL_SECONDS / 3
+_local_export_claims: dict[str, str] = {}
+
+# Both compare the token inside Redis, so a claim that expired and went to
+# another export between a read and a write is never renewed or deleted.
+_RENEW_CLAIM_LUA = (
+    "if redis.call('get', KEYS[1]) == ARGV[1] then "
+    "return redis.call('expire', KEYS[1], ARGV[2]) else return 0 end"
+)
+_RELEASE_CLAIM_LUA = (
+    "if redis.call('get', KEYS[1]) == ARGV[1] then "
+    "return redis.call('del', KEYS[1]) else return 0 end"
+)
+
+
+class _ExportClaimLost(RuntimeError):
+    """The export's claim expired or was taken while it was streaming."""
+
+
+def _claim_key(org_id: str) -> str:
+    return f"audit_export:{org_id}"
+
+
+async def _claim_export(org_id: str) -> str | None:
+    """Claim the organization's export slot; return its token, or None if taken.
+
+    Redis makes the claim hold across workers. Without Redis the claim is
+    per process, which still bounds the exports to one per worker; the dict
+    holds at most one entry per organization exporting right now.
+    """
+    token = secrets.token_hex(16)
+    if cache_manager.is_connected and cache_manager.redis_client:
+        try:
+            taken = await cache_manager.redis_client.set(
+                _claim_key(org_id), token, nx=True, ex=_EXPORT_CLAIM_TTL_SECONDS
+            )
+            return token if taken else None
+        except Exception as exc:
+            logger.warning("Audit export claim fell back to this process: {!r}", exc)
+    if org_id in _local_export_claims:
+        return None
+    _local_export_claims[org_id] = token
+    return token
+
+
+async def _renew_export(org_id: str, token: str) -> bool:
+    """Extend the claim's lease; False if this export no longer holds it."""
+    if _local_export_claims.get(org_id) == token:
+        return True
+    if cache_manager.is_connected and cache_manager.redis_client:
+        try:
+            renewed = await cache_manager.redis_client.eval(
+                _RENEW_CLAIM_LUA,
+                1,
+                _claim_key(org_id),
+                token,
+                _EXPORT_CLAIM_TTL_SECONDS,
+            )
+        except Exception as exc:
+            # The claim cannot be checked, but nor can a second export take
+            # it while Redis is unreachable; carry on rather than cut the
+            # file short.
+            logger.warning("Audit export claim renewal failed: {!r}", exc)
+            return True
+        return bool(renewed)
+    return False
+
+
+async def _release_export(org_id: str, token: str) -> None:
+    """Release a claim, but only the one this export took."""
+    if _local_export_claims.get(org_id) == token:
+        del _local_export_claims[org_id]
+    if cache_manager.is_connected and cache_manager.redis_client:
+        try:
+            await cache_manager.redis_client.eval(
+                _RELEASE_CLAIM_LUA, 1, _claim_key(org_id), token
+            )
+        except Exception as exc:
+            logger.warning("Audit export claim release failed: {!r}", exc)
+
+
+# Strong references to releases still running after their request was
+# cancelled: the event loop keeps only weak ones. One entry per abandoned
+# export at most, removed as each finishes.
+_pending_releases: set[asyncio.Task] = set()
+
+
+async def _release_export_shielded(org_id: str, token: str) -> None:
+    """Release a claim even when the caller is being cancelled.
+
+    Starlette cancels the streaming task when the client disconnects, and on
+    the ASGI 2.3 path it does so in a cancel scope that re-cancels every await
+    beneath it. An unshielded Redis call there is cancelled before the claim
+    is deleted, and the department is refused exports until the TTL lapses.
+    """
+    task = asyncio.ensure_future(_release_export(org_id, token))
+    _pending_releases.add(task)
+    task.add_done_callback(_pending_releases.discard)
+    await asyncio.shield(task)
+
+
+async def _keep_export_claimed(org_id: str, token: str) -> None:
+    """Renew the claim on a timer until cancelled or the claim is lost."""
+    while True:
+        await asyncio.sleep(_EXPORT_CLAIM_RENEW_SECONDS)
+        if not await _renew_export(org_id, token):
+            # The stream's next batch sees the loss too and stops.
+            logger.warning("Audit export claim for org {} was lost", org_id)
+            return
+
+
+class _ClaimedExportResponse(StreamingResponse):
+    """A streamed export that releases its claim however the response ends.
+
+    The release is here rather than in the body iterator: a client that
+    goes away while a chunk is being sent leaves the iterator suspended and
+    never closed, so its ``finally`` would not run.
+    """
+
+    def __init__(
+        self, content: AsyncIterator[str], *, org_id: str, claim: str, **kwargs: Any
+    ) -> None:
+        super().__init__(content, **kwargs)
+        self._org_id = org_id
+        self._claim = claim
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        heartbeat = asyncio.ensure_future(
+            _keep_export_claimed(self._org_id, self._claim)
+        )
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            heartbeat.cancel()
+            await _release_export_shielded(self._org_id, self._claim)
+
+
+@router.get("/audit-log/export/file")
+async def download_audit_log_export(
+    request: Request,
+    event_type: str | None = Query(None, description="Filter by event type"),
+    event_category: str | None = Query(None, description="Filter by category"),
+    severity: str | None = Query(None, description="Filter by severity"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("audit.export")),
+    _stepup: User = Depends(require_stepup),
+):
+    """
+    Download every matching audit entry as one JSON file.
+
+    Same records and controls as ``GET /audit-log/export``, without its
+    10,000-row cap. Requires audit.export and a recent step-up.
+
+    The file is the sealed hash chain up to the moment of the export, in
+    chain order and read with one SELECT: paging by id across requests would
+    miss an entry that took a lower id but committed after the page that
+    passed it, leaving a hole in the chain the file is for. The body is streamed straight from the rows, never parsed by the
+    browser, so ``timestamp_nanos`` (19 digits, past a JavaScript number's
+    exact range) reaches the file as the integer its row hash covers.
+    """
+    org_id = str(current_user.organization_id)
+    claim = await _claim_export(org_id)
+    if claim is None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                "An audit log export is already running for this department. "
+                "Try again when it finishes."
+            ),
+        )
+    try:
+        return await _start_export_file(
+            request,
+            db,
+            current_user,
+            org_id,
+            claim,
+            event_type,
+            event_category,
+            severity,
+        )
+    except BaseException:
+        await _release_export(org_id, claim)
+        raise
+
+
+async def _start_export_file(
+    request: Request,
+    db: AsyncSession,
+    current_user: User,
+    org_id: str,
+    claim: str,
+    event_type: str | None,
+    event_category: str | None,
+    severity: str | None,
+) -> StreamingResponse:
+    """Record the export and open its stream; the response releases ``claim``."""
+    # The file is the sealed chain up to the last position sealed before this
+    # export is recorded, in chain order. A cut by id would not do: ids commit
+    # out of order and the sealer chains rows in commit order, so an id cut
+    # can keep a row and drop the predecessor its hash names. Positions up to
+    # the bound are all sealed and never change, so whenever the stream
+    # reads them they form an unbroken prefix. The export's own event, and
+    # any row not yet sealed, is sealed later at a higher position.
+    sealed_through = (
+        await db.scalar(
+            select(func.max(AuditLog.chain_seq)).where(
+                AuditLog.organization_id == org_id
+            )
+        )
+        or 0
+    )
+    query = select(AuditLog).where(
+        AuditLog.organization_id == org_id,
+        AuditLog.chain_seq <= sealed_through,
+    )
+    if event_type:
+        query = query.where(AuditLog.event_type == event_type)
+    if event_category:
+        query = query.where(AuditLog.event_category == event_category)
+    if severity:
+        query = query.where(AuditLog.severity == severity)
+    query = query.order_by(AuditLog.chain_seq)
+
+    filters = {
+        "event_type": event_type,
+        "event_category": event_category,
+        "severity": severity,
+    }
+    await log_audit_event(
+        db=db,
+        event_type="audit_log_exported",
+        event_category="security",
+        severity="warning",
+        event_data={
+            "exported_by": current_user.username,
+            "format": "file",
+            "filters": filters,
+        },
+        user_id=str(current_user.id),
+        organization_id=org_id,
+        ip_address=get_client_ip(request),
+    )
+    # Committed before the body streams: a download the member abandons
+    # part-way rolls the request's transaction back, which would otherwise
+    # take the record of the export with it.
+    await db.commit()
+
+    header = {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_by": current_user.username,
+        "filters": filters,
+        "chain_seq_through": sealed_through,
+    }
+    return _ClaimedExportResponse(
+        _export_file_chunks(db, query, header, org_id, claim),
+        org_id=org_id,
+        claim=claim,
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="audit-log.json"'},
+    )
+
+
+async def _export_file_chunks(
+    db: AsyncSession,
+    query: Select,
+    header: dict[str, Any],
+    org_id: str,
+    claim: str,
+) -> AsyncIterator[str]:
+    """The export file, one batch of rows at a time.
+
+    ``total_entries`` closes the document because the count is only known
+    once the last row is written. The claim is renewed before each batch; a
+    stream that lost it stops, leaving a file without its closing count,
+    which no reader can take for a complete one.
+    """
+    yield json.dumps(header)[:-1] + ', "entries": ['
+    total = 0
+    async for batch in iter_row_batches(db, query, scalars=True):
+        if not await _renew_export(org_id, claim):
+            logger.warning("Audit export for org {} stopped: claim lost", org_id)
+            raise _ExportClaimLost(org_id)
+        for log in batch:
+            yield ("," if total else "") + json.dumps(_export_entry(log), default=str)
+            total += 1
+    yield f'], "total_entries": {total}}}'
 
 
 @router.get("/intrusion-detection/status")

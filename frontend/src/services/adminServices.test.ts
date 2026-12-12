@@ -20,6 +20,7 @@ vi.mock('./apiClient', () => ({
 
 import {
   LIST_ALL_PAGE_SIZE,
+  auditLogService,
   dashboardService,
   integrationsService,
   memberQualificationService,
@@ -222,4 +223,28 @@ describe('memberQualificationService.list', () => {
       expect(await memberQualificationService.list('member-2')).toEqual([]);
     }
   );
+});
+
+describe('auditLogService.downloadExport', () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+  });
+
+  it('fetches the file route as a blob with the filters, and returns the bytes untouched', async () => {
+    // 19 digits: a JSON.parse round trip would write ...123460.
+    const text = '{"entries": [{"id": 1, "timestamp_nanos": 1797083760000123457}], "total_entries": 1}';
+    const blob = new Blob([text], { type: 'application/json' });
+    mockGet.mockResolvedValueOnce({ data: blob });
+
+    const result = await auditLogService.downloadExport({ severity: 'warning', event_category: 'security' });
+
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    expect(mockGet).toHaveBeenCalledWith('/security/audit-log/export/file', {
+      params: { severity: 'warning', event_category: 'security' },
+      responseType: 'blob',
+      timeout: 0,
+    });
+    expect(result).toBe(blob);
+    expect(await result.text()).toContain('1797083760000123457');
+  });
 });
