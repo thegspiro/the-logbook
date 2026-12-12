@@ -407,7 +407,14 @@ async function mock(page: Page) {
         minutes.action_items.push(item);
         return json(route, [item]);
       }
-      for (const sub of ['suggestions', 'closed-sessions', 'election-results', 'attachments', 'importable-elections']) {
+      for (const sub of [
+        'suggestions',
+        'closed-sessions',
+        'election-results',
+        'attachments',
+        'importable-elections',
+        'revisions',
+      ]) {
         if (path === `${one}/${sub}`) return json(route, []);
       }
       return route.fallback();
