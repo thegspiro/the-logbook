@@ -93,9 +93,7 @@ third, cascading failure the same way) across two re-runs.
 
 **Next feature:** 15 (Scheduling) — ⬜, once this PR merges.
 
-**PR (this pass, pass 21):** recorded in a follow-up commit on this same
-branch, once opened (see this file's own convention: the PR number is
-pushed as a second commit after the `gh api` call returns it).
+**PR (this pass, pass 21):** [#5168](https://github.com/thegspiro/the-logbook/pull/5168).
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 13, Apparatus & NFC, pass 28), preserved for history</summary>
