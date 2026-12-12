@@ -122,6 +122,9 @@ export const ElectionBallot: React.FC<ElectionBallotProps> = ({ electionId, onVo
       message: `${summary}. Votes cannot be changed once cast; an item you abstain on stays open to vote on later.`,
       confirmLabel: 'Cast ballot',
       cancelLabel: 'Change ballot',
+      // The dialog's default style is a deletion's red trash can; a cast
+      // cannot be undone, but nothing is deleted.
+      variant: 'warning',
     });
     if (!ok) return;
 
