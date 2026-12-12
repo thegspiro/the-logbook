@@ -40,6 +40,17 @@ PUBLIC_EVENT_TYPES = [
     EventType.CEREMONY.value,
     EventType.SOCIAL.value,
 ]
+#: The event types that can open a volunteer signup sheet. Every outreach type,
+#: and Recruitment (owner decision, 2026-12-12): members who work a recruitment
+#: night sign up for a job the same way and are credited the hours through the
+#: sheet. Recruitment is deliberately not in ``PUBLIC_EVENT_TYPES``: that list
+#: decides what the Outreach Impact report, the dashboard, the guest headcount
+#: reminder and CRR count as outreach, and a recruitment night is none of those.
+STAFFABLE_EVENT_TYPES = [*PUBLIC_EVENT_TYPES, EventType.RECRUITMENT.value]
+SHEET_TYPES_REFUSAL = (
+    "Only an outreach or recruitment event can open volunteer signups: a "
+    "public education, fundraiser, ceremony, social or recruitment event."
+)
 
 
 def outreach_event_clause(organization_id: str) -> ColumnElement[bool]:
@@ -74,6 +85,28 @@ async def is_outreach_event(
             Event.organization_id == str(organization_id),
             Event.id == str(event_id),
             outreach_event_clause(str(organization_id)),
+        )
+    )
+    return found is not None
+
+
+async def can_open_signup_sheet(
+    db: AsyncSession, organization_id: str, event_id: str
+) -> bool:
+    """Whether one event may carry a volunteer signup sheet.
+
+    An outreach event by the rule everything else counts by, or a Recruitment
+    event that is not cancelled. The one answer for the sheet's own gate and
+    for what the event page offers (pitfall #29).
+    """
+    if await is_outreach_event(db, organization_id, event_id):
+        return True
+    found = await db.scalar(
+        select(Event.id).where(
+            Event.organization_id == str(organization_id),
+            Event.id == str(event_id),
+            Event.is_cancelled.is_(False),
+            Event.event_type == EventType.RECRUITMENT.value,
         )
     )
     return found is not None

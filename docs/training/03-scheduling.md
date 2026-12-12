@@ -626,8 +626,8 @@ your schedule."_
 3. Choose the **Position**, then select **Confirm Sign Up**.
 
 **An outreach sheet asks for a role, not a seat** _(2026-11-22)_. Opening an
-outreach sheet from the calendar shows "Sign yourself up for this outreach
-event": pick the role you will do (tour guide, educator) and sign up. It
+outreach sheet from the calendar shows "Sign yourself up for this event"
+(worded "this outreach event" before 2026-12-12): pick the role you will do (tour guide, educator) and sign up. It
 replaces the per-seat **Sign myself up** the panel used to offer, which the
 server refused because it named no role. The same control is on the event's
 own page. See the events guide,

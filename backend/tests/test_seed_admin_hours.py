@@ -187,8 +187,8 @@ class TestSeedEventMappings:
             mock_db, "org-1", category_map, "user-1"
         )
 
-        assert created == 3
-        assert mock_db.add.call_count == 3
+        assert created == len(DEFAULT_EVENT_HOUR_MAPPINGS)
+        assert mock_db.add.call_count == len(DEFAULT_EVENT_HOUR_MAPPINGS)
 
     async def test_skips_existing_mappings(self):
         mock_db = AsyncMock()
@@ -222,14 +222,15 @@ class TestSeedEventMappings:
         no_result.scalar_one_or_none.return_value = None
         mock_db.execute.return_value = no_result
 
-        # Only one of the expected categories exists
+        # Only one of the expected categories exists; public education and
+        # recruitment both credit to it.
         category_map = {"Community Outreach": "cat-1"}
 
         created = await seed_event_hour_mappings(
             mock_db, "org-1", category_map, "user-1"
         )
 
-        assert created == 1
+        assert created == 2
 
 
 # ============================================

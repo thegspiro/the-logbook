@@ -2536,6 +2536,11 @@ DEFAULT_POSITIONS: dict[str, dict] = {
             USERS_VIEW_CONSENTS.name,
             LINKS_VIEW.name,
             LINKS_MANAGE.name,
+            # Owner decision, 2026-12-12: the outreach manager fills the
+            # signup sheets they open. A sheet is a shift, and seating or
+            # removing a member on a shift is this grant; events.manage opens
+            # the sheet and nothing more.
+            SCHEDULING_ASSIGN.name,
         ],
     },
     "communications_officer": {
