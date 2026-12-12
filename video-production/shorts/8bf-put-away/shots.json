@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BF",
+  "title": "Scan the Shelf, Then the Gear",
+  "callout": "A scanner or typed codes both work.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "open",
+      "say": "Putting a delivery away used to mean editing every item's location. Now, scan the shelf, then the gear.",
+      "caption": "Put away"
+    },
+    {
+      "id": "scan",
+      "say": "Shelf first, then everything going onto it. One button files the lot.",
+      "caption": "Shelf first, then the gear"
+    },
+    {
+      "id": "skipped",
+      "say": "Anything that shouldn't move, like an item still assigned to a member, is skipped, with the reason.",
+      "caption": "Skipped, with the reason"
+    },
+    {
+      "id": "check",
+      "say": "To check a bag or bin, use Check contents. Scan what's in it, and it tells you what's missing.",
+      "caption": "Check contents"
+    }
+  ]
+}
