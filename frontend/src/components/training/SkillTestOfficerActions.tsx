@@ -77,6 +77,11 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
 
   const isPending = test.pending_validation === true;
   const isVoided = test.status === 'voided';
+  // A void before acceptance rejects a submission that was never a result: the
+  // backend keeps showing the candidate "Awaiting validation" and withholds the
+  // reason (SKT4-6, SKT17-1), so this panel must not promise them either.
+  const neverAccepted = !test.validated_at;
+  const candidate = test.candidate_name || 'The candidate';
   const withheld = disclosure === ResultDisclosure.NONE;
   // Releasing is only a real step under on_release; everywhere else the result
   // is already as visible as it will ever be, and offering the button would
@@ -169,9 +174,10 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
         <p className="text-theme-text-primary mb-1 text-sm font-medium">Result withdrawn</p>
         <p className="text-theme-text-muted text-sm">
           Voided{test.voided_at ? ` ${formatDateTime(test.voided_at, tz)}` : ''}
-          {test.voided_by_name ? ` by ${test.voided_by_name}` : ''}. It stays in{' '}
-          {test.candidate_name || 'the candidate'}&apos;s history marked as voided, counts toward nothing, and has
-          released any program requirement it had credited.
+          {test.voided_by_name ? ` by ${test.voided_by_name}` : ''}.{' '}
+          {neverAccepted
+            ? `It was never accepted, so it counts toward nothing and ${candidate} is not shown it: on their side it still reads "Awaiting validation". If they should test again, tell them.`
+            : `It stays in ${test.candidate_name || 'the candidate'}'s history marked as voided, counts toward nothing, and has released any program requirement it had credited.`}
         </p>
         {test.void_reason && (
           <p className="text-theme-text-secondary mt-2 text-sm">
@@ -271,10 +277,9 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
               Void result
             </button>
             <p className="text-theme-text-muted mt-2 text-xs">
-              {isPending ? 'Rejects this evaluation. ' : 'Withdraws this result. '}
-              The record is kept, not deleted — it stays in {test.candidate_name || 'the candidate'}&apos;s history
-              marked as voided, stops counting toward statistics, and gives back any program requirement it had
-              credited. You must give a reason, and they can read it.
+              {isPending
+                ? `Rejects this evaluation. The record is kept, not deleted, and counts toward nothing. You must give a reason. ${candidate} is not shown it: on their side it still reads "Awaiting validation".`
+                : `Withdraws this result. The record is kept, not deleted — it stays in ${test.candidate_name || 'the candidate'}'s history marked as voided, stops counting toward statistics, and gives back any program requirement it had credited. You must give a reason, and they can read it.`}
             </p>
           </div>
         </div>
@@ -357,8 +362,10 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
           <p className="text-theme-text-secondary text-sm">
             Voiding withdraws this result for{' '}
             <span className="text-theme-text-primary font-medium">{test.candidate_name}</span> ({test.template_name})
-            without deleting it. The record stays in the member&apos;s history marked as voided, stops counting toward
-            testing statistics, and releases any training requirement this test completed.
+            without deleting it.{' '}
+            {isPending
+              ? 'It was never accepted, so it stops here and counts toward nothing.'
+              : "The record stays in the member's history marked as voided, stops counting toward testing statistics, and releases any training requirement this test completed."}
           </p>
           <div>
             <label htmlFor="void-reason-detail" className="form-label">
@@ -373,7 +380,10 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
               className="form-input"
             />
             <p className="text-theme-text-muted mt-1 text-xs">
-              Required, at least {MIN_VOID_REASON_LENGTH} characters. The member can see this reason.
+              Required, at least {MIN_VOID_REASON_LENGTH} characters.{' '}
+              {isPending
+                ? `${candidate} is not shown this reason: on their side the test still reads "Awaiting validation".`
+                : 'The member can see this reason.'}
             </p>
           </div>
         </div>

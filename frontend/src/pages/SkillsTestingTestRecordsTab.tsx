@@ -737,8 +737,13 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
           <p className="text-theme-text-secondary text-sm">
             Voiding withdraws this result for{' '}
             <span className="text-theme-text-primary font-medium">{voidTarget?.candidate_name}</span> (
-            {voidTarget?.template_name}) without deleting it. The record stays in the member&apos;s history marked as
-            voided, stops counting toward testing statistics, and releases any training requirement this test completed.
+            {voidTarget?.template_name}) without deleting it.{' '}
+            {/* A pending submission was never a result: the candidate keeps
+                reading "Awaiting validation" and never sees the reason
+                (SKT4-6, SKT17-1). */}
+            {voidTarget?.pending_validation
+              ? 'It was never accepted, so it stops here and counts toward nothing.'
+              : "The record stays in the member's history marked as voided, stops counting toward testing statistics, and releases any training requirement this test completed."}
           </p>
           <div>
             <label htmlFor="void-reason" className="form-label">
@@ -753,7 +758,10 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
               className="form-input"
             />
             <p className="text-theme-text-muted mt-1 text-xs">
-              Required, at least {MIN_VOID_REASON_LENGTH} characters. The member can see this reason.
+              Required, at least {MIN_VOID_REASON_LENGTH} characters.{' '}
+              {voidTarget?.pending_validation
+                ? `${voidTarget.candidate_name || 'The candidate'} is not shown this reason: on their side the test still reads "Awaiting validation".`
+                : 'The member can see this reason.'}
             </p>
           </div>
         </div>

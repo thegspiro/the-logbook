@@ -247,6 +247,35 @@ describe('SkillsTestingTestRecordsTab', () => {
 
   // Releasing emails the candidate. A second tap while the first request was
   // still out released it again, and the candidate got two emails.
+  describe('Rejecting a member-run result', () => {
+    it('does not promise the candidate the reason for a submission nobody accepted', async () => {
+      mockTests = [pendingTest];
+      const user = userEvent.setup();
+      renderWithRouter(<SkillsTestingTestRecordsTab />);
+
+      await user.click(screen.getByRole('button', { name: new RegExp(`Void test for ${pendingTest.candidate_name}`) }));
+
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).queryByText(/can see this reason/)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/marked as voided/)).not.toBeInTheDocument();
+      expect(
+        within(dialog).getByText(new RegExp(`${pendingTest.candidate_name} is not shown this reason`))
+      ).toBeInTheDocument();
+    });
+
+    it('still warns that the member can read the reason for a result that stands', async () => {
+      mockTests = [completedTest];
+      const user = userEvent.setup();
+      renderWithRouter(<SkillsTestingTestRecordsTab />);
+
+      await user.click(
+        screen.getByRole('button', { name: new RegExp(`Void test for ${completedTest.candidate_name}`) })
+      );
+
+      expect(within(screen.getByRole('dialog')).getByText(/The member can see this reason/)).toBeInTheDocument();
+    });
+  });
+
   describe('Releasing a result', () => {
     beforeEach(() => {
       mockReleaseTest.mockReset();
