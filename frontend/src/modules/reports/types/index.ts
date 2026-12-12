@@ -82,7 +82,6 @@ export interface ReportCardDefinition {
   description: string;
   icon: string;
   category: ReportCategory;
-  available: boolean;
   usesDateRange?: boolean;
 }
 
