@@ -474,7 +474,7 @@ async function mock(page: Page) {
   // empty object, which the card draws as "Requirements /".
   await page.route('**/api/v1/training/compliance-summary/**', (route) =>
     json(route, {
-      compliance_status: 'compliant',
+      compliance_status: 'green',
       compliance_label: 'Compliant',
       requirements_met: 5,
       requirements_total: 5,

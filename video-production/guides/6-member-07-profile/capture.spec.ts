@@ -252,7 +252,7 @@ async function mockProfile(page: Page) {
   await page.route('**/api/v1/users/*/leaves-of-absence**', (route) => json(route, []));
   await page.route('**/api/v1/training/compliance-summary/**', (route) =>
     json(route, {
-      compliance_status: 'compliant',
+      compliance_status: 'green',
       compliance_label: 'Compliant',
       requirements_met: 6,
       requirements_total: 6,
