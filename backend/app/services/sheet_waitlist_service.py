@@ -116,6 +116,9 @@ async def join_waitlist(
             raise ValueError(
                 "You are already on the waiting list for this signup sheet."
             )
+        # A locking read: the sheet's owner row is already held, but under
+        # REPEATABLE READ a plain count answers from this transaction's
+        # snapshot, so two members joining at 49 would both see 49.
         waiting = await db.scalar(
             select(func.count())
             .select_from(ShiftWaitlistEntry)
@@ -123,6 +126,7 @@ async def join_waitlist(
                 ShiftWaitlistEntry.shift_id == str(shift.id),
                 ShiftWaitlistEntry.organization_id == organization_id,
             )
+            .with_for_update()
         )
         if (waiting or 0) >= MAX_SHEET_WAITLIST:
             raise ValueError("The waiting list for this signup sheet is full.")

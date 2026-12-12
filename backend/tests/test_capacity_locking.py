@@ -319,6 +319,11 @@ class TestOutreachRoleSeats:
             "seat to a direct signup."
         )
 
+    def test_the_waiting_list_cap_is_counted_under_the_lock(self):
+        from app.services import sheet_waitlist_service
+
+        _assert_every_count_locks(sheet_waitlist_service.join_waitlist, expected=1)
+
     @pytest.mark.parametrize(
         "resolver",
         [
