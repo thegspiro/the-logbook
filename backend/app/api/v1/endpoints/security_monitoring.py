@@ -658,10 +658,13 @@ def _export_entry(log: AuditLog) -> dict[str, Any]:
 # One full-history export per organization at a time. Each holds a database
 # connection for as long as its stream runs, so concurrent ones could take the
 # whole pool. The claim is a lease: the stream renews it with every batch and
-# stops if it was lost, so an export cannot outlive its claim and let a second
-# one start beside it. The TTL frees a claim whose holder died (a killed
-# worker) without waiting for a release that will never run.
+# stops if it was lost, and the response renews it on a timer as well, since a
+# client that stops reading parks the stream inside a send, between batches,
+# for as long as it likes. So an export cannot outlive its claim and let a
+# second one start beside it. The TTL frees a claim whose holder died (a
+# killed worker) without waiting for a release that will never run.
 _EXPORT_CLAIM_TTL_SECONDS = 30 * 60
+_EXPORT_CLAIM_RENEW_SECONDS = _EXPORT_CLAIM_TTL_SECONDS / 3
 _local_export_claims: dict[str, str] = {}
 
 # Both compare the token inside Redis, so a claim that expired and went to
@@ -762,6 +765,16 @@ async def _release_export_shielded(org_id: str, token: str) -> None:
     await asyncio.shield(task)
 
 
+async def _keep_export_claimed(org_id: str, token: str) -> None:
+    """Renew the claim on a timer until cancelled or the claim is lost."""
+    while True:
+        await asyncio.sleep(_EXPORT_CLAIM_RENEW_SECONDS)
+        if not await _renew_export(org_id, token):
+            # The stream's next batch sees the loss too and stops.
+            logger.warning("Audit export claim for org {} was lost", org_id)
+            return
+
+
 class _ClaimedExportResponse(StreamingResponse):
     """A streamed export that releases its claim however the response ends.
 
@@ -778,9 +791,13 @@ class _ClaimedExportResponse(StreamingResponse):
         self._claim = claim
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        heartbeat = asyncio.ensure_future(
+            _keep_export_claimed(self._org_id, self._claim)
+        )
         try:
             await super().__call__(scope, receive, send)
         finally:
+            heartbeat.cancel()
             await _release_export_shielded(self._org_id, self._claim)
 
 

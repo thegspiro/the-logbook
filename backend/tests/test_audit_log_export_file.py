@@ -515,3 +515,38 @@ class TestTheClaimIsALease:
 
         assert "total_entries" not in "".join(chunks)
         assert redis.store == {"audit_export:org-1": "another-export"}
+
+    async def test_a_send_that_stalls_keeps_the_claim_alive(self, redis):
+        """A client that stops reading parks the stream inside send, between
+        batches, where the per-batch renewal cannot run. The claim must not
+        lapse there and let a second export open another connection."""
+        events: list = []
+        rows = _Rows([[_row(1)], [_row(2)]], events)
+        response, _ = await _open_download(rows, events)
+        stalled = asyncio.Event()
+        unstall = asyncio.Event()
+
+        async def send(message):
+            if message["type"] == "http.response.body" and not stalled.is_set():
+                stalled.set()
+                await unstall.wait()
+
+        with (
+            patch.object(security_monitoring, "iter_row_batches", rows),
+            patch.object(security_monitoring, "_EXPORT_CLAIM_RENEW_SECONDS", 0.01),
+        ):
+            task = asyncio.create_task(
+                response(_http_scope("2.4"), _never_disconnects, send)
+            )
+            await stalled.wait()
+            before = len(redis.renewals)
+            await asyncio.sleep(0.1)
+            renewed_while_stalled = len(redis.renewals) - before
+            unstall.set()
+            await asyncio.wait_for(task, 5)
+            after_finish = len(redis.renewals)
+            await asyncio.sleep(0.05)
+
+        assert renewed_while_stalled >= 2
+        assert len(redis.renewals) == after_finish
+        assert redis.store == {}
