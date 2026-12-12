@@ -1,0 +1,103 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/13-department-store.md — CHAPTERS 1–2",
+  "series": "The Department Store",
+  "chapter": "Chapters 1–2",
+  "title": "Setting Up the Store",
+  "callout": "The Logbook never takes a payment",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "What the store is for",
+      "say": "Every department has this file. Somebody's selling job shirts, the sizes are in a spreadsheet, the money's in a Venmo feed, and matching one to the other is somebody's Saturday."
+    },
+    {
+      "id": "scope",
+      "say": "The Department Store fixes that. But first, what it doesn't do. The Logbook never takes a payment. There's no card form and no checkout."
+    },
+    {
+      "id": "why",
+      "say": "That's deliberate. Holding card data would drag your whole install into card compliance, just to sell forty shirts a year."
+    },
+    {
+      "id": "tracks",
+      "say": "What it does is track what people ordered and what they owe. The money still moves the way it always has. The store just stops it getting lost."
+    },
+    {
+      "id": "settings",
+      "section": "Two switches, not one",
+      "say": "Setup lives under Store Settings. Turning the module on put the store in your menu. This is the second switch."
+    },
+    {
+      "id": "live",
+      "say": "Store is live for members takes the shop itself on or off. Switch it off between windows, and your admin screens keep working while members see nothing."
+    },
+    {
+      "id": "cash",
+      "section": "Payment methods",
+      "say": "A new store starts on cash alone. It's the only method that works with nothing filled in, so you can take an order on day one."
+    },
+    {
+      "id": "methods",
+      "say": "Tick every method you accept, then fill in the details. A Venmo handle, a Cash App cashtag, a Zelle email, and who checks are payable to."
+    },
+    {
+      "id": "hidden",
+      "say": "A method you tick but leave empty is hidden from members, not shown as a button that goes nowhere."
+    },
+    {
+      "id": "invalid",
+      "say": "Handles are checked when you save. Mistype a cashtag and you hear about it now, not next month when nobody's used Cash App."
+    },
+    {
+      "id": "fixed",
+      "say": "Fix it and save, and the store takes money the way your members already pay."
+    },
+    {
+      "id": "notices",
+      "section": "What the store emails",
+      "say": "Further down is every email the store can send. Nine of them, all on to start with, each saying who gets it and when."
+    },
+    {
+      "id": "twocatch",
+      "say": "Two are worth reading twice. Status changes also covers the cancellation email. And payment receipts covers refunds and waivers too."
+    },
+    {
+      "id": "ceilings",
+      "say": "These switches are ceilings. The email box on a single action can skip one send, but it can't send something switched off here."
+    },
+    {
+      "id": "preview",
+      "say": "Every one has a preview. That's the real email, with your header, your handles and your wording, on a sample order."
+    },
+    {
+      "id": "phone",
+      "say": "Flip it to phone width, because that's where it gets read. A method you don't accept just isn't there."
+    },
+    {
+      "id": "saved",
+      "say": "It reads saved settings, so save before you look. And nothing is sent while you preview, not even to you."
+    },
+    {
+      "id": "sendme",
+      "say": "Unless you ask. Send this to me puts it in your own inbox, marked as a test, so you can check the pay button really opens the app on your phone."
+    },
+    {
+      "id": "only",
+      "say": "It goes to your address only. There's no box to type anyone else's."
+    },
+    {
+      "id": "outro",
+      "say": "Next, rewriting what those emails say."
+    }
+  ]
+}
