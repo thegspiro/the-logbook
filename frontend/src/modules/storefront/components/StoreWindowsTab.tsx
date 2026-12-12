@@ -6,9 +6,22 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, ClipboardList, Loader2, Lock, Pencil, Play, Plus, Truck } from 'lucide-react';
+import {
+  Ban,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardList,
+  Loader2,
+  Lock,
+  Pencil,
+  Play,
+  Plus,
+  Trash2,
+  Truck,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../../components/Modal';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatCurrency, formatDateTime } from '../../../utils/dateFormatting';
@@ -117,6 +130,54 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
       }
     },
     [load, onChanged]
+  );
+
+  const { confirm } = useConfirm();
+
+  const cancelWindow = useCallback(
+    async (windowItem: StoreOrderWindow) => {
+      const ok = await confirm({
+        title: `Cancel ${windowItem.name}?`,
+        message:
+          'Every order still open in this window is cancelled, and each member is emailed. The window cannot be reopened. ' +
+          'If any order has a payment recorded or a payment report waiting, nothing is cancelled and you are told which orders to refund or settle first.',
+        confirmLabel: 'Cancel window',
+        cancelLabel: 'Keep window',
+        variant: 'danger',
+      });
+      if (!ok) return;
+      try {
+        await storefrontService.cancelWindow(windowItem.id);
+        toast.success(`${windowItem.name} cancelled`);
+        void load();
+        onChanged();
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Could not cancel the window'));
+      }
+    },
+    [confirm, load, onChanged]
+  );
+
+  const deleteWindow = useCallback(
+    async (windowItem: StoreOrderWindow) => {
+      const ok = await confirm({
+        title: `Delete ${windowItem.name}?`,
+        message: 'This window has no orders, so it is removed entirely.',
+        confirmLabel: 'Delete window',
+        cancelLabel: 'Keep window',
+        variant: 'danger',
+      });
+      if (!ok) return;
+      try {
+        await storefrontService.deleteWindow(windowItem.id);
+        toast.success(`${windowItem.name} deleted`);
+        void load();
+        onChanged();
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Could not delete the window'));
+      }
+    },
+    [confirm, load, onChanged]
   );
 
   const recordVendorOrder = useCallback(async () => {
@@ -286,6 +347,35 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
                     <Pencil className="h-3.5 w-3.5" />
                     Edit
                   </button>
+                  {/* A window with orders is cancelled, so its orders and their
+                      members are dealt with; one that never took an order can
+                      simply go. The backend enforces the same split. */}
+                  {windowItem.orderCount > 0 &&
+                    windowItem.status !== 'cancelled' &&
+                    windowItem.status !== 'fulfilled' && (
+                      <button
+                        type="button"
+                        className="btn-secondary btn-sm text-red-700 dark:text-red-300"
+                        onClick={() => {
+                          void cancelWindow(windowItem);
+                        }}
+                      >
+                        <Ban className="h-3.5 w-3.5" />
+                        Cancel window
+                      </button>
+                    )}
+                  {windowItem.orderCount === 0 && (
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm text-red-700 dark:text-red-300"
+                      onClick={() => {
+                        void deleteWindow(windowItem);
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
+                  )}
                 </div>
               </div>
             </article>
