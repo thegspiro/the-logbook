@@ -124,7 +124,10 @@ from app.schemas.training_session import TrainingSessionAttach
 from app.services import file_storage_service as file_storage
 from app.services.attendance_waiver_service import excuse_request_statuses
 from app.services.community_engagement_service import CommunityEngagementService
-from app.services.dashboard_widget_service import is_outreach_event
+from app.services.dashboard_widget_service import (
+    can_open_signup_sheet,
+    is_outreach_event,
+)
 from app.services.documents_service import DocumentsService
 from app.services.event_attendance_petition_service import (
     EventAttendancePetitionService,
@@ -1978,7 +1981,7 @@ async def get_event(
         can_staff_event=(
             user_has_permission(current_user, EVENT_MANAGER_PERMISSION)
             and not event.is_cancelled
-            and await is_outreach_event(db, current_user.organization_id, event.id)
+            and await can_open_signup_sheet(db, current_user.organization_id, event.id)
         ),
         can_record_crr=await crr_recording_offered(db, event, current_user),
         volunteer_signup=await member_signup_sheet(

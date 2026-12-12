@@ -83,7 +83,7 @@ from app.services.apparatus_event_service import (
     ApparatusEventService,
     ConflictsNotAcknowledged,
 )
-from app.services.dashboard_widget_service import PUBLIC_EVENT_TYPES
+from app.services.dashboard_widget_service import STAFFABLE_EVENT_TYPES
 from app.services.event_request_service import (
     AUTOMATIC_TASK_HINTS,
     apply_default_assignee,
@@ -1101,7 +1101,7 @@ async def list_outreach_roles(
     )
     return {
         "roles": get_outreach_roles(org),
-        "staffable_event_types": list(PUBLIC_EVENT_TYPES),
+        "staffable_event_types": list(STAFFABLE_EVENT_TYPES),
     }
 
 

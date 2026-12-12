@@ -1658,11 +1658,14 @@ event type is not on it.
   listing one row per seat, as the shift crew board does: the holder, or
   **Open position** / **Optional position** with **Sign myself up** for the
   seat's role. A member's own seat has **Give up my spot** (confirmed first);
-  users with `scheduling.assign` get **Assign someone** on an open seat.
+  users with `scheduling.assign` get **Assign someone** on an open seat
+  (the Community Outreach Manager holds it from 2026-12-12). A
+  **Recruitment** event can open a sheet too _(2026-12-12)_; it is not
+  counted as outreach anywhere else.
   Officers who can manage events see the same board inside their **Volunteer
   staffing** card, including on an event scheduled from a request once the
   request's sheet is open (before then it links to the request). The shift's detail panel on the schedule
-  offers the same role choice (**Sign yourself up for this outreach event**)
+  offers the same role choice (**Sign yourself up for this event**)
   instead of the per-seat **Sign myself up**, which named no role and was
   refused; an officer assigning someone there picks a **Role**, and **Fill
   All Open** is hidden on an outreach sheet. Eligibility and the signup

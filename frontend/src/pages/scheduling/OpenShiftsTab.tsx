@@ -448,8 +448,8 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                         ))}
                       </select>
                       <p className="text-theme-text-muted mt-2 text-xs">
-                        This is a community outreach event, so you are signing up for a role rather than a riding
-                        position.
+                        This is an event's volunteer sign-up sheet, so you are signing up for a role rather than a
+                        riding position.
                       </p>
                     </div>
                   ) : (
