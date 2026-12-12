@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8T",
+  "title": "Fix the Whole CSV Before You Import",
+  "callout": "Delete the example row from the template.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Importing a roster used to stop halfway. Row twenty one has a bad date, and now you're fighting duplicates of the twenty that went in.",
+      "caption": "Import Members"
+    },
+    {
+      "id": "check",
+      "say": "Now every row is checked before a single member is created.",
+      "caption": "Checked before anyone is created"
+    },
+    {
+      "id": "reasons",
+      "say": "And each bad row lists everything wrong with it at once, with the column and the value. A bad date, a role that matches nothing, and an email already on the roster.",
+      "caption": "Every reason, at once"
+    },
+    {
+      "id": "download",
+      "say": "Download the rejects. Your original rows, with the reasons in the first column, and only the failures. Fix them, and upload that same file.",
+      "caption": "Download Error Report"
+    },
+    {
+      "id": "johndoe",
+      "say": "One more thing. Delete the template's John Doe. Left in, that row is rejected. It used to create him, with a live password link.",
+      "caption": "Delete the example row"
+    }
+  ]
+}

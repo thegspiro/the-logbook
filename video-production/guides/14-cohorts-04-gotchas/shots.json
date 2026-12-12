@@ -1,0 +1,75 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/14-multi-class-courses-and-cohorts.md — CHAPTERS 5 and 6",
+  "series": "Multi-Class Courses & Cohorts",
+  "chapter": "Chapters 5–6",
+  "title": "Three Things That Trip People Up",
+  "callout": "Syllabus = template · Cohort = a copy that's already running",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Reordering isn't rescheduling",
+      "say": "Number one, and it catches everybody."
+    },
+    {
+      "id": "one",
+      "say": "Moving a class up the list changes the order. It does not change the date."
+    },
+    {
+      "id": "reorder",
+      "say": "Watch. Ladders moves up, but its day number stays where it was."
+    },
+    {
+      "id": "label",
+      "say": "See the label on the class below it: five days earlier. That's the builder telling you the order and the timing no longer agree."
+    },
+    {
+      "id": "respace",
+      "say": "To re-space them, edit the day numbers, or run the pattern again and let it redo the whole list."
+    },
+    {
+      "id": "two",
+      "section": "Editing the syllabus won't fix a running school",
+      "say": "Number two. Fix the syllabus while a school is running, and that running school does not change. Here, the fall cohort still runs in its original order."
+    },
+    {
+      "id": "why",
+      "say": "That's deliberate, and you want it that way. Imagine a recruit class's schedule rearranging itself underneath them because you corrected a typo. Your fix applies to the next intake. To change the one in progress, edit it here on the cohort page."
+    },
+    {
+      "id": "three",
+      "section": "Cohort or recurring session?",
+      "say": "Number three. Don't confuse a cohort with a recurring session."
+    },
+    {
+      "id": "recurring",
+      "say": "A recurring session repeats the same class over and over, like your monthly first aid refresher. Same subject, same hours, every time."
+    },
+    {
+      "id": "cohort",
+      "say": "A cohort runs an ordered series of different classes, once. Orientation, then breathing apparatus, then ladders. If every meeting covers a different subject, you want a cohort."
+    },
+    {
+      "id": "wrap",
+      "section": "Wrap-up",
+      "say": "So, you described your recruit school once, as a list of classes with spacing instead of dates. You generated an intake from it, and saw every date before anything was created."
+    },
+    {
+      "id": "spring",
+      "say": "And when the next class of recruits starts? Pick the course, pick a date, and generate. That's it."
+    },
+    {
+      "id": "next",
+      "say": "If you haven't built the pipeline that tracks what these recruits have to accomplish, watch the pipeline setup video next. It's the other half of this."
+    }
+  ]
+}

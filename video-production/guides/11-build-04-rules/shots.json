@@ -1,0 +1,88 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/11-building-a-pipeline-setup.md — CHAPTERS 6 and 7",
+  "series": "Building a Training Pipeline",
+  "chapter": "Chapters 6 & 7",
+  "title": "Recertification, Prerequisites, and Reminders",
+  "callout": "Prerequisite = hard block · Concurrent = advisory",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Recertification cycle",
+      "say": "This last part covers the rules that shape a pipeline over time: recertification, prerequisites, order, and reminders. They all live on the program's own page."
+    },
+    {
+      "id": "recert",
+      "say": "If a pipeline tracks something that expires, like an EMT card, set up a recertification cycle. Open Edit, and tick Recertification cycle."
+    },
+    {
+      "id": "months",
+      "say": "Set the cycle length in months: twenty four, for a two-year cycle."
+    },
+    {
+      "id": "anchor",
+      "say": "Optionally, pin a reset month and day, so every member's cycle lands on the same date. Leave them blank, and each member's cycle rolls from their own enrollment date."
+    },
+    {
+      "id": "auto",
+      "say": "Save it, and members are reset automatically when their cycle comes due. You set it up once, and it repeats."
+    },
+    {
+      "id": "prereq",
+      "section": "Prerequisites and enrollment rules",
+      "say": "Back on the recruit school, two rules shape who can enroll. A prerequisite program is a hard gate. Here, nobody enrolls until they've finished the Pre-Academy Fitness Course."
+    },
+    {
+      "id": "concurrent",
+      "say": "The other is concurrent enrollment. Untick it, and the enroll list flags anyone who's already in another program. That's a heads-up, not a block. Officers can still enroll them."
+    },
+    {
+      "id": "reminders",
+      "section": "Your own reminder schedule",
+      "say": "While you're here, set the reminder schedule: the days before the deadline when warnings go out. Optionally, warn only members below a percentage, so a reminder means something when it arrives."
+    },
+    {
+      "id": "saved",
+      "say": "Save, and the program's page lists the prerequisite."
+    },
+    {
+      "id": "phase",
+      "section": "Order inside the program",
+      "say": "There's a second kind of prerequisite, inside the program. Edit a phase, and Finish these phases first names the phases that must be done before this one opens."
+    },
+    {
+      "id": "why",
+      "say": "In a simple program that matches the phase order. It matters once an optional track runs alongside the main one, or someone is moved past a phase by hand."
+    },
+    {
+      "id": "first",
+      "say": "You can do the same one level down. Switch a requirement from Any order to Do this first, and the rest of its phase waits until it's done."
+    },
+    {
+      "id": "visible",
+      "say": "Members still see the waiting items, with the reason. One deliberate exception: credit that arrives automatically, from recorded training or an approved shift report, still counts. The hours really happened."
+    },
+    {
+      "id": "add",
+      "section": "Adding to a running program",
+      "say": "One more thing. Add a requirement to a program people are already in, and you're asked about the members already enrolled."
+    },
+    {
+      "id": "choice",
+      "say": "Hold them to it too, or apply it only to members who enroll from now on. Then it's recorded as waived for everyone already there."
+    },
+    {
+      "id": "outro",
+      "say": "That's the whole build. To run the pipeline day to day, watch the officer's pipeline guide next."
+    }
+  ]
+}

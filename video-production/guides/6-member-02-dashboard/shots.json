@@ -1,0 +1,118 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/06-member-guide.md — CHAPTERS 1 and 2",
+  "series": "Member Guide",
+  "chapter": "Chapters 1 & 2",
+  "title": "Signing In & Your Dashboard",
+  "callout": "Your personal fire department briefing",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Introduction",
+      "say": "No more group texts asking who is coming to drill. No more paper sign-in sheets. No more wondering whether your C P R card is still good. This series shows you how to use The Logbook as a member.",
+      "speak": "No more group texts asking who is coming to drill. No more paper sign-in sheets. No more wondering whether your C P R card is still good. This series shows you how to use the Log Book as a member."
+    },
+    {
+      "id": "can",
+      "say": "As a member, you can see events and answer them, pick up open shifts, check your training, read documents, look people up, vote in elections, and keep your own profile current."
+    },
+    {
+      "id": "cannot",
+      "say": "Changing other people's records, or the system's settings, is for officers and administrators. Everything about your own part in the department is here."
+    },
+    {
+      "id": "address",
+      "section": "Signing in",
+      "say": "Your administrator gives you your sign-in. Open your department's address in a browser. It works the same on a computer, a tablet or a phone."
+    },
+    {
+      "id": "credentials",
+      "say": "Enter your username or email, then your password, and press Sign in."
+    },
+    {
+      "id": "twostep",
+      "say": "If your department uses two-step sign-in, a second screen asks you to prove it is really you."
+    },
+    {
+      "id": "passkey",
+      "say": "With a passkey, your face, your fingerprint or your phone's PIN stands in for a code. Press Use your passkey and confirm on your device. The authenticator code box is still here, and so is Use a recovery code."
+    },
+    {
+      "id": "addpasskey",
+      "say": "You add a passkey in My Account, under Security. Give it a name, such as My phone. You can keep up to three."
+    },
+    {
+      "id": "home",
+      "section": "Your dashboard",
+      "say": "This is your home screen. It answers three questions before you click anything. What is next, what needs me, and what is about to expire."
+    },
+    {
+      "id": "greeting",
+      "say": "At the top, your name, today's date, and your department."
+    },
+    {
+      "id": "readiness",
+      "say": "The readiness line sums up your certifications. Green is clear to respond. Amber means something expires within sixty days. Red means something has lapsed. Tap it to open My Training."
+    },
+    {
+      "id": "needs",
+      "section": "What needs you",
+      "say": "Needs you lists what you are on the hook for, such as a certification to renew, or a department message to acknowledge. When nothing needs you, the panel is not there at all."
+    },
+    {
+      "id": "acknowledge",
+      "say": "Press Acknowledge, and the message leaves the list. The department can see that you read it."
+    },
+    {
+      "id": "actions",
+      "say": "Log Training is the thing members do most, so it gets the big button. Take a Shift counts the open shifts, and how many of them are short staffed."
+    },
+    {
+      "id": "next30",
+      "section": "Next 30 days",
+      "say": "Next 30 Days puts your shifts, drills and open slots in one list. Your own shifts are marked Yours, and you can answer an event right from its row."
+    },
+    {
+      "id": "eligible",
+      "say": "An open shift you are not cleared for says Not eligible, rather than offering Sign Up and refusing you a tap later."
+    },
+    {
+      "id": "fullday",
+      "say": "A shift that runs a full day reads seven A M, twenty four hours, instead of seven to seven, which looked like a shift of no length."
+    },
+    {
+      "id": "updates",
+      "section": "Updates, training and hours",
+      "say": "My Updates gathers department messages and notifications in one feed. Pinned messages come first, then the newest. Older Items opens the rest."
+    },
+    {
+      "id": "fold",
+      "say": "Several notifications of one kind fold into a single row that says how many, with the latest one showing."
+    },
+    {
+      "id": "training",
+      "say": "If you are enrolled in a program, such as recruit school, My Training shows how far along you are and what comes next. Otherwise it is not shown."
+    },
+    {
+      "id": "hours",
+      "say": "My Hours covers this month only. Training, standby and administrative hours, added up into one total."
+    },
+    {
+      "id": "gear",
+      "say": "And My Issued Gear counts what the department has issued you, and anything overdue."
+    },
+    {
+      "id": "outro",
+      "say": "That is your dashboard. Next, events, and answering an RSVP."
+    }
+  ]
+}

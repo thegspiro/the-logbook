@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BV",
+  "title": "Tick the Checklist, Then Advance",
+  "callout": "Tick the items in the drawer, then Advance.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A checklist stage can't be passed until its items are done.",
+      "caption": "Items first"
+    },
+    {
+      "id": "tick",
+      "say": "Open the applicant, and tick each item off in the drawer as it's finished.",
+      "caption": "Tick them in the drawer"
+    },
+    {
+      "id": "advance",
+      "say": "Then press Advance. The ticks go with it, and the applicant moves to the next stage.",
+      "caption": "Then Advance"
+    },
+    {
+      "id": "settings",
+      "say": "And in the pipeline's settings, you can see and change whether finishing the last stage makes them a member.",
+      "caption": "Automatic transfer"
+    }
+  ]
+}

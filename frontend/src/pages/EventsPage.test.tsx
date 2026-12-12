@@ -858,6 +858,60 @@ describe('EventsPage', () => {
       const payload = vi.mocked(eventService.createOrUpdateRSVP).mock.calls[0]?.[1];
       expect(payload).toEqual({ status: 'going' });
     });
+
+    describe('a session ahead of the member’s training phase', () => {
+      const phaseGate = Object.assign(new Error('Request failed with status code 409'), {
+        response: {
+          status: 409,
+          data: {
+            detail: {
+              warning_type: 'phase_gate',
+              message: 'This session is part of Phase 3 (Live Fire), but you are currently in Phase 2 (Fundamentals).',
+            },
+          },
+        },
+      });
+
+      beforeEach(() => {
+        vi.mocked(eventService.createOrUpdateRSVP).mockReset();
+        vi.mocked(eventService.createOrUpdateRSVP).mockRejectedValueOnce(phaseGate);
+        vi.mocked(eventService.createOrUpdateRSVP).mockResolvedValue({ status: 'going' } as never);
+      });
+
+      it('asks before RSVPing and retries with the override when the member agrees', async () => {
+        const user = userEvent.setup();
+        renderWithRouter(<EventsPage />);
+
+        const [goingButton] = await screen.findAllByRole('button', { name: /^going$/i });
+        expect(goingButton).toBeDefined();
+        await user.click(goingButton as HTMLElement);
+
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText(/currently in Phase 2/)).toBeInTheDocument();
+        await user.click(within(dialog).getByRole('button', { name: /^rsvp$/i }));
+
+        await waitFor(() => expect(eventService.createOrUpdateRSVP).toHaveBeenCalledTimes(2));
+        const [eventId, payload, override] = vi.mocked(eventService.createOrUpdateRSVP).mock.calls[1] ?? [];
+        expect(eventId).toBe(vi.mocked(eventService.createOrUpdateRSVP).mock.calls[0]?.[0]);
+        expect(payload).toEqual({ status: 'going' });
+        expect(override).toBe(true);
+      });
+
+      it('saves nothing when the member declines the warning', async () => {
+        const user = userEvent.setup();
+        renderWithRouter(<EventsPage />);
+
+        const [goingButton] = await screen.findAllByRole('button', { name: /^going$/i });
+        expect(goingButton).toBeDefined();
+        await user.click(goingButton as HTMLElement);
+
+        const dialog = await screen.findByRole('dialog');
+        await user.click(within(dialog).getByRole('button', { name: /^not now$/i }));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(eventService.createOrUpdateRSVP).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 
   describe('Attendance requests link', () => {

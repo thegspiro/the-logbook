@@ -1,0 +1,58 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BC",
+  "title": "Hours Sent Back? Fix and Resubmit",
+  "callout": "Hours from event attendance can be withdrawn, not edited.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your officer sent your hours back? You don't have to start again.",
+      "caption": "Hours sent back?"
+    },
+    {
+      "id": "reason",
+      "say": "In My Admin Hours, the entry is marked rejected, with the reason right under it.",
+      "caption": "The reason is right there"
+    },
+    {
+      "id": "edit",
+      "say": "Press Edit and resubmit. It shows what came back, and why.",
+      "speak": "Press Edit, and resubmit. It shows what came back, and why.",
+      "caption": "Edit & resubmit"
+    },
+    {
+      "id": "fix",
+      "say": "Fix the time.",
+      "caption": "Fix it"
+    },
+    {
+      "id": "resubmit",
+      "say": "Press Resubmit, and it goes back in the queue for review.",
+      "caption": "Back in the queue"
+    },
+    {
+      "id": "withdraw",
+      "say": "Put in hours by mistake? Press Withdraw.",
+      "caption": "Logged by mistake?"
+    },
+    {
+      "id": "withdrawn",
+      "say": "It stays in your history, but counts for nothing and never reaches an approver.",
+      "caption": "Kept, but counts for nothing"
+    },
+    {
+      "id": "event",
+      "say": "Hours from event attendance follow the event's check-in record. You can withdraw them, but to change them, ask an officer to fix the attendance.",
+      "caption": "Event hours: withdraw, not edit"
+    },
+    {
+      "id": "outro",
+      "say": "Fix it, resubmit, done.",
+      "caption": "Fix it. Resubmit."
+    }
+  ]
+}

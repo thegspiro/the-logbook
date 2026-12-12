@@ -1,0 +1,198 @@
+{
+  "email_notifications": true,
+  "choices": [
+    {
+      "key": "event_reminders",
+      "label": "Event reminders",
+      "audience": "members",
+      "includes": [
+        "Reminders before events",
+        "An event series you created is ending",
+        "The answer to an attendance request you made",
+        "Reminders, check-in confirmations and missed-event notices an event's organizer sends",
+        "A reminder to ask to be excused from a business meeting you said you cannot attend, before the deadline to ask"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "event_waitlist",
+      "label": "Off the waitlist",
+      "audience": "members",
+      "includes": [
+        "A spot opened up on an event you were waitlisted for, and you are now confirmed as going"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "event_changes",
+      "label": "Event changes and cancellations",
+      "audience": "members",
+      "includes": [
+        "An event you said you are going to, or might go to, was cancelled",
+        "An event you said you are going to, or might go to, changed its title, time or location",
+        "A follow-up an event's organizer sends about the event",
+        "Your request for a seat on an apparatus night was approved, declined, or not answered before the night"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "training_reminders",
+      "label": "Training and certification reminders",
+      "audience": "members",
+      "includes": [
+        "Certifications expiring or expired",
+        "A medical screening due within 90 days",
+        "Training requirement due soon",
+        "Training requirements not met",
+        "Training pipeline milestones you reach",
+        "A reminder to ask to be excused from a training session you said you cannot attend, before the deadline to ask"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "shift_notices",
+      "label": "Shift notices",
+      "audience": "members",
+      "includes": [
+        "Shift reminders",
+        "Shift assignments",
+        "A shift you were on was cancelled",
+        "Shift swap expired",
+        "End-of-shift summary",
+        "Overdue trainee shift reports"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "inventory_updates",
+      "label": "Equipment and inventory updates",
+      "audience": "members",
+      "includes": [
+        "Equipment request approved, declined or issued",
+        "Changes to the gear assigned to you"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "store_announcements",
+      "label": "Store announcements",
+      "audience": "members",
+      "includes": [
+        "Ordering window open, closing or closed",
+        "Vendor order updates"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "store_balance",
+      "label": "Your store balance",
+      "audience": "members",
+      "includes": ["Reminders that a store order still has a balance to pay"],
+      "enabled": true
+    },
+    {
+      "key": "volunteer_calls",
+      "label": "Volunteer calls",
+      "audience": "members",
+      "includes": ["Calls for members to cover community events"],
+      "enabled": true
+    },
+    {
+      "key": "election_notices",
+      "label": "Election notices",
+      "audience": "members",
+      "includes": ["Nominations are open", "You have been nominated"],
+      "enabled": true
+    },
+    {
+      "key": "suggestion_box",
+      "label": "Suggestion box",
+      "audience": "members",
+      "includes": [
+        "New submissions, replies and forwards, for reviewers",
+        "Updates on a submission you made"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "budget_requests",
+      "label": "Next year's budget requests",
+      "audience": "members",
+      "includes": [
+        "Budget requests are open for a budget line your position owns, or the deadline changed",
+        "Reminders before the request deadline",
+        "The Treasurer's decision on a budget request",
+        "Senior leadership changing the amount of a budget request"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "finance_requests",
+      "label": "Your purchase, expense and check requests",
+      "audience": "members",
+      "includes": [
+        "A purchase request, expense report or check request you raised was approved or denied"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "dues_reminders",
+      "label": "Your dues",
+      "audience": "members",
+      "includes": [
+        "Your dues fall due within a week",
+        "Your dues are overdue, with any late fee and when it is added"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "weather_alerts",
+      "label": "Severe weather alerts",
+      "audience": "members",
+      "includes": [
+        "A severe or extreme National Weather Service alert for the department's area, when the department sends these by email"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "monthly_training_summary",
+      "label": "Monthly training summary",
+      "audience": "members",
+      "includes": [
+        "On the 1st, where you stood on each training requirement at the end of last month, what you logged that month, and anything expiring soon"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "minutes_action_items",
+      "label": "Action items from meetings and minutes",
+      "audience": "members",
+      "includes": [
+        "Action items assigned to you when meeting minutes are approved",
+        "Reminders before an action item is due and while it is overdue",
+        "Reminders for action items recorded on a meeting"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "minutes_circulated",
+      "label": "Meeting minutes circulated for review",
+      "audience": "members",
+      "includes": [
+        "A notice that meeting minutes are ready to read and comment on before they are adopted"
+      ],
+      "enabled": true
+    }
+  ],
+  "always_sent": [
+    "Account and security",
+    "Election ballots",
+    "Department messages",
+    "Leaving the department",
+    "Store receipts",
+    "Skills test results",
+    "Overdue equipment",
+    "Your performance evaluations",
+    "Changes to your training record"
+  ]
+}

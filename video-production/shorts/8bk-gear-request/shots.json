@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BK",
+  "title": "You'll Hear Back About Your Gear Request",
+  "callout": "Departments can switch it off: Notification Rules → Equipment Request Update.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Waiting to hear about new gloves from the quartermaster? You don't have to keep checking.",
+      "caption": "No need to keep checking"
+    },
+    {
+      "id": "ask",
+      "say": "Request Equipment, pick the item and your size, say why, and send it.",
+      "caption": "Request Equipment"
+    },
+    {
+      "id": "review",
+      "say": "The quartermaster opens it, writes a note, and decides.",
+      "caption": "The quartermaster decides"
+    },
+    {
+      "id": "bell",
+      "say": "When it's approved, declined or issued, you get a notice in the bell and an email, with the quartermaster's note.",
+      "caption": "Bell and email, with the note"
+    },
+    {
+      "id": "requests",
+      "say": "The note stays on your request, too. Open My Requests.",
+      "caption": "My Requests"
+    },
+    {
+      "id": "outro",
+      "say": "Quartermasters, write that note for the member. They read it.",
+      "caption": "Quartermasters: write the note"
+    }
+  ]
+}

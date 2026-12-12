@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AQ",
+  "title": "Thread Colour on a Brass Plate",
+  "callout": "Thread colour only where there's thread.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "plate",
+      "say": "This is an engraved brass plate. It used to ask what colour thread you'd like.",
+      "caption": "An engraved plate"
+    },
+    {
+      "id": "polo",
+      "say": "Embroidery and engraving shared one setup, so every personalized item asked the same questions, whether they made sense or not.",
+      "caption": "The polo is stitched"
+    },
+    {
+      "id": "split",
+      "say": "Now each product says how it's applied, and only embroidery offers a thread colour.",
+      "caption": "Thread only where there's thread"
+    }
+  ]
+}

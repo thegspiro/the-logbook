@@ -183,7 +183,10 @@ export const eventService = {
    */
   async createOrUpdateRSVP(eventId: string, rsvpData: RSVPCreate, override = false): Promise<RSVP> {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      await enqueueGeneric('event-rsvp', `/events/${eventId}/rsvp`, rsvpData, `RSVP: ${rsvpData.status}`);
+      // The replay posts this URL as stored, so an override the member already
+      // agreed to has to travel in it, or the phase gate refuses it again.
+      const url = `/events/${eventId}/rsvp${override ? '?override=true' : ''}`;
+      await enqueueGeneric('event-rsvp', url, rsvpData, `RSVP: ${rsvpData.status}`);
       void usePendingSyncStore.getState().refresh();
       return {
         id: 'pending-sync',

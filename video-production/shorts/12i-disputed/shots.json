@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12i",
+  "title": "Investigating a Disputed Election",
+  "callout": "Integrity check, audit trail, receipts. Then decide.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The count is wrong. Someone voted twice. Don't argue about it: investigate. One screen answers it.",
+      "caption": "Don't argue. Investigate."
+    },
+    {
+      "id": "check",
+      "say": "Step one: every vote's signature is checked again, and the chain is walked end to end. Pass means nothing was changed, removed or reordered since it was cast.",
+      "caption": "Step one: integrity check"
+    },
+    {
+      "id": "audit",
+      "say": "Step two, the audit trail. A second vote was blocked by the database, and the attempt is logged.",
+      "caption": "Step two: the audit trail"
+    },
+    {
+      "id": "voided",
+      "say": "A voided vote is never erased. It's kept, with when and why.",
+      "caption": "Voided, never erased"
+    },
+    {
+      "id": "timeline",
+      "say": "And the timeline shows when votes came in, so a sudden burst stands out. Then check the member's receipt, and keep the report with the minutes.",
+      "caption": "When the votes came in"
+    }
+  ]
+}

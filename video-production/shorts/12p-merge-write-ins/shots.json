@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12p",
+  "title": "Three Spellings, One Candidate: Merging Write-Ins",
+  "callout": "A merge is an audited alias. Signed votes are never touched",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your write-in favourite got fifteen votes, split across three spellings. Don't certify that.",
+      "caption": "One person, three spellings"
+    },
+    {
+      "id": "merge",
+      "say": "Merge Write-Ins counts the variants under one candidate. Pick the misspellings, then who they count for.",
+      "caption": "Merge Write-Ins"
+    },
+    {
+      "id": "after",
+      "say": "And auditors like it: the merge is an alias. The signed votes are never edited, the integrity check still passes, and the merge itself is in the audit log.",
+      "caption": "Counted under one name"
+    }
+  ]
+}

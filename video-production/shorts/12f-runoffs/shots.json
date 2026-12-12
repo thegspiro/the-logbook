@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12f",
+  "title": "Nobody Won: Automatic Runoffs",
+  "callout": "No majority? The runoff is already built",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Three candidates for chief, and your rules require a majority. If nobody clears fifty percent, on paper that's a second ballot and another hour.",
+      "caption": "Majority required"
+    },
+    {
+      "id": "closed",
+      "say": "So close the election. Nobody won, and the runoff is already there.",
+      "caption": "Nobody over fifty percent"
+    },
+    {
+      "id": "chain",
+      "say": "The top two advance, or just the last-place finisher drops, your choice. Write-ins are off, and it's created as a draft so you pick the moment.",
+      "caption": "Created as a draft"
+    },
+    {
+      "id": "open",
+      "say": "Check its voting window, open it, and members vote on fresh ballots.",
+      "caption": "Set the window, open it"
+    },
+    {
+      "id": "series",
+      "say": "The chain shows the whole series, with a round cap so it can't loop forever. It works even when you close the original early.",
+      "caption": "Every round, one chain"
+    }
+  ]
+}

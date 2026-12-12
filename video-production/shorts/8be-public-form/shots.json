@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BE",
+  "title": "Your Public Form Asks Visitors to Sign In",
+  "callout": "A one-submission-per-person form always needs a sign-in.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "refused",
+      "say": "A neighbour opens your public form and is told to sign in first. They don't have an account. That's the default.",
+      "caption": "Told to sign in"
+    },
+    {
+      "id": "share",
+      "say": "Open Share, and under Public Access, tick Allow submissions without signing in. It saves as you tick it.",
+      "caption": "Allow submissions without signing in"
+    },
+    {
+      "id": "works",
+      "say": "Now anyone with the link can send it.",
+      "caption": "Submission received"
+    }
+  ]
+}

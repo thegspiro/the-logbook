@@ -1,0 +1,63 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/10-training-pipelines-member-guide.md — CHAPTERS 1 and 2",
+  "series": "Training Pipelines, Member's Guide",
+  "chapter": "Chapters 1 & 2",
+  "title": "Your Pipeline & Where You Stand",
+  "callout": "'You are here' is your current phase",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "What a pipeline is",
+      "say": "If you're a new recruit, or working toward a certification, your department has probably put you in a training pipeline. It's the map of every step from where you are now to fully qualified."
+    },
+    {
+      "id": "phases",
+      "say": "A pipeline is an ordered path, usually split into phases. Finish the requirements in one phase, and you move on to the next. It mostly fills itself in from the training you're already doing."
+    },
+    {
+      "id": "widget",
+      "section": "On your dashboard",
+      "say": "Start on your dashboard. The My Training card shows each active program with a progress bar, your next requirement, and how many days you have left."
+    },
+    {
+      "id": "mytraining",
+      "section": "Pipeline Progress",
+      "say": "For more, open Training, then My Training. Your program is under Pipeline Progress, with its name, your overall percentage, and each requirement with a percentage beside it."
+    },
+    {
+      "id": "open",
+      "section": "The full picture",
+      "say": "Press View full progress. The top shows how many requirements you've finished, your overall percentage, your target date, and the days you have left."
+    },
+    {
+      "id": "milestones",
+      "say": "Milestones mark the big moments along the way. A green check means you've reached it, and the ones still ahead say what they wait for."
+    },
+    {
+      "id": "here",
+      "say": "Below that is every requirement, grouped by phase. Your current phase is marked You are here."
+    },
+    {
+      "id": "rows",
+      "say": "Each requirement says where you stand: hours logged against the target, shifts done, or the score you need to pass, with a hint on how to finish it."
+    },
+    {
+      "id": "locked",
+      "say": "A step that waits on another is greyed out, and it tells you what to finish first."
+    },
+    {
+      "id": "outro",
+      "say": "Check this page before you ask anyone what you still need. It's all right here. Next: what moves your progress on its own."
+    }
+  ]
+}

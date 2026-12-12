@@ -15,6 +15,14 @@ vi.mock('../services/api', () => ({
     getProxyAuthorizations: (...args: unknown[]) => mockGetProxyAuthorizations(...args) as unknown,
     addProxyAuthorization: vi.fn(),
     revokeProxyAuthorization: vi.fn(),
+    getEligibilityRoster: vi.fn(() =>
+      Promise.resolve({
+        roster: [
+          { user_id: 'u-absent', full_name: 'Absent Member', email: 'absent@example.org' },
+          { user_id: 'u-proxy', full_name: 'Proxy Holder', email: 'proxy@example.org' },
+        ],
+      })
+    ),
   },
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
@@ -36,14 +44,8 @@ describe('ProxyVotingManagement — form labels', () => {
     renderWithRouter(<ProxyVotingManagement electionId="el1" canManage />);
     await user.click(await screen.findByRole('button', { name: '+ Add Authorization' }));
 
-    expect(screen.getByRole('textbox', { name: 'Delegating Member (Absent) *' })).toHaveAttribute(
-      'placeholder',
-      'User ID of the absent member'
-    );
-    expect(screen.getByRole('textbox', { name: 'Proxy Member (Voting on behalf) *' })).toHaveAttribute(
-      'placeholder',
-      'User ID of the proxy voter'
-    );
+    expect(screen.getByRole('combobox', { name: 'Delegating Member (Absent) *' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Proxy Member (Voting on behalf) *' })).toHaveValue('');
     expect(screen.getByRole('combobox', { name: 'Type *' })).toHaveValue('single_election');
     expect(screen.getByRole('textbox', { name: 'Reason *' })).toHaveAttribute('rows', '2');
   });

@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Locator, Page } from '@playwright/test';
+import type { CDPSession, Locator, Page } from '@playwright/test';
 
 /**
  * Shared capture machinery for every short.
@@ -142,14 +142,9 @@ export async function tap(page: Page, target: Locator): Promise<void> {
   }
   // Wait for the target to stop moving: a smooth scroll started by focusing a
   // field or by centre() can still be running, and a press at the position
-  // measured mid-scroll lands beside the control. 8E's Add Candidate missed
-  // this way on one run in two.
-  for (let i = 0; i < 20 && box; i += 1) {
-    await page.waitForTimeout(60);
-    const again = await target.boundingBox();
-    if (again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5) break;
-    box = again;
-  }
+  // measured mid-scroll lands beside the control (8E's Add Candidate,
+  // 11-build-01's Add Phase, 11-build-02's Link Existing).
+  box = await holdStill(target);
   if (!box) throw new Error('tap target has no bounding box');
   if (await covered()) throw new Error('tap target is covered by another element');
   const x = box.x + box.width / 2;
@@ -259,9 +254,54 @@ export async function bottomMost(loc: Locator): Promise<Locator> {
 export async function centre(page: Page, target: Locator): Promise<void> {
   await target.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   await page.waitForTimeout(800);
+  await holdStill(target);
+}
+
+/**
+ * Wait, up to four seconds, until `target` has not moved across four readings
+ * 80 ms apart. A long smooth scroll can pause for a frame or two mid-way, so
+ * two matching readings were not enough: 11-build-02's press on Link Existing
+ * was measured in such a pause and landed on Save draft once the scroll went on.
+ */
+async function holdStill(target: Locator): Promise<Awaited<ReturnType<Locator['boundingBox']>>> {
+  let box = await target.boundingBox();
+  for (let i = 0, still = 0; i < 50 && box && still < 4; i += 1) {
+    await target.page().waitForTimeout(80);
+    const again = await target.boundingBox();
+    still = again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5 ? still + 1 : 0;
+    box = again;
+  }
+  return box;
 }
 
 export type Shot = (id: string, act: () => Promise<void>) => Promise<void>;
+
+const screencastOptions = (view: { width: number; height: number }) => ({
+  format: 'jpeg' as const,
+  quality: 95,
+  maxWidth: Math.round(view.width * SCALE),
+  maxHeight: Math.round(view.height * SCALE),
+  everyNthFrame: 1,
+});
+
+let screencast: { cdp: CDPSession; options: ReturnType<typeof screencastOptions> } | null = null;
+
+/**
+ * Perform `act` with the recording paused, so the screen holds its last frame.
+ * For a cut to another person's phone: signing in as someone else reloads the
+ * app, and the reload's blank boot screen is not something the viewer should
+ * see. The time still passes, so do it while a shot holds for its narration.
+ */
+export async function offCamera(act: () => Promise<void>): Promise<void> {
+  if (!screencast) throw new Error('offCamera is for use inside recordShots');
+  const { cdp, options } = screencast;
+  await cdp.send('Page.stopScreencast');
+  try {
+    await act();
+  } finally {
+    await cdp.send('Page.startScreencast', options);
+  }
+}
 
 /**
  * Record the screen while `run` performs the shots. The page should already be
@@ -293,19 +333,18 @@ export async function recordShots(page: Page, shortId: string, run: (shot: Shot)
     // it then rejects, and that rejection would bury the real failure.
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => undefined);
   });
-  await cdp.send('Page.startScreencast', {
-    format: 'jpeg',
-    quality: 95,
-    maxWidth: Math.round(view.width * SCALE),
-    maxHeight: Math.round(view.height * SCALE),
-    everyNthFrame: 1,
-  });
+  const options = screencastOptions(view);
+  await cdp.send('Page.startScreencast', options);
+  screencast = { cdp, options };
   await page.waitForTimeout(300);
 
   const marks: Record<string, number> = {};
   let index = 0;
   const shot: Shot = async (id, act) => {
     if (!(id in durations)) throw new Error(`shot "${id}" has no narration; check shots.json`);
+    // `marks.end` records when the capture stopped; a shot of that name would
+    // be overwritten by it and its narration placed after the last shot.
+    if (id === 'end') throw new Error('a shot cannot be named "end"; that mark is the end of the capture');
     const t0 = Date.now();
     marks[id] = t0 / 1000;
     await act();
@@ -316,7 +355,11 @@ export async function recordShots(page: Page, shortId: string, run: (shot: Shot)
     if (hold > 0) await page.waitForTimeout(hold * 1000);
   };
 
-  await run(shot);
+  try {
+    await run(shot);
+  } finally {
+    screencast = null;
+  }
   marks.end = Date.now() / 1000;
   await cdp.send('Page.stopScreencast');
   writeFileSync(join(out, 'frames.json'), JSON.stringify({ screen: view, frames, marks }, null, 2));

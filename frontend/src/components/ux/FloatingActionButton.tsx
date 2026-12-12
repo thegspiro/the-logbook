@@ -71,8 +71,14 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({ acti
       )}
 
       {/* Action items */}
+      {/* Bounded to the room between the fixed mobile header and this stack's
+          own base (4.5rem above the container, which sits 1.5rem plus the
+          bottom bar and inset above the viewport's foot), and scrolls past it.
+          Unbounded, a landscape phone 320px tall drew its top action under the
+          header, where a tap reached the header instead. The padding keeps the
+          buttons' shadows and hover scale inside the scroll box. */}
       {open && (
-        <div className="absolute right-0 bottom-16 mb-2 flex flex-col-reverse items-end gap-3">
+        <div className="absolute right-0 bottom-16 mb-2 flex max-h-[calc(100dvh-var(--mobile-header-height,4rem)-env(safe-area-inset-top)-6rem-env(safe-area-inset-bottom)-var(--bottom-nav-height,0px)-0.5rem)] flex-col-reverse items-end gap-3 overflow-y-auto overscroll-contain p-1">
           {actions.map((action, index) => (
             <button
               key={action.id}

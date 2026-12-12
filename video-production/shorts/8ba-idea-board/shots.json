@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BA",
+  "title": "Vote on What Gets Done",
+  "callout": "Written by the reviewers. Nobody's name is on the board.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Some suggestion boxes put the good ideas in front of everyone. Open Suggestions, then Idea board.",
+      "caption": "Suggestions → Idea board"
+    },
+    {
+      "id": "vote",
+      "say": "Tap the arrow beside an idea to vote for it, and the count goes up.",
+      "caption": "Tap to vote"
+    },
+    {
+      "id": "unvote",
+      "say": "Tap again to take it back. One vote per idea.",
+      "caption": "One vote per idea"
+    },
+    {
+      "id": "status",
+      "say": "You can see what's been accepted or done, and what the reviewers said about it.",
+      "caption": "What the reviewers said"
+    },
+    {
+      "id": "nobody",
+      "say": "Every idea here was written up by the reviewers. Never the original, and never who sent it.",
+      "caption": "Never who sent it"
+    }
+  ]
+}

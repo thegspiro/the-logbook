@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12m",
+  "title": "Nominated? You Have to Accept",
+  "callout": "No one is drafted. Accept, or it doesn't count",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member nominated you for office. You're not on the ballot yet, and that's on purpose.",
+      "caption": "Nominated, not yet on the ballot"
+    },
+    {
+      "id": "accept",
+      "say": "A nomination from someone else waits for you. Accept, and you're on the ballot when nominations close.",
+      "caption": "Accept"
+    },
+    {
+      "id": "decline",
+      "say": "Decline, and the entry is removed. No hard feelings, and the audit log keeps the record.",
+      "caption": "Or decline"
+    },
+    {
+      "id": "deadline",
+      "say": "Nominate yourself, and you've already accepted. And watch the deadline: a nomination nobody answers never reaches the ballot.",
+      "caption": "Answer before the deadline"
+    }
+  ]
+}

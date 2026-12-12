@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12d",
+  "title": "Your Vote Receipt: Proof Without Exposure",
+  "callout": "Save your receipts: proof your vote was counted",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Ever wonder if your vote actually counted? You can check, and nobody learns how you voted.",
+      "caption": "Did my vote count?"
+    },
+    {
+      "id": "receipts",
+      "say": "When you cast your ballot, you get a receipt for each vote. Save them.",
+      "caption": "One receipt per vote"
+    },
+    {
+      "id": "verify",
+      "say": "Verify a receipt, and the system confirms that vote was recorded: when, and for which office.",
+      "caption": "Verify a receipt"
+    },
+    {
+      "id": "secret",
+      "say": "But never what you voted. Not to you, not to the officers, not to anyone. Proof it counted, and secret for good.",
+      "caption": "Never how you voted"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AL",
+  "title": "Print the Roster at the Watch Desk",
+  "callout": "The server opens the connection, not your browser.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A print dialog is where barcodes go to die. Someone leaves scale on fit to page, the bars shrink three percent, and the scanner won't read the label.",
+      "caption": "No print dialog"
+    },
+    {
+      "id": "register",
+      "say": "Register the printer once. Address, resolution, label stock. After that, things just print.",
+      "caption": "Register it once"
+    },
+    {
+      "id": "roster",
+      "say": "It's not only labels. The shift roster goes straight to the receipt printer at the watch desk.",
+      "caption": "Print roster"
+    },
+    {
+      "id": "sheet",
+      "say": "So does the apparatus check sheet.",
+      "caption": "Check sheet"
+    },
+    {
+      "id": "server",
+      "say": "One thing for whoever sets it up. The server talks to the printer, not your browser, so the printer has to be reachable from the machine running The Logbook.",
+      "caption": "Reachable from the server"
+    },
+    {
+      "id": "allow",
+      "say": "And the server has to be allowed to. The operator lists the printer addresses in label printer allowed networks. Empty means off.",
+      "caption": "Allowed networks"
+    }
+  ]
+}

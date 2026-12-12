@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8U",
+  "title": "Don't Email Sixty People a Password by Accident",
+  "callout": "Off for imports. On for Add Member, when email is set up.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Creating a member emails them a temporary password the moment the record exists. An import creates members by the dozen. Load a test roster, or a list with old addresses, and that mail is out. You can't recall it.",
+      "caption": "Every new member gets a password email"
+    },
+    {
+      "id": "off",
+      "say": "So on an import, Send welcome emails now is off by default.",
+      "caption": "Off by default"
+    },
+    {
+      "id": "import",
+      "say": "The roster loads quietly. Look it over first.",
+      "caption": "Imported quietly"
+    },
+    {
+      "id": "reset",
+      "say": "When you're ready, set each member's password from Member Management with Reset Password, and have them change it when they first sign in.",
+      "caption": "Reset Password, when you're ready"
+    },
+    {
+      "id": "add",
+      "say": "Add Member still emails a temporary password unless you set one, because there you're creating one person on purpose. If email isn't set up, both screens make you set the passwords yourself.",
+      "caption": "Add Member: one person, on purpose"
+    }
+  ]
+}

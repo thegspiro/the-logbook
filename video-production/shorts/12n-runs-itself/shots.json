@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12n",
+  "title": "The Election That Runs Itself",
+  "callout": "Auto-open: opt-in. Auto-remind: opt-in. Auto-close: always.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "open",
+      "say": "Three timers, and no calendar reminders. One: set a draft to open itself at its start time. It goes through the normal open, so a broken draft is skipped, never forced open.",
+      "caption": "One: open automatically"
+    },
+    {
+      "id": "remind",
+      "say": "Two: pick a reminder window, and everyone who hasn't voted gets one fresh ballot link before close. Who that is gets worked out when it sends, and it never sends twice.",
+      "caption": "Two: remind non-voters"
+    },
+    {
+      "id": "close",
+      "say": "Three, and this one isn't optional: an election past its end closes itself.",
+      "caption": "Three: it always closes"
+    },
+    {
+      "id": "why",
+      "say": "Closing finalizes the results, checks for a runoff, and destroys the anonymity salt. An election left open overnight is a privacy hole.",
+      "caption": "Closing protects anonymity"
+    },
+    {
+      "id": "audit",
+      "say": "And every automatic action lands in the audit log.",
+      "caption": "Every action in the audit log"
+    }
+  ]
+}

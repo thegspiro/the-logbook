@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12c, retitled as its production note asks",
+  "title": "Closed Early? Your Results Are Already Out",
+  "callout": "Early close = instant results",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You closed the vote at the meeting, hours before the scheduled end. Do the results wait until then? No.",
+      "caption": "Closed hours early"
+    },
+    {
+      "id": "released",
+      "say": "Closing is what releases the results, early or on schedule. Every member can see them the moment you close.",
+      "caption": "Results out at once"
+    },
+    {
+      "id": "report",
+      "say": "The report has already gone to the election's creator and leadership, and Send Me a Copy sends you one too.",
+      "caption": "Send Me a Copy"
+    }
+  ]
+}

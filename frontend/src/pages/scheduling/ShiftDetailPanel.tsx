@@ -1948,7 +1948,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           {completedEquipmentChecks.length === 1 ? '' : 's'} completed
                         </span>
                       </div>
-                    ) : (
+                    ) : endOfShiftChecks.length === 0 ? (
                       // Said rather than omitted: with no row at all the section
                       // looked complete, and an officer could not tell "nothing
                       // to check" from "checks not reported".
@@ -1958,7 +1958,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           No end-of-shift equipment checklist applies to this shift
                         </span>
                       </div>
-                    )}
+                    ) : // Outstanding checks under enforcement are reported once, in
+                    // "Must be resolved first" above; falling through to the
+                    // line above here told the officer no checklist applied.
+                    null}
 
                     {/* Attendance check-in/out summary */}
                     {(() => {

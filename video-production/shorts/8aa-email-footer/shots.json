@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AA",
+  "title": "Change Your Email Footer Once, Not Thirty-Five Times",
+  "callout": "Replies reach the department. Nobody's told not to reply.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Every notice your department sends ends with this block. It used to be copied into all thirty-five templates.",
+      "caption": "The same block, every email"
+    },
+    {
+      "id": "flick",
+      "say": "So changing one word was thirty-five edits. And on a template you'd customised, the only way to get the new wording was Reset, which threw away everything else you'd changed.",
+      "caption": "Thirty-five copies"
+    },
+    {
+      "id": "library",
+      "say": "It's a library now. Edit it once, here.",
+      "caption": "Footers"
+    },
+    {
+      "id": "three",
+      "say": "Three come set up, and they're different on purpose. Internal, for members. Public, for everyone else, which invites a reply and carries your mailing address. Official notice, for things going on the record.",
+      "caption": "Three on purpose"
+    },
+    {
+      "id": "public",
+      "say": "Event requesters and applicants get the public footer automatically. And none of the three says do not reply: replies go to your department's own address.",
+      "caption": "Replies reach the office"
+    },
+    {
+      "id": "usage",
+      "say": "Before you delete one, it tells you how many templates use it. Delete it anyway, and they fall back to your default. Nothing ends up with no footer.",
+      "caption": "Never left without a footer"
+    }
+  ]
+}

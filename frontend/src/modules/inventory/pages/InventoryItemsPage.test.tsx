@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { InventoryItem } from '../types';
@@ -76,7 +76,15 @@ vi.mock('../components/ReceiveStockModal', () => ({
 }));
 vi.mock('../../../components/MemberPickerModal', () => ({ MemberPickerModal: () => null }));
 vi.mock('../../../components/InventoryScanModal', () => ({ InventoryScanModal: () => null }));
-vi.mock('../../../components/ux/FloatingActionButton', () => ({ FloatingActionButton: () => null }));
+// The phone's quick actions, as last handed to the button; rendering none keeps
+// their labels from duplicating the header buttons other tests click by name.
+let fabActions: { label: string; onClick: () => void }[] = [];
+vi.mock('../../../components/ux/FloatingActionButton', () => ({
+  FloatingActionButton: ({ actions }: { actions: { label: string; onClick: () => void }[] }) => {
+    fabActions = actions;
+    return null;
+  },
+}));
 
 const mockToastError = vi.fn();
 const mockToastSuccess = vi.fn();
@@ -316,6 +324,17 @@ describe('InventoryItemsPage', () => {
     await screen.findAllByText('Cordless Drill');
 
     await user.click(screen.getByRole('button', { name: /Receive Stock/ }));
+    expect(await screen.findByText('receive-stock-modal')).toBeInTheDocument();
+  });
+
+  it('offers Receive Stock in the phone quick actions, where the header button is hidden', async () => {
+    mockGetItems.mockResolvedValue({ items: [makeItem()], total: 1 });
+    renderWithRouter(<InventoryItemsPage />);
+    await screen.findAllByText('Cordless Drill');
+
+    const receive = fabActions.find((a) => a.label === 'Receive Stock');
+    expect(receive).toBeDefined();
+    act(() => receive?.onClick());
     expect(await screen.findByText('receive-stock-modal')).toBeInTheDocument();
   });
 

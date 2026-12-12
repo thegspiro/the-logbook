@@ -1055,7 +1055,10 @@ const AdminHoursPage: React.FC = () => {
                     style={{ backgroundColor: entry.categoryColor ?? '#6B7280' }}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    {/* Wraps so the badge drops under a long category name on a
+                      phone; on one line it kept its width and ran beneath the
+                      action column beside it. */}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="text-theme-text-primary font-medium">{entry.categoryName}</span>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColor(entry.status)}`}>
                         {entryStatusLabel(entry.status)}

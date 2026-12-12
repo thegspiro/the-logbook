@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BD",
+  "title": "Did the Drill Count? Finalize It",
+  "callout": "Training events count as training, not admin hours.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A training event only puts hours on members' records once its attendance is finalized.",
+      "caption": "Finalize, or it doesn't count"
+    },
+    {
+      "id": "times",
+      "say": "Somebody left early? Fix their time with Edit Times.",
+      "caption": "Edit Times"
+    },
+    {
+      "id": "finalize",
+      "say": "Then Finalize Attendance. The message tells you how many training records it completed.",
+      "caption": "Finalize Attendance"
+    },
+    {
+      "id": "reopen",
+      "say": "Need to correct it later? Reopen attendance, fix it, and finalize again. Records are updated, not doubled.",
+      "caption": "Updated, not doubled"
+    }
+  ]
+}

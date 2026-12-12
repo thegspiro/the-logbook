@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12b",
+  "title": "Test Ballots: Practice Without Polluting the Results",
+  "callout": "Test votes: never counted, never block your real vote",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "send",
+      "say": "Before ballots go out to the whole department, send one to yourself. A real email, a real link, the real ballot.",
+      "caption": "Send yourself a test ballot"
+    },
+    {
+      "id": "vote",
+      "say": "And actually vote on it. It's marked as a test right at the top.",
+      "caption": "Marked as a test"
+    },
+    {
+      "id": "flagged",
+      "say": "Test votes are flagged. They never show up in results, statistics or rosters, and they don't use up your real vote.",
+      "caption": "Never counted"
+    },
+    {
+      "id": "receipt",
+      "say": "Check the receipt and it says so: recorded, not counted. When the real election opens, you vote like everyone else.",
+      "caption": "Recorded, not counted"
+    }
+  ]
+}

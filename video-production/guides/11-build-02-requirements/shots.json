@@ -1,0 +1,95 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/11-building-a-pipeline-setup.md — CHAPTER 4",
+  "series": "Building a Training Pipeline",
+  "chapter": "Chapter 4",
+  "title": "Adding and Linking Requirements",
+  "callout": "Hidden steps still count — no false 100%",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The requirement types",
+      "say": "We're back in the wizard, and it picked up our draft right where we left it, on the Requirements step."
+    },
+    {
+      "id": "layout",
+      "say": "Each phase has its own card. Inside it go the requirements: the actual things a recruit has to do."
+    },
+    {
+      "id": "new",
+      "say": "In Fireground Skills, choose New Requirement and give it a name. Then pick a type. The type decides how progress is measured."
+    },
+    {
+      "id": "types",
+      "say": "Training hours add up hours. Course completion and certification look for named courses. Shifts and call responses count what's on approved shift reports. A skills evaluation is a hands-on skill, a checklist is a list of steps, and a knowledge test is a scored written test."
+    },
+    {
+      "id": "evaluations",
+      "say": "If your department fills in a shift evaluation form, more types draw on it, like evaluated shifts, transports and refusals. Each submitted evaluation counts as one evaluated shift, and carries the counts from the form."
+    },
+    {
+      "id": "hours",
+      "say": "For hours, set the target. Forty hours of skills lab."
+    },
+    {
+      "id": "external",
+      "say": "Hours and course requirements have one more box: accept external or imported training credit. It's off by default, so only in-house training counts. Tick it when an online or outside course is acceptable."
+    },
+    {
+      "id": "test",
+      "say": "For a knowledge test, set the passing score, which is seventy percent if you leave it blank, and how many attempts a member gets."
+    },
+    {
+      "id": "optional",
+      "section": "Required or optional",
+      "say": "Every requirement has a Required box. Only required items count toward finishing the phase. Untick it for extra credit that shouldn't hold anyone up."
+    },
+    {
+      "id": "checklist",
+      "section": "Writing out a checklist",
+      "say": "A checklist holds the actual steps. Write them out, one per step. Each step is signed off on its own, so a recruit sees the requirement fill up a step at a time."
+    },
+    {
+      "id": "hidden",
+      "say": "Some steps aren't the recruit's business, like references called, or the background check. Turn off the eye on those, and they stay on your side of the screen."
+    },
+    {
+      "id": "counts",
+      "say": "A hidden step still has to be done, and it still counts. So the requirement can't read a hundred percent while the background check is outstanding."
+    },
+    {
+      "id": "member",
+      "say": "The person button lets a member report a visible step done themselves. An officer still validates it."
+    },
+    {
+      "id": "rename",
+      "say": "And renaming or reordering a step later keeps the sign-offs already recorded against it, so you can tidy a checklist mid-course."
+    },
+    {
+      "id": "link",
+      "section": "Linking requirements",
+      "say": "Now the part that makes a pipeline fill itself in. For something the department already tracks, use Link Existing instead of retyping it, and pick it from the department's library."
+    },
+    {
+      "id": "feeds",
+      "say": "A department requirement carries its own links, like the training categories that credit it. Training recorded in those categories fills it in automatically, and members who already hold it start out credited."
+    },
+    {
+      "id": "settings",
+      "say": "Every requirement also takes settings for this program only: a due date counted from enrollment, a description for members, and a message when they finish it."
+    },
+    {
+      "id": "outro",
+      "say": "Next: milestones, then building the pipeline and enrolling your first class."
+    }
+  ]
+}

@@ -219,8 +219,11 @@ const NotificationCard: React.FC<NotificationCardProps> = ({ notification, onMar
               {categoryDisplay.icon}
             </span>
             <div className="min-w-0 flex-1">
+              {/* One line while it is a row in the list; the whole subject once
+                  opened, since nothing in the opened body repeats it and a
+                  phone otherwise shows only its first few words. */}
               <p
-                className={`truncate text-sm transition-all duration-300 ${isVisuallyActive ? 'text-theme-text-primary font-semibold' : 'text-theme-text-muted'}`}
+                className={`text-sm transition-all duration-300 ${isExpanded ? 'break-words' : 'truncate'} ${isVisuallyActive ? 'text-theme-text-primary font-semibold' : 'text-theme-text-muted'}`}
               >
                 {notification.subject || 'Notification'}
               </p>

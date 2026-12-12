@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12k",
+  "title": "The Pre-Meeting Package",
+  "callout": "One click: agenda, ballot and voter roster, ready to mail",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Annual meeting in two weeks? Send the package: one PDF with the meeting details, every ballot item with its candidates and statements, the election rules, and the eligible-voter list.",
+      "caption": "One PDF for the meeting"
+    },
+    {
+      "id": "recipients",
+      "say": "Start from leadership or every eligible voter, then edit freely. Drop anyone, or add an outside address, like the board's lawyer.",
+      "caption": "Edit the list freely"
+    },
+    {
+      "id": "versions",
+      "say": "There are two versions. Members see names and counts. The leadership version adds who isn't eligible, and why.",
+      "caption": "Two versions"
+    },
+    {
+      "id": "send",
+      "say": "Each person gets their own copy. Or skip the email and download the PDF to print and file with the minutes.",
+      "caption": "Send it, or download it"
+    }
+  ]
+}

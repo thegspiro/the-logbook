@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8Z",
+  "title": "Your Course Requirement Shows Everyone Incomplete",
+  "callout": "Check any course requirement built before August 2026.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A course requirement shows everyone incomplete, and you know people have taken the course? There's a reason, and it takes a minute to fix.",
+      "caption": "Everyone incomplete?"
+    },
+    {
+      "id": "names",
+      "say": "Older requirements stored course names, typed in. Compliance matches a member's records by the course's id, so a typed name never matched anyone.",
+      "caption": "Typed names never match"
+    },
+    {
+      "id": "pick",
+      "say": "Open it. The typed names show as not in the library. Remove them, and pick the real courses from your library instead.",
+      "caption": "Pick from the library"
+    },
+    {
+      "id": "save",
+      "say": "Save it for everyone. The pipeline wizard uses the same picker, so a recruit phase and this rule can point at the same course.",
+      "caption": "Real ids, real matches"
+    }
+  ]
+}

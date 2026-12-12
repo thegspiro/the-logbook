@@ -128,8 +128,12 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
             </p>
           )}
           {visibleRows.map((row) => (
-            <div key={row.field} className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
+            // The value claims a readable width before the marker does. The
+            // marker never shrinks, so in the profile's narrow side column a
+            // non-wrapping row left the value a few letters wide and an email
+            // printed one fragment per line; it now drops below the value.
+            <div key={row.field} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+              <div className="min-w-0 flex-[1_1_14rem]">
                 <p className="text-theme-text-muted text-xs font-medium uppercase">{row.label}</p>
                 <p className="text-theme-text-primary mt-1 text-sm break-words">{row.value}</p>
               </div>

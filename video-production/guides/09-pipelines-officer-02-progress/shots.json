@@ -1,0 +1,92 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/09-training-pipelines-officer-guide.md — CHAPTERS 3 and 4",
+  "series": "Training Pipelines, Officer's Guide",
+  "chapter": "Chapters 3 & 4",
+  "title": "How Progress Updates, and Moving Members Through Phases",
+  "callout": "One training, counted once",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "open",
+      "section": "How progress updates",
+      "say": "This is the heart of it. A requirement's progress can move from six different places, and they all feed the same progress bar. Open any member from the Enrollments tab to see it."
+    },
+    {
+      "id": "events",
+      "say": "One: training events. When a training event's attendance is finalized and its session is linked to the program, each attendee's requirement gets the hours they were actually there."
+    },
+    {
+      "id": "shifts",
+      "say": "Two: shift completion reports. When an officer files one, the trainee's shift, call and hour requirements move on their own."
+    },
+    {
+      "id": "skills",
+      "say": "Three: skills tests. Pass a skills test that's linked to a requirement, and that requirement is complete."
+    },
+    {
+      "id": "imports",
+      "say": "Four: external course imports. A course synced from a training provider credits a requirement it matches by category, if you've allowed outside credit on that requirement."
+    },
+    {
+      "id": "selfreport",
+      "say": "Five: applying a self-report. When you approve training a member submitted, you can apply it straight to a pipeline requirement. Handy for make-up sessions."
+    },
+    {
+      "id": "manual",
+      "say": "And six: your own entry. Log the hours by hand and save, and the bar moves."
+    },
+    {
+      "id": "officer",
+      "section": "Two guarantees",
+      "say": "Two things keep this honest. First, only officers complete or credit a requirement. A member can mark something in progress, but hours, scores and completion are yours. Members earn credit by submitting it for review."
+    },
+    {
+      "id": "twice",
+      "say": "Second, nothing counts twice. Every feed remembers the exact source it credited, so a refiled shift report, a resynced course, or a refinalized session never adds the hours again."
+    },
+    {
+      "id": "phases",
+      "section": "Phases and advancement",
+      "say": "Most real programs are phased. When every required item in a member's current phase is done, they move to the next phase on their own."
+    },
+    {
+      "id": "gate",
+      "section": "Manual-advance gates",
+      "say": "Some phases you'd rather hand off yourself. Edit the phase, and turn on Require officer approval to advance out of this phase."
+    },
+    {
+      "id": "gated",
+      "say": "Save it, and automatic advancement stops there. The member waits until you move them forward."
+    },
+    {
+      "id": "riley",
+      "section": "Advancing a member",
+      "say": "Back on the Enrollments tab, open Riley Thompson. Riley has one item left in Phase Two: the written exam."
+    },
+    {
+      "id": "score",
+      "say": "Record the score. The pass mark comes from the requirement, and a pass completes it. Phase Two is now finished, but because it's gated, Riley stays put."
+    },
+    {
+      "id": "advance",
+      "say": "When you're satisfied, choose Advance to next phase. Riley moves on to Live Fire and Certification."
+    },
+    {
+      "id": "refused",
+      "say": "Try it on someone who hasn't finished their phase, and the advance is refused, with the reason."
+    },
+    {
+      "id": "outro",
+      "say": "That's how progress moves. Next: recertification cycles, and fixing mistakes."
+    }
+  ]
+}

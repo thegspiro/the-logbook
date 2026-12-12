@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AE",
+  "title": "Three Boxes, Three Expiry Dates, One Bracket",
+  "callout": "Oldest goes out first.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "One bracket. Three boxes of the same drug. Three different expiry dates. Which one does your record show?",
+      "caption": "Which date is on record?"
+    },
+    {
+      "id": "lots",
+      "say": "Each box is recorded separately. Tap the lots, and you see every one: the lot number, the date, and how many.",
+      "caption": "Every lot aboard"
+    },
+    {
+      "id": "soonest",
+      "say": "The date the position shows is the soonest one aboard. That's the one that tells you when the truck has a problem, and a reported use comes off it first.",
+      "caption": "Soonest date wins"
+    },
+    {
+      "id": "correct",
+      "say": "Swapped a box out? Correct the lot number, the date and the count in one go, and the position moves on to the next soonest date.",
+      "caption": "Correct all three at once"
+    }
+  ]
+}

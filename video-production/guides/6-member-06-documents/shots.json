@@ -1,0 +1,109 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/06-member-guide.md \u2014 CHAPTER 6",
+  "series": "Member Guide",
+  "chapter": "Chapter 6",
+  "title": "Documents, Directory & Elections",
+  "callout": "Everything the department publishes, and your vote",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "docs",
+      "section": "Documents",
+      "say": "Documents is the department's filing cabinet. Policies, procedures, training material and forms, sorted into folders."
+    },
+    {
+      "id": "folder",
+      "say": "Open a folder to see what's in it, who added it, and when."
+    },
+    {
+      "id": "search",
+      "say": "Search finds documents in the folder you're in. To search everything, open All Documents instead."
+    },
+    {
+      "id": "download",
+      "say": "Press the download button to save a copy to your device."
+    },
+    {
+      "id": "directory",
+      "section": "Member directory",
+      "say": "Members opens the department directory, with everyone's name, membership number, rank and status."
+    },
+    {
+      "id": "find",
+      "say": "Search by name or number, or filter by status. Contact details show only if your department turns them on, and members can hide their own."
+    },
+    {
+      "id": "elections",
+      "section": "Voting in elections",
+      "say": "When an election is open, you will find it under Governance, then Elections."
+    },
+    {
+      "id": "ballot",
+      "say": "Open it, and scroll to Cast Your Vote. Each office lists its candidates, with their statements. Pick one for each, or choose Abstain."
+    },
+    {
+      "id": "cast",
+      "say": "Press Cast Ballot, and confirm. You can only vote once, so check your choices first."
+    },
+    {
+      "id": "receipt",
+      "say": "You then get a receipt for each vote. Save them. They prove your votes were counted, without showing how you voted. In an anonymous election, which is the default, nobody sees your choices."
+    },
+    {
+      "id": "ineligible",
+      "say": "If you can't vote in an election, the ballot tells you which rule you don't meet, such as meeting attendance or your membership tier. If you think it's wrong, ask your secretary."
+    },
+    {
+      "id": "minutes",
+      "section": "Meeting minutes",
+      "say": "Under Governance, Minutes lists every meeting, with its minutes linked underneath."
+    },
+    {
+      "id": "msearch",
+      "say": "Search the meetings, or any words inside the minutes themselves."
+    },
+    {
+      "id": "mopen",
+      "say": "Open a set of minutes to read what was discussed and decided."
+    },
+    {
+      "id": "messages",
+      "section": "Messages and notifications",
+      "say": "Department announcements arrive in Messages. An urgent one is marked in red."
+    },
+    {
+      "id": "acknowledge",
+      "say": "Some ask you to confirm you've read them. Press Acknowledge, so leadership knows the message reached you."
+    },
+    {
+      "id": "notifications",
+      "say": "Notifications collects everything sent to you, like event reminders, expiring certifications and shift changes."
+    },
+    {
+      "id": "email",
+      "section": "How you're reached",
+      "say": "In My Account, open Notifications. Email Notifications is the master switch. Under that, you can turn off individual emails. The notice still shows in your bell either way."
+    },
+    {
+      "id": "always",
+      "say": "Always emailed to you lists the few the department has to be able to prove reached you. Those arrive whatever you choose."
+    },
+    {
+      "id": "sms",
+      "say": "And Urgent Text Messages sends a text for urgent announcements. Make sure your mobile number is on file."
+    },
+    {
+      "id": "outro",
+      "say": "That's documents, the directory, and elections. Next, your profile and personal settings."
+    }
+  ]
+}

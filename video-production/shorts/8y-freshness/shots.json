@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8Y",
+  "title": "Taken Within the Last 180 Days",
+  "callout": "Freshness window is not a rolling period.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your one-time CPR requirement says a recruit is compliant. Their CPR is from 2023. Both of those are true, and that's the problem.",
+      "caption": "One-time means done forever"
+    },
+    {
+      "id": "window",
+      "say": "A one-time requirement never expires. Done once, done forever. For a recruit academy, that's exactly wrong.",
+      "caption": "Open the requirement"
+    },
+    {
+      "id": "set",
+      "say": "Turn on Require a recent completion, and choose a window, like 180 days. It's off by default, so nothing you already built changes.",
+      "caption": "Require a recent completion"
+    },
+    {
+      "id": "save",
+      "say": "Rolling asks how often it must be redone. Freshness asks how old one record may be. And an officer can't credit a record from outside the window.",
+      "caption": "Within the last 180 days"
+    }
+  ]
+}

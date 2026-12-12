@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8N",
+  "title": "Recording a Dues Payment Twice Won't Charge Twice",
+  "callout": "Same reference = same payment",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Slow connection. The payment looks like it didn't save,",
+      "caption": "Didn't save?"
+    },
+    {
+      "id": "again",
+      "say": "so you press Record payment again. Did that member just pay twice?",
+      "caption": "Pressed it twice"
+    },
+    {
+      "id": "same",
+      "say": "No, as long as the check or receipt number is in Reference. The second one is recognized as the same payment, and ignored.",
+      "caption": "Same reference = same payment"
+    },
+    {
+      "id": "history",
+      "say": "Open the payment history. The check is there once.",
+      "caption": "The check, once"
+    },
+    {
+      "id": "ledger",
+      "say": "Payments are a history now, not one running total. Each one keeps its own method, reference and notes.",
+      "caption": "Each payment keeps its details"
+    },
+    {
+      "id": "cash",
+      "say": "One exception. Cash with no reference is never treated as a duplicate. Two twenties at one meeting are two payments. To catch a duplicate, give it a reference.",
+      "caption": "No reference? Always added"
+    }
+  ]
+}
