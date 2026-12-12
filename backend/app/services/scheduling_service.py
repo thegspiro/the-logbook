@@ -2982,6 +2982,7 @@ class SchedulingService:
                         update_data["min_staffing"] = apparatus_min_staffing
 
             old_officer_id = shift.shift_officer_id
+            old_when = (shift.shift_date, shift.start_time, shift.end_time)
 
             # Moving a shift's apparatus or date changes what its drivers are
             # qualified against. Without this, the block is trivially
@@ -3014,6 +3015,15 @@ class SchedulingService:
 
             await self.db.commit()
             await self.db.refresh(shift)
+            if (shift.shift_date, shift.start_time, shift.end_time) != old_when:
+                # Moved off a time it overlapped: a member in line elsewhere
+                # whom this shift was in the way of can now be seated.
+                await self._promote_nearby_waitlists(
+                    shift_id,
+                    organization_id,
+                    near_dates=[old_when[0], shift.shift_date],
+                )
+                await self.db.refresh(shift)
             return shift, None
         except Exception as e:
             await self.db.rollback()
@@ -3068,8 +3078,16 @@ class SchedulingService:
                     f"Remove the reports first."
                 )
 
+            # Read before the row goes: the lines nearby are found by date.
+            shift_date = shift.shift_date
             await self.db.delete(shift)
             await self.db.commit()
+            # Its seats went with it, without passing through the per-seat
+            # sync: a member in line elsewhere whom this shift was in the way
+            # of can now be seated.
+            await self._promote_nearby_waitlists(
+                shift_id, organization_id, near_dates=[shift_date]
+            )
             return True, None
         except Exception as e:
             await self.db.rollback()
@@ -7241,7 +7259,10 @@ class SchedulingService:
         await self._promote_nearby_waitlists(shift_id, organization_id)
 
     async def _promote_nearby_waitlists(
-        self, shift_id: UUID | str, organization_id: UUID | str
+        self,
+        shift_id: UUID | str,
+        organization_id: UUID | str,
+        near_dates: Optional[Sequence[Any]] = None,
     ) -> None:
         """Try the lines of signup sheets a seat change elsewhere may unblock.
 
@@ -7252,19 +7273,26 @@ class SchedulingService:
         therefore also tries the lines of sheets within a day of the shift
         that changed, the window the overlap rule itself looks at. Promotion
         runs its usual checks; a sheet with no open seat seats nobody.
+
+        ``near_dates`` names the dates to look around when the shift's own
+        row cannot say: it was deleted, or it was moved and the date it left
+        matters as much as the one it reached.
         """
         if getattr(self, "_promoting_sheet_waitlist", False):
             return
         try:
             from app.models.training import ShiftWaitlistEntry
 
-            shift_date = await self.db.scalar(
-                select(Shift.shift_date).where(
-                    Shift.id == str(shift_id),
-                    Shift.organization_id == str(organization_id),
+            dates = [d for d in (near_dates or []) if d is not None]
+            if near_dates is None:
+                shift_date = await self.db.scalar(
+                    select(Shift.shift_date).where(
+                        Shift.id == str(shift_id),
+                        Shift.organization_id == str(organization_id),
+                    )
                 )
-            )
-            if shift_date is None:
+                dates = [shift_date] if shift_date is not None else []
+            if not dates:
                 return
             nearby = (
                 (
@@ -7278,9 +7306,14 @@ class SchedulingService:
                             Shift.organization_id == str(organization_id),
                             ShiftWaitlistEntry.organization_id == str(organization_id),
                             Shift.id != str(shift_id),
-                            Shift.shift_date.between(
-                                shift_date - timedelta(days=1),
-                                shift_date + timedelta(days=1),
+                            or_(
+                                *(
+                                    Shift.shift_date.between(
+                                        day - timedelta(days=1),
+                                        day + timedelta(days=1),
+                                    )
+                                    for day in dates
+                                )
                             ),
                         )
                         .distinct()

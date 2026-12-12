@@ -549,6 +549,50 @@ class TestALineUnblockedElsewhere:
         assert await _seat(db_session, shift, riley) is not None
         assert await _waiting(db_session, shift) == []
 
+    async def _passed_over(self, db_session):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+        await _wait(db_session, shift, riley)
+        duty = await self._overlapping_duty_shift(db_session, shift, riley)
+        await _give_up(db_session, shift, jordan)
+        assert await _seat(db_session, shift, riley) is None
+        return org, shift, riley, duty
+
+    async def test_deleting_a_conflicting_shift_seats_the_member_in_line(
+        self, db_session
+    ):
+        org, shift, riley, duty = await self._passed_over(db_session)
+
+        deleted, error = await SchedulingService(db_session).delete_shift(
+            uuid.UUID(duty.id), org.id
+        )
+
+        assert (deleted, error) == (True, None)
+        assert await _seat(db_session, shift, riley) is not None
+
+    async def test_moving_a_conflicting_shift_seats_the_member_in_line(
+        self, db_session
+    ):
+        from datetime import timedelta
+
+        org, shift, riley, duty = await self._passed_over(db_session)
+
+        moved, error = await SchedulingService(db_session).update_shift(
+            uuid.UUID(duty.id),
+            org.id,
+            {
+                "shift_date": duty.shift_date + timedelta(days=7),
+                "start_time": duty.start_time + timedelta(days=7),
+                "end_time": duty.end_time + timedelta(days=7),
+            },
+        )
+
+        assert error is None
+        assert moved is not None
+        assert await _seat(db_session, shift, riley) is not None
+
     async def test_seating_the_line_keeps_what_the_callers_assignment_reported(
         self, db_session
     ):
