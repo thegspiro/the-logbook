@@ -54,7 +54,7 @@ destination; the areas are declared in
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Overview** (`dashboard`)              | Dashboard (`overview`), Compliance Matrix, Expiring Certs, Training Waivers                                                                                                    |
 | **Records** (`records`)                 | Submissions to Review, Waiver Requests, Sessions, Possible Double Credit (`double-credit`), Course Cohorts, Shift Reports, Monthly Status                                      |
-| **Curriculum** (`curriculum`)           | Requirements, Course Library, Course Links, Programs (`pipelines`)                                                                                                             |
+| **Curriculum** (`curriculum`)           | Requirements, Course Library, Course Links, Programs (`pipelines`), Qualifications (`qualifications`, 2026-12-11)                                                              |
 | **Evaluations** (`evaluations`)         | Skill Evaluations, Knowledge Tests, Skills Test Templates (`templates`), Skills Test Records (`tests`)                                                                         |
 | **Program Management** (`enhancements`) | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                                                                 |
 | **Compliance Reporting** (`compliance`) | Annual Report, ISO Readiness, Record Quality, Attestations, Forecast                                                                                                           |
@@ -456,7 +456,7 @@ records and attended classes are kept; upcoming RSVPs are removed.
 
 ```
 GET    /api/v1/training/submissions/config                 # Get submission config
-PUT    /api/v1/training/submissions/config                 # Update submission config, including attachment_retention_days (training.manage)
+PUT    /api/v1/training/submissions/config                 # Update submission config, including attachment_retention_days (training.manage); field_config entries are typed (FieldConfig: booleans, label ≤255) since 2026-12-12, so "required": "maybe" is a 422
 POST   /api/v1/training/submissions                        # Submit training
 POST   /api/v1/training/submissions/with-attachment        # Submit training with its certificate (multipart)
 GET    /api/v1/training/submissions/my                     # My submissions
@@ -547,6 +547,54 @@ change to start, end, requirements or active. PATCH and DELETE answer **409**
 for a waiver named by `member_leaves_of_absence.linked_training_waiver_id`.
 `GET` writes a `training_waivers_listed` audit event (waiver ids) when it
 returns another member's waiver.
+
+Attendance waiver requests for a recurring series _(2026-12-11, #5146)_:
+
+```
+POST   /api/v1/training/waivers/requests/series                     # Every session's request, all or none
+POST   /api/v1/training/waivers/requests/series/with-attachments    # Same, documents copied onto each request
+POST   /api/v1/meetings/waiver-requests/series                      # Business-meeting series
+```
+
+`AttendanceWaiverService.submit_series` takes up to 365 events
+(`MAX_RECURRING_OCCURRENCES`) of one series, all in the caller's org, locks the
+member then each event in start order, and inserts every request in one
+savepoint, so a refusal (naming the session's title and date) leaves none.
+The requests share `attendance_waiver_requests.series_batch_id`. Each decider
+gets one prompt (metadata `waiver_series_batch_id`) and one email
+(`AttendanceWaiverEmails.send_for_series`) with a single **Review requests**
+link; the prompt is archived once nothing in the batch is pending. A second
+submission of the same series is refused by the per-session assessment or the
+unique `live_key`.
+
+### Department Qualifications _(2026-12-11, #5150)_
+
+```
+GET    /api/v1/qualifications                               # Built-in + department catalogue with holders, seats, courses (training.manage, members.manage or scheduling.manage)
+POST   /api/v1/qualifications/department                    # Define one (training.manage)
+PUT    /api/v1/qualifications/department/{id}               # Rename / describe; description required, null clears (training.manage)
+DELETE /api/v1/qualifications/department/{id}               # 409 while held, listed by a seat, certified by a course or a seat's trainer card
+GET    /api/v1/users/{user_id}/qualifications               # members.manage or training.manage; rows carry department_defined, source, training_supported
+PUT    /api/v1/users/{user_id}/qualifications/{code}        # members.manage any code; training.manage only a dept_ code
+DELETE /api/v1/users/{user_id}/qualifications/{code}        # same gate; ?source=manual|training_record names the card, a stale repeat is a 409
+```
+
+- Table `organization_qualifications`; code `dept_<slug>` derived once and
+  never changed; `name_key` (`utf8mb4_bin`) unique per org; at most 100 per
+  department. A name may not be a built-in code or label or look like a
+  `dept_` code.
+- A department code clears only a custom seat whose `qualifications` names
+  it, never a built-in seat. `CustomPositionSchema` refuses a custom seat
+  named after a built-in seat, alias or training seat.
+- `POST`/`PATCH /training/courses`: moving `grants_qualification` to or from a
+  built-in code also needs `members.manage` (403).
+- `training_records.granted_qualification`, `granted_by_course_id`,
+  `granted_expiration_months` stamp what a completion conferred, so changing
+  a course's **Certifies** is prospective and voiding, unmapping, unlinking or
+  undoing an import settles the card from the stamps.
+- `member_qualifications.training_supported`, `training_granted_on`,
+  `training_expires_on` keep training's window beside an officer-entered card
+  (qualified while either is in force).
 
 ### External Training Integration
 
@@ -750,6 +798,11 @@ POST   /api/v1/training/effectiveness/evaluations          # Submit evaluation
 GET    /api/v1/training/effectiveness/evaluations          # List evaluations
 GET    /api/v1/training/effectiveness/summary/{courseId}    # Course effectiveness summary
 ```
+
+_(2026-12-12, #5164)_ The summary is scoped like the list (TRX-3): an officer
+(`can_view_officer_training_data`) gets the whole course, anyone else only
+their own evaluations. It declares `response_model=TrainingEffectivenessSummary`
+and `courseId` is a UUID, so a malformed id is a 422. No screen calls it today.
 
 ### Multi-Agency Training
 

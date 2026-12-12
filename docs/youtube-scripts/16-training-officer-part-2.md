@@ -99,6 +99,12 @@ assumes they exist."]**
 > "For each skill, set the evaluation criteria — pass/fail, scored 1-5, or
 > timed. You can add detailed instructions for the evaluator and the member."
 
+**[PRODUCTION NOTE — 2026-12-12. If the builder's **Visibility** field is in
+frame or named, **Assigned Members Only** now means officers plus any member
+who is the candidate on a test run from the sheet (#5161). Until 2026-12-12 it
+behaved as **Officers Only**, so do not say a member "can't open an assigned
+sheet". Details: docs/training/09-skills-testing.md, "Who can see a sheet".]**
+
 ### CONDUCTING A SKILLS TEST (3:45 – 4:45)
 
 **[SCREEN: Navigate to Start Skill Test (StartSkillTestPage)]**
@@ -832,5 +838,26 @@ green and amber linkage tags on skills._
 > Cross-organization or mismatched links are rejected. Finalized attendance feeds
 > only the owned requirement, and deleting a program cannot take a requirement it
 > does not own with it."
+
+## DECEMBER 2026 INSERT — DEPARTMENT QUALIFICATIONS
+
+### Add after Compliance Requirements Configuration — about 0:40 (optional)
+
+**[SCREEN: Training Admin → Curriculum → Qualifications. Add "Rescue Swimmer",
+then the Course Library with a course's Certifies set to it.]**
+
+> "Not every speciality is on the built-in list. Under Curriculum,
+> Qualifications, add your own — say, Rescue Swimmer. Put it on a member from
+> their profile, have a course certify it, and tick it for one of your own
+> seats in Scheduling Settings. It never clears a built-in seat like driver or
+> officer."
+
+**[PRODUCTION NOTE — 2026-12-12 (#5150). Film as a training officer without
+**Manage member profiles**, so the built-in choices in the course's
+**Certifies** list show greyed out — that is the permission split, and it is
+correct. If a card on the member profile is shown, an officer-entered one
+with **Also supported by completed training until …** is the clearest
+example. Details: docs/training/02-training.md, "Department
+Qualifications".]**
 
 **EDITOR:** Add 1:45 and re-time Chapters 2–4 and the clip table. Keep Script 15 as the canonical detailed skills-testing demonstration.

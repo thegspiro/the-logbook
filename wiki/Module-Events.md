@@ -1356,7 +1356,8 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   length (`default_duration_minutes`).
 - **Starter templates** _(2026-12-11)_ — `GET /events/templates/starters`
   lists ready-made outreach templates (`event_template_starters.py`: Station
-  Tour, School Visit, CPR Class, Smoke Alarm Install, Open House) with their
+  Tour, School Fire Safety Visit, CPR / First Aid Class, Smoke Alarm Install
+  Day, Open House, all Public Education) with their
   roles in the department's labels; `POST /events/templates/starters/{key}`
   copies one into the department's templates, leaving out roles it does not
   have. Both need `events.manage`. Nothing is seeded. A starter whose name an
@@ -1662,6 +1663,18 @@ event type is not on it.
   (the Community Outreach Manager holds it from 2026-12-12). A
   **Recruitment** event can open a sheet too _(2026-12-12)_; it is not
   counted as outreach anywhere else.
+  **Waiting list** _(2026-12-12)_: below the seats, a member with no seat
+  can **Wait for** any role whose seats are all taken
+  (`POST /scheduling/shifts/{id}/waitlist`, `DELETE` to leave). When a seat in
+  that role frees by any path, the member who has waited longest is signed up
+  (confirmed), notified in-app and emailed (subject to their own shift-email
+  preference), through the same signup window and eligibility checks a
+  signup passes. A seat in a role members wait for is refused to a direct
+  signup (it goes to the first in line; an officer's **Assign someone** is
+  not held to that), and seats cancelled by approved time off or a leave are
+  freed for the line too. `waitable_roles` on the seat board is what the
+  server would accept, and is empty once member signups have closed. One
+  role per member per sheet; signup sheets only, not duty shifts. Rows live in `shift_waitlist_entries` and are deleted on seating.
   Officers who can manage events see the same board inside their **Volunteer
   staffing** card, including on an event scheduled from a request once the
   request's sheet is open (before then it links to the request). The shift's detail panel on the schedule

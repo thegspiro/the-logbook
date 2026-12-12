@@ -207,11 +207,11 @@ The platform has significant groundwork for this module:
 
 **Availability**: Controlled per organization at runtime via the organization's `enabled_modules` setting (Organization/Admin Settings); the API routers register unconditionally.
 
-**Module definition** (`types/modules.ts`):
-
-- Listed as optional module with `comingSoon: true`
-- Route: `/grants`
-- Features listed: grant tracking, campaigns, budget, donors, reporting, deadline reminders
+**Module definition** (historical): this section once cited `types/modules.ts`,
+which listed the module as optional with `comingSoon: true`, route `/grants`.
+That catalogue was never read by any screen and was deleted on 2026-12-12
+(#5157). The module is registered in
+`frontend/src/modules/onboarding/config/moduleRegistry.ts`.
 
 **Event type**: `FUNDRAISER` event type already exists in the events system
 

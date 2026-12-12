@@ -1381,6 +1381,13 @@ Edge cases:
 - **Templates do not trigger it.** A template fills the form the same way an
   edit does.
 - On the **Past Events** tab, recruitment events are grouped with **Other**.
+- **It can open a volunteer signup sheet** _(2026-12-12)_, so members who
+  staff the night are credited hours: see
+  [Volunteers for an outreach event you created yourself](#volunteers-for-an-outreach-event-you-created-yourself-2026-11-21).
+  It is still not counted as outreach: it stays out of **Outreach Impact**
+  and the outreach reports. The **Open House** starter template is a
+  **Public Education** event, so change its type to Recruitment if the
+  evening is meant to bring in applicants.
 
 ### Event Reminders
 
@@ -1818,20 +1825,32 @@ there; each can still be changed.
   still saved as the course's, as on any training event.
 
 **An outreach template also saves the volunteer signup sheet**
-_(2026-12-11)_: for a **Public Education**, **Fundraiser**, **Ceremony** or
-**Social** template, the roles members are asked to fill, how many of each,
-and which are essential. An event made from the template opens that sheet in
+_(2026-12-11)_: for a **Public Education**, **Fundraiser**, **Ceremony**,
+**Social** or (since 2026-12-12) **Recruitment** template, the roles members
+are asked to fill, how many of each, and which are essential. The template
+form shows them under **Volunteer Sign-Up**; changing the template to another
+type clears them. An event made from the template opens that sheet in
 the same step, so there is no second trip to the **Volunteer staffing** card.
 A role the department has since removed from its outreach roles is left out,
 with a note saying so on **Create Event**.
 
-**Starter templates** _(2026-12-11)_: the **Event Templates** page offers
-ready-made outreach templates — **Station Tour**, **School Visit**, **CPR
-Class**, **Smoke Alarm Install** and **Open House** — each with a length and
-a signup sheet. **Add** copies one into your own templates, where you can
-change anything about it; nothing is added until you ask. A starter you
-already have reads **In your templates**, and a suggested role your
-department does not have is named and left out.
+**Starter templates** _(2026-12-11)_: the **Event Templates** page opens
+with a **Starter templates** gallery of ready-made outreach events — **Station
+Tour** (60 min), **School Fire Safety Visit** (90 min), **CPR / First Aid
+Class** (180 min), **Smoke Alarm Install Day** (240 min) and **Open House**
+(240 min), all of the **Public Education** type — each card giving its length
+and the volunteer roles it asks for. **Add** copies one into your own
+templates ("Station Tour added to your templates"), where you can change
+anything about it; nothing is added until you ask. A card whose name matches
+one of your active templates reads **In your templates** instead of **Add**,
+so renaming or deactivating your copy offers the starter again. A suggested
+role your department does not have is named on the card ("Leaves out …,
+which is not in your outreach roles.") and left out of the copy.
+
+> **Screenshot needed** (`04-167-event-templates-starter-gallery.png`): the
+> **Event Templates** page's **Starter templates** gallery, with **Station
+> Tour** reading **In your templates** and the other four cards each showing
+> their length, roles and **Add**.
 
 **Making one:**
 
@@ -3582,9 +3601,13 @@ excused from this meeting will be withdrawn when you save."_ An approved
 request is left for the officers who decided it. Declining a whole series of
 meetings with **Apply to all future events in this series** asks about each
 future meeting you can ask about, one request each, and the form says how many
-it sends _(2026-12-05)_. They go in one submission, all made or none, and
-the officers get one notice for the series that opens the Waiver Requests list
-_(2026-12-10)_; see
+it sends _(2026-12-05)_. Since 2026-12-11 they go in one submission, all
+made or none: if any one is refused, the form says _"Your RSVP is saved as Not
+going, but your requests to be excused were not sent. None of them was made.
+Correct it below and submit again."_, and submitting again sends the whole
+series. The officers who decide get one notice and one email for the series,
+listing the dates, whose **Review requests** button opens the Waiver Requests
+list; each request is still approved or denied on its own; see
 [Training — declining a session that counts](./02-training.md) for the
 details, which are the same. When a
 leave of absence covers the meeting you cannot ask, because the leave already
@@ -4023,6 +4046,12 @@ Events created as a repeating series open no sheets; open each from its own
 page. If a sheet cannot be opened, the event is still saved and its roles
 wait on the **Volunteer staffing** card for you to open.
 
+> **Screenshot needed** (`04-168-create-event-volunteer-signup.png`): **Create
+> Event** for a **Public Education** event started from the Station Tour
+> template, its **Volunteer Sign-Up** section filled with two Tour Guides
+> (essential) and one Greeter (optional), and the line "Members can sign up
+> for these roles as soon as the event is created."
+
 The card then lists every seat on the sheet, one row each, the way the shift
 crew board does _(2026-11-23)_: the member holding it, or **Open position**
 (**Optional position** for a role that is not essential) with **Sign myself
@@ -4064,7 +4093,8 @@ not been published yet." Publish first.
 
 **Check it yourself (EV2-38):** **Open signups** works on a draft. The sheet
 becomes an open shift under **Scheduling → Open Shifts**, which members can
-see, named "Community outreach: _event title_", before the event is
+see, its note opening "Community outreach: _event title_" ("Recruitment:
+_event title_" for a recruitment event, since 2026-12-12), before the event is
 published. Open signups after publishing if the event should stay private
 until then.
 
@@ -4323,7 +4353,11 @@ child, so think before sharing the printed summary.
 An outreach signup sheet asks what job you will do — tour guide, educator,
 greeter — rather than which seat you ride. On the Events page, an event still
 short of volunteers carries a **Volunteers needed · 3 open** badge
-_(2026-12-11)_, and selecting it opens the event on its signup sheet. There
+_(2026-12-11)_, and selecting it opens the event on its signup sheet.
+
+> **Screenshot needed** (`04-169-events-list-volunteers-needed.png`): an
+> Events list card for an upcoming outreach event with the **Volunteers
+> needed · 3 open** badge. There
 are three places to sign up, and they all work the same way:
 
 - **On the event's page.** An outreach event with an open sheet shows a
@@ -4350,6 +4384,38 @@ are three places to sign up, and they all work the same way:
   button on each seat, which the server refused with "Choose what you would
   like to do"; that button is no longer shown on an outreach sheet.)_
 - **From Scheduling → Open Shifts**, as before.
+
+**When the role you want is full** _(2026-12-12)_, the card on the event's
+page shows a **Waiting list** box under the seats, with **Wait for Tour
+Guide** (one button per full role). Select it and you are in line for that
+role: the box lists everyone waiting, in order, and tells you your place, for
+example "You are number 2 in line for Tour Guide."
+
+- When a seat in your role opens, because someone gave theirs up or an
+  officer removed them, the member who has waited longest is signed up for it
+  automatically. You get a notification, and an email unless you have switched
+  shift emails off, that begins "A seat opened up". You are then on the sheet
+  like anyone else and can give the spot up if you can no longer come.
+- You wait for one role on a sheet and hold no seat while waiting. **Leave
+  the waiting list** takes you out of line.
+- You can wait only for a role with no open seat (or one others are already
+  waiting for), and only while signups are still open; after that the
+  **Wait for** buttons are not shown. If signups have closed when a seat
+  frees, nobody is moved up automatically; the organizer can still assign
+  someone from the list.
+- A seat that opens in a role people are waiting for goes to the first in
+  line. It is not offered for **Sign myself up**; join the waiting list to be
+  next.
+- You cannot join the list for a date you have approved time off or another
+  shift at the same time. If that changes after you join, you keep your place
+  and the next person able to come is signed up. If the seat is still open
+  when you give up the shift that was in the way, you are signed up then.
+- A seat also opens for the line when its holder's time off or leave of
+  absence is approved for that date.
+- Taking an open seat in another role takes you off the waiting list.
+- The waiting list is on the event's page only, not on the schedule. On the
+  schedule, an open seat held for the line is not offered for signup; the
+  signup box says to join the waiting list from the event page.
 
 Officers who can manage events see the organizer's **Volunteer staffing** card
 on the event instead, with the same seat rows. An officer seating someone else from the shift's **Assign someone to this shift**

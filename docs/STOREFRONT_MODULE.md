@@ -215,7 +215,8 @@ offers **Refund** and nothing the server would refuse.
 **Cancelling and fulfilling a window** (W67b-12, 2026-11-21):
 
 - **Cancelling a window** (`POST /store/windows/{id}/cancel`; the console has
-  no button for it, and `storefrontService.cancelWindow` has no caller) cancels
+  no button for it, and the uncalled client method was removed on 2026-12-12,
+  #5170) cancels
   every order still open in it, each with the
   reason "The order window was cancelled" and a notice to the member. It is
   refused while any of those orders has money recorded or a payment report

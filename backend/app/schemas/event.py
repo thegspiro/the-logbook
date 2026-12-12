@@ -640,6 +640,22 @@ class EventVolunteerSeat(BaseModel):
     essential: bool = True
 
 
+class EventVolunteerWaiting(BaseModel):
+    """One member waiting for a role on a full signup sheet."""
+
+    role: str
+    label: str
+    member_name: str
+    is_me: bool = False
+
+
+class EventVolunteerWaitableRole(BaseModel):
+    """A role a member can join the waiting list for right now."""
+
+    role: str
+    label: str
+
+
 class EventVolunteerSeatBoard(BaseModel):
     """An outreach event's signup sheet seat by seat, as the shift crew board shows one."""
 
@@ -647,6 +663,12 @@ class EventVolunteerSeatBoard(BaseModel):
     seats: List[EventVolunteerSeat]
     signed_up: bool = False
     my_role_label: Optional[str] = None
+    # The waiting list (2026-12-12), first in line first, and the roles a
+    # member can join it for: full ones and ones already waited for, and none
+    # once member signups have closed. Decided here, not on the screen
+    # (pitfall #29).
+    waitlist: List[EventVolunteerWaiting] = Field(default_factory=list)
+    waitable_roles: List[EventVolunteerWaitableRole] = Field(default_factory=list)
 
 
 class EventResponse(EventBase, UTCResponseBase):

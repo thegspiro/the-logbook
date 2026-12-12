@@ -479,11 +479,17 @@ _(2026-11-21, #4531)_.
   does not bypass that. A trainee does not count toward minimum staffing, the
   crew total or the "positions filled" tally, and is never read as the shift's
   driver or officer. **Move a crew member into a training seat** converts a
-  filled shift, adding a training seat if none is free. While a trainee is
-  aboard, only a member holding **Driver Trainer** / **Officer Trainer** may
+  filled shift, adding a training seat if none is free. Any seat on the
+  crew, including the department's own, can take a training seat. From the
+  moment a training seat is added _(2026-12-11, #5155; before, only while a
+  trainee was aboard)_, only a member holding that seat's **trainer card** may
   sign into the real seat; an officer may still assign anyone, and the panel
-  shows **Driver/Operator trainer needed.** (or **Officer trainer needed.**)
-  until a designated trainer is in it. With the trainer seated, the officer is
+  shows **<seat> trainer needed.** (for example **Driver/Operator trainer
+  needed.**) until a designated trainer is in it. The trainer card is chosen
+  per seat on **Scheduling Settings → General → Seat trainers**; it defaults
+  to **Driver Trainer** / **Officer Trainer** on the driver and officer seats,
+  and a seat with no card has no trainer rule. The card is needed as well as
+  the seat's own qualification. With the trainer seated, the officer is
   offered **Make … the evaluator for …'s report** when that trainer could file
   the report. A trainee keeps their training seats if the enrollment later
   ends (SCH2-70, an open owner decision in `docs/KNOWN_LIMITATIONS.md`).

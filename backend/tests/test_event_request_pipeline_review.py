@@ -1177,9 +1177,11 @@ class TestOutreachSignupRole:
     """Signing up for an outreach sheet means choosing a job."""
 
     @staticmethod
-    def _db(event_request, org, taken=0):
+    def _db(event_request, org, taken=0, waiting=None):
         db = AsyncMock()
-        db.scalar = AsyncMock(side_effect=[event_request, org])
+        # The owner row, the department, then whether anyone waits for the
+        # role (2026-12-12): the id of a waiting-list row, or None.
+        db.scalar = AsyncMock(side_effect=[event_request, org, waiting])
         db.execute = AsyncMock(return_value=SimpleNamespace(scalar=lambda: taken))
         return db
 
@@ -1227,6 +1229,31 @@ class TestOutreachSignupRole:
         assert (
             await resolve_outreach_signup_role(
                 db, SimpleNamespace(id="shift-9"), "tour_guide", ORG_ID
+            )
+            == "tour_guide"
+        )
+
+    @pytest.mark.asyncio
+    async def test_an_open_seat_members_wait_for_goes_to_the_line(self):
+        """A freed seat is on the board a moment before the line is seated."""
+        request = _request_row(staffing_roles=[{"role": "tour_guide", "count": 2}])
+
+        with pytest.raises(ValueError, match="goes to the first in line"):
+            await resolve_outreach_signup_role(
+                self._db(request, _org(), taken=1, waiting="entry-1"),
+                SimpleNamespace(id="shift-9"),
+                "tour_guide",
+                ORG_ID,
+            )
+
+        # The line seating its own member, or an officer assigning by hand.
+        assert (
+            await resolve_outreach_signup_role(
+                self._db(request, _org(), taken=1, waiting="entry-1"),
+                SimpleNamespace(id="shift-9"),
+                "tour_guide",
+                ORG_ID,
+                ahead_of_waitlist=True,
             )
             == "tour_guide"
         )

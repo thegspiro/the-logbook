@@ -24,7 +24,9 @@ from sqlalchemy import (
     TypeDecorator,
     UniqueConstraint,
     event,
+    text,
 )
+from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import false as sa_false
 from sqlalchemy.sql import func
@@ -5001,6 +5003,58 @@ class ShiftAssignment(Base):
 
     def __repr__(self):
         return f"<ShiftAssignment(shift={self.shift_id}, user={self.user_id}, position={self.position})>"
+
+
+class ShiftWaitlistEntry(Base):
+    """A member waiting for a role on a full volunteer signup sheet.
+
+    Owner decision, 2026-12-12. Only a signup sheet (``Shift.is_outreach``)
+    has a waiting list, and a member waits for one role on it. When a seat in
+    that role frees, the member who has waited longest is seated and the row
+    is deleted: a row means "still waiting", nothing else. The order is
+    ``created_at`` then ``id``.
+    """
+
+    __tablename__ = "shift_waitlist_entries"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    shift_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("shifts.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # The role waited for, in the sheet's own vocabulary
+    # (``ShiftAssignment.outreach_role``).
+    outreach_role: Mapped[str] = mapped_column(String(100), nullable=False)
+    # To the microsecond: this column is the order of the line, and whole
+    # seconds would tie two members who joined in the same one. MySQL refuses
+    # a default whose precision differs from the column's, hence
+    # CURRENT_TIMESTAMP(6).
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True).with_variant(mysql.DATETIME(fsp=6), "mysql", "mariadb"),
+        nullable=False,
+        server_default=text("CURRENT_TIMESTAMP(6)"),
+    )
+
+    __table_args__ = (
+        # One place in line per member per sheet.
+        UniqueConstraint("shift_id", "user_id", name="uq_shift_waitlist_shift_user"),
+        Index("idx_shift_waitlist_org", "organization_id"),
+        Index("idx_shift_waitlist_user", "user_id"),
+    )
+
+    def __repr__(self):
+        return f"<ShiftWaitlistEntry(shift={self.shift_id}, user={self.user_id}, role={self.outreach_role})>"
 
 
 # ============================================

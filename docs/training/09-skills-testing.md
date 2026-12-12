@@ -119,7 +119,7 @@ Fill in the **Template Settings**:
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | **Template Name**                                       | The name of the skill sheet. Required                                                                                                                 | "Patient Assessment/Management — Trauma"               |
 | **Category**                                            | Free text, used for sorting and searching                                                                                                             | "EMS"                                                  |
-| **Visibility**                                          | Who can see the sheet: **All Members**, **Officers Only** or **Assigned Members Only**. Officers always see it                                        | All Members                                            |
+| **Visibility**                                          | Who can see the sheet: **All Members**, **Officers Only** or **Assigned Members Only**. Officers always see it. See [Visibility](#who-can-see-a-sheet-2026-12-12) below | All Members                                            |
 | **Linked Training Requirement (optional)**              | A program requirement that passing this test completes. See [below](#linking-a-template-to-a-training-requirement)                                    | "Recruit Academy — Phase 3: Trauma Assessment"         |
 | **Description**                                         | Purpose and scope                                                                                                                                     | "NREMT psychomotor exam for trauma patient assessment" |
 | **Global Time Limit (minutes)**                         | Optional time limit for the whole test                                                                                                                | 10                                                     |
@@ -1283,6 +1283,23 @@ the candidate's own drill notes, not the department's evaluation record.
 > **What if a template is "Officers Only"?** It stays officers-only in
 > practice too. Starting a practice run follows the same visibility rule as
 > opening the template, so a member cannot see a restricted sheet that way.
+
+#### Who can see a sheet _(2026-12-12)_
+
+- **All Members** — every member, in the templates list and when a test is
+  run on them.
+- **Officers Only** — training officers only. A member is never shown it,
+  even when they are the candidate.
+- **Assigned Members Only** — training officers, and any member who is the
+  candidate on a skills test run from this sheet, whatever that test's
+  status. The member can then open the sheet and start a practice run on it.
+  Other members do not see it.
+
+Before 2026-12-12 **Assigned Members Only** worked exactly like **Officers
+Only**: the member being tested could not open the sheet. A visibility the
+screen does not offer, such as a mistyped value sent by another program, is
+now refused when the template is saved, instead of saved and hiding the sheet
+from every member.
 
 ---
 
