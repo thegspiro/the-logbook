@@ -179,6 +179,17 @@ and refused to boot an existing one.
   across all sheets in 24 hours. Past that the member is still seated and
   still gets the in-app notice. Nothing to configure.
 
+### Apparatus custom fields are removed (2026-12-12)
+
+- **Schema.** A migration (`82352ca576a9`) drops the
+  `apparatus_custom_fields` table and the `apparatus.custom_field_values`
+  column. Any definitions or values created through the API are discarded;
+  no screen ever showed them. The `/api/v1/apparatus/custom-fields` endpoints
+  are gone.
+- **Rolling back.** The previous image reads `custom_field_values`. To go
+  back to it, run the downgrade (which rebuilds the table and column empty)
+  or restore the backup taken before the upgrade.
+
 ### Unraid: `unraid-setup.sh` gives the backend's folders to uid 1000 (2026-12-12)
 
 The backend image runs as uid 1000, but `unraid-setup.sh` handed `data/`,

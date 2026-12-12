@@ -43,7 +43,7 @@ from app.models.apparatus import Apparatus, ApparatusDocument, ApparatusPhoto
 from app.models.document import Document, DocumentFolder
 from app.models.facilities import SHARED_DOCUMENT_PREFIX, shared_document_id
 from app.models.user import User
-from app.schemas.apparatus import (  # Apparatus Type; Apparatus Status; Main Apparatus; Custom Fields; Maintenance; Fuel; Operators; Equipment; Photos & Documents; NFPA Compliance; Report Configs; Service Providers; Components; Component Notes; Service Report; EVOC Levels
+from app.schemas.apparatus import (  # Apparatus Type; Apparatus Status; Main Apparatus; Maintenance; Fuel; Operators; Equipment; Photos & Documents; NFPA Compliance; Report Configs; Service Providers; Components; Component Notes; Service Report; EVOC Levels
     ApparatusArchive,
     ApparatusComponentCreate,
     ApparatusComponentNoteCreate,
@@ -52,9 +52,6 @@ from app.schemas.apparatus import (  # Apparatus Type; Apparatus Status; Main Ap
     ApparatusComponentResponse,
     ApparatusComponentUpdate,
     ApparatusCreate,
-    ApparatusCustomFieldCreate,
-    ApparatusCustomFieldResponse,
-    ApparatusCustomFieldUpdate,
     ApparatusDocumentBase,
     ApparatusDocumentCreate,
     ApparatusDocumentResponse,
@@ -722,136 +719,6 @@ async def archive_apparatus(
         )
 
     return apparatus
-
-
-@router.get(
-    "/custom-fields",
-    response_model=list[ApparatusCustomFieldResponse],
-    tags=["Custom Fields"],
-)
-async def list_custom_fields(
-    is_active: bool | None = Query(True, description="Filter by active status"),
-    apparatus_type_id: str | None = Query(
-        None, description="Filter by applicable apparatus type"
-    ),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(
-        require_permission("apparatus.view", "apparatus.manage")
-    ),
-):
-    """
-    List custom field definitions
-
-    **Authentication required**
-    **Permissions required:** apparatus.view or apparatus.manage
-    """
-    service = ApparatusService(db)
-    fields = await service.list_custom_fields(
-        organization_id=current_user.organization_id,
-        is_active=is_active,
-        apparatus_type_id=apparatus_type_id,
-    )
-    return fields
-
-
-@router.post(
-    "/custom-fields",
-    response_model=ApparatusCustomFieldResponse,
-    status_code=status.HTTP_201_CREATED,
-    tags=["Custom Fields"],
-)
-async def create_custom_field(
-    field_data: ApparatusCustomFieldCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("apparatus.manage")),
-):
-    """
-    Create a custom field definition
-
-    **Authentication required**
-    **Permissions required:** apparatus.manage
-    """
-    service = ApparatusService(db)
-
-    try:
-        field = await service.create_custom_field(
-            field_data=field_data,
-            organization_id=current_user.organization_id,
-            created_by=current_user.id,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-
-    return field
-
-
-@router.patch(
-    "/custom-fields/{field_id}",
-    response_model=ApparatusCustomFieldResponse,
-    tags=["Custom Fields"],
-)
-async def update_custom_field(
-    field_id: str,
-    field_data: ApparatusCustomFieldUpdate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("apparatus.manage")),
-):
-    """
-    Update a custom field definition
-
-    **Authentication required**
-    **Permissions required:** apparatus.manage
-    """
-    service = ApparatusService(db)
-
-    try:
-        field = await service.update_custom_field(
-            field_id=field_id,
-            field_data=field_data,
-            organization_id=current_user.organization_id,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-
-    if not field:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Custom field not found"
-        )
-
-    return field
-
-
-@router.delete(
-    "/custom-fields/{field_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    tags=["Custom Fields"],
-)
-async def delete_custom_field(
-    field_id: str,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("apparatus.manage")),
-):
-    """
-    Delete a custom field definition
-
-    **Authentication required**
-    **Permissions required:** apparatus.manage
-    """
-    service = ApparatusService(db)
-
-    deleted = await service.delete_custom_field(
-        field_id=field_id,
-        organization_id=current_user.organization_id,
-    )
-
-    if not deleted:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Custom field not found"
-        )
 
 
 # ============================================================================
@@ -3901,7 +3768,7 @@ async def revoke_driver_exception(
 # every one of them: GET /apparatus/maintenance-types resolved here with
 # apparatus_id="maintenance-types" and 404'd as "Apparatus not found", taking
 # maintenance, fuel-logs, equipment, operators, nfpa-compliance, components,
-# component-notes, service-providers, report-configs, custom-fields and
+# component-notes, service-providers, report-configs and
 # evoc-levels down with it — the whole apparatus detail read API. Keep these
 # handlers below every literal route in this file.
 # ============================================================================
@@ -4014,8 +3881,3 @@ async def delete_apparatus(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Apparatus not found"
         )
-
-
-# ============================================================================
-# Custom Field Endpoints
-# ============================================================================

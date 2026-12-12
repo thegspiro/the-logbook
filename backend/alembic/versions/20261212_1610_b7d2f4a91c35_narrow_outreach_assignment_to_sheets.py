@@ -36,7 +36,7 @@ sheet-only grant to itself is widened by that too, which is the unavoidable
 cost of reversing a grant nothing distinguishes from the seed.
 
 Revision ID: b7d2f4a91c35
-Revises: 99c298b044c6
+Revises: 82352ca576a9
 Create Date: 2026-12-12 16:10:00.000000
 """
 
@@ -46,7 +46,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "b7d2f4a91c35"
-down_revision = "99c298b044c6"
+down_revision = "82352ca576a9"
 branch_labels = None
 depends_on = None
 
