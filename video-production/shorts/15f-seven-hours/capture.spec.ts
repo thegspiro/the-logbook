@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle } from '../../lib/recorder';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 import { MODULE_CONFIG } from '../../guides/15-skills-01-sheet/skills';
 import { TESTS } from '../../guides/15-skills-09-member/results';
@@ -70,17 +70,21 @@ test('capture 15f-seven-hours', async ({ page }) => {
       await centre(page, total);
       await page.waitForTimeout(1000);
     });
-    await shot('why', async () => {
-      await centre(page, main.getByText('Completed', { exact: true }).last());
-      await page.waitForTimeout(1500);
-      await offCamera(() => open(NEW.id));
-    });
-    await shot('fixed', async () => {
-      await expect(total).toContainText('9:41');
-      await centre(page, total);
-      await page.waitForTimeout(1500);
-      await offCamera(() => open(OLD.id));
-    });
+    await shot(
+      'why',
+      async () => {
+        await centre(page, main.getByText('Completed', { exact: true }).last());
+      },
+      () => open(NEW.id)
+    );
+    await shot(
+      'fixed',
+      async () => {
+        await expect(total).toContainText('9:41');
+        await centre(page, total);
+      },
+      () => open(OLD.id)
+    );
     await shot('check', async () => {
       await expect(total).toContainText('420:00');
       await centre(page, total);

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 import { MODULE_CONFIG, TRAUMA, TRAUMA_ITEM } from '../../guides/15-skills-01-sheet/skills';
 
@@ -10,7 +10,7 @@ import { MODULE_CONFIG, TRAUMA, TRAUMA_ITEM } from '../../guides/15-skills-01-sh
  *
  * On a phone, an examiner scores the first two steps of John Smith's trauma
  * evaluation and presses nothing. The screen's own autosave writes them
- * within its 30-second interval (asserted, waited out off camera), the page is
+ * within its 30-second interval (asserted, on camera), the page is
  * then loaded afresh from what the server holds, and both marks are still set
  * (asserted). Every name is invented.
  */
@@ -84,6 +84,10 @@ test('capture 15e-autosave', async ({ page }) => {
     await settle(page);
   };
   await openTest();
+  // The autosave runs every 30 seconds from the page's load. Started this far
+  // ahead, its first tick lands while the 'live' shot is on screen.
+  const loaded = Date.now();
+  await page.waitForTimeout(12_000);
 
   await recordShots(page, '15e-autosave', async (shot) => {
     await shot('hook', async () => {
@@ -93,28 +97,25 @@ test('capture 15e-autosave', async ({ page }) => {
       await tap(page, pass.nth(1));
       await expect(pass.nth(1)).toHaveAttribute('aria-pressed', 'true');
     });
-    await shot('live', async () => {
-      await centre(page, status('Saves as you go'));
-      await page.waitForTimeout(1200);
-      // The interval is 30 seconds; waited out off camera rather than on it.
-      await offCamera(async () => {
-        await expect.poll(() => state.saves.length, { timeout: 45_000 }).toBeGreaterThan(0);
-        await status('Saved').waitFor();
-      });
-      await page.waitForTimeout(1500);
-      await offCamera(async () => {
+    await shot(
+      'live',
+      async () => {
+        await centre(page, status('Saves as you go'));
+        await status('Saved').waitFor({ timeout: Math.max(5_000, 40_000 - (Date.now() - loaded)) });
+        expect(state.saves.length).toBeGreaterThan(0);
+      },
+      async () => {
         await page.goto('about:blank');
         await openTest();
-      });
-    });
+      }
+    );
     await shot('back', async () => {
       await expect(pass.nth(0)).toHaveAttribute('aria-pressed', 'true');
       await expect(pass.nth(1)).toHaveAttribute('aria-pressed', 'true');
       await centre(page, pass.nth(1));
-      await page.waitForTimeout(1200);
     });
     await shot('save', async () => {
-      await page.waitForTimeout(800);
+      await centre(page, main.getByRole('button', { name: 'Save', exact: true }));
     });
   });
 

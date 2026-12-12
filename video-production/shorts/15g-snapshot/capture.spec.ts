@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 import { LIBRARY, MODULE_CONFIG, PERMISSIONS, TRAUMA, TRAUMA_ITEM } from '../../guides/15-skills-01-sheet/skills';
 import { queue, type Test } from '../../guides/15-skills-03-validate/queue';
@@ -83,26 +83,25 @@ test('capture 15g-snapshot', async ({ page }) => {
     await shot('position', async () => {
       await page.waitForTimeout(1000);
     });
-    await shot('shift', async () => {
-      await page.waitForTimeout(1000);
-      await offCamera(openEditor);
-    });
-    await shot('delete', async () => {
-      const airway = main.getByRole('textbox', { name: 'Criterion Label' }).nth(2);
-      await expect(airway).toHaveValue(AIRWAY);
-      await centre(page, airway);
-      await page.waitForTimeout(800);
-      await tap(page, main.getByRole('button', { name: 'Remove criterion' }).nth(2));
-      await expect(main.getByRole('textbox', { name: 'Criterion Label' })).toHaveCount(4);
-      await tap(page, main.getByRole('button', { name: 'Save Changes' }));
-      await page.getByText('Template updated').first().waitFor();
-      const sections = state.puts[0]?.sections as { criteria: { label: string }[] }[] | undefined;
-      const labels = (sections ?? []).flatMap((s) => s.criteria.map((c) => c.label));
-      expect(labels).toHaveLength(4);
-      expect(labels).not.toContain(AIRWAY);
-      await page.waitForTimeout(1000);
-      await offCamera(openScorecard);
-    });
+    await shot('shift', async () => {}, openEditor);
+    await shot(
+      'delete',
+      async () => {
+        const airway = main.getByRole('textbox', { name: 'Criterion Label' }).nth(2);
+        await expect(airway).toHaveValue(AIRWAY);
+        await centre(page, airway);
+        await page.waitForTimeout(800);
+        await tap(page, main.getByRole('button', { name: 'Remove criterion' }).nth(2));
+        await expect(main.getByRole('textbox', { name: 'Criterion Label' })).toHaveCount(4);
+        await tap(page, main.getByRole('button', { name: 'Save Changes' }));
+        await page.getByText('Template updated').first().waitFor();
+        const sections = state.puts[0]?.sections as { criteria: { label: string }[] }[] | undefined;
+        const labels = (sections ?? []).flatMap((s) => s.criteria.map((c) => c.label));
+        expect(labels).toHaveLength(4);
+        expect(labels).not.toContain(AIRWAY);
+      },
+      openScorecard
+    );
     await shot('now', async () => {
       await expect(main.getByText(AIRWAY)).not.toHaveCount(0);
       await centre(page, airwayRow());

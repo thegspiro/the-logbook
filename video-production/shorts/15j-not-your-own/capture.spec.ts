@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 import { LIBRARY, MODULE_CONFIG, PERMISSIONS, SUMMARY, TRAUMA_ITEM } from '../../guides/15-skills-01-sheet/skills';
 import { OFFICER_ID, SELF_REFUSAL, listRow, queue } from '../../guides/15-skills-03-validate/queue';
@@ -83,16 +83,18 @@ test('capture 15j-not-your-own', async ({ page }) => {
     await shot('hook', async () => {
       await centre(page, another);
     });
-    await shot('own', async () => {
-      await tap(page, row.getByRole('button', { name: TRAUMA_ITEM.name }));
-      await heading.waitFor();
-      await settle(page);
-      await expect(accept).toHaveCount(0);
-      await expect(main.getByRole('button', { name: 'Void result' })).toHaveCount(0);
-      await expect(main.getByRole('button', { name: 'Send back to examiner' })).toHaveCount(0);
-      await centre(page, main.getByText(/^This is your own result\./));
-      await page.waitForTimeout(1500);
-      await offCamera(async () => {
+    await shot(
+      'own',
+      async () => {
+        await tap(page, row.getByRole('button', { name: TRAUMA_ITEM.name }));
+        await heading.waitFor();
+        await settle(page);
+        await expect(accept).toHaveCount(0);
+        await expect(main.getByRole('button', { name: 'Void result' })).toHaveCount(0);
+        await expect(main.getByRole('button', { name: 'Send back to examiner' })).toHaveCount(0);
+        await centre(page, main.getByText(/^This is your own result\./));
+      },
+      async () => {
         state.who = SECOND.id;
         await page.route('**/api/v1/auth/me', (route) =>
           json(route, {
@@ -106,8 +108,8 @@ test('capture 15j-not-your-own', async ({ page }) => {
           })
         );
         await openScorecard();
-      });
-    });
+      }
+    );
     await shot('second', async () => {
       await centre(page, accept);
       await tap(page, accept);

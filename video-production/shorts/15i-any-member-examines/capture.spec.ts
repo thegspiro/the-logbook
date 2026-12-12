@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 import {
   LIBRARY,
@@ -91,24 +91,26 @@ test('capture 15i-any-member-examines', async ({ page }) => {
       await tap(page, official);
       await expect(official).toHaveAttribute('aria-pressed', 'true');
     });
-    await shot('clipboard', async () => {
-      const self = main.getByRole('button', { name: 'Remove Alex Tester' });
-      await centre(page, self);
-      await tap(page, self);
-      await tap(page, search);
-      await search.pressSequentially('john s', { delay: 120 });
-      await tap(page, main.getByRole('button', { name: 'John Smith' }));
-      await main.getByRole('button', { name: 'Remove John Smith' }).waitFor();
-      await centre(page, main.getByRole('button', { name: 'Begin Evaluation' }));
-      await page.waitForTimeout(1000);
-      await offCamera(async () => {
+    await shot(
+      'clipboard',
+      async () => {
+        const self = main.getByRole('button', { name: 'Remove Alex Tester' });
+        await centre(page, self);
+        await tap(page, self);
+        await tap(page, search);
+        await search.pressSequentially('john s', { delay: 120 });
+        await tap(page, main.getByRole('button', { name: 'John Smith' }));
+        await main.getByRole('button', { name: 'Remove John Smith' }).waitFor();
+        await centre(page, main.getByRole('button', { name: 'Begin Evaluation' }));
+      },
+      async () => {
         await signIn(page, { permissions: PERMISSIONS });
         await mock(page);
         await page.goto(`/training/skills-testing/test/${john?.id}`);
         await banner.waitFor();
         await settle(page);
-      });
-    });
+      }
+    );
     await shot('pending', async () => {
       await centre(page, banner);
       await page.waitForTimeout(1500);

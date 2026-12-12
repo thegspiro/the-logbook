@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 import { PERMISSIONS } from '../../guides/15-skills-01-sheet/skills';
 import { TESTS } from '../../guides/15-skills-09-member/results';
@@ -81,26 +81,30 @@ test('capture 15d-scores-only', async ({ page }) => {
   await expect(main.getByText(NOTE)).toBeVisible();
 
   await recordShots(page, '15d-scores-only', async (shot) => {
-    await shot('hook', async () => {
-      await centre(page, main.getByText(NOTE));
-      await page.waitForTimeout(1500);
-      await offCamera(async () => {
+    await shot(
+      'hook',
+      async () => {
+        await centre(page, main.getByText(NOTE));
+      },
+      async () => {
         await page.goto('/training/my-training');
         await main.getByRole('button', { name: /Member Visibility Settings/ }).click();
         await main.getByRole('combobox', { name: 'What the member sees' }).waitFor();
         await settle(page);
-      });
-    });
-    await shot('set', async () => {
-      const what = main.getByRole('combobox', { name: 'What the member sees' });
-      await centre(page, what);
-      await what.selectOption({ value: 'scores' });
-      await settle(page);
-      await tap(page, main.getByRole('button', { name: 'Save 1 Change' }));
-      await expect.poll(() => state.puts).toEqual([{ skills_result_disclosure: 'scores' }]);
-      await page.waitForTimeout(1500);
-      await offCamera(openResult);
-    });
+      }
+    );
+    await shot(
+      'set',
+      async () => {
+        const what = main.getByRole('combobox', { name: 'What the member sees' });
+        await centre(page, what);
+        await what.selectOption({ value: 'scores' });
+        await settle(page);
+        await tap(page, main.getByRole('button', { name: 'Save 1 Change' }));
+        await expect.poll(() => state.puts).toEqual([{ skills_result_disclosure: 'scores' }]);
+      },
+      openResult
+    );
     await shot('after', async () => {
       await expect(notes).toHaveCount(0);
       await expect(main.getByText(NOTE)).toHaveCount(0);

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 import { LIBRARY, MODULE_CONFIG, TRAUMA, TRAUMA_ITEM, searchCandidates } from '../../guides/15-skills-01-sheet/skills';
 import { TESTS } from '../../guides/15-skills-09-member/results';
@@ -119,20 +119,22 @@ test('capture 15h-practice', async ({ page }) => {
       await tap(page, main.getByRole('button', { name: 'Kara Smithers' }));
       await main.getByRole('button', { name: 'Remove Kara Smithers' }).waitFor();
     });
-    await shot('begin', async () => {
-      await tap(page, main.getByRole('button', { name: 'Begin Practice' }));
-      await page.waitForURL(`**/test/${TEST_ID}/active`);
-      expect(state.created).toMatchObject({ template_id: TRAUMA.id, candidate_id: 'u-ksmithers', is_practice: true });
-      await main.getByRole('button', { name: 'PASS' }).first().waitFor();
-      await settle(page);
-      await tap(page, main.getByRole('button', { name: 'PASS' }).first());
-      await page.waitForTimeout(1200);
-      await offCamera(async () => {
+    await shot(
+      'begin',
+      async () => {
+        await tap(page, main.getByRole('button', { name: 'Begin Practice' }));
+        await page.waitForURL(`**/test/${TEST_ID}/active`);
+        expect(state.created).toMatchObject({ template_id: TRAUMA.id, candidate_id: 'u-ksmithers', is_practice: true });
+        await main.getByRole('button', { name: 'PASS' }).first().waitFor();
+        await settle(page);
+        await tap(page, main.getByRole('button', { name: 'PASS' }).first());
+      },
+      async () => {
         await page.goto(`/training/my-skill-tests/${mine?.id}`);
         await remove.waitFor();
         await settle(page);
-      });
-    });
+      }
+    );
     await shot('theirs', async () => {
       await centre(page, remove);
       await page.waitForTimeout(1000);

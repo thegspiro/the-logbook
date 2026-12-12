@@ -285,7 +285,12 @@ async function holdStill(target: Locator): Promise<Awaited<ReturnType<Locator['b
   return box;
 }
 
-export type Shot = (id: string, act: () => Promise<void>) => Promise<void>;
+/**
+ * `then`, when given, runs off camera once the shot has held for its
+ * narration: the place for a reload or a sign-in as someone else, so the next
+ * screen never appears under this shot's caption.
+ */
+export type Shot = (id: string, act: () => Promise<void>, then?: () => Promise<void>) => Promise<void>;
 
 const screencastOptions = (view: { width: number; height: number }) => ({
   format: 'jpeg' as const,
@@ -351,7 +356,7 @@ export async function recordShots(page: Page, shortId: string, run: (shot: Shot)
 
   const marks: Record<string, number> = {};
   let index = 0;
-  const shot: Shot = async (id, act) => {
+  const shot: Shot = async (id, act, then) => {
     if (!(id in durations)) throw new Error(`shot "${id}" has no narration; check shots.json`);
     // `marks.end` records when the capture stopped; a shot of that name would
     // be overwritten by it and its narration placed after the last shot.
@@ -364,6 +369,7 @@ export async function recordShots(page: Page, shortId: string, run: (shot: Shot)
     await page.screenshot({ path: join(stillsDir, `${index}-${id}.png`), scale: 'css' });
     const hold = (durations[id] ?? 0) + GAP - (Date.now() - t0) / 1000;
     if (hold > 0) await page.waitForTimeout(hold * 1000);
+    if (then) await offCamera(then);
   };
 
   try {
