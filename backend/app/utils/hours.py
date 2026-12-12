@@ -92,10 +92,16 @@ def meets_required_hours(total: Optional[float], required: Optional[float]) -> b
     calls, courses) can be passed too: rounding leaves it unchanged and the
     tolerance is far below one, so a count meets its target exactly when it
     reaches it.
+
+    Rounding only ever helps: a prorated target is off the quarter (1.83
+    hours), and a raw total that reaches it (1.83) rounds *down* to 1.75. A
+    total that meets the target as recorded therefore meets it too, or the
+    rule would fail a member the old one passed.
     """
-    value = round_hours_to_quarter(total)
+    raw = float(total or 0)
     target = float(required or 0)
-    return value >= target - HOURS_TARGET_TOLERANCE * max(target, 1.0)
+    floor = target - HOURS_TARGET_TOLERANCE * max(target, 1.0)
+    return raw >= floor or round_hours_to_quarter(raw) >= floor
 
 
 def round_hours_exact(hours: Optional[float]) -> float:

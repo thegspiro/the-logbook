@@ -84,6 +84,8 @@ class TestMeetsRequiredHours:
             (4.9, 5.0),  # shown as 5
             (5.0 - 7 / 60, 5.0),  # seven minutes short: shown as 5
             (999.98, 1000.0),
+            (1.83, 1.83),  # an off-quarter prorated target: shown as 1.75
+            (1.85, 1.83),  # recorded total over the target, shown as 1.75
         ],
     )
     def test_a_total_shown_as_the_target_meets_it(self, total, required):
