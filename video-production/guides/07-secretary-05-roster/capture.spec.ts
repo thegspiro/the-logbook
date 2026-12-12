@@ -668,7 +668,9 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
         await jordan.waitFor();
         await settle(page);
         await centre(page, jordan);
-        const row = main.getByRole('row').filter({ has: jordan });
+        const row = main
+          .getByRole('row')
+          .filter({ has: page.getByRole('link', { name: 'Jordan Reyes', exact: true }) });
         await expect(row.getByText('Probationary', { exact: true }).first()).toBeVisible();
       },
       async () => {
