@@ -1117,7 +1117,10 @@ const ForecastSection: React.FC = () => {
   // over graded members, classified by the department's thresholds and
   // threshold type (CLAUDE.md pitfall #29).
   const { averages } = report;
-  const atRiskMembers = forecasts.filter((f) => f.expiring_certifications.length > 0).length;
+  // Certificates, not members: the server's at-risk standing is a separate
+  // judgement, already coloured on each row, and a card titled "At Risk" that
+  // counted only expiring certificates contradicted it (pitfall #29).
+  const expiringCerts = forecasts.reduce((sum, f) => sum + f.expiring_certifications.length, 0);
 
   return (
     <div className="space-y-6">
@@ -1138,9 +1141,9 @@ const ForecastSection: React.FC = () => {
         <StandingCard label="60 Days" average={averages.days_60} icon={TrendingUp} />
         <StandingCard label="90 Days" average={averages.days_90} icon={TrendingUp} />
         <SummaryCard
-          label="At Risk"
-          value={String(atRiskMembers)}
-          color={atRiskMembers > 0 ? 'red' : 'green'}
+          label="Certs Expiring in 90 Days"
+          value={String(expiringCerts)}
+          color={expiringCerts > 0 ? 'red' : 'green'}
           icon={AlertTriangle}
         />
       </div>
