@@ -298,7 +298,7 @@ fi
 APPDATA_DIR="${APPDATA_DIR:-/mnt/user/appdata/the-logbook}"
 
 give_backend_folders() {
-    local dir archive
+    local dir archive data_real
     # data/ is the backend's, so it could have put a symlink where the
     # archive folder goes; refuse one rather than chown its target. data/,
     # uploads/ and logs/ themselves are in the install folder, which only
@@ -323,13 +323,17 @@ give_backend_folders() {
     # A custom AUDIT_ARCHIVE_DIR in .env is the operator's to provision.
     if [ -d "$APPDATA_DIR/data" ] && ! grep -q '^AUDIT_ARCHIVE_DIR=' .env 2>/dev/null; then
         mkdir -p "$archive" || return 1
+        # Resolved here, before entering the archive: APPDATA_DIR may be
+        # relative to the checkout, and would name nothing from inside it.
+        # CDPATH is cleared so a relative path cannot be found somewhere else.
+        data_real="$(CDPATH='' cd -P -- "$APPDATA_DIR/data" && pwd -P)" || return 1
         # The backend can still write data/ while this runs, so the check
         # above can be raced, and chmod follows links. Change the folder from
         # inside instead, as unraid-setup.sh does: cd -P lands in the real
         # folder, which must resolve to data/audit_archives, and "." stays
         # that folder whatever the path points to afterwards.
-        if ! (cd -P -- "$archive" \
-            && [ "$(pwd -P)" = "$(cd -P -- "$APPDATA_DIR/data" && pwd -P)/audit_archives" ] \
+        if ! (CDPATH='' cd -P -- "$archive" \
+            && [ "$(pwd -P)" = "$data_real/audit_archives" ] \
             && chown -hR 1000:1000 . && chmod 700 .); then
             err "Could not secure $archive; check that it is a folder and re-run."
             return 1

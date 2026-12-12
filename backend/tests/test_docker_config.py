@@ -1041,6 +1041,7 @@ create_directories
         env_text: str = "",
         chown_fails: bool = False,
         swap_archive_for: Path | None = None,
+        appdata: str | None = None,
     ):
         """Runs update.sh's give_backend_folders with chown and chmod recorded,
         as root or not, against an install under tmp_path."""
@@ -1065,7 +1066,7 @@ id() {{ echo {uid}; }}
 err() {{ echo "$*" >&2; }}
 warn() {{ echo "$*" >&2; }}
 eval "$(sed -n '/^give_backend_folders() {{/,/^}}/p' "{script}")"
-APPDATA_DIR="{tmp_path}/appdata"
+APPDATA_DIR="{appdata if appdata is not None else f'{tmp_path}/appdata'}"
 if ! give_backend_folders; then exit 1; fi
 """
         result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True)
@@ -1090,6 +1091,19 @@ if ! give_backend_folders; then exit 1; fi
         assert archive.is_dir()
         assert f"chown -hR 1000:1000 . in {archive.resolve()}" in calls
         assert f"chmod 700 . in {archive.resolve()}" in calls
+
+    def test_unraid_update_accepts_a_relative_appdata_dir(self, tmp_path: Path):
+        """The update runs from the checkout, so APPDATA_DIR may be relative
+        to it. The archive check must not resolve that path again from inside
+        the archive, where it names nothing, and stop the update."""
+        app = tmp_path / "appdata"
+        for folder in ("data", "uploads", "logs"):
+            (app / folder).mkdir(parents=True)
+        result, calls = self._run_update_step(tmp_path, uid=0, appdata="appdata")
+        assert result.returncode == 0, result.stderr
+        archive = (app / "data" / "audit_archives").resolve()
+        assert f"chown -hR 1000:1000 . in {archive}" in calls, calls
+        assert f"chmod 700 . in {archive}" in calls, calls
 
     def test_unraid_update_stops_when_a_chown_fails(self, tmp_path: Path):
         """Run as an if condition, the function does not get set -e, so a
