@@ -270,6 +270,23 @@ create_directories() {
     chown -R 99:100 "$INSTALL_DIR/logs"
     chown -R 99:100 "$BACKUP_DIR"
 
+    # The backend runs as uid 1000 (backend/Dockerfile) and exports purged
+    # audit rows here before deleting them, so it must own this folder. Set
+    # after the recursive chown of data/ above, which would otherwise take
+    # the folder and its archives back on a re-run.
+    #
+    # data/ belongs to uid 99, so whatever runs as 99 can put a symlink where
+    # this folder goes. Refuse one rather than let root's chown and chmod
+    # follow it out of the install, and keep chown from following links inside.
+    archive_dir="$INSTALL_DIR/data/audit_archives"
+    if [ -L "$archive_dir" ]; then
+        print_error "$archive_dir is a symbolic link; remove it and run setup again"
+        exit 1
+    fi
+    mkdir -p "$archive_dir"
+    chown -hR 1000:1000 "$archive_dir"
+    chmod 700 "$archive_dir"
+
     print_success "Directories created with correct permissions"
 }
 

@@ -43,7 +43,8 @@ Image` workflow publishes when a `v*.*.*` release tag is pushed. **Until the
   not `nobody:users`. Create them before the first start:
 
   ```bash
-  mkdir -p /mnt/user/appdata/the-logbook/uploads /mnt/user/appdata/the-logbook/logs
+  mkdir -p /mnt/user/appdata/the-logbook/uploads /mnt/user/appdata/the-logbook/logs \
+    /mnt/user/appdata/the-logbook/audit_archives
   chown -R 1000:1000 /mnt/user/appdata/the-logbook
   ```
 
@@ -259,11 +260,12 @@ Alternative ports you can use:
 
 **Recommended Unraid Paths:**
 
-| Container Path | Host Path                             | Purpose          |
-| -------------- | ------------------------------------- | ---------------- |
-| /app/uploads   | /mnt/user/appdata/the-logbook/uploads | User uploads     |
-| /backups       | /mnt/user/backups/the-logbook         | Backups          |
-| /app/logs      | /mnt/user/appdata/the-logbook/logs    | Application logs |
+| Container Path      | Host Path                                    | Purpose                                                      |
+| ------------------- | -------------------------------------------- | ------------------------------------------------------------ |
+| /app/uploads        | /mnt/user/appdata/the-logbook/uploads        | User uploads                                                 |
+| /backups            | /mnt/user/backups/the-logbook                | Backups                                                      |
+| /app/logs           | /mnt/user/appdata/the-logbook/logs           | Application logs                                             |
+| /app/audit_archives | /mnt/user/appdata/the-logbook/audit_archives | Audit log archives (the only copy after a purge; back it up) |
 
 Each host folder must be writable by uid 1000 (`chown -R 1000:1000` it); the
 container refuses to start otherwise.
