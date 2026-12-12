@@ -1,0 +1,62 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/05-training-officer-guide.md — CHAPTER 2",
+  "series": "Training Officer, Part 1",
+  "chapter": "Chapter 2",
+  "title": "The Training Officer Dashboard",
+  "callout": "Ninety days ahead, and nothing behind you",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "compliance",
+      "say": "Your dashboard is the first page of Training Administration. Department Compliance is the share of members who are compliant, graded the way the Compliance Matrix grades them. A member nothing applies to yet is left out, not counted as compliant."
+    },
+    {
+      "id": "expirations",
+      "say": "Upcoming Expirations is your early warning. It looks ninety days ahead and lists up to five certificates, each with its expiry date and the days left."
+    },
+    {
+      "id": "forward",
+      "say": "It only looks forward. The CPR card Kara Smithers let lapse six weeks ago isn't here. Don't use this as your overdue list."
+    },
+    {
+      "id": "intervention",
+      "say": "Members Needing Intervention asks a different question. Not whose card expires soon, but who has requirements they haven't met. Recent Completions shows the last thirty days."
+    },
+    {
+      "id": "expiring",
+      "section": "Expiring Certs",
+      "say": "For the detail, open Expiring Certs. This list does include cards that have already expired. They're counted first, then the critical ones within thirty days."
+    },
+    {
+      "id": "window",
+      "say": "Change the window, from thirty days out to a year. At thirty days, only Kara's card and Riley Park's are left."
+    },
+    {
+      "id": "matrix",
+      "section": "Compliance Matrix",
+      "say": "The Compliance Matrix is a queue now, not a grid. Members are grouped by where they stand, worst first, and you work down it."
+    },
+    {
+      "id": "numbers",
+      "say": "Each row carries the number behind it. Kara has six of twenty-four hours, half an hour a month against the two she needs, and her CPR card reads expired, with the date it lapsed."
+    },
+    {
+      "id": "next",
+      "say": "Press Next for the next member. Riley's CPR card is on file, with the date it expires, and marked due soon."
+    },
+    {
+      "id": "leave",
+      "say": "Leave shows on the row too. John Smith's target drops from twenty-four hours to eighteen, for three months on leave."
+    },
+    {
+      "id": "filtered",
+      "say": "Come in from the dashboard's intervention card, and the queue lands filtered on exactly those members. Export CSV gives the whole roster, with an expiry column for each certification."
+    }
+  ]
+}
