@@ -949,8 +949,9 @@ class TestAuditArchivesLandOnAMount:
         harness = f"""
 set -eu
 log="{tmp_path}/calls"
-chown() {{ echo "chown $*" >> "$log"; }}
-chmod() {{ echo "chmod $*" >> "$log"; }}
+_args() {{ if [ "${{!#}}" = . ]; then echo "$* in $(pwd -P)"; else echo "$*"; fi; }}
+chown() {{ echo "chown $(_args "$@")" >> "$log"; }}
+chmod() {{ echo "chmod $(_args "$@")" >> "$log"; }}
 print_header() {{ :; }}
 print_success() {{ :; }}
 eval "$(sed -n '/^create_directories() {{/,/^}}/p' "{script}")"
@@ -960,13 +961,220 @@ create_directories
 """
         subprocess.run(["bash", "-c", harness], check=True)
         calls = (tmp_path / "calls").read_text().splitlines()
-        archive = f"{tmp_path}/appdata/data/audit_archives"
-        assert (tmp_path / "appdata" / "data" / "audit_archives").is_dir()
-        give = f"chown -hR 1000:1000 {archive}"
+        archive = tmp_path / "appdata" / "data" / "audit_archives"
+        assert archive.is_dir()
+        # Changed from inside the folder, so a swap of the path for a link
+        # after the check cannot redirect chmod.
+        give = f"chown -hR 1000:1000 . in {archive.resolve()}"
         assert give in calls, calls
-        data_chown = f"chown -R 99:100 {tmp_path}/appdata/data"
+        data_chown = f"chown -hR 1000:1000 {tmp_path}/appdata/data/"
         assert calls.index(give) > calls.index(data_chown), calls
-        assert f"chmod 700 {archive}" in calls
+        assert f"chmod 700 . in {archive.resolve()}" in calls
+
+    def test_unraid_setup_gives_backend_folders_to_the_backend_user(
+        self, tmp_path: Path
+    ):
+        """The backend image runs as uid 1000 and writes data/, uploads/ and
+        logs/; handed to 99:100 they were read-only to it, so uploads, log
+        files and audit archives could not be written. MySQL and Redis take ownership of their own folders as
+        they start, and the backup sidecar runs as root, so those stay with
+        Unraid's nobody:users."""
+        script = ROOT_DIR / "unraid" / "unraid-setup.sh"
+        harness = f"""
+set -eu
+log="{tmp_path}/calls"
+_args() {{ if [ "${{!#}}" = . ]; then echo "$* in $(pwd -P)"; else echo "$*"; fi; }}
+chown() {{ echo "chown $(_args "$@")" >> "$log"; }}
+chmod() {{ echo "chmod $(_args "$@")" >> "$log"; }}
+print_header() {{ :; }}
+print_success() {{ :; }}
+eval "$(sed -n '/^create_directories() {{/,/^}}/p' "{script}")"
+INSTALL_DIR="{tmp_path}/appdata"
+BACKUP_DIR="{tmp_path}/backups"
+create_directories
+"""
+        subprocess.run(["bash", "-c", harness], check=True)
+        calls = (tmp_path / "calls").read_text().splitlines()
+        app = f"{tmp_path}/appdata"
+        for folder in ("data", "uploads", "logs"):
+            assert f"chown -hR 1000:1000 {app}/{folder}/" in calls, calls
+            assert not [
+                c for c in calls if f" {app}/{folder}" in c and "99:100" in c
+            ], calls
+        for folder in (f"{app}/mysql", f"{app}/redis", f"{tmp_path}/backups"):
+            assert f"chown -R 99:100 {folder}" in calls, calls
+
+    def test_unraid_setup_follows_an_operators_symlinked_folder(self, tmp_path: Path):
+        """data/, uploads/ and logs/ sit in the root-owned install folder, so
+        a symlink there is the operator's (uploads on another disk). Setup
+        must give the backend the target, through the trailing slash, rather
+        than refuse after the old containers were already removed."""
+        script = ROOT_DIR / "unraid" / "unraid-setup.sh"
+        disk2 = tmp_path / "disk2"
+        disk2.mkdir()
+        app = tmp_path / "appdata"
+        app.mkdir()
+        (app / "uploads").symlink_to(disk2)
+        harness = f"""
+set -eu
+log="{tmp_path}/calls"
+_args() {{ if [ "${{!#}}" = . ]; then echo "$* in $(pwd -P)"; else echo "$*"; fi; }}
+chown() {{ echo "chown $(_args "$@")" >> "$log"; }}
+chmod() {{ echo "chmod $(_args "$@")" >> "$log"; }}
+print_header() {{ :; }}
+print_success() {{ :; }}
+print_error() {{ echo "$*" >&2; }}
+eval "$(sed -n '/^create_directories() {{/,/^}}/p' "{script}")"
+INSTALL_DIR="{app}"
+BACKUP_DIR="{tmp_path}/backups"
+create_directories
+"""
+        result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+        calls = (tmp_path / "calls").read_text().splitlines()
+        assert f"chown -hR 1000:1000 {app}/uploads/" in calls, calls
+
+    @staticmethod
+    def _run_update_step(
+        tmp_path: Path,
+        uid: int,
+        env_text: str = "",
+        chown_fails: bool = False,
+        swap_archive_for: Path | None = None,
+        appdata: str | None = None,
+    ):
+        """Runs update.sh's give_backend_folders with chown and chmod recorded,
+        as root or not, against an install under tmp_path."""
+        script = ROOT_DIR / "unraid" / "update.sh"
+        (tmp_path / ".env").write_text(env_text)
+        # Stands in for the backend swapping the archive folder for a link
+        # between the update's symlink check and its chmod.
+        swap = (
+            f"""mkdir() {{ command mkdir "$@"; rm -rf "$2"; ln -s "{swap_archive_for}" "$2"; }}"""
+            if swap_archive_for
+            else ""
+        )
+        harness = f"""
+set -euo pipefail
+cd "{tmp_path}"
+log="{tmp_path}/calls"
+_args() {{ if [ "${{!#}}" = . ]; then echo "$* in $(pwd -P)"; else echo "$*"; fi; }}
+chown() {{ echo "chown $(_args "$@")" >> "$log"; {"return 1" if chown_fails else ":"}; }}
+chmod() {{ echo "chmod $(_args "$@")" >> "$log"; }}
+id() {{ echo {uid}; }}
+{swap}
+err() {{ echo "$*" >&2; }}
+warn() {{ echo "$*" >&2; }}
+eval "$(sed -n '/^give_backend_folders() {{/,/^}}/p' "{script}")"
+APPDATA_DIR="{appdata if appdata is not None else f'{tmp_path}/appdata'}"
+if ! give_backend_folders; then exit 1; fi
+"""
+        result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True)
+        calls_file = tmp_path / "calls"
+        calls = calls_file.read_text().splitlines() if calls_file.exists() else []
+        return result, calls
+
+    def test_unraid_update_gives_an_existing_install_its_backend_folders(
+        self, tmp_path: Path
+    ):
+        """An install set up before this change has data/ owned by 99; the
+        update must hand it over before the new archive path is used."""
+        app = tmp_path / "appdata"
+        for folder in ("data", "uploads", "logs", "mysql"):
+            (app / folder).mkdir(parents=True)
+        result, calls = self._run_update_step(tmp_path, uid=0)
+        assert result.returncode == 0, result.stderr
+        for folder in ("data", "uploads", "logs"):
+            assert f"chown -hR 1000:1000 {app}/{folder}/" in calls, calls
+        assert not [c for c in calls if "mysql" in c], calls
+        archive = app / "data" / "audit_archives"
+        assert archive.is_dir()
+        assert f"chown -hR 1000:1000 . in {archive.resolve()}" in calls
+        assert f"chmod 700 . in {archive.resolve()}" in calls
+
+    def test_unraid_update_accepts_a_relative_appdata_dir(self, tmp_path: Path):
+        """The update runs from the checkout, so APPDATA_DIR may be relative
+        to it. The archive check must not resolve that path again from inside
+        the archive, where it names nothing, and stop the update."""
+        app = tmp_path / "appdata"
+        for folder in ("data", "uploads", "logs"):
+            (app / folder).mkdir(parents=True)
+        result, calls = self._run_update_step(tmp_path, uid=0, appdata="appdata")
+        assert result.returncode == 0, result.stderr
+        archive = (app / "data" / "audit_archives").resolve()
+        assert f"chown -hR 1000:1000 . in {archive}" in calls, calls
+        assert f"chmod 700 . in {archive}" in calls, calls
+
+    def test_unraid_update_stops_when_a_chown_fails(self, tmp_path: Path):
+        """Run as an if condition, the function does not get set -e, so a
+        failed chown (a read-only share) must fail it explicitly rather than
+        let the update rebuild around folders the backend cannot write."""
+        app = tmp_path / "appdata"
+        for folder in ("data", "uploads", "logs"):
+            (app / folder).mkdir(parents=True)
+        result, calls = self._run_update_step(tmp_path, uid=0, chown_fails=True)
+        assert result.returncode != 0
+        assert calls == [f"chown -hR 1000:1000 {app}/data/"]
+
+    def test_unraid_update_leaves_a_custom_archive_dir_alone(self, tmp_path: Path):
+        app = tmp_path / "appdata"
+        (app / "data").mkdir(parents=True)
+        result, calls = self._run_update_step(
+            tmp_path, uid=0, env_text="AUDIT_ARCHIVE_DIR=/srv/archives\n"
+        )
+        assert result.returncode == 0, result.stderr
+        assert not (app / "data" / "audit_archives").exists()
+        assert not [c for c in calls if "audit_archives" in c], calls
+
+    def test_unraid_update_follows_an_operators_symlinked_folder(self, tmp_path: Path):
+        disk2 = tmp_path / "disk2"
+        disk2.mkdir()
+        app = tmp_path / "appdata"
+        app.mkdir()
+        (app / "data").symlink_to(disk2)
+        result, calls = self._run_update_step(tmp_path, uid=0)
+        assert result.returncode == 0, result.stderr
+        assert f"chown -hR 1000:1000 {app}/data/" in calls, calls
+        assert (disk2 / "audit_archives").is_dir()
+
+    def test_unraid_update_refuses_a_symlinked_archive_dir(self, tmp_path: Path):
+        """data/ is the backend's, so a link where the archive goes may be
+        its doing; root's chown and chmod must not follow it."""
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        data = tmp_path / "appdata" / "data"
+        data.mkdir(parents=True)
+        (data / "audit_archives").symlink_to(elsewhere)
+        result, calls = self._run_update_step(tmp_path, uid=0)
+        assert result.returncode != 0
+        assert "symbolic link" in result.stderr
+        assert calls == []
+
+    def test_unraid_update_does_not_chmod_through_a_link_swapped_in_late(
+        self, tmp_path: Path
+    ):
+        """The backend can write data/ while the update runs, so the folder
+        can become a link after the symlink check; the change must not
+        follow it."""
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        (tmp_path / "appdata" / "data").mkdir(parents=True)
+        result, calls = self._run_update_step(
+            tmp_path, uid=0, swap_archive_for=elsewhere
+        )
+        assert result.returncode != 0
+        assert "Could not secure" in result.stderr
+        assert not [c for c in calls if "elsewhere" in c or "chmod" in c], calls
+
+    def test_unraid_update_as_another_user_changes_nothing_and_says_how(
+        self, tmp_path: Path
+    ):
+        app = tmp_path / "appdata"
+        (app / "data").mkdir(parents=True)
+        result, calls = self._run_update_step(tmp_path, uid=1000)
+        assert result.returncode == 0, result.stderr
+        assert calls == []
+        assert f"chown -hR 1000:1000 '{app}/data/' '{app}/uploads/'" in result.stderr
 
     def test_unraid_setup_refuses_a_symlink_in_place_of_the_archive_dir(
         self, tmp_path: Path
@@ -982,8 +1190,9 @@ create_directories
         harness = f"""
 set -eu
 log="{tmp_path}/calls"
-chown() {{ echo "chown $*" >> "$log"; }}
-chmod() {{ echo "chmod $*" >> "$log"; }}
+_args() {{ if [ "${{!#}}" = . ]; then echo "$* in $(pwd -P)"; else echo "$*"; fi; }}
+chown() {{ echo "chown $(_args "$@")" >> "$log"; }}
+chmod() {{ echo "chmod $(_args "$@")" >> "$log"; }}
 print_header() {{ :; }}
 print_success() {{ :; }}
 print_error() {{ echo "$*" >&2; }}

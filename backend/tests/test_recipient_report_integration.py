@@ -10,7 +10,7 @@ import json
 import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from sqlalchemy import select, text
@@ -22,7 +22,8 @@ from app.models.audit import AuditLog
 from app.models.email_template import MessageHistory, MessageHistoryStatus
 from app.models.member_position_term import MemberPositionTerm
 from app.models.notification import NotificationChannel, NotificationLog
-from app.models.user import Position
+from app.models.user import Organization, Position
+from app.services.email_service import EmailService
 
 pytestmark = [pytest.mark.integration]
 
@@ -248,6 +249,55 @@ async def test_a_copied_address_receives_every_message_of_a_bulk_send(
     }
     assert decline["non_member_count"] == 2
     assert decline["total"] == 7
+
+
+async def test_a_recipient_the_mail_server_refused_is_not_counted(
+    db_session: AsyncSession,
+):
+    """A batch that reached some of its recipients is still SENT, but the
+    ones refused received nothing: only the delivered are counted, and the
+    copies ride only on the messages that went out."""
+    org_id = await _org(db_session, settings={"email_service": {"enabled": True}})
+    alice, alice_address = await _member(db_session, org_id, "Alvarez")
+    bob, bob_address = await _member(db_session, org_id, "Okafor")
+    chief, chief_address = await _member(db_session, org_id, "Reyes")
+    organization = (
+        await db_session.execute(select(Organization).where(Organization.id == org_id))
+    ).scalar_one()
+
+    mailer = EmailService(organization=organization)
+    mailer._cloudflare_config = None
+    mailer._gmail_api_config = None
+    mailer._smtp_config = {
+        "host": "smtp.test",
+        "port": 587,
+        "from_email": "no-reply@fd.co",
+        "from_name": "Test FD",
+        "username": "",
+        "password": "",
+        "use_tls": False,
+    }
+    # The server takes Alice's message and refuses Bob's mailbox.
+    mailer._smtp_send_batch = MagicMock(return_value=[True, False])
+    sent, failed = await mailer.send_email(
+        to_emails=[alice_address, bob_address],
+        cc_emails=[chief_address],
+        subject="Station 2 pump testing",
+        html_body="<p>19:00</p>",
+        db=db_session,
+        template_type="messages",
+        apply_template_copies=False,
+    )
+    assert (sent, failed) == (1, 1)
+
+    messages = _message(await _report(db_session, org_id), "messages")
+
+    assert {r["user_id"]: r["count"] for r in messages["recipients"]} == {
+        alice: 1,
+        chief: 1,
+    }
+    assert bob not in {r["user_id"] for r in messages["recipients"]}
+    assert messages["total"] == 2
 
 
 async def test_a_template_test_is_not_reported_as_a_delivery(

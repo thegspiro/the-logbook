@@ -262,30 +262,51 @@ create_directories() {
     mkdir -p "$INSTALL_DIR/logs"
     mkdir -p "$BACKUP_DIR"
 
-    # Set Unraid permissions (nobody:users)
+    # Unraid's nobody:users. MySQL and Redis take ownership of their own
+    # folders as they start, and the backup sidecar runs as root.
     chown -R 99:100 "$INSTALL_DIR/mysql"
     chown -R 99:100 "$INSTALL_DIR/redis"
-    chown -R 99:100 "$INSTALL_DIR/data"
-    chown -R 99:100 "$INSTALL_DIR/uploads"
-    chown -R 99:100 "$INSTALL_DIR/logs"
     chown -R 99:100 "$BACKUP_DIR"
 
-    # The backend runs as uid 1000 (backend/Dockerfile) and exports purged
-    # audit rows here before deleting them, so it must own this folder. Set
-    # after the recursive chown of data/ above, which would otherwise take
-    # the folder and its archives back on a re-run.
+    # The backend runs as uid 1000 (backend/Dockerfile), not as Unraid's 99,
+    # and writes uploads, log files and the audit archives here; owned by 99
+    # they are read-only to it. These three sit in the install folder, which
+    # only root writes, so a symlink in place of one is the operator's (uploads
+    # on another disk) and is followed: the trailing slash makes chown act on
+    # its target. -h keeps chown from following links further down, which
+    # the backend could have made. unraid/update.sh's give_backend_folders
+    # applies the same ownership to an install set up before this.
+    chown -hR 1000:1000 "$INSTALL_DIR/data/"
+    chown -hR 1000:1000 "$INSTALL_DIR/uploads/"
+    chown -hR 1000:1000 "$INSTALL_DIR/logs/"
+
+    # The backend exports purged audit rows here before deleting them, and
+    # only it should read them. Created after the chown of data/ above, so it
+    # is given to the backend on its own.
     #
-    # data/ belongs to uid 99, so whatever runs as 99 can put a symlink where
-    # this folder goes. Refuse one rather than let root's chown and chmod
-    # follow it out of the install, and keep chown from following links inside.
+    # data/ belongs to the backend, so whatever runs as it can put a symlink
+    # where this folder goes. Refuse one rather than let root's chown and
+    # chmod follow it out of the install.
     archive_dir="$INSTALL_DIR/data/audit_archives"
     if [ -L "$archive_dir" ]; then
         print_error "$archive_dir is a symbolic link; remove it and run setup again"
         exit 1
     fi
     mkdir -p "$archive_dir"
-    chown -hR 1000:1000 "$archive_dir"
-    chmod 700 "$archive_dir"
+    if ! data_real="$(CDPATH='' cd -P -- "$INSTALL_DIR/data" && pwd -P)"; then
+        print_error "Could not resolve $INSTALL_DIR/data; check that it is a folder and run setup again"
+        exit 1
+    fi
+    # The check above can be raced: the folder can be swapped for a link
+    # before chmod, which follows links. So change it from inside: cd -P lands
+    # in the real folder, its resolved path must be data/audit_archives, and
+    # "." is that folder whatever the path points to afterwards.
+    if ! (CDPATH='' cd -P -- "$archive_dir" \
+        && [ "$(pwd -P)" = "$data_real/audit_archives" ] \
+        && chown -hR 1000:1000 . && chmod 700 .); then
+        print_error "Could not secure $archive_dir; check that it is a folder and run setup again"
+        exit 1
+    fi
 
     print_success "Directories created with correct permissions"
 }
