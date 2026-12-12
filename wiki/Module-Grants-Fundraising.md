@@ -174,14 +174,12 @@ GET    /grants                                          # List (category, active
 POST   /grants                                          # Create
 GET    /grants/{opportunity_id}                         # Get
 PUT    /grants/{opportunity_id}                         # Update
-DELETE /grants/{opportunity_id}                         # Delete
 
 # Grant applications
 GET    /grants/applications                             # List; X-Total-Count header
 POST   /grants/applications                             # Create
 GET    /grants/applications/{application_id}            # Get (includes allowedNextStatuses)
 PUT    /grants/applications/{application_id}            # Update
-DELETE /grants/applications/{application_id}            # Delete
 
 # Budget items
 GET    /grants/applications/{app_id}/budget-items       # List for an application
