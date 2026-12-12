@@ -9,7 +9,7 @@ grace banner.
 """
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -33,41 +33,14 @@ def _privileged_member():
     )
 
 
-class _GraceSession:
-    """The start's own session: its conditional update changes the row."""
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *exc):
-        return False
-
-    async def execute(self, _stmt):
-        return SimpleNamespace(rowcount=1)
-
-    async def commit(self):
-        return None
-
-
 async def _notice_kwargs():
+    """The notice the start stages for delivery once the request commits."""
     db = MagicMock()
-    db.flush = AsyncMock()
-    with (
-        patch.object(dependencies, "async_session_factory", _GraceSession),
-        patch(
-            "app.utils.security_notifications.record_security_notice", MagicMock()
-        ) as record,
-        patch(
-            "app.utils.security_notifications.send_security_email", AsyncMock()
-        ) as send,
-    ):
-        await evaluate_mfa_requirement(
-            db, _privileged_member(), False, start_grace=True
-        )
-    record.assert_called_once()
-    send.assert_awaited_once()
-    assert send.await_args.args[3] == record.call_args.kwargs["message"]
-    return record.call_args.kwargs
+    db.info = {}
+    db.execute = AsyncMock(return_value=SimpleNamespace(rowcount=1))
+    await evaluate_mfa_requirement(db, _privileged_member(), False)
+    ((_, notice),) = db.info[dependencies._GRACE_NOTICES]
+    return notice
 
 
 async def test_the_notice_links_to_the_security_tab():

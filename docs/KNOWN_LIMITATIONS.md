@@ -133,11 +133,10 @@ Left open:
   lock, then `store_prepared`. (What authentication wrote earlier in the
   request stays locked through it, as during a waiver upload: always the
   session row; and the member's `users` row on a request that stamps a
-  password-expiry notice or clears an MFA grace period. Starting a grace
-  period no longer holds anything: since 2026-12-12 the start and its notice
-  commit in a short transaction of their own, so neither the member's row nor
+  password-expiry notice or starts or clears an MFA grace period. Since
+  2026-12-12 the MFA notice is written only after that request commits, so
   the organization row, which the notice's `notification_logs` foreign key
-  share-locks, waits on the upload.) The type is detected
+  share-locks, is no longer held through the upload.) The type is detected
   from the bytes, never the browser's claim; a JPEG or PNG (and, since
   2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
   on a worker thread, and the stripped file is what is checked, scanned
@@ -265,17 +264,17 @@ Left open:
   authentication wrote earlier in the request is held through it: always
   the session row, so other requests on the same browser session, a token
   refresh among them, wait for the upload; and the member's `users` row on a
-  request that stamps a password-expiry notice or clears an MFA grace
-  period. A waiver upload behaves the same way. The request that starts an
-  MFA grace period used to hold a shared lock on the organization row too,
-  taken by the MFA notice's `notification_logs` foreign key, so every
-  organization or module settings save, adding a member, creating a system
-  or module folder, and the finance and inventory paths that lock that row
-  waited for the upload. Owner decision 2026-12-12: the start and its
-  notice now commit in a short transaction of their own, before the
-  request's handler runs, which is also what keeps a failed or concurrent
-  request from sending the member the notice twice; nothing they write
-  stays locked through an upload. Each upload form offers
+  request that stamps a password-expiry notice or starts or clears an MFA
+  grace period. A waiver upload behaves the same way. The request that
+  starts an MFA grace period used to hold a shared lock on the organization
+  row too, taken by the MFA notice's `notification_logs` foreign key, so
+  every organization or module settings save, adding a member, creating a
+  system or module folder, and the finance and inventory paths that lock
+  that row waited for the upload. Owner decision 2026-12-12: the notice is
+  staged and written, with its email, only after the request that started
+  the grace period commits, which is also what keeps a failed or concurrent
+  request from telling the member twice; the organization row is no longer
+  locked through an upload. Each upload form offers
   HEIC in its file picker. The paths that re-encode their images (profile
   photos, equipment-check photos, storefront images, suggestion screenshots,
   the organization logo) still refuse HEIC as a type not allowed; they were

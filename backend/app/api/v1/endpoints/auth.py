@@ -238,9 +238,6 @@ async def _build_current_user_dict(user: User, db: AsyncSession) -> dict:
         else False
     )
     passkey_count = await passkey_service.usable_passkey_count(db, str(user.id))
-    # No start_grace: sign-in has already inserted the session row, whose
-    # foreign key share-locks the member's row, so a start here would wait on
-    # this request. /auth/me has been through get_current_user, which started it.
     requirement = (
         await evaluate_mfa_requirement(db, user, mfa_required)
         if not user.mfa_enabled and passkey_count == 0

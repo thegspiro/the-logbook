@@ -28,9 +28,10 @@ from app.models.user import Organization, User
 SECURITY_CATEGORY = "security"
 
 
-def record_security_notice(
+def _record_in_app(
     db: AsyncSession,
-    user: User,
+    organization_id: str,
+    recipient_id: str,
     *,
     subject: str,
     message: str,
@@ -44,8 +45,8 @@ def record_security_notice(
     """
     notif = NotificationLog(
         id=generate_uuid(),
-        organization_id=str(user.organization_id),
-        recipient_id=str(user.id),
+        organization_id=organization_id,
+        recipient_id=recipient_id,
         channel="in_app",
         category=SECURITY_CATEGORY,
         subject=subject,
@@ -56,7 +57,7 @@ def record_security_notice(
     db.add(notif)
 
 
-async def send_security_email(
+async def _send_security_email(
     organization_id: str,
     to_email: str,
     subject: str,
@@ -65,10 +66,9 @@ async def send_security_email(
     """Send the security email on a fresh DB session.
 
     Runs as a FastAPI background task — after the response, once the request's
-    session is already closed — or inline from a caller that must not send on
-    its own transaction (the MFA grace notice), so it opens its own session
-    rather than reuse the request's. Only primitive values are captured (no
-    detached ORM objects). Never raises.
+    session is already closed — so it must open its own session rather than
+    reuse the request's. Only primitive values are captured (no detached ORM
+    objects). Never raises.
     """
     from app.core.database import database_manager
     from app.services.email_service import EmailService, wrap_email_body
@@ -90,6 +90,43 @@ async def send_security_email(
             )
     except Exception as e:
         logger.warning("Security notification email failed: {}", e)
+
+
+async def deliver_security_notice(
+    organization_id: str,
+    recipient_id: str,
+    to_email: Optional[str],
+    subject: str,
+    message: str,
+    action_url: str,
+) -> None:
+    """Record a security notice in-app and email it, each on a fresh session.
+
+    For a notice that must go out only once the caller's transaction has
+    committed, so it runs after that transaction rather than in it (the MFA
+    grace notice). Only primitive values are taken. Never raises.
+    """
+    from app.core.database import database_manager
+
+    try:
+        async for session in database_manager.get_session():
+            _record_in_app(
+                session,
+                organization_id,
+                recipient_id,
+                subject=subject,
+                message=message,
+                action_url=action_url,
+            )
+    except Exception as e:
+        logger.warning(
+            "Security in-app notice for user {} failed: {}",
+            recipient_id,
+            type(e).__name__,
+        )
+
+    if to_email:
+        await _send_security_email(organization_id, to_email, subject, message)
 
 
 async def notify_security_event(
@@ -117,8 +154,13 @@ async def notify_security_event(
     put there, which is the last place a hijacked account's owner would look.
     """
     try:
-        record_security_notice(
-            db, user, subject=subject, message=message, action_url=action_url
+        _record_in_app(
+            db,
+            str(user.organization_id),
+            str(user.id),
+            subject=subject,
+            message=message,
+            action_url=action_url,
         )
         await db.flush()
     except Exception as e:  # pragma: no cover - defensive
@@ -134,7 +176,7 @@ async def notify_security_event(
 
     if background_tasks is not None:
         background_tasks.add_task(
-            send_security_email,
+            _send_security_email,
             organization_id,
             to_email,
             subject,

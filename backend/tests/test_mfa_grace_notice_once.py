@@ -10,8 +10,9 @@ committed. Two ways that told them twice:
 * the SPA's burst of requests at load each read an unstarted clock, and each
   started it and sent the email.
 
-The start is now a conditional transition committed on its own session, and only
-the request whose update changed the row records the notice and sends it.
+The start is now a conditional transition in the request's transaction, and
+only the request whose update changed the row tells the member, once that
+transaction has committed.
 
 REAL, independently committing sessions: the savepoint-based ``db_session``
 fixture never commits, so it cannot show a rollback losing a stamp or two
@@ -25,7 +26,9 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import func, select, text
+from fastapi import HTTPException
+from sqlalchemy import event, func, select, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import selectinload
 from starlette.requests import Request
 
@@ -136,6 +139,13 @@ async def chief(_initialize_database):
         await _remove(ids)
 
 
+@pytest.fixture(autouse=True)
+async def _drain_deliveries():
+    """No delivery a test scheduled outlives it."""
+    yield
+    await _settle()
+
+
 @pytest.fixture
 def mail():
     """Every email the notice path sends, without an SMTP server."""
@@ -143,6 +153,17 @@ def mail():
         EmailService, "send_email", AsyncMock(return_value=(1, 0))
     ) as send:
         yield send
+
+
+async def _settle() -> None:
+    """Wait for the deliveries the committed starts scheduled."""
+    pending = deps._grace_notice_tasks
+    while pending:
+        await asyncio.gather(*list(pending))
+        # A finished task leaves the set from a done-callback, which runs only
+        # once the loop gets a turn; awaiting tasks that are already done
+        # does not give it one.
+        await asyncio.sleep(0)
 
 
 def _notices_to(mail: AsyncMock, address: str) -> int:
@@ -213,6 +234,7 @@ async def _authenticate(user_id: str, *, commit: bool = True) -> User:
         return user
     finally:
         await db.close()
+        await _settle()
 
 
 async def test_a_request_that_fails_after_the_start_does_not_send_a_second_notice(
@@ -230,8 +252,21 @@ async def test_a_request_that_fails_after_the_start_does_not_send_a_second_notic
     assert _notices_to(mail, chief["email"]) == 1
 
 
-async def test_requests_arriving_together_send_one_notice(chief, mail):
-    burst = 4
+async def _first_request(user_id: str, barrier: asyncio.Barrier) -> datetime | None:
+    """A first request that also builds what /auth/me reports: the gate, then
+    the grace period's end as ``_build_current_user_dict`` computes it."""
+    db = database_manager.session_factory()
+    try:
+        user = await deps.get_current_user(_request(), None, "access-token", db)
+        requirement = await deps.evaluate_mfa_requirement(db, user, False)
+        await db.commit()
+        return requirement.grace_ends_at
+    finally:
+        await db.close()
+
+
+@pytest.mark.parametrize("burst", [2, 8])
+async def test_requests_arriving_together_send_one_notice(chief, mail, burst):
     barrier = asyncio.Barrier(burst)
     # Patched once, outside the concurrent section (CLAUDE.md pitfall #22).
     with patch.object(
@@ -239,18 +274,210 @@ async def test_requests_arriving_together_send_one_notice(chief, mail):
         "get_user_from_token",
         _token_resolves_to(chief["user_id"], barrier),
     ):
-        users = await asyncio.wait_for(
-            asyncio.gather(*(_authenticate(chief["user_id"]) for _ in range(burst))),
-            timeout=20,
+        ends = await asyncio.wait_for(
+            asyncio.gather(
+                *(_first_request(chief["user_id"], barrier) for _ in range(burst))
+            ),
+            timeout=30,
         )
+    await _settle()
 
     started, notices = await _stored(chief["user_id"])
+    assert started is not None
     assert notices == 1
     assert _notices_to(mail, chief["email"]) == 1
-    # Every request reports the one start that was committed.
+    # Every response agrees on the one start that was committed.
+    assert set(ends) == {grace_ends_at(started)}
+
+
+@pytest.mark.parametrize("burst", [2, 8])
+async def test_with_no_grace_period_every_request_arriving_together_is_refused(
+    chief, mail, burst
+):
+    barrier = asyncio.Barrier(burst)
+    with (
+        patch.object(settings, "MFA_GRACE_DAYS", 0),
+        patch.object(
+            AuthService,
+            "get_user_from_token",
+            _token_resolves_to(chief["user_id"], barrier),
+        ),
+    ):
+        outcomes = await asyncio.wait_for(
+            asyncio.gather(
+                *(_authenticate(chief["user_id"]) for _ in range(burst)),
+                return_exceptions=True,
+            ),
+            timeout=30,
+        )
+
+    assert all(
+        isinstance(o, CodedHTTPException)
+        and o.error_code == deps.ErrorCode.AUTH_MFA_ENROLLMENT_REQUIRED
+        for o in outcomes
+    ), outcomes
+
+
+async def test_a_request_that_loses_reads_the_start_the_winner_committed(chief, mail):
+    first = database_manager.session_factory()
+    second = database_manager.session_factory()
+    try:
+        # Both read the unstarted clock; the second's snapshot predates the
+        # first's commit.
+        first_user = await _load(first, chief["user_id"])
+        second_user = await _load(second, chief["user_id"])
+        won = await deps.evaluate_mfa_requirement(first, first_user, False)
+        await first.commit()
+        lost = await deps.evaluate_mfa_requirement(second, second_user, False)
+        await second.commit()
+    finally:
+        await first.close()
+        await second.close()
+    await _settle()
+
+    started, notices = await _stored(chief["user_id"])
+    assert lost.grace_ends_at == won.grace_ends_at == grace_ends_at(started)
+    assert second_user.mfa_grace_started_at == started.replace(tzinfo=timezone.utc)
+    assert notices == 1
+    assert _notices_to(mail, chief["email"]) == 1
+
+
+async def test_when_the_first_request_rolls_back_the_waiting_one_starts_it(chief, mail):
+    first = database_manager.session_factory()
+    second = database_manager.session_factory()
+    try:
+        first_user = await _load(first, chief["user_id"])
+        second_user = await _load(second, chief["user_id"])
+        await deps.evaluate_mfa_requirement(first, first_user, False)
+        waiting = asyncio.create_task(
+            deps.evaluate_mfa_requirement(second, second_user, False)
+        )
+        await asyncio.sleep(0.5)
+        assert not waiting.done(), "the second start should wait on the first"
+        await first.rollback()
+        requirement = await asyncio.wait_for(waiting, timeout=10)
+        await second.commit()
+    finally:
+        await first.close()
+        await second.close()
+    await _settle()
+
+    started, notices = await _stored(chief["user_id"])
+    assert requirement.grace_ends_at == grace_ends_at(started)
+    assert notices == 1
+    assert _notices_to(mail, chief["email"]) == 1
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        HTTPException(status_code=409, detail="Conflict after authentication"),
+        RuntimeError("the endpoint failed"),
+    ],
+    ids=["http-exception", "endpoint-exception"],
+)
+async def test_a_request_that_fails_through_get_db_tells_no_one(chief, mail, failure):
+    """The request's real session lifecycle: ``get_session`` rolls back on any
+    exception the request raises after authentication."""
+    with patch.object(
+        AuthService, "get_user_from_token", _token_resolves_to(chief["user_id"])
+    ):
+        request_db = database_manager.get_session()
+        db = await request_db.__anext__()
+        await deps.get_current_user(_request(), None, "access-token", db)
+        with pytest.raises(type(failure)):
+            await request_db.athrow(failure)
+        await _settle()
+
+        started, notices = await _stored(chief["user_id"])
+        assert started is None
+        assert notices == 0
+        assert _notices_to(mail, chief["email"]) == 0
+
+        # The next request, which succeeds, starts it and tells them once.
+        request_db = database_manager.get_session()
+        db = await request_db.__anext__()
+        await deps.get_current_user(_request(), None, "access-token", db)
+        with pytest.raises(StopAsyncIteration):
+            await request_db.__anext__()
+    await _settle()
+
+    started, notices = await _stored(chief["user_id"])
     assert started is not None
-    committed = started.replace(tzinfo=timezone.utc)
-    assert {u.mfa_grace_started_at for u in users} == {committed}
+    assert notices == 1
+    assert _notices_to(mail, chief["email"]) == 1
+
+
+async def test_a_savepoint_released_tells_no_one_until_the_commit(chief, mail):
+    db = database_manager.session_factory()
+    try:
+        with patch.object(
+            AuthService, "get_user_from_token", _token_resolves_to(chief["user_id"])
+        ):
+            async with db.begin_nested():
+                await deps.get_current_user(_request(), None, "access-token", db)
+        await _settle()
+        assert _notices_to(mail, chief["email"]) == 0
+        await db.commit()
+    finally:
+        await db.close()
+    await _settle()
+
+    started, notices = await _stored(chief["user_id"])
+    assert started is not None
+    assert notices == 1
+    assert _notices_to(mail, chief["email"]) == 1
+
+
+async def test_a_savepoint_rolled_back_after_the_start_tells_no_one(chief, mail):
+    db = database_manager.session_factory()
+    try:
+        await db.execute(text("SELECT 1"))
+        savepoint = await db.begin_nested()
+        await deps.evaluate_mfa_requirement(
+            db, await _load(db, chief["user_id"]), False
+        )
+        await savepoint.rollback()
+        await db.commit()
+    finally:
+        await db.close()
+    await _settle()
+
+    started, notices = await _stored(chief["user_id"])
+    assert started is None
+    assert notices == 0
+    assert _notices_to(mail, chief["email"]) == 0
+
+
+async def test_a_rollback_drops_what_the_request_staged(chief, mail):
+    db = database_manager.session_factory()
+    try:
+        with patch.object(
+            AuthService, "get_user_from_token", _token_resolves_to(chief["user_id"])
+        ):
+            await deps.get_current_user(_request(), None, "access-token", db)
+        assert db.info.get(deps._GRACE_NOTICES)
+        await db.rollback()
+        assert deps._GRACE_NOTICES not in db.info
+    finally:
+        await db.close()
+    await _settle()
+    assert _notices_to(mail, chief["email"]) == 0
+
+
+async def test_a_test_fixture_savepoint_commit_tells_no_one(chief, mail, db_session):
+    """``db_session`` is bound to a connection whose outer transaction is never
+    committed, so its commit only releases a savepoint."""
+    with patch.object(
+        AuthService, "get_user_from_token", _token_resolves_to(chief["user_id"])
+    ):
+        await deps.get_current_user(_request(), None, "access-token", db_session)
+    await db_session.commit()
+    await _settle()
+
+    assert _notices_to(mail, chief["email"]) == 0
+    assert (await _stored(chief["user_id"]))[1] == 0
+    assert not deps._grace_notice_tasks
 
 
 async def test_the_request_that_starts_it_sees_the_start(chief, mail):
@@ -260,14 +487,25 @@ async def test_the_request_that_starts_it_sees_the_start(chief, mail):
             AuthService, "get_user_from_token", _token_resolves_to(chief["user_id"])
         ):
             user = await deps.get_current_user(_request(), None, "access-token", db)
-        started, _ = await _stored(chief["user_id"])
+        # Read in the request's own transaction: the start is not committed.
+        started = (
+            await db.execute(
+                select(User.mfa_grace_started_at).where(User.id == chief["user_id"])
+            )
+        ).scalar_one()
         assert started is not None
         assert user.mfa_grace_started_at == started.replace(tzinfo=timezone.utc)
-        # Adopted as the committed value: nothing left for this request to write.
+        # Adopted as the stored value: nothing left for this request to write.
         assert user not in db.dirty
+        # Nothing is told before the start commits.
+        assert (await _stored(chief["user_id"]))[1] == 0
+        assert _notices_to(mail, chief["email"]) == 0
         await db.commit()
     finally:
         await db.close()
+    await _settle()
+    assert (await _stored(chief["user_id"]))[1] == 1
+    assert _notices_to(mail, chief["email"]) == 1
 
 
 @pytest.mark.usefixtures("_initialize_database")
@@ -299,10 +537,10 @@ async def test_an_expired_password_stamped_in_the_same_request_does_not_block_th
         await _remove(ids)
 
 
-async def test_signing_in_reports_the_period_without_starting_it(chief, mail):
+async def test_signing_in_starts_it_and_tells_the_member_after_the_commit(chief, mail):
     """Sign-in has already inserted the session row, whose foreign key
-    share-locks the member's row, before it builds the user it returns; a start
-    there would wait on the sign-in itself."""
+    share-locks the member's row, before it builds the user it returns; the
+    start runs in that same transaction, so it does not wait on it."""
     db = database_manager.session_factory()
     try:
         user = await _load(db, chief["user_id"])
@@ -313,14 +551,58 @@ async def test_signing_in_reports_the_period_without_starting_it(chief, mail):
         await db.commit()
     finally:
         await db.close()
+    await _settle()
 
     assert not requirement.required
-    assert requirement.grace_ends_at is not None
-    assert requirement.grace_ends_at >= grace_ends_at(NOW)
     started, notices = await _stored(chief["user_id"])
-    assert started is None
-    assert notices == 0
-    assert _notices_to(mail, chief["email"]) == 0
+    assert started is not None
+    assert requirement.grace_ends_at == grace_ends_at(started)
+    assert notices == 1
+    assert _notices_to(mail, chief["email"]) == 1
+
+
+@pytest.mark.usefixtures("_initialize_database")
+async def test_signing_in_measures_a_zero_day_period_from_a_later_start(mail):
+    ids = await _make_member(
+        ["audit.export"], mfa_grace_started_at=NOW + timedelta(seconds=5)
+    )
+    try:
+        db = database_manager.session_factory()
+        try:
+            user = await _load(db, ids["user_id"])
+            await AuthService(db).create_user_tokens(user=user, ip_address=None)
+            with patch.object(settings, "MFA_GRACE_DAYS", 0):
+                requirement = await deps.evaluate_mfa_requirement(db, user, False)
+            await db.rollback()
+        finally:
+            await db.close()
+        assert requirement.required
+    finally:
+        await _remove(ids)
+
+
+@pytest.mark.usefixtures("_initialize_database")
+async def test_a_zero_day_period_closes_the_gate_on_a_start_later_than_the_clock(
+    mail,
+):
+    """A request that loses the race reads a start the winner stamped from its
+    own clock, which can be later than the loser's; a zero-day period must
+    still refuse the loser."""
+    ids = await _make_member(
+        ["audit.export"], mfa_grace_started_at=NOW + timedelta(seconds=5)
+    )
+    try:
+        with (
+            patch.object(settings, "MFA_GRACE_DAYS", 0),
+            patch.object(
+                AuthService, "get_user_from_token", _token_resolves_to(ids["user_id"])
+            ),
+        ):
+            with pytest.raises(CodedHTTPException) as refused:
+                await _authenticate(ids["user_id"])
+        assert refused.value.error_code == deps.ErrorCode.AUTH_MFA_ENROLLMENT_REQUIRED
+    finally:
+        await _remove(ids)
 
 
 @pytest.mark.usefixtures("_initialize_database")
@@ -404,3 +686,83 @@ async def test_the_org_switch_still_requires_it_without_starting_a_clock(mail):
         assert notices == 0
     finally:
         await _remove(ids)
+
+
+async def test_starting_the_clock_needs_no_second_connection(chief, mail):
+    """Sibling requests from the same browser session queue on its session row
+    while each holds a pooled connection; a start that needed a second one
+    could find the pool empty and wait on the requests waiting on it."""
+    checkouts = 0
+
+    def _count(*_args: Any) -> None:
+        nonlocal checkouts
+        checkouts += 1
+
+    engine = database_manager.engine.sync_engine
+    db = database_manager.session_factory()
+    try:
+        user = await _load(db, chief["user_id"])
+        event.listen(engine, "checkout", _count)
+        try:
+            await deps.evaluate_mfa_requirement(db, user, False)
+        finally:
+            event.remove(engine, "checkout", _count)
+        await db.commit()
+    finally:
+        await db.close()
+    await _settle()
+
+    assert checkouts == 0
+    assert (await _stored(chief["user_id"]))[1] == 1
+
+
+async def test_a_password_reset_holding_the_member_row_is_a_deadlock_mysql_sees(
+    chief, mail
+):
+    """A token password reset locks the member's row and then revokes their
+    sessions; a request holds its session row (the activity stamp) and then
+    starts the clock on the member's row. In one transaction each, MySQL sees
+    the cycle and rolls one back at once. Had the start run on a session of its
+    own, the cycle would close through an await MySQL cannot see, and both
+    would wait out the lock-wait timeout."""
+    setup = database_manager.session_factory()
+    try:
+        member = await _load(setup, chief["user_id"])
+        await AuthService(setup).create_user_tokens(user=member, ip_address=None)
+        await setup.commit()
+    finally:
+        await setup.close()
+
+    reset = database_manager.session_factory()
+    request = database_manager.session_factory()
+    try:
+        user = await _load(request, chief["user_id"])
+        await request.execute(
+            text("UPDATE sessions SET last_activity = NOW() WHERE user_id = :u"),
+            {"u": chief["user_id"]},
+        )
+        await reset.execute(
+            text("SELECT id FROM users WHERE id = :u FOR UPDATE"),
+            {"u": chief["user_id"]},
+        )
+        start = asyncio.create_task(deps.evaluate_mfa_requirement(request, user, False))
+        await asyncio.sleep(0.5)
+        revoke = asyncio.create_task(
+            reset.execute(
+                text("DELETE FROM sessions WHERE user_id = :u"),
+                {"u": chief["user_id"]},
+            )
+        )
+        outcomes = await asyncio.wait_for(
+            asyncio.gather(start, revoke, return_exceptions=True), timeout=15
+        )
+    finally:
+        await reset.rollback()
+        await request.rollback()
+        await reset.close()
+        await request.close()
+    await _settle()
+
+    deadlocks = [o for o in outcomes if isinstance(o, OperationalError)]
+    assert len(deadlocks) == 1
+    assert "1213" in str(deadlocks[0])

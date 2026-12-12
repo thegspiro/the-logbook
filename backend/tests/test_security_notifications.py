@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, patch
 
 from fastapi import BackgroundTasks
 
-from app.utils.security_notifications import notify_security_event, send_security_email
+from app.utils.security_notifications import _send_security_email, notify_security_event
 
 
 class _StubDB:
@@ -55,7 +55,7 @@ class TestSecurityNotifications:
         # Email deferred to the background task runner, not sent inline.
         assert len(bg.tasks) == 1
         task = bg.tasks[0]
-        assert task.func is send_security_email
+        assert task.func is _send_security_email
         assert task.args == ("org1", "member@example.com", "Test subject", "Test body")
 
     async def test_no_email_queued_when_member_has_no_address(self):
