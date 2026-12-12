@@ -76,7 +76,11 @@
     {
       "id": "self",
       "section": "Your own test",
-      "say": "One more. Say another member examined you. You cannot accept your own result. The system refuses it."
+      "say": "One more. Say another member examined you. That result sits in your queue, but the row says another officer decides it."
+    },
+    {
+      "id": "own",
+      "say": "Open it, and there is no accept, send back, or void. Nobody decides their own evaluation, and the system would refuse it anyway."
     },
     {
       "id": "why",

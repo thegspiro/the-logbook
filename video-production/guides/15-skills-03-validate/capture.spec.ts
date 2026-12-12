@@ -14,8 +14,9 @@ import { OFFICER_ID, SELF_REFUSAL, listRow, queue, type Test } from './queue';
  * Records filtered to three member-run evaluations. John Smith's is read and
  * accepted (asserted). Kara Smithers's is voided with a reason (asserted),
  * after the officer reads that she is not shown it. The officer's own test,
- * examined by a peer, is refused with the backend's separation-of-duties
- * message. Every name and number is invented.
+ * examined by a peer, offers no accept, send-back or void, in the queue or on
+ * its scorecard; the mock still answers with the backend's refusal, and the
+ * capture asserts nothing reached it. Every name and number is invented.
  */
 
 const SCREEN = { width: 1180, height: 820 };
@@ -192,18 +193,19 @@ test('capture 15-skills-03-validate', async ({ page }) => {
     });
     await shot('self', async () => {
       await backToQueue();
+      await centre(page, row('Alex Tester').getByText('Another officer decides this one'));
+    });
+    await shot('own', async () => {
       await openRow('Alex Tester');
-      await centre(page, accept);
-      await tap(page, accept);
-      await expect.poll(() => state.refused).toBe(1);
-      await page.getByText(SELF_REFUSAL).first().waitFor();
+      await expect(accept).toHaveCount(0);
+      await expect(voidButton).toHaveCount(0);
+      await centre(page, main.getByText(/^This is your own result\./));
     });
     await shot('why', async () => {
       await page.waitForTimeout(1000);
     });
     await shot('housekeeping', async () => {
-      await backToQueue();
-      await centre(page, row('Alex Tester'));
+      await page.waitForTimeout(800);
     });
     await shot('history', async () => {
       await page.waitForTimeout(800);
@@ -215,6 +217,6 @@ test('capture 15-skills-03-validate', async ({ page }) => {
 
   expect(state.validated).toEqual(['t-jsmith']);
   expect(state.voided).toEqual([{ id: 't-ksmithers', reason: VOID_REASON }]);
-  expect(state.refused).toBe(1);
+  expect(state.refused).toBe(0);
   expect(find('t-self')?.pending_validation).toBe(true);
 });
