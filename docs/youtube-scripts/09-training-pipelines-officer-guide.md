@@ -165,6 +165,18 @@ take wants it. The marker reads "(training)" in lower case everywhere since
 #5139; do not use footage showing "(Training)". Details:
 docs/training/03-scheduling.md, "Training shifts".]**
 
+**[PRODUCTION NOTE — 2026-12-12. Re-shoot check for the beat above (#5155).
+Since 2026-12-11 the real seat is held for a designated trainer from the
+moment **Driver/Operator training seat** is ticked, not from when a trainee
+signs up, so the "trainer needed" note shows on an empty training seat too.
+If the take shows a non-trainer signing into the driver seat before the
+candidate arrives, it is now wrong. Which qualification makes a trainer is a
+per-seat choice under **Scheduling Settings → General → Seat trainers**
+(Driver Trainer and Officer Trainer by default); the script's "one of your
+designated driver trainers" stays true. A program's **Target Position** can
+now also name EMT, Paramedic and the department's own seats. Details:
+docs/training/03-scheduling.md, "Trainers for other seats".]**
+
 > "**Three — skills tests.** Pass a skills test that's linked to a requirement,
 > and that requirement is complete."
 

@@ -292,6 +292,21 @@ says so.]**
 > "Create a template once, reuse it all year. It saves time and ensures
 > consistency."
 
+**[SCREEN: The Starter templates gallery at the top of Event Templates; select
+Add on Station Tour, then start a new event from it and scroll to the Volunteer
+Sign-Up section, already filled in]**
+
+> "For outreach there are five starters — station tour, school fire safety
+> visit, CPR class, smoke alarm install day and open house. Add one and it is
+> yours to change. An outreach template carries its volunteer signup sheet, so
+> the event opens its sheet the moment you save it."
+
+**[PRODUCTION NOTE — 2026-12-12. New beat, about 20 seconds (#5152). The
+opening narration's "Navigate to Events → Templates" is the Events page's ⋯
+menu → Event Templates. A starter whose name your department already uses
+reads "In your templates" instead of Add, so record on a department without
+them.]**
+
 ### MONITORING ATTENDANCE (8:00 – 9:00)
 
 **[SCREEN: Navigate to an event's detail page (EventDetailPage): the summary

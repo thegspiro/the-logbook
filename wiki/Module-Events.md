@@ -1356,7 +1356,8 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   length (`default_duration_minutes`).
 - **Starter templates** _(2026-12-11)_ — `GET /events/templates/starters`
   lists ready-made outreach templates (`event_template_starters.py`: Station
-  Tour, School Visit, CPR Class, Smoke Alarm Install, Open House) with their
+  Tour, School Fire Safety Visit, CPR / First Aid Class, Smoke Alarm Install
+  Day, Open House, all Public Education) with their
   roles in the department's labels; `POST /events/templates/starters/{key}`
   copies one into the department's templates, leaving out roles it does not
   have. Both need `events.manage`. Nothing is seeded. A starter whose name an
