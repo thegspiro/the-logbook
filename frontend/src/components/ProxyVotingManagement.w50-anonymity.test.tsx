@@ -5,7 +5,7 @@
  * the acknowledgement is ticked; on a named election neither appears.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
@@ -17,6 +17,14 @@ vi.mock('../services/api', () => ({
     addProxyAuthorization: (...args: unknown[]) => mockAddProxyAuthorization(...args) as unknown,
     revokeProxyAuthorization: vi.fn(),
   },
+  userService: {
+    getUsers: vi.fn(() =>
+      Promise.resolve([
+        { id: 'u-absent', username: 'absent', full_name: 'Absent Member', status: 'active' },
+        { id: 'u-proxy', username: 'proxy', full_name: 'Proxy Holder', status: 'active' },
+      ])
+    ),
+  },
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
@@ -24,8 +32,10 @@ import { ProxyVotingManagement } from './ProxyVotingManagement';
 
 const fillForm = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: '+ Add Authorization' }));
-  await user.type(screen.getByPlaceholderText('User ID of the absent member'), 'u-absent');
-  await user.type(screen.getByPlaceholderText('User ID of the proxy voter'), 'u-proxy');
+  const absent = screen.getByRole('combobox', { name: 'Delegating Member (Absent) *' });
+  await within(absent).findByRole('option', { name: 'Absent Member' });
+  await user.selectOptions(absent, 'u-absent');
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Proxy Member (Voting on behalf) *' }), 'u-proxy');
   await user.type(screen.getByPlaceholderText(/Reason for proxy authorization/), 'Deployed');
 };
 
