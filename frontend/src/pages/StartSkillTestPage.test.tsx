@@ -36,6 +36,20 @@ const mockTemplates = [
     created_at: '2026-01-02T00:00:00Z',
     updated_at: '2026-01-02T00:00:00Z',
   },
+  {
+    id: 'tpl-3',
+    name: 'Pump Operations',
+    description: 'Assigned members only',
+    category: 'Fire Operations',
+    status: 'published',
+    visibility: 'assigned_only',
+    version: 1,
+    section_count: 1,
+    criteria_count: 4,
+    tags: [],
+    created_at: '2026-01-03T00:00:00Z',
+    updated_at: '2026-01-03T00:00:00Z',
+  },
 ];
 
 vi.mock('../stores/skillsTestingStore', () => ({
@@ -377,6 +391,50 @@ describe('StartSkillTestPage', () => {
 
   // A phone user taps these with a thumb: they need the 44px touch target that
   // a bare underlined word does not have (CS8-F6).
+  describe('an assigned-only sheet', () => {
+    const pickColleague = async (user: ReturnType<typeof userEvent.setup>) => {
+      const self = screen.queryByRole('button', { name: 'Remove Alex Rivera' });
+      if (self) await user.click(self);
+      mockSearchCandidates.mockResolvedValue([{ id: 'user-9', name: 'Dana Whitfield' }]);
+      await user.type(screen.getByPlaceholderText('Type a name to search...'), 'whit');
+      await user.click(await screen.findByText('Dana Whitfield'));
+    };
+
+    beforeEach(() => {
+      currentSearchParams = new URLSearchParams('template=tpl-3');
+    });
+
+    it('will not let a member start one on a colleague', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<StartSkillTestPage />);
+      await screen.findByPlaceholderText('Type a name to search...');
+
+      await pickColleague(user);
+
+      expect(screen.getByText(/only an officer can test someone else on it/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^begin/i })).toBeDisabled();
+      expect(mockCreateTest).not.toHaveBeenCalled();
+    });
+
+    it('lets a member practise it themselves', async () => {
+      renderWithRouter(<StartSkillTestPage />);
+
+      expect(await screen.findByText('Alex Rivera')).toBeInTheDocument();
+      expect(screen.queryByText(/only an officer can test someone else on it/i)).not.toBeInTheDocument();
+    });
+
+    it('lets an officer start one on a colleague', async () => {
+      mockCheckPermission.mockReturnValue(true);
+      const user = userEvent.setup();
+      renderWithRouter(<StartSkillTestPage />);
+      await screen.findByPlaceholderText('Type a name to search...');
+
+      await pickColleague(user);
+
+      expect(screen.queryByText(/only an officer can test someone else on it/i)).not.toBeInTheDocument();
+    });
+  });
+
   describe('the Change and Remove links', () => {
     it('carry the touch-target utility', async () => {
       currentSearchParams = new URLSearchParams('template=tpl-2&from=member');
