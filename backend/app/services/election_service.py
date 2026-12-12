@@ -4338,6 +4338,13 @@ class ElectionService:
         3. Otherwise, eliminate the candidate with fewest first-choice votes
         4. Redistribute their votes to next-ranked choices
         5. Repeat until a winner is found or only one candidate remains
+
+        A final round in which the last two candidates have the same count
+        is a tie for the seat, not a round to eliminate from: it is flagged
+        (``is_tied``) and the election's ``tie_policy`` decides it, as in a
+        plurality race. Eliminating one of them instead handed the seat to
+        whichever candidate id sorted last, and reported a 5-5 race as 10-0.
+        A race with no ballots elects nobody.
         """
         candidate_map = {str(c.id): c for c in candidates}
         active_candidates = set(candidate_map.keys())
@@ -4368,6 +4375,7 @@ class ElectionService:
         final_counts: Dict[str, int] = {cid: 0 for cid in active_candidates}
         total_voters = len(voter_ballots)
         winner_id = None
+        tied_ids: set = set()
 
         # Run elimination rounds
         max_rounds = len(candidates)
@@ -4393,13 +4401,20 @@ class ElectionService:
             if winner_id:
                 break
 
+            if total_voters == 0:
+                break
+
             # If only one candidate remains, they win
             if len(active_candidates) <= 1:
                 winner_id = next(iter(active_candidates)) if active_candidates else None
                 break
 
-            # Eliminate candidate with fewest votes
             min_count = min(round_counts.values())
+            if len(active_candidates) == 2 and min_count == max(round_counts.values()):
+                tied_ids = set(active_candidates)
+                break
+
+            # Eliminate candidate with fewest votes
             # Get all candidates tied at the bottom
             bottom_candidates = [
                 cid for cid, count in round_counts.items() if count == min_count
@@ -4409,10 +4424,11 @@ class ElectionService:
             active_candidates.discard(eliminated)
 
         # If no winner after all rounds, last standing candidate wins
-        if not winner_id and active_candidates:
+        if not winner_id and not tied_ids and total_voters and active_candidates:
             winner_id = max(active_candidates, key=lambda cid: final_counts.get(cid, 0))
 
         # Build results
+        tie_policy = getattr(election, "tie_policy", None) or "co_winners"
         total_counted = sum(final_counts.values())
         results = []
         for candidate in candidates:
@@ -4427,7 +4443,11 @@ class ElectionService:
                     position=candidate.position,
                     vote_count=vote_count,
                     percentage=round_percentage(percentage),
-                    is_winner=(cid == winner_id),
+                    is_winner=(
+                        cid == winner_id
+                        or (cid in tied_ids and tie_policy == "co_winners")
+                    ),
+                    is_tied=cid in tied_ids,
                 )
             )
 
