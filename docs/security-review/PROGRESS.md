@@ -100,8 +100,7 @@ passed (54 files).
 
 **Next feature:** 18 (Training extended) — ⬜, once this PR merges.
 
-**PR (this pass, pass 20):** recorded as a second commit on this branch
-once opened — see this row's own next update.
+**PR (this pass, pass 20):** [#5207](https://github.com/thegspiro/the-logbook/pull/5207).
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 16, Events & requests, pass 20; and Feature 15, Scheduling, pass 20, which this same block already held uncollapsed), preserved for history</summary>
