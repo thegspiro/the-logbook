@@ -1,4 +1,4 @@
-"""Equipment, custom-field and operator updates against a real database.
+"""Equipment and operator updates against a real database.
 
 Each update dumps its payload with ``exclude_unset`` and the Update schemas
 accept ``null`` for every field, NOT NULL columns included. A hand-written
@@ -18,7 +18,6 @@ from app.models.apparatus import (
     Apparatus,
     ApparatusComponent,
     ApparatusComponentNote,
-    ApparatusCustomField,
     ApparatusEquipment,
     ApparatusMaintenanceType,
     ApparatusOperator,
@@ -34,7 +33,6 @@ from app.models.user import Organization, User
 from app.schemas.apparatus import (
     ApparatusComponentNoteUpdate,
     ApparatusComponentUpdate,
-    ApparatusCustomFieldUpdate,
     ApparatusEquipmentUpdate,
     ApparatusMaintenanceTypeUpdate,
     ApparatusOperatorUpdate,
@@ -99,20 +97,6 @@ async def _equipment(db_session) -> ApparatusEquipment:
     return equipment
 
 
-async def _custom_field(db_session) -> ApparatusCustomField:
-    org = await _org(db_session)
-    field = ApparatusCustomField(
-        id=str(uuid.uuid4()),
-        organization_id=org.id,
-        name="Pump rating",
-        field_key=f"pump_{uuid.uuid4().hex[:6]}",
-        placeholder="GPM",
-    )
-    db_session.add(field)
-    await db_session.flush()
-    return field
-
-
 async def _operator(db_session) -> ApparatusOperator:
     org = await _org(db_session)
     apparatus = await _apparatus(db_session, org)
@@ -159,29 +143,6 @@ class TestEquipmentUpdate:
 
         assert updated.notes is None
         assert updated.name == "Halligan"
-
-
-class TestCustomFieldUpdate:
-    async def test_null_field_key_is_refused_as_a_validation_error(self, db_session):
-        field = await _custom_field(db_session)
-
-        with pytest.raises(ValueError, match="'field_key' cannot be cleared"):
-            await ApparatusService(db_session).update_custom_field(
-                field.id,
-                ApparatusCustomFieldUpdate.model_validate({"fieldKey": None}),
-                field.organization_id,
-            )
-
-    async def test_null_placeholder_clears_it(self, db_session):
-        field = await _custom_field(db_session)
-
-        updated = await ApparatusService(db_session).update_custom_field(
-            field.id,
-            ApparatusCustomFieldUpdate.model_validate({"placeholder": None}),
-            field.organization_id,
-        )
-
-        assert updated.placeholder is None
 
 
 class TestOperatorUpdate:

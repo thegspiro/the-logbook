@@ -11117,6 +11117,11 @@ one does.
 
 ### AP2-15 — Apparatus custom-field definitions are stored and never read
 
+**✅ Decided and fixed 2026-12-12.** Owner decision: retire them rather than
+build them out. Revision `82352ca576a9` drops `apparatus_custom_fields` and
+`apparatus.custom_field_values`, and the endpoints, schemas and service methods
+are gone. As recorded:
+
 The custom-field definitions (`apparatus_custom_fields`: required flag,
 options, minimum and maximum, length, pattern) have API endpoints and no
 screen, and nothing on the backend checks an apparatus's
