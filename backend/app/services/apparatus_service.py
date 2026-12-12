@@ -1973,8 +1973,16 @@ class ApparatusService:
         organization_id: str,
         uploaded_by: str,
         document_id: Optional[str] = None,
+        *,
+        commit: bool = True,
     ) -> ApparatusPhoto:
-        """Create photo"""
+        """Create photo.
+
+        With ``commit=False`` the row is flushed, not committed or refreshed.
+        An upload that stored a file for it commits itself, so that a failure
+        before the commit, which must remove the file, is told apart from one
+        after it, which must not: the committed row links that file.
+        """
         # AP-1 (XC-1): the row is org-stamped from the caller, but apparatus_id
         # is client-supplied — validate it belongs to the caller's org so a
         # photo can't be filed against another org's apparatus.
@@ -2017,6 +2025,9 @@ class ApparatusService:
         )
 
         self.db.add(photo)
+        if not commit:
+            await self.db.flush()
+            return photo
         await self.db.commit()
         await self.db.refresh(photo)
 
@@ -2058,8 +2069,16 @@ class ApparatusService:
         organization_id: str,
         uploaded_by: str,
         document_id: Optional[str] = None,
+        *,
+        commit: bool = True,
     ) -> ApparatusDocument:
-        """Create document"""
+        """Create document.
+
+        With ``commit=False`` the row is flushed, not committed or refreshed.
+        An upload that stored a file for it commits itself, so that a failure
+        before the commit, which must remove the file, is told apart from one
+        after it, which must not: the committed row links that file.
+        """
         # AP-1 (XC-1): validate the client-supplied apparatus_id is in-org
         # before filing a document against it.
         await assert_in_org(
@@ -2077,6 +2096,9 @@ class ApparatusService:
         )
 
         self.db.add(document)
+        if not commit:
+            await self.db.flush()
+            return document
         await self.db.commit()
         await self.db.refresh(document)
 

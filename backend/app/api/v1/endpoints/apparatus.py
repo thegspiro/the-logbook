@@ -1886,9 +1886,12 @@ async def _file_apparatus_photo(
     organization, apparatus, document and uploader. So the caller runs this
     again on a deadlock, up to _DEADLOCK_ATTEMPTS times in all.
 
-    A failure in create_photo is rolled back here and the stored file
-    removed. An earlier one is not: store_as_document removes its own file if
-    its flush fails, and the caller, or get_db, rolls back.
+    A failure in create_photo or at the commit is rolled back here and the
+    stored file removed. An earlier one is not: store_as_document removes its
+    own file if its flush fails, and the caller, or get_db, rolls back. A
+    failure after the commit keeps the file, which the committed document
+    and photo link; the refresh is a plain read, which takes no locks and so
+    cannot deadlock into a second filing.
     """
     folder = await _filing_folder(db, apparatus, current_user, "photos")
     document = await module_documents.store_as_document(
@@ -1914,11 +1917,14 @@ async def _file_apparatus_photo(
             organization_id=current_user.organization_id,
             uploaded_by=current_user.id,
             document_id=str(document.id),
+            commit=False,
         )
+        await db.commit()
     except Exception:
         await db.rollback()
         await module_documents.discard_file(document)
         raise
+    await db.refresh(photo)
     return photo, document
 
 
@@ -2239,11 +2245,16 @@ async def upload_apparatus_document(
             organization_id=current_user.organization_id,
             uploaded_by=current_user.id,
             document_id=str(document.id),
+            commit=False,
         )
+        await db.commit()
     except Exception:
         await db.rollback()
         await module_documents.discard_file(document)
         raise
+    # Past the commit: the document and the record link the file, so a
+    # failure from here on must not remove it.
+    await db.refresh(record)
 
     await log_audit_event(
         db=db,
