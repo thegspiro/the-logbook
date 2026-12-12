@@ -475,9 +475,36 @@ class TrainingCourseLinkService:
         # above reads every record as untouched, and so does this.
         linked_at = as_utc(link.linked_at) or datetime.now(timezone.utc)
         untouched_until = linked_at + EDIT_TOLERANCE
+        # What the records conferred while linked. The course may certify
+        # something else by now, and it is the old card the undo withdraws.
+        # Read with a lock, immediately before the write that clears it: the
+        # snapshot above cannot see a stamp a sync committed since, and
+        # stamping does not move ``updated_at``, so nothing else would notice
+        # the card it granted.
+        conferred: set[Tuple[str, str]] = set()
+        restoring = sorted(rid for ids in restore.values() for rid in ids)
+        for start in range(0, len(restoring), _NAME_CHUNK):
+            stamped = await self.db.execute(
+                select(TrainingRecord.user_id, TrainingRecord.granted_qualification)
+                .where(
+                    TrainingRecord.organization_id == org_id,
+                    TrainingRecord.id.in_(restoring[start : start + _NAME_CHUNK]),
+                    TrainingRecord.granted_qualification.isnot(None),
+                )
+                .with_for_update()
+            )
+            conferred.update((str(uid), str(code)) for uid, code in stamped.all())
         reverted = 0
         for (category, training_type), ids in restore.items():
-            values: Dict[str, object] = {"course_id": None, "category_id": category}
+            # Off the course, the record keeps nothing the course conferred:
+            # linked to it again, it earns what the course certifies then.
+            values: Dict[str, object] = {
+                "course_id": None,
+                "category_id": category,
+                "granted_qualification": None,
+                "granted_by_course_id": None,
+                "granted_expiration_months": None,
+            }
             if training_type:
                 values["training_type"] = training_type
             for start in range(0, len(ids), _NAME_CHUNK):
@@ -509,6 +536,10 @@ class TrainingCourseLinkService:
                         course_id=link.course_id,
                     )
                 )
+        if conferred:
+            service = QualificationService(self.db)
+            for user_id, code in sorted(conferred):
+                await service.recompute(org_id, user_id, code)
         link.undone_at = datetime.now(timezone.utc)
         link.undone_by = str(undone_by)
         await self.db.flush()

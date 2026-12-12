@@ -95,6 +95,7 @@ from app.api.v1.endpoints import (
     outreach_goals,
     platform_analytics,
     public_site,
+    qualifications,
     quickbooks_online,
     reports,
     roles,
@@ -393,6 +394,9 @@ api_router.include_router(
 )
 api_router.include_router(
     member_qualifications.router, prefix="/users", tags=["member-qualifications"]
+)
+api_router.include_router(
+    qualifications.router, prefix="/qualifications", tags=["qualifications"]
 )
 api_router.include_router(
     membership_pipeline.router,

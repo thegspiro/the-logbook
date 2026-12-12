@@ -395,6 +395,33 @@ class TrainingRecord(Base):
         nullable=True,
         index=True,
     )
+    # The qualification this completion conferred, written by
+    # ``QualificationService.sync_from_training_record`` the first time the
+    # record counts toward one. Kept on the record because the course can be
+    # pointed elsewhere afterwards: without it, a completion stopped being
+    # support for the card it earned the moment the course changed, and
+    # voiding it then left the card in place. NULL on a record that has
+    # conferred nothing.
+    granted_qualification: Mapped[Optional[str]] = mapped_column(
+        String(50), nullable=True
+    )
+    # The course the record was on when that was written. A record moved to
+    # another course, or taken off one, stops matching, and the value above
+    # then says nothing: it was the old course's to confer. Compared, never
+    # followed, so deliberately not a foreign key. Written beside an empty
+    # code on a completion that predates its course's decision to certify:
+    # the course has settled it, and it earned nothing.
+    granted_by_course_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True
+    )
+    # That course's renewal cycle, as of the last recompute while it still
+    # certified the qualification. Where the record carries no expiry of its
+    # own, the card's is worked out from this and not from the course as it
+    # reads now, which may have been given another qualification's cycle.
+    # NULL means the card does not lapse.
+    granted_expiration_months: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
 
     # Training category for recertification tracking (e.g., NCCR areas)
     category_id: Mapped[Optional[str]] = mapped_column(

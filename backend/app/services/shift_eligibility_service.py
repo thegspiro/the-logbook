@@ -43,6 +43,8 @@ from app.services.qualification_service import (
     QUALIFICATIONS,
     QualificationService,
     custom_qualification_seats,
+    department_codes_listed,
+    department_qualification_labels,
     positions_for_qualifications,
     qualification_label,
     trainer_qualification,
@@ -704,6 +706,12 @@ class ShiftEligibilityService:
             if qualification_map
             else {}
         )
+        # Names for the department's own qualifications among those held.
+        department_labels = await department_qualification_labels(
+            self.db,
+            organization_id,
+            {q["code"] for held in qualification_map.values() for q in held},
+        )
 
         members: List[Dict[str, Any]] = []
         for user in users:
@@ -735,7 +743,7 @@ class ShiftEligibilityService:
                     sources.append(
                         {
                             "type": "qualification",
-                            "label": qualification_label(code),
+                            "label": qualification_label(code, department_labels),
                             "expires_on": qualification["expires_on"],
                         }
                     )
@@ -1047,9 +1055,11 @@ class ShiftEligibilityService:
         self, organization_id: str
     ) -> Dict[str, Set[str]]:
         """The department's own certification -> custom seat mapping."""
-        return custom_qualification_seats(
-            await load_custom_positions(self.db, organization_id)
-        )
+        # ``load_custom_positions`` has already dropped any code this
+        # department did not define, so the department-shaped codes left in
+        # it are the department's own.
+        positions = await load_custom_positions(self.db, organization_id)
+        return custom_qualification_seats(positions, department_codes_listed(positions))
 
     async def seat_is_granted(self, organization_id: str, seat: str) -> bool:
         """Whether anything in the department can clear a member for ``seat``.
@@ -1072,7 +1082,12 @@ class ShiftEligibilityService:
             return True
         custom_seats = await self._get_custom_qualification_seats(organization_id)
         if _covers(
-            positions_for_qualifications(list(QUALIFICATIONS), custom_seats), seat
+            # Every built-in qualification, and every one a seat of the
+            # department's lists (which is where its own come in).
+            positions_for_qualifications(
+                [*QUALIFICATIONS, *custom_seats], custom_seats
+            ),
+            seat,
         ):
             return True
         result = await self.db.execute(

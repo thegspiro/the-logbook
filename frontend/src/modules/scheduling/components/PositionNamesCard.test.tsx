@@ -1,12 +1,60 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
+const mockCatalogue = vi.fn();
+vi.mock('../../../services/api', () => ({
+  qualificationCatalogueService: {
+    get: (...args: unknown[]) => mockCatalogue(...args) as unknown,
+  },
+}));
 
 import { DEFAULT_SETTINGS } from '../types/shiftSettings';
 import type { ShiftSettings } from '../types/shiftSettings';
 import { PositionNamesCard } from './PositionNamesCard';
 
 describe('PositionNamesCard', () => {
+  beforeEach(() => {
+    mockCatalogue.mockReset();
+    mockCatalogue.mockResolvedValue({ built_in: [], department: [] });
+  });
+
+  it('offers the department’s own qualifications for a custom seat, and ticks one', async () => {
+    mockCatalogue.mockResolvedValue({
+      built_in: [],
+      department: [
+        { id: 'd1', code: 'dept_rescue_swimmer', label: 'Rescue Swimmer', description: null, holders: 0, seats: [] },
+      ],
+    });
+    const settings: ShiftSettings = {
+      ...DEFAULT_SETTINGS,
+      customPositions: [{ value: 'swimmer', label: 'Swimmer', qualifications: ['emt'] }],
+    };
+    const onSettingsChange = vi.fn<(updater: (prev: ShiftSettings) => ShiftSettings) => void>();
+    const user = userEvent.setup();
+    render(<PositionNamesCard settings={settings} onSettingsChange={onSettingsChange} allPositionOptions={[]} />);
+
+    const box = await screen.findByRole('checkbox', { name: 'Rescue Swimmer qualifies for Swimmer' });
+    expect(box).not.toBeChecked();
+    await user.click(box);
+
+    const updater = onSettingsChange.mock.calls[0]?.[0];
+    expect(updater?.(settings).customPositions).toEqual([
+      { value: 'swimmer', label: 'Swimmer', qualifications: ['emt', 'dept_rescue_swimmer'] },
+    ]);
+  });
+
+  it('keeps the built-in qualifications on offer when the catalogue cannot be read', async () => {
+    mockCatalogue.mockRejectedValue(new Error('offline'));
+    const settings: ShiftSettings = {
+      ...DEFAULT_SETTINGS,
+      customPositions: [{ value: 'swimmer', label: 'Swimmer' }],
+    };
+    render(<PositionNamesCard settings={settings} onSettingsChange={vi.fn()} allPositionOptions={[]} />);
+
+    expect(await screen.findByRole('checkbox', { name: 'EMT qualifies for Swimmer' })).toBeInTheDocument();
+  });
+
   it('names the custom position field and adds what is typed into it', async () => {
     const onSettingsChange = vi.fn<(updater: (prev: ShiftSettings) => ShiftSettings) => void>();
     const user = userEvent.setup();

@@ -4816,6 +4816,20 @@ Ticks are kept with the rest of General, so save them with the bar at the
 foot of the page (see [Saving your changes](#saving-your-changes)). Training
 programs still unlock built-in seats only.
 
+**Your department's own qualifications** _(2026-12-11)_. A qualification your
+department defined under **Training Admin → Curriculum → Qualifications**
+(see [02 — Training](./02-training.md#department-qualifications-2026-12-11))
+is offered here too, after the built-in ones. Tick it for the seat it should
+clear. This is the only place it clears a seat, and only a seat you added
+yourself can list it: it never clears a built-in seat such as driver or
+officer.
+
+**A seat cannot take a built-in seat's name** _(2026-12-11)_. A seat of your
+own cannot be saved under the name of a built-in seat, such as "officer",
+"driver" or "EMT". Give it a name of its own. Before this, such a seat counted
+as the built-in one, so a certification ticked for it cleared its holders for
+the real seat.
+
 **Seat names in notices and on paper** _(2026-11-05)_. Assignment, decline
 and confirmation notices (in the bell and by email), the start-of-shift
 reminder and its crew list, swap refusal messages and the printed shift

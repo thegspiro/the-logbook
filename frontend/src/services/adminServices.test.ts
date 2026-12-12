@@ -18,7 +18,14 @@ vi.mock('./apiClient', () => ({
   },
 }));
 
-import { LIST_ALL_PAGE_SIZE, dashboardService, integrationsService, memberStatusService } from './adminServices';
+import {
+  LIST_ALL_PAGE_SIZE,
+  dashboardService,
+  integrationsService,
+  memberQualificationService,
+  memberStatusService,
+  qualificationCatalogueService,
+} from './adminServices';
 
 const rows = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => ({ id: `${prefix}-${i}` }));
 
@@ -146,4 +153,73 @@ describe('dashboardService.getActionItems', () => {
     expect(page.items).toEqual([]);
     expect(page.total).toBe(0);
   });
+});
+
+describe('qualificationCatalogueService.get', () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+  });
+
+  it('returns both lists as the server sent them', async () => {
+    const catalogue = {
+      built_in: [{ code: 'emt', label: 'EMT', positions: ['ems'] }],
+      department: [
+        { id: 'd1', code: 'dept_swimmer', label: 'Swimmer', description: null, holders: 0, seats: [], courses: [] },
+      ],
+    };
+    mockGet.mockResolvedValueOnce({ data: catalogue });
+
+    expect(await qualificationCatalogueService.get()).toEqual(catalogue);
+    expect(mockGet).toHaveBeenCalledWith('/qualifications', undefined);
+  });
+
+  it('reads past the cache when asked for a fresh copy', async () => {
+    mockGet.mockResolvedValueOnce({ data: { built_in: [], department: [] } });
+
+    await qualificationCatalogueService.get({ fresh: true });
+
+    expect(mockGet).toHaveBeenCalledWith('/qualifications', { _skipCache: true });
+  });
+
+  it('gives an entry without its own lists empty ones, since the panel reads their lengths', async () => {
+    mockGet.mockResolvedValueOnce({
+      data: { built_in: [], department: [{ id: 'd1', code: 'dept_swimmer', label: 'Swimmer', holders: 0 }] },
+    });
+
+    const catalogue = await qualificationCatalogueService.get();
+
+    expect(catalogue.department[0]).toMatchObject({ seats: [], courses: [] });
+  });
+
+  it.each([[{}], [null], ['<html>'], [{ built_in: 'no', department: null }]])(
+    'reads a body without the lists (%j) as empty lists, so the screens that map over them do not throw',
+    async (data) => {
+      mockGet.mockResolvedValueOnce({ data });
+
+      expect(await qualificationCatalogueService.get()).toEqual({ built_in: [], department: [] });
+    }
+  );
+});
+
+describe('memberQualificationService.list', () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+  });
+
+  it('returns the list as the server sent it', async () => {
+    const held = [{ qualification_code: 'emt', label: 'EMT' }];
+    mockGet.mockResolvedValueOnce({ data: held });
+
+    expect(await memberQualificationService.list('member-2')).toEqual(held);
+    expect(mockGet).toHaveBeenCalledWith('/users/member-2/qualifications');
+  });
+
+  it.each([[{}], [null], ['<html>']])(
+    'reads a body that is not a list (%j) as none on record, so the profile does not throw',
+    async (data) => {
+      mockGet.mockResolvedValueOnce({ data });
+
+      expect(await memberQualificationService.list('member-2')).toEqual([]);
+    }
+  );
 });

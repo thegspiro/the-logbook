@@ -564,7 +564,8 @@ Each course shows:
 The **Certifies** field on the course form names the qualification that
 completing the course grants. The qualification is dated from the training
 record's completion and expiry dates. It decides which shift positions the
-member may fill. This is the only way qualifications are recorded; see
+member may fill. Who may set it is covered under
+[Department Qualifications](#department-qualifications-2026-12-11); see
 [Rank and Qualification Are Different Things](./01-membership.md#rank-and-qualification-are-different-things).
 
 ![Course Library showing course cards grouped by category](./images/02-04-course-library.png)
@@ -603,6 +604,107 @@ the course.
 Courses made up of several classes — a recruit school, a five-night EMT
 refresher — show a class count and a **Manage classes** action. See
 [Multi-Class Courses & Cohorts](#multi-class-courses--cohorts).
+
+### Department Qualifications _(2026-12-11)_
+
+The Logbook comes with a fixed list of qualifications: Firefighter I and II,
+Driver / Operator, EMT, Advanced EMT, Paramedic, Officer in Charge, Driver
+Trainer and Officer Trainer. A department qualification is one you add
+yourself, for a speciality your department trains for, such as Rescue Swimmer
+or Tiller Operator.
+
+Open **Training Admin → Curriculum → Qualifications**. Anyone who can manage
+training can use this page.
+
+1. Select **Add**.
+2. Enter a name, and optionally a description of what a member must do to
+   earn it.
+3. Save.
+
+A name cannot be the name of a built-in qualification or of another one your
+department has defined. It also cannot be written the way an import file
+writes a qualification's code, such as `Driver_Operator` or
+`dept_rope_rescue`. Write it with spaces instead. Names that differ only by
+an accent, such as "Cote Rescue" and "Côte Rescue", are two names.
+
+Adding a qualification does not change who can fill any seat. To use it:
+
+- **Put it on a member.** Open the member's profile and add it on the
+  **Qualifications** card (see
+  [01 — Membership](./01-membership.md)). Officers who can manage training can
+  do this for department qualifications.
+- **Have a course certify it.** See **From a course** below.
+- **Make it clear a seat.** In **Scheduling Settings → General → Position
+  Names**, tick it under **Certifications that qualify** for one of the seats
+  your department added (see [03 — Scheduling](./03-scheduling.md)). It cannot
+  clear a built-in seat such as driver or officer.
+
+Each qualification on the page shows how many members have it, which seats
+require it and which courses certify it.
+
+**Renaming.** Select the pencil. The new name appears everywhere. Members who
+hold it and seats that require it keep it. If the new name cannot be used (it
+is blank, or another qualification already has it), the qualification keeps
+its current name, a change to the description is still saved, and the name
+stays flagged until you fix it.
+
+**Deleting.** Select the bin. A qualification cannot be deleted while a member
+has it on record, a seat requires it or a course certifies it. Remove it from
+those members, seats and courses first. Members whose accounts have been
+deleted do not count.
+
+**From a course.** In the Course Library, a course's **Certifies** field
+lists your department's qualifications under the built-in ones. Completing the
+course then grants it, as for a built-in qualification.
+
+**From a spreadsheet.** **Import Qualifications** accepts a department
+qualification by its name.
+
+**Who can put a qualification on a course.** Setting **Certifies** grants the
+qualification to everyone recorded as completing the course. Anyone who can
+manage training can set it to a department qualification. Setting it to a
+built-in qualification, or changing a course away from one, also needs the
+**Manage member profiles** permission. Without it the built-in choices are
+greyed out, and the rest of the course can still be edited.
+
+**Changing what a course certifies.** A member who already completed the
+course keeps the qualification it certified at the time. Completions recorded
+after the change earn the new one, or nothing if the field was cleared. If you
+later void or fail one of the earlier completions, the qualification it earned
+is removed, unless another completion or an entry on the member's profile
+still supports it. A completion from before the course certified anything
+earned nothing then and does not start counting later, so it cannot keep a
+card in place once the completion that earned it is gone.
+
+**Completions that arrive by import.** A completion imported from a provider
+onto a mapped course, or brought in by the historical import onto a course
+the import matched, earns the course's qualification the same way a
+completion recorded in a class does.
+
+**Cards an officer entered.** A qualification you added on a member's
+profile keeps its note and its dates. A training record never changes them
+and never removes the card. When a completed course also supports the same
+qualification, its dates are kept beside yours, and the profile shows them as
+**Also supported by completed training until …**. The member is qualified
+while either set of dates is current. If that completion is later voided or
+unmapped, only the training dates go; your card reads as you verified it.
+Removing the card yourself removes your entry. If completed training still
+supports the qualification, the card stays, now marked **From a training
+record**, and follows those records from then on. Sending the same removal
+twice does not remove that remaining card: the second request is refused and
+the list is read again.
+
+A completion with no expiry date of its own takes its expiry from the
+course's renewal cycle. A completion with no completion date either, on a
+course that has a renewal cycle, earns nothing until it is given a date:
+there is nothing to count the cycle from. If you correct the cycle, cards already earned follow
+it the next time one of that member's records for the course is saved. Once
+the course certifies something else, earlier cards keep the cycle they were
+earned under.
+
+Undoing a course link takes back any qualification the linked records earned
+through that course. If you link them again later, they earn what the course
+certifies at that time.
 
 ### Course Links — Records That Name No Course _(2026-11-16)_
 
@@ -2296,7 +2398,7 @@ The areas are:
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Overview**             | Dashboard, Compliance Matrix, Expiring Certs, Training Waivers                                                                               |
 | **Records**              | Submissions to Review, Waiver Requests, Sessions, Possible Double Credit, Course Cohorts, Shift Reports, Monthly Status                      |
-| **Curriculum**           | Requirements, Course Library, Course Links, Programs                                                                                         |
+| **Curriculum**           | Requirements, Course Library, Course Links, Programs, Qualifications                                                                         |
 | **Evaluations**          | Practical-skills tools, Knowledge Tests                                                                                                      |
 | **Program Management**   | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                               |
 | **Compliance Reporting** | Annual Report, ISO Readiness, Record Quality, Attestations, Forecast, and **Configure**                                                      |

@@ -7,11 +7,15 @@ import type { MemberQualification } from '../../types/user';
 const mockList = vi.fn();
 const mockSave = vi.fn();
 const mockRemove = vi.fn();
+const mockCatalogue = vi.fn();
 vi.mock('../../services/api', () => ({
   memberQualificationService: {
     list: (...args: unknown[]) => mockList(...args) as unknown,
     save: (...args: unknown[]) => mockSave(...args) as unknown,
     remove: (...args: unknown[]) => mockRemove(...args) as unknown,
+  },
+  qualificationCatalogueService: {
+    get: (...args: unknown[]) => mockCatalogue(...args) as unknown,
   },
 }));
 
@@ -46,7 +50,36 @@ const FROM_RECORD: MemberQualification = {
   in_force: false,
 };
 
-const renderSection = () => renderWithRouter(<QualificationsSection userId="u1" memberName="Pat Medic" tz="UTC" />);
+const SWIMMER: MemberQualification = {
+  ...EMT,
+  id: 'q3',
+  qualification_code: 'dept_rescue_swimmer',
+  label: 'Rescue Swimmer',
+  positions: [],
+  notes: null,
+  department_defined: true,
+};
+
+const CATALOGUE = {
+  built_in: [],
+  department: [
+    { id: 'd1', code: 'dept_rescue_swimmer', label: 'Rescue Swimmer', description: null, holders: 0, seats: [] },
+    { id: 'd2', code: 'dept_tiller', label: 'Tiller Operator', description: null, holders: 0, seats: [] },
+  ],
+};
+
+// A member manager by default, which is who the card was built for; the
+// training-manager cases say so.
+const renderSection = (permissions: { members?: boolean; training?: boolean } = { members: true }) =>
+  renderWithRouter(
+    <QualificationsSection
+      userId="u1"
+      memberName="Pat Medic"
+      tz="UTC"
+      canManageMembers={permissions.members === true}
+      canManageTraining={permissions.training === true}
+    />
+  );
 
 describe('QualificationsSection', () => {
   beforeEach(() => {
@@ -56,6 +89,31 @@ describe('QualificationsSection', () => {
     mockSave.mockResolvedValue([EMT]);
     mockRemove.mockReset();
     mockRemove.mockResolvedValue([FROM_RECORD]);
+    mockCatalogue.mockReset();
+    mockCatalogue.mockResolvedValue(CATALOGUE);
+  });
+
+  it('says when completed training also supports an entered card, and until when', async () => {
+    mockList.mockResolvedValue([
+      { ...EMT, training_supported: true, training_granted_on: '2026-01-05', training_expires_on: '2028-01-05' },
+    ]);
+    renderSection();
+
+    expect(await screen.findByText(/Also supported by completed training until/)).toHaveTextContent('2028');
+  });
+
+  it('says so when that training never lapses', async () => {
+    mockList.mockResolvedValue([{ ...EMT, training_supported: true, training_expires_on: null }]);
+    renderSection();
+
+    expect(await screen.findByText('Also supported by completed training, with no expiry')).toBeInTheDocument();
+  });
+
+  it('says nothing about training on a card it does not support', async () => {
+    renderSection();
+
+    expect(await screen.findByText('EMT')).toBeInTheDocument();
+    expect(screen.queryByText(/Also supported by completed training/)).not.toBeInTheDocument();
   });
 
   it('lists each qualification with whether the scheduler counts it and where it came from', async () => {
@@ -151,6 +209,111 @@ describe('QualificationsSection', () => {
     expect(mockRemove).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
-    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('u1', 'emt'));
+    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('u1', 'emt', 'manual'));
+  });
+
+  it('reads the list again when a removal is refused', async () => {
+    mockRemove.mockRejectedValue({ response: { status: 409, data: { detail: 'This qualification has changed.' } } });
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: 'Remove EMT' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
+
+    await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));
+  });
+  it('puts focus in the form when it opens, saves on Enter, and hands focus back', async () => {
+    mockList.mockResolvedValue([]);
+    mockSave.mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: /Add/ }));
+    expect(screen.getByLabelText('Qualification')).toHaveFocus();
+    await user.selectOptions(screen.getByLabelText('Qualification'), 'paramedic');
+    await user.type(screen.getByLabelText(/Granted/), '2016-09-15{Enter}');
+
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Add/ })).toHaveFocus());
+  });
+
+  describe('the department’s own qualifications', () => {
+    const optionLabels = () =>
+      within(screen.getByLabelText('Qualification'))
+        .getAllByRole('option')
+        .map((option) => option.textContent);
+
+    it('offers a member manager both kinds', async () => {
+      mockList.mockResolvedValue([]);
+      const user = userEvent.setup();
+      renderSection({ members: true });
+
+      await user.click(await screen.findByRole('button', { name: /Add/ }));
+      await waitFor(() => expect(optionLabels()).toContain('Rescue Swimmer'));
+      expect(optionLabels()).toContain('Paramedic');
+      expect(optionLabels()).toContain('Tiller Operator');
+    });
+
+    it('offers a training manager only the department’s own', async () => {
+      mockList.mockResolvedValue([]);
+      const user = userEvent.setup();
+      renderSection({ training: true });
+
+      await user.click(await screen.findByRole('button', { name: /Add/ }));
+      expect(optionLabels()).toEqual(['Select…', 'Rescue Swimmer', 'Tiller Operator']);
+    });
+
+    it('saves one under its own code', async () => {
+      mockList.mockResolvedValue([]);
+      mockSave.mockResolvedValue([SWIMMER]);
+      const user = userEvent.setup();
+      renderSection({ training: true });
+
+      await user.click(await screen.findByRole('button', { name: /Add/ }));
+      await user.selectOptions(screen.getByLabelText('Qualification'), 'dept_rescue_swimmer');
+      await user.click(screen.getByRole('button', { name: 'Save qualification' }));
+
+      await waitFor(() =>
+        expect(mockSave).toHaveBeenCalledWith('u1', 'dept_rescue_swimmer', {
+          granted_on: null,
+          expires_on: null,
+          notes: null,
+        })
+      );
+      expect(await screen.findByText('Rescue Swimmer')).toBeInTheDocument();
+    });
+
+    it('lets a training manager change the department’s own and only read the built-in ones', async () => {
+      mockList.mockResolvedValue([EMT, SWIMMER]);
+      renderSection({ training: true });
+
+      expect(await screen.findByRole('button', { name: 'Edit Rescue Swimmer' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Remove Rescue Swimmer' })).toBeInTheDocument();
+      // Listed, so the training manager can see what the member holds...
+      expect(screen.getByText('EMT')).toBeInTheDocument();
+      // ...but the server would refuse the change, so it is not offered.
+      expect(screen.queryByRole('button', { name: 'Edit EMT' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remove EMT' })).not.toBeInTheDocument();
+    });
+
+    it('offers a training manager no Add when the department has defined none', async () => {
+      mockList.mockResolvedValue([EMT]);
+      mockCatalogue.mockResolvedValue({ built_in: [], department: [] });
+      renderSection({ training: true });
+
+      expect(await screen.findByText('EMT')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Add/ })).not.toBeInTheDocument();
+    });
+
+    it('still offers the built-in ones when the catalogue cannot be read', async () => {
+      mockList.mockResolvedValue([]);
+      mockCatalogue.mockRejectedValue(new Error('offline'));
+      const user = userEvent.setup();
+      renderSection({ members: true });
+
+      await user.click(await screen.findByRole('button', { name: /Add/ }));
+      expect(optionLabels()).toContain('Paramedic');
+      expect(optionLabels()).not.toContain('Rescue Swimmer');
+    });
   });
 });

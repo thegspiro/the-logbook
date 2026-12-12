@@ -21,7 +21,7 @@ from app.schemas.base import RefusesNull, UTCResponseBase, refuse_attachment_wri
 from app.schemas.checklist import ChecklistItem, coerce_checklist_items
 from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, INT32_MIN
 from app.schemas.enum_validation import validate_enum_value
-from app.services.qualification_service import QUALIFICATIONS
+from app.services.qualification_service import QUALIFICATIONS, is_department_code
 from app.utils.email_providers import REDACTED_SECRET
 from app.utils.ssrf_transport import relative_endpoint
 
@@ -116,7 +116,11 @@ class TrainingCategoryResponse(TrainingCategoryBase, UTCResponseBase):
 
 
 def _validate_grants_qualification(v: Optional[str]) -> Optional[str]:
-    """Reject a qualification code ``QUALIFICATIONS`` does not define.
+    """Reject a qualification code nobody could have defined.
+
+    A code with the shape of a department's own (``dept_...``) is let through
+    for the course endpoints to check, because "this department defined it"
+    needs the database.
 
     An unrecognised value is not a harmless typo: it is stored, shown back on
     the course as though it were configured, and grants nothing -- because
@@ -130,9 +134,12 @@ def _validate_grants_qualification(v: Optional[str]) -> Optional[str]:
     cleaned = v.strip().lower()
     if not cleaned:
         return None
-    if cleaned not in QUALIFICATIONS:
+    if cleaned not in QUALIFICATIONS and not is_department_code(cleaned):
         allowed = ", ".join(sorted(QUALIFICATIONS))
-        raise ValueError(f"grants_qualification must be one of: {allowed}")
+        raise ValueError(
+            f"grants_qualification must be one of: {allowed}, or a "
+            "qualification this department has defined"
+        )
     return cleaned
 
 

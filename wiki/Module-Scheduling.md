@@ -210,7 +210,13 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
    seat they train for and, via `TRAINER_QUALIFICATIONS`, are what
    `_validate_assignment_candidate` asks of a member signing themselves into
    that seat while a trainee holds its training seat), positions unlocked by completed training, and
-   org-wide open positions. A held RBAC position confers nothing.
+   org-wide open positions. A held RBAC position confers nothing. A
+   qualification the department defined itself (`organization_qualifications`,
+   codes prefixed `dept_`) is not in `QUALIFICATIONS` and clears only a custom
+   seat whose `qualifications` list names it, so it never reaches a built-in
+   seat. A custom seat cannot be saved under a built-in seat's name
+   (`CustomPositionSchema`), and one already stored that way confers nothing
+   (`custom_qualification_seats`).
 5. With a shift given, the result is intersected with the seats that shift
    actually has.
 
