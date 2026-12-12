@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**450 tables · 6872 columns · 1481 foreign keys**
+**449 tables · 6848 columns · 1479 foreign keys**
 
 ---
 
@@ -76,10 +76,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`apparatus`](#apparatus) | `Apparatus` | 80 | Main Apparatus model for tracking department vehicles |
+| [`apparatus`](#apparatus) | `Apparatus` | 79 | Main Apparatus model for tracking department vehicles |
 | [`apparatus_component_notes`](#apparatus_component_notes) | `ApparatusComponentNote` | 21 | Notes, observations, issues, and repair records tied to a specific |
 | [`apparatus_components`](#apparatus_components) | `ApparatusComponent` | 23 | Segments an apparatus into logical components (engine, pump, aerial, etc.) |
-| [`apparatus_custom_fields`](#apparatus_custom_fields) | `ApparatusCustomField` | 23 | Custom field definitions for apparatus |
 | [`apparatus_documents`](#apparatus_documents) | `ApparatusDocument` | 15 | Documents associated with apparatus |
 | [`apparatus_equipment`](#apparatus_equipment) | `ApparatusEquipment` | 17 | Equipment assigned to apparatus |
 | [`apparatus_fuel_logs`](#apparatus_fuel_logs) | `ApparatusFuelLog` | 16 | Fuel purchase and usage log for apparatus |
@@ -1249,7 +1248,6 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `nfpa_tracking_enabled` | BOOL | no |  | `0` |  |
 | `has_deficiency` | BOOL | no |  | `0` |  |
 | `deficiency_since` | DATETIME | yes |  |  |  |
-| `custom_field_values` | JSON | yes |  | `dict()` |  |
 | `description` | TEXT | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -1345,43 +1343,6 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_apparatus_components_condition` (`condition`)
 - `idx_apparatus_components_type` (`apparatus_id`, `component_type`)
 - `ix_apparatus_components_organization_id` (`organization_id`)
-
-### `apparatus_custom_fields`
-
-**ApparatusCustomField** · `app/models/apparatus.py`
-
-> Custom field definitions for apparatus Allows organizations to define their own tracking fields beyond the standard apparatus fields.
-
-| Column | Type | Null | Key | Default | References |
-|---|---|---|---|---|---|
-| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
-| `organization_id` | VARCHAR(36) | no | FK, UQ-IDX |  | → `organizations.id` ON DELETE CASCADE |
-| `name` | VARCHAR(100) | no |  |  |  |
-| `field_key` | VARCHAR(100) | no |  |  |  |
-| `description` | TEXT | yes |  |  |  |
-| `field_type` | ENUM(`text`, `number`, `decimal`, `date`, `datetime`, `boolean`, `select`, `multi_select`, `url`, `email`) | no |  | `text` |  |
-| `is_required` | BOOL | no |  | `0` |  |
-| `default_value` | TEXT | yes |  |  |  |
-| `placeholder` | VARCHAR(200) | yes |  |  |  |
-| `options` | JSON | yes |  |  |  |
-| `min_value` | NUMERIC(20, 6) | yes |  |  |  |
-| `max_value` | NUMERIC(20, 6) | yes |  |  |  |
-| `min_length` | INTEGER | yes |  |  |  |
-| `max_length` | INTEGER | yes |  |  |  |
-| `regex_pattern` | VARCHAR(500) | yes |  |  |  |
-| `applies_to_types` | JSON | yes |  |  |  |
-| `sort_order` | INTEGER | yes |  | `0` |  |
-| `show_in_list` | BOOL | no |  | `0` |  |
-| `show_in_detail` | BOOL | no |  | `1` |  |
-| `is_active` | BOOL | no |  | `1` |  |
-| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
-| `created_at` | DATETIME | yes |  | `now()` |  |
-| `updated_at` | DATETIME | yes |  | `now()` |  |
-
-**Indexes**
-
-- `idx_apparatus_custom_fields_org_active` (`organization_id`, `is_active`)
-- UNIQUE `idx_apparatus_custom_fields_org_key` (`organization_id`, `field_key`)
 
 ### `apparatus_documents`
 
@@ -15040,7 +15001,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (527 references)
+### → `users` (526 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15058,7 +15019,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus_component_notes` | `resolved_by` | SET NULL | yes |
 | `apparatus_components` | `archived_by` | SET NULL | yes |
 | `apparatus_components` | `created_by` | SET NULL | yes |
-| `apparatus_custom_fields` | `created_by` | SET NULL | yes |
 | `apparatus_documents` | `uploaded_by` | SET NULL | yes |
 | `apparatus_equipment` | `assigned_by` | SET NULL | yes |
 | `apparatus_event_seat_calls` | `sent_by` | SET NULL | yes |
@@ -15572,7 +15532,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (359 references)
+### → `organizations` (358 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15584,7 +15544,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus` | `organization_id` | CASCADE | no |
 | `apparatus_component_notes` | `organization_id` | CASCADE | no |
 | `apparatus_components` | `organization_id` | CASCADE | no |
-| `apparatus_custom_fields` | `organization_id` | CASCADE | no |
 | `apparatus_documents` | `organization_id` | CASCADE | no |
 | `apparatus_equipment` | `organization_id` | CASCADE | no |
 | `apparatus_event_seat_calls` | `organization_id` | CASCADE | no |
