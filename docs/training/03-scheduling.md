@@ -2045,7 +2045,9 @@ seat, and the trainee rides in the **Driver/Operator (training)** or
 
 **To make a shift a training shift**, open the shift and find **Training
 seats** under the crew. Under **Make this a training shift**, tick
-**Driver/Operator training seat**, **Officer training seat**, or both. This is
+**Driver/Operator training seat**, **Officer training seat**, or the training
+seat for any other seat the shift's crew has, including your department's own
+seats _(2026-12-11)_. This is
 for scheduling officers and the shift's officer, on a shift that is not past,
 cancelled or roster-locked. Untick a seat to remove it. A seat with a trainee
 in it shows **(in use)** and cannot be removed until the trainee is moved or
@@ -2060,7 +2062,8 @@ removed. An open training seat reads **Open to members in the program**.
 
 **Who can take a training seat.** Only a member with an active enrollment in
 a training program for that seat, such as a driver candidate for the driver's
-training seat. Such a member sees a **Sign up** button on the open training
+training seat. A program trains for one of your department's own seats when
+that seat is its **Target Position** _(2026-12-11)_. Such a member sees a **Sign up** button on the open training
 seat, and can claim it from the calendar as well, where it is listed after the
 crew. An officer can also assign them with **Assign**. The program recorded is
 always the member's own program for that seat. A member who is not
@@ -2091,13 +2094,17 @@ trainer.
   reviews it. The trainer qualification includes the seat: a Driver Trainer may
   take the driver's seat on any shift, and an Officer Trainer the officer,
   captain and lieutenant seats.
-- **While a trainee is in the training seat**, only a designated trainer can
-  sign up for the real seat beside them. Other qualified members do not see
-  **Sign up** on that seat, and are told why if they try.
-- **A trainee may sign up before a trainer has.** The shift then shows
-  **Driver/Operator trainer needed** (or **Officer trainer needed**) under the
-  trainee until a designated trainer takes the seat. It also shows when the
-  member already in that seat is not a designated trainer.
+- **From the moment a training seat is added** _(2026-12-11)_, only a
+  designated trainer can sign up for the real seat beside it, whether or not a
+  trainee has signed up yet. Other qualified members do not see **Sign up** on
+  that seat, and are told why if they try. Before this date the seat stayed
+  open to any qualified member until a trainee signed up.
+- **The shift says when a trainer is needed.** It shows **Driver/Operator
+  trainer needed** (or **Officer trainer needed**) on the training seat until
+  a designated trainer holds the real seat. That includes a shift where the
+  member already in the real seat is not a designated trainer. They keep the
+  seat, and the notice stays.
+- **A trainee may sign up before a trainer has.**
 - **An officer may still assign a member who is not a trainer** to the real
   seat with **Assign**, for the day no trainer is available. The shift keeps
   showing that a trainer is needed.
@@ -2123,6 +2130,37 @@ checked when the member signs up or is assigned, and not again. A trainee who
 is withdrawn from the program, put on hold, fails it or completes it keeps the
 training seats they already hold on future shifts. Move or remove them by hand
 (see [Known Limitations](../KNOWN_LIMITATIONS.md), SCH2-70).
+
+#### Trainers for other seats _(2026-12-11)_
+
+Any seat can have a trainer, not only the driver's and the officer's. Your
+department chooses which qualification makes a member a seat's trainer. That
+qualification is the seat's **trainer card**.
+
+Open **Scheduling Settings** and find **Seat trainers**. Each seat your
+department uses is listed. For each one, choose a qualification, either a
+built-in one or one your department defined (see
+[Department Qualifications](./02-training.md)), or leave it at **No trainer
+card**. Save.
+
+- **Driver/Operator** and **Officer** start set to **Driver Trainer** and
+  **Officer Trainer**. You can change them or clear them.
+- **A seat with no trainer card has no trainer rule.** A training seat can
+  still be added for it, and the real seat is filled as on any shift.
+- **The trainer must also be qualified for the seat.** Apart from Driver
+  Trainer and Officer Trainer, a trainer card does not clear a member for the
+  seat itself. A member needs both.
+- **A department qualification that is a seat's trainer card cannot be
+  deleted.** Choose another card for the seat first, or clear it.
+- **Removing one of your department's own seats** removes its trainer card
+  setting with it.
+
+| What if …                                                          | What happens                                                                                   |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| You name a trainer card for a seat that already has training shifts | Those shifts follow the new rule straight away. Members already in the real seat keep it       |
+| You clear a seat's trainer card                                    | Any qualified member can sign up for the real seat again, and the notice goes away             |
+| A trainer's card expires before the shift                          | They are not a trainer on that shift. The shift shows that a trainer is needed                 |
+| Nobody holds the seat's trainer card                               | Nobody can sign up for the real seat on a training shift. An officer can still assign a member |
 
 ### Close-Out Rules and Other Shift Settings
 
@@ -4767,7 +4805,8 @@ clears these seats while it is in force on the day of the shift:
 | Officer Trainer             | Officer, Captain, Lieutenant   |
 
 **Driver Trainer** and **Officer Trainer** _(2026-12-10)_ also name the
-members who may hold the real seat beside a trainee. See
+members who may hold the real seat beside a training seat. Your department
+can name a trainer for any other seat _(2026-12-11)_. See
 [Training shifts](#training-shifts-a-training-seat-for-the-driver-or-officer).
 
 A qualification also clears any of your department's own seats you have

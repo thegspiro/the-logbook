@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMockApiError, renderWithRouter } from '../test/utils';
 
@@ -18,6 +18,14 @@ const mockGetPrograms = vi.fn();
 // The program forms load the department's evaluation forms for their picker;
 // an empty list unless a test says otherwise.
 const mockListShiftEvaluationTemplates = vi.fn();
+
+// The department's own seats, which the Target Position offers and names. None
+// unless a test says otherwise.
+const seatSettings = vi.hoisted(() => ({ customPositions: [] as { value: string; label: string }[] }));
+vi.mock('../modules/scheduling/services/shiftSettingsApi', () => ({
+  ensureShiftSettingsLoaded: () => Promise.resolve(),
+  getCachedShiftSettings: () => ({ customPositions: seatSettings.customPositions }),
+}));
 
 vi.mock('../services/api', () => ({
   shiftEvaluationTemplateService: {
@@ -330,6 +338,44 @@ describe('CreatePipelinePage — enrollment rules', () => {
     await waitFor(() => expect(mockBuildProgram).toHaveBeenCalledTimes(1));
     return (mockBuildProgram.mock.calls[0]?.[0] as { program: Record<string, unknown> }).program;
   };
+
+  it('aims a program at one of the department’s own seats, by its value, and reviews it by its label', async () => {
+    seatSettings.customPositions = [{ value: 'rope_team', label: 'Rope Team' }];
+    try {
+      const user = userEvent.setup();
+      renderWithRouter(<CreatePipelinePage />);
+
+      await user.type(screen.getByLabelText(/Program Name/), 'Rope Candidate School');
+      const target = screen.getByLabelText(/Target Position/);
+      await user.selectOptions(
+        target,
+        within(within(target).getByRole('group', { name: 'This department’s own seats' })).getByRole('option', {
+          name: 'Rope Team',
+        })
+      );
+      await user.selectOptions(screen.getByLabelText(/Structure Type/), 'flexible');
+      await user.click(screen.getByRole('button', { name: /Next/ })); // requirements
+      await user.click(screen.getByRole('button', { name: /Next/ })); // milestones
+      await user.click(screen.getByRole('button', { name: /Next/ })); // review
+
+      expect(screen.getByText('Rope Team')).toBeInTheDocument();
+      expect(screen.queryByText('rope_team')).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /Create Pipeline/ }));
+      await waitFor(() => expect(mockBuildProgram).toHaveBeenCalledTimes(1));
+      expect(mockBuildProgram.mock.calls[0]?.[0]).toMatchObject({ program: { target_position: 'rope_team' } });
+    } finally {
+      seatSettings.customPositions = [];
+    }
+  });
+
+  it('says what a target position that names a crew seat does', () => {
+    renderWithRouter(<CreatePipelinePage />);
+
+    expect(screen.getByText(/It does not restrict who you can enroll\./)).toHaveTextContent(
+      'Where it names a crew seat, members enrolled in the program can take that seat’s training seat on a shift.'
+    );
+  });
 
   it('offers other programs but not templates, and sends both settings', async () => {
     const user = userEvent.setup();

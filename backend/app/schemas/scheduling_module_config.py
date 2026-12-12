@@ -12,11 +12,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 from app.services.qualification_service import (
+    MAX_QUALIFICATION_CODE_LENGTH,
     QUALIFICATIONS,
     is_built_in_seat,
     is_department_code,
     known_qualification_codes,
 )
+from app.utils.positions import SEAT_NAME_MAX_LENGTH, training_seat_base
 
 _camel_config = ConfigDict(
     from_attributes=True, alias_generator=to_camel, populate_by_name=True
@@ -111,6 +113,38 @@ class ShiftSettingsSchema(BaseModel):
     custom_positions: List[CustomPositionSchema] = Field(..., max_length=100)
     apparatus_type_defaults: Dict[str, ApparatusTypeDefaultsSchema]
     resource_type_defaults: Dict[str, ResourceTypeDefaultsSchema]
+    # Seat -> the qualification that makes a member its trainer (owner
+    # decision, 2026-12-11). A seat left out has no trainer rule. Keys are
+    # seat names, not field names, so they are not camel-cased.
+    trainer_qualifications: Dict[str, str] = Field(..., max_length=200)
+
+    @field_validator("trainer_qualifications")
+    @classmethod
+    def _known_trainer_cards(cls, cards: Dict[str, str]) -> Dict[str, str]:
+        """Refuse a seat or a card that cannot be one, and trim both.
+
+        Whether a seat is the department's, and whether a department-shaped
+        code is one it defined, need the database:
+        ``SchedulingModuleConfigService.update_settings`` settles those.
+        """
+        cleaned: Dict[str, str] = {}
+        for seat, code in cards.items():
+            name, card = seat.strip(), code.strip()
+            if not name or len(name) > SEAT_NAME_MAX_LENGTH:
+                raise ValueError("A seat's name is 1 to 100 characters.")
+            if training_seat_base(name) is not None:
+                raise ValueError(
+                    f"'{name}' is a training seat. A trainer card goes on the "
+                    "seat it trains for."
+                )
+            if card not in QUALIFICATIONS and not is_department_code(card):
+                raise ValueError(
+                    f"Unknown qualification: {card[:MAX_QUALIFICATION_CODE_LENGTH]}. "
+                    "A trainer card is one of the built-in qualifications or "
+                    "one this department has defined."
+                )
+            cleaned[name] = card
+        return cleaned
 
 
 class ShiftSettingsResponse(BaseModel):

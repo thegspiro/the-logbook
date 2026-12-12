@@ -47,9 +47,11 @@ from app.services.qualification_service import (
     department_qualification_labels,
     positions_for_qualifications,
     qualification_label,
-    trainer_qualification,
 )
-from app.services.scheduling_module_config_service import load_custom_positions
+from app.services.scheduling_module_config_service import (
+    load_custom_positions,
+    load_trainer_cards,
+)
 from app.utils.membership import (
     effective_member_class,
     is_administrative,
@@ -168,6 +170,9 @@ def _disambiguate_label(label: str, slug: str, taken: set) -> str:
 class ShiftEligibilityService:
     def __init__(self, db: AsyncSession):
         self.db = db
+        # organization id -> seat -> trainer card, read once per instance: a
+        # calendar asks the same question for every seat of every shift.
+        self._trainer_cards: Dict[str, Dict[str, str]] = {}
 
     # ------------------------------------------------------------------
     # Org settings helpers
@@ -1145,9 +1150,15 @@ class ShiftEligibilityService:
 
         The trainer card is a qualification like any other, so it is asked as
         of the shift date: a card that lapses before the shift makes nobody a
-        trainer on it. False for a seat that has no trainer rule.
+        trainer on it. False for a seat the department has named no trainer
+        card for.
         """
-        code = trainer_qualification(seat)
+        key = str(organization_id)
+        cards = self._trainer_cards.get(key)
+        if cards is None:
+            cards = await load_trainer_cards(self.db, key)
+            self._trainer_cards[key] = cards
+        code = cards.get(str(seat or "").strip().casefold())
         if code is None:
             return False
         org = await self._get_org(organization_id)

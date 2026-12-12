@@ -182,10 +182,11 @@ class TrainingSeat(BaseModel):
 
     position: str
     seat: str
-    # The trainer rule (driver and officer seats only). While a trainee holds
-    # this training seat, the real seat beside it is for a designated trainer.
-    # ``trainer_needed`` is true when a trainee is on board and no designated
-    # trainer holds the real seat; ``trainer_user_id`` names the one who does.
+    # The trainer rule, for a seat the department has named a trainer card
+    # for. From the moment this training seat exists, the real seat beside it
+    # is for a designated trainer. ``trainer_needed`` is true when no
+    # designated trainer holds the real seat; ``trainer_user_id`` names the
+    # one who does.
     # Both are the server's verdict, so no screen re-derives who is a trainer.
     trainer_needed: bool = False
     trainer_user_id: Optional[str] = None

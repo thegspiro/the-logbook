@@ -6,7 +6,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { COURSE_QUALIFICATIONS } from '../../../constants/enums';
+import { COURSE_QUALIFICATIONS, POSITION_LABELS } from '../../../constants/enums';
 import { qualificationCatalogueService } from '../../../services/api';
 import type { PositionOption, ShiftSettings } from '../types/shiftSettings';
 import { BUILTIN_POSITIONS } from '../types/shiftSettings';
@@ -95,11 +95,22 @@ export const PositionNamesCard: React.FC<PositionNamesCardProps> = ({
   };
 
   const removeCustomPosition = (val: string) => {
-    onSettingsChange((prev) => ({
-      ...prev,
-      customPositions: prev.customPositions.filter((p) => p.value !== val),
-      enabledPositions: prev.enabledPositions.filter((p) => p !== val),
-    }));
+    onSettingsChange((prev) => {
+      // The seat's trainer card goes with it (Seat trainers card). Left in the
+      // map it would be saved for a seat that no longer exists, and would
+      // attach itself to a different seat later added under the same key. A
+      // custom entry that spells a built-in seat leaves that seat's card be.
+      const trainerQualifications = { ...prev.trainerQualifications };
+      if (!BUILTIN_POSITIONS.some((p) => p.value === val) && POSITION_LABELS[val] === undefined) {
+        delete trainerQualifications[val];
+      }
+      return {
+        ...prev,
+        customPositions: prev.customPositions.filter((p) => p.value !== val),
+        enabledPositions: prev.enabledPositions.filter((p) => p !== val),
+        trainerQualifications,
+      };
+    });
   };
 
   return (

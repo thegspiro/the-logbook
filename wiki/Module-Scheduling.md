@@ -207,9 +207,12 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
    member is qualified for as of the shift date (`QUALIFICATIONS` in
    `app/services/qualification_service.py`; `officer_in_charge` clears the
    three `OFFICER_SEATS`; `driver_trainer` and `officer_trainer` clear the
-   seat they train for and, via `TRAINER_QUALIFICATIONS`, are what
-   `_validate_assignment_candidate` asks of a member signing themselves into
-   that seat while a trainee holds its training seat), positions unlocked by completed training, and
+   seat they train for. The department names a trainer card per seat in
+   `scheduling_module_configs.trainer_qualifications`, read by
+   `load_trainer_cards` and defaulting to `TRAINER_QUALIFICATIONS`; that card
+   is what `_validate_assignment_candidate` asks of a member signing
+   themselves into a seat from the moment the shift has a training seat for
+   it), positions unlocked by completed training, and
    org-wide open positions. A held RBAC position confers nothing. A
    qualification the department defined itself (`organization_qualifications`,
    codes prefixed `dept_`) is not in `QUALIFICATIONS` and clears only a custom

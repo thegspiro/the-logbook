@@ -58,6 +58,16 @@ class SchedulingModuleConfig(Base):
         JSON, nullable=True
     )
 
+    # -- Seat trainers --
+    # {"driver": "driver_trainer", "rescue_tech": "dept_rope_rescue"} — the
+    # qualification that makes a member a seat's trainer. While a shift has a
+    # training seat for that seat, only its holders may sign up for the real
+    # one. A seat that is not listed has no such rule. NULL means never
+    # saved, and reads as the two rules that used to be fixed in code.
+    trainer_qualifications: Mapped[Optional[dict[str, str]]] = mapped_column(
+        JSON, nullable=True
+    )
+
     # -- Crew defaults per apparatus / event-resource type --
     # Nested keys are stored camelCase (e.g. "minStaffing") — the wire and
     # frontend shape — so the JSON round-trips without a mapping layer.

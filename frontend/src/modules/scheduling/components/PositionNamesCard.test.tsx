@@ -122,6 +122,48 @@ describe('PositionNamesCard', () => {
     });
   });
 
+  it('takes a removed seat’s trainer card out of the map with it, and no other', async () => {
+    const settings: ShiftSettings = {
+      ...DEFAULT_SETTINGS,
+      customPositions: [
+        { value: 'tillerman', label: 'Tillerman' },
+        { value: 'rope_team', label: 'Rope Team' },
+      ],
+      enabledPositions: [...DEFAULT_SETTINGS.enabledPositions, 'tillerman', 'rope_team'],
+      trainerQualifications: {
+        driver: 'driver_trainer',
+        tillerman: 'dept_tiller_trainer',
+        rope_team: 'dept_rope_trainer',
+      },
+    };
+    const onSettingsChange = vi.fn<(updater: (prev: ShiftSettings) => ShiftSettings) => void>();
+    const user = userEvent.setup();
+    render(<PositionNamesCard settings={settings} onSettingsChange={onSettingsChange} allPositionOptions={[]} />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove Tillerman' }));
+
+    const next = onSettingsChange.mock.calls[0]?.[0]?.(settings);
+    expect(next?.customPositions).toEqual([{ value: 'rope_team', label: 'Rope Team' }]);
+    expect(next?.trainerQualifications).toEqual({ driver: 'driver_trainer', rope_team: 'dept_rope_trainer' });
+  });
+
+  it('leaves a built-in seat’s trainer card alone when a custom entry spelling that seat is removed', async () => {
+    const settings: ShiftSettings = {
+      ...DEFAULT_SETTINGS,
+      customPositions: [{ value: 'driver', label: 'Engineer' }],
+      trainerQualifications: { driver: 'driver_trainer' },
+    };
+    const onSettingsChange = vi.fn<(updater: (prev: ShiftSettings) => ShiftSettings) => void>();
+    const user = userEvent.setup();
+    render(<PositionNamesCard settings={settings} onSettingsChange={onSettingsChange} allPositionOptions={[]} />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove Engineer' }));
+
+    expect(onSettingsChange.mock.calls[0]?.[0]?.(settings).trainerQualifications).toEqual({
+      driver: 'driver_trainer',
+    });
+  });
+
   it('labels the position ticks as not in effect yet', () => {
     // Nothing reads `enabledPositions`: the template and shift pickers offer a
     // fixed list. A tick that changes nothing must say so (CLAUDE.md #19).

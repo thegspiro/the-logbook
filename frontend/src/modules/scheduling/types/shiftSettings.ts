@@ -124,6 +124,14 @@ export interface ShiftSettings {
   overtimeThresholdHoursPerWeek: number;
   enabledPositions: string[];
   customPositions: CustomPosition[];
+  /**
+   * Each seat's "trainer card": seat value (built-in or a custom seat's
+   * `value`) -> the qualification code a member must hold to take the real
+   * seat while the shift has a training seat beside it. A seat absent from the
+   * map has no trainer rule. The server validates the codes and drops entries
+   * for seats the department no longer defines.
+   */
+  trainerQualifications: Record<string, string>;
   apparatusTypeDefaults: Record<string, ApparatusTypeDefaults>;
   resourceTypeDefaults: Record<string, ResourceTypeDefaults>;
 }
@@ -142,6 +150,15 @@ export interface ShiftSettings {
  */
 export const SETTINGS_KEY = 'scheduling_settings';
 
+/**
+ * The trainer cards a department has until it chooses its own. Mirrors the
+ * server's default for `trainerQualifications`, which is the authority.
+ */
+export const DEFAULT_TRAINER_QUALIFICATIONS: Record<string, string> = {
+  driver: 'driver_trainer',
+  officer: 'officer_trainer',
+};
+
 export const DEFAULT_SETTINGS: ShiftSettings = {
   defaultDurationHours: 12,
   defaultMinStaffing: 4,
@@ -149,6 +166,7 @@ export const DEFAULT_SETTINGS: ShiftSettings = {
   overtimeThresholdHoursPerWeek: 48,
   enabledPositions: ['officer', 'driver', 'firefighter', 'ems', 'captain', 'lieutenant'],
   customPositions: [],
+  trainerQualifications: { ...DEFAULT_TRAINER_QUALIFICATIONS },
   apparatusTypeDefaults: { ...DEFAULT_APPARATUS_TYPE_POSITIONS },
   resourceTypeDefaults: { ...DEFAULT_RESOURCE_TYPE_POSITIONS },
 };

@@ -27,6 +27,7 @@ from app.services.qualification_service import (
     QUALIFICATIONS,
     is_department_code,
 )
+from app.utils.positions import custom_seat_labels, position_label
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 #: The most definitions one department may hold. A ceiling on a list every
@@ -122,6 +123,26 @@ class DepartmentQualificationService:
                 if isinstance(code, str):
                     listing.setdefault(code.strip(), []).append(name)
         return listing
+
+    async def _trainer_card_seats(
+        self, organization_id: str, code: str, lock: bool = False
+    ) -> List[str]:
+        """Names of the seats whose trainer card is ``code``."""
+        query = select(
+            SchedulingModuleConfig.trainer_qualifications,
+            SchedulingModuleConfig.custom_positions,
+        ).where(SchedulingModuleConfig.organization_id == organization_id)
+        if lock:
+            query = query.with_for_update(read=True)
+        row = (await self.db.execute(query)).first()
+        if row is None or not isinstance(row[0], dict):
+            return []
+        labels = custom_seat_labels(row[1])
+        return sorted(
+            position_label(seat, labels)
+            for seat, card in row[0].items()
+            if card == code and isinstance(seat, str)
+        )
 
     async def _holder_counts(
         self, organization_id: str, lock: bool = False, code: Optional[str] = None
@@ -351,7 +372,10 @@ class DepartmentQualificationService:
                 )
             ).get(row.code, [])
         )
-        if holders or seats or courses:
+        trainer_seats = await self._trainer_card_seats(
+            organization_id, row.code, lock=True
+        )
+        if holders or seats or courses or trainer_seats:
             # One reason per thing in the way. A department names as many
             # seats and courses as it likes, so the list is cut to what the
             # refusal can carry rather than joined whole.
@@ -363,6 +387,9 @@ class DepartmentQualificationService:
                 )
             reasons.extend(f"the {seat} seat lists it" for seat in seats)
             reasons.extend(f"the {course} course certifies it" for course in courses)
+            reasons.extend(
+                f"it is the trainer card for the {seat} seat" for seat in trainer_seats
+            )
             raise QualificationInUse(
                 list_within_detail_limit(
                     f"'{row.label}' cannot be deleted while ",
