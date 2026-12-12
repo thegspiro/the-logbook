@@ -133,6 +133,8 @@ const TESTS = [
   test_('t-voided', {
     template_id: 'tpl-medical',
     template_name: MEDICAL,
+    examiner_id: 'u-sortiz',
+    examiner_name: 'Sam Ortiz',
     status: 'voided',
     void_reason: VOID_REASON,
     voided_at: '2027-03-05T09:00:00Z',
@@ -198,11 +200,11 @@ test('capture 15-skills-09-member', async ({ page }) => {
     });
     await shot('list', async () => {
       await expect(row('Kara Smithers')).toContainText('Practice');
-      await expect(row('Dana Smiley').filter({ hasText: 'Voided' })).toContainText('Withdrawn');
+      await expect(row('Sam Ortiz')).toContainText('Withdrawn');
       await page.waitForTimeout(800);
     });
     await shot('open', async () => {
-      await tap(page, row('Dana Smiley').filter({ hasNotText: 'Voided' }));
+      await tap(page, row('Dana Smiley'));
       await page.waitForURL('**/my-skill-tests/t-official');
       await main.getByText('How this score was calculated').waitFor();
       await settle(page);
@@ -226,7 +228,7 @@ test('capture 15-skills-09-member', async ({ page }) => {
     });
     await shot('voided', async () => {
       await offCamera(openList);
-      await tap(page, row('Dana Smiley').filter({ hasText: 'Voided' }));
+      await tap(page, row('Sam Ortiz'));
       await page.waitForURL('**/my-skill-tests/t-voided');
       await main.getByText(`Reason: ${VOID_REASON}`).waitFor();
       await settle(page);
