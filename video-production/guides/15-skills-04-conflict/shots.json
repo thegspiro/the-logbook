@@ -14,7 +14,7 @@
   "shots": [
     {
       "id": "hook",
-      "say": "Here is a situation that used to lose work quietly. Two examiners on one evaluation. Or, more often, you are scoring on a tablet in the bay, and a training officer opens the same test on a desktop to fix a typo."
+      "say": "Here is a situation that used to lose work quietly. Two examiners on one evaluation. Or, more often, you are scoring on a tablet in the bay, and a training officer opens the same test on a desktop to fix the spelling in your note."
     },
     {
       "id": "score",
@@ -38,7 +38,7 @@
     },
     {
       "id": "reload",
-      "say": "Reload, and you are looking at what is actually saved, including their change."
+      "say": "Reload, and you are looking at what is actually saved. Their spelling fix is in, and the step you scored since is blank."
     },
     {
       "id": "reenter",

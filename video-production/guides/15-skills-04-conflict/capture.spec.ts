@@ -9,19 +9,23 @@ import { MODULE_CONFIG, TRAUMA, TRAUMA_ITEM } from '../15-skills-01-sheet/skills
  * Skills Testing, Chapter 4 — "Two People, One Test", on a landscape tablet.
  *
  * A member is part way through John Smith's evaluation when a training
- * officer saves a change to the same test elsewhere (the mock bumps the
- * stored version). The examiner's next save, by hand or by autosave, carries
+ * officer corrects the spelling in a note on the same test elsewhere (the
+ * mock stores the corrected note and bumps the version). The examiner's next save, by hand or by autosave, carries
  * the old version and is refused with a 409: the banner says scoring is not
  * being saved and autosave stops (asserted: no write lands while the banner
- * is up). Reloading fetches the stored results, the examiner re-scores the
+ * is up). Reloading fetches the stored results, with the officer's corrected
+ * note and without the examiner's unsaved mark (both asserted), the examiner re-scores the
  * step that was lost, and the next save carries the new version (asserted).
  * Every name and number is invented.
  */
 
 const SCREEN = { width: 1180, height: 820 };
 const TEST_ID = 'test-js-2';
+const BSI_NOTE = 'Note for Takes body substance isolation precautions';
+const TYPO = 'Glvoes and eye protecton on before aproach';
+const FIXED = 'Gloves and eye protection on before approach';
 
-const stored = (bsi: boolean): unknown[] => [
+const stored = (note: string): unknown[] => [
   {
     section_id: 'section-0',
     section_name: 'Scene Size-Up',
@@ -29,7 +33,8 @@ const stored = (bsi: boolean): unknown[] => [
       {
         criterion_id: 'criterion-0-0',
         criterion_label: 'Takes body substance isolation precautions',
-        passed: bsi,
+        passed: true,
+        notes: note,
       },
     ],
   },
@@ -37,7 +42,7 @@ const stored = (bsi: boolean): unknown[] => [
 
 const state = {
   version: 3,
-  results: stored(true),
+  results: stored(TYPO),
   officerSaved: false,
   refused: [] as number[],
   accepted: [] as { expected: unknown; results: unknown }[],
@@ -129,6 +134,7 @@ test('capture 15-skills-04-conflict', async ({ page }) => {
       // The officer's save, on another screen: the stored test moves on a
       // version, so everything this tablet sends from here is out of date.
       state.officerSaved = true;
+      state.results = stored(FIXED);
       state.version += 1;
       await centre(page, mechanism);
       await tap(page, mechanism);
@@ -156,8 +162,9 @@ test('capture 15-skills-04-conflict', async ({ page }) => {
       await tap(page, main.getByRole('button', { name: 'Reload current results' }));
       await expect(banner).toHaveCount(0);
       await expect(mechanism).toHaveAttribute('aria-pressed', 'false');
+      await expect(main.getByRole('textbox', { name: BSI_NOTE })).toHaveValue(FIXED);
       await settle(page);
-      await centre(page, mechanism);
+      await centre(page, main.getByRole('textbox', { name: BSI_NOTE }));
     });
     await shot('reenter', async () => {
       await tap(page, mechanism);
