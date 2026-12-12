@@ -50,7 +50,7 @@
     },
     {
       "id": "rejected",
-      "say": "Without the webhook I D there's no way to prove a message really came from PayPal, so every one would be turned away."
+      "say": "That webhook number is how The Logbook proves a message really came from PayPal. Until it is filled in, every message is turned away."
     },
     {
       "id": "paste",
@@ -80,7 +80,7 @@
     },
     {
       "id": "short",
-      "say": "Casey named the right order but sent forty dollars against forty two forty owed. Close is not exact, so it waits for you."
+      "say": "Casey named the right order, but paid a little less than the balance. Close is not exact, so that one waits for you."
     },
     {
       "id": "apply",
