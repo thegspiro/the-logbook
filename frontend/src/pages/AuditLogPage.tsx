@@ -154,21 +154,18 @@ const AuditLogPage: React.FC = () => {
   const handleExport = async () => {
     setExporting(true);
     try {
-      const data = await auditLogService.exportAll({
+      const blob = await auditLogService.downloadExport({
         severity: severity || undefined,
         event_category: category || undefined,
       });
-      saveBlob(
-        new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-        `audit-log-${getTodayLocalDate(tz)}.json`
-      );
+      saveBlob(blob, `audit-log-${getTodayLocalDate(tz)}.json`);
       // The export route has no free-text search, so a search shown on screen
       // is not in the file; saying so keeps the file from being read as the
       // filtered list.
       toast.success(
         search
-          ? `Exported ${data.total_entries} entries. The search box does not apply to exports; severity and category do.`
-          : `Exported ${data.total_entries} entries.`
+          ? 'Audit log exported. The search box does not apply to exports; severity and category do.'
+          : 'Audit log exported.'
       );
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not export the audit log'));

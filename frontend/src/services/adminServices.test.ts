@@ -19,7 +19,6 @@ vi.mock('./apiClient', () => ({
 }));
 
 import {
-  AUDIT_EXPORT_PAGE_SIZE,
   LIST_ALL_PAGE_SIZE,
   auditLogService,
   dashboardService,
@@ -226,60 +225,25 @@ describe('memberQualificationService.list', () => {
   );
 });
 
-describe('auditLogService.exportAll', () => {
-  const page = (ids: number[]) => ({
-    data: {
-      exported_at: '2026-12-12T13:00:00+00:00',
-      exported_by: 'it.manager',
-      total_entries: ids.length,
-      entries: ids.map((id) => ({ id, event_type: 'login', current_hash: `h${id}` })),
-    },
-  });
-  const ids = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
-
+describe('auditLogService.downloadExport', () => {
   beforeEach(() => {
     mockGet.mockReset();
-    mockGet.mockResolvedValue(page([]));
   });
 
-  it('walks forward by id until a short page, and keeps every entry', async () => {
-    mockGet
-      .mockResolvedValueOnce(page(ids(1, AUDIT_EXPORT_PAGE_SIZE)))
-      .mockResolvedValueOnce(page(ids(AUDIT_EXPORT_PAGE_SIZE + 1, 2)));
+  it('fetches the file route as a blob with the filters, and returns the bytes untouched', async () => {
+    // 19 digits: a JSON.parse round trip would write ...123460.
+    const text = '{"entries": [{"id": 1, "timestamp_nanos": 1797083760000123457}], "total_entries": 1}';
+    const blob = new Blob([text], { type: 'application/json' });
+    mockGet.mockResolvedValueOnce({ data: blob });
 
-    const result = await auditLogService.exportAll({ severity: 'warning', event_category: 'security' });
+    const result = await auditLogService.downloadExport({ severity: 'warning', event_category: 'security' });
 
-    expect(mockGet).toHaveBeenCalledTimes(2);
-    expect(mockGet).toHaveBeenNthCalledWith(1, '/security/audit-log/export', {
-      params: { severity: 'warning', event_category: 'security', start_id: undefined, limit: AUDIT_EXPORT_PAGE_SIZE },
-    });
-    expect(mockGet).toHaveBeenNthCalledWith(2, '/security/audit-log/export', {
-      params: {
-        severity: 'warning',
-        event_category: 'security',
-        start_id: AUDIT_EXPORT_PAGE_SIZE + 1,
-        limit: AUDIT_EXPORT_PAGE_SIZE,
-      },
-    });
-    expect(result.total_entries).toBe(AUDIT_EXPORT_PAGE_SIZE + 2);
-    expect(result.entries[result.entries.length - 1]).toEqual({
-      id: AUDIT_EXPORT_PAGE_SIZE + 2,
-      event_type: 'login',
-      current_hash: `h${AUDIT_EXPORT_PAGE_SIZE + 2}`,
-    });
-    expect(result.filters).toEqual({ severity: 'warning', event_category: 'security' });
-    expect(result.exported_by).toBe('it.manager');
-  });
-
-  it('makes one request when the first page is short', async () => {
-    mockGet.mockResolvedValueOnce(page([4, 9]));
-    const result = await auditLogService.exportAll();
     expect(mockGet).toHaveBeenCalledTimes(1);
-    expect(result.entries.map((e) => e.id)).toEqual([4, 9]);
-  });
-
-  it('rejects a body that is not the export rather than saving an empty file', async () => {
-    mockGet.mockResolvedValueOnce({ data: '<html>proxy error</html>' });
-    await expect(auditLogService.exportAll()).rejects.toThrow('unexpected response');
+    expect(mockGet).toHaveBeenCalledWith('/security/audit-log/export/file', {
+      params: { severity: 'warning', event_category: 'security' },
+      responseType: 'blob',
+    });
+    expect(result).toBe(blob);
+    expect(await result.text()).toContain('1797083760000123457');
   });
 });

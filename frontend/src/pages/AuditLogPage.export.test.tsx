@@ -2,7 +2,8 @@
  * The audit-log export route existed with no screen calling it, so the only
  * way to take an offline copy of the log was the raw API. The page now offers
  * Export to members who hold `audit.export`, carrying the severity and
- * category filters the route understands.
+ * category filters the route understands, and saves the server's file as
+ * sent.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -13,13 +14,13 @@ import { renderWithRouter } from '../test/utils';
 
 const mockList = vi.fn();
 const mockGetStats = vi.fn();
-const mockExportAll = vi.fn();
+const mockDownloadExport = vi.fn();
 
 vi.mock('../services/api', () => ({
   auditLogService: {
     list: (...args: unknown[]) => mockList(...args) as unknown,
     getStats: (...args: unknown[]) => mockGetStats(...args) as unknown,
-    exportAll: (...args: unknown[]) => mockExportAll(...args) as unknown,
+    downloadExport: (...args: unknown[]) => mockDownloadExport(...args) as unknown,
   },
 }));
 
@@ -46,26 +47,22 @@ vi.mock('react-hot-toast', () => ({
 
 import AuditLogPage from './AuditLogPage';
 
-const exported = {
-  exported_at: '2026-12-12T13:00:00+00:00',
-  exported_by: 'it.manager',
-  filters: {},
-  total_entries: 2,
-  entries: [{ id: 1 }, { id: 2 }],
-};
+const exported = new Blob(['{"entries": [{"id": 1, "timestamp_nanos": 1797083760000123457}]}'], {
+  type: 'application/json',
+});
 
 describe('AuditLogPage export', () => {
   beforeEach(() => {
     mockList.mockReset();
     mockGetStats.mockReset();
-    mockExportAll.mockReset();
+    mockDownloadExport.mockReset();
     mockSaveBlob.mockReset();
     mockCheckPermission.mockReset();
     vi.mocked(toast.success).mockReset();
     vi.mocked(toast.error).mockReset();
     mockList.mockResolvedValue({ logs: [], total: 0, skip: 0, limit: 25 });
     mockGetStats.mockResolvedValue({ total: 0, by_severity: {}, by_category: { security: 3 } });
-    mockExportAll.mockResolvedValue(exported);
+    mockDownloadExport.mockResolvedValue(exported);
     mockCheckPermission.mockImplementation((permission: string) => permission === 'audit.export');
   });
 
@@ -86,12 +83,13 @@ describe('AuditLogPage export', () => {
     await user.click(screen.getByRole('button', { name: 'Export' }));
 
     await waitFor(() => expect(mockSaveBlob).toHaveBeenCalledTimes(1));
-    expect(mockExportAll).toHaveBeenCalledWith({ severity: 'warning', event_category: 'security' });
+    expect(mockDownloadExport).toHaveBeenCalledWith({ severity: 'warning', event_category: 'security' });
     const [blob, fileName] = mockSaveBlob.mock.calls[0] as [Blob, string];
     expect(fileName).toMatch(/^audit-log-\d{4}-\d{2}-\d{2}\.json$/);
-    expect(blob.type).toBe('application/json');
-    expect(JSON.parse(await blob.text())).toEqual(exported);
-    expect(toast.success).toHaveBeenCalledWith('Exported 2 entries.');
+    // The server's bytes are saved as they came, so the 19-digit timestamp
+    // its row hash covers is not rounded by a parse.
+    expect(blob).toBe(exported);
+    expect(toast.success).toHaveBeenCalledWith('Audit log exported.');
   });
 
   it('says the search box is not part of the export when a search is applied', async () => {
@@ -103,12 +101,12 @@ describe('AuditLogPage export', () => {
     await user.click(screen.getByRole('button', { name: 'Export' }));
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
-    expect(mockExportAll).toHaveBeenCalledWith({ severity: undefined, event_category: undefined });
+    expect(mockDownloadExport).toHaveBeenCalledWith({ severity: undefined, event_category: undefined });
     expect(vi.mocked(toast.success).mock.calls[0]?.[0]).toContain('does not apply to exports');
   });
 
   it('reports a failed export and saves nothing', async () => {
-    mockExportAll.mockRejectedValueOnce(new Error('Re-verification was cancelled'));
+    mockDownloadExport.mockRejectedValueOnce(new Error('Re-verification was cancelled'));
     const user = userEvent.setup();
     renderWithRouter(<AuditLogPage />);
 

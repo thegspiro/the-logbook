@@ -156,11 +156,16 @@ database: **`AUDIT_LOG_LEGACY_MAX_ID`** (default `0`).
 ### Audit Log Export — `session_id` Redaction
 
 **Administration → Audit Log** offers **Export** to members holding
-`audit.export`. It applies the page's severity and category filters (the route
-has no free-text search, so the search box is not applied), pages through the
-route 10,000 rows at a time by id, and saves the result as one JSON file. The
-route requires a recent step-up, so the page asks the member to re-verify
-first when needed.
+`audit.export`. It saves `GET /api/v1/security/audit-log/export/file`, which
+carries the same records and controls as the route above, without its
+10,000-row cap. The page's severity and category filters are applied; the
+search box is not, since neither route has a free-text search. The file is read
+with one SELECT, so it is one consistent snapshot: paging by id across requests
+would miss an entry that took a lower id and committed after its page had
+passed. The browser saves the response without parsing it, so
+`timestamp_nanos` (19 digits, past a JavaScript number's exact range) stays the
+integer its row hash covers. The route requires a recent step-up, and the page
+asks the member to re-verify when needed.
 
 `GET /api/v1/security/audit-log/export` is scoped to the caller's organization
 and returns the full chain values for offline integrity verification. The raw

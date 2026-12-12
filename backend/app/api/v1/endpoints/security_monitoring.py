@@ -11,12 +11,15 @@ Provides endpoints for:
 """
 
 import hashlib
+import json
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, AsyncIterator
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
+from fastapi.responses import StreamingResponse
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Select
 
 from app.api.dependencies import require_permission, require_stepup
 from app.core.audit import (
@@ -43,6 +46,7 @@ from app.services.security_monitoring import (
     ThreatLevel,
     security_monitor,
 )
+from app.utils.streamed_query import iter_row_batches
 
 router = APIRouter()
 
@@ -644,6 +648,92 @@ def _export_entry(log: AuditLog) -> dict[str, Any]:
     # credential and leaves only as its fingerprint.
     entry["session_id"] = _fingerprint_session_id(log.session_id)
     return entry
+
+
+@router.get("/audit-log/export/file")
+async def download_audit_log_export(
+    request: Request,
+    event_type: str | None = Query(None, description="Filter by event type"),
+    event_category: str | None = Query(None, description="Filter by category"),
+    severity: str | None = Query(None, description="Filter by severity"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("audit.export")),
+    _stepup: User = Depends(require_stepup),
+):
+    """
+    Download every matching audit entry as one JSON file.
+
+    Same records and controls as ``GET /audit-log/export``, without its
+    10,000-row cap. Requires audit.export and a recent step-up.
+
+    Read with one SELECT, so the file is one consistent snapshot: paging by
+    id across requests would miss an entry that took a lower id but committed
+    after the page that passed it, leaving a hole in the chain the file is
+    for. The body is streamed straight from the rows, never parsed by the
+    browser, so ``timestamp_nanos`` (19 digits, past a JavaScript number's
+    exact range) reaches the file as the integer its row hash covers.
+    """
+    org_id = str(current_user.organization_id)
+    query = select(AuditLog).where(AuditLog.organization_id == org_id)
+    if event_type:
+        query = query.where(AuditLog.event_type == event_type)
+    if event_category:
+        query = query.where(AuditLog.event_category == event_category)
+    if severity:
+        query = query.where(AuditLog.severity == severity)
+    query = query.order_by(AuditLog.id)
+
+    filters = {
+        "event_type": event_type,
+        "event_category": event_category,
+        "severity": severity,
+    }
+    await log_audit_event(
+        db=db,
+        event_type="audit_log_exported",
+        event_category="security",
+        severity="warning",
+        event_data={
+            "exported_by": current_user.username,
+            "format": "file",
+            "filters": filters,
+        },
+        user_id=str(current_user.id),
+        organization_id=org_id,
+        ip_address=get_client_ip(request),
+    )
+    # Committed before the body streams: a download the member abandons
+    # part-way rolls the request's transaction back, which would otherwise
+    # take the record of the export with it.
+    await db.commit()
+
+    header = {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_by": current_user.username,
+        "filters": filters,
+    }
+    return StreamingResponse(
+        _export_file_chunks(db, query, header),
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="audit-log.json"'},
+    )
+
+
+async def _export_file_chunks(
+    db: AsyncSession, query: Select, header: dict[str, Any]
+) -> AsyncIterator[str]:
+    """The export file, one batch of rows at a time.
+
+    ``total_entries`` closes the document because the count is only known
+    once the last row is written.
+    """
+    yield json.dumps(header)[:-1] + ', "entries": ['
+    total = 0
+    async for batch in iter_row_batches(db, query, scalars=True):
+        for log in batch:
+            yield ("," if total else "") + json.dumps(_export_entry(log), default=str)
+            total += 1
+    yield f'], "total_entries": {total}}}'
 
 
 @router.get("/intrusion-detection/status")
