@@ -448,3 +448,68 @@ class TestMemberIsToldWhenTheOutcomeDiffers:
         )
 
         assert await _member_notices(db_session, org, alice) == []
+
+
+async def _switch_off(db, org, field):
+    config = (
+        await db.execute(
+            select(SelfReportConfig).where(SelfReportConfig.organization_id == org.id)
+        )
+    ).scalar_one()
+    setattr(config, field, False)
+    await db.flush()
+
+
+class TestTheDepartmentsNotificationSwitches:
+    """The two Notifications checkboxes on the review settings are obeyed.
+
+    They were stored and shown but read by nothing, so a department that
+    turned them off kept getting the notifications (CLAUDE.md pitfall 19).
+    """
+
+    async def test_officers_are_not_prompted_when_switched_off(self, db_session):
+        org, alice, bob, _, member = await _department(db_session)
+        await _switch_off(db_session, org, "notify_officer_on_submit")
+
+        submission = await _submit(db_session, org, member)
+
+        assert submission.status == SubmissionStatus.PENDING_REVIEW
+        for officer in (alice, bob):
+            assert await _active_prompts(db_session, org, officer) == []
+
+    async def test_the_member_is_not_told_when_switched_off(self, db_session):
+        org, alice, _, _, member = await _department(db_session)
+        await _switch_off(db_session, org, "notify_member_on_decision")
+        submission = await _submit(db_session, org, member)
+
+        await TrainingSubmissionService(db_session).review_submission(
+            submission.id, alice.id, org.id, "reject", reviewer_notes="No."
+        )
+
+        assert await _member_notices(db_session, org, member) == []
+
+    async def test_a_reversal_tells_nobody_when_both_are_off(self, db_session):
+        org, alice, bob, _, member = await _department(db_session)
+        await _switch_off(db_session, org, "notify_officer_on_submit")
+        await _switch_off(db_session, org, "notify_member_on_decision")
+        service = TrainingSubmissionService(db_session)
+        submission = await _submit(db_session, org, member)
+        await service.review_submission(submission.id, alice.id, org.id, "approve")
+
+        await service.reverse_approval(
+            submission.id, alice.id, org.id, reason="Approved the wrong entry."
+        )
+
+        assert await _member_notices(db_session, org, member) == []
+        assert await _active_prompts(db_session, org, bob) == []
+
+    async def test_one_switch_leaves_the_other_alone(self, db_session):
+        org, alice, _, _, member = await _department(db_session)
+        await _switch_off(db_session, org, "notify_officer_on_submit")
+        submission = await _submit(db_session, org, member)
+
+        await TrainingSubmissionService(db_session).review_submission(
+            submission.id, alice.id, org.id, "reject"
+        )
+
+        assert len(await _member_notices(db_session, org, member)) == 1
