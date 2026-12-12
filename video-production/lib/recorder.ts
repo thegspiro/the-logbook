@@ -142,17 +142,9 @@ export async function tap(page: Page, target: Locator): Promise<void> {
   }
   // Wait for the target to stop moving: a smooth scroll started by focusing a
   // field or by centre() can still be running, and a press at the position
-  // measured mid-scroll lands beside the control. 8E's Add Candidate missed
-  // this way on one run in two.
-  // Two still readings in a row, and up to three seconds: a smooth scroll up
-  // a long form (11-build-01's Add Phase, from the fourth phase) outlasted
-  // the old 1.2 s limit, and the press landed above the button.
-  for (let i = 0, still = 0; i < 50 && box && still < 2; i += 1) {
-    await page.waitForTimeout(60);
-    const again = await target.boundingBox();
-    still = again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5 ? still + 1 : 0;
-    box = again;
-  }
+  // measured mid-scroll lands beside the control (8E's Add Candidate,
+  // 11-build-01's Add Phase, 11-build-02's Link Existing).
+  box = await holdStill(target);
   if (!box) throw new Error('tap target has no bounding box');
   if (await covered()) throw new Error('tap target is covered by another element');
   const x = box.x + box.width / 2;
@@ -262,6 +254,24 @@ export async function bottomMost(loc: Locator): Promise<Locator> {
 export async function centre(page: Page, target: Locator): Promise<void> {
   await target.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   await page.waitForTimeout(800);
+  await holdStill(target);
+}
+
+/**
+ * Wait, up to four seconds, until `target` has not moved across four readings
+ * 80 ms apart. A long smooth scroll can pause for a frame or two mid-way, so
+ * two matching readings were not enough: 11-build-02's press on Link Existing
+ * was measured in such a pause and landed on Save draft once the scroll went on.
+ */
+async function holdStill(target: Locator): Promise<Awaited<ReturnType<Locator['boundingBox']>>> {
+  let box = await target.boundingBox();
+  for (let i = 0, still = 0; i < 50 && box && still < 4; i += 1) {
+    await target.page().waitForTimeout(80);
+    const again = await target.boundingBox();
+    still = again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5 ? still + 1 : 0;
+    box = again;
+  }
+  return box;
 }
 
 export type Shot = (id: string, act: () => Promise<void>) => Promise<void>;
