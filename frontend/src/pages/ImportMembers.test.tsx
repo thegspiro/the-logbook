@@ -126,6 +126,10 @@ describe('ImportMembers', () => {
     expect(screen.getByText('Import Members from CSV')).toBeInTheDocument();
     expect(screen.getByText('How to Import Members')).toBeInTheDocument();
     expect(screen.getByText('Download CSV Template')).toBeInTheDocument();
+    // The importer rejects the template's example row; the instructions used
+    // to say it was imported like any other.
+    expect(screen.getByText(/Delete the sample row — if it is left in, that row is rejected/)).toBeInTheDocument();
+    expect(screen.queryByText(/imported like any other row/)).not.toBeInTheDocument();
   });
 
   // Regression: the template used to ship `membershipNumber` while the

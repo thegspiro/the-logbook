@@ -1098,7 +1098,7 @@ const ImportMembers: React.FC = () => {
               Fill in member information — <strong>firstName</strong>, <strong>lastName</strong> and{' '}
               <strong>email</strong> are required on every row; the rest are optional
             </li>
-            <li>Replace the sample row — it is imported like any other row if left in</li>
+            <li>Delete the sample row — if it is left in, that row is rejected</li>
             <li>Wrap any value containing a comma in double quotes, or its row will be rejected</li>
             <li>
               {nextMembershipId
