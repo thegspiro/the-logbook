@@ -380,6 +380,9 @@ ENDPOINTS_DIR = os.path.join(
 STEPUP_HANDLERS = {
     # Exports
     ("security_monitoring.py", "export_audit_logs"),
+    # The same records as one server-built file: it hands over the whole
+    # log at once, so it re-verifies as the paged export does.
+    ("security_monitoring.py", "download_audit_log_export"),
     ("error_logs.py", "export_errors"),
     # Security and policy changes
     ("auth.py", "set_mfa_policy"),
