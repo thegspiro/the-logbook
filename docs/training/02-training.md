@@ -734,6 +734,10 @@ again, leaves it withdrawn. Only an officer does, in one of two ways:
 - **Edit** and save it brings it back as your own entry, on the dates you
   give it.
 
+A qualification import does not bring a withdrawn card back. A row for one
+is listed as an error in the preview, and nothing is written for it until the
+card is restored on the member's profile.
+
 A withdrawn card does not stop a department-defined qualification from being
 deleted.
 

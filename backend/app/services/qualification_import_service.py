@@ -157,7 +157,7 @@ class QualificationImportService:
         # the lock, so one deleted meanwhile fails the import rather than
         # being stored.
         department = await department_qualification_labels(self.db, organization_id)
-        held = await self._held_pairs(organization_id)
+        held, withdrawn = await self._held_pairs(organization_id)
 
         result = ImportResult(total_rows=0)
         seen: Dict[Tuple[str, str], int] = {}
@@ -216,6 +216,19 @@ class QualificationImportService:
                 else:
                     seen[key] = line
 
+            if (
+                member is not None
+                and code is not None
+                and (str(member.id), code) in withdrawn
+            ):
+                # A bulk update must not undo an officer's withdrawal. Found
+                # in review: the row read as "Replace dates" and committing
+                # it made the card count again.
+                problems.append(
+                    "this qualification was withdrawn from the member by an "
+                    "officer; restore it on their profile first"
+                )
+
             if problems or member is None or code is None:
                 result.errors.append(ImportRowError(line, "; ".join(problems)))
                 continue
@@ -244,6 +257,9 @@ class QualificationImportService:
                     granted_on=item.granted_on,
                     expires_on=item.expires_on,
                     notes=item.notes,
+                    # Enforced again on the locked card, for one withdrawn
+                    # after the rows above were checked.
+                    restore_withdrawn=False,
                 )
             result.imported = len(result.rows)
         return result
@@ -291,10 +307,21 @@ class QualificationImportService:
                 by_email[user.email.strip().lower()] = user
         return by_membership, by_email
 
-    async def _held_pairs(self, organization_id: str) -> Set[Tuple[str, str]]:
+    async def _held_pairs(
+        self, organization_id: str
+    ) -> Tuple[Set[Tuple[str, str]], Set[Tuple[str, str]]]:
+        """(member, code) for every card on record, and for the withdrawn ones."""
         result = await self.db.execute(
             select(
-                MemberQualification.user_id, MemberQualification.qualification_code
+                MemberQualification.user_id,
+                MemberQualification.qualification_code,
+                MemberQualification.withdrawn_at,
             ).where(MemberQualification.organization_id == str(organization_id))
         )
-        return {(str(user_id), code) for user_id, code in result.all()}
+        held: Set[Tuple[str, str]] = set()
+        withdrawn: Set[Tuple[str, str]] = set()
+        for user_id, code, withdrawn_at in result.all():
+            held.add((str(user_id), code))
+            if withdrawn_at is not None:
+                withdrawn.add((str(user_id), code))
+        return held, withdrawn

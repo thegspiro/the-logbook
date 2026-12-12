@@ -329,6 +329,16 @@ class QualificationSourceChanged(Exception):
     """The card is no longer the kind the caller said it was removing."""
 
 
+class QualificationWithdrawn(ValueError):
+    """A write that may not bring a withdrawn card back met one."""
+
+    def __init__(self, qualification_code: str):
+        super().__init__(
+            f"'{qualification_code}' was withdrawn from this member by an "
+            "officer. Restore it on the member's profile first."
+        )
+
+
 class QualificationService:
     """Reads and writes the qualifications a member holds."""
 
@@ -887,9 +897,14 @@ class QualificationService:
         *,
         stamp_record_ids: Sequence[str] = (),
         stamp_course_id: Optional[str] = None,
+        restore: bool = False,
     ) -> Optional[MemberQualification]:
         """Settle one member's record-sourced grant of ``code`` from the
         completions that support it. See ``sync_from_training_record``.
+
+        ``restore`` lifts an officer's withdrawal on the way: done here, once
+        the card is locked, so that bringing a card back takes its locks in
+        the order every other settle does -- definition, records, card.
 
         Only ``stamp_record_ids``, while they sit on ``stamp_course_id``, can
         take the code for the first time. Without them this is a
@@ -1024,6 +1039,11 @@ class QualificationService:
             .execution_options(populate_existing=True)
         )
         held = existing.scalar_one_or_none()
+        if restore and held is not None and held.withdrawn_at is not None:
+            held.withdrawn_at = None
+            held.withdrawn_by = None
+            held.withdrawn_reason = None
+            await self.db.flush()
 
         if not rows:
             # Nothing supports it any more. Remove only what this service
@@ -1165,8 +1185,16 @@ class QualificationService:
         granted_on: Optional[date] = None,
         expires_on: Optional[date] = None,
         notes: Optional[str] = None,
+        *,
+        restore_withdrawn: bool = True,
     ) -> MemberQualification:
         """Record a qualification an officer entered directly (QUAL-1).
+
+        An officer entering a card they withdrew brings it back, which is what
+        saving it on the profile means. A caller that is not one officer
+        looking at one card -- the CSV import -- passes
+        ``restore_withdrawn=False`` and gets ``QualificationWithdrawn``
+        instead: a bulk update must not quietly undo a withdrawal.
 
         The profile panel and the CSV import both write through here. The row
         is always the officer's afterwards: notes equal to
@@ -1192,6 +1220,18 @@ class QualificationService:
         # first grants can each hold that gap, and each insert then waits on
         # the other until one is rolled back. Found in review.
         card_id = await self._card_id(user_id, organization_id, qualification_code)
+        if card_id is not None and await self._reads_withdrawn(card_id):
+            if not restore_withdrawn:
+                raise QualificationWithdrawn(qualification_code)
+            # Brought back before the card is locked here, because settling
+            # it locks the member's records first and the card second, as a
+            # training save does. Found in review: with the card locked first
+            # the two waited on each other and the database ended one. What
+            # is left is a card training supports, on today's records, or no
+            # card at all -- either is what the rest of this handles.
+            await self.recompute(
+                organization_id, user_id, qualification_code, restore=True
+            )
         existing: Optional[MemberQualification] = None
         if card_id is not None:
             existing = await self._locked_card(MemberQualification.id == card_id)
@@ -1224,14 +1264,27 @@ class QualificationService:
                 )
                 if existing is None:
                     raise
-        if self.is_record_sourced(existing):
+        # Withdrawn since this transaction's snapshot: the read above could
+        # not see it, so the card was not settled first.
+        withdrawn_unseen = existing.withdrawn_at is not None
+        if withdrawn_unseen and not restore_withdrawn:
+            raise QualificationWithdrawn(qualification_code)
+        if self.is_record_sourced(existing) and not withdrawn_unseen:
             # The dates on the card were training's. They move beside the
             # officer's, so the completions behind them go on counting and
             # can still be taken back.
             existing.training_supported = True
             existing.training_granted_on = existing.granted_on
             existing.training_expires_on = existing.expires_on
-        was_withdrawn = existing.withdrawn_at is not None
+        elif withdrawn_unseen:
+            # Its dates may have outlasted every record behind them, and the
+            # records cannot be locked from here without inverting the
+            # order. The card comes back on the officer's dates alone; the
+            # next save of one of the member's records puts training's
+            # beside them.
+            existing.training_supported = False
+            existing.training_granted_on = None
+            existing.training_expires_on = None
         existing.granted_on = granted_on
         existing.expires_on = expires_on
         existing.notes = cleaned
@@ -1240,12 +1293,16 @@ class QualificationService:
         existing.withdrawn_by = None
         existing.withdrawn_reason = None
         await self.db.flush()
-        if was_withdrawn:
-            # While withdrawn the card may have outlasted every record
-            # behind it, so the training dates just moved beside the
-            # officer's are settled against the records that stand now.
-            await self.recompute(organization_id, user_id, qualification_code)
         return existing
+
+    async def _reads_withdrawn(self, card_id: str) -> bool:
+        """Whether the card is withdrawn, as this transaction sees it."""
+        found = await self.db.execute(
+            select(MemberQualification.withdrawn_at).where(
+                MemberQualification.id == card_id
+            )
+        )
+        return found.scalar_one_or_none() is not None
 
     async def _card_id(
         self, user_id: str, organization_id: str, qualification_code: str
@@ -1357,24 +1414,20 @@ class QualificationService:
         qualification_code: str,
     ) -> Optional[MemberQualification]:
         """
-        Bring back a card an officer withdrew. Returns the card, or None when
-        nothing is left of it.
+        Bring back a card an officer withdrew. Returns the card training
+        supports, or None when nothing is left of it.
 
         The card counts again on what the member's completions support now:
         its dates are settled afresh, and where every record behind it has
         gone since the withdrawal there is no card to restore, so it is
-        removed. A card that is not withdrawn is returned as it is, which
-        makes a repeated request harmless.
+        removed. A card that is not withdrawn is only settled, which makes a
+        repeated request harmless.
         """
-        card = await self._locked_card(
-            MemberQualification.user_id == user_id,
-            MemberQualification.organization_id == organization_id,
-            MemberQualification.qualification_code == qualification_code,
+        # No lock is taken here first. ``recompute`` locks the member's
+        # records and then the card, lifts the withdrawal once it holds the
+        # card, and settles it -- the order a training save uses. Found in
+        # review: locking the card first let a restore and a training save
+        # wait on each other.
+        return await self.recompute(
+            organization_id, user_id, qualification_code, restore=True
         )
-        if card is None or card.withdrawn_at is None:
-            return card
-        card.withdrawn_at = None
-        card.withdrawn_by = None
-        card.withdrawn_reason = None
-        await self.db.flush()
-        return await self.recompute(organization_id, user_id, qualification_code)

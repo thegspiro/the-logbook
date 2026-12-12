@@ -252,7 +252,9 @@ class TestThroughTheProfile:
             user_id=user_id,
             code="paramedic",
             source="training_record",
-            reason="  Licence suspended by the state  ",
+            payload=endpoints.MemberQualificationRemoval(
+                reason="  Licence suspended by the state  "
+            ),
             db=db_session,
             current_user=officer,
         )
@@ -317,3 +319,80 @@ class TestThroughTheProfile:
                 user_id=user_id, code="paramedic", db=db_session, current_user=trainer
             )
         assert refused.value.status_code == 403
+
+
+class TestABulkUpdateDoesNotUndoIt:
+    """Found in review: the CSV import writes through ``grant_manual``, which
+    brings a withdrawn card back. Its preview said only "Replace dates"."""
+
+    CSV = "email,qualification,expires\n{email},paramedic,2030-01-01\n"
+
+    async def _email(self, db, user_id):
+        from sqlalchemy import text
+
+        found = await db.execute(
+            text("SELECT email FROM users WHERE id = :i"), {"i": user_id}
+        )
+        return found.scalar_one()
+
+    async def test_the_row_is_refused_in_the_preview_and_on_commit(self, db_session):
+        from app.services.qualification_import_service import (
+            QualificationImportService,
+        )
+
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+        csv = self.CSV.format(email=await self._email(db_session, user_id))
+
+        for dry_run in (True, False):
+            result = await QualificationImportService(db_session).import_csv(
+                csv, org_id, dry_run=dry_run
+            )
+            assert result.rows == []
+            assert ["withdrawn" in e.message for e in result.errors] == [True]
+
+        assert (await _card(service, org_id, user_id)).withdrawn_at is not None
+        assert await service.get_member_codes(user_id, org_id, ON) == []
+
+    async def test_one_withdrawn_after_the_check_is_refused_at_the_write(
+        self, db_session
+    ):
+        from app.services.qualification_service import QualificationWithdrawn
+
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+
+        with pytest.raises(QualificationWithdrawn):
+            await service.grant_manual(
+                user_id, org_id, "paramedic", restore_withdrawn=False
+            )
+
+        assert (await _card(service, org_id, user_id)).withdrawn_at is not None
+
+    async def test_a_withdrawal_the_snapshot_missed_comes_back_on_the_officers_dates(
+        self, db_session, monkeypatch
+    ):
+        """The records cannot be locked once the card is, so training's dates
+        are dropped rather than trusted; the next record save restores them."""
+        service, org_id, user_id, _course, record = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+
+        async def _not_yet(_card_id):
+            return False
+
+        monkeypatch.setattr(service, "_reads_withdrawn", _not_yet)
+        card = await service.grant_manual(
+            user_id, org_id, "paramedic", expires_on=date(2026, 6, 1)
+        )
+
+        await db_session.refresh(card)
+        assert card.withdrawn_at is None
+        assert not service.is_record_sourced(card)
+        assert card.training_supported is False
+
+        await service.sync_from_training_record(record)
+        await db_session.refresh(card)
+        assert (card.training_supported, card.training_expires_on) == (
+            True,
+            date(2028, 1, 5),
+        )

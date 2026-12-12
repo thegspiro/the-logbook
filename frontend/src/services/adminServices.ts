@@ -827,7 +827,8 @@ export const memberQualificationService = {
   ): Promise<import('../types/user').MemberQualification[]> {
     const response = await api.delete<import('../types/user').MemberQualification[]>(
       `/users/${userId}/qualifications/${encodeURIComponent(code)}`,
-      { params: reason ? { source, reason } : { source } }
+      // The reason goes in the body: the address is what access logs keep.
+      reason ? { params: { source }, data: { reason } } : { params: { source } }
     );
     return response.data;
   },

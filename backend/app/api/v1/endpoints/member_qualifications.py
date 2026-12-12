@@ -22,7 +22,16 @@ Either permission reads the list.
 
 from typing import Annotated, List, Literal, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Body,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,6 +42,7 @@ from app.core.utils import ensure_found, handle_service_errors
 from app.models.user import User
 from app.schemas.member_qualification import (
     MemberQualificationImportResponse,
+    MemberQualificationRemoval,
     MemberQualificationResponse,
     MemberQualificationUpsert,
 )
@@ -237,13 +247,12 @@ async def delete_member_qualification(
             ),
         ),
     ] = None,
-    reason: Annotated[
-        Optional[str],
-        Query(
-            max_length=500,
+    payload: Annotated[
+        Optional[MemberQualificationRemoval],
+        Body(
             description=(
-                "Why a card completed training earned is being withdrawn. "
-                "Optional; kept on the withdrawn card."
+                "Optional. ``reason``: why a card completed training earned "
+                "is being withdrawn; kept on the withdrawn card."
             ),
         ),
     ] = None,
@@ -267,6 +276,7 @@ async def delete_member_qualification(
     """
     await _require_write(db, current_user, code)
     member = await _load_member(db, user_id, current_user.organization_id)
+    reason = payload.reason if payload is not None else None
     try:
         removed = await QualificationService(db).revoke(
             str(member.id),
@@ -304,7 +314,7 @@ async def delete_member_qualification(
         event_data={
             "target_user_id": str(member.id),
             "qualification_code": code,
-            **({"reason": (reason or "").strip() or None} if withdrawn else {}),
+            **({"reason": reason} if withdrawn else {}),
         },
         user_id=str(current_user.id),
         username=current_user.username,

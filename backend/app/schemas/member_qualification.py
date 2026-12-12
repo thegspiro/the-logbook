@@ -31,6 +31,20 @@ class MemberQualificationUpsert(BaseModel):
         return self
 
 
+class MemberQualificationRemoval(BaseModel):
+    """What may accompany a removal. Sent in the body, not the address: a
+    reason is about a named member, and the address is what access logs keep."""
+
+    reason: Optional[str] = Field(None, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def _blank_reason(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        return v.strip() or None
+
+
 class MemberQualificationResponse(BaseModel):
     id: str
     user_id: str
