@@ -7416,13 +7416,16 @@ class ElectionService:
             ranked: List[Candidate], tied: Optional[set] = None
         ) -> List[Candidate]:
             # A race left without a winner by a tie re-runs between the tied
-            # candidates, whatever the runoff type: eliminate_lowest on a
-            # two-way tie would put one of them on the ballot unopposed, and
-            # on a ranked race it would bring back candidates the instant
-            # runoff already eliminated. Ballot order is kept.
-            tied_field = [c for c in ranked if str(c.id) in (tied or set())]
-            if len(tied_field) > seats:
-                return tied_field
+            # candidates and everyone who finished above them, whatever the
+            # runoff type: eliminate_lowest on a two-way tie would put one of
+            # them on the ballot unopposed, and on a ranked race it would
+            # bring back candidates the instant runoff already eliminated.
+            # Those above the tie stay on: a failed quorum clears the winners
+            # but not a last-seat tie, and the leader must not drop off.
+            # ``ranked`` is in vote order, so the field is its head.
+            tied_at = [i for i, c in enumerate(ranked) if str(c.id) in (tied or set())]
+            if tied_at and tied_at[-1] + 1 > seats:
+                return ranked[: tied_at[-1] + 1]
             # A runoff needs more candidates than seats, or every one of
             # them would be elected unopposed.
             if len(ranked) <= seats:
