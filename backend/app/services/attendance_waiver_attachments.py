@@ -252,11 +252,12 @@ class AttendanceWaiverAttachmentService:
     ) -> AttendanceWaiverRequest:
         """The request and its documents, committed together."""
         org_id = str(organization_id)
-        policy = await self.engine.get_policy(org_id)
-        # Refused before anything is read or written; the engine checks again
-        # once it has assessed the session.
-        if uploads:
-            AttendanceWaiverService.check_attachments(policy, len(uploads))
+        # Refused before anything is read or written: the session, the
+        # member's eligibility, the answers and the document count. The
+        # engine asks again under its locks, which is the answer that counts.
+        await self.engine.check_submission(
+            org_id, member, event_id, category, reason, len(uploads)
+        )
         pending = await self.read_uploads(uploads)
         request_id = generate_uuid()
         stored = await self._store(org_id, request_id, member, pending)
@@ -291,14 +292,14 @@ class AttendanceWaiverAttachmentService:
         are read once; a failure removes every copy no committed row names.
         """
         org_id = str(organization_id)
-        policy = await self.engine.get_policy(org_id)
-        if uploads:
-            AttendanceWaiverService.check_attachments(policy, len(uploads))
-        if not event_ids or len(set(event_ids)) != len(event_ids):
-            # Refused before any file is written; the engine words it.
-            return await self.engine.submit_series(
-                org_id, member, event_ids, category, reason
-            )
+        # Refused before any file is read, scanned or written: up to 365
+        # sessions, each with its own copy of every file, is too much work to
+        # do for a series that was never going to be filed. The engine asks
+        # again under its locks, which is the answer that counts; a refusal
+        # there, or a failed write here, removes every copy below.
+        await self.engine.check_series(
+            org_id, member, event_ids, category, reason, len(uploads)
+        )
         pending = await self.read_uploads(uploads)
         request_ids = [generate_uuid() for _ in event_ids]
         stored: List[List[StoredFile]] = []

@@ -399,6 +399,7 @@ export const GrantDetailPage: React.FC = () => {
     deleteExpenditure,
     addComplianceTask,
     updateComplianceTask,
+    deleteComplianceTask,
     addGrantNote,
   } = useGrantsStore();
 
@@ -779,6 +780,23 @@ export const GrantDetailPage: React.FC = () => {
       toast.success('Task status updated');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to update task status'));
+    }
+  };
+
+  const handleDeleteComplianceTask = async (task: (typeof complianceTasks)[number]) => {
+    if (!id) return;
+    const ok = await confirm({
+      title: 'Delete this compliance task?',
+      message: `"${task.title}" will be removed from this grant. To record that it was done, mark it complete instead.`,
+      confirmLabel: 'Delete task',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok) return;
+    try {
+      await deleteComplianceTask(id, task.id);
+      toast.success('Compliance task deleted');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete compliance task'));
     }
   };
 
@@ -1604,6 +1622,15 @@ export const GrantDetailPage: React.FC = () => {
                                 Mark Complete
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteComplianceTask(task)}
+                              className="text-theme-text-secondary touch-target-phone rounded p-1 transition-colors hover:bg-red-500/10 hover:text-red-700"
+                              aria-label={`Delete compliance task ${task.title}`}
+                              title="Delete"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
                           </>
                         ) : (
                           <span

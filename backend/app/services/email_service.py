@@ -1802,8 +1802,7 @@ class EmailService:
                     bcc_emails=bcc_emails,
                     template_type=template_type,
                     sent_by=sent_by,
-                    success_count=success_count,
-                    failure_count=failure_count,
+                    results=results,
                 )
             except Exception as e:
                 logger.warning("Failed to log message history: {}", e)
@@ -1870,39 +1869,54 @@ class EmailService:
         bcc_emails: Optional[List[str]],
         template_type: Optional[str],
         sent_by: Optional[str],
-        success_count: int,
-        failure_count: int,
+        results: Sequence[bool],
     ) -> None:
-        """Write a MessageHistory record for the send attempt."""
-        from app.core.utils import generate_uuid
-        from app.models.email_template import MessageHistory, MessageHistoryStatus
+        """Write the MessageHistory record(s) for the send attempt.
 
-        org_id = str(self.organization.id) if self.organization else None
-        status = (
-            MessageHistoryStatus.SENT
-            if success_count > 0
-            else MessageHistoryStatus.FAILED
-        )
-        history = MessageHistory(
-            id=generate_uuid(),
-            organization_id=org_id,
-            to_email=_summarize_recipients(to_emails),
-            recipient_fingerprints=list(
-                dict.fromkeys(
-                    fp for fp in (email_fingerprint(a) for a in to_emails) if fp
+        ``results`` holds one outcome per address in ``to_emails``. A batch
+        the server took for some addresses and refused for others is written
+        as two rows, a SENT one naming only the addresses that were sent and
+        a FAILED one naming the rest. One row covering both would mark every
+        address as reached, and the Recipients report reads a SENT row's
+        addresses as the people who received it.
+        """
+        delivered = [a for a, ok in zip(to_emails, results) if ok]
+        refused = [a for a, ok in zip(to_emails, results) if not ok]
+        # An address with no answer at all was not sent.
+        refused.extend(to_emails[len(results) :])
+        rows = []
+        if delivered:
+            rows.append(
+                self._history_row(
+                    delivered,
+                    subject,
+                    cc_emails,
+                    bcc_emails,
+                    template_type,
+                    sent_by,
+                    error_message=None,
                 )
-            ),
-            cc_emails=cc_emails,
-            bcc_emails=bcc_emails,
-            subject=subject,
-            template_type=template_type,
-            status=status,
-            recipient_count=len(to_emails),
-            sent_by=sent_by,
-        )
-        if failure_count > 0 and success_count == 0:
-            history.error_message = (
-                f"Failed to deliver to all {failure_count} recipient(s)"
+            )
+        if refused or not to_emails:
+            if not to_emails:
+                failure = "No recipients"
+            elif delivered:
+                failure = (
+                    f"Failed to deliver to {len(refused)} of "
+                    f"{len(to_emails)} recipient(s)"
+                )
+            else:
+                failure = f"Failed to deliver to all {len(refused)} recipient(s)"
+            rows.append(
+                self._history_row(
+                    refused,
+                    subject,
+                    cc_emails,
+                    bcc_emails,
+                    template_type,
+                    sent_by,
+                    error_message=failure,
+                )
             )
         # The add goes INSIDE the savepoint, not before it. Entering
         # begin_nested() flushes whatever is already pending, so an add placed
@@ -1916,9 +1930,48 @@ class EmailService:
         # without this the send reports success while the delivery-status
         # writes and the urgent-SMS escalation that follow it silently abort.
         async with db.begin_nested():
-            db.add(history)
+            for row in rows:
+                db.add(row)
             await db.flush()
-        self.last_message_history_id = history.id
+        # The row of what went out, when anything did: the test-email
+        # endpoint returns it as the record of its send.
+        self.last_message_history_id = rows[0].id
+
+    def _history_row(
+        self,
+        addresses: List[str],
+        subject: str,
+        cc_emails: Optional[List[str]],
+        bcc_emails: Optional[List[str]],
+        template_type: Optional[str],
+        sent_by: Optional[str],
+        error_message: Optional[str],
+    ) -> Any:
+        from app.core.utils import generate_uuid
+        from app.models.email_template import MessageHistory, MessageHistoryStatus
+
+        return MessageHistory(
+            id=generate_uuid(),
+            organization_id=str(self.organization.id) if self.organization else None,
+            to_email=_summarize_recipients(addresses),
+            recipient_fingerprints=list(
+                dict.fromkeys(
+                    fp for fp in (email_fingerprint(a) for a in addresses) if fp
+                )
+            ),
+            cc_emails=cc_emails,
+            bcc_emails=bcc_emails,
+            subject=subject,
+            template_type=template_type,
+            status=(
+                MessageHistoryStatus.FAILED
+                if error_message
+                else MessageHistoryStatus.SENT
+            ),
+            error_message=error_message,
+            recipient_count=len(addresses),
+            sent_by=sent_by,
+        )
 
     async def render_ballot_notification(
         self,
