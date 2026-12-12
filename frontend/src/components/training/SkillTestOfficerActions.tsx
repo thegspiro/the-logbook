@@ -17,6 +17,7 @@
 import React, { useState } from 'react';
 import { Ban, CheckCircle2, Send, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuthStore } from '../../stores/authStore';
 
 import { useSkillsTestingStore } from '../../stores/skillsTestingStore';
 import { ResultDisclosure, ResultRelease } from '../../types/skillsTesting';
@@ -76,6 +77,11 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
   const release = test.effective_result_release ?? ResultRelease.ON_COMPLETION;
 
   const isPending = test.pending_validation === true;
+  // The backend refuses accepting, returning or voiding a result in which the
+  // caller is the candidate (separation of duties, CS-8), so those buttons
+  // could only fail. Release carries no such check and stays.
+  const userId = useAuthStore((state) => state.user?.id);
+  const ownResult = !!userId && test.candidate_id === userId;
   const isVoided = test.status === 'voided';
   // A void before acceptance rejects a submission that was never a result: the
   // backend keeps showing the candidate "Awaiting validation" and withholds the
@@ -194,8 +200,15 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
         <p className="text-theme-text-primary mb-3 text-sm font-medium">Officer actions</p>
 
         <div className="space-y-4">
+          {ownResult && (
+            <p className="text-theme-text-secondary text-sm">
+              This is your own result. Another training officer has to accept, send back or void it: nobody decides
+              their own evaluation.
+            </p>
+          )}
+
           {/* Accept — the step that makes a member-run evaluation count. */}
-          {isPending ? (
+          {ownResult && isPending ? null : isPending ? (
             <div>
               <button
                 onClick={() => void handleValidate()}
@@ -248,7 +261,7 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
               Once a result is validated it has credited a requirement, spent an
               attempt and been shown to the candidate; undoing that is a void,
               which releases all three. */}
-          {isPending && (
+          {isPending && !ownResult && (
             <div>
               <button
                 onClick={() => setReturnOpen(true)}
@@ -268,20 +281,22 @@ export const SkillTestOfficerActions: React.FC<SkillTestOfficerActionsProps> = (
 
           {/* Void — the other rejection path, and the only way out of a result
               that already stands. */}
-          <div>
-            <button
-              onClick={() => setVoidOpen(true)}
-              className="bg-theme-surface border-theme-surface-border text-theme-text-secondary mobile-touch-target flex w-full items-center justify-center gap-2 rounded-xl border-2 py-3 font-medium transition-colors hover:border-amber-500 hover:text-amber-600"
-            >
-              <Ban className="h-4 w-4" />
-              Void result
-            </button>
-            <p className="text-theme-text-muted mt-2 text-xs">
-              {isPending
-                ? `Rejects this evaluation. The record is kept, not deleted, and counts toward nothing. You must give a reason. ${candidate} is not shown it: on their side it still reads "Awaiting validation".`
-                : `Withdraws this result. The record is kept, not deleted — it stays in ${test.candidate_name || 'the candidate'}'s history marked as voided, stops counting toward statistics, and gives back any program requirement it had credited. You must give a reason, and they can read it.`}
-            </p>
-          </div>
+          {!ownResult && (
+            <div>
+              <button
+                onClick={() => setVoidOpen(true)}
+                className="bg-theme-surface border-theme-surface-border text-theme-text-secondary mobile-touch-target flex w-full items-center justify-center gap-2 rounded-xl border-2 py-3 font-medium transition-colors hover:border-amber-500 hover:text-amber-600"
+              >
+                <Ban className="h-4 w-4" />
+                Void result
+              </button>
+              <p className="text-theme-text-muted mt-2 text-xs">
+                {isPending
+                  ? `Rejects this evaluation. The record is kept, not deleted, and counts toward nothing. You must give a reason. ${candidate} is not shown it: on their side it still reads "Awaiting validation".`
+                  : `Withdraws this result. The record is kept, not deleted — it stays in ${test.candidate_name || 'the candidate'}'s history marked as voided, stops counting toward statistics, and gives back any program requirement it had credited. You must give a reason, and they can read it.`}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

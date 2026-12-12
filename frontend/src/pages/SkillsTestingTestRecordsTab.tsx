@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { Ban, CheckCircle2, CircleSlash, Download, Plus, Search, Send, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSkillsTestingStore } from '../stores/skillsTestingStore';
+import { useAuthStore } from '../stores/authStore';
 import { addCalendarDays, calendarDaysBetween, formatDate, getTodayLocalDate } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import type { SkillTestListItem, SkillTestListParams } from '../types/skillsTesting';
@@ -96,6 +97,10 @@ const TestCard: React.FC<{
   selectable?: boolean;
   selected?: boolean;
   onToggleSelected?: () => void;
+  /** The officer is this test's candidate. The backend refuses them
+   *  validating, returning or voiding it (separation of duties, CS-8), so the
+   *  row offers none of those. */
+  ownResult?: boolean;
 }> = ({
   test,
   onClick,
@@ -108,6 +113,7 @@ const TestCard: React.FC<{
   selectable,
   selected,
   onToggleSelected,
+  ownResult,
 }) => {
   const tz = useTimezone();
   return (
@@ -214,7 +220,10 @@ const TestCard: React.FC<{
               {/* A member ran this evaluation; nothing counts until an officer
                   accepts it. Offered before release because releasing a result
                   the department has not yet accepted puts the cart first. */}
-              {test.pending_validation && (
+              {ownResult && (
+                <span className="text-theme-text-muted relative z-10 text-xs">Another officer decides this one</span>
+              )}
+              {test.pending_validation && !ownResult && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -246,16 +255,18 @@ const TestCard: React.FC<{
                   <Send className="h-4 w-4" />
                 </button>
               )}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onVoid();
-                }}
-                className="text-theme-text-muted touch-target-phone rounded-lg p-2 transition-colors hover:bg-amber-50 hover:text-amber-600 dark:hover:bg-amber-900/20"
-                aria-label={`Void test for ${test.candidate_name}`}
-              >
-                <Ban className="h-4 w-4" />
-              </button>
+              {!ownResult && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onVoid();
+                  }}
+                  className="text-theme-text-muted touch-target-phone rounded-lg p-2 transition-colors hover:bg-amber-50 hover:text-amber-600 dark:hover:bg-amber-900/20"
+                  aria-label={`Void test for ${test.candidate_name}`}
+                >
+                  <Ban className="h-4 w-4" />
+                </button>
+              )}
             </>
           ) : test.status === 'draft' || test.status === 'in_progress' ? (
             <button
@@ -410,7 +421,11 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
   // Only rows that could actually be validated. Search narrows the queue, so
   // "select all" must mean what is on screen — selecting rows the officer has
   // filtered away is how a bulk action surprises someone.
-  const selectableTests = pendingOnly ? tests.filter((t) => t.pending_validation) : [];
+  const userId = useAuthStore((state) => state.user?.id);
+  const isOwn = (t: SkillTestListItem) => !!userId && t.candidate_id === userId;
+  // The officer's own result is left out: bulk-validating it would only come
+  // back refused (separation of duties).
+  const selectableTests = pendingOnly ? tests.filter((t) => t.pending_validation && !isOwn(t)) : [];
   const allSelected = selectableTests.length > 0 && selectableTests.every((t) => selectedIds.has(t.id));
 
   const toggleSelected = (id: string) =>
@@ -690,7 +705,8 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
               onRelease={() => void handleRelease(test)}
               releasing={releasingIds.has(test.id)}
               onValidate={() => setValidateTarget(test)}
-              selectable={!!(pendingOnly && test.pending_validation)}
+              selectable={!!(pendingOnly && test.pending_validation) && !isOwn(test)}
+              ownResult={isOwn(test)}
               selected={selectedIds.has(test.id)}
               onToggleSelected={() => toggleSelected(test.id)}
             />
