@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12l",
+  "title": "Why Isn't My Paper Batch Counting? Attestation",
+  "callout": "Pending batch needs officers to attest. Attest before close",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You entered the paper tally, and the results didn't move. That's not a bug. That's the four-eyes rule.",
+      "caption": "Pending, not counted yet"
+    },
+    {
+      "id": "rule",
+      "say": "A paper batch stays pending until enough officers, two by default and never the one who recorded it, confirm the numbers match the physical count.",
+      "caption": "Two officers, not the recorder"
+    },
+    {
+      "id": "attest",
+      "say": "Get your officers to the batch. Each one confirms the count, and when the second one does, the batch counts.",
+      "caption": "Attest Count"
+    },
+    {
+      "id": "close",
+      "say": "Typed it wrong? Void it with a reason and record it again. And confirm before close: a batch still pending at close stays out of the results for good.",
+      "caption": "Before the election closes"
+    }
+  ]
+}
