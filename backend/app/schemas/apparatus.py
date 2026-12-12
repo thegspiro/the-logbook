@@ -103,19 +103,6 @@ class FuelTypeEnum(str, Enum):
     OTHER = "other"
 
 
-class CustomFieldTypeEnum(str, Enum):
-    TEXT = "text"
-    NUMBER = "number"
-    DECIMAL = "decimal"
-    DATE = "date"
-    DATETIME = "datetime"
-    BOOLEAN = "boolean"
-    SELECT = "select"
-    MULTI_SELECT = "multi_select"
-    URL = "url"
-    EMAIL = "email"
-
-
 class MaintenanceCategoryEnum(str, Enum):
     PREVENTIVE = "preventive"
     REPAIR = "repair"
@@ -441,9 +428,6 @@ class ApparatusBase(BaseModel):
     # NFPA
     nfpa_tracking_enabled: bool = Field(default=False)
 
-    # Custom Fields
-    custom_field_values: Optional[Dict[str, Any]] = Field(default_factory=dict)
-
     # Notes
     description: Optional[str] = None
     notes: Optional[str] = None
@@ -555,9 +539,6 @@ class ApparatusUpdate(BaseModel):
 
     # NFPA
     nfpa_tracking_enabled: Optional[bool] = None
-
-    # Custom Fields
-    custom_field_values: Optional[Dict[str, Any]] = None
 
     # Notes
     description: Optional[str] = None
@@ -678,102 +659,6 @@ class ApparatusArchive(BaseModel):
     sold_to_contact: Optional[str] = Field(
         None, max_length=200, description="Buyer contact info"
     )
-
-
-# =============================================================================
-# Apparatus Custom Field Schemas
-# =============================================================================
-
-
-class CustomFieldOption(BaseModel):
-    """Option for SELECT and MULTI_SELECT fields"""
-
-    value: str
-    label: str
-
-
-class ApparatusCustomFieldBase(BaseModel):
-    """Base custom field schema"""
-
-    name: str = Field(..., min_length=1, max_length=100, description="Display name")
-    field_key: str = Field(..., min_length=1, max_length=100, description="Unique key")
-    description: Optional[str] = None
-    field_type: CustomFieldTypeEnum = Field(default=CustomFieldTypeEnum.TEXT)
-
-    is_required: bool = Field(default=False)
-    default_value: Optional[str] = None
-    placeholder: Optional[str] = Field(None, max_length=200)
-
-    options: Optional[List[CustomFieldOption]] = None
-
-    min_value: Optional[Decimal] = Field(
-        None, ge=-decimal_max(20, 6), le=decimal_max(20, 6)
-    )
-    max_value: Optional[Decimal] = Field(
-        None, ge=-decimal_max(20, 6), le=decimal_max(20, 6)
-    )
-    min_length: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    max_length: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    regex_pattern: Optional[str] = Field(None, max_length=500)
-
-    applies_to_types: Optional[List[str]] = None
-
-    sort_order: int = Field(default=0, ge=0, le=INT32_MAX)
-    show_in_list: bool = Field(default=False)
-    show_in_detail: bool = Field(default=True)
-    is_active: bool = Field(default=True)
-
-
-class ApparatusCustomFieldCreate(ApparatusCustomFieldBase):
-    """Schema for creating custom field"""
-
-    model_config = _REQUEST_CONFIG
-
-
-class ApparatusCustomFieldUpdate(BaseModel):
-    """Schema for updating custom field"""
-
-    model_config = _REQUEST_CONFIG
-
-    name: Optional[str] = Field(None, min_length=1, max_length=100)
-    field_key: Optional[str] = Field(None, min_length=1, max_length=100)
-    description: Optional[str] = None
-    field_type: Optional[CustomFieldTypeEnum] = None
-
-    is_required: Optional[bool] = None
-    default_value: Optional[str] = None
-    placeholder: Optional[str] = Field(None, max_length=200)
-
-    options: Optional[List[CustomFieldOption]] = None
-
-    min_value: Optional[Decimal] = Field(
-        None, ge=-decimal_max(20, 6), le=decimal_max(20, 6)
-    )
-    max_value: Optional[Decimal] = Field(
-        None, ge=-decimal_max(20, 6), le=decimal_max(20, 6)
-    )
-    min_length: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    max_length: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    regex_pattern: Optional[str] = Field(None, max_length=500)
-
-    applies_to_types: Optional[List[str]] = None
-
-    sort_order: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    show_in_list: Optional[bool] = None
-    show_in_detail: Optional[bool] = None
-    is_active: Optional[bool] = None
-
-
-class ApparatusCustomFieldResponse(ApparatusCustomFieldBase):
-    """Schema for custom field response"""
-
-    id: str
-    organization_id: str
-    created_by: Optional[str] = None
-    created_at: datetime
-    updated_at: datetime
-
-    model_config = _response_config
 
 
 # =============================================================================
