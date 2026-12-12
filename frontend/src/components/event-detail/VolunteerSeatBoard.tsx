@@ -15,7 +15,7 @@
  *
  * Below the seats is the waiting list (2026-12-12): who is waiting, in order,
  * and for a member with no seat, a button to wait for each role the server
- * reports as full. The server seats whoever has waited longest when a seat
+ * reports as one that can be waited for. The server seats whoever has waited longest when a seat
  * frees, so nothing here decides who is next.
  */
 
@@ -219,14 +219,17 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
     );
 
   const waitlist = board.waitlist ?? [];
-  const fullRoles = board.full_roles ?? [];
+  const waitableRoles = board.waitable_roles ?? [];
+  // An open seat in a role members are waiting for goes to the first in line,
+  // so it is not offered for a direct signup the server would refuse.
+  const promised = new Set(waitlist.map((entry) => entry.role));
   const myWait = waitlist.find((entry) => entry.is_me);
   // Place in line among those waiting for the same role, which is the line
   // that decides who is seated.
   const myPlace = myWait
     ? waitlist.filter((entry) => entry.role === myWait.role).findIndex((entry) => entry.is_me) + 1
     : 0;
-  const canWait = !board.signed_up && !isPast && !myWait && fullRoles.length > 0;
+  const canWait = !board.signed_up && !isPast && !myWait && waitableRoles.length > 0;
 
   const filled = board.seats.filter((seat) => seat.member_name).length;
   const open = board.seats.length - filled;
@@ -335,7 +338,7 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
                       <span className="sm:hidden">Assign</span>
                     </button>
                   )}
-                  {!seat.member_name && canSignUp && (
+                  {!seat.member_name && canSignUp && !promised.has(seat.role) && (
                     <button
                       type="button"
                       onClick={() => void signUp(index, seat)}
@@ -408,11 +411,11 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
           {canWait && (
             <div className="space-y-2">
               <p className="text-theme-text-secondary text-sm">
-                {fullRoles.length === 1 ? 'This role is full.' : 'These roles are full.'} Join the waiting list and you
-                will be signed up automatically if a seat opens.
+                Every seat in {waitableRoles.length === 1 ? 'this role' : 'these roles'} is taken or promised to someone
+                waiting. Join the waiting list and you will be signed up automatically if a seat opens.
               </p>
               <div className="flex flex-wrap gap-2">
-                {fullRoles.map((role) => (
+                {waitableRoles.map((role) => (
                   <button
                     key={role.role}
                     type="button"

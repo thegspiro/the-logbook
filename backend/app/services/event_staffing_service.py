@@ -188,12 +188,12 @@ def seat_board(
     state: dict[str, Any],
     user_id: str,
     waitlist: Optional[list[dict[str, Any]]] = None,
+    waitable: Optional[list[dict[str, str]]] = None,
 ) -> dict[str, Any]:
     """One row per seat on a signup sheet, as the shift crew board lays seats out.
 
-    ``waitlist`` is who is waiting, in order (``waitlist_board``). The roles
-    that can be waited for are the ones the sheet asks for whose seats are all
-    taken, read from the same state the seats are.
+    ``waitlist`` is who is waiting, in order (``waitlist_board``), and
+    ``waitable`` the roles a member could join it for (``waitable_roles``).
 
     Built from ``get_staffing_state``: each role's holders in signup order, then
     its open seats, essential roles first and otherwise in the order the sheet
@@ -240,11 +240,7 @@ def seat_board(
         "signed_up": mine is not None,
         "my_role_label": mine["outreach_role_label"] if mine else None,
         "waitlist": waitlist or [],
-        "full_roles": [
-            {"role": role["role"], "label": role["label"]}
-            for role in state["roles"]
-            if role["total"] > 0 and role["remaining"] == 0
-        ],
+        "waitable_roles": waitable or [],
     }
 
 

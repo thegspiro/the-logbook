@@ -11,7 +11,13 @@ Driven against real rows, through the endpoints a member's taps reach. Pinned:
 * a member seated some other way leaves the line;
 * the seat board lists who is waiting, in order, and which roles can be
   waited for;
-* a member can leave the line, and only their own place.
+* a member can leave the line, and only their own place;
+* a seat a time-off approval or a leave cancels is freed for the line too;
+* an open seat in a role members wait for goes to the first in line, not to
+  a direct signup, and can be waited for;
+* a member who cannot be seated keeps their place, where they stood;
+* nobody is put in line for a seat they could not be given, and the board
+  offers no waiting once signups have closed.
 """
 
 import uuid
@@ -272,7 +278,7 @@ class TestTheBoardAndLeaving:
             event_id=uuid.UUID(event.id), db=db_session, current_user=sam
         )
 
-        assert board["full_roles"] == [{"role": "educator", "label": "Educator"}]
+        assert board["waitable_roles"] == [{"role": "educator", "label": "Educator"}]
         assert [
             (w["member_name"], w["label"], w["is_me"]) for w in board["waitlist"]
         ] == [
@@ -302,3 +308,178 @@ class TestTheBoardAndLeaving:
         # Nobody is waiting, so the freed seat stays open.
         await _give_up(db_session, shift, jordan)
         assert await _seat(db_session, shift, riley) is None
+
+
+class TestSeatsFreedInBulk:
+    """Approving time off and granting a leave cancel assignments without
+    passing through delete_assignment; the seat is freed all the same."""
+
+    async def test_approving_time_off_seats_the_next_in_line(self, db_session):
+        from app.models.training import ShiftTimeOff, TimeOffStatus
+
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+        await _wait(db_session, shift, riley)
+        request = ShiftTimeOff(
+            organization_id=org.id,
+            user_id=jordan.id,
+            start_date=shift.shift_date,
+            end_date=shift.shift_date,
+            status=TimeOffStatus.PENDING,
+        )
+        db_session.add(request)
+        await db_session.flush()
+
+        reviewed, error = await SchedulingService(db_session).review_time_off(
+            uuid.UUID(request.id), org.id, officer.id, TimeOffStatus.APPROVED
+        )
+
+        assert error is None, error
+        assert await _seat(db_session, shift, riley) is not None
+        assert await _waiting(db_session, shift) == []
+
+    async def test_a_leave_cancelling_a_seat_seats_the_next_in_line(self, db_session):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+        await _wait(db_session, shift, riley)
+
+        cancelled = await SchedulingService(
+            db_session
+        ).cancel_member_assignments_in_range(
+            org.id, jordan.id, shift.shift_date, shift.shift_date
+        )
+
+        assert cancelled == 1
+        assert await _seat(db_session, shift, riley) is not None
+        assert await _waiting(db_session, shift) == []
+
+
+async def _put_in_line(db, org, shift, member, role="educator"):
+    """A place in line written directly: the moment after a seat has freed
+    and before the line has been seated, which no endpoint leaves behind."""
+    entry = ShiftWaitlistEntry(
+        organization_id=org.id,
+        shift_id=shift.id,
+        user_id=member.id,
+        outreach_role=role,
+    )
+    db.add(entry)
+    await db.flush()
+    return entry
+
+
+class TestTheLineComesFirst:
+    async def test_an_open_seat_members_wait_for_is_not_taken_directly(
+        self, db_session
+    ):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        riley = await _member(db_session, org, "riley")
+        casey = await _member(db_session, org, "casey")
+        await _put_in_line(db_session, org, shift, riley)
+
+        with pytest.raises(HTTPException) as exc:
+            await _sign_up(db_session, shift, casey)
+
+        assert exc.value.status_code == 400
+        assert "goes to the first in line" in exc.value.detail
+        assert await _seat(db_session, shift, casey) is None
+
+        # Casey can wait instead, and joining settles the line: the seat goes
+        # to Riley, who was first.
+        await _wait(db_session, shift, casey)
+        assert await _seat(db_session, shift, riley) is not None
+        assert await _seat(db_session, shift, casey) is None
+        assert await _waiting(db_session, shift) == [casey.id]
+
+    async def test_a_member_who_cannot_be_seated_keeps_their_place(
+        self, db_session, monkeypatch
+    ):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        sam = await _member(db_session, org, "sam")
+        await _sign_up(db_session, shift, jordan)
+        await _wait(db_session, shift, riley)
+        await _wait(db_session, shift, sam)
+        before = (
+            await db_session.execute(
+                select(ShiftWaitlistEntry.id, ShiftWaitlistEntry.created_at).where(
+                    ShiftWaitlistEntry.user_id == riley.id
+                )
+            )
+        ).one()
+        real = SchedulingService.create_assignment
+
+        async def refusing_riley(self, organization_id, shift_id, data, *args, **kw):
+            if data.get("user_id") == riley.id:
+                return None, "Not eligible any more"
+            return await real(self, organization_id, shift_id, data, *args, **kw)
+
+        monkeypatch.setattr(SchedulingService, "create_assignment", refusing_riley)
+
+        await _give_up(db_session, shift, jordan)
+
+        assert await _seat(db_session, shift, riley) is None
+        assert await _seat(db_session, shift, sam) is not None
+        after = (
+            await db_session.execute(
+                select(ShiftWaitlistEntry.id, ShiftWaitlistEntry.created_at).where(
+                    ShiftWaitlistEntry.user_id == riley.id
+                )
+            )
+        ).one()
+        assert tuple(after) == tuple(before)
+
+    async def test_nobody_is_put_in_line_for_a_seat_they_could_not_be_given(
+        self, db_session
+    ):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+
+        from app.models.training import ShiftTimeOff, TimeOffStatus
+
+        db_session.add(
+            ShiftTimeOff(
+                organization_id=org.id,
+                user_id=riley.id,
+                start_date=shift.shift_date,
+                end_date=shift.shift_date,
+                status=TimeOffStatus.APPROVED,
+            )
+        )
+        await db_session.flush()
+
+        with pytest.raises(HTTPException) as exc:
+            await _wait(db_session, shift, riley)
+
+        assert exc.value.status_code == 400
+        assert "approved time off" in exc.value.detail
+        assert await _waiting(db_session, shift) == []
+
+    async def test_the_board_offers_no_waiting_once_signups_have_closed(
+        self, db_session, monkeypatch
+    ):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+
+        async def closed(self, shift, organization_id, actor):
+            return "Signups for this shift have closed."
+
+        monkeypatch.setattr(SchedulingService, "signup_closed_reason", closed)
+
+        board = await get_event_volunteer_seats(
+            event_id=uuid.UUID(event.id), db=db_session, current_user=riley
+        )
+
+        assert board["waitable_roles"] == []
+        with pytest.raises(HTTPException) as exc:
+            await _wait(db_session, shift, riley)
+        assert "Signups for this shift have closed." in exc.value.detail

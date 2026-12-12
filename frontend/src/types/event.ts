@@ -1406,8 +1406,11 @@ export interface EventVolunteerSeatBoard {
   my_role_label?: string | null;
   /** The waiting list, first in line first. Absent from an older backend. */
   waitlist?: EventVolunteerWaiting[];
-  /** Roles whose seats are all taken: the ones the server lets a member wait for. */
-  full_roles?: { role: string; label: string }[];
+  /**
+   * Roles the server would let a member join the waiting list for right now:
+   * full ones and ones members already wait for; none once signups have closed.
+   */
+  waitable_roles?: { role: string; label: string }[];
 }
 
 export interface EventStaffing extends EventRequestStaffing {

@@ -311,6 +311,14 @@ class TestOutreachRoleSeats:
     def test_the_role_seat_count_is_a_locking_read(self):
         _assert_every_count_locks(event_request_service._role_seats_taken, expected=1)
 
+    def test_the_waiting_list_check_is_a_locking_read(self):
+        source = _source_of(event_request_service._role_has_waiters)
+        assert "with_for_update()" in source, (
+            "Under REPEATABLE READ a plain read can miss a member who joined "
+            "the line just before the owner lock was taken, and hand their "
+            "seat to a direct signup."
+        )
+
     @pytest.mark.parametrize(
         "resolver",
         [

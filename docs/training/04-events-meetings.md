@@ -4354,9 +4354,19 @@ example "You are number 2 in line for Tour Guide."
   like anyone else and can give the spot up if you can no longer come.
 - You wait for one role on a sheet and hold no seat while waiting. **Leave
   the waiting list** takes you out of line.
-- You can wait only for a role with no open seat, and only while signups are
-  still open. If signups have closed when a seat frees, nobody is moved up
-  automatically; the organizer can still assign someone from the list.
+- You can wait only for a role with no open seat (or one others are already
+  waiting for), and only while signups are still open; after that the
+  **Wait for** buttons are not shown. If signups have closed when a seat
+  frees, nobody is moved up automatically; the organizer can still assign
+  someone from the list.
+- A seat that opens in a role people are waiting for goes to the first in
+  line. It is not offered for **Sign myself up**; join the waiting list to be
+  next.
+- You cannot join the list for a date you have approved time off or another
+  shift at the same time. If that changes after you join, you keep your place
+  and the next person able to come is signed up.
+- A seat also opens for the line when its holder's time off or leave of
+  absence is approved for that date.
 - Taking an open seat in another role takes you off the waiting list.
 - The waiting list is on the event's page only, not on the schedule.
 

@@ -1714,13 +1714,42 @@ async def _role_seats_taken(
     ).scalar() or 0
 
 
+async def _role_has_waiters(
+    db: AsyncSession, shift: Any, organization_id: str, role: str
+) -> bool:
+    """Whether anyone is on the waiting list for one role of a sheet."""
+    from app.models.training import ShiftWaitlistEntry
+
+    found = await db.scalar(
+        select(ShiftWaitlistEntry.id)
+        .where(
+            ShiftWaitlistEntry.shift_id == str(shift.id),
+            ShiftWaitlistEntry.organization_id == str(organization_id),
+            ShiftWaitlistEntry.outreach_role == role,
+        )
+        .limit(1)
+        # Locking read, for the reason the seat count is one: the owner lock
+        # serializes the decision, the snapshot would still be stale.
+        .with_for_update()
+    )
+    return found is not None
+
+
 async def resolve_outreach_signup_role(
     db: AsyncSession,
     shift: Any,
     requested_role: Optional[str],
     organization_id: str,
+    ahead_of_waitlist: bool = False,
 ) -> str:
     """Check a member's chosen role against the sheet, or explain why not.
+
+    A seat in a role members are waiting for belongs to the first in line
+    (2026-12-12): a freed seat is visible on the board from the moment the
+    change commits, a moment before the waiting list is seated, and a tap in
+    that moment would otherwise take it. ``ahead_of_waitlist`` is for the two
+    callers that are not jumping the line: the waiting list seating its own
+    members, and an officer assigning somebody by hand.
 
     Raises ``ValueError`` — the caller turns it into a 400. The role is
     required on an outreach shift and validated against the *request's*
@@ -1760,6 +1789,14 @@ async def resolve_outreach_signup_role(
         raise ValueError(
             f"The last {role_label(labels, requested_role)} seat was just claimed."
         )
+    if not ahead_of_waitlist and await _role_has_waiters(
+        db, shift, organization_id, requested_role
+    ):
+        raise ValueError(
+            f"Members are waiting for a {role_label(labels, requested_role)} "
+            f"seat, so this one goes to the first in line. Join the waiting "
+            f"list to be next."
+        )
     return requested_role
 
 
@@ -1772,8 +1809,9 @@ async def resolve_outreach_waitlist_role(
     """Check the role a member wants to wait for, or explain why not.
 
     The mirror of ``resolve_outreach_signup_role``, under the same lock and
-    from the same count: a role can be waited for exactly when it cannot be
-    signed up for because its seats are taken. Raises ``ValueError``.
+    from the same reads: a role can be waited for exactly when it cannot be
+    signed up for, because its seats are taken or because members are already
+    waiting for it. Raises ``ValueError``.
     """
     needed = await _lock_sheet_roles(db, shift, organization_id)
     if not needed:
@@ -1797,7 +1835,9 @@ async def resolve_outreach_waitlist_role(
             f"needed for this event."
         )
     taken = await _role_seats_taken(db, shift, organization_id, requested_role)
-    if taken < wanted[requested_role]:
+    if taken < wanted[requested_role] and not await _role_has_waiters(
+        db, shift, organization_id, requested_role
+    ):
         raise ValueError(
             f"A {role_label(labels, requested_role)} seat is open. Sign up for "
             f"it instead of waiting."

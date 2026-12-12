@@ -209,12 +209,12 @@ describe('EventVolunteerSignupCard', () => {
     const full = (overrides: Partial<EventVolunteerSeatBoard> = {}) =>
       board({
         seats: [{ role: 'educator', label: 'Educator', member_name: 'Pat Doe', is_me: false }],
-        full_roles: [{ role: 'educator', label: 'Educator' }],
+        waitable_roles: [{ role: 'educator', label: 'Educator' }],
         waitlist: [],
         ...overrides,
       });
 
-    it('lets a member with no seat wait for a role the server reports as full', async () => {
+    it('lets a member with no seat wait for a role the server says can be waited for', async () => {
       const user = userEvent.setup();
       getVolunteerSeats
         .mockResolvedValueOnce(full())
@@ -283,6 +283,30 @@ describe('EventVolunteerSignupCard', () => {
       renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast />);
       expect(await screen.findByText('Pat Doe')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Wait for Educator' })).not.toBeInTheDocument();
+    });
+
+    it('offers no waiting once the server says none can be joined, as after signups close', async () => {
+      getVolunteerSeats.mockResolvedValue(full({ waitable_roles: [] }));
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+      expect(await screen.findByText('Pat Doe')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Wait for/ })).not.toBeInTheDocument();
+    });
+
+    it('does not offer a direct signup for an open seat promised to someone waiting', async () => {
+      getVolunteerSeats.mockResolvedValue(
+        full({
+          seats: [
+            { role: 'educator', label: 'Educator', member_name: null, is_me: false },
+            { role: 'greeter', label: 'Greeter', member_name: null, is_me: false },
+          ],
+          waitlist: [{ role: 'educator', label: 'Educator', member_name: 'Sam Ortiz', is_me: false }],
+        })
+      );
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+      expect(await screen.findByRole('button', { name: 'Sign myself up as Greeter' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Sign myself up as Educator' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Wait for Educator' })).toBeInTheDocument();
     });
 
     it('shows no waiting list on a sheet with open seats and nobody waiting', async () => {

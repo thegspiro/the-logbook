@@ -3037,6 +3037,9 @@ async def create_assignment(
                 shift,
                 assignment_data.get("outreach_role"),
                 current_user.organization_id,
+                # An officer choosing who fills a seat is not jumping the
+                # waiting list; that is their call to make.
+                ahead_of_waitlist=True,
             )
         except ValueError as e:
             raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -4340,18 +4343,24 @@ async def join_shift_waitlist(
         entry = await join_waitlist(service, shift, current_user, data.outreach_role)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
-    return ShiftWaitlistResponse(
+    role = entry.outreach_role
+    response = ShiftWaitlistResponse(
         shift_id=str(shift_id),
-        outreach_role=entry.outreach_role,
+        outreach_role=role,
         outreach_role_label=outreach_role_label(
             await db.scalar(
                 select(Organization).where(
                     Organization.id == str(current_user.organization_id)
                 )
             ),
-            entry.outreach_role,
+            role,
         ),
     )
+    # A role can be joined while a seat in it stands open, when the members
+    # ahead could not be seated. The line is settled at once, so a member who
+    # can take that seat is not left waiting beside it.
+    await service._promote_sheet_waitlist(shift_id, current_user.organization_id)
+    return response
 
 
 @router.delete("/shifts/{shift_id}/waitlist", status_code=status.HTTP_204_NO_CONTENT)

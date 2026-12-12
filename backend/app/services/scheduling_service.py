@@ -5521,8 +5521,17 @@ class SchedulingService:
         seat_override: Optional[bool] = None,
         allow_on_leave: bool = False,
         trainer_waived: bool = False,
+        availability_only: bool = False,
     ) -> Optional[str]:
         """Validate the live state needed to place a member in a shift seat.
+
+        ``availability_only`` stops after the checks on the member and the
+        shift (mutable, not past, active, not already on it, no overlapping
+        shift, leave, approved time off) and before anything about a seat. It
+        is for a signup sheet's waiting list (2026-12-12): a member joining it
+        is asking for a seat that is, by definition, taken, so the seat checks
+        would always refuse; they run when a seat frees and the member is
+        actually placed.
 
         ``trainer_waived`` is the officer's call (owner decision, 2026-12-10).
         While the shift has a training seat for a seat the department has
@@ -5676,6 +5685,9 @@ class SchedulingService:
             )
             if time_off.scalar():
                 return "Member has approved time off for this date"
+
+        if availability_only:
+            return None
 
         # Raises UnknownSeatError for a seat the shift does not have, which
         # every caller carries up as a 422 — one rule for signup, assignment,
@@ -10012,6 +10024,10 @@ class SchedulingService:
             )
             await self.db.commit()
             await self._cancel_swaps_for_vacated_seats(organization_id, vacated_seats)
+            # A seat cancelled here is a seat freed on a signup sheet like any
+            # other: the member is no longer going, and whoever is waiting for
+            # the role is next (2026-12-12).
+            await self._sync_outreach_after_swap(organization_id, vacated_seats)
 
             return time_off, None
         except Exception as e:
@@ -10303,6 +10319,9 @@ class SchedulingService:
             vacated_seats = [(str(a.shift_id), str(a.user_id)) for a in conflicting]
             await self.db.commit()
             await self._cancel_swaps_for_vacated_seats(organization_id, vacated_seats)
+            # As in review_time_off: a seat a leave cancels on a signup sheet
+            # is freed for whoever is waiting (2026-12-12).
+            await self._sync_outreach_after_swap(organization_id, vacated_seats)
         return len(conflicting)
 
     async def get_availability_summary(

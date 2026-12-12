@@ -86,6 +86,23 @@ async def join_waitlist(
         )
         if seated:
             raise ValueError("You already have a seat on this signup sheet.")
+        # What seating them would check about the member and the shift (time
+        # off, an overlapping shift, the shift having passed), so nobody is
+        # told they are in line for a seat they could not be given. The seat
+        # checks, and all of this again, run when a seat frees.
+        blocked = await service._validate_assignment_candidate(
+            organization_id=organization_id,
+            shift=shift,
+            user_id=str(user.id),
+            position=OUTREACH_SEAT_POSITION,
+            require_mutable=True,
+            reject_past=True,
+            window_checked=True,
+            allow_on_leave=True,
+            availability_only=True,
+        )
+        if blocked:
+            raise ValueError(blocked)
         # Read under the sheet's lock, so two taps cannot both pass it; the
         # unique constraint below is the backstop, not the rule.
         already = await db.scalar(
@@ -129,16 +146,22 @@ async def join_waitlist(
 
 
 async def leave_waitlist(db: AsyncSession, shift_id: str, user: User) -> bool:
-    """Take a member out of line. False when they were not in it."""
-    mine = (
-        ShiftWaitlistEntry.shift_id == str(shift_id),
-        ShiftWaitlistEntry.organization_id == str(user.organization_id),
-        ShiftWaitlistEntry.user_id == str(user.id),
+    """Take a member out of line. False when they were not in it.
+
+    Answered from the delete itself, not from a read before it: seating a
+    member removes their row in the transaction that seats them, so a leave
+    that arrives during it waits on the row and then finds nothing to remove,
+    and says so instead of reporting a place given up that had become a seat.
+    """
+    result = await db.execute(
+        delete(ShiftWaitlistEntry).where(
+            ShiftWaitlistEntry.shift_id == str(shift_id),
+            ShiftWaitlistEntry.organization_id == str(user.organization_id),
+            ShiftWaitlistEntry.user_id == str(user.id),
+        )
     )
-    waiting = await db.scalar(select(ShiftWaitlistEntry.id).where(*mine))
-    await db.execute(delete(ShiftWaitlistEntry).where(*mine))
     await db.commit()
-    return waiting is not None
+    return bool(getattr(result, "rowcount", 0))
 
 
 async def waitlist_board(
@@ -172,8 +195,8 @@ async def waitlist_board(
 
 async def _waiting(
     db: AsyncSession, shift_id: str, organization_id: str
-) -> list[tuple[str, str, str]]:
-    """``(entry id, user id, role)`` for everyone in line, in order.
+) -> list[tuple[str, str, str, datetime]]:
+    """``(entry id, user id, role, joined at)`` for everyone in line, in order.
 
     Plain values, not rows: seating a member commits, and the list is read
     again afterwards.
@@ -183,6 +206,7 @@ async def _waiting(
             ShiftWaitlistEntry.id,
             ShiftWaitlistEntry.user_id,
             ShiftWaitlistEntry.outreach_role,
+            ShiftWaitlistEntry.created_at,
         )
         .where(
             ShiftWaitlistEntry.shift_id == str(shift_id),
@@ -190,7 +214,34 @@ async def _waiting(
         )
         .order_by(ShiftWaitlistEntry.created_at, ShiftWaitlistEntry.id)
     )
-    return [(str(r[0]), str(r[1]), str(r[2])) for r in rows.all()]
+    return [(str(r[0]), str(r[1]), str(r[2]), r[3]) for r in rows.all()]
+
+
+async def waitable_roles(
+    service: "SchedulingService",
+    shift: Shift | None,
+    state: dict[str, Any],
+    waitlist: list[dict[str, Any]],
+) -> list[dict[str, str]]:
+    """The roles a member could join the waiting list for right now.
+
+    What ``join_waitlist`` would accept, for the board to offer and nothing
+    else (pitfall #29): none once member signups have closed, otherwise each
+    role the sheet asks for whose seats are taken or that members already
+    wait for.
+    """
+    from app.services.scheduling_service import SignupActor
+
+    if shift is None or await service.signup_closed_reason(
+        shift, str(shift.organization_id), SignupActor.MEMBER
+    ):
+        return []
+    waited_for = {entry["role"] for entry in waitlist}
+    return [
+        {"role": role["role"], "label": role["label"]}
+        for role in state["roles"]
+        if role["total"] > 0 and (role["remaining"] == 0 or role["role"] in waited_for)
+    ]
 
 
 async def promote_waitlist(
@@ -202,8 +253,14 @@ async def promote_waitlist(
     seated through the same checks their own signup would pass (the role's
     seats under the sheet's lock, the signup window, eligibility), so a place
     in line is never a way round a rule. A member who cannot be seated keeps
-    their place and the next one is tried; a seat nobody in line can take is
-    left open on the sheet.
+    their place and the next one is tried; a seat nobody in line can take
+    stays open until one of them can, a member who can joins the line, or an
+    officer assigns somebody.
+
+    The member's row leaves the line in the transaction that seats them. A
+    member who left a moment earlier is therefore not seated (their row is
+    gone when it is taken), and one who leaves a moment later is told they
+    were not in line, because by then they hold a seat.
 
     A sheet nobody waits on costs one read.
     """
@@ -236,7 +293,7 @@ async def promote_waitlist(
         )
         if candidate is None:
             break
-        entry_id, user_id, wanted_role = candidate
+        entry_id, user_id, wanted_role, joined_at = candidate
         tried.add(entry_id)
 
         shift = await service.get_shift_by_id(shift_id, organization_id)
@@ -244,12 +301,21 @@ async def promote_waitlist(
             break
         try:
             role = await resolve_outreach_signup_role(
-                db, shift, wanted_role, organization_id
+                db, shift, wanted_role, organization_id, ahead_of_waitlist=True
             )
         except ValueError:
             # The role is still full, or the sheet no longer asks for it.
             # Commit, not rollback: nothing was written, and a rollback would
             # expire rows the request that freed the seat is still holding.
+            await db.commit()
+            continue
+        # Taken out of line here, uncommitted, so the seat and the place are
+        # exchanged in one transaction (create_assignment commits both).
+        taken = await db.execute(
+            delete(ShiftWaitlistEntry).where(ShiftWaitlistEntry.id == entry_id)
+        )
+        if not getattr(taken, "rowcount", 0):
+            # They left the line after it was read.
             await db.commit()
             continue
         try:
@@ -274,12 +340,24 @@ async def promote_waitlist(
             assignment = None
         if assignment is None:
             # Not seatable now (the window closed, or they are no longer
-            # eligible). They keep their place; the next in line is tried.
+            # eligible). They keep their place, where they stood: the row is
+            # put back as it was unless the refusal already rolled its
+            # removal back. The next in line is tried.
+            still_there = await db.scalar(
+                select(ShiftWaitlistEntry.id).where(ShiftWaitlistEntry.id == entry_id)
+            )
+            if still_there is None:
+                db.add(
+                    ShiftWaitlistEntry(
+                        id=entry_id,
+                        organization_id=organization_id,
+                        shift_id=shift_id,
+                        user_id=user_id,
+                        outreach_role=wanted_role,
+                        created_at=joined_at,
+                    )
+                )
             await db.commit()
             continue
-        await db.execute(
-            delete(ShiftWaitlistEntry).where(ShiftWaitlistEntry.id == entry_id)
-        )
-        await db.commit()
         promoted += 1
     return promoted
