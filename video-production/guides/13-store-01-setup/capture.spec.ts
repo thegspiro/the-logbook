@@ -180,7 +180,10 @@ test('capture 13-store-01-setup', async ({ page }) => {
     await shot('preview', async () => {
       await tap(page, main.getByRole('button', { name: 'Preview the Order confirmation email' }));
       await page.getByRole('dialog', { name: 'Order confirmation' }).waitFor();
-      await page.frameLocator('iframe[title="Order confirmation preview"]').getByText('How to pay').waitFor();
+      // The preview frame is sandboxed with no permissions, which also keeps
+      // Playwright's scripts out of it, so its contents cannot be awaited.
+      await page.locator('iframe[title="Order confirmation preview"]').waitFor();
+      await page.waitForTimeout(1200);
     });
     const dialog = page.getByRole('dialog', { name: 'Order confirmation' });
     await shot('phone', async () => {

@@ -48,7 +48,7 @@
     },
     {
       "id": "methods",
-      "say": "Tick every method you accept, then fill in the details. A Venmo handle, a Cash App cashtag, a Zelle email, and who checks are payable to."
+      "say": "Tick every method you accept, then fill in the details. A Venmo handle, your Cash App name, the email your Zelle account uses, and who checks are payable to."
     },
     {
       "id": "hidden",
@@ -56,7 +56,7 @@
     },
     {
       "id": "invalid",
-      "say": "Handles are checked when you save. Mistype a cashtag and you hear about it now, not next month when nobody's used Cash App."
+      "say": "Handles are checked when you save. Mistype your Cash App name and you hear about it now, not next month when nobody has paid."
     },
     {
       "id": "fixed",
@@ -97,7 +97,7 @@
     },
     {
       "id": "outro",
-      "say": "Next, rewriting what those emails say."
+      "say": "Next, filling the catalog with things to sell."
     }
   ]
 }
