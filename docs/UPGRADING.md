@@ -148,6 +148,29 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Unraid: audit archives move onto a host folder (2026-12-12)
+
+Rows past `HIPAA_AUDIT_RETENTION_DAYS` are exported to `AUDIT_ARCHIVE_DIR` and
+then deleted, so those files become the only copy of that history. On Unraid
+the default was `./audit_archives` inside the container, which a rebuild or
+image update throws away.
+
+- **Compose Manager installs** (`docker-compose-unraid.yml`,
+  `docker-compose-build-from-source.yml`): the default is now
+  `/app/data/audit_archives`, inside the existing
+  `/mnt/user/appdata/the-logbook/data` mount. Nothing to do unless you set
+  `AUDIT_ARCHIVE_DIR` yourself in `.env`.
+- **Community Applications template** (`the-logbook.xml`): a new required
+  **Audit Archives** path maps `/mnt/user/appdata/the-logbook/audit_archives`
+  to `/app/audit_archives`, and the container now refuses to start, naming
+  that folder, when uid 1000 cannot write to it, as it already does for
+  uploads and logs. Create it before updating:
+
+  ```bash
+  mkdir -p /mnt/user/appdata/the-logbook/audit_archives
+  chown -R 1000:1000 /mnt/user/appdata/the-logbook/audit_archives
+  ```
+
 ### The Community Outreach Manager can assign shifts; Recruitment events can open a signup sheet (2026-12-12)
 
 - **Permission.** A migration (`e14ad4643db8`) adds `scheduling.assign` to the

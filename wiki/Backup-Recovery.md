@@ -68,9 +68,11 @@ the uploads and audit archives yourself.
 > **Audit archives.** After the weekly `audit_log_archival` job purges rows older
 > than `HIPAA_AUDIT_RETENTION_DAYS` (default 2555 days), the gzipped JSONL files
 > in `AUDIT_ARCHIVE_DIR` are the **only** copy of that history. The production
-> sidecar includes them; `scripts/backup.sh` does not. On Unraid the default
-> `AUDIT_ARCHIVE_DIR` is inside the backend container and not on one of its
-> mounts, so copy those files somewhere durable yourself.
+> sidecar includes them; `scripts/backup.sh` does not. On Unraid they are on
+> the array, at `/mnt/user/appdata/the-logbook/data/audit_archives` under
+> Compose Manager and `/mnt/user/appdata/the-logbook/audit_archives` under the
+> Community Applications template, but the Unraid backup sidecar does not
+> include them, so copy that folder to your backups yourself.
 
 Watch the sidecar: a failed backup or drill is logged loudly on every run until
 fixed.

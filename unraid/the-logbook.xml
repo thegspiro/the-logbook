@@ -9,9 +9,10 @@
   MySQL 8.0 and Redis are NOT inside this container. Run them as their own
   containers and point DB_HOST / REDIS_HOST at them.
 
-  The container runs as uid 1000. The folders mapped to /app/uploads and
-  /app/logs must be writable by it (chown -R 1000:1000 <folder>); the
-  container refuses to start, naming the folder, when they are not.
+  The container runs as uid 1000. The folders mapped to /app/uploads,
+  /app/logs and /app/audit_archives must be writable by it
+  (chown -R 1000:1000 <folder>); the container refuses to start, naming the
+  folder, when they are not.
 -->
 <Container version="2">
   <Name>TheLogbook</Name>
@@ -41,6 +42,7 @@
   <Config Name="Uploads" Target="/app/uploads" Default="/mnt/user/appdata/the-logbook/uploads" Mode="rw" Description="User uploaded files directory" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/the-logbook/uploads</Config>
   <Config Name="Backups" Target="/backups" Default="/mnt/user/backups/the-logbook" Mode="rw" Description="Backup files directory" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/backups/the-logbook</Config>
   <Config Name="Logs" Target="/app/logs" Default="/mnt/user/appdata/the-logbook/logs" Mode="rw" Description="Application logs directory" Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/the-logbook/logs</Config>
+  <Config Name="Audit Archives" Target="/app/audit_archives" Default="/mnt/user/appdata/the-logbook/audit_archives" Mode="rw" Description="Audit log rows past the retention period (7 years by default) are exported here before they are deleted. After that these files are the only copy, so keep this folder on the array and in your backups." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/the-logbook/audit_archives</Config>
 
   <!-- Environment Variables -->
   <Config Name="Environment" Target="ENVIRONMENT" Default="production" Mode="" Description="Application environment (production/development)" Type="Variable" Display="advanced" Required="true" Mask="false">production</Config>

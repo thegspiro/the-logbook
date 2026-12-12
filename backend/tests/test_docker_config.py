@@ -870,6 +870,79 @@ class TestUnraidComposeSecuritySwitches:
         assert "SECURITY_REQUIRE_TLS=false" in self.setup_script
 
 
+class TestAuditArchivesLandOnAMount:
+    """After the retention purge, the files in AUDIT_ARCHIVE_DIR are the only
+    copy of the oldest audit history. A directory inside the container's own
+    filesystem is discarded by the next rebuild or image update, so every
+    shipped deployment must resolve it onto a mounted volume."""
+
+    # The backend image and the combined image both run from /app, which is
+    # what a relative AUDIT_ARCHIVE_DIR resolves against.
+    WORKDIR = "/app"
+    CODE_DEFAULT = "./audit_archives"
+
+    @classmethod
+    def _resolve(cls, value: str) -> str:
+        match = re.fullmatch(r"\$\{AUDIT_ARCHIVE_DIR:-([^}]*)\}", value)
+        path = (match.group(1) if match else value) or cls.CODE_DEFAULT
+        if not path.startswith("/"):
+            path = f"{cls.WORKDIR}/{path.removeprefix('./')}"
+        return path.rstrip("/")
+
+    @staticmethod
+    def _is_under(path: str, mount: str) -> bool:
+        mount = mount.rstrip("/")
+        return path == mount or path.startswith(mount + "/")
+
+    @staticmethod
+    def _targets(service: dict) -> list[str]:
+        targets = []
+        volumes = service.get("volumes", [])
+        # The production overlay replaces the base list with `!override`.
+        if isinstance(volumes, _ComposeTag):
+            volumes = volumes.value
+        for volume in volumes:
+            if isinstance(volume, dict):
+                targets.append(volume["target"])
+            else:
+                targets.append(volume.split(":")[1])
+        return targets
+
+    @pytest.mark.parametrize(
+        "rel",
+        [
+            "docker-compose.yml",
+            "docker-compose.prod.yml",
+            "unraid/docker-compose-unraid.yml",
+            "unraid/docker-compose-build-from-source.yml",
+        ],
+    )
+    def test_compose_archive_dir_is_on_a_backend_mount(self, rel: str):
+        backend = _load_compose(rel)["services"]["backend"]
+        archive = self._resolve(
+            str(backend.get("environment", {}).get("AUDIT_ARCHIVE_DIR", ""))
+        )
+        targets = self._targets(backend)
+        assert any(self._is_under(archive, t) for t in targets), (
+            f"{rel}: AUDIT_ARCHIVE_DIR resolves to {archive}, which is not on "
+            f"any backend mount ({targets})"
+        )
+
+    def test_unraid_template_maps_the_archive_dir(self):
+        template = _read(ROOT_DIR / "unraid" / "the-logbook.xml")
+        targets = re.findall(r'<Config [^>]*Type="Path"[^>]*>', template)
+        archive = self._resolve(self.CODE_DEFAULT)
+        mapped = [t for t in targets if re.search(rf'Target="{re.escape(archive)}"', t)]
+        assert mapped, f"the template maps no folder to {archive}"
+        assert 'Required="true"' in mapped[0]
+
+    def test_combined_entrypoint_checks_the_archive_dir_is_writable(self):
+        entrypoint = _read(ROOT_DIR / "docker" / "combined" / "entrypoint.sh")
+        loop = re.search(r"^for dir in ([^;]*); do", entrypoint, re.M)
+        assert loop, "the writability check moved; revisit this test"
+        assert self._resolve(self.CODE_DEFAULT) in loop.group(1).split()
+
+
 class TestUnraidTemplateRequiredSecrets:
     """The Unraid template defaults ENVIRONMENT to production, where
     validate_security_configuration refuses to boot while any of these is
