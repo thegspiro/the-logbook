@@ -129,7 +129,7 @@ async def _send(db: AsyncSession, user: User, body: dict[str, Any]):
 
 async def _status(db: AsyncSession, user: User) -> bool:
     async with _client(db, user) as client:
-        response = await client.get("/reports/export/google-sheets/status")
+        response = await client.get("/reports/google-sheets/status")
     assert response.status_code == 200, response.text
     return bool(response.json()["available"])
 

@@ -173,7 +173,7 @@ converted by Drive, and the page links to it.
   Each one is in the audit log as `report_exported` with its Drive file id.
 
 ```
-GET    /api/v1/reports/export/google-sheets/status   # { available }: whether to show the button
+GET    /api/v1/reports/google-sheets/status          # { available }: whether to show the button
 POST   /api/v1/reports/export/google-sheets          # Create the sheet; returns { file_id, url, row_count }
 ```
 

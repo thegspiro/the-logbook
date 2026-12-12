@@ -55,7 +55,7 @@ export const reportsApiService = {
 
   /** Whether the department has a Google Sheets reports folder connected. */
   async getGoogleSheetsExportStatus(): Promise<boolean> {
-    const response = await api.get<{ available: boolean }>('/reports/export/google-sheets/status');
+    const response = await api.get<{ available: boolean }>('/reports/google-sheets/status');
     return response.data.available === true;
   },
 

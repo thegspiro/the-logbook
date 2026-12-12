@@ -396,7 +396,7 @@ async def _sheets_target(db: AsyncSession, organization_id: str) -> SheetsTarget
     return target
 
 
-@router.get("/export/google-sheets/status", response_model=GoogleSheetsExportStatus)
+@router.get("/google-sheets/status", response_model=GoogleSheetsExportStatus)
 async def google_sheets_export_status(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("reports.view")),

@@ -46,7 +46,7 @@ describe('reportsApiService — Google Sheets', () => {
   it('reads the status as a plain yes or no', async () => {
     mockGet.mockResolvedValue({ data: { available: true } });
     await expect(reportsApiService.getGoogleSheetsExportStatus()).resolves.toBe(true);
-    expect(mockGet).toHaveBeenCalledWith('/reports/export/google-sheets/status');
+    expect(mockGet).toHaveBeenCalledWith('/reports/google-sheets/status');
 
     mockGet.mockResolvedValue({ data: {} });
     await expect(reportsApiService.getGoogleSheetsExportStatus()).resolves.toBe(false);

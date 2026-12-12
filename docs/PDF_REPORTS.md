@@ -273,7 +273,7 @@ and the browser's time zone, and neither left an audit row.
   RPT-3 source permission included), builds the Excel workbook above, and
   uploads it into that folder with Drive converting it to a native Google
   Sheet (`app/services/google_sheets_export.py`). The page gets back the
-  sheet's link; nothing is downloaded. `GET /reports/export/google-sheets/status`
+  sheet's link; nothing is downloaded. `GET /reports/google-sheets/status`
   answers only whether the button should show.
   - The integration's service account signs in **as itself, with no
     delegation subject**, and reaches the folder only because an administrator
