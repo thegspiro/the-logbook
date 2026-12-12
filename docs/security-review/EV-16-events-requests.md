@@ -4,7 +4,8 @@
 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-15 (pass 8), 2026-10-19
 (pass 9), 2026-10-23 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12),
 2026-11-02 (pass 13), 2026-11-08 (pass 14), 2026-11-20 (pass 15), 2026-11-25
-(pass 16), 2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19) ·
+(pass 16), 2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19),
+2026-12-12 (pass 20) ·
 **PR:**
 [#1848](https://github.com/thegspiro/the-logbook/pull/1848) (pass 1),
 [#2630](https://github.com/thegspiro/the-logbook/pull/2630) (pass 6),
@@ -49,18 +50,28 @@ re-read, actor-attributed waiver voiding, CSV-import error-text
 sanitization, and a juvenile-firesetter-cases route mounted under this
 module's own `routes.tsx` but gated by its own permission and owned by a
 different feature — all reviewed clean against the seven dimensions),
-this PR (pass 19, 0 fixed, 1 new finding flagged — EV-32: the owner
+[#4965](https://github.com/thegspiro/the-logbook/pull/4965) (pass 19, 0
+fixed, 1 new finding flagged — EV-32: the owner
 decision that broadened who sees a member's dietary/accessibility RSVP
 answers (#4896, resolved 2026-12-03) reasoned that the data "is encrypted,
 health-adjacent text," which is true of the `users` profile mirror added in
 the same change but not of the `event_rsvps` columns the broadened
 visibility actually exposed — those remain plain `VARCHAR(500)`; a
-`KNOWN_LIMITATIONS.md` correction added, no code changed)
+`KNOWN_LIMITATIONS.md` correction added, no code changed),
+this PR (pass 20, 3 fixed — EV-33: a carried-over finding from Feature
+13/Apparatus & NFC's own pass 28, which found `schedule_request` had no row
+lock between reading a request's status and committing, so a double-
+submitted PATCH could create two calendar events for one request; the same
+unlocked shape was also found and fixed in `update_event_request_status`
+and `postpone_request` — 0 new findings otherwise, EV-32 and EV2-10
+re-verified still open)
 
-**Backend:** `api/v1/endpoints/events.py` (71 routes, re-enumerated by AST
-pass 19 — unchanged),
-`api/v1/endpoints/event_requests.py` (31 routes, re-enumerated by AST pass
-19 — corrected from a stale 28-route count that predated pass 18's own
+**Backend:** `api/v1/endpoints/events.py` (74 routes, re-enumerated by AST
+pass 20 — up from 71: `POST /{event_id}/rsvps/export-record`, `GET
+/templates/starters` and `POST /templates/starters/{starter_key}`),
+`api/v1/endpoints/event_requests.py` (32 routes, re-enumerated by AST pass
+20 — up from 31: `PATCH /{request_id}/feedback/follow-up`; corrected pass
+19 from a stale 28-route count that predated pass 18's own
 feedback-follow-up additions; includes the
 public outreach event-request intake pipeline and the public feedback
 status-link routes),
@@ -102,7 +113,15 @@ feature's scope and not reviewed here beyond the one call made from
 `community_engagement_service.py`'s dashboard aggregation, which is
 org-scoped), `services/scheduled_tasks.py` (shared task runner, same
 out-of-scope treatment as pass 17 — only this feature's own task
-registrations were read)
+registrations were read), `services/sheet_waitlist_service.py` and
+`api/v1/endpoints/scheduling.py`'s waitlist join/leave routes (new pass
+20 — a signup-sheet waiting list, Scheduling/Feature 15's own declared
+files since a sheet is modelled as a `Shift`; read only as far as needed
+to verify the call sites `event_request_service.py`'s own new
+`resolve_outreach_signup_role`/`resolve_outreach_waitlist_role` make into
+them, not reviewed as this feature's own surface — see below),
+`models/training.py`'s new `ShiftWaitlistEntry` model and migration
+`99c298b044c6` (same reason, Scheduling's own table)
 **Frontend:** `modules/events`, `pages/AttendanceRequestsPage.tsx`,
 `pages/GuestCheckInPage.tsx` + `.test.tsx`, `components/GuestEmailSignIn.tsx`,
 `pages/EventsPage.tsx`, `pages/EventDetailPage.tsx`,
@@ -144,7 +163,379 @@ headcount reminder email template type) reviewed pass 15;
 `users.event_dietary_restrictions`/`.event_accessibility_needs`) reviewed
 pass 18; `35e2ddbe31ae` re-read in full pass 19 for EV-32 (its own docstring
 is the evidence the RSVP-table columns are deliberately left unencrypted)
-— see below
+— see below; `99c298b044c6` (`shift_waitlist_entries`, Scheduling's own
+table) spot-checked pass 20, not claimed as this feature's own
+
+---
+
+## Pass 20 (2026-12-12) — real delta (outreach signup waiting list, recruitment events can open a sheet, follow-up note editing, the status page now rate-limited), 3 fixed (EV-33, a carried-over duplicate-calendar-event race on `schedule_request` and two sibling routes), 0 new findings, EV-32 and EV2-10 re-verified still open
+
+### Step 0
+
+A fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
+per_page=100`, filtered to `head.ref` starting with `claude/security-review-`,
+returned zero results, confirming PR #4965 (pass 19) had merged and no
+security-review PR is open. Row 16 (Events & requests) was confirmed the
+next `⬜` row on a freshly fetched `origin/main` and flipped to `🔄`.
+
+### Carry-over from Feature 13 (Apparatus & NFC)'s own pass 28
+
+That pass, while tracing a new crew-carry-over caller into
+`event_requests.py`, flagged (as an explicit out-of-scope observation, not
+an AP finding) that `schedule_request` read the request's status, checked
+the transition was legal, and only committed once at the end, with no row
+lock anywhere in between — so a double-submitted PATCH (a double-click, or
+a client retrying a request that timed out after it was processed) could
+have both submissions pass the transition check before either committed,
+each then creating its own calendar `Event`: two calendar entries for one
+request, the second commit's `event_id` winning the request's own column
+and the first's event never linked to anything.
+
+Checked against the current code (not assumed from the AP-13 write-up):
+real, confirmed below as **EV-33**, and distinct from two other,
+already-tracked defects in the same function: app-review's `EV2-66`
+(`schedule_request`'s _move_ branch committing before the crew copy and
+staffing-sheet sync ran, stranding a request as "scheduled" with no
+calendar link on a later failure — about commit ordering, not locking;
+directly confirmed fixed by this pass's own read of `event_requests.py`,
+which now passes `defer_commit=True` into `create_event` and commits once
+at the end of the handler, matching what `e611c66ff`'s commit message
+describes doing) and `EV-26` (the room-double-booking lock on
+`LocationService.check_overlapping_events`, a different row entirely).
+Fixed this pass; see Findings.
+
+### Scope
+
+Baseline `531816b94` (PR #4965's merge, pass 19's own head) to `b4ad2a103`
+(current `origin/main`, PR #5183's merge). 1645 commits in the range (the
+near-zero-backend-delta streak pass 19 reported ends here) — confirmed
+with an actual `git diff --stat` against every declared file individually,
+not assumed from the commit count, consistent with this feature's own
+pattern of real deltas at passes 16, 18 and 19.
+
+**Backend, real diff — 8 of the declared files** (+1455/−258 total, exact
+`git diff --numstat`): `event_requests.py` (+229/−17), `events.py`
+(+336/−10), `models/event.py` (+9/−0, one new JSON column),
+`event_request_service.py` (+156/−44), `event_service.py` (+427/−157),
+`event_staffing_service.py` (+238/−21),
+`outreach_feedback_notice_service.py` (+11/−1),
+`outreach_feedback_service.py` (+49/−8). Every other declared backend file
+(`event_attendance_petitions.py`,
+`api/public/event_guest.py`, `event_attendance_petition_service.py`,
+`event_organizer_service.py`, `guest_check_in_service.py`,
+`qr_check_in_analytics.py`, `community_engagement_service.py`,
+`guest_headcount_reminder_service.py`, `outreach_calendar_service.py`,
+`outreach_feedback_reminder_service.py`, `event_leave.py`,
+`mcp/tools/events.py`, `models/event_request.py`) has **zero** diff in this
+range, confirmed one file at a time with `git log <baseline>..HEAD -- <file>`
+rather than trusted from a whole-repo commit count.
+
+**Frontend, real diff — 34 files** (+1643/−666), already given a full
+pass-9 review by app-review B17 (2026-12-11, 5 fixed, 2 flagged — `EV2-60`
+through `EV2-69`): the dietary/accessibility-needs follow-up, the TBD
+re-schedule crew carry-over's own UI, outreach-sheet notice wording, the
+public-calendar/website privacy fix, check-out display, the grouped RSVP
+count, the RSVP form's saved-answer handling, and HEIC conversion on
+upload. Not re-derived here; see "Re-verified from app-review" below for
+what this pass independently re-checked against the seven dimensions
+rather than took on faith.
+
+**What produced the backend delta, read in full:**
+
+- `a75e738d9` ("Outreach manager can assign shifts; recruitment events can
+  open a signup sheet") — `STAFFABLE_EVENT_TYPES`
+  (`dashboard_widget_service.py`, `[*PUBLIC_EVENT_TYPES,
+EventType.RECRUITMENT.value]`) and `can_open_signup_sheet` (org-scoped:
+  `is_outreach_event` or a direct `Event.id == ..., Event.organization_id
+== ...` lookup for Recruitment) become the one gate every signup-sheet
+  path reads, replacing the narrower `is_outreach_event`-only check. A
+  separate, Scheduling-owned migration (`e14ad4643db8`) grants
+  `scheduling.assign` to the Outreach Manager position — read only as the
+  caller of this feature's own `event_staffing_service.py`, not re-reviewed
+  as Scheduling's own grant migration.
+- `db83adec9`/`cd5d80e76`/`012b44c22`/`5068a21fc` ("outreach templates
+  carry the signup sheet, with starters to add") — `EventTemplate.staffing_roles`
+  (new JSON column, canonical shape per pitfall #20, settled by
+  `_settle_template_staffing`/`_settle_planned_staffing`), the two new
+  `GET /templates/starters` / `POST /templates/starters/{starter_key}`
+  routes, and `_lock_event`/`_withdraw_duplicate_sheet` closing a
+  double-open race in `open_event_staffing` (two organizers, or Publish
+  racing a manual open, both finding no link yet — the second's sheet is
+  withdrawn, not left stranded).
+- `ef34d3798`/`0a03b769e`/`4493316d7` ("a full volunteer signup sheet has a
+  waiting list" + 5 review findings on it) — `resolve_outreach_signup_role`/
+  `resolve_outreach_waitlist_role` (`event_request_service.py`, this
+  feature's own declared file) share `_lock_sheet_roles`/`_role_seats_taken`/
+  `_role_has_waiters`, every one org-scoped and a locking read
+  (`.with_for_update()`), so signing up and waiting for a role agree about
+  what "full" means under the same lock. The waiting list's own storage and
+  seating (`sheet_waitlist_service.py`, `models/training.py`'s
+  `ShiftWaitlistEntry`, `scheduling.py`'s join/leave routes) are Scheduling's
+  own declared files (a sheet is modelled as a `Shift`) and not re-reviewed
+  as this feature's surface — read only as far as confirming the call
+  sites this feature's own functions make into them are org-scoped and
+  locked, which they are.
+- `e611c66ff`/`445b663b2` ("save a re-scheduled request in one commit, and
+  copy its crew only with the crew permission") — already covered by
+  Feature 13/AP-13's own pass 28 review of the `carry_over_plan` caller;
+  the `defer_commit` fix on `create_event`'s commit ordering is also what
+  closes app-review's own `EV2-66` (confirmed above).
+- `1ff82ace9`/`65bee3da4`/`f8734c79b` ("rate limit the public request
+  status page per address") — `GET /event-requests/status/{token}`
+  (`check_request_status`) gains `_rate_limit_status_address` (30/min/
+  address, counted before the database read) and separate hit/miss
+  counters so a guesser's 404s spend their own allowance apart from a real
+  link's reloads. This was `EV2-43`/module-audit `EV-7`'s long-standing
+  "still accepted" residual ("`check_request_status` has no IP throttle");
+  **re-verified fixed**, not a new finding of this pass — the fix landed
+  and was tested (`test_event_request_status_rate_limit.py`, red before)
+  within this delta, three commits before this review ran.
+- `600c24f1a`/`80d44f75c`/`9e8663060`/`112b6429b` (event-requests follow-up:
+  grouped RSVP counts, the feedback list's 500-row limit no longer dropping
+  an open low rating, editable follow-up notes) — `change_follow_up_note`
+  (new, `outreach_feedback_service.py`) org-scopes through `_feedback_in_org`
+  with `lock=True`, and the new `PATCH /{request_id}/feedback/follow-up`
+  route is `events.manage`-gated; the feedback list's new ordering
+  (`low_rating_clause`, a SQL mirror of the existing `is_low_rating`) moves
+  the sort into the query specifically so `LIST_LIMIT` cannot cut an open
+  low rating behind newer resolved ones — read in full, correct.
+- `9fdbbe8d4`/`3d5d50597`/`5ee7caf9e`/`07625f1c3` and
+  `apply_saved_needs_to_upcoming_rsvps`/`clear_expired_rsvp_needs`/
+  `_withdraw_excuse_requests` (`event_service.py`, new) — the owner
+  decisions of 2026-12-05/07 already named in `KNOWN_LIMITATIONS.md`'s
+  EV-32 write-up. All three filter `organization_id` and (where
+  per-member) `user_id`; `clear_expired_rsvp_needs` is explicitly
+  documented and behaviourally idempotent ("safe to run twice: a cleared
+  row no longer matches"); `_withdraw_excuse_requests` logs an id, never
+  the free-text reason, per pitfall #33.
+
+### Route inventory — re-enumerated by AST, not diffed
+
+Walked every `@router.<method>(...)` decorator in the four declared
+endpoint files with a Python AST script (not `grep`, so a stacked second
+decorator cannot hide a route), reading each route's `Depends(...)` off the
+function's own default arguments:
+
+| File                            | Routes | vs. pass 19                                                                                                     |
+| ------------------------------- | -----: | --------------------------------------------------------------------------------------------------------------- |
+| `events.py`                     |     74 | +3: `POST /{event_id}/rsvps/export-record`, `GET /templates/starters`, `POST /templates/starters/{starter_key}` |
+| `event_requests.py`             |     32 | +1: `PATCH /{request_id}/feedback/follow-up`                                                                    |
+| `event_attendance_petitions.py` |      7 | unchanged                                                                                                       |
+| `api/public/event_guest.py`     |      4 | unchanged                                                                                                       |
+| **Total**                       |    117 | +4                                                                                                              |
+
+Every one of the 117 carries `get_current_user` or a `require_permission(...)`
+except the already-documented public set: `GET /public-calendar` (rate
+limited), `POST /event-requests/public` (rate limit, then CAPTCHA), the
+four `/status/{token}...` routes (now all rate-limited — see above), `GET
+/event-requests/types/labels`, and the four `api/public/event_guest.py`
+routes (token-scoped, `get_db`-only by design). No route carries no
+dependency at all. The two new `events.py` routes and the one new
+`event_requests.py` route above are each gated `events.manage`; none
+widens an existing gate.
+
+### Re-verified standing items
+
+- **EV-17, EV-20, EV-21, EV-22, EV-23, EV-24, EV-26, EV-30, EV-31 — still
+  fixed, unregressed.** Zero diff on every file each fix lives in.
+- **EV2-10 (self check-in needs no presence / bypasses capacity) — still
+  OPEN, unchanged.** Re-read `self_check_in` (`events.py`) and
+  `EventService.self_check_in` (`event_service.py:6378`) in full this
+  pass: no capacity/`max_attendees`/`waitlist` reference anywhere in the
+  function body (`grep -n "max_attendees\|capacity\|waitlist"` over the
+  function returns nothing). Still pending the owner decision recorded in
+  `KNOWN_LIMITATIONS.md`.
+- **EV-32 — still OPEN, unchanged.** `event_rsvps.dietary_restrictions`/
+  `.accessibility_needs` (`models/event.py:508-513`) are still plain
+  `String(500)`, confirmed by direct read; no migration in this delta
+  touches either column (`git log <baseline>..HEAD -- backend/alembic/versions`
+  has 2 commits in range, neither's files mention `event`, `rsvp` or
+  `dietary`). `KNOWN_LIMITATIONS.md`'s correction paragraph re-read, still
+  accurate.
+- **No new `.like()`/`.ilike()` without `escape=LIKE_ESCAPE_CHAR`.** No new
+  call site in the diff (`grep -n "\.ilike(\|\.like("` over the 8 changed
+  backend files, every hit pre-existing and unchanged).
+- **No new CSV export via bare `csv.writer`.** No new backend CSV writer;
+  the frontend's `buildCsv()`/`escapeCsvCell` (`utils/csv.ts`, unchanged)
+  remain the only export path, confirmed zero diff on that file this pass.
+- **No new `window.confirm`/`alert`/`prompt`.** `grep -rn
+"window\.\(confirm\|alert\|prompt\)("` over the 34 changed frontend
+  files: 0 hits.
+
+### Re-verified from app-review (not re-derived)
+
+App-review B17's own pass 9 (2026-12-11, `docs/app-review/events.md`)
+already reviewed the full frontend delta and 8 of this pass's own backend
+files end to end with its own 13-finding sweep (`EV2-60`–`EV2-69`, 5 fixed,
+2 flagged, 3 left open/noted). Rather than re-walk the same diff a second
+time line by line, this pass took its "Verified good" claims as read
+(profile sync, retention, export record audit gating, grouped list counts,
+crew carry-over, outreach privacy, sheet notice ordering, route inventory)
+and instead applied the seven `CHECKLIST.md` dimensions directly against
+the current code for the specific angles this task called out — tenant
+isolation on every by-id query, locking on every capacity-shaped read, and
+the carried-over `schedule_request` concern — rather than reproducing
+app-review's own pass. Its three still-open items (`EV2-64` idempotency
+key on public submission, `EV2-67` the iCal feed's outreach title/address,
+`EV2-68` `/public-calendar` answering for a deactivated org, `EV2-69` the
+attendance-CSV count racing the roster) are owner/product decisions
+already recorded in that file and `KNOWN_LIMITATIONS.md`; not duplicated
+here.
+
+### Verified good ✅ (pass 20)
+
+- **All 117 routes carry an auth dependency or are one of the
+  already-documented public/token-scoped ones**, re-walked by AST this
+  pass (Route inventory above), not diffed alone.
+- **Every by-id query in the 8 changed backend files filters
+  `organization_id`, or resolves through an already-org-scoped parent
+  first** — traced individually above for `can_open_signup_sheet`,
+  `_settle_template_staffing`/`_settle_planned_staffing`,
+  `resolve_outreach_signup_role`/`resolve_outreach_waitlist_role`,
+  `change_follow_up_note`/`_feedback_in_org`, `_withdraw_excuse_requests`,
+  `apply_saved_needs_to_upcoming_rsvps`, `clear_expired_rsvp_needs`,
+  `list_event_template_starters`/`add_event_template_starter`, and
+  `check_request_status`'s new rate-limit guards.
+- **Every new capacity-shaped read is a locking read under an owner lock**
+  — `_lock_sheet_roles` (the owner row: the request or, for a
+  no-request sheet, the event), `_role_seats_taken`, `_role_has_waiters`,
+  all `.with_for_update()`, matching the existing `test_capacity_locking.py`
+  sweep's shape (which already covers these new sites — re-run below).
+- **No log call combines an f-string with logger arguments** in the 8
+  changed files (pitfall #33); `_withdraw_excuse_requests`'s
+  `logger.exception` and `_withdraw_duplicate_sheet`'s `logger.warning`
+  both pass values as arguments and log ids, not free text.
+- **No new PII endpoint needs an `UNCACHEABLE_PREFIXES` entry.** The two
+  frontend `apiCache.ts` additions this delta
+  (`/training/skills-testing/candidates`, `/analytics/metrics`) are
+  Training/Reports scope, confirmed by reading both comments; nothing
+  under `/events` or `/event-requests` was added or removed from the list,
+  and the waiting-list board data rides the same already-reviewed
+  `/events/{id}/staffing` response shape the seat board already returned.
+
+### Findings (pass 20)
+
+#### EV-33 — MED (availability/correctness, CLAUDE.md pitfall #36) — `schedule_request` had no row lock between reading a request's status and committing, letting a double-submitted PATCH create two calendar events for one request — ✅ FIXED
+
+**What:** `schedule_request` (`event_requests.py`) read the `EventRequest`
+row with a plain, non-locking `SELECT`, checked
+`VALID_TRANSITIONS.get(event_request.status, [])` for whether `SCHEDULED`
+was a legal next status, mutated the in-memory object, optionally called
+`EventService.create_event(..., defer_commit=True)` to build a calendar
+`Event`, and committed once at the very end. Nothing between the read and
+the commit took a lock on the request row. `update_event_request_status`
+and `postpone_request` had the identical shape: read, check a transition
+against `VALID_TRANSITIONS`, mutate, commit, no lock.
+
+Under InnoDB's default REPEATABLE READ, two concurrent submissions of the
+same PATCH both execute their own unlocked `SELECT` before either commits,
+both read the same pre-transition `status`, and both pass the transition
+check — `schedule_request`'s own `_load_request_for_staffing(...,
+for_update=True)` helper, defined 700 lines below in the same file for the
+sheet-opening race, is the file's own precedent for exactly this fix and
+was never carried to the three routes above it.
+
+**Where:** `backend/app/api/v1/endpoints/event_requests.py` —
+`schedule_request` (the initial `select(EventRequest)...` before this
+pass's fix), `update_event_request_status`, `postpone_request`.
+
+**Failure scenario:** a coordinator double-clicks **Schedule** (or a
+client retries a PATCH that timed out after the server had already
+processed it — CLAUDE.md pitfall #36's "at least once" case). Both
+requests read the request as `IN_PROGRESS`, both pass the transition
+check, and both reach the `create_calendar_event` branch: each builds its
+own `EventCreate` and calls `create_event(..., defer_commit=True)`,
+producing two distinct `Event` rows. Both requests then set
+`event_request.event_id` in their own in-memory copy and commit; the
+later commit's `UPDATE` wins the column (plain assignment, not a
+compare-and-swap), so the request ends up pointing at one of the two
+events while the other is a phantom entry on the department's calendar —
+on the schedule, in the public calendar and iCal feed, with nothing
+linking back to the request that created it and nothing to clean it up.
+`update_event_request_status`/`postpone_request` have the weaker version
+of the same race: two submissions of the same status change both pass the
+transition check and each writes its own notes/assignee/decline reason
+over the other's, and `postpone_request`'s crew-conflict check
+(`_crew_move_conflicts`) and staffing-sheet sync could each run twice
+against a still-pre-transition snapshot.
+
+**Impact:** LOW/MED. No tenant-isolation or authorization boundary is
+crossed — every query in the function was already correctly org-scoped —
+and the actor who can trigger it already holds `events.manage`, so this is
+a data-correctness/availability defect (a duplicated calendar entry, or a
+notes/assignee field lost to a race), not a security exposure. For a fire
+department's outreach calendar, though, a phantom event is the kind of
+defect that is only found when a crew shows up to an event that was
+actually moved or cancelled.
+
+**Fix:** added `.with_for_update()` to the initial `SELECT` in all three
+routes. Under the lock, the second of two concurrent submissions blocks
+until the first commits, then re-reads the now-current (already
+transitioned) row via its own locking read — not the stale pre-commit
+snapshot it would otherwise still be holding — and its own
+`VALID_TRANSITIONS` check rejects it with the same 400 a sequential second
+call already gets (`SCHEDULED`/`POSTPONED`/etc. are not in their own
+transition's allowed-target list), rather than racing a second write
+through. This changes no success-path behavior: a lock that is never
+contended is invisible to a sequential caller.
+
+**Guard test:** `backend/tests/test_event_request_schedule_race.py`
+(new) — a source-level `TestTheLocksAreDeclared` (fast, no database,
+asserts the `.with_for_update()` sits between each function's own
+`select(EventRequest)` and its `VALID_TRANSITIONS` check) plus a
+DB-backed `TestConcurrentScheduleSubmissionsCannotBothCreateAnEvent`,
+following the same two-phase technique as
+`test_emergency_contact_name_race.py`: one real session takes the lock and
+performs a real transition (there is no seam to pause
+`schedule_request` itself between its own locking read and its commit),
+the real `schedule_request` endpoint function is run as a second,
+independent session and observed to block on the first's lock, and once
+the first commits, the second is asserted to raise `HTTPException(400)`
+and to have created zero `Event` rows. All 4 tests were run against the
+pre-fix code and failed (3 on the source-level assertion, the DB-backed
+one with an unhandled `IntegrityError` from `create_event` reaching a
+fake, non-existent `created_by` user — the race proceeding unobstructed,
+exactly as the unfixed code would let it); all 4 pass with the fix applied
+(CLAUDE.md pitfall #37).
+
+## Schema & migration notes (pass 20)
+
+One migration in this delta touches a declared table:
+`097ac272f0b8` ("Event templates: add staffing roles") adds
+`event_templates.staffing_roles` (`JSON`, `nullable=True`, no default).
+Read in full: it is `create_all`-tolerant (checks the table exists before
+adding the column, pitfall #26), adds no backfill because `NULL` is
+itself the canonical "this template plans no sheet" value every existing
+row already means, and its own docstring states the downgrade's
+irreversibility (dropping the column loses roles saved on templates;
+events already created from one are unaffected, since their own roles
+live in `events.staffing_roles`). The column is settled to one canonical
+shape on every write by `_settle_planned_staffing`/`_settle_template_staffing`
+(pitfall #20), not just on this one. No other migration in this delta
+touches an Events/outreach/petition table.
+
+## Completion gate (pass 20)
+
+| Check                                                                                                                                         | Result                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI-pinned 7.4.1)                                                                                               | ✅ 0 violations                                                |
+| `black --check app/ tests/ alembic/` (CI-pinned 26.10.1 — `python3 -m black`, the bare `black` on PATH resolves a stray 26.5.1)               | ✅ 3871 files unchanged (after formatting the 1 new test file) |
+| `isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2)                                                                                   | ✅ 0 violations                                                |
+| `python3 scripts/validate_migrations.py --strict`                                                                                             | ✅ single head `99c298b044c6`, 889 revisions                   |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                             | ✅ `DATABASE_SCHEMA.md` is up to date                          |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                             | ✅ 355 routes, 0 errors, 0 warnings                            |
+| Scoped backend tests (`-k "event or outreach_feedback or event_guest or event_leave or event_attendance_petition"`, `DB_NAME=intranet_test`)  | ✅ 2825 passed, 1 pre-existing env-only skip (`py_vapid`)      |
+| `test_capacity_locking.py` + `test_org_scoping_ratchet.py` + `test_endpoint_auth_coverage.py` (cross-cutting sweeps touching this pass's fix) | ✅ 92 passed                                                   |
+| `npm ci` (repo root — worktree had no `node_modules`)                                                                                         | ✅ 678 packages installed                                      |
+| `npm run typecheck`                                                                                                                           | ✅ 0 errors                                                    |
+| `npm run lint` (max-warnings 10)                                                                                                              | ✅ 0 errors/warnings                                           |
+
+No pre-existing failures were found and nothing was skipped as
+"unavailable" — `isort` and `flake8` matched their CI pins directly;
+`black` required invoking `python3 -m black` rather than the bare `black`
+on `PATH`, which this sandbox resolves to a stray, older 26.5.1 (a known
+gotcha of this rotation, not specific to this feature) rather than the
+pinned 26.10.1 both `requirements.txt` and `ci.yml` declare.
 
 ---
 
