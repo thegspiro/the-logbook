@@ -27,6 +27,21 @@ const courses: RequirementDetail = {
 };
 
 describe('RequirementDetailCard', () => {
+  it('names the one seat whose time counts', () => {
+    render(
+      <RequirementDetailCard
+        requirement={{ ...base, requirement_type: 'shifts', credited_seat_label: 'Driver/Operator' }}
+        timezone="UTC"
+      />
+    );
+    expect(screen.getByText('Only time as Driver/Operator counts')).toBeInTheDocument();
+  });
+
+  it('names no seat when time in any seat counts', () => {
+    render(<RequirementDetailCard requirement={{ ...base, requirement_type: 'shifts' }} timezone="UTC" />);
+    expect(screen.queryByText(/Only time as/)).not.toBeInTheDocument();
+  });
+
   // Shift and call targets round down, so leave can bring one to zero. That
   // is met, and reads as nothing owed rather than 0/0.
   it('says nothing is owed when leave rounds a shift target down to zero', () => {

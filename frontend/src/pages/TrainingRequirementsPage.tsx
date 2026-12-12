@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { trainingService, trainingProgramService } from '../services/api';
 import { RequirementModal } from '../components/training/RequirementModal';
+import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 import { RegistryImportPanel } from '../components/training/RegistryImportPanel';
 import { RequirementDeleteDialog, type RequirementDeleteAction } from '../components/training/RequirementDeleteDialog';
 import { useCourseLibrary } from '../hooks/useCourseLibrary';
@@ -800,6 +801,9 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                 )}
                 {requirement.required_shifts != null && (
                   <DetailRow label="Required Shifts" value={String(requirement.required_shifts)} />
+                )}
+                {requirement.credited_seat && (
+                  <DetailRow label="Counts Time As" value={positionLabel(requirement.credited_seat)} />
                 )}
                 {requirement.required_calls != null && (
                   <DetailRow

@@ -24,10 +24,17 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import text
+from sqlalchemy import select, text
+from sqlalchemy.orm import selectinload
 
-from app.api.v1.endpoints.training import create_requirement, update_requirement
+from app.api.v1.endpoints.training import (
+    create_requirement,
+    get_compliance_matrix,
+    update_requirement,
+)
+from app.api.v1.endpoints.training_module_config import _evaluate_member_requirements
 from app.models.external_shift_hours import ExternalShiftHours, ExternalShiftHoursStatus
+from app.models.scheduling_module_config import SchedulingModuleConfig
 from app.models.training import (
     DueDateType,
     RequirementFrequency,
@@ -37,9 +44,12 @@ from app.models.training import (
     ShiftAttendance,
     TrainingRequirement,
 )
+from app.models.user import User
 from app.schemas.training import TrainingRequirementCreate, TrainingRequirementUpdate
 from app.services.requirement_seat import (
     SEAT_LIMIT_MESSAGE,
+    credited_seat_labels,
+    credited_seat_of,
     seat_limit_allowed,
     settle_credited_seat,
 )
@@ -105,6 +115,20 @@ class TestTheSeatRule:
         )
         settle_credited_seat(req, sent=False)
         assert req.credited_seat is None
+
+    def test_the_seat_a_requirement_counts_is_read_only_where_it_applies(self):
+        seated = SimpleNamespace(
+            requirement_type="shifts", shift_credited=True, credited_seat="driver"
+        )
+        stale = SimpleNamespace(
+            requirement_type="courses", shift_credited=False, credited_seat="driver"
+        )
+        anyone = SimpleNamespace(
+            requirement_type="shifts", shift_credited=True, credited_seat=None
+        )
+        assert credited_seat_of(seated) == "driver"
+        assert credited_seat_of(stale) is None
+        assert credited_seat_of(anyone) is None
 
 
 async def _org_and_member(db):
@@ -404,3 +428,70 @@ class TestTheRequirementEndpoints:
         )
 
         assert updated.credited_seat is None
+
+
+@pytest.mark.integration
+class TestTheSeatAMemberIsShown:
+    """Where a member or officer reads progress, the seat is named."""
+
+    async def test_labels_use_the_departments_own_seat_names(self, db_session):
+        org_id, _ = await _org_and_member(db_session)
+        db_session.add(
+            SchedulingModuleConfig(
+                organization_id=org_id,
+                custom_positions=[{"value": "rescue_tech", "label": "Rescue Tech"}],
+            )
+        )
+        driver = await _requirement(db_session, org_id, "shifts", "driver")
+        rescue = await _requirement(db_session, org_id, "shifts", "rescue_tech")
+        anyone = await _requirement(db_session, org_id, "shifts", None)
+
+        labels = await credited_seat_labels(
+            db_session, org_id, [driver, rescue, anyone]
+        )
+
+        assert labels == {
+            str(driver.id): "Driver/Operator",
+            str(rescue.id): "Rescue Tech",
+        }
+
+    async def test_the_member_requirement_card_names_the_seat(self, db_session):
+        org_id, user_id = await _org_and_member(db_session)
+        driver = await _requirement(
+            db_session, org_id, "shifts", "driver", required_shifts=12
+        )
+        anyone = await _requirement(
+            db_session, org_id, "shifts", None, required_shifts=12
+        )
+        member = (
+            await db_session.execute(
+                select(User)
+                .options(selectinload(User.positions))
+                .where(User.id == user_id)
+            )
+        ).scalar_one()
+
+        details, _, _, _ = await _evaluate_member_requirements(
+            db_session, member, member, org_id, date.today()
+        )
+
+        by_id = {d["id"]: d for d in details}
+        assert by_id[str(driver.id)]["credited_seat_label"] == "Driver/Operator"
+        assert by_id[str(anyone.id)]["credited_seat_label"] is None
+
+    async def test_the_compliance_matrix_names_the_seat(self, db_session):
+        org_id, _ = await _org_and_member(db_session)
+        driver = await _requirement(
+            db_session, org_id, "shifts", "driver", required_shifts=12
+        )
+        anyone = await _requirement(
+            db_session, org_id, "shifts", None, required_shifts=12
+        )
+
+        matrix = await get_compliance_matrix(
+            db=db_session, current_user=User(id=_uid(), organization_id=org_id)
+        )
+
+        by_id = {r["id"]: r for r in matrix["requirements"]}
+        assert by_id[str(driver.id)]["credited_seat_label"] == "Driver/Operator"
+        assert by_id[str(anyone.id)]["credited_seat_label"] is None

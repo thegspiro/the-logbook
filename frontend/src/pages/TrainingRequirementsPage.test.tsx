@@ -100,6 +100,33 @@ describe('TrainingRequirementsPage', () => {
     });
   });
 
+  it('names the one seat a shift requirement counts time in', async () => {
+    mockGetRequirements.mockResolvedValue([
+      {
+        id: 'req-driver',
+        name: 'Driver Shifts',
+        requirement_type: 'shifts',
+        source: 'department',
+        shift_credited: true,
+        credited_seat: 'driver',
+        required_shifts: 12,
+        frequency: 'annual',
+        applies_to_all: true,
+        active: true,
+        due_date_type: 'calendar_period',
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      },
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<TrainingRequirementsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Expand details' }));
+
+    expect(screen.getByText('Counts Time As:')).toBeInTheDocument();
+    expect(screen.getByText('Driver/Operator')).toBeInTheDocument();
+  });
+
   it('renders the requirements page', async () => {
     renderWithRouter(<TrainingRequirementsPage />);
     await waitFor(() => {
