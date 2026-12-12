@@ -326,7 +326,9 @@ test('capture 16-training-01-events', async ({ page }) => {
   const main = page.getByRole('main');
   const finalize = main.getByRole('button', { name: 'Finalize Attendance' });
   await finalize.waitFor({ timeout: 15_000 });
-  const card = main.locator('div.card', { has: page.getByRole('heading', { name: 'Training details' }) }).first();
+  const card = main
+    .locator('div.card', { has: page.getByRole('heading', { name: 'Training details', exact: true }) })
+    .last();
   await card.getByText('SAR-210 - Primary and Secondary Search').waitFor();
   await settle(page);
 
@@ -360,9 +362,7 @@ test('capture 16-training-01-events', async ({ page }) => {
       await holdToast(page, done);
     });
     await shot('uncredited', async () => {
-      const missed = page.getByText(
-        `No time to credit for: ${NO_TIME} — set their times, then reopen and finalize again`
-      );
+      const missed = page.getByText(new RegExp(`^No time to credit for: ${NO_TIME} `));
       await missed.waitFor();
       await holdToast(page, missed);
       await page.waitForTimeout(600);
@@ -386,10 +386,10 @@ test('capture 16-training-01-events', async ({ page }) => {
       await centre(page, counts.getByText(/Saving re-grades this session/));
     });
     await shot('save', async () => {
-      await tap(page, main.getByRole('button', { name: 'Next' }));
-      await main.getByRole('heading', { name: 'Settings' }).waitFor();
+      await tap(page, main.getByRole('button', { name: 'Next', exact: true }));
+      await main.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
       await settle(page);
-      await tap(page, main.getByRole('button', { name: 'Next' }));
+      await tap(page, main.getByRole('button', { name: 'Next', exact: true }));
       const save = main.getByRole('button', { name: 'Save Changes' });
       await save.waitFor();
       await settle(page);
@@ -400,6 +400,9 @@ test('capture 16-training-01-events', async ({ page }) => {
       await card.getByText('Drill Attendance (60%)').waitFor();
       await settle(page);
       await centre(page, card.getByText('Drill Attendance (60%)'));
+      await page.waitForTimeout(1500);
+      // The header's badge comes first in the page; the card's heading of the same words after it.
+      await centre(page, main.getByText('Counts toward attendance', { exact: true }).first());
     });
   });
 });
