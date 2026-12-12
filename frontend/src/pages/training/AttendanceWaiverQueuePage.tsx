@@ -14,9 +14,9 @@
  * time; the server splits them (`state`), so each pages on its own count. Each row opens the decision page the approver's email links to.
  *
  * The waiting requests one series submission made are shown together, with
- * "Approve all" (owner decision 2026-12-10). The server approves them earliest
- * first and leaves pending any it cannot approve, saying why; denials stay one
- * request at a time.
+ * "Approve all" (owner decision 2026-12-10). It approves the requests shown and
+ * no others, earliest first, and the server leaves pending any it cannot
+ * approve, saying why; denials stay one request at a time.
  *
  * Also rendered inside the Training Admin hub (`embedded`), without its own
  * page header.
@@ -253,7 +253,7 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
     const who = requests[0]?.member_name ?? 'The member';
     const confirmed = await confirm({
       title: `Approve all ${requests.length} requests?`,
-      message: `${who} will be excused from every session of this series still waiting, earliest first, and none of them will count toward their attendance requirement. Each is checked as approving it alone would be: one past the department's limit, closed, or waiting on the member stays pending for a decision on its own. ${who} is told once, for all of them.`,
+      message: `${who} will be excused from these sessions, earliest first, and none of them will count toward their attendance requirement. Only the ${requests.length} requests listed here are approved; any more of this series further down the queue are not. Each is checked as approving it alone would be: one past the department's limit, closed, or waiting on the member stays pending for a decision on its own. ${who} is told once, for all of them.`,
       confirmLabel: 'Approve all',
       cancelLabel: 'Go back',
       variant: 'info',
@@ -263,7 +263,12 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
     setLeftNotice(null);
     setSeriesError(null);
     try {
-      const result = await service.approveSeries(batchId);
+      // The requests on screen, never the whole series: the queue pages by
+      // request, so more of the series can sit on a page not yet loaded.
+      const result = await service.approveSeries(
+        batchId,
+        requests.map((request) => request.id)
+      );
       const done = result.approved.length;
       if (done > 0) toast.success(`${done} request${done === 1 ? '' : 's'} approved`);
       if (result.left_pending.length > 0) {

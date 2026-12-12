@@ -110,9 +110,10 @@ describe('approveSeries', () => {
       },
     });
 
-    const result = await meetingWaiverService.approveSeries('batch-1', 'For the rotation');
+    const result = await meetingWaiverService.approveSeries('batch-1', ['req-1', 'req-2'], 'For the rotation');
 
     expect(mockPost).toHaveBeenCalledWith('/meetings/waiver-requests/series/batch-1/approve', {
+      request_ids: ['req-1', 'req-2'],
       note: 'For the rotation',
     });
     expect(result.approved.map((r) => [r.id, r.actions])).toEqual([['req-1', []]]);
@@ -124,10 +125,13 @@ describe('approveSeries', () => {
   it('reads a body with no lists as nothing approved and nothing left', async () => {
     mockPost.mockResolvedValue({ data: {} });
 
-    await expect(attendanceWaiverService.approveSeries('batch-1')).resolves.toEqual({
+    await expect(attendanceWaiverService.approveSeries('batch-1', ['req-1'])).resolves.toEqual({
       approved: [],
       left_pending: [],
     });
-    expect(mockPost).toHaveBeenCalledWith('/training/waivers/requests/series/batch-1/approve', { note: undefined });
+    expect(mockPost).toHaveBeenCalledWith('/training/waivers/requests/series/batch-1/approve', {
+      request_ids: ['req-1'],
+      note: undefined,
+    });
   });
 });

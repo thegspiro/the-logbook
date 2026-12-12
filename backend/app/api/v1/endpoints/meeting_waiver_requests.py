@@ -85,6 +85,7 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
     AttendanceWaiverSeriesApproval,
+    AttendanceWaiverSeriesApprove,
     AttendanceWaiverSeriesEligibilityResponse,
     AttendanceWaiverSeriesSubmit,
     AttendanceWaiverSubmit,
@@ -465,13 +466,14 @@ async def approve_meeting_waiver_request(
     "/series/{batch_id}/approve", response_model=AttendanceWaiverSeriesApproval
 )
 async def approve_meeting_waiver_series(
-    body: AttendanceWaiverDecision,
+    body: AttendanceWaiverSeriesApprove,
     batch_id: str = SERIES_ID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
-    Approve every pending request of one series submission, earliest first,
+    Approve the listed ``request_ids`` of one series submission (those the
+    decider was shown) that are still pending, earliest first,
     each written onto its meeting's minutes record as approving it alone
     would. One that cannot be approved stays pending and is listed with the
     reason. The member is told once. 400 when nothing in it is pending.
@@ -481,7 +483,11 @@ async def approve_meeting_waiver_series(
     service = _service(db)
     with _refusals():
         result = await service.approve_series(
-            str(current_user.organization_id), current_user, batch_id, body.note
+            str(current_user.organization_id),
+            current_user,
+            batch_id,
+            body.note,
+            request_ids=body.request_ids,
         )
     return await _series_approval(service, current_user, result)
 

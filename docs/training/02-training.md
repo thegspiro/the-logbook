@@ -3983,8 +3983,11 @@ for example _"Sam Member · Company Drill series · 3 sessions"_, earliest
 session first. Each request still opens its own page, where you can approve,
 deny or ask about it on its own.
 
-**Approve all** on that line approves every request of the series still
-waiting. You confirm first. Then:
+**Approve all** on that line approves the requests listed under it. You
+confirm first. The list loads 50 waiting requests at a time, so a long series
+can carry on past the bottom of the list: those further down are not approved
+until you reach them, and the member's notice counts them as still waiting.
+Then:
 
 - The requests are approved earliest first, each checked as approving it alone
   would be. A request that cannot be approved stays waiting, and the page says

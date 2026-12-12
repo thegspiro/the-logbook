@@ -234,6 +234,17 @@ class AttendanceWaiverDecision(BaseModel):
     note: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
 
 
+class AttendanceWaiverSeriesApprove(BaseModel):
+    """ "Approve all" for one series: the requests the decider was shown when
+    they confirmed. Only those are approved; the queue pages by request, so a
+    series can run past the page on screen."""
+
+    request_ids: List[
+        Annotated[str, StringConstraints(min_length=1, max_length=36)]
+    ] = Field(..., min_length=1, max_length=MAX_SERIES_REQUESTS)
+    note: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
+
+
 class AttendanceWaiverOverride(BaseModel):
     # Blank is refused by the service, which trims first.
     note: str = Field(..., max_length=MAX_TEXT_LENGTH)

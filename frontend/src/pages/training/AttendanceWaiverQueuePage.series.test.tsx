@@ -108,9 +108,12 @@ describe('AttendanceWaiverQueuePage — a series submission', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Approve all 2 requests?');
     expect(dialog).toHaveTextContent('Sam Member is told once');
+    // A series can run past the loaded page; only what is listed is approved.
+    expect(dialog).toHaveTextContent('Only the 2 requests listed here are approved');
     await user.click(within(dialog).getByRole('button', { name: 'Approve all' }));
 
-    expect(mockApproveSeries).toHaveBeenCalledWith('batch-1');
+    // Only the requests the decider saw, in the order shown.
+    expect(mockApproveSeries).toHaveBeenCalledWith('batch-1', ['s1', 's2']);
     const waiting = screen.getByRole('region', { name: /Waiting for a decision/ });
     const notice = await within(waiting).findByRole('status');
     expect(notice).toHaveTextContent('1 request is still waiting');

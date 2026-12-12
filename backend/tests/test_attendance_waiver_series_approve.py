@@ -161,6 +161,16 @@ async def _submitted(db, dept, count, **kwargs):
     return made[0].series_batch_id, ids
 
 
+async def _ids_in(db, batch_id: str) -> List[str]:
+    """Every request id of the series, as a queue that loaded it all sends."""
+    rows = await db.execute(
+        select(AttendanceWaiverRequest.id).where(
+            AttendanceWaiverRequest.series_batch_id == batch_id
+        )
+    )
+    return [str(i) for i in rows.scalars().all()]
+
+
 async def _notices(db, recipient_id: str, category: str):
     rows = await db.execute(
         select(NotificationLog)
@@ -191,7 +201,11 @@ class TestApproveAll:
         outbox.sent.clear()
 
         result = await _svc(db_session).approve_series(
-            dept.org, dept.officer, batch, "Approved for the rotation"
+            dept.org,
+            dept.officer,
+            batch,
+            "Approved for the rotation",
+            request_ids=await _ids_in(db_session, batch),
         )
 
         assert [r.event_id for r in result.approved] == ids
@@ -223,7 +237,11 @@ class TestApproveAll:
         batch, ids = await _submitted(db_session, dept, 3)
 
         result = await _svc(db_session).approve_series(
-            dept.org, dept.officer, batch, None
+            dept.org,
+            dept.officer,
+            batch,
+            None,
+            request_ids=await _ids_in(db_session, batch),
         )
 
         assert [r.event_id for r in result.approved] == ids[:2]
@@ -247,7 +265,11 @@ class TestApproveAll:
         )
 
         result = await _svc(db_session).approve_series(
-            dept.org, dept.officer, batch, None
+            dept.org,
+            dept.officer,
+            batch,
+            None,
+            request_ids=await _ids_in(db_session, batch),
         )
 
         assert [r.event_id for r in result.approved] == ids[1:]
@@ -257,16 +279,68 @@ class TestApproveAll:
         self, db_session, dept, outbox
     ):
         batch, _ = await _submitted(db_session, dept, 2)
-        await _svc(db_session).approve_series(dept.org, dept.officer, batch, None)
+        await _svc(db_session).approve_series(
+            dept.org,
+            dept.officer,
+            batch,
+            None,
+            request_ids=await _ids_in(db_session, batch),
+        )
         outbox.sent.clear()
 
         with pytest.raises(ValueError, match="Nothing in this series is waiting"):
-            await _svc(db_session).approve_series(dept.org, dept.officer, batch, None)
+            await _svc(db_session).approve_series(
+                dept.org,
+                dept.officer,
+                batch,
+                None,
+                request_ids=await _ids_in(db_session, batch),
+            )
 
         assert outbox.sent == []
         assert (
             len(await _notices(db_session, dept.member.id, MEMBER_UPDATE_CATEGORY)) == 1
         )
+
+    async def test_only_the_requests_the_decider_saw_are_approved(
+        self, db_session, dept, outbox
+    ):
+        # The queue pages by request, so a series can cross a page: the
+        # decider confirms what was on screen, and only that is approved.
+        batch, ids = await _submitted(db_session, dept, 3)
+        stored = await _requests(db_session, dept.org)
+        seen = [str(r.id) for r in stored[:2]]
+
+        result = await _svc(db_session).approve_series(
+            dept.org, dept.officer, batch, None, request_ids=seen
+        )
+
+        assert [r.event_id for r in result.approved] == ids[:2]
+        assert result.left == []
+        stored = await _requests(db_session, dept.org)
+        assert [r.status for r in stored] == [
+            AttendanceWaiverStatus.APPROVED,
+            AttendanceWaiverStatus.APPROVED,
+            AttendanceWaiverStatus.PENDING,
+        ]
+        (notice,) = await _notices(db_session, dept.member.id, MEMBER_UPDATE_CATEGORY)
+        assert notice.message.endswith("1 other is still waiting for a decision.")
+
+    async def test_an_id_from_outside_the_series_is_not_approved(
+        self, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 2)
+        other_batch, _ = await _submitted(db_session, dept, 1, start=FIRST + WEEK * 10)
+        (stray,) = await _ids_in(db_session, other_batch)
+
+        with pytest.raises(ValueError, match="Nothing in this series is waiting"):
+            await _svc(db_session).approve_series(
+                dept.org, dept.officer, batch, None, request_ids=[stray]
+            )
+        (lone,) = [
+            r for r in await _requests(db_session, dept.org) if str(r.id) == stray
+        ]
+        assert lone.status == AttendanceWaiverStatus.PENDING
 
     async def test_only_a_decider_may_approve_the_series(
         self, db_session, dept, outbox
@@ -274,9 +348,21 @@ class TestApproveAll:
         batch, _ = await _submitted(db_session, dept, 2)
 
         with pytest.raises(PermissionError):
-            await _svc(db_session).approve_series(dept.org, dept.member, batch, None)
+            await _svc(db_session).approve_series(
+                dept.org,
+                dept.member,
+                batch,
+                None,
+                request_ids=await _ids_in(db_session, batch),
+            )
         with pytest.raises(AttendanceWaiverNotFound):
-            await _svc(db_session).approve_series(dept.org, dept.clerk, batch, None)
+            await _svc(db_session).approve_series(
+                dept.org,
+                dept.clerk,
+                batch,
+                None,
+                request_ids=await _ids_in(db_session, batch),
+            )
 
         stored = await _requests(db_session, dept.org)
         assert {r.status for r in stored} == {AttendanceWaiverStatus.PENDING}
@@ -288,12 +374,24 @@ class TestApproveAll:
         other = await make_org(db_session)
 
         with pytest.raises(AttendanceWaiverNotFound):
-            await _svc(db_session).approve_series(other, dept.officer, batch, None)
+            await _svc(db_session).approve_series(
+                other,
+                dept.officer,
+                batch,
+                None,
+                request_ids=await _ids_in(db_session, batch),
+            )
 
     async def test_the_deciders_series_prompt_goes(self, db_session, dept, outbox):
         batch, _ = await _submitted(db_session, dept, 2)
 
-        await _svc(db_session).approve_series(dept.org, dept.officer, batch, None)
+        await _svc(db_session).approve_series(
+            dept.org,
+            dept.officer,
+            batch,
+            None,
+            request_ids=await _ids_in(db_session, batch),
+        )
 
         (prompt,) = await _notices(db_session, dept.officer.id, REVIEW_PROMPT_CATEGORY)
         assert prompt.expires_at is not None
@@ -306,7 +404,13 @@ class TestOneNoticeForTheBatch:
         await dept.policy(cap=2, cap_period="calendar_year")
         batch, _ = await _submitted(db_session, dept, 3)
 
-        await _svc(db_session).approve_series(dept.org, dept.officer, batch, None)
+        await _svc(db_session).approve_series(
+            dept.org,
+            dept.officer,
+            batch,
+            None,
+            request_ids=await _ids_in(db_session, batch),
+        )
 
         (notice,) = await _notices(db_session, dept.member.id, MEMBER_UPDATE_CATEGORY)
         assert notice.subject == "Waiver requests approved — Company Drill"
@@ -321,7 +425,13 @@ class TestOneNoticeForTheBatch:
         batch, _ = await _submitted(db_session, dept, 3)
         outbox.sent.clear()
 
-        await _svc(db_session).approve_series(dept.org, dept.officer, batch, None)
+        await _svc(db_session).approve_series(
+            dept.org,
+            dept.officer,
+            batch,
+            None,
+            request_ids=await _ids_in(db_session, batch),
+        )
 
         (email,) = outbox.sent
         assert email.to == dept.member.email
@@ -339,7 +449,13 @@ class TestOneNoticeForTheBatch:
         await dept.policy(cc_position_ids=[dept.records_pos])
         batch, _ = await _submitted(db_session, dept, 3)
 
-        await _svc(db_session).approve_series(dept.org, dept.officer, batch, None)
+        await _svc(db_session).approve_series(
+            dept.org,
+            dept.officer,
+            batch,
+            None,
+            request_ids=await _ids_in(db_session, batch),
+        )
 
         (copy,) = await _notices(db_session, dept.keeper.id, CC_NOTICE_CATEGORY)
         assert copy.message == (
@@ -356,9 +472,19 @@ class TestOneNoticeForTheBatch:
         batch, _ = await _submitted(db_session, dept, 2)
         outbox.sent.clear()
 
-        await _svc(db_session).approve_series(dept.org, dept.officer, batch, None)
+        await _svc(db_session).approve_series(
+            dept.org,
+            dept.officer,
+            batch,
+            None,
+            request_ids=await _ids_in(db_session, batch),
+        )
         again = await _svc(db_session).approve_series(
-            dept.org, dept.officer, batch, None
+            dept.org,
+            dept.officer,
+            batch,
+            None,
+            request_ids=await _ids_in(db_session, batch),
         )
 
         assert again.approved == []
@@ -428,8 +554,9 @@ class TestRoutes:
         batch, ids = await _submitted(db_session, dept, 2)
         url = f"/api/v1/training/waivers/requests/series/{batch}/approve"
         async with as_user(dept.officer) as client:
-            done = await client.post(url, json={})
-            again = await client.post(url, json={})
+            body = {"request_ids": await _ids_in(db_session, batch)}
+            done = await client.post(url, json=body)
+            again = await client.post(url, json=body)
         assert done.status_code == 200, done.text
         body = done.json()
         assert [r["event_id"] for r in body["approved"]] == ids[:1]
@@ -445,13 +572,26 @@ class TestRoutes:
             ids[1]
         ]
 
+    async def test_the_route_needs_the_requests_the_decider_saw(
+        self, as_user, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 2)
+        async with as_user(dept.officer) as client:
+            refused = await client.post(
+                f"/api/v1/training/waivers/requests/series/{batch}/approve", json={}
+            )
+        assert refused.status_code == 422
+        stored = await _requests(db_session, dept.org)
+        assert {r.status for r in stored} == {AttendanceWaiverStatus.PENDING}
+
     async def test_a_member_cannot_approve_their_own_series(
         self, as_user, db_session, dept, outbox
     ):
         batch, _ = await _submitted(db_session, dept, 2)
         async with as_user(dept.member) as client:
             refused = await client.post(
-                f"/api/v1/training/waivers/requests/series/{batch}/approve", json={}
+                f"/api/v1/training/waivers/requests/series/{batch}/approve",
+                json={"request_ids": await _ids_in(db_session, batch)},
             )
         assert refused.status_code == 403
 
@@ -463,7 +603,8 @@ class TestRoutes:
         batch = made[0].series_batch_id
         async with as_user(dept.clerk) as client:
             done = await client.post(
-                f"/api/v1/meetings/waiver-requests/series/{batch}/approve", json={}
+                f"/api/v1/meetings/waiver-requests/series/{batch}/approve",
+                json={"request_ids": await _ids_in(db_session, batch)},
             )
         assert done.status_code == 200, done.text
         assert [r["event_id"] for r in done.json()["approved"]] == ids

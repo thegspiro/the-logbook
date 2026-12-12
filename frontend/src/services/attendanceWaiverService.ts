@@ -210,14 +210,15 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
   },
 
   /**
-   * Approve every pending request of one series submission, earliest first.
-   * Any the server cannot approve (past the member's limit, closed, waiting
-   * on the member) stay pending and come back with the reason.
+   * Approve `requestIds` of one series submission, earliest first: the ones
+   * the decider was shown, and only those. Any the server cannot approve
+   * (past the member's limit, closed, waiting on the member) stay pending and
+   * come back with the reason.
    */
-  async approveSeries(batchId: string, note?: string): Promise<AttendanceWaiverSeriesApproval> {
+  async approveSeries(batchId: string, requestIds: string[], note?: string): Promise<AttendanceWaiverSeriesApproval> {
     const response = await api.post<AttendanceWaiverSeriesApproval>(
       `${BASE}/series/${encodeURIComponent(batchId)}/approve`,
-      { note }
+      { request_ids: requestIds, note }
     );
     return {
       approved: asArray(response.data.approved).map(normalizeRequest),

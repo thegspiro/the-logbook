@@ -1751,6 +1751,8 @@ class AttendanceWaiverService:
         actor: User,
         batch_id: str,
         note: Optional[str] = None,
+        *,
+        request_ids: Sequence[str],
     ) -> "SeriesApproval":
         """Approve every pending request of one series submission (owner
         decisions 2026-12-10 and 2026-12-12).
@@ -1762,6 +1764,11 @@ class AttendanceWaiverService:
         reported. The member is told once for the batch, in-app and by email,
         and each CC position holder gets one copy, instead of a notice per
         request. Denials stay one request at a time.
+
+        Only ``request_ids`` are approved: the requests the decider was shown
+        when they confirmed. The queue pages by request, so a series can run
+        past what is on screen, and confirming what was seen must not approve
+        what was not. An id outside the series is ignored.
 
         A second call finds nothing pending and is refused, so it sends
         nothing more (#36): the email is also claimed against the earliest
@@ -1793,8 +1800,11 @@ class AttendanceWaiverService:
         if first is None:
             raise AttendanceWaiverNotFound("Series not found")
         await self._require_decider(org_id, actor, first, policy)
+        reviewed = {str(i) for i in request_ids}
         pending = [
-            str(row.id) for row in rows if row.status == AttendanceWaiverStatus.PENDING
+            str(row.id)
+            for row in rows
+            if row.status == AttendanceWaiverStatus.PENDING and str(row.id) in reviewed
         ]
         if not pending:
             raise ValueError("Nothing in this series is waiting for a decision.")
@@ -1804,6 +1814,9 @@ class AttendanceWaiverService:
         left: List[Tuple[AttendanceWaiverRequest, str]] = []
         try:
             for request_id in pending:
+                # Read again for each: each approval commits on its own, so a
+                # routing or cap change saved mid-batch applies to the rest.
+                policy = await self.get_policy(org_id)
                 request = await self._locked_request(org_id, request_id, grant=True)
                 if request.status != AttendanceWaiverStatus.PENDING:
                     # Settled by someone else since the list was read.
@@ -1832,9 +1845,30 @@ class AttendanceWaiverService:
             # the member is told about it.
             if approved:
                 await self._tell_series_approved(
-                    org_id, actor, approved, len(left), decisions
+                    org_id,
+                    actor,
+                    approved,
+                    await self._series_pending(org_id, str(batch_id)),
+                    decisions,
                 )
         return SeriesApproval(approved=approved, left=left)
+
+    async def _series_pending(self, org_id: str, batch_id: str) -> int:
+        """How many of the series are still waiting, whether left by this
+        approval, not shown to the decider, or anything else."""
+        return int(
+            (
+                await self.db.execute(
+                    select(func.count(AttendanceWaiverRequest.id)).where(
+                        AttendanceWaiverRequest.organization_id == org_id,
+                        AttendanceWaiverRequest.workflow == self.workflow,
+                        AttendanceWaiverRequest.series_batch_id == batch_id,
+                        AttendanceWaiverRequest.status
+                        == AttendanceWaiverStatus.PENDING,
+                    )
+                )
+            ).scalar_one()
+        )
 
     async def _release(self) -> None:
         """End the transaction that locked a request left unchanged, so the
