@@ -236,7 +236,6 @@ async def _start_mfa_grace(db: AsyncSession, user: User, now: datetime) -> datet
     if getattr(result, "rowcount", 0):
         _adopt_grace_start(user, now)
         _stage_grace_notice(db, user)
-        logger.info("MFA grace period started for user {}", user_id)
         return now
 
     # A locking read: under REPEATABLE READ a plain one would answer from this
@@ -288,8 +287,10 @@ def _stage_grace_notice(db: AsyncSession, user: User) -> None:
     """Hold the notice until the transaction that started the clock commits.
 
     Each notice is kept with the transaction it was staged in, the innermost
-    savepoint if there is one, so a savepoint rolled back after the start
-    takes its notice back with it. Only primitive values are kept: the
+    savepoint if there is one. A savepoint's release hands its notices to its
+    parent, and the outermost commit delivers only those that reached it, so a
+    savepoint that ended any other way (rolled back, or closed by a failed
+    flush) takes its notice with it. Only primitive values are kept: the
     delivery runs after the request's session has closed.
     """
     sync = db.sync_session
@@ -337,13 +338,22 @@ def _deliver_grace_notices_after_commit(session: Session) -> None:
     if isinstance(session.bind, Connection):
         return
     del session.info[_GRACE_NOTICES]
+    # Only what reached the committing transaction was committed. A notice
+    # still tied to a savepoint was staged in one that ended without being
+    # released: a failed flush inside it rolls it back through the flush's
+    # own subtransaction, which the rollback listener sees instead of it.
+    committing = session.get_transaction()
+    committed = [notice for tx, notice in staged if tx is committing]
+    if not committed:
+        return
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
         return  # no event loop (a sync script): nothing in it starts a clock
     from app.utils.security_notifications import deliver_security_notice
 
-    for _, notice in staged:
+    for notice in committed:
+        logger.info("MFA grace period started for user {}", notice["recipient_id"])
         task = loop.create_task(deliver_security_notice(**notice))
         _grace_notice_tasks.add(task)
         task.add_done_callback(_grace_notice_tasks.discard)
