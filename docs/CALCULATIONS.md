@@ -262,8 +262,9 @@ attended over a period before a member may vote.
 
 ```
 eligible meetings = meetings held in the period,
-                    minus those the member was waived from or on leave for
-attendance %      = attended / eligible × 100, rounded to 1 decimal
+                    minus those the member missed and was waived from or on leave for
+                    (a meeting attended counts as attended even if also waived)
+attendance %      = attended (within eligible) / eligible × 100, rounded to 1 decimal
 eligible to vote  = attendance % ≥ minimum %
 ```
 
@@ -315,14 +316,15 @@ date never counts when a freshness window is set.
 
 ### Whether one requirement is met
 
-| Type                       | Met when                                                           |
-| -------------------------- | ------------------------------------------------------------------ |
-| Hours                      | raw hours in the window ≥ prorated target (`meets_required_hours`) |
-| Shifts, calls              | count in the window ≥ prorated target (whole units, rounded down)  |
-| Courses                    | every listed course completed in the window                        |
-| Certification              | a current, unexpired certificate                                   |
-| Session attendance         | sessions attended ≥ `ceil(required_pct × sessions_charged / 100)`  |
-| Evaluation, knowledge test | a credited result in the window                                    |
+| Type                                         | Met when                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| Hours                                        | raw hours in the window ≥ prorated target (`meets_required_hours`) |
+| Shifts, calls                                | count in the window ≥ prorated target (whole units, rounded down)  |
+| Courses                                      | every listed course completed in the window                        |
+| Certification                                | a current, unexpired certificate                                   |
+| Session attendance                           | sessions attended ≥ `ceil(required_pct × sessions_charged / 100)`  |
+| Evaluated shifts/calls, transports, refusals | credited units in the window ≥ prorated target                     |
+| Skills evaluation, knowledge test            | a credited result in the window                                    |
 
 **Exceptions.**
 
