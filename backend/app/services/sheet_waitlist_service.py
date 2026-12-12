@@ -316,7 +316,10 @@ async def promote_waitlist(
         # Taken out of line here, uncommitted, so the seat and the place are
         # exchanged in one transaction (create_assignment commits both).
         taken = await db.execute(
-            delete(ShiftWaitlistEntry).where(ShiftWaitlistEntry.id == entry_id)
+            delete(ShiftWaitlistEntry).where(
+                ShiftWaitlistEntry.id == entry_id,
+                ShiftWaitlistEntry.organization_id == organization_id,
+            )
         )
         if not getattr(taken, "rowcount", 0):
             # They left the line after it was read.
@@ -348,7 +351,10 @@ async def promote_waitlist(
             # put back as it was unless the refusal already rolled its
             # removal back. The next in line is tried.
             still_there = await db.scalar(
-                select(ShiftWaitlistEntry.id).where(ShiftWaitlistEntry.id == entry_id)
+                select(ShiftWaitlistEntry.id).where(
+                    ShiftWaitlistEntry.id == entry_id,
+                    ShiftWaitlistEntry.organization_id == organization_id,
+                )
             )
             if still_there is None:
                 db.add(
