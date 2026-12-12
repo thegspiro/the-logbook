@@ -241,7 +241,7 @@ test('capture 14-cohorts-01-syllabus', async ({ page }) => {
         await row('Skills Review').waitFor();
         await dialog.getByRole('heading', { name: 'Classes', exact: true }).scrollIntoViewIfNeeded();
       });
-      await page.waitForTimeout(1200);
+      await page.waitForTimeout(2600);
     });
     await shot('pattern', async () => {
       await tap(page, dialog.getByRole('button', { name: 'Fill from pattern' }));
