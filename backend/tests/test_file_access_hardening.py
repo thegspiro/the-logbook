@@ -614,7 +614,8 @@ class TestProspectDocuments:
         self, uploads, monkeypatch
     ):
         """Applicant files are identity and background paperwork: each read
-        is attributed, by id, with neither file nor applicant name."""
+        is attributed by id, with no file name, applicant name or free-text
+        document type."""
         own = _write(uploads / ORG / "applicants" / "p" / "licence.pdf", PDF_BYTES)
         prospect_id, document_id = uuid4(), uuid4()
         doc = SimpleNamespace(
@@ -652,7 +653,6 @@ class TestProspectDocuments:
             event_data={
                 "prospect_id": str(prospect_id),
                 "document_id": str(document_id),
-                "document_type": "drivers_license",
             },
             user_id=member.id,
         )

@@ -2502,7 +2502,9 @@ async def download_prospect_document(
 
     # Applicant files are identity and background paperwork, so each read is
     # attributed the way a Document Library download is. Ids only: the file
-    # name and the applicant's name stay out of the audit row.
+    # name, the applicant's name and the document type stay out of the audit
+    # row. The type is a free-text label from the stage editor, and the audit
+    # log is readable by members who have no access to applicants.
     await log_audit_event(
         db=db,
         event_type="prospect_document_downloaded",
@@ -2511,7 +2513,6 @@ async def download_prospect_document(
         event_data={
             "prospect_id": str(prospect_id),
             "document_id": str(document_id),
-            "document_type": doc.document_type,
         },
         user_id=str(current_user.id),
     )
