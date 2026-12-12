@@ -964,7 +964,7 @@ create_directories
         assert (tmp_path / "appdata" / "data" / "audit_archives").is_dir()
         give = f"chown -hR 1000:1000 {archive}"
         assert give in calls, calls
-        data_chown = f"chown -hR 1000:1000 {tmp_path}/appdata/data"
+        data_chown = f"chown -hR 1000:1000 {tmp_path}/appdata/data/"
         assert calls.index(give) > calls.index(data_chown), calls
         assert f"chmod 700 {archive}" in calls
 
@@ -993,24 +993,24 @@ create_directories
         calls = (tmp_path / "calls").read_text().splitlines()
         app = f"{tmp_path}/appdata"
         for folder in ("data", "uploads", "logs"):
-            assert f"chown -hR 1000:1000 {app}/{folder}" in calls, calls
+            assert f"chown -hR 1000:1000 {app}/{folder}/" in calls, calls
             assert not [
-                c for c in calls if c.endswith(f" {app}/{folder}") and "99:100" in c
+                c for c in calls if f" {app}/{folder}" in c and "99:100" in c
             ], calls
         for folder in (f"{app}/mysql", f"{app}/redis", f"{tmp_path}/backups"):
             assert f"chown -R 99:100 {folder}" in calls, calls
 
-    def test_unraid_setup_refuses_a_symlink_in_place_of_a_backend_folder(
-        self, tmp_path: Path
-    ):
-        """A symlinked data/ would carry root's chown and the archive folder
-        made inside it out of the install."""
+    def test_unraid_setup_follows_an_operators_symlinked_folder(self, tmp_path: Path):
+        """data/, uploads/ and logs/ sit in the root-owned install folder, so
+        a symlink there is the operator's (uploads on another disk). Setup
+        must give the backend the target, through the trailing slash, rather
+        than refuse after the old containers were already removed."""
         script = ROOT_DIR / "unraid" / "unraid-setup.sh"
-        elsewhere = tmp_path / "elsewhere"
-        elsewhere.mkdir()
+        disk2 = tmp_path / "disk2"
+        disk2.mkdir()
         app = tmp_path / "appdata"
         app.mkdir()
-        (app / "data").symlink_to(elsewhere)
+        (app / "uploads").symlink_to(disk2)
         harness = f"""
 set -eu
 log="{tmp_path}/calls"
@@ -1025,12 +1025,9 @@ BACKUP_DIR="{tmp_path}/backups"
 create_directories
 """
         result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True)
-        assert result.returncode != 0
-        assert "symbolic link" in result.stderr
-        calls_file = tmp_path / "calls"
-        calls = calls_file.read_text().splitlines() if calls_file.exists() else []
-        assert not [c for c in calls if "1000:1000" in c or "chmod" in c], calls
-        assert not (elsewhere / "audit_archives").exists()
+        assert result.returncode == 0, result.stderr
+        calls = (tmp_path / "calls").read_text().splitlines()
+        assert f"chown -hR 1000:1000 {app}/uploads/" in calls, calls
 
     @staticmethod
     def _run_update_step(
@@ -1069,7 +1066,7 @@ if ! give_backend_folders; then exit 1; fi
         result, calls = self._run_update_step(tmp_path, uid=0)
         assert result.returncode == 0, result.stderr
         for folder in ("data", "uploads", "logs"):
-            assert f"chown -hR 1000:1000 {app}/{folder}" in calls, calls
+            assert f"chown -hR 1000:1000 {app}/{folder}/" in calls, calls
         assert not [c for c in calls if "mysql" in c], calls
         archive = app / "data" / "audit_archives"
         assert archive.is_dir()
@@ -1085,7 +1082,7 @@ if ! give_backend_folders; then exit 1; fi
             (app / folder).mkdir(parents=True)
         result, calls = self._run_update_step(tmp_path, uid=0, chown_fails=True)
         assert result.returncode != 0
-        assert calls == [f"chown -hR 1000:1000 {app}/data"]
+        assert calls == [f"chown -hR 1000:1000 {app}/data/"]
 
     def test_unraid_update_leaves_a_custom_archive_dir_alone(self, tmp_path: Path):
         app = tmp_path / "appdata"
@@ -1097,12 +1094,25 @@ if ! give_backend_folders; then exit 1; fi
         assert not (app / "data" / "audit_archives").exists()
         assert not [c for c in calls if "audit_archives" in c], calls
 
-    def test_unraid_update_refuses_a_symlinked_backend_folder(self, tmp_path: Path):
-        elsewhere = tmp_path / "elsewhere"
-        elsewhere.mkdir()
+    def test_unraid_update_follows_an_operators_symlinked_folder(self, tmp_path: Path):
+        disk2 = tmp_path / "disk2"
+        disk2.mkdir()
         app = tmp_path / "appdata"
         app.mkdir()
-        (app / "data").symlink_to(elsewhere)
+        (app / "data").symlink_to(disk2)
+        result, calls = self._run_update_step(tmp_path, uid=0)
+        assert result.returncode == 0, result.stderr
+        assert f"chown -hR 1000:1000 {app}/data/" in calls, calls
+        assert (disk2 / "audit_archives").is_dir()
+
+    def test_unraid_update_refuses_a_symlinked_archive_dir(self, tmp_path: Path):
+        """data/ is the backend's, so a link where the archive goes may be
+        its doing; root's chown and chmod must not follow it."""
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        data = tmp_path / "appdata" / "data"
+        data.mkdir(parents=True)
+        (data / "audit_archives").symlink_to(elsewhere)
         result, calls = self._run_update_step(tmp_path, uid=0)
         assert result.returncode != 0
         assert "symbolic link" in result.stderr

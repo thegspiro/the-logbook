@@ -270,20 +270,15 @@ create_directories() {
 
     # The backend runs as uid 1000 (backend/Dockerfile), not as Unraid's 99,
     # and writes uploads, log files and the audit archives here; owned by 99
-    # they are read-only to it. A symlink in place of one of them would take
-    # root's chown, and the archive folder made inside data/, out of the
-    # install, so refuse one; -h keeps chown from following links inside.
-    # unraid/update.sh's give_backend_folders applies the same ownership to
-    # an install set up before this.
-    for backend_dir in data uploads logs; do
-        if [ -L "$INSTALL_DIR/$backend_dir" ]; then
-            print_error "$INSTALL_DIR/$backend_dir is a symbolic link; remove it and run setup again"
-            exit 1
-        fi
-    done
-    chown -hR 1000:1000 "$INSTALL_DIR/data"
-    chown -hR 1000:1000 "$INSTALL_DIR/uploads"
-    chown -hR 1000:1000 "$INSTALL_DIR/logs"
+    # they are read-only to it. These three sit in the install folder, which
+    # only root writes, so a symlink in place of one is the operator's (uploads
+    # on another disk) and is followed: the trailing slash makes chown act on
+    # its target. -h keeps chown from following links further down, which
+    # the backend could have made. unraid/update.sh's give_backend_folders
+    # applies the same ownership to an install set up before this.
+    chown -hR 1000:1000 "$INSTALL_DIR/data/"
+    chown -hR 1000:1000 "$INSTALL_DIR/uploads/"
+    chown -hR 1000:1000 "$INSTALL_DIR/logs/"
 
     # The backend exports purged audit rows here before deleting them, and
     # only it should read them. Created after the chown of data/ above, so it

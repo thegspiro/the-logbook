@@ -299,12 +299,11 @@ APPDATA_DIR="${APPDATA_DIR:-/mnt/user/appdata/the-logbook}"
 
 give_backend_folders() {
     local dir archive
-    for dir in data uploads logs; do
-        if [ -L "$APPDATA_DIR/$dir" ]; then
-            err "$APPDATA_DIR/$dir is a symbolic link; remove it and re-run."
-            return 1
-        fi
-    done
+    # data/ is the backend's, so it could have put a symlink where the
+    # archive folder goes; refuse one rather than chown its target. data/,
+    # uploads/ and logs/ themselves are in the install folder, which only
+    # root writes, so a symlink there is the operator's and is followed
+    # (the trailing slash), as unraid-setup.sh does.
     archive="$APPDATA_DIR/data/audit_archives"
     if [ -L "$archive" ]; then
         err "$archive is a symbolic link; remove it and re-run."
@@ -318,7 +317,7 @@ give_backend_folders() {
     fi
     for dir in data uploads logs; do
         if [ -d "$APPDATA_DIR/$dir" ]; then
-            chown -hR 1000:1000 "$APPDATA_DIR/$dir" || return 1
+            chown -hR 1000:1000 "$APPDATA_DIR/$dir/" || return 1
         fi
     done
     # A custom AUDIT_ARCHIVE_DIR in .env is the operator's to provision.
