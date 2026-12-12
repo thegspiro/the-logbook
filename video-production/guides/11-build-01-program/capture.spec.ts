@@ -118,7 +118,10 @@ test('capture 11-build-01-program', async ({ page }) => {
       await page.waitForTimeout(1200);
     });
     await shot('templates', async () => {
-      await tap(page, main.getByRole('tab', { name: 'Templates' }));
+      await tap(
+        page,
+        main.getByRole('tablist', { name: 'Training program views' }).getByRole('tab', { name: 'Templates' })
+      );
       await main.getByRole('heading', { name: 'Start from a sample template' }).waitFor();
     });
     await shot('samples', async () => {
@@ -138,7 +141,10 @@ test('capture 11-build-01-program', async ({ page }) => {
     await shot('scratch', async () => {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
       await page.waitForTimeout(600);
-      await tap(page, main.getByRole('tab', { name: 'Programs' }));
+      await tap(
+        page,
+        main.getByRole('tablist', { name: 'Training program views' }).getByRole('tab', { name: 'Programs' })
+      );
       await tap(page, main.getByRole('button', { name: 'New Pipeline' }));
       await main.getByRole('heading', { name: 'Program Information' }).waitFor();
     });
