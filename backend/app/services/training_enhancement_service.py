@@ -853,11 +853,16 @@ class TrainingEffectivenessService:
         return list(result.scalars().all())
 
     async def get_course_effectiveness_summary(
-        self, course_id: str, organization_id: str
+        self, course_id: str, organization_id: str, user_id: Optional[str] = None
     ) -> dict:
-        """Get aggregate effectiveness metrics for a course"""
+        """Get aggregate effectiveness metrics for a course.
+
+        ``user_id`` confines the aggregate to that member's own evaluations,
+        as ``get_evaluations`` does for the list: an average over one
+        submission is that submission's rating.
+        """
         evals = await self.get_evaluations(
-            organization_id=organization_id, course_id=course_id
+            organization_id=organization_id, course_id=course_id, user_id=user_id
         )
 
         if not evals:
