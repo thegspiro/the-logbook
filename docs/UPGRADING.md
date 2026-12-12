@@ -148,6 +148,23 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Unraid: `unraid-setup.sh` gives the backend's folders to uid 1000 (2026-12-12)
+
+The backend image runs as uid 1000, but `unraid-setup.sh` handed `data/`,
+`uploads/` and `logs/` to Unraid's `nobody:users` (99:100), leaving them
+read-only to it: uploads, log files and audit archives could not be written.
+The script now gives those three folders to uid 1000 and leaves `mysql/`,
+`redis/` and the backups folder with 99:100. `unraid/update.sh`, run as root,
+does the same for an installation set up earlier, before it rebuilds, and
+creates `data/audit_archives` unless `.env` sets `AUDIT_ARCHIVE_DIR`. Run as
+another user it changes nothing and prints the command; to fix the folders by
+hand:
+
+```bash
+cd /mnt/user/appdata/the-logbook
+chown -hR 1000:1000 data/ uploads/ logs/
+```
+
 ### Unraid: audit archives move onto a host folder (2026-12-12)
 
 Rows past `HIPAA_AUDIT_RETENTION_DAYS` are exported to `AUDIT_ARCHIVE_DIR` and
