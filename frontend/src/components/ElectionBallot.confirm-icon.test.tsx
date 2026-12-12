@@ -27,6 +27,7 @@ vi.mock('../services/api', () => ({
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import { ElectionBallot } from './ElectionBallot';
+import type { Election } from '../types/election';
 
 const ballot = {
   election: {
@@ -55,6 +56,9 @@ const ballot = {
   proxy: null,
 };
 
+// The component reads the ballot from the service; the prop is only its frame.
+const election = { id: 'el1', title: 'Spring Meeting' } as unknown as Election;
+
 describe('ElectionBallot — the cast confirmation', () => {
   beforeEach(() => {
     mockGetMemberBallot.mockReset();
@@ -67,7 +71,7 @@ describe('ElectionBallot — the cast confirmation', () => {
 
   it('asks in the warning style, not the delete one', async () => {
     const user = userEvent.setup();
-    renderWithRouter(<ElectionBallot electionId="el1" />);
+    renderWithRouter(<ElectionBallot electionId="el1" election={election} />);
 
     const budget = await screen.findByRole('group', { name: 'Voting options for Approve the budget' });
     await user.click(within(budget).getByRole('radio', { name: 'Approve' }));

@@ -90,13 +90,18 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
     electionService
       .getEligibilityRoster(electionId)
       .then((data) => {
+        // Counted as the option shows the name: a native option label
+        // collapses runs of whitespace, so "Mary  Ann" reads as "Mary Ann".
+        const shown = (name: string) => name.replace(/\s+/g, ' ').trim();
         const counts = new Map<string, number>();
-        for (const m of data.roster) counts.set(m.full_name, (counts.get(m.full_name) ?? 0) + 1);
+        for (const m of data.roster) counts.set(shown(m.full_name), (counts.get(shown(m.full_name)) ?? 0) + 1);
         setMembers(
           data.roster.map((m) => ({
             id: m.user_id,
             label:
-              (counts.get(m.full_name) ?? 0) > 1 ? `${m.full_name} (${m.email || m.user_id.slice(0, 8)})` : m.full_name,
+              (counts.get(shown(m.full_name)) ?? 0) > 1
+                ? `${m.full_name} (${m.email || m.user_id.slice(0, 8)})`
+                : m.full_name,
           }))
         );
       })

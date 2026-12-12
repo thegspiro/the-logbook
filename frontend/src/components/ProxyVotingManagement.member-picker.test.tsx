@@ -98,4 +98,24 @@ describe('ProxyVotingManagement — members chosen by name', () => {
     expect(within(absent).getByRole('option', { name: 'Jordan Lee (jlee2@example.org)' })).toHaveValue('u-jordan-2');
     expect(within(absent).getByRole('option', { name: 'Priya Natarajan' })).toHaveValue('u-priya');
   });
+
+  it('counts names that differ only in spacing as the same name', async () => {
+    // An option label collapses runs of whitespace, so "Mary  Ann Lee" shows
+    // as "Mary Ann Lee" and the two need their emails to be told apart.
+    mockGetEligibilityRoster.mockResolvedValue({
+      roster: [
+        row('u-mary', 'Mary Ann Lee', 'mary.lee@example.org'),
+        row('u-mary-2', 'Mary  Ann Lee', 'mal@example.org'),
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ProxyVotingManagement electionId="el1" canManage />);
+    await user.click(await screen.findByRole('button', { name: '+ Add Authorization' }));
+
+    const absent = screen.getByRole('combobox', { name: 'Delegating Member (Absent) *' });
+    expect(await within(absent).findByRole('option', { name: 'Mary Ann Lee (mary.lee@example.org)' })).toHaveValue(
+      'u-mary'
+    );
+    expect(within(absent).getByRole('option', { name: 'Mary Ann Lee (mal@example.org)' })).toHaveValue('u-mary-2');
+  });
 });

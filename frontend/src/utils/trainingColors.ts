@@ -11,6 +11,7 @@ import { SubmissionStatus } from '../constants/enums';
 export const getTrainingStatusColor = (status: string) => {
   switch (status) {
     case 'completed':
+    case 'verified':
       return 'bg-green-500/10 text-green-800 dark:bg-green-500/20 dark:text-green-400';
     case SubmissionStatus.APPROVED:
       return 'bg-green-500/10 text-green-800 dark:bg-green-500/20 dark:text-green-400';
@@ -21,6 +22,7 @@ export const getTrainingStatusColor = (status: string) => {
     case SubmissionStatus.PENDING_REVIEW:
       return 'bg-yellow-500/10 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400';
     case SubmissionStatus.REJECTED:
+    case 'expired':
       return 'bg-red-500/10 text-red-700 dark:bg-red-500/20 dark:text-red-400';
     case SubmissionStatus.REVISION_REQUESTED:
       return 'bg-orange-500/10 text-orange-800 dark:bg-orange-500/20 dark:text-orange-400';
@@ -36,6 +38,14 @@ const TRAINING_STATUS_LABELS: Record<string, string> = {
   cancelled: 'Cancelled',
   failed: 'Failed',
   active: 'Active',
+  // Pipeline enrollment and requirement-progress statuses (EnrollmentStatus,
+  // RequirementProgressStatus); the Pipeline Progress card shows both.
+  not_started: 'Not started',
+  verified: 'Verified',
+  waived: 'Waived',
+  expired: 'Expired',
+  on_hold: 'On hold',
+  withdrawn: 'Withdrawn',
   [SubmissionStatus.PENDING_REVIEW]: 'Pending review',
   [SubmissionStatus.APPROVED]: 'Approved',
   [SubmissionStatus.REJECTED]: 'Rejected',
