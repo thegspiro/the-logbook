@@ -125,6 +125,9 @@ const EMPTY_MEETING_FORM = {
   notes: '',
 };
 
+/** Whether the meetings list is narrowed, so an empty one does not mean an empty department. */
+const isFiltering = (typeFilter: string, search: string): boolean => typeFilter !== 'all' || search !== '';
+
 /** Matches ArchiveSearchResults, so the list and the archive search settle together. */
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -170,6 +173,7 @@ const MinutesPage: React.FC = () => {
   // would show results for a filter the controls no longer name.
   const latestRequest = useRef(0);
   const [typeFilter, setTypeFilter] = useState<string>('all');
+  const filtering = isFiltering(typeFilter, appliedSearch);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   // Create form state
@@ -227,7 +231,7 @@ const MinutesPage: React.FC = () => {
       setMinutesByMeeting(byMeeting);
       const shownMeetings = new Set(asArray(meetingsRes.meetings).map((m) => m.id));
       // Only with no filter applied: a meeting a filter hid is not missing.
-      const unfiltered = typeFilter === 'all' && !appliedSearch;
+      const unfiltered = !isFiltering(typeFilter, appliedSearch);
       setCirculatedWithoutMeeting(
         unfiltered
           ? minutesList.filter(
@@ -795,7 +799,17 @@ const MinutesPage: React.FC = () => {
             shown only to someone who can record them. The card beneath still
             reports the emptiness to everyone — a member opened this page and
             deserves the answer — but drops the instruction to start. */}
-        {!loading && meetings.length === 0 && !error && (
+        {/* A search or type filter that matched no meeting is not an empty
+            department: say so plainly, under whatever the archive search
+            found inside the minutes, instead of the first-run card below. */}
+        {!loading && meetings.length === 0 && !error && filtering && (
+          <div className="card p-8 text-center">
+            <FileSearch className="text-theme-text-muted mx-auto mb-3 h-10 w-10" />
+            <p className="text-theme-text-secondary">No meetings match this search or filter.</p>
+          </div>
+        )}
+
+        {!loading && meetings.length === 0 && !error && !filtering && (
           <>
             {canManageMeetings && (
               <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
