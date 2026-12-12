@@ -98,7 +98,7 @@ test('capture 11-build-02-requirements', async ({ page }) => {
       await centre(page, lab);
       await lab.getByLabel('Requirement Name *').pressSequentially('Manipulative skills lab hours', { delay: 40 });
     });
-    const type = lab.getByLabel('Type');
+    const type = lab.getByLabel('Type', { exact: true });
     await shot('types', async () => {
       for (const t of TYPES) {
         await type.selectOption(t);
@@ -125,7 +125,7 @@ test('capture 11-build-02-requirements', async ({ page }) => {
       await exam.getByLabel('Requirement Name *').waitFor();
       await centre(page, exam);
       await exam.getByLabel('Requirement Name *').fill('Fireground operations exam');
-      await exam.getByLabel('Type').selectOption('knowledge_test');
+      await exam.getByLabel('Type', { exact: true }).selectOption('knowledge_test');
       await page.waitForTimeout(400);
       await centre(page, exam.getByLabel('Passing Score (%)'));
       await exam.getByLabel('Passing Score (%)').pressSequentially('70', { delay: 120 });
@@ -150,7 +150,7 @@ test('capture 11-build-02-requirements', async ({ page }) => {
       await tap(page, orientation.getByRole('button', { name: 'New Requirement' }));
       await steps.getByLabel('Requirement Name *').waitFor();
       await steps.getByLabel('Requirement Name *').fill('Station orientation');
-      await steps.getByLabel('Type').selectOption('checklist');
+      await steps.getByLabel('Type', { exact: true }).selectOption('checklist');
       await page.waitForTimeout(400);
       for (let i = 0; i < ORIENTATION_STEPS.length; i++) {
         await steps.getByRole('button', { name: 'Add step' }).click();

@@ -149,7 +149,7 @@ export async function fillRequirements(page: Page) {
       }
       await card.getByRole('button', { name: 'New Requirement' }).click();
       await item.getByLabel('Requirement Name *').fill(r.name);
-      await item.getByLabel('Type').selectOption(r.type);
+      await item.getByLabel('Type', { exact: true }).selectOption(r.type);
       if ('hours' in r) await item.getByLabel('Required Hours').fill(r.hours);
       if ('passing' in r) await item.getByLabel('Passing Score (%)').fill(r.passing);
       if (r.type === 'checklist') {
