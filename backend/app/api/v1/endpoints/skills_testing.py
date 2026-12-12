@@ -1727,6 +1727,20 @@ async def create_test(
             status_code=status.HTTP_404_NOT_FOUND, detail="Skill template not found"
         )
 
+    # A test naming a member as candidate is what grants them an assigned_only
+    # sheet (_assigned_template_ids). A member who could start one for someone
+    # else would pass the sheet on to whoever they chose, and so could that
+    # member, so below officer the only test allowed on it is on themselves.
+    if (
+        not is_officer
+        and template.visibility == SkillTemplateVisibility.ASSIGNED_ONLY.value
+        and str(test_data.candidate_id) != str(current_user.id)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only an officer can assign this skill sheet to another member",
+        )
+
     if template.status != "published":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
