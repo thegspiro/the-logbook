@@ -962,11 +962,41 @@ create_directories
         calls = (tmp_path / "calls").read_text().splitlines()
         archive = f"{tmp_path}/appdata/data/audit_archives"
         assert (tmp_path / "appdata" / "data" / "audit_archives").is_dir()
-        give = f"chown -R 1000:1000 {archive}"
+        give = f"chown -hR 1000:1000 {archive}"
         assert give in calls, calls
         data_chown = f"chown -R 99:100 {tmp_path}/appdata/data"
         assert calls.index(give) > calls.index(data_chown), calls
         assert f"chmod 700 {archive}" in calls
+
+    def test_unraid_setup_refuses_a_symlink_in_place_of_the_archive_dir(
+        self, tmp_path: Path
+    ):
+        """data/ belongs to uid 99, so a process running as 99 can plant a
+        symlink there; root's chown and chmod must never follow it."""
+        script = ROOT_DIR / "unraid" / "unraid-setup.sh"
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        data = tmp_path / "appdata" / "data"
+        data.mkdir(parents=True)
+        (data / "audit_archives").symlink_to(elsewhere)
+        harness = f"""
+set -eu
+log="{tmp_path}/calls"
+chown() {{ echo "chown $*" >> "$log"; }}
+chmod() {{ echo "chmod $*" >> "$log"; }}
+print_header() {{ :; }}
+print_success() {{ :; }}
+print_error() {{ echo "$*" >&2; }}
+eval "$(sed -n '/^create_directories() {{/,/^}}/p' "{script}")"
+INSTALL_DIR="{tmp_path}/appdata"
+BACKUP_DIR="{tmp_path}/backups"
+create_directories
+"""
+        result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True)
+        assert result.returncode != 0
+        assert "symbolic link" in result.stderr
+        calls = (tmp_path / "calls").read_text().splitlines()
+        assert not [c for c in calls if "audit_archives" in c], calls
 
     def test_combined_entrypoint_checks_the_archive_dir_is_writable(self):
         entrypoint = _read(ROOT_DIR / "docker" / "combined" / "entrypoint.sh")

@@ -137,7 +137,7 @@ chown -R 99:100 /mnt/user/backups/the-logbook
 
 # The backend (uid 1000) writes purged audit rows here before deleting them
 mkdir -p /mnt/user/appdata/the-logbook/data/audit_archives
-chown -R 1000:1000 /mnt/user/appdata/the-logbook/data/audit_archives
+chown -hR 1000:1000 /mnt/user/appdata/the-logbook/data/audit_archives
 chmod 700 /mnt/user/appdata/the-logbook/data/audit_archives
 
 # Verify
@@ -443,7 +443,7 @@ chown -R 99:100 /mnt/user/backups/the-logbook
 
 # The backend (uid 1000) writes purged audit rows here before deleting them
 mkdir -p /mnt/user/appdata/the-logbook/data/audit_archives
-chown -R 1000:1000 /mnt/user/appdata/the-logbook/data/audit_archives
+chown -hR 1000:1000 /mnt/user/appdata/the-logbook/data/audit_archives
 chmod 700 /mnt/user/appdata/the-logbook/data/audit_archives
 docker compose restart
 ```

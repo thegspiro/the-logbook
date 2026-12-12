@@ -163,7 +163,7 @@ image update throws away.
 
   ```bash
   mkdir -p /mnt/user/appdata/the-logbook/data/audit_archives
-  chown -R 1000:1000 /mnt/user/appdata/the-logbook/data/audit_archives
+  chown -hR 1000:1000 /mnt/user/appdata/the-logbook/data/audit_archives
   chmod 700 /mnt/user/appdata/the-logbook/data/audit_archives
   ```
 
