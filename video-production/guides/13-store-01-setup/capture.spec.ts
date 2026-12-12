@@ -12,6 +12,7 @@ import {
   ZELLE,
   confirmationEmail,
   emptyDashboard,
+  metricSettings,
   settings,
 } from './store';
 
@@ -40,6 +41,7 @@ const state = {
 
 async function mockStore(page: Page) {
   await page.route('**/api/v1/store/dashboard', (route) => json(route, emptyDashboard));
+  await page.route('**/api/v1/admin-hub/storefront/metrics', (route) => json(route, metricSettings));
   await page.route('**/api/v1/store/settings', (route) => {
     const request = route.request();
     if (request.method() !== 'PUT') return json(route, state.current);

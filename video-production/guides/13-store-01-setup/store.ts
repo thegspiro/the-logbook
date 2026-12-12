@@ -87,6 +87,52 @@ const button = (label: string, colour: string) =>
  * department's header, the order table and one pay control per method the
  * store accepts and has filled in. The pay buttons link nowhere.
  */
+/** The headline-metric picker at the foot of Store Settings. The demo
+ * department has no storefront rows, so the real endpoint has nothing to
+ * offer and the picker would show its load error on camera. */
+export const metricSettings = {
+  moduleKey: 'storefront',
+  options: [
+    {
+      key: 'open_orders',
+      label: 'Open orders',
+      description: 'Member orders that are neither fulfilled nor cancelled',
+      value: '0',
+      unavailableReason: null,
+      fixed: false,
+    },
+    {
+      key: 'awaiting_payment',
+      label: 'Awaiting payment',
+      description: 'Orders with money still owed on them',
+      value: '0',
+      unavailableReason: null,
+      fixed: false,
+    },
+    {
+      key: 'outstanding_balance',
+      label: 'Outstanding',
+      description: 'What members still owe across unsettled orders',
+      value: '$0.00',
+      unavailableReason: null,
+      fixed: false,
+    },
+    {
+      key: 'needs_attention',
+      label: 'Needs attention',
+      description: 'Items waiting on someone',
+      value: '0',
+      unavailableReason: null,
+      fixed: true,
+    },
+  ],
+  selected: ['open_orders', 'awaiting_payment', 'outstanding_balance'],
+  appliesToEveryone: true,
+  isPersonal: false,
+  departmentDefault: ['open_orders', 'awaiting_payment', 'outstanding_balance'],
+  builtInDefault: ['open_orders', 'awaiting_payment', 'outstanding_balance'],
+};
+
 export const confirmationEmail = `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
 <div style="max-width:600px;margin:0 auto;background:#fff">
 <div style="background:#991b1b;color:#fff;padding:18px 24px;font-size:20px;font-weight:700">Oakville Fire Department</div>
