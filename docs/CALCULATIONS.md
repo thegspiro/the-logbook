@@ -196,12 +196,12 @@ method, condition and percentage; the item's rule is the one applied.
 
 The election's `tie_policy` decides a tie for a seat:
 
-| Policy                 | Result                                      |
-| ---------------------- | ------------------------------------------- |
-| `co_winners` (default) | every tied candidate wins                   |
-| `runoff`               | no winner; a runoff election is created     |
-| `revote`               | no winner; the race is voted again          |
-| `chair_decides`        | no winner; the chair decides and records it |
+| Policy                 | Result                                                          |
+| ---------------------- | --------------------------------------------------------------- |
+| `co_winners` (default) | every tied candidate wins                                       |
+| `runoff`               | no winner; a runoff election is created, if runoffs are enabled |
+| `revote`               | no winner; the race is voted again                              |
+| `chair_decides`        | no winner; the chair decides and records it                     |
 
 Tied candidates are always flagged `is_tied`, whatever the policy, so the
 results screen, the report and the certified PDF say "tie" rather than
@@ -242,7 +242,10 @@ repeat until a winner, a tie, or one candidate remains
 ### Runoffs
 
 A race with no winner after its tally (a tie under `runoff`, or no one
-reaching a majority) gets a runoff, race by race. A race left without a
+reaching a majority) gets a runoff, race by race, but only when the election
+has runoffs enabled (`enable_runoffs`, off by default) and has not used its
+`max_runoff_rounds`; otherwise the race closes with no winner and the officers
+resolve it. A race left without a
 winner by a tie re-runs between exactly the tied candidates. Otherwise
 `top_two` advances the top two (a multi-seat race keeps one more than its
 seats) and `eliminate_lowest` drops only the last; a tie at that cut line is
@@ -323,8 +326,9 @@ date never counts when a freshness window is set.
 **Exceptions.**
 
 - **Biannual recertification.** For an every-2-years hours or courses
-  requirement, a lapsed certificate among the counted records fails it,
-  whatever the count.
+  requirement, the counted record whose certificate expires last decides: if
+  that certificate has lapsed, the requirement fails whatever the count. An
+  expired certificate with a current renewal beside it does not fail it.
 - **Session attendance.** Only sessions held in the window, on or before
   `as_of`, and on or after the member joined are charged. An approved waiver
   request excuses its own session; leave excuses sessions inside it. A
@@ -411,6 +415,8 @@ adjusted target = base target × active months / total months
   periods.
 - A prorated shift or call target can round down to zero, which the member
   has already met.
+- Course-count targets are not prorated: two of four required courses is 50%
+  however much of the period was excused.
 
 ---
 
@@ -479,8 +485,9 @@ feed the overall, so the overall is a mean of rounded figures.
 **Skills test.** With a point pool:
 `score = round(max(earned − deductions, 0) / available × 100, 1)`.
 Without one (pass/fail and checklist steps only): the mean of the section
-scores. A failed critical step fails the evaluation whatever the score.
-Code:
+scores. When the template sets `require_all_critical`, a failed critical
+step fails the evaluation whatever the score; without it, the score alone
+decides. Code:
 [`skills_testing_service.py`](../backend/app/services/skills_testing_service.py).
 
 **Exceptions.** Both compare the **rounded** score to the passing mark
