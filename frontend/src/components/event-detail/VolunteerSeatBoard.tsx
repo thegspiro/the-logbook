@@ -38,6 +38,8 @@ import { readinessTone } from '../../pages/apparatus-events/tones';
 import { GiveUpShiftModal } from '../../pages/scheduling/board/GiveUpShiftModal';
 import type { ShiftRecord } from '../../modules/scheduling';
 import { useTimezone } from '../../hooks/useTimezone';
+import { useSignupWindow } from '../../modules/scheduling/hooks/useSignupWindow';
+import { memberSignupClosedReason } from '../../modules/scheduling/utils/shiftBoard';
 
 interface VolunteerSeatBoardProps {
   eventId: string;
@@ -105,6 +107,14 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
   const { confirm } = useConfirm();
   const canAssign = useAuthStore((s) => s.checkPermission('scheduling.assign'));
   const currentUserId = useAuthStore((s) => s.user?.id ?? null);
+  // The offer reads the sheet as a shift and files a swap request, and those
+  // two endpoints have their own grants; a seat on the sheet implies neither.
+  const canOffer = useAuthStore(
+    (s) =>
+      s.checkPermission('scheduling.swap') &&
+      (s.checkPermission('scheduling.view') || s.checkPermission('scheduling.manage'))
+  );
+  const signupWindow = useSignupWindow();
   const tz = useTimezone();
   // The sheet as the schedule board reads it, while the offer dialog is open.
   const [offerShift, setOfferShift] = useState<ShiftRecord | null>(null);
@@ -187,7 +197,15 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
   const openOffer = async (index: number) => {
     setBusyIndex(index);
     try {
-      setOfferShift(await schedulingService.getShift(board.shift_id));
+      const shift = await schedulingService.getShift(board.shift_id);
+      // The colleague accepts within the member signup window, as if signing
+      // up themselves, so an offer made after it closes could never be taken.
+      const closed = memberSignupClosedReason(shift, signupWindow);
+      if (closed) {
+        toast.error(`${closed} A colleague could no longer accept your spot; ask a duty officer to reassign it.`);
+        return;
+      }
+      setOfferShift(shift);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not open the offer.'));
     } finally {
@@ -347,7 +365,7 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
                       <span className="sm:hidden">Give up</span>
                     </button>
                   )}
-                  {seat.is_me && (
+                  {seat.is_me && canOffer && (
                     <button
                       type="button"
                       onClick={() => void openOffer(index)}

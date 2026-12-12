@@ -59,7 +59,10 @@ vi.mock('../../services/api', () => ({
     getVolunteerSeats: (...args: unknown[]) => getVolunteerSeats(...args) as unknown,
   },
 }));
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('react-hot-toast', () => ({
+  default: { success: vi.fn(), error: (...args: unknown[]) => toastError(...args) as unknown },
+}));
 
 import { renderWithRouter } from '../../test/utils';
 import EventVolunteerSignupCard from './EventVolunteerSignupCard';
@@ -184,6 +187,7 @@ describe('EventVolunteerSignupCard', () => {
   // Owner decision, 2026-12-12: hand the spot to a named colleague from here,
   // through the schedule board's own offer, so the seat is held until they accept.
   it('offers the spot to a named colleague, keeping it until they accept', async () => {
+    granted.current = ['scheduling.swap', 'scheduling.view'];
     const user = userEvent.setup();
     getVolunteerSeats.mockResolvedValue(
       board({
@@ -230,6 +234,59 @@ describe('EventVolunteerSignupCard', () => {
     expect(getShift).toHaveBeenCalledWith('shift-7');
     expect(await within(dialog).findByText(/on the roster until Lee Park accepts\./)).toBeInTheDocument();
     expect(withdrawSignup).not.toHaveBeenCalled();
+  });
+
+  it('offers no handoff without the grants the offer needs', async () => {
+    granted.current = ['scheduling.view'];
+    getVolunteerSeats.mockResolvedValue(
+      board({
+        seats: [{ role: 'educator', label: 'Educator', member_name: 'Pat Doe', is_me: true }],
+        signed_up: true,
+        my_role_label: 'Educator',
+      })
+    );
+    renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+    expect(await screen.findByRole('button', { name: 'Give up my spot as Educator' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Offer my spot as Educator to someone' })).not.toBeInTheDocument();
+  });
+
+  it('says why, rather than opening the offer, once signups have closed', async () => {
+    granted.current = ['scheduling.swap', 'scheduling.view'];
+    const user = userEvent.setup();
+    getVolunteerSeats.mockResolvedValue(
+      board({
+        seats: [{ role: 'educator', label: 'Educator', member_name: 'Pat Doe', is_me: true }],
+        signed_up: true,
+        my_role_label: 'Educator',
+      })
+    );
+    const started = new Date(Date.now() - 60 * 60 * 1000);
+    toastError.mockReset();
+    createSwapRequest.mockReset();
+    getShift.mockReset();
+    getShift.mockResolvedValue({
+      id: 'shift-7',
+      organization_id: 'org',
+      shift_date: started.toISOString().split('T')[0] ?? '',
+      start_time: started.toISOString(),
+      end_time: new Date(started.getTime() + 3 * 60 * 60 * 1000).toISOString(),
+      is_outreach: true,
+      positions: [{ position: 'volunteer', required: true }],
+      attendee_count: 1,
+      call_count: 0,
+      is_finalized: false,
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+      roster: [],
+    });
+    renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Offer my spot as Educator to someone' }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(expect.stringMatching(/could no longer accept/)));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(createSwapRequest).not.toHaveBeenCalled();
   });
 
   it('keeps the spot when the member changes their mind', async () => {
