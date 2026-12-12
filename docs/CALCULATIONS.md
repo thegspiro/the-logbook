@@ -45,8 +45,14 @@ instead is listed per section, because it differs (see
 (0.005 becomes 0.01). Never floats for a stored amount.
 
 **Hours.** Stored as whole minutes (`duration_minutes`) or a float hours
-column (`hours_completed`). Graded on the raw value; rounded to the quarter
-hour only for display. See [Reporting hours](#reporting-hours).
+column (`hours_completed`). Shown to the quarter hour, and graded on that
+shown figure. See [Reporting hours](#reporting-hours).
+
+**Pass/fail bars compare the figure shown** _(owner decision, 2026-12-12)_.
+Wherever a value is rounded for display, the bar is tested against the rounded
+value, so a screen never shows a figure that meets the bar beside a "not met".
+Quorum is the one bar stated as a head count rather than a percentage; the
+count it shows is the ceiling, so it already follows this rule.
 
 **Floating-point tolerance.** Where a float is compared against a bar,
 the code subtracts a tiny epsilon so float drift cannot push an exact value
@@ -184,8 +190,8 @@ method, condition and percentage; the item's rule is the one applied.
   do not both win; the seat goes to the higher count, and a tie for it
   follows the tie policy.
 - **Supermajority and threshold percentages are compared after rounding to
-  two decimals.** 66.995% displays as 67.00% and passes a 67% bar. Owner
-  decision pending — see [Open questions](#open-questions).
+  two decimals.** 66.995% displays as 67.00% and passes a 67% bar, by the
+  owner's rule that bars compare the figure shown.
 - **`victory_percentage` is a whole number.** An exact two-thirds cannot be
   expressed: at 67, 6 of 9 (66.67%) fails; at 66, 66.0% passes. Owner
   decision pending.
@@ -365,8 +371,10 @@ total = 0                     → not applicable, no percentage
 **Code.** `classify_standing`, `_standing_for_pct`.
 
 **Exceptions.** The thresholds compare the **rounded** percentage, on
-purpose: a displayed 75.0% never reads below a 75 bar. Under
-`all_required`, a member at 99.96% (shown as 100.0) is still not compliant.
+purpose: a displayed 75.0% never reads below a 75 bar. `all_required` is a
+count bar, not a percentage: it needs every requirement met, so 2,499 of
+2,500 (shown as 100.0%) is still not compliant. Only a member graded on
+thousands of requirements could see that.
 
 ### Department figures
 
@@ -455,10 +463,12 @@ by `frontend/src/utils/hoursFormatting.ts`.
   total matches the rows above it.
 - **Averages are not recorded time**: shown to 2 decimals, not the quarter
   (2.5 hours over 3 shifts is 0.83).
-- **Grading never reads a rounded figure.** Whether an hours requirement is
-  met is decided on raw minutes. A consequence: a member can be shown 69.75
-  hours (the rounded display) against a 69.75-hour target and still be
-  graded short, because the raw total is 69.6.
+- **Grading reads the figure shown.** The total is rounded to the quarter
+  before it is compared with the target (`meets_required_hours`), in
+  training and admin hours alike. A consequence the owner accepted: a member
+  can be graded as meeting a target while up to 7.5 minutes short (7 h 53 m
+  shows as 8 and meets 8). The target is compared as entered, since a
+  prorated target is not on the quarter.
 
 ---
 
@@ -499,8 +509,8 @@ step fails the evaluation whatever the score; without it, the score alone
 decides. Code:
 [`skills_testing_service.py`](../backend/app/services/skills_testing_service.py).
 
-**Exceptions.** Both compare the **rounded** score to the passing mark
-(owner decision pending). Deductions cannot push a score below zero; they
+**Exceptions.** Both compare the **rounded** score to the passing mark, by
+the owner's rule that bars compare the figure shown. Deductions cannot push a score below zero; they
 are still reported in full.
 
 ---
@@ -592,15 +602,11 @@ No `max_attendees` means no percentage. Code:
 Items found in the 2026-12-12 review that are choices rather than plain bugs,
 awaiting the owner:
 
-1. **Exact or rounded bars.** Elections (supermajority, threshold),
-   knowledge tests, skills tests, voting attendance and compliance standing
-   decide pass/fail on the rounded percentage; quorum and hours use the exact
-   figure.
-2. **Two-thirds.** `victory_percentage` cannot express an exact two-thirds.
-3. **Ranked-choice elimination ties** are broken by candidate id.
-4. **Quorum on approved minutes** recomputes the required count from today's
+1. **Two-thirds.** `victory_percentage` cannot express an exact two-thirds.
+2. **Ranked-choice elimination ties** are broken by candidate id.
+3. **Quorum on approved minutes** recomputes the required count from today's
    roster beside the stored result.
-5. **Budget summary `percent_used`** excludes commitments; every line
+4. **Budget summary `percent_used`** excludes commitments; every line
    includes them.
-6. **Empty sets** return different values in different modules (table
+5. **Empty sets** return different values in different modules (table
    above).
