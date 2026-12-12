@@ -71,6 +71,10 @@ describe('NotificationPreviewModal', () => {
     const frame = screen.getByTitle('Order confirmation preview');
     expect(frame.tagName).toBe('IFRAME');
     expect(frame).toHaveAttribute('sandbox', '');
+    // An empty sandbox gives the frame an opaque origin, so the parent cannot
+    // reach its contentDocument in a browser (jsdom does not enforce this).
+    // The email has to arrive as srcdoc or the preview is blank.
+    expect(frame).toHaveAttribute('srcdoc', expect.stringContaining('Balance due: $53.00'));
     // The body text lives inside the frame, not in the surrounding document.
     expect(screen.queryByRole('heading', { name: 'Order Confirmation' })).toBeNull();
   });

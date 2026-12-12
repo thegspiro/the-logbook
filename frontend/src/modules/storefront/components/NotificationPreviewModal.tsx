@@ -8,7 +8,7 @@
  * the admin screen.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Mail, Monitor, Send, Smartphone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../../utils/errorHandling';
@@ -27,7 +27,6 @@ export const NotificationPreviewModal: React.FC<NotificationPreviewModalProps> =
   const [error, setError] = useState<string | null>(null);
   const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [sending, setSending] = useState(false);
-  const frameRef = useRef<HTMLIFrameElement>(null);
 
   const sendToMe = async () => {
     setSending(true);
@@ -62,15 +61,6 @@ export const NotificationPreviewModal: React.FC<NotificationPreviewModalProps> =
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    const doc = frameRef.current?.contentDocument;
-    if (preview?.htmlBody && doc) {
-      doc.open();
-      doc.write(preview.htmlBody);
-      doc.close();
-    }
-  }, [preview, viewport]);
 
   return (
     <Modal isOpen onClose={onClose} title={preview?.label ?? 'Notification preview'} size="xl">
@@ -149,11 +139,14 @@ export const NotificationPreviewModal: React.FC<NotificationPreviewModalProps> =
 
             <div className="border-theme-surface-border flex justify-center overflow-x-auto rounded-md border bg-white p-2">
               <iframe
-                ref={frameRef}
                 title={`${preview.label} preview`}
                 // Email HTML is trusted (we compose it) but sandboxing costs
-                // nothing and keeps scripts out of an admin screen.
+                // nothing and keeps scripts out of an admin screen. The empty
+                // sandbox also gives the frame an opaque origin, which hides its
+                // contentDocument from this page, so the body goes in as srcdoc:
+                // writing into the document left every preview blank.
                 sandbox=""
+                srcDoc={preview.htmlBody}
                 className="h-[28rem] border-0"
                 style={{ width: viewport === 'mobile' ? '390px' : '100%' }}
               />
