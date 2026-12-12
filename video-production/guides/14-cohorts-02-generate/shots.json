@@ -1,0 +1,91 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/14-multi-class-courses-and-cohorts.md — CHAPTER 3",
+  "series": "Multi-Class Courses & Cohorts",
+  "chapter": "Chapter 3",
+  "title": "Generating a Cohort",
+  "callout": "Every date visible before a single event exists",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Start the wizard",
+      "say": "The syllabus is done, and you never build it again. Now, every spring and every fall, you come here. Records, Course Cohorts, New cohort."
+    },
+    {
+      "id": "course",
+      "say": "Pick the course. Only courses that already have classes on their syllabus are listed. Then name this run, for the fall intake."
+    },
+    {
+      "id": "schedule",
+      "section": "The schedule rules",
+      "say": "Set the start date, and the nights you meet: Tuesdays and Thursdays."
+    },
+    {
+      "id": "policy",
+      "say": "Then say what happens when a class lands on a day you don't train. Keep the date as computed, move weekends to the next weekday, or move to the next meeting day."
+    },
+    {
+      "id": "room",
+      "say": "Set the cohort's room once, and it's booked for every class that doesn't have a room of its own."
+    },
+    {
+      "id": "preview",
+      "section": "The preview",
+      "say": "Now stop. This screen is the reason the wizard exists. Nothing has been created yet. Every date here is what would happen, and it's already pointing out problems."
+    },
+    {
+      "id": "clash",
+      "say": "This class is flagged, because the classroom is already booked that night for something else."
+    },
+    {
+      "id": "reroom",
+      "say": "Give that one class a different room, and the preview checks straight away that it's free."
+    },
+    {
+      "id": "sources",
+      "say": "Each row says where its room came from: this class, the syllabus, or the cohort. The live fire night keeps the burn tower from the syllabus."
+    },
+    {
+      "id": "holidays",
+      "say": "And up here, the holidays inside your course are offered as days to skip. Veterans Day falls on a class night."
+    },
+    {
+      "id": "recalc",
+      "say": "Tick it, recalculate, and that class moves to the Friday, with a note saying why."
+    },
+    {
+      "id": "skip",
+      "say": "You can move any one class right here, or tick Skip this class to leave it out of this intake."
+    },
+    {
+      "id": "roster",
+      "section": "Roster and generate",
+      "say": "Next, pick your recruits."
+    },
+    {
+      "id": "pipeline",
+      "say": "This course has no pipeline yet, so Build a matching pipeline makes one from the syllabus sections."
+    },
+    {
+      "id": "generate",
+      "say": "Then generate."
+    },
+    {
+      "id": "detail",
+      "say": "There it is. Fifteen training events on the department calendar, each with its own training session. Recruits check in the same way as any other event, and when a class's attendance is finalized, the hours flow into their pipeline."
+    },
+    {
+      "id": "outro",
+      "say": "That was one screen. Next, what to do when plans change."
+    }
+  ]
+}
