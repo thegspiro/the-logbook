@@ -22,7 +22,7 @@
     },
     {
       "id": "close",
-      "say": "Close ordering. Leave the email ticked, so everyone who ordered hears what happens next."
+      "say": "Now close ordering. Leave the email box ticked, and everyone who ordered is told what happens next."
     },
     {
       "id": "closed",
@@ -59,7 +59,7 @@
     },
     {
       "id": "three",
-      "say": "One press does three things. It stamps the window as ordered, moves every eligible order to ordered, and emails those members the expected date."
+      "say": "One press does three things. It marks the window as ordered, moves every eligible order along with it, and emails those members the delivery date."
     },
     {
       "id": "skipped",
