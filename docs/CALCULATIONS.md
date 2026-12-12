@@ -394,7 +394,8 @@ not the pace the department set.
 owes a smaller target for the period, in proportion to the time excused.
 
 ```
-month share     = covered days / days in month            (rule "proportional")
+month share     = 1 if any day of the month is covered    (rule "full_month", the default)
+                  or covered days / days in month         (rule "proportional")
                   or 0.5 for 15+ days, 1 for the whole month (rule "half")
 excused months  = sum of month shares in the window
 active months   = max(total months − excused months, 1)
