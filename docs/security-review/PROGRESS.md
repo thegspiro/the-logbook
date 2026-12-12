@@ -18,6 +18,90 @@ feature. The rotation cannot outrun its own review queue.
 
 **None, pending this pass's own PR.** Step 0 (`gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
+filtered to `claude/security-review-*`) returned zero results (10 open PRs
+in total, none with a `claude/security-review-` head), run fresh at the
+start of this iteration (2026-12-12). PR #5156 (Feature 13, Apparatus &
+NFC, pass 28) was confirmed merged by its absence from that listing and by
+`git fetch origin main` landing on `c4512d364` — this worktree's own HEAD
+already matched `origin/main` exactly, so no separate `gh api
+.../pulls/5156` check was needed. Row 14 (Equipment check & shifts) was
+confirmed the next `⬜` row and flipped to `🔄`, now
+`✅ (pending this PR's merge)`.
+
+This iteration worked **14 (Equipment check & shifts), pass 21**. Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own pass
+22 section, `docs/module-audit/equipment-check.md` (iteration-7 findings,
+all `✅ FIXED` or flagged, superseded by the module's move to Inventory),
+`docs/app-review/equipment-check.md`'s own pass 9 (2026-12-10 — 3 fixed, 1
+flagged) and `EC-14-equipment-check-shifts.md`'s own pass 20 section
+(2026-12-05 — 0 fixed, 0 new findings), all in full. Baseline `05d39129f`
+(pass 20's own head, PR #4941's merge) → head `c4512d364` (`origin/main`'s
+tip at the start of this iteration): 1,645 non-merge commits. Real delta
+this time — the zero-delta streak since pass 18 ends here — confined to
+the two declared service files (`equipment_check_service.py` +115/−24,
+`shift_completion_service.py` +55/−6; both declared endpoint files and the
+schema/PDF neighbours stayed byte-identical). Four commits in the window
+touched these files: `617145507` (app-review's EC2-44/EC2-51 — a shared
+`_latest_finished_check` helper fixing which check counts as "the last
+check", and `checked_by` threaded into a draft-completion recount so its
+restock report names who counted short), `78c8dbc58` (SCH2-47 — a new
+`_lock_report_for_release` closing a double-approval race that could credit
+one shift's training competency twice), `aec39202e` (a clean revert of
+EC2-49, net-zero in this feature's files), and `d3fc29018` (docs only). All
+four read directly against the current code rather than trusted from their
+commit messages or from app-review's/SCH's own attribution: EC2-44/EC2-51
+still hard-filter `organization_id` and thread the caller's own id, never a
+request-supplied one; SCH2-47's new lock takes the organization row before
+the report row, the same order `_reject_deleting_a_used_call_type` and
+`scheduling.py` already use, is a single primary-key row lock rather than
+the gap-locking `SUM` shape `KNOWN_LIMITATIONS.md`'s INV2-62 names as having
+deadlocked and been withdrawn for a different feature, and sits before
+`update_report`'s own pre-existing autoflush-ordering guard rather than
+inside it. Route inventory re-enumerated by AST (including decorator-level
+`dependencies=[...]`, not just function-parameter defaults) at **54 / 22**
+(unchanged); every one of the 76 carries an auth dependency; the 4+11
+bare-auth routes match `permissionless_route_baseline.txt` exactly.
+`check_route_permissions.py --strict`: 355 routes repo-wide, 0
+errors/warnings. **0 fixed in this file's own scope** (both in-scope
+changes were already fixed and tested elsewhere), **0 new findings**.
+Standing items EC-17, EC2-21, EC2-19/20/22–24 and EC2-36 through EC2-41
+re-confirmed unaffected and already tracked in `KNOWN_LIMITATIONS.md`/the
+app-review doc, not duplicated here. Full write-up:
+`EC-14-equipment-check-shifts.md`'s **Pass 21** section.
+
+Completion gate: `flake8`/`black`/`isort` clean on `app/ tests/ alembic/`
+(CI pins 7.4.1/26.10.1/9.0.2 — this worktree's `PATH` already resolved the
+matching `flake8==7.4.1`, no correction needed this pass);
+`validate_migrations.py --strict` (single head `7c0e8d245cf9`, 887
+revisions, no fork); `generate_schema_docs.py --check` (up to date);
+`check_route_permissions.py --strict` (355 routes, 0 errors/warnings);
+`npm ci` restored this worktree's missing `node_modules`; frontend
+typecheck clean (0 errors) and lint clean (0 errors/warnings). **Scoped
+backend tests (`-k "equipment_check or shift_completion or shift_report or
+equipment"`): 939 passed, 1 pre-existing environment-only skip
+(`py_vapid`)** — first run hit the same stale-worktree-database class the
+Inventory, Documents and Apparatus passes hit before this one, this time
+three columns from three different 2026-12-11 Training/Events migrations
+(`training_records.granted_qualification`/`granted_by_course_id`/
+`granted_expiration_months`, `event_templates.staffing_roles`,
+`member_qualifications.training_supported`/`training_granted_on`/
+`training_expires_on`), none of them in this feature's own migration set;
+closed with additive `ALTER TABLE ... ADD COLUMN` statements matching each
+migration's declared type and nullability exactly — nothing in this PR's
+diff, confirmed by the completion gate going from 2 failures to 0 (and a
+third, cascading failure the same way) across two re-runs.
+
+**Next feature:** 15 (Scheduling) — ⬜, once this PR merges.
+
+**PR (this pass, pass 21):** recorded in a follow-up commit on this same
+branch, once opened (see this file's own convention: the PR number is
+pushed as a second commit after the `gh api` call returns it).
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 13, Apparatus & NFC, pass 28), preserved for history</summary>
+
+**None, pending this pass's own PR.** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
 filtered to `claude/security-review-*`) returned zero results, run fresh at
 the start of this iteration (2026-12-12) and again immediately before this
 pass's own PR (four unrelated open PRs each time: a trainer-card feature, a
@@ -113,6 +197,8 @@ failures to 0.
 **Next feature:** 14 (Equipment check & shifts) — ⬜, once this PR merges.
 
 **PR (this pass, pass 28):** [#5156](https://github.com/thegspiro/the-logbook/pull/5156).
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 12, Facilities, pass 21), preserved for history</summary>
@@ -2402,7 +2488,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (8083 L, 152 routes, corrected pass 21), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12) — 199 total, re-enumerated by AST pass 21, unchanged; `inventory_service.py` (14619 L, corrected pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅ (pending this PR's merge) |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅ (pending this PR's merge) |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 95 routes, up from 94 pass 28 — `restore_component`), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes, +29 L pass 27's AP2-26 unit-swap fix, +107 L pass 28's crew-carry-over), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅ (pending this PR's merge) |
-| 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,214 L), `shift_completion_service.py` (2,634 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ⬜                           |
+| 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,277 L), `shift_completion_service.py` (2,683 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅ (pending this PR's merge) |
 | 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 19 (unchanged from pass 18); `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜                           |
 | 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (31 routes, +3 pass 18 — feedback follow-up; public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 113 total, re-enumerated by AST pass 19 (unchanged from pass 18); `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜                           |
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/requirement_seat.py` (added pass 17, credited-seat rule)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                           |
@@ -2611,6 +2697,36 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-12 — Feature 13 (Apparatus & NFC, pass 28) merged (PR #5156); Feature 14 (Equipment check & shifts, pass 21): 0 fixed, 0 new findings; a second service-row locking fix (SCH2-47) re-derived for deadlock safety
+
+Step 0 found zero open `claude/security-review-*` PRs (10 open PRs total,
+none matching), confirming PR #5156 (Feature 13) had already merged — this
+worktree's own HEAD matched `origin/main` exactly. Reviewed
+`equipment_check_service.py` and `shift_completion_service.py` against a
+real delta since pass 20 (the zero-delta streak since pass 18 ends here):
+141 lines changed across the two files, all traceable to two already-fixed,
+already-tested commits — app-review's EC2-44/EC2-51 (which check counts as
+"the last check", and who a short-count restock report names) and a
+locking fix attributed by app-review to Scheduling (SCH2-47) but living in
+one of this feature's own four declared files, so reviewed here. Both
+re-derived directly: EC2-44/EC2-51 still hard-filter `organization_id` and
+thread only the caller's own id; SCH2-47's new `_lock_report_for_release`
+locks the organization row then the report row by primary key, the same
+order the file's own pre-existing locks use, and is a single-row lock
+rather than the gap-locking `SUM` shape `KNOWN_LIMITATIONS.md`'s INV2-62
+records as having deadlocked and been withdrawn elsewhere in the rotation —
+no recurrence of that failure mode here. Route inventory re-enumerated by
+AST (this time including decorator-level `dependencies=[...]`, which an
+earlier draft of the script had missed) at 54/22, unchanged; all 76 routes
+carry an auth dependency; the 4+11 bare-auth routes match the baseline
+file exactly. 0 fixed in this file's own scope, 0 new findings. Closed a
+stale-worktree missing-column gap across three different 2026-12-11
+Training/Events migrations (`training_records.granted_qualification` +2
+siblings, `event_templates.staffing_roles`,
+`member_qualifications.training_supported` +2 siblings), the same way the
+Inventory, Documents and Apparatus passes did. Full write-up:
+`EC-14-equipment-check-shifts.md`'s **Pass 21** section.
 
 ### 2026-12-12 — Feature 12 (Facilities, pass 21) merged (PR #5154); Feature 13 (Apparatus & NFC, pass 28): 0 fixed, 0 new findings
 
