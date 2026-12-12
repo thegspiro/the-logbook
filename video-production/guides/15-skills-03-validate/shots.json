@@ -67,7 +67,7 @@
     },
     {
       "id": "hidden",
-      "say": "The candidate is not shown your reason. It was never a result, so on their side it still reads awaiting validation. If they should test again, tell them yourself."
+      "say": "Your reason is not shown to the candidate. It was never a result, so on their side it still reads awaiting validation. If they should test again, tell them yourself."
     },
     {
       "id": "kept",
@@ -76,7 +76,7 @@
     {
       "id": "self",
       "section": "Your own test",
-      "say": "One more. Say a peer ran the sheet on you. You cannot accept your own result. The system refuses it."
+      "say": "One more. Say another member examined you. You cannot accept your own result. The system refuses it."
     },
     {
       "id": "why",
@@ -84,7 +84,7 @@
     },
     {
       "id": "housekeeping",
-      "say": "A few more refusals, so they don't surprise you. A practice run has nothing to record. A voided test or one still in progress can't be accepted. And accepting twice does nothing the second time, so two officers can share a queue."
+      "say": "A few more refusals, so they don't surprise you. A practice run has nothing to record. A test that was voided, or one still in progress, can't be accepted. And accepting twice does nothing the second time, so two officers can share a queue."
     },
     {
       "id": "history",

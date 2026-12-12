@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, ZONE, centre, offCamera, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 import { LIBRARY, MODULE_CONFIG, PERMISSIONS, SUMMARY, TRAUMA_ITEM } from '../15-skills-01-sheet/skills';
 import { OFFICER_ID, SELF_REFUSAL, listRow, queue, type Test } from './queue';
@@ -116,10 +116,14 @@ test('capture 15-skills-03-validate', async ({ page }) => {
     await main.getByRole('heading', { name: `${TRAUMA_ITEM.name} result` }).waitFor();
     await settle(page);
   };
-  const backToQueue = async () => {
-    await page.goto(QUEUE_URL);
-    await settle(page);
-  };
+  // A reload's blank boot screen is not worth showing: the cut goes straight
+  // from the scorecard to the refreshed queue.
+  const backToQueue = () =>
+    offCamera(async () => {
+      await page.goto(QUEUE_URL);
+      await row('Alex Tester').waitFor();
+      await settle(page);
+    });
   const banner = main.getByText("Awaiting a training officer's validation");
   const accept = main.getByRole('button', { name: 'Accept result' });
   const voidButton = main.getByRole('button', { name: 'Void result' });
