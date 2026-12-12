@@ -28,8 +28,9 @@ from sqlalchemy import (
     String,
     Text,
 )
+from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.sql import func
+from sqlalchemy.sql import func, text
 
 from app.core.database import Base
 from app.core.utils import generate_uuid
@@ -536,8 +537,14 @@ class ApparatusEventCrewMessage(Base):
     sent_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # To the microsecond: the card shows the latest send, and two sends in
+    # one second (a correction straight after a mistake) must not tie, since
+    # the random id cannot say which came last. MySQL refuses a default whose
+    # precision differs from the column's, hence CURRENT_TIMESTAMP(6).
     sent_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
+        DateTime(timezone=True).with_variant(mysql.DATETIME(fsp=6), "mysql", "mariadb"),
+        nullable=False,
+        server_default=text("CURRENT_TIMESTAMP(6)"),
     )
     message: Mapped[str] = mapped_column(Text, nullable=False)
     recipients: Mapped[int] = mapped_column(Integer, nullable=False)

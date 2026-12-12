@@ -368,8 +368,10 @@ class CrewBoardResponse(UTCResponseBase):
     warnings: List[DriverWarning] = Field(default_factory=list)
     # Coordinators only: a member has no use for it.
     last_seat_call: Optional[LastSeatCall] = None
-    # Coordinators only: the last message sent to this night's crew.
+    # Coordinators only: the last message sent to this night's crew, and how
+    # many current members a new one would reach.
     last_crew_message: Optional[LastCrewMessage] = None
+    crew_recipients: int = 0
 
 
 class SeatRequestDecline(BaseModel):

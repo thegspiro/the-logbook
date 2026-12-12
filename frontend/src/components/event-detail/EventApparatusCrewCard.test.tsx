@@ -150,6 +150,7 @@ const board = (overrides: Partial<CrewBoard> = {}): CrewBoard => ({
   warnings: [],
   last_seat_call: null,
   last_crew_message: null,
+  crew_recipients: 1,
   ...overrides,
 });
 
@@ -613,6 +614,7 @@ describe('EventApparatusCrewCard', () => {
       const unit = nth(board().units, 0);
       const empty = board({
         can_manage: true,
+        crew_recipients: 0,
         units: [{ ...unit, seats: unit.seats.map((s) => ({ ...s, user_id: null, user_name: null })) }],
       });
       mockGetBoard.mockResolvedValue(empty);
@@ -623,6 +625,15 @@ describe('EventApparatusCrewCard', () => {
 
       mockGetBoard.mockResolvedValue(board({ can_manage: false }));
       renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+      await screen.findByText('Outreach · not a shift');
+      expect(screen.queryByRole('button', { name: /Message crew/ })).not.toBeInTheDocument();
+    });
+
+    it('is not offered when the only seat holder has left the department', async () => {
+      // The seat is still filled, but the server counts no one a send reaches.
+      mockGetBoard.mockResolvedValue(board({ can_manage: true, crew_recipients: 0 }));
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
       await screen.findByText('Outreach · not a shift');
       expect(screen.queryByRole('button', { name: /Message crew/ })).not.toBeInTheDocument();
     });

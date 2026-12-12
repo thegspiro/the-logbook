@@ -13,6 +13,7 @@ from typing import Sequence, Union
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import mysql
 
 revision: str = "7d2f9a41c6e3"
 down_revision: Union[str, None] = "99c298b044c6"
@@ -48,11 +49,15 @@ def upgrade() -> None:
             sa.ForeignKey("users.id", ondelete="SET NULL"),
             nullable=True,
         ),
+        # To the microsecond, so two sends in one second do not tie on the
+        # crew card's "last messaged".
         sa.Column(
             "sent_at",
-            sa.DateTime(timezone=True),
+            sa.DateTime(timezone=True).with_variant(
+                mysql.DATETIME(fsp=6), "mysql", "mariadb"
+            ),
             nullable=False,
-            server_default=sa.func.now(),
+            server_default=sa.text("CURRENT_TIMESTAMP(6)"),
         ),
         sa.Column("message", sa.Text(), nullable=False),
         sa.Column("recipients", sa.Integer(), nullable=False),

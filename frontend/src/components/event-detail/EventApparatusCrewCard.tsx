@@ -129,7 +129,9 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
   const canAnswer = board.can_manage && !closed && !started;
   const waiting = board.units.reduce((n, u) => n + u.seats.reduce((m, s) => m + s.requests.length, 0), 0);
   const filled = board.units.reduce((n, u) => n + u.seats.filter((s) => s.user_id).length, 0);
-  const crewCount = new Set(board.units.flatMap((u) => u.seats.flatMap((s) => (s.user_id ? [s.user_id] : [])))).size;
+  // The server's count, not the seats: a former member still in a seat is
+  // not messaged, and the button must not offer a send the server refuses.
+  const crewCount = board.crew_recipients;
   const total = board.units.reduce((n, u) => n + u.seats.length, 0);
   const essentialSeats = board.units.flatMap((u) => u.seats.filter((s) => s.is_essential));
   const essentialFilled = essentialSeats.filter((s) => s.user_id).length;

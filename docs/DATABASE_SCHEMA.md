@@ -2137,7 +2137,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `event_id` | VARCHAR(36) | no | FK |  | → `events.id` ON DELETE CASCADE |
 | `sent_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
-| `sent_at` | DATETIME | no |  | `now()` |  |
+| `sent_at` | DATETIME(6) | no |  | `CURRENT_TIMESTAMP(6)` |  |
 | `message` | TEXT | no |  |  |  |
 | `recipients` | INTEGER | no |  |  |  |
 | `emailed` | INTEGER | no |  | `0` |  |

@@ -59,6 +59,11 @@ class ApparatusCrewMessageService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
+    async def crew_count(self, event_id: str, organization_id: str) -> int:
+        """How many a send would reach, by the same rule ``send`` uses, so
+        the card never offers a message the server would refuse."""
+        return len(await self._crew(event_id, organization_id))
+
     async def _crew(self, event_id: str, organization_id: str) -> List[User]:
         """Current members seated on the night, each once."""
         result = await self.db.execute(
@@ -146,6 +151,12 @@ class ApparatusCrewMessageService:
         event: Event = row
         if event.is_cancelled:
             raise ValueError("This night was cancelled; there is no crew to message.")
+        # A night switched back to a draft is hidden from members, so a message
+        # would email them a title and time they cannot open.
+        if event.is_draft:
+            raise ValueError(
+                "This night is a draft. Publish it before messaging the crew."
+            )
         crew = await self._crew(event_id, organization_id)
         if not crew:
             raise ValueError("Nobody holds a seat on this night yet.")

@@ -146,6 +146,18 @@ class TestRefusals:
         with pytest.raises(ValueError, match="at most 2000"):
             await _send(db_session, w, monday, "x" * 2001)
 
+    async def test_a_draft_night(self, db_session):
+        """Review finding (Devin): a night switched back to a draft is hidden
+        from members, so a message would leak its title and time."""
+        w = await _world(db_session)
+        monday, _wednesday = await _two_nights(db_session, w)
+        await db_session.execute(
+            text("UPDATE events SET is_draft = 1 WHERE id = :e"), {"e": monday}
+        )
+
+        with pytest.raises(ValueError, match="draft"):
+            await _send(db_session, w, monday)
+
     async def test_another_departments_night_is_not_found(self, db_session):
         w = await _world(db_session)
         other = await _world(db_session)
@@ -196,6 +208,53 @@ class TestTheRecord:
         assert last["recipients"] == 2
         assert last["sent_by_name"] == "Coordinator Tester"
         assert await service.last_message(wednesday, w.org.id) is None
+
+    async def test_two_sends_in_one_second_show_the_later(self, db_session):
+        """Review finding (Codex): sends a fraction of a second apart must
+        not tie, whatever their random ids happen to sort as."""
+        w = await _world(db_session)
+        monday, _wednesday = await _two_nights(db_session, w)
+        for record_id, at, message in (
+            ("ffffffff-ffff-4fff-bfff-ffffffffffff", "10:00:00.100000", "Wrong"),
+            ("00000000-0000-4000-8000-000000000000", "10:00:00.900000", "Right"),
+        ):
+            await db_session.execute(
+                text(
+                    "INSERT INTO apparatus_event_crew_messages "
+                    "(id, organization_id, event_id, sent_by, sent_at, message, "
+                    "recipients, emailed) VALUES (:id, :org, :e, :by, :at, :m, 2, 2)"
+                ),
+                {
+                    "id": record_id,
+                    "org": w.org.id,
+                    "e": monday,
+                    "by": w.coordinator.id,
+                    "at": f"2026-12-01 {at}",
+                    "m": message,
+                },
+            )
+
+        last = await ApparatusCrewMessageService(db_session).last_message(
+            monday, w.org.id
+        )
+
+        assert last["message"] == "Right"
+
+    async def test_the_count_offered_is_who_a_send_reaches(self, db_session):
+        """Review finding (Devin): a former member still in a seat is not
+        counted, so the card never offers a message the server refuses."""
+        w = await _world(db_session)
+        monday, _wednesday = await _two_nights(db_session, w)
+        await db_session.execute(
+            text("UPDATE users SET status = 'inactive' WHERE id = :u"),
+            {"u": w.elf.id},
+        )
+
+        count = await ApparatusCrewMessageService(db_session).crew_count(
+            monday, w.org.id
+        )
+
+        assert count == 1
 
 
 @pytest.fixture
@@ -278,6 +337,7 @@ class TestOverHttp:
 
         assert sent.status_code == 200, sent.text
         assert sent.json()["recipients"] == 2
+        assert board.json()["crew_recipients"] == 2
         last = board.json()["last_crew_message"]
         assert (last["message"], last["recipients"]) == ("Bring a hat.", 2)
         count = await db.scalar(
@@ -301,6 +361,7 @@ class TestOverHttp:
 
         assert refused.status_code == 403
         assert board.json()["last_crew_message"] is None
+        assert board.json()["crew_recipients"] == 0
 
     async def test_a_blank_message_is_refused(self, bench):
         client, act_as, ids, _db = bench

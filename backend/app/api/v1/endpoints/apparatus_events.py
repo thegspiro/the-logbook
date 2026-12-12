@@ -295,6 +295,13 @@ async def _board(
         warnings=warnings or [],
         last_seat_call=await _last_seat_call(service, plan.series_id, viewer),
         last_crew_message=await _last_crew_message(service, event_id, viewer),
+        crew_recipients=(
+            await ApparatusCrewMessageService(service.db).crew_count(
+                event_id, viewer.organization_id
+            )
+            if can_manage and not event.is_draft
+            else 0
+        ),
     )
 
 

@@ -1179,7 +1179,11 @@ ruling:
   finalized, so a coordinator can send a thank-you. It is hidden while
   nobody holds a seat.
 - **A member who has left the department is skipped** even if they still
-  hold a seat. The count on the card is who it reached.
+  hold a seat, and is not counted when the card offers the button. The count
+  on the card is who it reached.
+- **Refused on a draft night.** A night switched back to a draft is hidden
+  from members, so a message would email them a title and time they cannot
+  open. Publish it first.
 - **Without email set up, the notices still go** to the app and the send is
   recorded; the coordinator is told no email went out.
 - **Sending again is allowed and not blocked.** The card shows the last
