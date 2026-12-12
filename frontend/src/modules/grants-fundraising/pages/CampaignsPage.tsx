@@ -7,7 +7,7 @@
 
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router';
-import { Megaphone, Plus, Search, X, DollarSign, Calendar, Loader2, Pencil } from 'lucide-react';
+import { Megaphone, Plus, Search, X, DollarSign, Calendar, Loader2, Pencil, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { fundraisingService } from '../services/api';
 import type { FundraisingCampaign } from '../types';
@@ -19,6 +19,7 @@ import { useAuthStore } from '../../../stores/authStore';
 import { CampaignPublicWebsiteControl } from '../components/CampaignPublicWebsiteControl';
 import { CampaignRestrictionControl } from '../components/CampaignRestrictionControl';
 import { getErrorMessage } from '@/utils/errorHandling';
+import { useConfirm } from '@/contexts/ConfirmContext';
 import { blankToNull } from '@/utils/formValues';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
@@ -257,6 +258,29 @@ const CampaignsPage: React.FC = () => {
       toast.error(getErrorMessage(err, 'Could not change the campaign status'));
     } finally {
       setStatusSaving(null);
+    }
+  };
+
+  const { confirm } = useConfirm();
+
+  const removeCampaign = async (campaign: FundraisingCampaign) => {
+    const ok = await confirm({
+      title: 'Remove this campaign?',
+      // The backend only clears the campaign's active flag, but nothing in
+      // the app can list or restore an inactive campaign, so to the officer
+      // it is gone. Say so rather than calling it a hide.
+      message: `"${campaign.name}" will disappear from the campaign list, the dashboard and the campaign pickers, and it cannot be brought back from the app. Donations recorded against it stay on the Donations page. To end a campaign but keep it listed, set its status to Completed or Cancelled instead.`,
+      confirmLabel: 'Remove campaign',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok) return;
+    try {
+      await fundraisingService.deleteCampaign(campaign.id);
+      toast.success(`${campaign.name} removed`);
+      void loadCampaigns();
+      void loadNamesWaiting();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not remove the campaign'));
     }
   };
 
@@ -759,15 +783,26 @@ const CampaignsPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="text-theme-text-primary text-lg font-bold">{campaign.name}</h2>
                     {canManage && (
-                      <button
-                        type="button"
-                        onClick={() => startEdit(campaign)}
-                        className="text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary touch-target-phone shrink-0 rounded p-1 transition-colors"
-                        title="Edit campaign"
-                        aria-label={`Edit ${campaign.name}`}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(campaign)}
+                          className="text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary touch-target-phone rounded p-1 transition-colors"
+                          title="Edit campaign"
+                          aria-label={`Edit ${campaign.name}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void removeCampaign(campaign)}
+                          className="text-theme-text-secondary touch-target-phone rounded p-1 transition-colors hover:bg-red-500/10 hover:text-red-700"
+                          title="Remove campaign"
+                          aria-label={`Remove ${campaign.name}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     )}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
