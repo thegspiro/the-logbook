@@ -1000,6 +1000,111 @@ create_directories
         for folder in (f"{app}/mysql", f"{app}/redis", f"{tmp_path}/backups"):
             assert f"chown -R 99:100 {folder}" in calls, calls
 
+    def test_unraid_setup_refuses_a_symlink_in_place_of_a_backend_folder(
+        self, tmp_path: Path
+    ):
+        """A symlinked data/ would carry root's chown and the archive folder
+        made inside it out of the install."""
+        script = ROOT_DIR / "unraid" / "unraid-setup.sh"
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        app = tmp_path / "appdata"
+        app.mkdir()
+        (app / "data").symlink_to(elsewhere)
+        harness = f"""
+set -eu
+log="{tmp_path}/calls"
+chown() {{ echo "chown $*" >> "$log"; }}
+chmod() {{ echo "chmod $*" >> "$log"; }}
+print_header() {{ :; }}
+print_success() {{ :; }}
+print_error() {{ echo "$*" >&2; }}
+eval "$(sed -n '/^create_directories() {{/,/^}}/p' "{script}")"
+INSTALL_DIR="{app}"
+BACKUP_DIR="{tmp_path}/backups"
+create_directories
+"""
+        result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True)
+        assert result.returncode != 0
+        assert "symbolic link" in result.stderr
+        calls_file = tmp_path / "calls"
+        calls = calls_file.read_text().splitlines() if calls_file.exists() else []
+        assert not [c for c in calls if "1000:1000" in c or "chmod" in c], calls
+        assert not (elsewhere / "audit_archives").exists()
+
+    @staticmethod
+    def _run_update_step(tmp_path: Path, uid: int, env_text: str = ""):
+        """Runs update.sh's give_backend_folders with chown and chmod recorded,
+        as root or not, against an install under tmp_path."""
+        script = ROOT_DIR / "unraid" / "update.sh"
+        (tmp_path / ".env").write_text(env_text)
+        harness = f"""
+set -euo pipefail
+cd "{tmp_path}"
+log="{tmp_path}/calls"
+chown() {{ echo "chown $*" >> "$log"; }}
+chmod() {{ echo "chmod $*" >> "$log"; }}
+id() {{ echo {uid}; }}
+err() {{ echo "$*" >&2; }}
+warn() {{ echo "$*" >&2; }}
+eval "$(sed -n '/^give_backend_folders() {{/,/^}}/p' "{script}")"
+APPDATA_DIR="{tmp_path}/appdata"
+give_backend_folders
+"""
+        result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True)
+        calls_file = tmp_path / "calls"
+        calls = calls_file.read_text().splitlines() if calls_file.exists() else []
+        return result, calls
+
+    def test_unraid_update_gives_an_existing_install_its_backend_folders(
+        self, tmp_path: Path
+    ):
+        """An install set up before this change has data/ owned by 99; the
+        update must hand it over before the new archive path is used."""
+        app = tmp_path / "appdata"
+        for folder in ("data", "uploads", "logs", "mysql"):
+            (app / folder).mkdir(parents=True)
+        result, calls = self._run_update_step(tmp_path, uid=0)
+        assert result.returncode == 0, result.stderr
+        for folder in ("data", "uploads", "logs"):
+            assert f"chown -hR 1000:1000 {app}/{folder}" in calls, calls
+        assert not [c for c in calls if "mysql" in c], calls
+        archive = app / "data" / "audit_archives"
+        assert archive.is_dir()
+        assert f"chown -hR 1000:1000 {archive}" in calls
+        assert f"chmod 700 {archive}" in calls
+
+    def test_unraid_update_leaves_a_custom_archive_dir_alone(self, tmp_path: Path):
+        app = tmp_path / "appdata"
+        (app / "data").mkdir(parents=True)
+        result, calls = self._run_update_step(
+            tmp_path, uid=0, env_text="AUDIT_ARCHIVE_DIR=/srv/archives\n"
+        )
+        assert result.returncode == 0, result.stderr
+        assert not (app / "data" / "audit_archives").exists()
+        assert not [c for c in calls if "audit_archives" in c], calls
+
+    def test_unraid_update_refuses_a_symlinked_backend_folder(self, tmp_path: Path):
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        app = tmp_path / "appdata"
+        app.mkdir()
+        (app / "data").symlink_to(elsewhere)
+        result, calls = self._run_update_step(tmp_path, uid=0)
+        assert result.returncode != 0
+        assert "symbolic link" in result.stderr
+        assert calls == []
+
+    def test_unraid_update_as_another_user_changes_nothing_and_says_how(
+        self, tmp_path: Path
+    ):
+        app = tmp_path / "appdata"
+        (app / "data").mkdir(parents=True)
+        result, calls = self._run_update_step(tmp_path, uid=1000)
+        assert result.returncode == 0, result.stderr
+        assert calls == []
+        assert "chown -hR 1000:1000" in result.stderr
+
     def test_unraid_setup_refuses_a_symlink_in_place_of_the_archive_dir(
         self, tmp_path: Path
     ):

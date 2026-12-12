@@ -154,8 +154,11 @@ The backend image runs as uid 1000, but `unraid-setup.sh` handed `data/`,
 `uploads/` and `logs/` to Unraid's `nobody:users` (99:100), leaving them
 read-only to it: uploads, log files and audit archives could not be written.
 The script now gives those three folders to uid 1000 and leaves `mysql/`,
-`redis/` and the backups folder with 99:100. An installation set up earlier
-can re-run the script, or fix the folders directly:
+`redis/` and the backups folder with 99:100. `unraid/update.sh`, run as root,
+does the same for an installation set up earlier, before it rebuilds, and
+creates `data/audit_archives` unless `.env` sets `AUDIT_ARCHIVE_DIR`. Run as
+another user it changes nothing and prints the command; to fix the folders by
+hand:
 
 ```bash
 cd /mnt/user/appdata/the-logbook

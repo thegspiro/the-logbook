@@ -289,6 +289,49 @@ else
     warn "$SYNC_CONTEXTS not found — skipping the build-context check."
 fi
 
+# ---- Step 2c: Give the backend its folders -------------------------------
+# The backend runs as uid 1000. Installs set up before 2026-12-12 handed these
+# folders to Unraid's 99:100, read-only to it, and the default audit archive
+# folder now lives inside data/. Mirrors create_directories in
+# unraid-setup.sh, which does the same on a fresh install.
+
+APPDATA_DIR="${APPDATA_DIR:-/mnt/user/appdata/the-logbook}"
+
+give_backend_folders() {
+    local dir archive
+    for dir in data uploads logs; do
+        if [ -L "$APPDATA_DIR/$dir" ]; then
+            err "$APPDATA_DIR/$dir is a symbolic link; remove it and re-run."
+            return 1
+        fi
+    done
+    archive="$APPDATA_DIR/data/audit_archives"
+    if [ -L "$archive" ]; then
+        err "$archive is a symbolic link; remove it and re-run."
+        return 1
+    fi
+    if [ "$(id -u)" -ne 0 ]; then
+        warn "Not running as root, so the backend's folders were left as they are."
+        warn "If uploads or the audit archive fail, run as root:"
+        warn "    chown -hR 1000:1000 $APPDATA_DIR/data $APPDATA_DIR/uploads $APPDATA_DIR/logs"
+        return 0
+    fi
+    for dir in data uploads logs; do
+        if [ -d "$APPDATA_DIR/$dir" ]; then
+            chown -hR 1000:1000 "$APPDATA_DIR/$dir"
+        fi
+    done
+    # A custom AUDIT_ARCHIVE_DIR in .env is the operator's to provision.
+    if [ -d "$APPDATA_DIR/data" ] && ! grep -q '^AUDIT_ARCHIVE_DIR=' .env 2>/dev/null; then
+        mkdir -p "$archive"
+        chown -hR 1000:1000 "$archive"
+        chmod 700 "$archive"
+    fi
+    return 0
+}
+
+give_backend_folders || exit 1
+
 # ---- Step 3: Rebuild images ---------------------------------------------
 
 info "Building images${NO_CACHE:+ (no cache)}... this can take 15-20 minutes."
