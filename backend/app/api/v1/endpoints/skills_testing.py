@@ -37,6 +37,7 @@ from app.models.skills_testing import (
     ResultDisclosure,
     SkillTemplate,
     SkillTemplateStatus,
+    SkillTemplateVisibility,
     SkillTest,
     SkillTestResult,
     SkillTestStatus,
@@ -219,6 +220,41 @@ def _user_has_officer_role(user: User) -> bool:
         if any(p in perms for p in ("training.manage", "admin.*", "*")):
             return True
     return False
+
+
+def _assigned_template_ids(user: User):
+    """Templates on which some skill test names *user* as the candidate.
+
+    This is what ``assigned_only`` visibility means (owner decision,
+    2026-12-12): the member being tested on a sheet may read it, nobody else
+    below officer may. Any test counts, whatever its status, since a member
+    who was tested on the sheet is the one who needs to see what they were
+    marked against.
+    """
+    return select(SkillTest.template_id).where(
+        SkillTest.organization_id == user.organization_id,
+        SkillTest.candidate_id == str(user.id),
+    )
+
+
+async def _member_may_see_template(
+    db: AsyncSession, template: SkillTemplate, user: User
+) -> bool:
+    """The by-id form of the list route's visibility rule, for a non-officer.
+
+    A blank visibility predates the column and reads as ``all_members``.
+    """
+    visibility = template.visibility or SkillTemplateVisibility.ALL_MEMBERS.value
+    if visibility == SkillTemplateVisibility.ALL_MEMBERS.value:
+        return True
+    if visibility != SkillTemplateVisibility.ASSIGNED_ONLY.value:
+        return False
+    found = await db.execute(
+        _assigned_template_ids(user)
+        .where(SkillTest.template_id == str(template.id))
+        .limit(1)
+    )
+    return found.scalar_one_or_none() is not None
 
 
 def _can_manage_tests(user: User) -> bool:
@@ -444,7 +480,8 @@ async def list_templates(
     Supports filtering by status, category, and visibility. Returns summary
     items with section and criteria counts. Visibility filtering is applied
     based on the user's role: officers see all templates, regular members
-    only see templates with visibility='all_members'.
+    see templates with visibility='all_members' and the 'assigned_only' ones
+    a skill test names them as the candidate on.
 
     ``limit``/``offset`` bound the response; the default is the cap, so a
     caller that sends neither still gets the whole library of any real
@@ -465,6 +502,8 @@ async def list_templates(
                 SkillTemplate.visibility == "all_members",
                 SkillTemplate.visibility.is_(None),
                 SkillTemplate.visibility == "",
+                (SkillTemplate.visibility == "assigned_only")
+                & SkillTemplate.id.in_(_assigned_template_ids(current_user)),
             )
         )
 
@@ -738,14 +777,15 @@ async def get_template(
         )
 
     # Mirror the list route's visibility model: a non-officer may fetch a
-    # template by id only if it's visible to all members (not officers_only /
-    # assigned_only). 404 so restricted templates aren't confirmed to exist.
-    if not _user_has_officer_role(current_user):
-        if (template.visibility or "all_members") != "all_members":
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Skill template not found",
-            )
+    # template visible to all members, or an assigned_only one they have been
+    # tested on. 404 so restricted templates aren't confirmed to exist.
+    if not _user_has_officer_role(current_user) and not await _member_may_see_template(
+        db, template, current_user
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Skill template not found",
+        )
 
     return template
 
@@ -1677,10 +1717,12 @@ async def create_test(
 
     # Mirror get_template's visibility rule. The test response carries the full
     # template body (template_sections), so without this a member could practice
-    # against an officers_only/assigned_only template and read the very content
+    # against a template hidden from them and read the very content
     # that route hides from them. 404 to match, so restricted templates aren't
     # confirmed to exist.
-    if not is_officer and (template.visibility or "all_members") != "all_members":
+    if not is_officer and not await _member_may_see_template(
+        db, template, current_user
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Skill template not found"
         )
