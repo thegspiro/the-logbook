@@ -13,7 +13,8 @@ import { TESTS } from '../../guides/15-skills-09-member/results';
  * which starts on Practice Run (asserted), swaps themselves for Kara Smithers
  * and begins (the create is asserted as a practice test of Kara). Then, as a
  * candidate, they open their own practice result and delete it (the discard is
- * asserted). Every name is invented.
+ * asserted). Last, back on the setup screen, Official Evaluation is chosen to
+ * show the other mode. Every name is invented.
  */
 
 const TEST_ID = 'test-practice-kara';
@@ -135,17 +136,33 @@ test('capture 15h-practice', async ({ page }) => {
         await settle(page);
       }
     );
-    await shot('theirs', async () => {
-      await centre(page, remove);
-      await page.waitForTimeout(1000);
-      await tap(page, remove);
-      const dialog = page.getByRole('dialog', { name: 'Delete practice attempt?' });
-      await tap(page, dialog.getByRole('button', { name: 'Delete', exact: true }));
-      await expect.poll(() => state.deleted).toEqual([mine?.id]);
-      await page.getByText('Practice attempt deleted').first().waitFor();
-    });
+    await shot(
+      'theirs',
+      async () => {
+        await centre(page, remove);
+        await page.waitForTimeout(1000);
+        await tap(page, remove);
+        const dialog = page.getByRole('dialog', { name: 'Delete practice attempt?' });
+        await tap(page, dialog.getByRole('button', { name: 'Delete', exact: true }));
+        await expect.poll(() => state.deleted).toEqual([mine?.id]);
+        await page.getByText('Practice attempt deleted').first().waitFor();
+      },
+      async () => {
+        await page.goto('/training/skills-testing');
+        await card.waitFor();
+        await card.click();
+        await main.getByRole('button', { name: 'Change template' }).waitFor();
+        await settle(page);
+      }
+    );
     await shot('official', async () => {
-      await page.waitForTimeout(800);
+      // The same setup screen, with the other mode: recorded, and sent to a
+      // training officer to validate.
+      const official = main.getByRole('button', { name: /^Official Evaluation/ });
+      await centre(page, official);
+      await page.waitForTimeout(600);
+      await tap(page, official);
+      await expect(official).toHaveAttribute('aria-pressed', 'true');
     });
   });
 });
