@@ -12,12 +12,13 @@ hoursFormatting.ts` draws:
 * **Averages are not recorded time.** Hours per member, hours per shift — an
   average is not constrained to the increment, and 2.5 hours over three shifts
   is 0.83, not 0.75. Those use :func:`round_hours_exact`.
-* **Grading never reads a rounded figure.** Whether a requirement is met is
-  decided on raw minutes. Rounding first turns a shortfall under an eighth of
-  an hour into zero and marks a member compliant while they are short, which is
-  the failure this rule exists to avoid rather than to cause. The raw figure
-  is compared through :func:`meets_required_hours`, which absorbs only the
-  drift of binary floating point.
+* **Grading reads the figure shown.** Owner decision of 2026-12-12: a
+  pass/fail bar compares the value the member sees, so a total is rounded to
+  the quarter before it is compared, through :func:`meets_required_hours`. A
+  member can therefore be marked met while up to seven and a half minutes
+  short; the department chose that over a screen showing "8 of 8" beside
+  "not met". The target itself is compared as entered (prorated targets are
+  not on the quarter), with a tolerance for floating-point drift.
 
 Stored columns are likewise untouched: ``hours_completed`` on a training record
 and ``duration_minutes`` on an attendance row keep what actually happened.
@@ -82,15 +83,17 @@ def sum_minutes_to_quarter(minutes: Iterable[Optional[float]]) -> float:
 
 
 def meets_required_hours(total: Optional[float], required: Optional[float]) -> bool:
-    """Whether a raw total of hours meets a target, ignoring float drift.
+    """Whether a total of hours, as shown on the quarter, meets a target.
 
-    Every hours requirement is graded through this, so a member who logged
-    exactly the required hours never reads as short on one screen and met on
-    another (CLAUDE.md pitfall 29). A whole-number count (shifts, calls,
-    courses) can be passed too: the tolerance is far below one, so a count
-    meets its target exactly when it reaches it.
+    Every hours requirement is graded through this, so a member never reads
+    as short on one screen and met on another (CLAUDE.md pitfall 29). The
+    total is rounded to the quarter first because a bar is passed on the
+    figure shown (owner decision, 2026-12-12). A whole-number count (shifts,
+    calls, courses) can be passed too: rounding leaves it unchanged and the
+    tolerance is far below one, so a count meets its target exactly when it
+    reaches it.
     """
-    value = float(total or 0)
+    value = round_hours_to_quarter(total)
     target = float(required or 0)
     return value >= target - HOURS_TARGET_TOLERANCE * max(target, 1.0)
 
