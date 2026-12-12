@@ -46,6 +46,18 @@ const RECORD = {
   permissions: [],
 };
 
+/**
+ * How far `el` runs past two lines of its own text, in pixels; at most 0 when
+ * it fits. Polled rather than read once: the computed line-height can read
+ * `normal` for a moment before the page's styles settle, which once measured a
+ * correct layout against a limit of NaN.
+ */
+const pastTwoLines = (el: Element): number => {
+  const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+  if (!Number.isFinite(lineHeight)) return Infinity;
+  return el.getBoundingClientRect().height - (lineHeight * 2 + 1);
+};
+
 const EMPTY_MONTH = { shifts: 0, hours: 0, calls: 0, pending_shifts: 0, pending_hours: 0 };
 
 const HOURS = {
@@ -100,12 +112,9 @@ for (const viewport of [
       await expect(
         page.getByRole('switch', { name: 'Email visibility' }).locator('visible=true').first()
       ).toBeVisible();
-
-      const lineHeight = await email.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
-      const box = await email.boundingBox();
       // The address may wrap once at the "@" on a narrow card; crushed, it ran
       // to a dozen lines or more.
-      expect(box?.height ?? Infinity).toBeLessThanOrEqual(lineHeight * 2 + 1);
+      await expect.poll(() => email.evaluate(pastTwoLines)).toBeLessThanOrEqual(0);
     });
 
     test('keeps the mailing address readable beside its visibility switch', async ({ page }) => {
@@ -117,11 +126,10 @@ for (const viewport of [
       await expect(address).toHaveCount(1);
       await expect(page.getByRole('switch', { name: 'Mailing address visibility' })).toBeVisible();
 
-      const lineHeight = await address.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+      // Two lines, street then town; crushed, it ran a word to a line.
+      await expect.poll(() => address.evaluate(pastTwoLines)).toBeLessThanOrEqual(0);
       const box = await address.boundingBox();
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(120);
-      // Two lines, street then town; crushed, it ran a word to a line.
-      expect(box?.height ?? Infinity).toBeLessThanOrEqual(lineHeight * 2 + 1);
     });
 
     test('keeps the email readable on My Account → Privacy', async ({ page }) => {
@@ -143,10 +151,7 @@ for (const viewport of [
       // Not filtered to visible, for the same reason as the address above.
       const email = page.getByText(EMAIL, { exact: true });
       await expect(email).toHaveCount(1);
-
-      const lineHeight = await email.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
-      const box = await email.boundingBox();
-      expect(box?.height ?? Infinity).toBeLessThanOrEqual(lineHeight * 2 + 1);
+      await expect.poll(() => email.evaluate(pastTwoLines)).toBeLessThanOrEqual(0);
     });
   });
 }
