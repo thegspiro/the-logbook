@@ -277,6 +277,33 @@ describe('ComplianceRequirementsConfigPage — monthly training emails', () => {
     expect(mockSetRequired.mock.calls).toEqual([[OFFICER, true]]);
   });
 
+  it('a box ticked while a save is in flight survives its response, and is saved next', async () => {
+    let release: (value: MemberEmailPolicy) => void = () => undefined;
+    mockSetRequired.mockImplementationOnce(
+      () =>
+        new Promise<MemberEmailPolicy>((resolve) => {
+          release = resolve;
+        })
+    );
+    await renderLoaded();
+    await userEvent.click(requiredBox('Member summary'));
+    await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
+    await waitFor(() => expect(mockSetRequired).toHaveBeenCalledWith(SUMMARY, true));
+
+    await userEvent.click(requiredBox('Training officer report'));
+    release(policy([SUMMARY]));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Configuration saved'));
+
+    expect(requiredBox('Member summary')).toBeChecked();
+    expect(requiredBox('Training officer report')).toBeChecked();
+
+    mockSetRequired.mockReset();
+    mockSetRequired.mockImplementation(() => Promise.resolve(policy([SUMMARY, OFFICER])));
+    await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
+    await waitFor(() => expect(mockSetRequired).toHaveBeenCalledTimes(1));
+    expect(mockSetRequired).toHaveBeenCalledWith(OFFICER, true);
+  });
+
   it('marks a recipient position that nobody holds', async () => {
     await renderLoaded();
     const chief = screen.getByRole('region', { name: "Chief's escalation" });

@@ -328,7 +328,24 @@ export default function ComplianceRequirementsConfigPage() {
       );
       return false;
     }
-    if (latest) applyEmailPolicy(latest);
+    if (latest) {
+      // The server's policy becomes the baseline, but a box the officer
+      // changed while these writes were in flight stays as they left it, to
+      // be saved next time, rather than being reset by the older response.
+      const submitted = requiredEmailKinds;
+      const stored = latest.emails.filter((k) => k.department_required).map((k) => k.key);
+      setSavedRequiredEmailKinds(stored);
+      setRequiredEmailKinds((current) => {
+        const editedSince = [...current, ...submitted].filter(
+          (kind) => current.includes(kind) !== submitted.includes(kind)
+        );
+        return [
+          ...stored.filter((kind) => !editedSince.includes(kind)),
+          ...editedSince.filter((kind) => current.includes(kind)),
+        ];
+      });
+      setCanEditRequiredEmails(latest.can_edit);
+    }
     return true;
   };
 
