@@ -12,7 +12,7 @@ import { LIBRARY, MODULE_CONFIG, TRAUMA, TRAUMA_ITEM, searchCandidates } from '.
  * picks the trauma sheet and starts an official evaluation of John Smith,
  * found by typing part of his name (the create is asserted: official, John's
  * id). On the scoring screen they pass the scene size-up, clear a mis-tapped
- * Fail by tapping it again, score the airway, record a checklist the
+ * Fail by tapping it again, score the airway three of three, record a checklist the
  * candidate did none of, and time the bleeding control, leaving the step
  * without pressing Stop. The review keeps the reading, and Submit Test
  * completes the test (asserted). The stopwatch runs on the real clock, so no
@@ -75,7 +75,7 @@ async function mockTesting(page: Page) {
           ...state.current,
           status: 'completed',
           result: 'pass',
-          overall_score: 83,
+          overall_score: 100,
           pending_validation: true,
           completed_at: '2027-03-09T14:12:00Z',
           version: Number(state.current?.version) + 1,
@@ -203,9 +203,9 @@ test('capture 15-skills-02-running', async ({ page }) => {
       await centre(page, main.getByText('—/3', { exact: true }));
     });
     await shot('score', async () => {
-      const two = main.getByRole('button', { name: '2', exact: true });
-      await tap(page, two);
-      await expect(two).toHaveAttribute('aria-pressed', 'true');
+      const three = main.getByRole('button', { name: '3', exact: true });
+      await tap(page, three);
+      await expect(three).toHaveAttribute('aria-pressed', 'true');
     });
     await shot('none', async () => {
       const none = main.getByRole('button', { name: 'Candidate did none of these' });
@@ -237,6 +237,8 @@ test('capture 15-skills-02-running', async ({ page }) => {
     });
     await shot('submit', async () => {
       await tap(page, main.getByRole('button', { name: 'Submit Test' }));
+      const confirmation = page.getByRole('dialog', { name: 'Submit this test?' });
+      await tap(page, confirmation.getByRole('button', { name: 'Submit', exact: true }));
       await expect.poll(() => state.completed).toBe(true);
       await settle(page);
     });

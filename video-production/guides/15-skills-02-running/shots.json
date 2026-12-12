@@ -80,7 +80,7 @@
     },
     {
       "id": "score",
-      "say": "This one is scored out of three, and it's critical, so it needs a two to pass."
+      "say": "This one is scored out of three, and it's critical, so it needs at least a two to pass. This candidate earns all three."
     },
     {
       "id": "none",
