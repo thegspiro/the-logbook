@@ -85,9 +85,11 @@ const ROLL: Record<string, string> = { 'u-pat': 'excused', 'u-taylor': 'absent' 
 const BOLD_LEAD = 'Hose replacement';
 const LEAD_REST = ': three lengths failed their annual service test.';
 const BULLETS = ['Engine 2: two lengths', 'Engine 4: one length'];
+// The editor's trailing-node extension keeps an empty paragraph after a list
+// that ends the document, so the cursor can leave the list; it is saved too.
 const NEW_BUSINESS_HTML =
   `<p><strong>${BOLD_LEAD}</strong>${LEAD_REST}</p>` +
-  `<ul>${BULLETS.map((b) => `<li><p>${b}</p></li>`).join('')}</ul>`;
+  `<ul>${BULLETS.map((b) => `<li><p>${b}</p></li>`).join('')}</ul><p></p>`;
 
 const MOTION_TEXT = 'To buy six lengths of 2½-inch hose, not to exceed $4,000.';
 const ACTION_TEXT = 'Get three quotes for replacement hose and report at the next meeting.';
