@@ -1,0 +1,319 @@
+"""
+An officer withdrawing a qualification that completed training earned.
+
+Owner decision, 2026-12-12. Removing such a card used to delete it, and the
+next save of any of the member's records on the course handed it back. The
+card now stays, withdrawn: no reader counts it, training keeps its dates
+current, and only an officer brings it back -- restoring it, or entering it
+by hand. A later completion does not.
+"""
+
+from datetime import date
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+
+from app.api.v1.endpoints import member_qualifications as endpoints
+from app.models.training import TrainingStatus
+from app.services.qualification_service import (
+    QualificationService,
+    QualificationSourceChanged,
+)
+from app.services.shift_eligibility_service import ShiftEligibilityService
+from tests.test_course_grants_qualification import TestGrantsFollowCorrections
+
+pytestmark = pytest.mark.integration
+
+_fixture = TestGrantsFollowCorrections._fixture
+_record = TestGrantsFollowCorrections._record
+ON = date(2026, 3, 1)
+
+
+async def _trained(db, *, expiry=date(2028, 1, 5)):
+    """A member whose completed course earned them Paramedic."""
+    org_id, user_id, course = await _fixture(None, db)
+    record = _record(
+        org_id, user_id, course, status=TrainingStatus.COMPLETED, expiry=expiry
+    )
+    db.add(record)
+    await db.flush()
+    service = QualificationService(db)
+    await service.sync_from_training_record(record)
+    return service, org_id, user_id, course, record
+
+
+async def _card(service, org_id, user_id):
+    (card,) = await service.list_for_member(user_id, org_id)
+    await service.db.refresh(card)
+    return card
+
+
+def _officer(org_id, user_id="officer-1"):
+    return SimpleNamespace(
+        id=user_id,
+        organization_id=org_id,
+        username="officer",
+        permissions=[],
+        rank=None,
+        positions=[SimpleNamespace(permissions=["members.manage"])],
+    )
+
+
+class TestAWithdrawnCardCountsForNothing:
+    async def test_it_stays_on_record_and_no_reader_counts_it(self, db_session):
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        assert await service.get_member_codes(user_id, org_id, ON) == ["paramedic"]
+
+        assert await service.revoke(
+            user_id, org_id, "paramedic", withdrawn_by="officer-1", reason=" Lapsed "
+        )
+
+        card = await _card(service, org_id, user_id)
+        assert card.withdrawn_at is not None
+        assert (card.withdrawn_by, card.withdrawn_reason) == ("officer-1", "Lapsed")
+        assert await service.get_member_codes(user_id, org_id, ON) == []
+        assert await service.get_member_code_windows(user_id, org_id) == []
+        assert service.windows_of(card) == []
+        assert user_id not in await service.get_current_by_member(org_id, ON)
+        seats = await ShiftEligibilityService(db_session)._get_qualification_positions(
+            user_id, org_id, ON
+        )
+        assert not seats
+
+    async def test_saving_the_record_again_does_not_bring_it_back(self, db_session):
+        """The bug this replaces: any later save of the record re-granted."""
+        service, org_id, user_id, _course, record = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+
+        record.hours_completed = 44.0
+        await db_session.flush()
+        await service.sync_from_training_record(record)
+
+        card = await _card(service, org_id, user_id)
+        assert card.withdrawn_at is not None
+        assert await service.get_member_codes(user_id, org_id, ON) == []
+
+    async def test_a_later_completion_does_not_bring_it_back(self, db_session):
+        service, org_id, user_id, course, _first = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+
+        renewal = _record(
+            org_id,
+            user_id,
+            course,
+            status=TrainingStatus.COMPLETED,
+            expiry=date(2030, 1, 5),
+        )
+        db_session.add(renewal)
+        await db_session.flush()
+        await service.sync_from_training_record(renewal)
+
+        card = await _card(service, org_id, user_id)
+        assert card.withdrawn_at is not None
+        # Training goes on keeping the dates, for the day it is restored.
+        assert card.expires_on == date(2030, 1, 5)
+        assert await service.get_member_codes(user_id, org_id, ON) == []
+
+    async def test_it_outlasts_the_records_behind_it(self, db_session):
+        """Deleted with its last record, the next completion would grant the
+        qualification afresh, unasked."""
+        service, org_id, user_id, course, record = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+
+        record.status = TrainingStatus.CANCELLED
+        await db_session.flush()
+        await service.sync_from_training_record(record)
+        assert (await _card(service, org_id, user_id)).withdrawn_at is not None
+
+        again = _record(org_id, user_id, course, status=TrainingStatus.COMPLETED)
+        db_session.add(again)
+        await db_session.flush()
+        await service.sync_from_training_record(again)
+
+        assert (await _card(service, org_id, user_id)).withdrawn_at is not None
+        assert await service.get_member_codes(user_id, org_id, ON) == []
+
+    async def test_withdrawing_twice_is_refused(self, db_session):
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+        with pytest.raises(QualificationSourceChanged):
+            await service.revoke(user_id, org_id, "paramedic")
+
+    async def test_an_officers_own_entry_is_still_deleted(self, db_session):
+        org_id, user_id, _course = await _fixture(None, db_session)
+        service = QualificationService(db_session)
+        await service.grant_manual(user_id, org_id, "paramedic")
+
+        assert await service.revoke(user_id, org_id, "paramedic")
+
+        assert await service.list_for_member(user_id, org_id) == []
+
+
+class TestOnlyAnOfficerBringsItBack:
+    async def test_restoring_counts_it_again_on_what_training_supports(
+        self, db_session
+    ):
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic", reason="Lapsed")
+
+        card = await service.restore(user_id, org_id, "paramedic")
+
+        assert card is not None
+        assert (card.withdrawn_at, card.withdrawn_by, card.withdrawn_reason) == (
+            None,
+            None,
+            None,
+        )
+        assert service.is_record_sourced(card)
+        assert card.expires_on == date(2028, 1, 5)
+        assert await service.get_member_codes(user_id, org_id, ON) == ["paramedic"]
+
+    async def test_restoring_with_nothing_behind_it_removes_the_card(self, db_session):
+        service, org_id, user_id, _course, record = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+        record.status = TrainingStatus.CANCELLED
+        await db_session.flush()
+        await service.sync_from_training_record(record)
+
+        assert await service.restore(user_id, org_id, "paramedic") is None
+
+        assert await service.list_for_member(user_id, org_id) == []
+
+    async def test_restoring_a_card_that_counts_changes_nothing(self, db_session):
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+
+        card = await service.restore(user_id, org_id, "paramedic")
+
+        assert card is not None
+        assert card.withdrawn_at is None
+        assert await service.get_member_codes(user_id, org_id, ON) == ["paramedic"]
+
+    async def test_entering_it_by_hand_brings_it_back_as_the_officers(self, db_session):
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+
+        card = await service.grant_manual(
+            user_id,
+            org_id,
+            "paramedic",
+            granted_on=date(2025, 6, 1),
+            expires_on=date(2026, 6, 1),
+            notes="Checked the state registry",
+        )
+
+        await db_session.refresh(card)
+        assert card.withdrawn_at is None
+        assert not service.is_record_sourced(card)
+        assert (card.training_supported, card.training_expires_on) == (
+            True,
+            date(2028, 1, 5),
+        )
+        assert await service.get_member_codes(user_id, org_id, ON) == ["paramedic"]
+
+    async def test_entering_it_by_hand_after_the_records_went_keeps_no_training_dates(
+        self, db_session
+    ):
+        service, org_id, user_id, _course, record = await _trained(db_session)
+        await service.revoke(user_id, org_id, "paramedic")
+        record.status = TrainingStatus.CANCELLED
+        await db_session.flush()
+        await service.sync_from_training_record(record)
+
+        card = await service.grant_manual(
+            user_id, org_id, "paramedic", expires_on=date(2026, 6, 1)
+        )
+
+        await db_session.refresh(card)
+        assert (
+            card.training_supported,
+            card.training_granted_on,
+            card.training_expires_on,
+        ) == (False, None, None)
+        assert await service.get_member_codes(user_id, org_id, date(2027, 1, 1)) == []
+
+
+class TestThroughTheProfile:
+    async def test_withdrawing_shows_who_when_and_why(
+        self, db_session, setup_org_and_admin
+    ):
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        _admin_org, admin_id = setup_org_and_admin
+        # The officer is looked up by name within the member's department.
+        from sqlalchemy import text
+
+        await db_session.execute(
+            text("UPDATE users SET organization_id = :o WHERE id = :i"),
+            {"o": org_id, "i": admin_id},
+        )
+        officer = _officer(org_id, admin_id)
+
+        rows = await endpoints.delete_member_qualification(
+            user_id=user_id,
+            code="paramedic",
+            source="training_record",
+            reason="  Licence suspended by the state  ",
+            db=db_session,
+            current_user=officer,
+        )
+
+        (row,) = rows
+        assert row.withdrawn is True
+        assert row.in_force is False
+        assert row.withdrawn_at is not None
+        assert row.withdrawn_reason == "Licence suspended by the state"
+        assert row.withdrawn_by_name
+        assert row.source == "training_record"
+
+        with pytest.raises(HTTPException) as refused:
+            await endpoints.delete_member_qualification(
+                user_id=user_id,
+                code="paramedic",
+                source="training_record",
+                db=db_session,
+                current_user=officer,
+            )
+        assert refused.value.status_code == 409
+
+    async def test_restoring_through_the_profile(self, db_session):
+        service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        officer = _officer(org_id)
+        await endpoints.delete_member_qualification(
+            user_id=user_id,
+            code="paramedic",
+            source="training_record",
+            db=db_session,
+            current_user=officer,
+        )
+
+        rows = await endpoints.restore_member_qualification(
+            user_id=user_id, code="paramedic", db=db_session, current_user=officer
+        )
+
+        (row,) = rows
+        assert (row.withdrawn, row.in_force, row.withdrawn_reason) == (
+            False,
+            True,
+            None,
+        )
+
+    async def test_restoring_one_the_member_never_had_is_not_found(self, db_session):
+        _service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        with pytest.raises(HTTPException) as missing:
+            await endpoints.restore_member_qualification(
+                user_id=user_id,
+                code="emt",
+                db=db_session,
+                current_user=_officer(org_id),
+            )
+        assert missing.value.status_code == 404
+
+    async def test_a_training_manager_cannot_restore_a_built_in_one(self, db_session):
+        _service, org_id, user_id, _course, _record_ = await _trained(db_session)
+        trainer = _officer(org_id)
+        trainer.positions = [SimpleNamespace(permissions=["training.manage"])]
+        with pytest.raises(HTTPException) as refused:
+            await endpoints.restore_member_qualification(
+                user_id=user_id, code="paramedic", db=db_session, current_user=trainer
+            )
+        assert refused.value.status_code == 403

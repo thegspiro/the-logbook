@@ -267,7 +267,7 @@ class TestDirectEntry:
         )
         assert "driver" in seats
 
-    async def test_a_card_from_training_is_removed_when_that_is_what_was_asked(
+    async def test_a_card_from_training_is_withdrawn_when_that_is_what_was_asked(
         self, db_session, setup_org_and_admin
     ):
         org_id, admin_id = setup_org_and_admin
@@ -301,7 +301,8 @@ class TestDirectEntry:
             db=db_session,
             current_user=officer,
         )
-        assert rows == []
+        # Withdrawn, not deleted: it stays on record and counts for nothing.
+        assert [(r.withdrawn, r.in_force) for r in rows] == [(True, False)]
 
 
 class TestCsvImport:

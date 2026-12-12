@@ -3,7 +3,7 @@
 snake_case on the wire, matching the member-service schemas beside it.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -50,6 +50,12 @@ class MemberQualificationResponse(BaseModel):
     training_supported: bool = False
     training_granted_on: Optional[date] = None
     training_expires_on: Optional[date] = None
+    #: An officer withdrew a card completed training earned. It stays on
+    #: record and counts for nothing until an officer restores it.
+    withdrawn: bool = False
+    withdrawn_at: Optional[datetime] = None
+    withdrawn_by_name: Optional[str] = None
+    withdrawn_reason: Optional[str] = None
 
 
 class QualificationImportRow(BaseModel):

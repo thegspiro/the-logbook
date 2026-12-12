@@ -854,16 +854,26 @@ export const memberQualificationService = {
    * Removes one qualification. `source` is the kind of card the officer was
    * looking at: removing an entry made by hand can leave the card standing on
    * completed training, and the server refuses to then remove that on a
-   * repeat of the same request.
+   * repeat of the same request. A card completed training earned is
+   * withdrawn, not deleted; `reason` is kept on it.
    */
   async remove(
     userId: string,
     code: string,
-    source: import('../types/user').MemberQualification['source']
+    source: import('../types/user').MemberQualification['source'],
+    reason?: string
   ): Promise<import('../types/user').MemberQualification[]> {
     const response = await api.delete<import('../types/user').MemberQualification[]>(
       `/users/${userId}/qualifications/${encodeURIComponent(code)}`,
-      { params: { source } }
+      { params: reason ? { source, reason } : { source } }
+    );
+    return response.data;
+  },
+
+  /** Brings back a qualification an officer withdrew; resolves with the member's updated list. */
+  async restore(userId: string, code: string): Promise<import('../types/user').MemberQualification[]> {
+    const response = await api.post<import('../types/user').MemberQualification[]>(
+      `/users/${userId}/qualifications/${encodeURIComponent(code)}/restore`
     );
     return response.data;
   },

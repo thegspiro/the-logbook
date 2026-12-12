@@ -518,7 +518,9 @@ member would return from their profile before they leave.
 **Qualifications** marks each entry **In force** or **Not in force**, the way
 shift sign-up reads it today. It also says whether the entry is
 **From a training record** or **Entered directly**. Officers can add, edit
-and remove entries here. See
+and remove entries here. An entry that came from a training record is
+withdrawn rather than removed: it stays on the profile marked **Withdrawn**
+until an officer restores it. See
 [Entering Qualifications Directly](#entering-qualifications-directly).
 
 **Assigned Inventory is kept to the quartermaster.** Which coat, radio or

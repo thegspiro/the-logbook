@@ -97,6 +97,20 @@ class MemberQualification(Base):
     training_granted_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     training_expires_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
 
+    # An officer's decision that a card completed training earned does not
+    # count (owner decision, 2026-12-12). The card stays, so the decision has
+    # somewhere to live: training goes on keeping its dates current, but no
+    # reader counts it, and only an officer brings it back -- a later
+    # completion does not. Deleting the card instead let the next save of any
+    # of the member's records on the course hand it straight back.
+    # ``withdrawn_by`` is a user id without a foreign key: the name is looked
+    # up for display, and the audit log is the lasting record of who.
+    withdrawn_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    withdrawn_by: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    withdrawn_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
