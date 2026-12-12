@@ -246,7 +246,8 @@ reaching a majority) gets a runoff, race by race, but only when the election
 has runoffs enabled (`enable_runoffs`, off by default) and has not used its
 `max_runoff_rounds`; otherwise the race closes with no winner and the officers
 resolve it. A race left without a
-winner by a tie re-runs between exactly the tied candidates. Otherwise
+winner by a tie re-runs between the tied candidates and
+everyone who finished above them. Otherwise
 `top_two` advances the top two (a multi-seat race keeps one more than its
 seats) and `eliminate_lowest` drops only the last; a tie at that cut line is
 broken by ballot order. A race with no more candidates than seats has no
