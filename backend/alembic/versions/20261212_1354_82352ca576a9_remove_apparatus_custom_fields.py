@@ -1,7 +1,7 @@
 """Remove apparatus custom fields
 
 Revision ID: 82352ca576a9
-Revises: e14ad4643db8
+Revises: 99c298b044c6
 Create Date: 2026-12-12 13:54:00.000000
 
 Owner decision (2026-12-12): retire apparatus custom fields rather than
@@ -31,7 +31,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "82352ca576a9"
-down_revision: Union[str, None] = "e14ad4643db8"
+down_revision: Union[str, None] = "99c298b044c6"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
