@@ -44,7 +44,7 @@ alembic==1.20.1
 pymysql==1.2.0  # Held: 1.2.1+ removed escape_bytes_prefixed, which aiomysql 0.3.2 calls for every bytes param (see docs/KNOWN_LIMITATIONS.md)
 aiomysql==0.3.2
 greenlet==3.5.6  # Required by SQLAlchemy for async operations
-cryptography==50.0.2  # Required by PyMySQL for secure connections; includes CVE-2026-69247 fix
+cryptography==51.0.1  # Required by PyMySQL for secure connections; includes CVE-2026-69247 fix
 
 # ============================================
 # Redis & Caching
