@@ -468,7 +468,9 @@ by `frontend/src/utils/hoursFormatting.ts`.
   training and admin hours alike. A consequence the owner accepted: a member
   can be graded as meeting a target while up to 7.5 minutes short (7 h 53 m
   shows as 8 and meets 8). The target is compared as entered, since a
-  prorated target is not on the quarter.
+  prorated target is not on the quarter, and a total that meets it as
+  recorded meets it too: rounding only ever helps (1.83 recorded against a
+  1.83 target is met although it shows as 1.75).
 
 ---
 
