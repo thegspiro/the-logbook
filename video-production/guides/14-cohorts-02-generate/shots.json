@@ -60,7 +60,7 @@
     },
     {
       "id": "recalc",
-      "say": "Tick it, recalculate, and that class moves to the Friday, with a note saying why."
+      "say": "Select it and press recalculate. That class moves to the Friday, with a note saying why."
     },
     {
       "id": "skip",
