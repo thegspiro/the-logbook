@@ -176,8 +176,11 @@ async def test_a_deadlock_retry_waits_after_its_rollback_and_then_reloads(
     async def _rollback():
         order.append("rollback")
 
+    statements: list = []
+
     async def _execute(statement):
         order.append("reload")
+        statements.append(statement)
 
     async def _sleep(seconds):
         order.append(("sleep", seconds))
@@ -194,3 +197,7 @@ async def test_a_deadlock_retry_waits_after_its_rollback_and_then_reloads(
     ]
     waited = order[1][1]
     assert 0 <= waited <= db_retry.DEADLOCK_RETRY_JITTER
+    # The reload is scoped to the organization the request was made in
+    # (pitfall #14), for every endpoint that shares this helper.
+    where = statements[0].whereclause.compile(compile_kwargs={"literal_binds": True})
+    assert str(where) == "users.id = 'u-1' AND users.organization_id = 'o-1'"

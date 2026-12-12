@@ -344,8 +344,13 @@ def reloads(monkeypatch):
 
 def _service(monkeypatch, method: str, attempts: list, *outcomes):
     async def _call(**_kwargs):
-        outcome = outcomes[len(attempts)]
-        attempts.append(outcome)
+        # Counted before anything is scripted for it, and failed outright
+        # rather than by IndexError, which the update endpoint would turn into
+        # the very 500 a test may be expecting.
+        attempts.append(None)
+        if len(attempts) > len(outcomes):
+            pytest.fail(f"attempt {len(attempts)} was not expected")
+        outcome = outcomes[len(attempts) - 1]
         if isinstance(outcome, BaseException):
             raise outcome
         return outcome
@@ -434,13 +439,22 @@ class TestTheUpdateRetry:
 
     async def test_a_third_deadlock_answers_500(self, monkeypatch, reloads):
         attempts: list = []
+        # A fourth outcome is scripted, so a fourth attempt would succeed
+        # rather than hide behind the 500 expected here.
         _service(
-            monkeypatch, "update_photo", attempts, _deadlock(), _deadlock(), _deadlock()
+            monkeypatch,
+            "update_photo",
+            attempts,
+            _deadlock(),
+            _deadlock(),
+            _deadlock(),
+            "p",
         )
         with pytest.raises(HTTPException) as raised:
             await self._update()
         assert raised.value.status_code == 500
         assert len(attempts) == 3
+        assert reloads.await_count == 2
 
     async def test_another_database_error_is_not_run_again(self, monkeypatch, reloads):
         attempts: list = []
