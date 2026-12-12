@@ -520,34 +520,6 @@ class XAPIBatchResponse(BaseModel):
 
 
 # ============================================
-# Document/Certificate Upload Schemas
-# ============================================
-
-
-class DocumentUploadResponse(UTCResponseBase):
-    """Response after uploading a document"""
-
-    file_id: str
-    file_name: str
-    file_size: int
-    content_type: str
-    upload_url: str
-    created_at: datetime
-
-
-class TrainingRecordAttachment(UTCResponseBase):
-    """Schema for a training record attachment"""
-
-    file_id: str
-    file_name: str
-    file_size: int
-    content_type: str
-    url: str
-    uploaded_at: datetime
-    uploaded_by: Optional[UUID] = None
-
-
-# ============================================
 # Report Export Schemas
 # ============================================
 
@@ -567,18 +539,6 @@ class ReportExportRequest(BaseModel):
     filters: Optional[Dict[str, Any]] = None
     # End a PDF with Prepared by / Reviewed by / Approved by lines.
     signature_lines: bool = False
-
-
-class ReportExportResponse(UTCResponseBase):
-    """Response after generating a report export"""
-
-    report_id: str
-    report_type: str
-    format: str
-    file_name: str
-    download_url: str
-    generated_at: datetime
-    record_count: int
 
 
 class ComplianceForecast(BaseModel):
@@ -625,15 +585,3 @@ class ComplianceForecastReport(BaseModel):
 
     members: List[ComplianceForecast] = Field(default_factory=list)
     averages: ComplianceForecastAverages
-
-
-class DepartmentComplianceTrend(BaseModel):
-    """Historical compliance trend data"""
-
-    period: str  # "2024-01", "2024-02", etc.
-    compliance_percentage: float
-    total_members: int
-    compliant_members: int
-    total_hours: float
-    certifications_active: int
-    certifications_expired: int

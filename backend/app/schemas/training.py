@@ -1048,16 +1048,6 @@ class SyncStatus(str, Enum):
     PARTIAL = "partial"
 
 
-class ImportStatus(str, Enum):
-    """Status of individual record imports"""
-
-    PENDING = "pending"
-    IMPORTED = "imported"
-    FAILED = "failed"
-    SKIPPED = "skipped"
-    DUPLICATE = "duplicate"
-
-
 # External Training Provider Schemas
 
 
