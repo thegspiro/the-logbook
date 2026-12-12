@@ -159,7 +159,7 @@ test('capture 14-cohorts-04-gotchas', async ({ page }) => {
       await centre(page, apply);
       await tap(page, apply);
       await expect.poll(() => state.autofill).toMatchObject({ meeting_days: [1, 3], start_weekday: 0 });
-      await row('Ladders').getByText('Day 2').waitFor();
+      await row('Ladders').getByText('Day 4').waitFor();
       await centre(page, row('SCBA Operations'));
     });
     await shot('two', async () => {
