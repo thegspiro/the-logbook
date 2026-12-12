@@ -91,7 +91,8 @@ const results = {
     { position: 'Captain', total_votes: 41, candidates: captain, is_tie: false },
     { position: 'Lieutenant', total_votes: 41, candidates: lieutenant, is_tie: true },
   ],
-  overall_results: [...captain, ...lieutenant],
+  // Only candidates outside every contest are listed here.
+  overall_results: [],
   quorum_met: null,
   quorum_detail: null,
   tie_policy: 'revote',

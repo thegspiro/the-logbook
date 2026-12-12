@@ -109,7 +109,8 @@ const results = (id: string, title: string, a: [string, number], b: [string, num
     total_eligible_voters: ELIGIBLE,
     voter_turnout_percentage: turnout,
     results_by_position: [{ position: 'Treasurer', total_votes: voters, candidates, is_tie: false }],
-    overall_results: candidates,
+    // Only candidates outside every contest are listed here.
+    overall_results: [],
     quorum_met: met,
     quorum_detail:
       `Quorum requires ${QUORUM}% turnout. Actual: ${turnout}% (${voters}/${ELIGIBLE}).` +
