@@ -1307,6 +1307,34 @@ class AttendanceWaiverService:
     # Member actions
     # ------------------------------------------------------------------
 
+    async def check_submission(
+        self,
+        organization_id: str,
+        member: User,
+        event_id: str,
+        category: Optional[str],
+        reason: Optional[str],
+        documents: int,
+    ) -> None:
+        """Refuse a request ``submit`` would refuse, before any document is
+        stored for it.
+
+        Plain reads only: ``submit`` asks again under its locks, and that
+        answer is the one that counts. This one spares the scan and the write
+        of files for a request that was never going to be filed.
+        """
+        org_id = str(organization_id)
+        policy = await self.get_policy(org_id)
+        if documents:
+            self.check_attachments(policy, documents)
+        event = await self._event(org_id, event_id)
+        current = await self._member(org_id, member.id)
+        assessment = await self._assess(org_id, current, event, policy)
+        if not assessment.allowed:
+            raise ValueError(assessment.refusal)
+        self._answers(policy, category, reason)
+        self.check_attachments(policy, documents, submitting=True)
+
     async def submit(
         self,
         organization_id: str,
@@ -1376,6 +1404,73 @@ class AttendanceWaiverService:
         await self._email(org_id, request, submitted_id)
         return request
 
+    async def check_series(
+        self,
+        organization_id: str,
+        member: User,
+        event_ids: Sequence[str],
+        category: Optional[str],
+        reason: Optional[str],
+        documents: int,
+    ) -> None:
+        """Refuse a series ``submit_series`` would refuse, before any document
+        is stored for it.
+
+        A series can run to 365 sessions, and each request gets its own copy
+        of up to three 10 MB files: scanning and writing all of them only to
+        find one occurrence refused is the work this spares. Plain reads
+        only; ``submit_series`` asks again under its locks, and that answer
+        is the one that counts.
+        """
+        org_id = str(organization_id)
+        ids = [str(e) for e in event_ids]
+        policy = await self.get_policy(org_id)
+        if documents:
+            self.check_attachments(policy, documents)
+        events = await self._series_events(org_id, ids)
+        self._answers(policy, category, reason)
+        self.check_attachments(policy, documents, submitting=True)
+        current = await self._member(org_id, member.id)
+        for index in _start_order(events):
+            await self._assess_occurrence(org_id, current, events[index], policy)
+
+    async def _series_events(self, org_id: str, ids: List[str]) -> List[Event]:
+        """The listed sessions, refused unless they are one series of a size
+        a submission takes, each listed once."""
+        noun = self.spec.session_noun
+        if not ids:
+            raise ValueError(f"Choose at least one {noun}.")
+        if len(ids) > MAX_SERIES_REQUESTS:
+            raise ValueError(
+                f"At most {MAX_SERIES_REQUESTS} {noun}s can be asked about at once."
+            )
+        if len(set(ids)) != len(ids):
+            raise ValueError(f"A {noun} is listed more than once.")
+        # Plain reads, each org-scoped: a session of another department is
+        # not found, here as for one request.
+        events = [await self._event(org_id, event_id) for event_id in ids]
+        if len({str(e.recurrence_parent_id or e.id) for e in events}) > 1:
+            raise ValueError(f"These {noun}s are not one series.")
+        return events
+
+    async def _assess_occurrence(
+        self,
+        org_id: str,
+        member: User,
+        event: Event,
+        policy: AttendanceWaiverPolicy,
+    ) -> Eligibility:
+        """``_assess``, with a refusal that names the occurrence refused."""
+        assessment = await self._assess(org_id, member, event, policy)
+        if not assessment.allowed:
+            day = assessment.session_date or local_date(
+                event.start_datetime,
+                await resolve_scheduling_timezone(self.db, org_id),
+            )
+            title = event.title or self.spec.default_title
+            raise ValueError(f'"{title}" on {_day_label(day)}: {assessment.refusal}')
+        return assessment
+
     async def submit_series(
         self,
         organization_id: str,
@@ -1405,26 +1500,14 @@ class AttendanceWaiverService:
         org_id = str(organization_id)
         ids = [str(e) for e in event_ids]
         noun = self.spec.session_noun
-        if not ids:
-            raise ValueError(f"Choose at least one {noun}.")
-        if len(ids) > MAX_SERIES_REQUESTS:
-            raise ValueError(
-                f"At most {MAX_SERIES_REQUESTS} {noun}s can be asked about at once."
-            )
-        if len(set(ids)) != len(ids):
-            raise ValueError(f"A {noun} is listed more than once.")
+        events = await self._series_events(org_id, ids)
+        policy = await self.get_policy(org_id)
         if (request_ids is not None and len(request_ids) != len(ids)) or (
             stored is not None and len(stored) != len(ids)
         ):
             raise ValueError("Each session needs its own request id and documents.")
         files = list(stored) if stored is not None else [()] * len(ids)
         given = list(request_ids) if request_ids is not None else [None] * len(ids)
-        policy = await self.get_policy(org_id)
-        # Plain reads, each org-scoped: a session of another department is
-        # not found, here as for one request.
-        events = [await self._event(org_id, event_id) for event_id in ids]
-        if len({str(e.recurrence_parent_id or e.id) for e in events}) > 1:
-            raise ValueError(f"These {noun}s are not one series.")
         category, reason = self._answers(policy, category, reason)
         for documents in files:
             self.check_attachments(policy, len(documents), submitting=True)
@@ -1434,24 +1517,11 @@ class AttendanceWaiverService:
         # emailed in; each locked shared after the member's row, as ``submit``
         # does, so a cancellation of any one either lands first and refuses
         # it here or waits for these inserts and voids them.
-        order = sorted(
-            range(len(ids)),
-            key=lambda i: (_utc(events[i].start_datetime), str(events[i].id)),
-        )
         batch_id = generate_uuid() if len(ids) > 1 else None
         planned = []
-        for index in order:
+        for index in _start_order(events):
             event = await self._event(org_id, ids[index], lock=True)
-            assessment = await self._assess(org_id, locked, event, policy)
-            if not assessment.allowed:
-                day = assessment.session_date or local_date(
-                    event.start_datetime,
-                    await resolve_scheduling_timezone(self.db, org_id),
-                )
-                title = event.title or self.spec.default_title
-                raise ValueError(
-                    f'"{title}" on {_day_label(day)}: {assessment.refusal}'
-                )
+            assessment = await self._assess_occurrence(org_id, locked, event, policy)
             planned.append((event, assessment, given[index], files[index]))
 
         made: List[Tuple[AttendanceWaiverRequest, AttendanceWaiverRequestAction]] = []
@@ -3446,6 +3516,15 @@ def member_answer_url(request: AttendanceWaiverRequest) -> str:
     if request.workflow == TRAINING_WORKFLOW:
         return TRAINING_SPEC.member_fallback_url
     return member_action_url(request)
+
+
+def _start_order(events: Sequence[Event]) -> List[int]:
+    """Indexes of ``events`` in start order, the order a series is assessed,
+    listed and emailed in."""
+    return sorted(
+        range(len(events)),
+        key=lambda i: (_utc(events[i].start_datetime), str(events[i].id)),
+    )
 
 
 def _day_label(day: date) -> str:

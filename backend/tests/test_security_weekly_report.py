@@ -513,6 +513,31 @@ class TestSend:
 
         assert (first, second) == (1, 0)
 
+    async def test_it_is_sent_with_the_departments_own_mail_settings(
+        self, db_session, org, clean_chain
+    ):
+        """The mailer is the department's: its SMTP settings send the report
+        and the history row is filed under the department, where the
+        Recipients report and the email history look for it."""
+        await _member(db_session, org, slug="it_manager", permissions=["*"])
+        moment = await self._due_now(org)
+
+        with (
+            patch.object(
+                report, "_is_single_organization", AsyncMock(return_value=False)
+            ),
+            patch.object(
+                EmailService, "send_email", autospec=True, return_value=(1, 0)
+            ) as send,
+        ):
+            assert (
+                await report.send_weekly_security_report(db_session, org, now=moment)
+                == 1
+            )
+
+        mailer = send.await_args.args[0]
+        assert mailer.organization is org
+
     async def test_a_disabled_report_sends_nothing(
         self, db_session, org, send_email, clean_chain
     ):
@@ -539,6 +564,31 @@ class TestSend:
                 await report.send_weekly_security_report(db_session, org, now=moment)
                 == 0
             )
+        assert report.read_schedule(org).last_sent_at is None
+
+    async def test_a_run_that_reached_nobody_still_commits_its_failure_history(
+        self, db_session, org, send_email, clean_chain
+    ):
+        # The scheduler closes its session without committing, so the FAILED
+        # history rows the mailer wrote survive only if the job commits them.
+        await _member(db_session, org, slug="it_manager", permissions=["*"])
+        moment = await self._due_now(org)
+        send_email.return_value = (0, 1)
+
+        with (
+            patch.object(
+                report, "_is_single_organization", AsyncMock(return_value=False)
+            ),
+            patch.object(
+                db_session, "commit", AsyncMock(wraps=db_session.commit)
+            ) as commit,
+        ):
+            assert (
+                await report.send_weekly_security_report(db_session, org, now=moment)
+                == 0
+            )
+
+        commit.assert_awaited()
         assert report.read_schedule(org).last_sent_at is None
 
     async def _two_recipients(self, db_session, org):

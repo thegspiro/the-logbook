@@ -608,7 +608,10 @@ async def send_store_notification_test(
         )
     try:
         result = await StorefrontPreviewService(db).send_test(
-            notice, str(current_user.organization_id), current_user.email
+            notice,
+            str(current_user.organization_id),
+            current_user.email,
+            sent_by=str(current_user.id),
         )
     except PreviewNotAvailable as exc:
         raise HTTPException(status_code=404, detail=safe_error_detail(exc))

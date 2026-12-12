@@ -85,8 +85,7 @@ class TestHistoryWriteIsIsolated:
             bcc_emails=None,
             template_type="department_message",
             sent_by=None,
-            success_count=50,
-            failure_count=0,
+            results=[True] * 50,
         )
 
         assert entered == {"opened": True, "closed": True}
