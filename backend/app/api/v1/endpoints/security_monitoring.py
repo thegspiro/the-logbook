@@ -716,10 +716,10 @@ async def download_audit_log_export(
     Same records and controls as ``GET /audit-log/export``, without its
     10,000-row cap. Requires audit.export and a recent step-up.
 
-    Read with one SELECT, so the file is one consistent snapshot: paging by
-    id across requests would miss an entry that took a lower id but committed
-    after the page that passed it, leaving a hole in the chain the file is
-    for. The body is streamed straight from the rows, never parsed by the
+    The file is the sealed hash chain up to the moment of the export, in
+    chain order and read with one SELECT: paging by id across requests would
+    miss an entry that took a lower id but committed after the page that
+    passed it, leaving a hole in the chain the file is for. The body is streamed straight from the rows, never parsed by the
     browser, so ``timestamp_nanos`` (19 digits, past a JavaScript number's
     exact range) reaches the file as the integer its row hash covers.
     """
@@ -760,15 +760,24 @@ async def _start_export_file(
     severity: str | None,
 ) -> StreamingResponse:
     """Record the export and open its stream; the stream releases ``claim``."""
-    # The snapshot ends at the last entry that exists before this export is
-    # recorded. The export's own event is sealed in the background after its
-    # commit, so a snapshot that reached it could save it with null hashes,
-    # and sealing the row later does not change the file.
-    last_id = await db.scalar(
-        select(func.max(AuditLog.id)).where(AuditLog.organization_id == org_id)
+    # The file is the sealed chain up to the last position sealed before this
+    # export is recorded, in chain order. A cut by id would not do: ids commit
+    # out of order and the sealer chains rows in commit order, so an id cut
+    # can keep a row and drop the predecessor its hash names. Positions up to
+    # the bound are all sealed and never change, so whenever the stream
+    # reads them they form an unbroken prefix. The export's own event, and
+    # any row not yet sealed, is sealed later at a higher position.
+    sealed_through = (
+        await db.scalar(
+            select(func.max(AuditLog.chain_seq)).where(
+                AuditLog.organization_id == org_id
+            )
+        )
+        or 0
     )
     query = select(AuditLog).where(
-        AuditLog.organization_id == org_id, AuditLog.id <= (last_id or 0)
+        AuditLog.organization_id == org_id,
+        AuditLog.chain_seq <= sealed_through,
     )
     if event_type:
         query = query.where(AuditLog.event_type == event_type)
@@ -776,7 +785,7 @@ async def _start_export_file(
         query = query.where(AuditLog.event_category == event_category)
     if severity:
         query = query.where(AuditLog.severity == severity)
-    query = query.order_by(AuditLog.id)
+    query = query.order_by(AuditLog.chain_seq)
 
     filters = {
         "event_type": event_type,
@@ -806,6 +815,7 @@ async def _start_export_file(
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "exported_by": current_user.username,
         "filters": filters,
+        "chain_seq_through": sealed_through,
     }
     return StreamingResponse(
         _export_file_chunks(db, query, header, org_id, claim),

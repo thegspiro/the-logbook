@@ -161,6 +161,25 @@ class TestExportFile:
         assert entry["session_id"] != "raw-session-token"
         assert "raw-session-token" not in body
 
+    async def test_the_file_is_the_sealed_chain_up_to_the_export(self):
+        """A prefix of the chain by ``chain_seq``, never a cut by id.
+
+        Ids commit out of order and the sealer chains rows in the order they
+        commit, so an id cut can keep a row and drop the predecessor its hash
+        names. Every row with ``chain_seq`` up to the bound is sealed and
+        stays sealed, and the export's own event is sealed later, past it.
+        """
+        events: list = []
+        rows = _Rows([[_row(1)]], events)
+        _, body, _ = await _download(rows, events, last_id=41)
+        sql = str(
+            rows.query.compile(
+                dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+        ).lower()
+        assert "audit_logs.id <=" not in sql
+        assert json.loads(body)["chain_seq_through"] == 41
+
     async def test_the_snapshot_stops_before_the_exports_own_event(self):
         events: list = []
         rows = _Rows([[_row(1)]], events)
@@ -171,14 +190,15 @@ class TestExportFile:
                 dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
             )
         ).lower()
-        assert "max(audit_logs.id)" in bound
+        assert "max(audit_logs.chain_seq)" in bound
         assert "audit_logs.organization_id = 'org-1'" in bound
         sql = str(
             rows.query.compile(
                 dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
             )
         ).lower()
-        assert "audit_logs.id <= 41" in sql
+        assert "audit_logs.chain_seq <= 41" in sql
+        assert "order by audit_logs.chain_seq" in sql
 
     async def test_an_empty_log_is_still_a_valid_document(self):
         events: list = []
@@ -189,7 +209,7 @@ class TestExportFile:
                 dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
             )
         ).lower()
-        assert "audit_logs.id <= 0" in sql
+        assert "audit_logs.chain_seq <= 0" in sql
         assert json.loads(body)["entries"] == []
         assert json.loads(body)["total_entries"] == 0
 
@@ -207,7 +227,7 @@ class TestExportFile:
         assert "audit_logs.organization_id = 'org-1'" in sql
         assert "audit_logs.event_category = 'security'" in sql
         assert "audit_logs.severity = 'warning'" in sql
-        assert "order by audit_logs.id" in sql
+        assert "order by audit_logs.chain_seq" in sql
 
     async def test_the_export_is_recorded_and_committed_before_rows_stream(self):
         events: list = []

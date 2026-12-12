@@ -159,13 +159,15 @@ database: **`AUDIT_LOG_LEGACY_MAX_ID`** (default `0`).
 `audit.export`. It saves `GET /api/v1/security/audit-log/export/file`, which
 carries the same records and controls as the route above, without its
 10,000-row cap. The page's severity and category filters are applied; the
-search box is not, since neither route has a free-text search. The file is read
-with one SELECT, so it is one consistent snapshot: paging by id across requests
-would miss an entry that took a lower id and committed after its page had
-passed. The browser saves the response without parsing it, so
+search box is not, since neither route has a free-text search. The file is the
+sealed hash chain up to the moment of the export, in chain order
+(`chain_seq`), and its header's `chain_seq_through` names the last position it
+covers. A cut by id would not do, because ids commit out of order and the
+sealer chains rows in the order they commit; entries not yet sealed carry no
+hash to verify and appear in the next export. The browser saves the response without parsing it, so
 `timestamp_nanos` (19 digits, past a JavaScript number's exact range) stays the
-integer its row hash covers. The file ends at the last entry recorded before
-the export itself, whose own event is sealed only after it commits. One export
+integer its row hash covers. The export's own event is sealed after it commits,
+so it falls past the file's end. One export
 runs per department at a time, because each holds a database connection while
 it streams; a second is refused with 429 until the first finishes. The route
 requires a recent step-up, and the page asks the member to re-verify when
