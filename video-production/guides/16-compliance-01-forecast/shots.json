@@ -1,0 +1,50 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — CHAPTER 3",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 3",
+  "title": "Compliance Reporting: the Forecast",
+  "callout": "Who needs a class before they lapse",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "area",
+      "say": "Compliance Reporting is the big-picture view. The annual report, ISO readiness, record quality, officer attestations, and a forecast."
+    },
+    {
+      "id": "forecast",
+      "say": "Open the forecast. It grades every member the way the Compliance Matrix does, thirty, sixty and ninety days from now, counting only training that's already logged."
+    },
+    {
+      "id": "more",
+      "section": "Reading it",
+      "say": "So it catches more than expiring cards. Hours dropping out of a rolling window, a catch-up deadline running out, a new year starting with nothing in it yet."
+    },
+    {
+      "id": "rows",
+      "say": "Here, Riley Park is compliant today, at risk in thirty days, and out of compliance by ninety, without a single card expiring."
+    },
+    {
+      "id": "colours",
+      "say": "Each member's figure is coloured by their own thresholds. The four cards on top are the department's averages, coloured by the department's."
+    },
+    {
+      "id": "certs",
+      "say": "Beside them, the certificates expiring in the next ninety days, and each member's count in the last column."
+    },
+    {
+      "id": "use",
+      "say": "Use it to see who needs a class before they lapse, not as a prediction of what people will do."
+    },
+    {
+      "id": "configure",
+      "section": "What counts",
+      "say": "What compliance means for your department is set under Configure. That's next."
+    }
+  ]
+}
