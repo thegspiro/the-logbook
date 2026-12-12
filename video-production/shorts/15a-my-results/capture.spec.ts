@@ -50,13 +50,16 @@ test('capture 15a-my-results', async ({ page }) => {
       await working.waitFor();
       await settle(page);
       await centre(page, working);
-    });
-    await shot('empty', async () => {
+      await page.waitForTimeout(2500);
+      // Reloaded here rather than in the next shot, so the frame held while
+      // the screencast is paused sits under this shot's caption.
       state.withheld = true;
       await offCamera(async () => {
         await openPage();
         await tap(page, section);
       });
+    });
+    await shot('empty', async () => {
       const empty = main.getByText(/No skills-test results to show/);
       await expect(empty).toContainText("Results your department doesn't share won't appear here");
       await centre(page, empty);
