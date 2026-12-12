@@ -39,7 +39,7 @@
     {
       "id": "review",
       "section": "Saving the build",
-      "say": "The Review step reads everything back: four phases, seven requirements, three milestones, and a one hundred and eighty day limit."
+      "say": "The Review step reads everything back: four phases, seven requirements, three milestones, and the time limit you set."
     },
     {
       "id": "readback",
