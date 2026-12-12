@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — SHORT 15b",
+  "title": "Void, Cancel, Delete: Which One?",
+  "callout": "You can't delete an official result. Void it",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Three ways to take a skills test off the books, and they are not interchangeable.",
+      "caption": "Three different actions"
+    },
+    {
+      "id": "delete",
+      "say": "Delete is for practice attempts only. They're nobody's record.",
+      "caption": "Delete: practice only"
+    },
+    {
+      "id": "void",
+      "say": "Void is for a scored official result that shouldn't stand. You type a reason, your name goes on it, and the row stays. It drops out of your pass rate, and if that pass completed a training requirement, the requirement goes back to incomplete.",
+      "caption": "Void: a reason, and the row stays"
+    },
+    {
+      "id": "cancel",
+      "say": "Cancel is for an evaluation you abandoned partway. Partial scoring is kept, the test is closed, and there's nothing to reverse.",
+      "caption": "Cancel: unfinished tests"
+    },
+    {
+      "id": "erase",
+      "say": "You can't delete an official result anymore. An examiner saw something happen. You withdraw it. You don't erase it.",
+      "caption": "Withdraw, don't erase"
+    }
+  ]
+}
