@@ -165,8 +165,11 @@ export default function ComplianceRequirementsConfigPage() {
   // The member email policy: which optional emails are required, and whether
   // this user may change that. Read from its own endpoint, which a
   // compliance.manage-only officer cannot read; then nothing shows as
-  // required and the box is disabled rather than guessed.
+  // required and the box is disabled rather than guessed. The boxes edit a
+  // draft that Save Configuration writes with the rest of the card; the
+  // saved list is what the draft is compared against.
   const [requiredEmailKinds, setRequiredEmailKinds] = useState<string[]>([]);
+  const [savedRequiredEmailKinds, setSavedRequiredEmailKinds] = useState<string[]>([]);
   const [canEditRequiredEmails, setCanEditRequiredEmails] = useState(false);
 
   // Profile form state
@@ -269,7 +272,9 @@ export default function ComplianceRequirementsConfigPage() {
   }, []);
 
   const applyEmailPolicy = (policy: MemberEmailPolicy) => {
-    setRequiredEmailKinds(policy.emails.filter((kind) => kind.department_required).map((kind) => kind.key));
+    const required = policy.emails.filter((kind) => kind.department_required).map((kind) => kind.key);
+    setRequiredEmailKinds(required);
+    setSavedRequiredEmailKinds(required);
     setCanEditRequiredEmails(policy.can_edit);
   };
 
@@ -282,13 +287,33 @@ export default function ComplianceRequirementsConfigPage() {
     }
   }, []);
 
-  const handleToggleRequiredEmail = async (kind: string, required: boolean) => {
+  const handleRequiredEmailChange = (kind: string, required: boolean) => {
+    setRequiredEmailKinds((current) =>
+      required ? [...current.filter((k) => k !== kind), kind] : current.filter((k) => k !== kind)
+    );
+  };
+
+  /** Write the Required boxes that differ from the saved policy; false if one failed. */
+  const saveRequiredEmailKinds = async (): Promise<boolean> => {
+    const changed = [
+      ...requiredEmailKinds.filter((kind) => !savedRequiredEmailKinds.includes(kind)),
+      ...savedRequiredEmailKinds.filter((kind) => !requiredEmailKinds.includes(kind)),
+    ];
+    let latest: MemberEmailPolicy | null = null;
     try {
-      applyEmailPolicy(await emailTemplatesService.setEmailKindRequired(kind, required));
-      toast.success(required ? 'Members can no longer turn this email off' : 'Members can turn this email off');
+      for (const kind of changed) {
+        latest = await emailTemplatesService.setEmailKindRequired(kind, requiredEmailKinds.includes(kind));
+      }
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to change whether this email is required'));
+      // The draft is kept, so Save tries again; a kind already written is
+      // written again with the same value, which changes nothing.
+      toast.error(
+        `The settings were saved, but the Required boxes were not: ${getErrorMessage(err, 'the email policy could not be changed')}`
+      );
+      return false;
     }
+    if (latest) applyEmailPolicy(latest);
+    return true;
   };
 
   const loadReports = useCallback(async () => {
@@ -375,7 +400,9 @@ export default function ComplianceRequirementsConfigPage() {
       }
 
       await loadConfig();
-      toast.success('Configuration saved');
+      if (await saveRequiredEmailKinds()) {
+        toast.success('Configuration saved');
+      }
     } catch (err: unknown) {
       // The server says why (e.g. an at-risk threshold above the compliant
       // one); a bare "Failed" left the officer to guess which field was wrong.
@@ -941,10 +968,15 @@ export default function ComplianceRequirementsConfigPage() {
               canEditRequired={canEditRequiredEmails}
               canPreviewNamedReports={canGenerateReports}
               requiredKinds={requiredEmailKinds}
-              onToggleRequired={handleToggleRequiredEmail}
+              onRequiredChange={handleRequiredEmailChange}
               positions={positions
                 .filter((position) => Boolean(position.slug))
-                .map((position) => ({ key: position.slug ?? '', label: position.name }))}
+                .map((position) => ({
+                  key: position.slug ?? '',
+                  label: position.name,
+                  holders: position.holders,
+                  offices: position.offices,
+                }))}
               escalatingRequirements={requirements
                 .filter((req) => typeof req.escalate_after_days === 'number')
                 .map((req) => ({ name: req.name, days: req.escalate_after_days ?? 0 }))}

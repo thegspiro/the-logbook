@@ -216,6 +216,7 @@ class TestWhoMayPreviewTheNamedReports:
         with pytest.raises(HTTPException) as caught:
             await endpoints.preview_monthly_training_email(
                 MonthlyEmailPreviewRequest(kind=kind),
+                request=object(),
                 db=AsyncMock(),
                 current_user=_caller("settings.manage"),
             )
@@ -238,14 +239,101 @@ class TestWhoMayPreviewTheNamedReports:
         send = AsyncMock(return_value=(True, "sent"))
         monkeypatch.setattr(endpoints, "send_preview", send)
         monkeypatch.setattr(endpoints, "log_audit_event", AsyncMock())
+        monkeypatch.setattr(endpoints, "check_rate_limit", AsyncMock())
         org_service = MagicMock()
         org_service.get_organization = AsyncMock(return_value=SimpleNamespace(id="o"))
         monkeypatch.setattr(endpoints, "OrganizationService", lambda _db: org_service)
 
         response = await endpoints.preview_monthly_training_email(
             MonthlyEmailPreviewRequest(kind=kind),
+            request=object(),
             db=AsyncMock(),
             current_user=_caller(*permissions),
         )
         assert response.sent is True
         send.assert_awaited_once()
+
+
+@pytest.mark.unit
+class TestThePreviewIsRateLimited:
+    """Each preview sends an email; the settings screen's button must not be
+    a way to mail the department's address at the caller as fast as they can
+    click. Twenty an hour per member covers checking each kind after several
+    rounds of changes."""
+
+    async def test_a_preview_spends_the_callers_own_allowance(self, monkeypatch):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock, MagicMock
+
+        calls = []
+
+        async def spy(request, **kwargs):
+            calls.append((request, kwargs))
+
+        monkeypatch.setattr(endpoints, "check_rate_limit", spy)
+        monkeypatch.setattr(
+            endpoints, "send_preview", AsyncMock(return_value=(True, "sent"))
+        )
+        monkeypatch.setattr(endpoints, "log_audit_event", AsyncMock())
+        org_service = MagicMock()
+        org_service.get_organization = AsyncMock(return_value=SimpleNamespace(id="o"))
+        monkeypatch.setattr(endpoints, "OrganizationService", lambda _db: org_service)
+        caller = _caller("settings.manage")
+        request = object()
+
+        await endpoints.preview_monthly_training_email(
+            MonthlyEmailPreviewRequest(kind="member_summary"),
+            request=request,
+            db=AsyncMock(),
+            current_user=caller,
+        )
+
+        assert calls == [
+            (
+                request,
+                {
+                    "max_requests": 20,
+                    "window_seconds": 3600,
+                    "lockout_seconds": 0,
+                    "scope": "monthly_training_email_preview",
+                    "account": str(caller.id),
+                },
+            )
+        ]
+
+    async def test_a_refused_preview_spends_nothing(self, monkeypatch):
+        from unittest.mock import AsyncMock
+
+        from fastapi import HTTPException
+
+        spy = AsyncMock()
+        monkeypatch.setattr(endpoints, "check_rate_limit", spy)
+        with pytest.raises(HTTPException):
+            await endpoints.preview_monthly_training_email(
+                MonthlyEmailPreviewRequest(kind="officer_report"),
+                request=object(),
+                db=AsyncMock(),
+                current_user=_caller("settings.manage"),
+            )
+        spy.assert_not_awaited()
+
+    async def test_over_the_allowance_nothing_is_sent(self, monkeypatch):
+        from unittest.mock import AsyncMock
+
+        from fastapi import HTTPException
+
+        async def limited(request, **kwargs):
+            raise HTTPException(status_code=429, detail="Too many requests")
+
+        send = AsyncMock(return_value=(True, "sent"))
+        monkeypatch.setattr(endpoints, "check_rate_limit", limited)
+        monkeypatch.setattr(endpoints, "send_preview", send)
+        with pytest.raises(HTTPException) as caught:
+            await endpoints.preview_monthly_training_email(
+                MonthlyEmailPreviewRequest(kind="member_summary"),
+                request=object(),
+                db=AsyncMock(),
+                current_user=_caller("settings.manage"),
+            )
+        assert caught.value.status_code == 429
+        send.assert_not_awaited()

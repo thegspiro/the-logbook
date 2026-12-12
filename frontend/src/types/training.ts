@@ -3351,6 +3351,10 @@ export interface AvailablePosition {
   name: string;
   /** What the monthly emails' recipient setting stores. */
   slug?: string;
+  /** Current members holding it who have an email: who the monthly emails reach. */
+  holders?: number | undefined;
+  /** Office keys that expand to this position ("chief" for fire_chief). */
+  offices?: string[] | undefined;
 }
 
 export interface ComplianceReportGenerate {

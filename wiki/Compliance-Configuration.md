@@ -153,25 +153,30 @@ chief after this many days out of compliance". Blank never escalates; 0
 escalates at the next month end. Days are counted from the day the lapse
 began: a certificate's expiry date, the day after a rolling requirement was
 last met, a passed catch-up deadline, or otherwise the first month end the
-requirement was seen unmet. A periodic requirement whose window ended unmet
+requirement was seen unmet. That last date starts again after any month in
+which the lapse is not reported (met, or the requirement not applying), so a
+later lapse is not dated from an earlier one. A periodic requirement whose window ended unmet
 during the month (an annual hours total, say, or a custom period ending on the
 15th) is listed once as missed, with the hours reached, and no day count; it
 is not listed again in later months. The grace period is not applied, matching
 the matrix.
 
 **A deleted position** stays in the recipient list until it is changed, and
-emails nobody meanwhile; saving other settings is not blocked by it.
+emails nobody meanwhile; saving other settings is not blocked by it. When none
+of an email's chosen positions has a current holder with an email address, its
+card says so, and each month's send logs a warning for that email.
 
 **Required.** Ticking "Required" means recipients cannot turn that email off
-in their own settings. It saves at once and needs settings access; for anyone
-else the box is read-only. Switching the chief's escalation on makes it
-required.
+in their own settings. Like the rest of the section it takes effect when you
+press Save Configuration, and it needs settings access; for anyone else the
+box is read-only. Switching the chief's escalation on makes it required.
 
 **Send me a preview** emails you this month's version of that email, marked
 "[Preview]", from the saved settings. It records nothing, so the real send
 still goes out. The officer report and chief's escalation list members'
 compliance by name, so previewing either also needs training management
-access, the same as the compliance matrix.
+access, the same as the compliance matrix. Each person may send twenty
+previews an hour.
 
 ---
 

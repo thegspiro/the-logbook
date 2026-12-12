@@ -13,7 +13,8 @@ graded with the 1st of the next month and merged in (:func:`grade_as_of`).
 data already holds (:func:`lapse_since`): a certificate's expiry date; the day
 after a rolling requirement was last seen met; a passed catch-up deadline. A
 requirement unmet with none of those is dated by the first month-end it was
-seen unmet, kept in ``training_unmet_since`` and cleared once it is met. A
+seen unmet, kept in ``training_unmet_since`` and cleared in the first month its
+lapse is no longer reported (met, or not applying for a while). A
 periodic window that ends unmet during the reporting month is a *missed
 period*, reported once with no day count (owner decision 2026-12-07); a periodic
 requirement whose window is still open counts against the member's standing
@@ -433,8 +434,9 @@ async def build_monthly_report(
 ) -> MonthlyReport:
     """The month before *today* for every graded member of *org*.
 
-    With *persist*, first-seen lapse dates are written to and cleared from
-    ``training_unmet_since`` (flushed, not committed); a preview passes
+    With *persist*, first-seen lapse dates are written to
+    ``training_unmet_since``, and a date whose lapse is no longer reported is
+    cleared from it (flushed, not committed); a preview passes
     ``persist=False`` and writes nothing.
     """
     org_id = str(org.id)
@@ -472,7 +474,11 @@ async def build_monthly_report(
     )
     expiring_until = as_of + timedelta(days=expiring_within_days)
 
-    to_clear: list[tuple[str, str]] = []
+    # The keys whose lapse is still reported this month. A stored date whose
+    # lapse is not is cleared: met, but also no longer applying, in catch-up,
+    # excused or into a new period. Kept through such a gap, it would date a
+    # later, unrelated lapse from the old one.
+    ongoing: set[tuple[str, str]] = set()
     months: list[MemberMonth] = []
     for graded in graded_members:
         member_id = str(graded.member.id)
@@ -481,8 +487,6 @@ async def build_monthly_report(
         for req, ev in graded.evaluations:
             key = (member_id, str(req.id))
             if ev.status == _COMPLETED:
-                if key in stored:
-                    to_clear.append(key)
                 expires = _iso(ev.expiry_date)
                 if expires is not None and as_of < expires <= expiring_until:
                     expiring.append((req, expires))
@@ -516,6 +520,7 @@ async def build_monthly_report(
                             unmet_since=as_of,
                         )
                     )
+            ongoing.add(key)
             lapses.append(Lapse(req, ev, since, False))
         records = logged.get(member_id, [])
         months.append(
@@ -531,7 +536,7 @@ async def build_monthly_report(
     months = await _settle_forecasts(db, org_id, config, as_of, next_as_of, months)
 
     if persist:
-        for user_id, requirement_id in to_clear:
+        for user_id, requirement_id in stored.keys() - ongoing:
             await db.execute(
                 delete(TrainingUnmetSince).where(
                     TrainingUnmetSince.organization_id == org_id,

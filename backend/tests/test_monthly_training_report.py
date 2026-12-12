@@ -363,6 +363,57 @@ class TestTheReport:
         )
         assert await rows() == []
 
+    async def test_a_lapse_date_does_not_survive_a_gap_where_it_stopped_applying(
+        self, db_session
+    ):
+        """A lapse that stops being reported is over, whether or not the
+        member met it: a requirement switched off for December and back on for
+        January starts a new lapse on January 31, not the November 30 one."""
+        from app.models.training import DueDateType, TrainingUnmetSince
+
+        org, member = await _department(db_session)
+        req = await _requirement(
+            db_session,
+            org,
+            name="Rolling CE",
+            required_hours=12.0,
+            due_date_type=DueDateType.ROLLING,
+            rolling_period_months=12,
+        )
+
+        async def rows():
+            result = await db_session.execute(
+                select(TrainingUnmetSince.unmet_since).where(
+                    TrainingUnmetSince.organization_id == org.id
+                )
+            )
+            return result.scalars().all()
+
+        await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        assert await rows() == [date(2026, 11, 30)]
+
+        req.active = False
+        await db_session.flush()
+        await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90, persist=False
+        )
+        assert await rows() == [date(2026, 11, 30)], "a preview clears nothing"
+        await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        assert await rows() == []
+
+        req.active = True
+        await db_session.flush()
+        back = await report.build_monthly_report(
+            db_session, org, date(2027, 2, 1), expiring_within_days=90
+        )
+        (lapse,) = back.members[0].lapses
+        assert lapse.since == date(2027, 1, 31)
+        assert member.id == back.members[0].graded.member.id
+
     async def test_a_preview_writes_no_row(self, db_session):
         from app.models.training import DueDateType, TrainingUnmetSince
 

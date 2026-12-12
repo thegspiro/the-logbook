@@ -5545,8 +5545,9 @@ class TrainingUnmetSince(Base):
     The monthly training emails count days out of compliance from an expiry
     date, a rolling last-met date or a passed catch-up deadline where one
     exists. A requirement unmet with none of those starts its clock here. Written
-    and cleared by ``monthly_training_report`` only: deleted the next time the
-    requirement is seen met, so a later lapse starts a new clock.
+    and cleared by ``monthly_training_report`` only: deleted the first month
+    the lapse is no longer reported (met, or the requirement not applying), so
+    a later lapse starts a new clock.
     """
 
     __tablename__ = "training_unmet_since"

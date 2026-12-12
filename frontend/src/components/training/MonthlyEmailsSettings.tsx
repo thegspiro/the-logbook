@@ -5,8 +5,9 @@
  *
  * The section edits the `monthly_emails` setting, which the page saves with
  * the rest of the configuration. The "Required" checkbox is the member email
- * policy, a different setting with its own endpoint, so it saves the moment
- * it is ticked.
+ * policy, a different setting with its own endpoint, but it is a draft like
+ * everything else on the card: the page writes it on Save, so a box ticked
+ * and then abandoned changes nothing.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -17,6 +18,8 @@ import { Send } from 'lucide-react';
 import { complianceConfigService } from '../../services/trainingServices';
 import type { MonthlyEmailsSettings as Settings, PositionEmailSettings } from '../../types/training';
 import { getErrorMessage } from '../../utils/errorHandling';
+import { reachesNobody } from './monthlyEmailsRecipients';
+import type { PositionOption } from './monthlyEmailsRecipients';
 
 const EXPIRING_MIN_DAYS = 1;
 const EXPIRING_MAX_DAYS = 365;
@@ -68,10 +71,7 @@ const CARDS: CardSpec[] = [
 
 const CHIEF_KIND = 'chief_training_escalation';
 
-export interface PositionOption {
-  key: string;
-  label: string;
-}
+export type { PositionOption } from './monthlyEmailsRecipients';
 
 interface MonthlyEmailsSettingsProps {
   value: Settings;
@@ -79,8 +79,9 @@ interface MonthlyEmailsSettingsProps {
   canEditRequired: boolean;
   /** training.manage: the backend refuses the officer and chief previews without it. */
   canPreviewNamedReports: boolean;
+  /** The draft: which emails will be required once the page is saved. */
   requiredKinds: string[];
-  onToggleRequired: (kind: string, required: boolean) => Promise<void>;
+  onRequiredChange: (kind: string, required: boolean) => void;
   positions: PositionOption[];
   escalatingRequirements: { name: string; days: number }[];
 }
@@ -140,13 +141,12 @@ const MonthlyEmailsSettings: React.FC<MonthlyEmailsSettingsProps> = ({
   canEditRequired,
   canPreviewNamedReports,
   requiredKinds,
-  onToggleRequired,
+  onRequiredChange,
   positions,
   escalatingRequirements,
 }) => {
   const [expiringDraft, setExpiringDraft] = useState(String(value.memberSummary.expiringWithinDays));
   const [previewing, setPreviewing] = useState<string | null>(null);
-  const [savingKind, setSavingKind] = useState<string | null>(null);
 
   useEffect(() => {
     setExpiringDraft(String(value.memberSummary.expiringWithinDays));
@@ -156,21 +156,12 @@ const MonthlyEmailsSettings: React.FC<MonthlyEmailsSettingsProps> = ({
   const expiringValid =
     /^\d+$/.test(expiringDraft.trim()) && expiringValue >= EXPIRING_MIN_DAYS && expiringValue <= EXPIRING_MAX_DAYS;
 
-  const toggleRequired = async (kind: string, required: boolean) => {
-    setSavingKind(kind);
-    try {
-      await onToggleRequired(kind, required);
-    } finally {
-      setSavingKind(null);
-    }
-  };
-
   const setEnabled = (key: CardKey, enabled: boolean) => {
     onChange({ ...value, [key]: { ...value[key], enabled } });
     // An escalation the chief can opt out of is not an escalation: switching
     // it on makes it required, where the caller may change that.
     if (key === 'chiefEscalation' && enabled && canEditRequired && !requiredKinds.includes(CHIEF_KIND)) {
-      void toggleRequired(CHIEF_KIND, true);
+      onRequiredChange(CHIEF_KIND, true);
     }
   };
 
@@ -234,8 +225,8 @@ const MonthlyEmailsSettings: React.FC<MonthlyEmailsSettingsProps> = ({
                 type="checkbox"
                 className="form-checkbox"
                 checked={required}
-                disabled={!canEditRequired || savingKind === card.emailKind}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => void toggleRequired(card.emailKind, e.target.checked)}
+                disabled={!canEditRequired}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => onRequiredChange(card.emailKind, e.target.checked)}
               />
               <span className="text-theme-text-primary">Required — recipients cannot turn this off</span>
             </label>
@@ -275,12 +266,20 @@ const MonthlyEmailsSettings: React.FC<MonthlyEmailsSettingsProps> = ({
             )}
 
             {(card.key === 'officerReport' || card.key === 'chiefEscalation') && (
-              <PositionPicker
-                label={`${card.title} positions`}
-                selected={value[card.key].positions}
-                options={positions}
-                onChange={(next) => setPositions(card.key as 'officerReport' | 'chiefEscalation', next)}
-              />
+              <>
+                <PositionPicker
+                  label={`${card.title} positions`}
+                  selected={value[card.key].positions}
+                  options={positions}
+                  onChange={(next) => setPositions(card.key as 'officerReport' | 'chiefEscalation', next)}
+                />
+                {reachesNobody(value[card.key].positions, positions) && (
+                  <p className="alert-warning mt-2 text-xs" role="status">
+                    Nobody holds the selected positions, so this email would reach no one. Choose a position a current
+                    member holds.
+                  </p>
+                )}
+              </>
             )}
 
             {card.key === 'chiefEscalation' && (
