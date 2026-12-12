@@ -228,3 +228,119 @@ export const storefront = (products: Product[], extra: Record<string, unknown> =
   products: products.map(offer),
   ...extra,
 });
+
+/**
+ * A pay option as the backend builds it. The links point at an `.invalid`
+ * host so nothing on screen leads anywhere real; the videos never follow them.
+ */
+export const payOption = (
+  method: string,
+  label: string,
+  handle: string | null,
+  prefillsReference: boolean,
+  link = true
+) => ({
+  method,
+  label,
+  handle,
+  paymentUrl: link ? `https://pay.example.invalid/${method}` : null,
+  instructions: null as string | null,
+  prefillsReference,
+});
+
+export const PAY_OPTIONS = [
+  payOption('venmo', 'Venmo', `@${VENMO}`, true),
+  payOption('cash_app', 'Cash App', `$${CASHTAG}`, false),
+  payOption('zelle', 'Zelle', ZELLE, false, false),
+  payOption('check', 'Check', PAYEE, false, false),
+  { ...payOption('cash', 'Cash', null, false, false), instructions: 'Hand it to the quartermaster at drill.' },
+];
+
+export interface LineSpec {
+  product: string;
+  size?: string;
+  name?: string;
+  price: string;
+  quantity?: number;
+}
+
+/** An order as the store API returns it; the money is worked out from the lines. */
+export const order = (
+  id: string,
+  number: string,
+  customer: string,
+  lines: LineSpec[],
+  extra: Record<string, unknown> = {}
+) => {
+  const subtotal = lines.reduce((sum, l) => sum + Number(l.price) * (l.quantity ?? 1), 0);
+  const tax = Math.round(subtotal * 6) / 100;
+  const total = subtotal + tax;
+  const paid = Number((extra.amountPaid as string | undefined) ?? 0);
+  const method = (extra.paymentMethod as string | undefined) ?? 'venmo';
+  const lead = PAY_OPTIONS.find((o) => o.method === method) ?? PAY_OPTIONS[0];
+  return {
+    id,
+    organizationId: 'org-1',
+    windowId: FALL_WINDOW.id,
+    windowName: FALL_WINDOW.name,
+    userId: `u-${id}`,
+    orderNumber: number,
+    customerName: customer,
+    customerEmail: `${customer.split(' ')[0]?.toLowerCase() ?? 'member'}@example.org`,
+    customerPhone: null,
+    status: 'awaiting_payment',
+    paymentStatus: paid >= total ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
+    paymentMethod: method,
+    subtotal: subtotal.toFixed(2),
+    taxAmount: tax.toFixed(2),
+    shippingAmount: '0.00',
+    discountAmount: '0.00',
+    total: total.toFixed(2),
+    amountPaid: paid.toFixed(2),
+    balanceDue: Math.max(total - paid, 0).toFixed(2),
+    overpaidAmount: null,
+    paymentReference: null as string | null,
+    paymentReportedAt: null as string | null,
+    paidAt: null as string | null,
+    fulfillmentMethod: 'pickup',
+    shippingAddress: null,
+    memberNotes: null,
+    adminNotes: null,
+    submittedAt: '2027-09-14T00:45:00Z',
+    cancelledAt: null,
+    cancellationReason: null,
+    fulfilledAt: null,
+    items: lines.map((l, i) => ({
+      id: `${id}-line-${i}`,
+      productId: null,
+      variantId: null,
+      productName: l.product,
+      variantLabel: l.size ?? null,
+      sku: null,
+      personalizationText: l.name ?? null,
+      personalizationThreadColor: l.name ? 'gold' : null,
+      personalizationThreadColorHex: l.name ? GOLD : null,
+      personalizationMethod: l.name ? 'embroidery' : null,
+      unitPrice: l.price,
+      quantity: l.quantity ?? 1,
+      lineTotal: (Number(l.price) * (l.quantity ?? 1)).toFixed(2),
+      fulfilledQuantity: 0,
+    })),
+    events: [] as Record<string, unknown>[],
+    paymentInstructions: {
+      method,
+      label: lead?.label,
+      paymentUrl: lead?.paymentUrl ?? null,
+      handle: lead?.handle ?? null,
+      instructions: null,
+      reference: number,
+      amountDue: Math.max(total - paid, 0).toFixed(2),
+      options: [lead, ...PAY_OPTIONS.filter((o) => o.method !== method)],
+    },
+    createdAt: '2027-09-14T00:45:00Z',
+    updatedAt: '2027-09-14T00:45:00Z',
+    ...extra,
+  };
+};
+
+export type Order = ReturnType<typeof order>;
