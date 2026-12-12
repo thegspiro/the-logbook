@@ -553,6 +553,20 @@ test('capture 07-secretary-01-minutes', async ({ page }) => {
       const tools = main.getByRole('toolbar', { name: 'Formatting for New Business content' });
       await centre(page, editor);
       await tap(page, editor);
+      page.on('console', (m) => console.log('PAGE', m.text()));
+      await page.evaluate(() => {
+        const ed = document.querySelector('#section-edit-new_business');
+        if (!ed) return;
+        ed.addEventListener('blur', () => console.log('BLUR', performance.now(), ed.isConnected));
+        ed.addEventListener('focus', () => console.log('FOCUS', performance.now()));
+        document.addEventListener('keydown', (e) =>
+          console.log('KEY', e.key, (e.target as HTMLElement).tagName, (e.target as HTMLElement).id, ed.isConnected)
+        );
+        new MutationObserver((recs) => {
+          for (const r of recs)
+            for (const n of Array.from(r.removedNodes)) if (n.contains(ed)) console.log('REMOVED', performance.now());
+        }).observe(document.body, { childList: true, subtree: true });
+      });
       await tap(page, tools.getByRole('button', { name: 'Bold' }));
       await page.keyboard.type(BOLD_LEAD, { delay: 45 });
       await tap(page, tools.getByRole('button', { name: 'Bold' }));
