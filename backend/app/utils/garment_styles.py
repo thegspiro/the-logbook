@@ -94,11 +94,6 @@ FIT_VALUES: Tuple[str, ...] = next(
 FIT_NEUTRAL = "unisex"
 
 
-def axis_of(value: str) -> Optional[str]:
-    """The axis a style value belongs to, or None if it is not a known style."""
-    return _AXIS_OF.get(value)
-
-
 def style_label(value: str) -> str:
     """Human label for one style value, falling back to a humanised slug."""
     return GARMENT_STYLE_LABELS.get(value) or value.replace("_", " ").title()

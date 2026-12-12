@@ -580,36 +580,6 @@ async def get_current_active_user(
     return current_user
 
 
-async def get_user_organization(
-    current_user: User = Depends(get_current_active_user),
-    db: AsyncSession = Depends(get_db),
-) -> Organization:
-    """Get the organization for the current user"""
-    result = await db.execute(
-        select(Organization).where(Organization.id == current_user.organization_id)
-    )
-    organization: Organization | None = result.scalar_one_or_none()
-
-    if not organization:
-        raise CodedHTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
-            error_code=ErrorCode.ORG_NOT_FOUND,
-        )
-
-    return organization
-
-
-# Convenience function for checking secretary position
-def require_secretary():
-    """Require user to have secretary permissions"""
-    return require_permission(
-        "settings.manage",
-        "settings.manage_contact_visibility",
-        "organization.update_settings",
-    )
-
-
 async def get_request_enabled_modules(
     connection: HTTPConnection,
     authorization: str | None = Header(None),
