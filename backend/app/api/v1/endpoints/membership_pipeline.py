@@ -1094,7 +1094,6 @@ async def purge_inactive_prospects(
             pipeline_id=str(pipeline_id),
             organization_id=current_user.organization_id,
             prospect_ids=prospect_ids,
-            purged_by=current_user.id,
             exclude_prospect_ids=hidden_prospect_ids,
         )
 
