@@ -49,6 +49,7 @@ from app.models.training import (
     ShiftCall,
     ShiftPosition,
     ShiftPreWorkSession,
+    ShiftWaitlistEntry,
     StandingShiftPattern,
     StandingShiftPeriod,
     SwapRequestStatus,
@@ -423,8 +424,19 @@ async def _authorize_assignment_management(
 # ============================================
 
 
-def _outreach_role_slots(org, needed: list[dict], roster: list[dict]) -> list[dict]:
-    """How full each role on an outreach signup sheet is."""
+def _outreach_role_slots(
+    org,
+    needed: list[dict],
+    roster: list[dict],
+    waiting: dict[str, int] | None = None,
+) -> list[dict]:
+    """How full each role on an outreach signup sheet is.
+
+    ``waiting`` counts the members in line per role. An open seat in a role
+    with a line is held for that line, so a member cannot sign up for it
+    directly: the screens that offer signup read ``waiting`` to say so
+    instead of offering a seat the server will refuse.
+    """
     if not needed:
         return []
     filled: dict[str, int] = {}
@@ -439,6 +451,7 @@ def _outreach_role_slots(org, needed: list[dict], roster: list[dict]) -> list[di
             "total": entry["count"],
             "filled": min(filled.get(entry["role"], 0), entry["count"]),
             "remaining": max(entry["count"] - filled.get(entry["role"], 0), 0),
+            "waiting": (waiting or {}).get(entry["role"], 0),
             "essential": entry["essential"],
         }
         for entry in needed
@@ -513,6 +526,7 @@ async def _enrich_shifts(
     outreach_org = None
     outreach_needs: dict[str, list[dict]] = {}
     outreach_titles: dict[str, str] = {}
+    outreach_waiting: dict[str, dict[str, int]] = {}
     if outreach_ids:
         outreach_org = await service.db.scalar(
             select(Organization).where(Organization.id == str(organization_id))
@@ -540,6 +554,20 @@ async def _enrich_shifts(
         outreach_titles = await outreach_sheet_titles(
             service.db, outreach_org, str(organization_id), outreach_ids
         )
+        waiting_rows = await service.db.execute(
+            select(
+                ShiftWaitlistEntry.shift_id,
+                ShiftWaitlistEntry.outreach_role,
+                func.count(),
+            )
+            .where(
+                ShiftWaitlistEntry.shift_id.in_(outreach_ids),
+                ShiftWaitlistEntry.organization_id == str(organization_id),
+            )
+            .group_by(ShiftWaitlistEntry.shift_id, ShiftWaitlistEntry.outreach_role)
+        )
+        for sheet_id, waited_role, count in waiting_rows.all():
+            outreach_waiting.setdefault(str(sheet_id), {})[waited_role] = count
 
     # Resolve shift officer names
     officer_ids = list({s.shift_officer_id for s in shifts if s.shift_officer_id})
@@ -630,6 +658,7 @@ async def _enrich_shifts(
             outreach_org,
             outreach_needs.get(str(s.id), []),
             rosters.get(str(s.id), []),
+            outreach_waiting.get(str(s.id)),
         )
         d["outreach_title"] = outreach_titles.get(str(s.id))
         d["call_count"] = call_counts.get(str(s.id), 0)

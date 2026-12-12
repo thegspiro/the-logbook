@@ -7214,6 +7214,9 @@ class SchedulingService:
                 )
             )
             if not is_outreach:
+                # Nothing of its own to sync, but giving up a duty shift can
+                # be what lets a member in line elsewhere be seated.
+                await self._promote_nearby_waitlists(shift_id, organization_id)
                 return
             from app.services.event_staffing_service import (
                 promote_after_sync,
@@ -7231,6 +7234,65 @@ class SchedulingService:
                 "Could not sync volunteer RSVPs for shift {}: {}", shift_id, e
             )
         await self._promote_sheet_waitlist(shift_id, organization_id)
+        await self._promote_nearby_waitlists(shift_id, organization_id)
+
+    async def _promote_nearby_waitlists(
+        self, shift_id: UUID | str, organization_id: UUID | str
+    ) -> None:
+        """Try the lines of signup sheets a seat change elsewhere may unblock.
+
+        A member in line who holds an overlapping shift when their seat frees
+        is passed over and keeps their place. When they give that shift up,
+        nothing has changed on the sheet itself, so its line would stand
+        beside an open seat until some unrelated change. Every seat change
+        therefore also tries the lines of sheets within a day of the shift
+        that changed, the window the overlap rule itself looks at. Promotion
+        runs its usual checks; a sheet with no open seat seats nobody.
+        """
+        if getattr(self, "_promoting_sheet_waitlist", False):
+            return
+        try:
+            from app.models.training import ShiftWaitlistEntry
+
+            shift_date = await self.db.scalar(
+                select(Shift.shift_date).where(
+                    Shift.id == str(shift_id),
+                    Shift.organization_id == str(organization_id),
+                )
+            )
+            if shift_date is None:
+                return
+            nearby = (
+                (
+                    await self.db.execute(
+                        select(Shift.id)
+                        .join(
+                            ShiftWaitlistEntry,
+                            ShiftWaitlistEntry.shift_id == Shift.id,
+                        )
+                        .where(
+                            Shift.organization_id == str(organization_id),
+                            ShiftWaitlistEntry.organization_id == str(organization_id),
+                            Shift.id != str(shift_id),
+                            Shift.shift_date.between(
+                                shift_date - timedelta(days=1),
+                                shift_date + timedelta(days=1),
+                            ),
+                        )
+                        .distinct()
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        except Exception as e:
+            await self.db.rollback()
+            logger.warning(
+                "Could not look for waiting lists near shift {}: {}", shift_id, e
+            )
+            return
+        for sheet_id in nearby:
+            await self._promote_sheet_waitlist(sheet_id, organization_id)
 
     async def _promote_sheet_waitlist(
         self, shift_id: UUID | str, organization_id: UUID | str

@@ -4364,11 +4364,14 @@ example "You are number 2 in line for Tour Guide."
   next.
 - You cannot join the list for a date you have approved time off or another
   shift at the same time. If that changes after you join, you keep your place
-  and the next person able to come is signed up.
+  and the next person able to come is signed up. If the seat is still open
+  when you give up the shift that was in the way, you are signed up then.
 - A seat also opens for the line when its holder's time off or leave of
   absence is approved for that date.
 - Taking an open seat in another role takes you off the waiting list.
-- The waiting list is on the event's page only, not on the schedule.
+- The waiting list is on the event's page only, not on the schedule. On the
+  schedule, an open seat held for the line is not offered for signup; the
+  signup box says to join the waiting list from the event page.
 
 Officers who can manage events see the organizer's **Volunteer staffing** card
 on the event instead, with the same seat rows. An officer seating someone else from the shift's **Assign someone to this shift**

@@ -14,6 +14,10 @@ import { Loader2, UserPlus } from 'lucide-react';
 import { schedulingService, type OutreachRoleSlot } from '../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
 
+/** Shown where the only open seats belong to members on the waiting list. */
+export const HELD_FOR_LINE_NOTE =
+  'The open seats on this sheet are held for members on its waiting list. You can join the waiting list from the event page.';
+
 interface OutreachRoleSignupProps {
   shiftId: string;
   /** The sheet's roles; only those with a seat left are offered. */
@@ -26,14 +30,21 @@ const OutreachRoleSignup: React.FC<OutreachRoleSignupProps> = ({ shiftId, roles,
   const selectId = useId();
   // Essential roles first (owner decision, 2026-11-23): the default is a seat
   // the day cannot run without. Array.prototype.sort is stable.
+  // A role with a line holds its open seats for that line: the server refuses
+  // a direct signup, so the role is not offered here.
+  const held = roles.some((r) => r.remaining > 0 && (r.waiting ?? 0) > 0);
   const open = roles
-    .filter((r) => r.remaining > 0)
+    .filter((r) => r.remaining > 0 && !(r.waiting ?? 0))
     .sort((a, b) => Number(a.essential === false) - Number(b.essential === false));
   const [role, setRole] = useState(open[0]?.role ?? '');
   const [busy, setBusy] = useState(false);
 
   if (open.length === 0) {
-    return <p className="text-theme-text-muted text-sm">Every role on this sheet is filled.</p>;
+    return (
+      <p className="text-theme-text-muted text-sm">
+        {held ? HELD_FOR_LINE_NOTE : 'Every role on this sheet is filled.'}
+      </p>
+    );
   }
 
   // A role that filled while the sheet was open falls back to the first one left.

@@ -102,6 +102,12 @@ export interface OutreachRoleSlot {
   total: number;
   filled: number;
   remaining: number;
+  /**
+   * Members in line for this role. An open seat in a role with a line is held
+   * for the line: the server refuses a direct signup for it. Absent from an
+   * older backend, which had no waiting list.
+   */
+  waiting?: number;
   /** Absent from an older backend, which treated every role as essential. */
   essential?: boolean;
 }

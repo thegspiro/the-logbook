@@ -483,3 +483,64 @@ class TestTheLineComesFirst:
         with pytest.raises(HTTPException) as exc:
             await _wait(db_session, shift, riley)
         assert "Signups for this shift have closed." in exc.value.detail
+
+
+class TestALineUnblockedElsewhere:
+    async def _overlapping_duty_shift(self, db, sheet, member):
+        from app.models.training import Shift
+
+        duty = Shift(
+            organization_id=sheet.organization_id,
+            shift_date=sheet.shift_date,
+            start_time=sheet.start_time,
+            end_time=sheet.end_time,
+        )
+        db.add(duty)
+        await db.flush()
+        db.add(
+            ShiftAssignment(
+                organization_id=sheet.organization_id,
+                shift_id=duty.id,
+                user_id=member.id,
+                position="firefighter",
+                assignment_status=AssignmentStatus.CONFIRMED,
+            )
+        )
+        await db.commit()
+        return duty
+
+    async def test_giving_up_a_conflicting_shift_seats_the_member_in_line(
+        self, db_session
+    ):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+        await _wait(db_session, shift, riley)
+        duty = await self._overlapping_duty_shift(db_session, shift, riley)
+
+        await _give_up(db_session, shift, jordan)
+        # Passed over: the seat stands open and Riley keeps their place.
+        assert await _seat(db_session, shift, riley) is None
+        assert await _waiting(db_session, shift) == [riley.id]
+
+        await _give_up(db_session, duty, riley)
+
+        assert await _seat(db_session, shift, riley) is not None
+        assert await _waiting(db_session, shift) == []
+
+    async def test_scheduling_reports_who_waits_for_each_role(self, db_session):
+        org, officer, event, shift = await _sheet_with(
+            db_session, ("educator", 1), ("tour_guide", 1)
+        )
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+        await _wait(db_session, shift, riley)
+
+        [enriched] = await scheduling_endpoint._enrich_shifts(
+            SchedulingService(db_session), org.id, [shift]
+        )
+
+        waiting = {r["role"]: r["waiting"] for r in enriched["outreach_roles"]}
+        assert waiting == {"educator": 1, "tour_guide": 0}

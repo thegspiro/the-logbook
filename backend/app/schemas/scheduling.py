@@ -246,6 +246,9 @@ class OutreachRoleSlot(UTCResponseBase):
     total: int
     filled: int
     remaining: int
+    # Members in line for this role. An open seat in a role with a line is
+    # held for the line, so it is not one a member can sign up for directly.
+    waiting: int = 0
     essential: bool = True
 
     model_config = _response_config
