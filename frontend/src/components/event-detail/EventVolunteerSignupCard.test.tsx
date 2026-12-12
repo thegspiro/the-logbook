@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 const signupForShift = vi.fn();
 const withdrawSignup = vi.fn();
 const createAssignment = vi.fn();
+const joinSheetWaitlist = vi.fn();
+const leaveSheetWaitlist = vi.fn();
 const getVolunteerSeats = vi.fn();
 // Which permissions the viewer holds; assigning needs scheduling.assign.
 const granted = vi.hoisted(() => ({ current: [] as string[] }));
@@ -14,6 +16,8 @@ vi.mock('../../modules/scheduling/services/api', () => ({
     signupForShift: (...args: unknown[]) => signupForShift(...args) as unknown,
     withdrawSignup: (...args: unknown[]) => withdrawSignup(...args) as unknown,
     createAssignment: (...args: unknown[]) => createAssignment(...args) as unknown,
+    joinSheetWaitlist: (...args: unknown[]) => joinSheetWaitlist(...args) as unknown,
+    leaveSheetWaitlist: (...args: unknown[]) => leaveSheetWaitlist(...args) as unknown,
   },
 }));
 vi.mock('../../stores/authStore', () => {
@@ -68,6 +72,10 @@ describe('EventVolunteerSignupCard', () => {
     withdrawSignup.mockResolvedValue(undefined);
     createAssignment.mockReset();
     createAssignment.mockResolvedValue({});
+    joinSheetWaitlist.mockReset();
+    joinSheetWaitlist.mockResolvedValue(undefined);
+    leaveSheetWaitlist.mockReset();
+    leaveSheetWaitlist.mockResolvedValue(undefined);
     getVolunteerSeats.mockReset();
     getVolunteerSeats.mockResolvedValue(board());
   });
@@ -195,5 +203,92 @@ describe('EventVolunteerSignupCard', () => {
       })
     );
     expect(getVolunteerSeats).toHaveBeenCalledTimes(2);
+  });
+
+  describe('the waiting list', () => {
+    const full = (overrides: Partial<EventVolunteerSeatBoard> = {}) =>
+      board({
+        seats: [{ role: 'educator', label: 'Educator', member_name: 'Pat Doe', is_me: false }],
+        full_roles: [{ role: 'educator', label: 'Educator' }],
+        waitlist: [],
+        ...overrides,
+      });
+
+    it('lets a member with no seat wait for a role the server reports as full', async () => {
+      const user = userEvent.setup();
+      getVolunteerSeats
+        .mockResolvedValueOnce(full())
+        .mockResolvedValueOnce(
+          full({ waitlist: [{ role: 'educator', label: 'Educator', member_name: 'Lee Park', is_me: true }] })
+        );
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+      await user.click(await screen.findByRole('button', { name: 'Wait for Educator' }));
+
+      await waitFor(() => expect(joinSheetWaitlist).toHaveBeenCalledWith('shift-7', 'educator'));
+      expect(await screen.findByText(/You are number 1 in line for Educator/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Wait for Educator' })).not.toBeInTheDocument();
+    });
+
+    it('lists who is waiting in the order the server gives, and the member their place', async () => {
+      getVolunteerSeats.mockResolvedValue(
+        full({
+          waitlist: [
+            { role: 'educator', label: 'Educator', member_name: 'Sam Ortiz', is_me: false },
+            { role: 'greeter', label: 'Greeter', member_name: 'Ana Ruiz', is_me: false },
+            { role: 'educator', label: 'Educator', member_name: 'Lee Park', is_me: true },
+          ],
+        })
+      );
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+      const names = (await screen.findAllByRole('listitem')).map((item) => item.textContent);
+      expect(names.filter((name) => /Sam Ortiz|Ana Ruiz|Lee Park/.test(name ?? ''))).toEqual([
+        expect.stringContaining('Sam Ortiz'),
+        expect.stringContaining('Ana Ruiz'),
+        expect.stringContaining('Lee Park'),
+      ]);
+      // Second among those waiting for Educator, not third on the whole list.
+      expect(screen.getByText(/You are number 2 in line for Educator/)).toBeInTheDocument();
+    });
+
+    it('lets a waiting member leave the list', async () => {
+      const user = userEvent.setup();
+      getVolunteerSeats
+        .mockResolvedValueOnce(
+          full({ waitlist: [{ role: 'educator', label: 'Educator', member_name: 'Lee Park', is_me: true }] })
+        )
+        .mockResolvedValueOnce(full());
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+      await user.click(await screen.findByRole('button', { name: 'Leave the waiting list' }));
+
+      await waitFor(() => expect(leaveSheetWaitlist).toHaveBeenCalledWith('shift-7'));
+      expect(await screen.findByRole('button', { name: 'Wait for Educator' })).toBeInTheDocument();
+    });
+
+    it('offers no waiting to a member who holds a seat, or once the event is over', async () => {
+      getVolunteerSeats.mockResolvedValue(
+        full({
+          seats: [{ role: 'educator', label: 'Educator', member_name: 'Lee Park', is_me: true }],
+          signed_up: true,
+        })
+      );
+      const { unmount } = renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+      expect(await screen.findByText('Lee Park')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Wait for Educator' })).not.toBeInTheDocument();
+      unmount();
+
+      getVolunteerSeats.mockResolvedValue(full());
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast />);
+      expect(await screen.findByText('Pat Doe')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Wait for Educator' })).not.toBeInTheDocument();
+    });
+
+    it('shows no waiting list on a sheet with open seats and nobody waiting', async () => {
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+      expect(await screen.findByText('Gabriel Spiro')).toBeInTheDocument();
+      expect(screen.queryByText('Waiting list')).not.toBeInTheDocument();
+    });
   });
 });

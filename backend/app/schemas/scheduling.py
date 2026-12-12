@@ -1798,6 +1798,20 @@ class ShiftSignupRequest(BaseModel):
     outreach_role: Optional[str] = Field(None, max_length=100)
 
 
+class ShiftWaitlistRequest(BaseModel):
+    """A member asking to wait for a role on a full volunteer signup sheet."""
+
+    outreach_role: Optional[str] = Field(None, max_length=100)
+
+
+class ShiftWaitlistResponse(BaseModel):
+    """The member's place on a signup sheet's waiting list."""
+
+    shift_id: str
+    outreach_role: str
+    outreach_role_label: str
+
+
 # ============================================
 # Position Eligibility
 # ============================================

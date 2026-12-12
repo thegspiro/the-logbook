@@ -127,6 +127,8 @@ from app.schemas.scheduling import (
     ShiftTimeOffReview,
     ShiftTrainingSeatsUpdate,
     ShiftUpdate,
+    ShiftWaitlistRequest,
+    ShiftWaitlistResponse,
     StandingShiftCreate,
     StandingShiftCreateResult,
 )
@@ -172,6 +174,7 @@ from app.services.scheduling_widget_service import (
     MAX_WIDGET_WINDOW_DAYS,
     SchedulingWidgetService,
 )
+from app.services.sheet_waitlist_service import join_waitlist, leave_waitlist
 from app.services.shift_completion_service import reports_filed_by_shift_officer
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
@@ -4292,6 +4295,77 @@ async def withdraw_from_shift(
         raise HTTPException(
             status_code=400, detail=_safe_detail("Unable to withdraw.", error)
         )
+
+
+@router.post(
+    "/shifts/{shift_id}/waitlist",
+    response_model=ShiftWaitlistResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def join_shift_waitlist(
+    shift_id: UUID,
+    data: ShiftWaitlistRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Member joins the waiting list for a role on a full volunteer signup sheet.
+
+    Owner decision, 2026-12-12. Any member, as with signing up: when a seat in
+    the role frees, the member who has waited longest is signed up for it and
+    told. Only a signup sheet has a waiting list, only for a role whose seats
+    are all taken, and only while the member could still sign up (the signup
+    window and their eligibility are the ones signing up checks).
+    """
+    service = SchedulingService(db)
+    shift = await service.get_shift_by_id(shift_id, current_user.organization_id)
+    if not shift:
+        raise HTTPException(status_code=404, detail="Shift not found")
+    if shift.is_outreach:
+        eligible = await ShiftEligibilityService(db).get_eligible_positions(
+            user=current_user,
+            organization_id=current_user.organization_id,
+            shift_id=str(shift_id),
+        )
+        if OUTREACH_SEAT_POSITION not in eligible:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "You are not eligible to sign up for this shift, so you "
+                    "cannot wait for a seat on it. Ask a scheduling admin to "
+                    "review your qualifications and rank."
+                ),
+            )
+    try:
+        entry = await join_waitlist(service, shift, current_user, data.outreach_role)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    return ShiftWaitlistResponse(
+        shift_id=str(shift_id),
+        outreach_role=entry.outreach_role,
+        outreach_role_label=outreach_role_label(
+            await db.scalar(
+                select(Organization).where(
+                    Organization.id == str(current_user.organization_id)
+                )
+            ),
+            entry.outreach_role,
+        ),
+    )
+
+
+@router.delete("/shifts/{shift_id}/waitlist", status_code=status.HTTP_204_NO_CONTENT)
+async def leave_shift_waitlist(
+    shift_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Member leaves a signup sheet's waiting list. Their own place only: the
+    row is found by the caller's id and department.
+    """
+    if not await leave_waitlist(db, str(shift_id), current_user):
+        raise HTTPException(status_code=404, detail="You are not on this waiting list.")
 
 
 # ============================================

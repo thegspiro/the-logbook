@@ -1577,6 +1577,13 @@ export const schedulingService = {
   async withdrawSignup(shiftId: string): Promise<void> {
     await api.delete(`/scheduling/shifts/${shiftId}/signup`);
   },
+  /** Wait for a role on a full volunteer signup sheet; the server seats the longest-waiting member when one frees. */
+  async joinSheetWaitlist(shiftId: string, outreachRole: string): Promise<void> {
+    await api.post(`/scheduling/shifts/${shiftId}/waitlist`, { outreach_role: outreachRole });
+  },
+  async leaveSheetWaitlist(shiftId: string): Promise<void> {
+    await api.delete(`/scheduling/shifts/${shiftId}/waitlist`);
+  },
 
   /**
    * Reopen signup on one shift for `minutes` from now, for members and

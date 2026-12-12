@@ -12,12 +12,17 @@
  * the signup window, eligibility and role caps are enforced in one place:
  * signing up, giving your own seat up, and (with `scheduling.assign`, as on the
  * crew board) assigning someone to an open seat.
+ *
+ * Below the seats is the waiting list (2026-12-12): who is waiting, in order,
+ * and for a member with no seat, a button to wait for each role the server
+ * reports as full. The server seats whoever has waited longest when a seat
+ * frees, so nothing here decides who is next.
  */
 
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
-import { Loader2, UserMinus, UserPlus } from 'lucide-react';
+import { Clock, Loader2, UserMinus, UserPlus } from 'lucide-react';
 import { eventService } from '../../services/api';
 import { schedulingService } from '../../modules/scheduling/services/api';
 import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
@@ -97,6 +102,8 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
   // The row being changed, so only that row's button spins.
   const [busyIndex, setBusyIndex] = useState<number | null>(null);
   const [assigningIndex, setAssigningIndex] = useState<number | null>(null);
+  // The waiting-list button in flight: a role's value, or 'leave'.
+  const [waitBusy, setWaitBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -178,6 +185,48 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
       `Assigned as ${seat.label}.`,
       'Could not assign them.'
     );
+
+  const changeWaitlist = async (key: string, action: () => Promise<unknown>, done: string, failed: string) => {
+    setWaitBusy(key);
+    try {
+      await action();
+      toast.success(done);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, failed));
+    } finally {
+      // Re-read either way: a refusal usually means the sheet moved on (a
+      // seat opened, or the member was seated), and the board should say so.
+      await load();
+      await onChanged?.();
+      setWaitBusy(null);
+    }
+  };
+
+  const joinWaitlist = (role: { role: string; label: string }) =>
+    changeWaitlist(
+      role.role,
+      () => schedulingService.joinSheetWaitlist(board.shift_id, role.role),
+      `You are on the waiting list for ${role.label}.`,
+      'Could not add you to the waiting list.'
+    );
+
+  const stopWaiting = () =>
+    changeWaitlist(
+      'leave',
+      () => schedulingService.leaveSheetWaitlist(board.shift_id),
+      'You have left the waiting list.',
+      'Could not take you off the waiting list.'
+    );
+
+  const waitlist = board.waitlist ?? [];
+  const fullRoles = board.full_roles ?? [];
+  const myWait = waitlist.find((entry) => entry.is_me);
+  // Place in line among those waiting for the same role, which is the line
+  // that decides who is seated.
+  const myPlace = myWait
+    ? waitlist.filter((entry) => entry.role === myWait.role).findIndex((entry) => entry.is_me) + 1
+    : 0;
+  const canWait = !board.signed_up && !isPast && !myWait && fullRoles.length > 0;
 
   const filled = board.seats.filter((seat) => seat.member_name).length;
   const open = board.seats.length - filled;
@@ -317,6 +366,73 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
           </li>
         ))}
       </ul>
+      {(waitlist.length > 0 || canWait) && (
+        <div className="border-theme-surface-border space-y-2 rounded-lg border p-3">
+          <h4 className="text-theme-text-primary flex items-center gap-2 text-sm font-semibold">
+            <Clock className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
+            Waiting list
+          </h4>
+          {waitlist.length > 0 ? (
+            <ol className="text-theme-text-secondary list-decimal space-y-1 pl-5 text-sm">
+              {waitlist.map((entry, index) => (
+                // Entries carry no id of their own; their order is the server's.
+                <li key={`${entry.role}-${index}`} className="min-w-0 break-words">
+                  {entry.member_name}
+                  {entry.is_me && <span className="ml-1 text-xs text-violet-700 dark:text-violet-300">(You)</span>}
+                  <span className="text-theme-text-muted"> · {entry.label}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-theme-text-muted text-sm">Nobody is waiting yet.</p>
+          )}
+          {myWait && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-theme-text-secondary min-w-0 text-sm">
+                You are number {myPlace} in line for {myWait.label}. You will be signed up and told as soon as a seat
+                opens.
+              </p>
+              {!isPast && (
+                <button
+                  type="button"
+                  onClick={() => void stopWaiting()}
+                  disabled={waitBusy !== null}
+                  className="btn-secondary touch:min-h-11 inline-flex items-center gap-2 text-xs"
+                >
+                  {waitBusy === 'leave' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+                  Leave the waiting list
+                </button>
+              )}
+            </div>
+          )}
+          {canWait && (
+            <div className="space-y-2">
+              <p className="text-theme-text-secondary text-sm">
+                {fullRoles.length === 1 ? 'This role is full.' : 'These roles are full.'} Join the waiting list and you
+                will be signed up automatically if a seat opens.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {fullRoles.map((role) => (
+                  <button
+                    key={role.role}
+                    type="button"
+                    onClick={() => void joinWaitlist(role)}
+                    disabled={waitBusy !== null || busyIndex !== null}
+                    className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg border border-violet-500/30 px-2.5 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-500/10 disabled:opacity-50 sm:px-3 dark:text-violet-300"
+                  >
+                    {waitBusy === role.role ? (
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    Wait for {role.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       {board.signed_up && (
         <p className="text-theme-text-secondary text-sm">
           You are signed up{board.my_role_label ? ` as ${board.my_role_label}` : ''}. You can give your spot up above,

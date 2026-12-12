@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**449 tables · 6864 columns · 1478 foreign keys**
+**450 tables · 6870 columns · 1481 foreign keys**
 
 ---
 
@@ -925,6 +925,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`shift_template_equipment_checks`](#shift_template_equipment_checks) | `ShiftTemplateEquipmentCheck` | 7 | One equipment checklist a shift template puts on the shifts it creates. |
 | [`shift_templates`](#shift_templates) | `ShiftTemplate` | 19 | Reusable shift template for quick shift creation. |
 | [`shift_time_off`](#shift_time_off) | `ShiftTimeOff` | 12 | Member request for time off / unavailability. |
+| [`shift_waitlist_entries`](#shift_waitlist_entries) | `ShiftWaitlistEntry` | 6 | A member waiting for a role on a full volunteer signup sheet. |
 | [`shifts`](#shifts) | `Shift` | 35 | Shift model (Framework) |
 | [`skill_checkoffs`](#skill_checkoffs) | `SkillCheckoff` | 14 | Skill Checkoff model |
 | [`skill_evaluations`](#skill_evaluations) | `SkillEvaluation` | 13 | Skill Evaluation model |
@@ -13702,6 +13703,30 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_timeoff_org` (`organization_id`)
 - `idx_timeoff_user` (`user_id`)
 
+### `shift_waitlist_entries`
+
+**ShiftWaitlistEntry** · `app/models/training.py`
+
+> A member waiting for a role on a full volunteer signup sheet. Owner decision, 2026-12-12. Only a signup sheet (``Shift.is_outreach``) has a waiting list, and a member waits for one role on it. When a seat in that role frees, the member who has waited longest is seated and the row is deleted: a row means "still waiting", nothing else. The order is ``created_at`` then ``id``.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `shift_id` | VARCHAR(36) | no | FK |  | → `shifts.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | no | FK, IDX |  | → `users.id` ON DELETE CASCADE |
+| `outreach_role` | VARCHAR(100) | no |  |  |  |
+| `created_at` | DATETIME(6) | no |  | `CURRENT_TIMESTAMP(6)` |  |
+
+**Indexes**
+
+- `idx_shift_waitlist_org` (`organization_id`)
+- `idx_shift_waitlist_user` (`user_id`)
+
+**Constraints**
+
+- UNIQUE `uq_shift_waitlist_shift_user` (`shift_id`, `user_id`)
+
 ### `shifts`
 
 **Shift** · `app/models/training.py`
@@ -15005,7 +15030,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (526 references)
+### → `users` (527 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15452,6 +15477,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `shift_templates` | `created_by` | SET NULL | yes |
 | `shift_time_off` | `approved_by` | SET NULL | yes |
 | `shift_time_off` | `user_id` | CASCADE | no |
+| `shift_waitlist_entries` | `user_id` | CASCADE | no |
 | `shifts` | `cancelled_by` | SET NULL | yes |
 | `shifts` | `created_by` | SET NULL | yes |
 | `shifts` | `finalized_by` | SET NULL | yes |
@@ -15536,7 +15562,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (358 references)
+### → `organizations` (359 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15840,6 +15866,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `shift_template_equipment_checks` | `organization_id` | CASCADE | no |
 | `shift_templates` | `organization_id` | CASCADE | no |
 | `shift_time_off` | `organization_id` | CASCADE | no |
+| `shift_waitlist_entries` | `organization_id` | CASCADE | no |
 | `shifts` | `organization_id` | CASCADE | no |
 | `short_link_clicks` | `organization_id` | CASCADE | no |
 | `short_links` | `organization_id` | CASCADE | no |
@@ -16003,7 +16030,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `locations` | `facility_id` | SET NULL | yes |
 | `purchase_requests` | `facility_id` | SET NULL | yes |
 
-### → `shifts` (15 references)
+### → `shifts` (16 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16021,6 +16048,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `shift_pre_work_sessions` | `shift_id` | CASCADE | no |
 | `shift_swap_requests` | `offering_shift_id` | CASCADE | no |
 | `shift_swap_requests` | `requesting_shift_id` | SET NULL | yes |
+| `shift_waitlist_entries` | `shift_id` | CASCADE | no |
 | `training_submissions` | `shift_id` | SET NULL | yes |
 
 ### → `locations` (14 references)

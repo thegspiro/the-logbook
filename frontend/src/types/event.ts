@@ -1390,12 +1390,24 @@ export interface EventVolunteerSeat {
   essential?: boolean;
 }
 
+/** One member waiting for a role on a full signup sheet. */
+export interface EventVolunteerWaiting {
+  role: string;
+  label: string;
+  member_name: string;
+  is_me: boolean;
+}
+
 /** An outreach event's signup sheet seat by seat, laid out like a shift's crew board. */
 export interface EventVolunteerSeatBoard {
   shift_id: string;
   seats: EventVolunteerSeat[];
   signed_up: boolean;
   my_role_label?: string | null;
+  /** The waiting list, first in line first. Absent from an older backend. */
+  waitlist?: EventVolunteerWaiting[];
+  /** Roles whose seats are all taken: the ones the server lets a member wait for. */
+  full_roles?: { role: string; label: string }[];
 }
 
 export interface EventStaffing extends EventRequestStaffing {

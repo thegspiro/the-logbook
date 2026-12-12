@@ -5946,8 +5946,15 @@ class SchedulingService:
         seat_override: Optional[bool] = None,
         override_reason: Optional[str] = None,
         allow_on_leave: bool = False,
+        from_waitlist: bool = False,
     ) -> Tuple[Optional[ShiftAssignment], Optional[str]]:
         """Create a new shift assignment.
+
+        ``from_waitlist`` marks a member seated from a signup sheet's waiting
+        list. It changes only the notice they are sent, which says a seat
+        opened and is emailed whatever the department's assignment-email
+        setting: they did not tap anything just now, so nothing else tells
+        them.
 
         ``allow_on_leave`` lets a member on a leave of absence take the seat
         (owner decision 2026-12-01). Only the member's own tap on the signup
@@ -6105,6 +6112,7 @@ class SchedulingService:
                     position=assigned_position or "",
                     organization_id=organization_id,
                     outreach_role=assignment_data.get("outreach_role"),
+                    from_waitlist=from_waitlist,
                 )
                 await self.db.commit()
 
@@ -7210,6 +7218,34 @@ class SchedulingService:
             logger.warning(
                 "Could not sync volunteer RSVPs for shift {}: {}", shift_id, e
             )
+        await self._promote_sheet_waitlist(shift_id, organization_id)
+
+    async def _promote_sheet_waitlist(
+        self, shift_id: UUID | str, organization_id: UUID | str
+    ) -> None:
+        """Seat waiting members in seats a committed change freed.
+
+        Owner decision, 2026-12-12. Reached from ``_sync_outreach_rsvps``, the
+        one place every seat change on a signup sheet passes through once it
+        has committed, so no way of freeing a seat is missed. Seating a member
+        is itself a seat change and comes back here; the flag lets the pass
+        already running carry on instead of starting another inside it. A
+        failure never undoes the seat change it follows.
+        """
+        if getattr(self, "_promoting_sheet_waitlist", False):
+            return
+        self._promoting_sheet_waitlist = True
+        try:
+            from app.services.sheet_waitlist_service import promote_waitlist
+
+            await promote_waitlist(self, str(shift_id), str(organization_id))
+        except Exception as e:
+            await self.db.rollback()
+            logger.warning(
+                "Could not seat the waiting list for shift {}: {}", shift_id, e
+            )
+        finally:
+            self._promoting_sheet_waitlist = False
 
     async def _sync_outreach_credit(
         self, shift_id: UUID | str, organization_id: UUID | str
@@ -7361,9 +7397,17 @@ class SchedulingService:
         position: str,
         organization_id: UUID | str,
         outreach_role: Optional[str] = None,
+        from_waitlist: bool = False,
     ) -> None:
         """Send in-app (and optionally email) notification when a
         member is assigned to a shift.
+
+        ``from_waitlist``: the member was seated from a signup sheet's waiting
+        list. The notice says so, and is sent and emailed even where the
+        department has assignment notices or their email switched off: those
+        settings are about telling a member what they or an officer just did,
+        and nobody did this in front of them. Their own email preference
+        (``EmailKind.SHIFT_NOTICES``) still decides.
 
         Reads ``org.settings["scheduling_assignment"]`` to decide
         whether to notify and whether to send email.  Failures are
@@ -7378,7 +7422,7 @@ class SchedulingService:
                 return
 
             assign_cfg = (org.settings or {}).get("scheduling_assignment", {})
-            if not assign_cfg.get("notify_on_assignment", True):
+            if not from_waitlist and not assign_cfg.get("notify_on_assignment", True):
                 return
 
             shift_result = await self.db.execute(
@@ -7407,7 +7451,13 @@ class SchedulingService:
             org_tz = ZoneInfo(org.timezone if org.timezone else "America/New_York")
 
             wording = await shift_wording(self.db, shift)
-            if wording.is_outreach:
+            if from_waitlist:
+                lead_in = (
+                    f"A seat opened up, so you are off the waiting list and "
+                    f"signed up as {position_label} for "
+                    f"{wording.dated(shift_date_str)}"
+                )
+            elif wording.is_outreach:
                 lead_in = (
                     f"You are signed up as {position_label} for "
                     f"{wording.dated(shift_date_str)}"
@@ -7454,11 +7504,15 @@ class SchedulingService:
                 DEFAULT_SHIFT_ASSIGNMENT_TEXT,
             )
 
-            wants_email = assign_cfg.get("send_email", False)
+            wants_email = from_waitlist or assign_cfg.get("send_email", False)
 
             await self._send_notification(
                 recipient_ids={str(user_id)},
-                subject=f"New {wording.noun_title} Assignment",
+                subject=(
+                    "A seat opened up for you"
+                    if from_waitlist
+                    else f"New {wording.noun_title} Assignment"
+                ),
                 message=message,
                 category="shift_assignment",
                 organization_id=organization_id,
@@ -7468,7 +7522,13 @@ class SchedulingService:
                 email_kind=EmailKind.SHIFT_NOTICES,
                 email_cc=assign_cfg.get("cc_emails", []),
                 email_template_type="shift_assignment",
-                email_template=EmailTemplateType.SHIFT_ASSIGNMENT,
+                # A seat from the waiting list is emailed as the message
+                # above, in the plain shell: the department's assignment
+                # template says the member was assigned, not that a seat
+                # opened for them.
+                email_template=(
+                    None if from_waitlist else EmailTemplateType.SHIFT_ASSIGNMENT
+                ),
                 email_context={
                     "recipient_name": await self._member_display_name(user_id),
                     "position": position_label,
@@ -7501,9 +7561,13 @@ class SchedulingService:
                     **wording.template_context(),
                 },
                 email_defaults=(
-                    DEFAULT_SHIFT_ASSIGNMENT_SUBJECT,
-                    DEFAULT_SHIFT_ASSIGNMENT_HTML,
-                    DEFAULT_SHIFT_ASSIGNMENT_TEXT,
+                    None
+                    if from_waitlist
+                    else (
+                        DEFAULT_SHIFT_ASSIGNMENT_SUBJECT,
+                        DEFAULT_SHIFT_ASSIGNMENT_HTML,
+                        DEFAULT_SHIFT_ASSIGNMENT_TEXT,
+                    )
                 ),
                 org=org,
             )

@@ -297,17 +297,37 @@ class TestEventRsvpCapacity:
 
 
 class TestOutreachRoleSeats:
+    """The lock and the count live in two helpers (2026-12-12) so that signing
+    up for a role and waiting for one read the same answer. The guards follow
+    them there, and pin that both callers go through them."""
+
     def test_the_request_row_is_locked_before_counting_a_role(self):
-        source = _source_of(event_request_service.resolve_outreach_signup_role)
+        source = _source_of(event_request_service._lock_sheet_roles)
         assert "with_for_update()" in source, (
             "Two members claiming the last Educator seat both read '0 taken' "
             "unless the request row serializes them."
         )
 
     def test_the_role_seat_count_is_a_locking_read(self):
-        _assert_every_count_locks(
-            event_request_service.resolve_outreach_signup_role, expected=1
+        _assert_every_count_locks(event_request_service._role_seats_taken, expected=1)
+
+    @pytest.mark.parametrize(
+        "resolver",
+        [
+            event_request_service.resolve_outreach_signup_role,
+            event_request_service.resolve_outreach_waitlist_role,
+        ],
+    )
+    def test_both_role_decisions_lock_then_count_under_the_lock(self, resolver):
+        source = _source_of(resolver)
+        lock = source.find("_lock_sheet_roles(")
+        count = source.find("_role_seats_taken(")
+        assert -1 < lock < count, (
+            f"{resolver.__qualname__} must lock the sheet's owner row and then "
+            f"count the role's seats through the locking helpers; a count of "
+            f"its own, or one made before the lock, reopens the race."
         )
+        assert "func.count" not in source
 
 
 class TestFinanceApprovalStepLocking:

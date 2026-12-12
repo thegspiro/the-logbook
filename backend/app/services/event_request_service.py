@@ -1655,28 +1655,18 @@ async def send_volunteer_call(
     }
 
 
-async def resolve_outreach_signup_role(
-    db: AsyncSession,
-    shift: Any,
-    requested_role: Optional[str],
-    organization_id: str,
-) -> str:
-    """Check a member's chosen role against the sheet, or explain why not.
+async def _lock_sheet_roles(
+    db: AsyncSession, shift: Any, organization_id: str
+) -> list[dict[str, Any]]:
+    """The roles a signup sheet asks for, with its owner row locked.
 
-    Raises ``ValueError`` — the caller turns it into a 400. The role is
-    required on an outreach shift and validated against the *request's*
-    staffing needs rather than the department's whole vocabulary: the sheet
-    asked for two tour guides and an educator, and a member taking a fourth
-    seat as something nobody asked for leaves a real role unfilled.
+    FOR UPDATE: a seat count and the write that follows it are a
+    read-then-write. Two members claiming the last Educator seat at the
+    same time both read "0 taken" and both get in, which overfills that role
+    and — because the shift's generic capacity is shared across roles — can
+    leave another role with no seat left to fill. Serializing on the request
+    row makes the pair atomic; every claim for one sheet contends on one row.
     """
-    from app.models.training import ShiftAssignment
-
-    # FOR UPDATE: the count below and the insert the caller makes afterwards
-    # are a read-then-write. Two members claiming the last Educator seat at the
-    # same time both read "0 taken" and both get in, which overfills that role
-    # and — because the shift's generic capacity is shared across roles — can
-    # leave another role with no seat left to fill. Serializing on the request
-    # row makes the pair atomic; every claim for one sheet contends on one row.
     owner: Union[EventRequest, Event, None] = await db.scalar(
         select(EventRequest)
         .where(
@@ -1696,7 +1686,49 @@ async def resolve_outreach_signup_role(
             )
             .with_for_update()
         )
-    needed = normalize_staffing_roles(owner.staffing_roles if owner else None)
+    return normalize_staffing_roles(owner.staffing_roles if owner else None)
+
+
+async def _role_seats_taken(
+    db: AsyncSession, shift: Any, organization_id: str, role: str
+) -> int:
+    """How many live seats one role holds on a sheet, read under a lock."""
+    from app.models.training import ShiftAssignment
+
+    return (
+        await db.execute(
+            select(func.count())
+            .select_from(ShiftAssignment)
+            .where(
+                ShiftAssignment.shift_id == str(shift.id),
+                ShiftAssignment.organization_id == str(organization_id),
+                ShiftAssignment.outreach_role == role,
+                ShiftAssignment.assignment_status.notin_(_released_seat_statuses()),
+            )
+            # Locking read. The owner row lock serializes the decision but
+            # leaves this transaction's REPEATABLE READ snapshot in place, so
+            # a plain count would still report the seats as they stood before
+            # the volunteer who beat us to one committed.
+            .with_for_update()
+        )
+    ).scalar() or 0
+
+
+async def resolve_outreach_signup_role(
+    db: AsyncSession,
+    shift: Any,
+    requested_role: Optional[str],
+    organization_id: str,
+) -> str:
+    """Check a member's chosen role against the sheet, or explain why not.
+
+    Raises ``ValueError`` — the caller turns it into a 400. The role is
+    required on an outreach shift and validated against the *request's*
+    staffing needs rather than the department's whole vocabulary: the sheet
+    asked for two tour guides and an educator, and a member taking a fourth
+    seat as something nobody asked for leaves a real role unfilled.
+    """
+    needed = await _lock_sheet_roles(db, shift, organization_id)
     if not needed:
         # A sheet opened before roles existed, or whose request has since been
         # unlinked. Those seats are plain volunteer seats and the generic
@@ -1723,26 +1755,52 @@ async def resolve_outreach_signup_role(
             f"needed for this event."
         )
 
-    taken = (
-        await db.execute(
-            select(func.count())
-            .select_from(ShiftAssignment)
-            .where(
-                ShiftAssignment.shift_id == str(shift.id),
-                ShiftAssignment.organization_id == str(organization_id),
-                ShiftAssignment.outreach_role == requested_role,
-                ShiftAssignment.assignment_status.notin_(_released_seat_statuses()),
-            )
-            # Locking read. The request row lock above serializes the decision
-            # but leaves this transaction's REPEATABLE READ snapshot in place,
-            # so a plain count would still report the seats as they stood
-            # before the volunteer who beat us to one committed.
-            .with_for_update()
-        )
-    ).scalar() or 0
+    taken = await _role_seats_taken(db, shift, organization_id, requested_role)
     if taken >= wanted[requested_role]:
         raise ValueError(
             f"The last {role_label(labels, requested_role)} seat was just claimed."
+        )
+    return requested_role
+
+
+async def resolve_outreach_waitlist_role(
+    db: AsyncSession,
+    shift: Any,
+    requested_role: Optional[str],
+    organization_id: str,
+) -> str:
+    """Check the role a member wants to wait for, or explain why not.
+
+    The mirror of ``resolve_outreach_signup_role``, under the same lock and
+    from the same count: a role can be waited for exactly when it cannot be
+    signed up for because its seats are taken. Raises ``ValueError``.
+    """
+    needed = await _lock_sheet_roles(db, shift, organization_id)
+    if not needed:
+        raise ValueError("This signup sheet has no roles, so it has no waiting list.")
+    org = await db.scalar(
+        select(Organization).where(Organization.id == str(organization_id))
+    )
+    wanted = {entry["role"]: entry["count"] for entry in needed}
+    labels = get_outreach_roles(org)
+    if not requested_role:
+        raise ValueError(
+            list_within_detail_limit(
+                "Choose the role to wait for: ",
+                [role_label(labels, name) for name in wanted],
+                ".",
+            )
+        )
+    if requested_role not in wanted:
+        raise ValueError(
+            f"{role_label(labels, requested_role)} is not one of the roles "
+            f"needed for this event."
+        )
+    taken = await _role_seats_taken(db, shift, organization_id, requested_role)
+    if taken < wanted[requested_role]:
+        raise ValueError(
+            f"A {role_label(labels, requested_role)} seat is open. Sign up for "
+            f"it instead of waiting."
         )
     return requested_role
 
