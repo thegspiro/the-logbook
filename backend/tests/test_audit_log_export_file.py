@@ -267,6 +267,7 @@ class FakeRedis:
 
     def __init__(self):
         self.store: dict[str, str] = {}
+        self.renewals: list[int] = []
 
     async def set(self, key, value, nx=False, ex=None):
         if nx and key in self.store:
@@ -281,6 +282,19 @@ class FakeRedis:
     async def delete(self, key):
         await asyncio.sleep(0)
         self.store.pop(key, None)
+
+    async def eval(self, script, numkeys, key, token, *args):
+        """The two compare-and-act scripts the export uses."""
+        await asyncio.sleep(0)
+        if self.store.get(key) != token:
+            return 0
+        if script == security_monitoring._RENEW_CLAIM_LUA:
+            self.renewals.append(int(args[0]))
+            return 1
+        if script == security_monitoring._RELEASE_CLAIM_LUA:
+            del self.store[key]
+            return 1
+        raise AssertionError("unexpected script")
 
 
 class TestOneExportAtATime:
@@ -452,3 +466,52 @@ class TestAnAbandonedDownloadFreesTheSlot:
             redis.store["audit_export:org-1"] = token
             await security_monitoring._release_export("org-1", token)
             assert "audit_export:org-1" not in redis.store
+
+
+class TestTheClaimIsALease:
+    """The claim's TTL must not run out under a long export.
+
+    Without renewal, an export streaming past the TTL would let a second one
+    take the claim beside it, and every TTL another, each holding a database
+    connection.
+    """
+
+    @pytest.fixture
+    def redis(self):
+        redis = FakeRedis()
+        with patch.object(
+            security_monitoring,
+            "cache_manager",
+            SimpleNamespace(is_connected=True, redis_client=redis),
+        ):
+            yield redis
+
+    async def test_each_batch_renews_the_claim(self, redis):
+        events: list = []
+        _, body, _ = await _download(_Rows([[_row(1)], [_row(2)]], events), events)
+
+        ttl = security_monitoring._EXPORT_CLAIM_TTL_SECONDS
+        assert redis.renewals == [ttl, ttl]
+        assert json.loads(body)["total_entries"] == 2
+        assert redis.store == {}
+
+    async def test_a_stream_that_lost_its_claim_stops(self, redis):
+        events: list = []
+        rows = _Rows([[_row(1)], [_row(2)]], events)
+        response, _ = await _open_download(rows, events)
+        redis.store["audit_export:org-1"] = "another-export"
+
+        chunks: list = []
+
+        async def read_all():
+            async for chunk in response.body_iterator:
+                chunks.append(chunk)
+
+        with (
+            patch.object(security_monitoring, "iter_row_batches", rows),
+            pytest.raises(security_monitoring._ExportClaimLost),
+        ):
+            await read_all()
+
+        assert "total_entries" not in "".join(chunks)
+        assert redis.store == {"audit_export:org-1": "another-export"}

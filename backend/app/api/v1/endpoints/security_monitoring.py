@@ -657,9 +657,31 @@ def _export_entry(log: AuditLog) -> dict[str, Any]:
 
 # One full-history export per organization at a time. Each holds a database
 # connection for as long as its stream runs, so concurrent ones could take the
-# whole pool. The TTL frees a claim whose release never ran (a killed worker).
+# whole pool. The claim is a lease: the stream renews it with every batch and
+# stops if it was lost, so an export cannot outlive its claim and let a second
+# one start beside it. The TTL frees a claim whose holder died (a killed
+# worker) without waiting for a release that will never run.
 _EXPORT_CLAIM_TTL_SECONDS = 30 * 60
 _local_export_claims: dict[str, str] = {}
+
+# Both compare the token inside Redis, so a claim that expired and went to
+# another export between a read and a write is never renewed or deleted.
+_RENEW_CLAIM_LUA = (
+    "if redis.call('get', KEYS[1]) == ARGV[1] then "
+    "return redis.call('expire', KEYS[1], ARGV[2]) else return 0 end"
+)
+_RELEASE_CLAIM_LUA = (
+    "if redis.call('get', KEYS[1]) == ARGV[1] then "
+    "return redis.call('del', KEYS[1]) else return 0 end"
+)
+
+
+class _ExportClaimLost(RuntimeError):
+    """The export's claim expired or was taken while it was streaming."""
+
+
+def _claim_key(org_id: str) -> str:
+    return f"audit_export:{org_id}"
 
 
 async def _claim_export(org_id: str) -> str | None:
@@ -670,11 +692,10 @@ async def _claim_export(org_id: str) -> str | None:
     holds at most one entry per organization exporting right now.
     """
     token = secrets.token_hex(16)
-    key = f"audit_export:{org_id}"
     if cache_manager.is_connected and cache_manager.redis_client:
         try:
             taken = await cache_manager.redis_client.set(
-                key, token, nx=True, ex=_EXPORT_CLAIM_TTL_SECONDS
+                _claim_key(org_id), token, nx=True, ex=_EXPORT_CLAIM_TTL_SECONDS
             )
             return token if taken else None
         except Exception as exc:
@@ -685,19 +706,38 @@ async def _claim_export(org_id: str) -> str | None:
     return token
 
 
-async def _release_export(org_id: str, token: str) -> None:
-    """Release a claim, but only the one this export took.
+async def _renew_export(org_id: str, token: str) -> bool:
+    """Extend the claim's lease; False if this export no longer holds it."""
+    if _local_export_claims.get(org_id) == token:
+        return True
+    if cache_manager.is_connected and cache_manager.redis_client:
+        try:
+            renewed = await cache_manager.redis_client.eval(
+                _RENEW_CLAIM_LUA,
+                1,
+                _claim_key(org_id),
+                token,
+                _EXPORT_CLAIM_TTL_SECONDS,
+            )
+        except Exception as exc:
+            # The claim cannot be checked, but nor can a second export take
+            # it while Redis is unreachable; carry on rather than cut the
+            # file short.
+            logger.warning("Audit export claim renewal failed: {!r}", exc)
+            return True
+        return bool(renewed)
+    return False
 
-    A claim that outlived its TTL may since have gone to another export, so
-    a key now holding a different token is left alone.
-    """
+
+async def _release_export(org_id: str, token: str) -> None:
+    """Release a claim, but only the one this export took."""
     if _local_export_claims.get(org_id) == token:
         del _local_export_claims[org_id]
     if cache_manager.is_connected and cache_manager.redis_client:
-        key = f"audit_export:{org_id}"
         try:
-            if await cache_manager.redis_client.get(key) == token:
-                await cache_manager.redis_client.delete(key)
+            await cache_manager.redis_client.eval(
+                _RELEASE_CLAIM_LUA, 1, _claim_key(org_id), token
+            )
         except Exception as exc:
             logger.warning("Audit export claim release failed: {!r}", exc)
 
@@ -862,7 +902,7 @@ async def _start_export_file(
         "chain_seq_through": sealed_through,
     }
     return _ClaimedExportResponse(
-        _export_file_chunks(db, query, header),
+        _export_file_chunks(db, query, header, org_id, claim),
         org_id=org_id,
         claim=claim,
         media_type="application/json",
@@ -871,16 +911,25 @@ async def _start_export_file(
 
 
 async def _export_file_chunks(
-    db: AsyncSession, query: Select, header: dict[str, Any]
+    db: AsyncSession,
+    query: Select,
+    header: dict[str, Any],
+    org_id: str,
+    claim: str,
 ) -> AsyncIterator[str]:
     """The export file, one batch of rows at a time.
 
     ``total_entries`` closes the document because the count is only known
-    once the last row is written.
+    once the last row is written. The claim is renewed before each batch; a
+    stream that lost it stops, leaving a file without its closing count,
+    which no reader can take for a complete one.
     """
     yield json.dumps(header)[:-1] + ', "entries": ['
     total = 0
     async for batch in iter_row_batches(db, query, scalars=True):
+        if not await _renew_export(org_id, claim):
+            logger.warning("Audit export for org {} stopped: claim lost", org_id)
+            raise _ExportClaimLost(org_id)
         for log in batch:
             yield ("," if total else "") + json.dumps(_export_entry(log), default=str)
             total += 1
