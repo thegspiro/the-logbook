@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/05-training-officer-guide.md — CHAPTER 4",
+  "series": "Training Officer, Part 1",
+  "chapter": "Chapter 4",
+  "title": "Recording Training",
+  "callout": "Record a drill once for everyone who was there",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "history",
+      "section": "One member's record",
+      "say": "To work on one member's training, open their profile and select View Full History. This is John Smith's. His requirements are at the top, and below them, every record from the last twelve months."
+    },
+    {
+      "id": "edit",
+      "say": "His CPR card was recorded without its expiration date. Select Edit on the record, then enter the expiration date and the card number. A note to the member is optional."
+    },
+    {
+      "id": "saved",
+      "say": "Save changes. The record now shows when the card expires, and John is told what changed, with a notice in the app and an email."
+    },
+    {
+      "id": "files",
+      "section": "Certificates",
+      "say": "Files opens the record's attachments. Keep a copy of the card here. It is your proof for audits. Upload a PDF, an image or a Word document, up to twenty five megabytes, and download it again whenever you need it."
+    },
+    {
+      "id": "remove",
+      "say": "Uploaded the wrong file? The bin icon beside it removes it, and the record stays. As a training officer, you can remove any file on a record. A member can remove only files they uploaded. The photo that came with John's approved submission has no bin. The approval rests on it."
+    },
+    {
+      "id": "crew",
+      "section": "After a class",
+      "say": "A class run as a training event is credited when you finalize its attendance, which has its own video. For a drill on shift, open Submit Training, and select Record crew training."
+    },
+    {
+      "id": "what",
+      "say": "Name the training. Pick a suggestion when one fits, so the same drill has the same name every time. Then the type, the category, when it started, how many minutes it ran, who taught it, and where."
+    },
+    {
+      "id": "who",
+      "say": "Under Who was there, choose the shift, and everyone on it is checked. You are checked too. Find anyone else who came, and uncheck anyone who missed it."
+    },
+    {
+      "id": "send",
+      "say": "Send for review. Each member checked gets their own entry in the training officer's review queue."
+    },
+    {
+      "id": "approve",
+      "say": "Nobody is credited yet. The drill counts for each member once a training officer approves it. If you recorded it, another officer has to approve it."
+    }
+  ]
+}

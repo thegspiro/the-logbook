@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/05-training-officer-guide.md — MEMBER SELF-SUBMISSION and FIXING A MISTAKE",
+  "series": "Training Officer, Part 1",
+  "chapter": "Chapter 4",
+  "title": "Member Submissions and Fixing Mistakes",
+  "callout": "Void with a reason: it stops counting, and stays on file",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "queue",
+      "section": "Submissions",
+      "say": "Members can submit training they took on their own, like a CPR class. Everyone holding the Training Officer position is notified, and the submission waits here, under Records, on Submissions to Review."
+    },
+    {
+      "id": "open",
+      "say": "Open one to check it. You see the hours, the time the class started, and the certificate the member attached on the form."
+    },
+    {
+      "id": "approve",
+      "say": "If it's right, choose Approve, then Confirm Approval. A plain approval just lands on the member's record. One rule: you can't approve your own training. Another officer has to sign that off."
+    },
+    {
+      "id": "revision",
+      "section": "Sending it back",
+      "say": "This one has no certificate. Choose Request Revision and say what's missing. A reason is required, and the member is told why, so they can fix it and send it again."
+    },
+    {
+      "id": "reject",
+      "say": "Reject turns a submission down, again with a reason the member sees. This drill is already on Riley's record from attendance, so it would count twice."
+    },
+    {
+      "id": "history",
+      "section": "Fixing a mistake",
+      "say": "Mistakes can slip past an approval. On the member's profile, choose View Full History. Each record has Edit and Void."
+    },
+    {
+      "id": "edit",
+      "say": "If a record is only partly wrong, like thirty hours entered for a three hour drill, choose Edit and correct it. The member is told what changed, with your note."
+    },
+    {
+      "id": "void",
+      "say": "If it shouldn't count at all, like a class approved by mistake, choose Void and give a reason. The member is emailed that reason."
+    },
+    {
+      "id": "voided",
+      "say": "The record stops counting toward their hours and requirements, but it's never deleted. It stays in their history, marked voided, and both corrections go in the audit log. If part of it should still count, ask the member to submit it again."
+    }
+  ]
+}
