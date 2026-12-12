@@ -1033,7 +1033,9 @@ create_directories
         assert not (elsewhere / "audit_archives").exists()
 
     @staticmethod
-    def _run_update_step(tmp_path: Path, uid: int, env_text: str = ""):
+    def _run_update_step(
+        tmp_path: Path, uid: int, env_text: str = "", chown_fails: bool = False
+    ):
         """Runs update.sh's give_backend_folders with chown and chmod recorded,
         as root or not, against an install under tmp_path."""
         script = ROOT_DIR / "unraid" / "update.sh"
@@ -1042,14 +1044,14 @@ create_directories
 set -euo pipefail
 cd "{tmp_path}"
 log="{tmp_path}/calls"
-chown() {{ echo "chown $*" >> "$log"; }}
+chown() {{ echo "chown $*" >> "$log"; {"return 1" if chown_fails else ":"}; }}
 chmod() {{ echo "chmod $*" >> "$log"; }}
 id() {{ echo {uid}; }}
 err() {{ echo "$*" >&2; }}
 warn() {{ echo "$*" >&2; }}
 eval "$(sed -n '/^give_backend_folders() {{/,/^}}/p' "{script}")"
 APPDATA_DIR="{tmp_path}/appdata"
-give_backend_folders
+if ! give_backend_folders; then exit 1; fi
 """
         result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True)
         calls_file = tmp_path / "calls"
@@ -1073,6 +1075,17 @@ give_backend_folders
         assert archive.is_dir()
         assert f"chown -hR 1000:1000 {archive}" in calls
         assert f"chmod 700 {archive}" in calls
+
+    def test_unraid_update_stops_when_a_chown_fails(self, tmp_path: Path):
+        """Run as an if condition, the function does not get set -e, so a
+        failed chown (a read-only share) must fail it explicitly rather than
+        let the update rebuild around folders the backend cannot write."""
+        app = tmp_path / "appdata"
+        for folder in ("data", "uploads", "logs"):
+            (app / folder).mkdir(parents=True)
+        result, calls = self._run_update_step(tmp_path, uid=0, chown_fails=True)
+        assert result.returncode != 0
+        assert calls == [f"chown -hR 1000:1000 {app}/data"]
 
     def test_unraid_update_leaves_a_custom_archive_dir_alone(self, tmp_path: Path):
         app = tmp_path / "appdata"

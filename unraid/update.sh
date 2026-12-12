@@ -318,19 +318,24 @@ give_backend_folders() {
     fi
     for dir in data uploads logs; do
         if [ -d "$APPDATA_DIR/$dir" ]; then
-            chown -hR 1000:1000 "$APPDATA_DIR/$dir"
+            chown -hR 1000:1000 "$APPDATA_DIR/$dir" || return 1
         fi
     done
     # A custom AUDIT_ARCHIVE_DIR in .env is the operator's to provision.
     if [ -d "$APPDATA_DIR/data" ] && ! grep -q '^AUDIT_ARCHIVE_DIR=' .env 2>/dev/null; then
-        mkdir -p "$archive"
-        chown -hR 1000:1000 "$archive"
-        chmod 700 "$archive"
+        mkdir -p "$archive" || return 1
+        chown -hR 1000:1000 "$archive" || return 1
+        chmod 700 "$archive" || return 1
     fi
     return 0
 }
 
-give_backend_folders || exit 1
+# Called as an if condition, which suspends set -e inside the function, so each
+# step above returns its own failure.
+if ! give_backend_folders; then
+    err "Could not give the backend its folders; nothing was rebuilt."
+    exit 1
+fi
 
 # ---- Step 3: Rebuild images ---------------------------------------------
 
