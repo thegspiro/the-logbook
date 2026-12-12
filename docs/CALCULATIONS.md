@@ -242,10 +242,12 @@ repeat until a winner, a tie, or one candidate remains
 ### Runoffs
 
 A race with no winner after its tally (a tie under `runoff`, or no one
-reaching a majority) gets a runoff, race by race. `top_two` advances the top
-two (a multi-seat race keeps one more than its seats); `eliminate_lowest`
-drops only the last. A tie at the cut line is broken by ballot order. A race
-with no more candidates than seats has no runoff. Motions never run off.
+reaching a majority) gets a runoff, race by race. A race left without a
+winner by a tie re-runs between exactly the tied candidates. Otherwise
+`top_two` advances the top two (a multi-seat race keeps one more than its
+seats) and `eliminate_lowest` drops only the last; a tie at that cut line is
+broken by ballot order. A race with no more candidates than seats has no
+runoff. Motions never run off.
 
 ---
 
