@@ -366,6 +366,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                     the member to read. Officers always see everything.
                   </p>
                   <select
+                    aria-label="What the member sees"
                     value={getStringValue('skills_result_disclosure') || 'full'}
                     onChange={(e) => setDraft({ ...draft, skills_result_disclosure: e.target.value })}
                     className="form-input text-sm"
@@ -386,6 +387,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                       the member reads it. Practice attempts are never held back.
                     </p>
                     <select
+                      aria-label="When they see it"
                       value={getStringValue('skills_result_release') || 'on_completion'}
                       onChange={(e) => setDraft({ ...draft, skills_result_release: e.target.value })}
                       className="form-input text-sm"
@@ -451,6 +453,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                       Who should review reports before they are visible to trainees?
                     </p>
                     <select
+                      aria-label="Review Role"
                       value={getStringValue('report_review_role') || 'training_officer'}
                       onChange={(e) => setDraft({ ...draft, report_review_role: e.target.value })}
                       className="form-input text-sm"
@@ -480,6 +483,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                   </p>
                   <input
                     type="text"
+                    aria-label="Rating Label"
                     value={getStringValue('rating_label') || 'Performance Rating'}
                     onChange={(e) => setDraft({ ...draft, rating_label: e.target.value })}
                     placeholder="Performance Rating"
@@ -491,6 +495,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                   <p className="text-theme-text-primary mb-1 text-sm font-medium">Scale Type</p>
                   <p className="text-theme-text-muted mb-2 text-xs">How the rating is displayed</p>
                   <select
+                    aria-label="Scale Type"
                     value={currentScaleType}
                     onChange={(e) => {
                       const newDraft: Partial<TMConfig> = { ...draft, rating_scale_type: e.target.value };
@@ -522,6 +527,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                             <span className="text-theme-text-muted w-6 text-center font-mono text-sm">{level}</span>
                             <input
                               type="text"
+                              aria-label={`Scale label for level ${level}`}
                               value={labels[String(level)] || ''}
                               onChange={(e) => {
                                 const updated = { ...getLabelsValue(), [String(level)]: e.target.value };

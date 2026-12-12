@@ -367,6 +367,30 @@ describe('MyTrainingPage', () => {
       expect(screen.getByText('Report Review Workflow')).toBeInTheDocument();
     });
 
+    // Each control's visible title is a paragraph above it, not a <label>, so
+    // a screen reader announced a bare "combobox" with nothing to say what it
+    // set.
+    it('names every settings control after the title shown above it', async () => {
+      auth.permissions = ['training.manage'];
+      mockGetConfig.mockResolvedValue({
+        report_review_required: true,
+        rating_scale_type: 'competency',
+        skills_result_disclosure: 'full',
+      });
+      const user = userEvent.setup();
+      renderWithRouter(<MyTrainingPage />);
+
+      await user.click(await screen.findByRole('button', { name: /member visibility settings/i }));
+
+      expect(await screen.findByRole('combobox', { name: 'What the member sees' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'When they see it' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Review Role' })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Rating Label' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Scale Type' })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Scale label for level 1' })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Scale label for level 5' })).toBeInTheDocument();
+    });
+
     it('offers no save bar until a setting changes, then counts the changes', async () => {
       auth.permissions = ['training.configure'];
       mockGetConfig.mockResolvedValue({
