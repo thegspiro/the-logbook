@@ -232,8 +232,11 @@ test('capture 14-cohorts-01-syllabus', async ({ page }) => {
         for (let i = state.classes.length; i < SUBJECT_COUNT; i += 1) {
           state.classes.push({ ...courseClass(i, i * 2), counts_toward_certification: true });
         }
-        await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-        await dialog.waitFor({ state: 'detached' });
+        // A reload, not a close and reopen: the syllabus GET is held in the
+        // app's response cache, which still has three classes.
+        await page.reload();
+        await settle(page);
+        await manage.waitFor();
         await manage.click();
         await row('Skills Review').waitFor();
         await dialog.getByRole('heading', { name: 'Classes', exact: true }).scrollIntoViewIfNeeded();
