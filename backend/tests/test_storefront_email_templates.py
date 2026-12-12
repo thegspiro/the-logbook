@@ -490,7 +490,10 @@ class TestPartialAndAwkwardEdits:
         preview_module.EmailService = _Capturing
         try:
             await StorefrontPreviewService(db_session).send_test(
-                "order_confirmation", org.id, "quinn@example.org"
+                "order_confirmation",
+                org.id,
+                "quinn@example.org",
+                sent_by=str(uuid.uuid4()),
             )
         finally:
             preview_module.EmailService = _NoDelivery
