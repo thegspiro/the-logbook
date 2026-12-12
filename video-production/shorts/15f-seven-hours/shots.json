@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — SHORT 15f",
+  "title": "Why Your Old Test Says Seven Hours",
+  "callout": "Time limits are pass/fail criteria",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A ten-minute skill sheet. Recorded time: four hundred and twenty minutes. That's seven hours. Here's what happened.",
+      "caption": "Ten minutes, recorded as seven hours"
+    },
+    {
+      "id": "why",
+      "say": "The old version threw away your stopwatch reading on submit, and recorded finished minus started instead. Started it at nine, submitted it after lunch. Seven hours.",
+      "caption": "Finished minus started"
+    },
+    {
+      "id": "fixed",
+      "say": "Fixed in August 2026. The number on the stopwatch is what gets recorded. The wall clock is only a fallback when nothing was measured.",
+      "caption": "The stopwatch reading, recorded"
+    },
+    {
+      "id": "check",
+      "say": "Old records still show the old numbers. If a time limit decided a pass or a fail before August 2026, give it a second look.",
+      "caption": "Check old timed results"
+    }
+  ]
+}
