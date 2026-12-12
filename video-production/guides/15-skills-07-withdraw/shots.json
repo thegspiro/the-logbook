@@ -10,7 +10,10 @@
     "sub": "Free & Open Source",
     "url": "TheLogbook.us/help"
   },
-  "screen": { "width": 1180, "height": 820 },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
   "shots": [
     {
       "id": "hook",
@@ -44,7 +47,7 @@
     },
     {
       "id": "voided",
-      "say": "Void it."
+      "say": "Now confirm, and the result is voided."
     },
     {
       "id": "erase",
