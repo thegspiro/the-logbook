@@ -42,6 +42,7 @@ from app.models.apparatus import (
     MaintenanceIntervalUnit,
 )
 from app.models.apparatus_event import (
+    ApparatusEventCrewMessage,
     ApparatusEventEvocMode,
     ApparatusEventSeatCall,
     ApparatusEventSeatMethod,
@@ -861,6 +862,7 @@ __all__ = [
     "OpenSwapNotice",
     # Event request models
     # Apparatus event models
+    "ApparatusEventCrewMessage",
     "ApparatusEventEvocMode",
     "ApparatusEventSeatMethod",
     "ApparatusEventSeatType",

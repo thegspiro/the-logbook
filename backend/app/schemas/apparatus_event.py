@@ -331,6 +331,15 @@ class LastSeatCall(UTCResponseBase):
     sent_by_name: Optional[str] = None
 
 
+class LastCrewMessage(UTCResponseBase):
+    """When this night's crew was last messaged, by whom, and what was said."""
+
+    sent_at: datetime
+    recipients: int
+    sent_by_name: Optional[str] = None
+    message: str
+
+
 class CrewBoardResponse(UTCResponseBase):
     event_id: str
     title: str
@@ -359,6 +368,8 @@ class CrewBoardResponse(UTCResponseBase):
     warnings: List[DriverWarning] = Field(default_factory=list)
     # Coordinators only: a member has no use for it.
     last_seat_call: Optional[LastSeatCall] = None
+    # Coordinators only: the last message sent to this night's crew.
+    last_crew_message: Optional[LastCrewMessage] = None
 
 
 class SeatRequestDecline(BaseModel):
@@ -381,6 +392,25 @@ class SeatCallRequest(MemberAudiencePayload):
     @classmethod
     def _message(cls, value: Optional[str]) -> Optional[str]:
         return _blank_to_none(value)
+
+
+class CrewMessageRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+
+    @field_validator("message")
+    @classmethod
+    def _message(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Write a message for the crew.")
+        return stripped
+
+
+class CrewMessageResult(UTCResponseBase):
+    message: str
+    recipients: int
+    emailed: int
+    sent_at: datetime
 
 
 class SeatCallResult(UTCResponseBase):

@@ -1163,8 +1163,27 @@ for it.
   **Email members** on the crew card; see "Open-seat email" below.
 - **"Coordinator approves self sign-ups."** — built 2026-11-23 as a
   per-template setting; see "Self sign-up approval" below.
-- **"Message crew"** on the night. The existing event reminders reach a
-  night's RSVPs, which every seat holder has.
+- **"Message crew"** — built 2026-12-12; see "Message crew" below.
+
+### Message crew (owner decisions of 2026-12-12)
+
+**Message crew** on the crew card sends the members seated on that night a
+message, by email and as a notice in the app. It reaches this night only, not
+the run's other nights. The email is a **Department messages** notice, which
+members cannot turn off: they took a seat, and the message is about crewing
+it. It is never a text. The card shows coordinators when the crew was last
+messaged, by whom, to how many and what was said. Choices made without a
+ruling:
+
+- **Offered until the night is cancelled**, including after attendance is
+  finalized, so a coordinator can send a thank-you. It is hidden while
+  nobody holds a seat.
+- **A member who has left the department is skipped** even if they still
+  hold a seat. The count on the card is who it reached.
+- **Without email set up, the notices still go** to the app and the send is
+  recorded; the coordinator is told no email went out.
+- **Sending again is allowed and not blocked.** The card shows the last
+  message instead, so a second send is a decision.
 
 ### Self sign-up approval (owner decisions of 2026-11-23)
 

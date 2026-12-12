@@ -240,6 +240,22 @@ export interface CrewBoard {
   warnings: DriverWarning[];
   /** Coordinators only: when this run's open seats were last emailed. */
   last_seat_call: LastSeatCall | null;
+  /** Coordinators only: the last message sent to this night's crew. */
+  last_crew_message: LastCrewMessage | null;
+}
+
+export interface LastCrewMessage {
+  sent_at: string;
+  recipients: number;
+  sent_by_name: string | null;
+  message: string;
+}
+
+export interface CrewMessageResult {
+  message: string;
+  recipients: number;
+  emailed: number;
+  sent_at: string;
 }
 
 export interface LastSeatCall {

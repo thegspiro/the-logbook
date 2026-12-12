@@ -513,3 +513,43 @@ class ApparatusEventSeatRequest(Base):
             "status",
         ),
     )
+
+
+class ApparatusEventCrewMessage(Base):
+    """One message a coordinator sent a night's crew.
+
+    Kept so the crew card can say when the crew was last messaged and what
+    was said, which a second coordinator needs before sending another. Who it
+    reached is the night's seat list at the time; the count is kept rather
+    than the names, as the open-seat send log does.
+    """
+
+    __tablename__ = "apparatus_event_crew_messages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    event_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("events.id", ondelete="CASCADE"), nullable=False
+    )
+    sent_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    sent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    recipients: Mapped[int] = mapped_column(Integer, nullable=False)
+    emailed: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+
+    __table_args__ = (
+        Index(
+            "ix_apparatus_event_crew_messages_event",
+            "organization_id",
+            "event_id",
+            "sent_at",
+        ),
+    )

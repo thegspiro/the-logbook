@@ -31,10 +31,13 @@ from app.schemas.apparatus_event import (
     ConflictCheckRequest,
     ConflictCheckResponse,
     CrewBoardResponse,
+    CrewMessageRequest,
+    CrewMessageResult,
     CrewSeatResponse,
     CrewUnitResponse,
     DriverCandidatesResponse,
     EditorOptionsResponse,
+    LastCrewMessage,
     LastSeatCall,
     MySeatRequest,
     NightPlanUpdate,
@@ -50,6 +53,7 @@ from app.schemas.apparatus_event import (
     TemplateSeatResponse,
     TemplateUnitResponse,
 )
+from app.services.apparatus_crew_message_service import ApparatusCrewMessageService
 from app.services.apparatus_event_service import (
     ApparatusEventService,
     ConflictsNotAcknowledged,
@@ -290,6 +294,7 @@ async def _board(
         can_sign_up=viewer.can_sign_up,
         warnings=warnings or [],
         last_seat_call=await _last_seat_call(service, plan.series_id, viewer),
+        last_crew_message=await _last_crew_message(service, event_id, viewer),
     )
 
 
@@ -302,6 +307,17 @@ async def _last_seat_call(
         series_id, viewer.organization_id
     )
     return LastSeatCall(**last) if last else None
+
+
+async def _last_crew_message(
+    service: ApparatusEventService, event_id: str, viewer: _Viewer
+) -> LastCrewMessage | None:
+    if not viewer.can_manage:
+        return None
+    last = await ApparatusCrewMessageService(service.db).last_message(
+        event_id, viewer.organization_id
+    )
+    return LastCrewMessage(**last) if last else None
 
 
 # ---------------------------------------------------------------------------
@@ -1034,3 +1050,53 @@ async def email_open_seats(
     )
     await db.commit()
     return SeatCallResult(**result)
+
+
+@router.post("/events/{event_id}/crew-message", response_model=CrewMessageResult)
+async def message_crew(
+    event_id: str,
+    data: CrewMessageRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("apparatus_events.manage")),
+):
+    """
+    Message the members holding a seat on this night: an email (sent as a
+    Department message, which members cannot turn off) and a bell notice
+    each. Never a text. Recorded, and the crew card shows the last one.
+
+    **Requires permission: apparatus_events.manage**
+    """
+    viewer = _viewer(current_user)
+    org = (
+        await db.execute(
+            select(Organization).where(Organization.id == viewer.organization_id)
+        )
+    ).scalar_one_or_none()
+    try:
+        result = await ApparatusCrewMessageService(db).send(
+            event_id,
+            org,
+            viewer.organization_id,
+            viewer.id,
+            data.message,
+            settings.FRONTEND_URL,
+        )
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Apparatus event not found")
+    except ValueError as exc:
+        raise _bad_request(exc)
+    await log_audit_event(
+        db=db,
+        event_type="apparatus_event_crew_messaged",
+        event_category="events",
+        severity="info",
+        event_data={
+            "event_id": event_id,
+            "recipients": result["recipients"],
+            "emailed": result["emailed"],
+        },
+        user_id=viewer.id,
+        username=viewer.username,
+    )
+    await db.commit()
+    return CrewMessageResult(**result)
