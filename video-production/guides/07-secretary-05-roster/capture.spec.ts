@@ -439,6 +439,24 @@ async function mock(page: Page) {
         if (body.member_class) target.member_class = body.member_class;
         return json(route, record(target));
       }
+      // The profile's Service History card; the helpers' catch-all answers
+      // without `periods`, which the card reads unguarded.
+      if (sub === 'service-history') {
+        return json(route, {
+          user_id: target.id,
+          hire_date: target.hire_date,
+          periods: [],
+          credited_days: 0,
+          credited_years: 0,
+          prior_days: 0,
+          effective_service_start: target.hire_date,
+          is_recorded: false,
+          is_estimated: false,
+          default_rejoin_credit: 'continue',
+        });
+      }
+      if (sub === 'supervisor') return json(route, { member_id: target.id, current: null, history: [] });
+      if (sub === 'leaves-of-absence') return json(route, []);
       return route.fallback();
     }
   );
