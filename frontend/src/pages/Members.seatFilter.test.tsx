@@ -166,6 +166,33 @@ describe('Members roster — Time in seat', () => {
     expect(row).toBe('Brian,Anderson,u2,,active,,,Driver/Operator,This year,36,3,7');
   });
 
+  it('labels an export with the seat and period its hours were read for, not a newer choice still loading', async () => {
+    grant(['scheduling.report', 'members.manage']);
+    const user = userEvent.setup();
+    renderWithRouter(<Members />);
+    await screen.findByRole('table');
+
+    await user.selectOptions(screen.getByLabelText('Time in seat'), 'driver');
+    const table = screen.getByRole('table');
+    await waitFor(() => expect(within(table).queryByText('Laura Adams')).not.toBeInTheDocument());
+
+    // The all-time read is held open, so the export runs while the roster
+    // still holds this year's figures.
+    let release: (value: unknown) => void = () => undefined;
+    mockSeatHours.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve;
+      })
+    );
+    await user.selectOptions(screen.getByLabelText('Period'), 'all_time');
+    await waitFor(() => expect(mockSeatHours).toHaveBeenLastCalledWith({ position: 'driver' }));
+    await user.click(screen.getAllByTitle('Export to CSV')[0] ?? document.body);
+
+    const csv = String(mockDownloadCsv.mock.calls[0]?.[0]);
+    expect(csv.split(/\r?\n/)[1]).toBe('Brian,Anderson,u2,,active,,,Driver/Operator,This year,36,3,7');
+    release({ position: 'driver', members: [] });
+  });
+
   it('exports the roster alone when no seat is chosen', async () => {
     grant(['scheduling.report', 'members.manage']);
     const user = userEvent.setup();
