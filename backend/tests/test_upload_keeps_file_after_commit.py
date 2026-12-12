@@ -1,4 +1,4 @@
-"""An upload removes its stored file only when its rows did not commit.
+"""An upload removes its stored file only on a failure before its rows commit.
 
 Each upload stores its file, writes the rows that link it, and removes the
 file if that write fails. The removal wrapped the whole service call, and the
@@ -7,7 +7,9 @@ to auto-advance the applicant). A failure after the commit therefore deleted
 the file of a document and record that were already committed, leaving rows
 that point at nothing. The commit now ends the guarded part: a failure up to
 and including it still removes the file and leaves no rows, one after it
-keeps both.
+keeps both. A failure the commit itself reports still removes the file, which
+includes a lost reply to a COMMIT the server applied; that window is not
+closed here.
 """
 
 import io
@@ -118,6 +120,9 @@ class TestApparatusPhoto:
 
         with pytest.raises(RuntimeError):
             await self._upload(db_session, vehicle_id, officer)
+        # What get_db does with the request's transaction after an error:
+        # only what the endpoint committed survives it.
+        await db_session.rollback()
 
         assert await _count(db_session, Document, Document.source_id == vehicle_id) == 1
         assert (
@@ -197,6 +202,9 @@ class TestApparatusDocument:
 
         with pytest.raises(RuntimeError):
             await self._upload(db_session, vehicle_id, officer)
+        # What get_db does with the request's transaction after an error:
+        # only what the endpoint committed survives it.
+        await db_session.rollback()
 
         assert await _count(db_session, Document, Document.source_id == vehicle_id) == 1
         assert (
@@ -270,6 +278,9 @@ class TestFacilityFiles:
 
         with pytest.raises(RuntimeError):
             await getattr(self, upload)(db_session, facility_id, editor)
+        # What get_db does with the request's transaction after an error:
+        # only what the endpoint committed survives it.
+        await db_session.rollback()
 
         assert (
             await _count(db_session, Document, Document.source_id == facility_id) == 1
@@ -317,6 +328,9 @@ class TestLibraryDocument:
 
         with pytest.raises(RuntimeError):
             await library._upload(db_session, clerk)
+        # What get_db does with the request's transaction after an error:
+        # only what the endpoint committed survives it.
+        await db_session.rollback()
 
         assert (
             await _count(db_session, Document, Document.organization_id == org_id) == 1
