@@ -48,7 +48,6 @@ export const SEE_ALL_TESTERS_PERMISSION = 'settings.manage';
  */
 const MODULE_DISABLED_CODE = 'LB-ORG-002';
 
-export const TEST_STATUSES = ['untested', 'pass', 'fail', 'blocked'] as const;
 export type TestStatus = TestingCheckStatus;
 
 export interface TestResult {
