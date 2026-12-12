@@ -216,13 +216,18 @@ async def _start_mfa_grace(db: AsyncSession, user: User, now: datetime) -> datet
     cycle MySQL cannot see.
     """
     user_id = str(user.id)
+    organization_id = str(user.organization_id)
     # The column holds whole seconds; stamping exactly what it stores lets the
     # request that starts the clock report the same start as the ones that
     # read it back.
     now = now.replace(microsecond=0)
     result = await db.execute(
         update(User)
-        .where(User.id == user_id, User.mfa_grace_started_at.is_(None))
+        .where(
+            User.id == user_id,
+            User.organization_id == organization_id,
+            User.mfa_grace_started_at.is_(None),
+        )
         .values(mfa_grace_started_at=now)
         .execution_options(synchronize_session=False)
     )
@@ -239,7 +244,7 @@ async def _start_mfa_grace(db: AsyncSession, user: User, now: datetime) -> datet
     started = (
         await db.execute(
             select(User.mfa_grace_started_at)
-            .where(User.id == user_id)
+            .where(User.id == user_id, User.organization_id == organization_id)
             .with_for_update(read=True)
         )
     ).scalar_one_or_none()
