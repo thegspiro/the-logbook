@@ -10,7 +10,10 @@
     "sub": "Free & Open Source",
     "url": "TheLogbook.us/help"
   },
-  "screen": { "width": 1180, "height": 820 },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
   "shots": [
     {
       "id": "used",
@@ -22,11 +25,11 @@
     },
     {
       "id": "self",
-      "say": "They're already named as the candidate, so drilling on your own is a single tap."
+      "say": "Their own name is already filled in as the candidate, so practicing on your own takes one tap."
     },
     {
       "id": "peer",
-      "say": "Or swap in a peer. Two probies can drill each other on a Saturday without an officer standing there."
+      "say": "Or swap in another member instead. Two probies can drill each other on a Saturday without an officer standing there."
     },
     {
       "id": "officer",
@@ -38,7 +41,7 @@
     },
     {
       "id": "theirs",
-      "say": "The candidate can see their own practice results, and delete them. They're their notes. They're kept for a year, and then they're gone."
+      "say": "The candidate can see their own practice results, and delete them, because those are their notes. The department keeps them for one year by default, and then they're removed."
     },
     {
       "id": "never",
