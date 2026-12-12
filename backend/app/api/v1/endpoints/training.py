@@ -1789,6 +1789,21 @@ async def void_record(
         source_id=str(record_id),
         verified_by=current_user.id,
     )
+    # An officer who applied a submission to a requirement on approval filed
+    # that credit under the submission's id, so it is reversed here too, as
+    # reversing the approval does.
+    approved_from = await db.execute(
+        select(TrainingSubmission.id).where(
+            TrainingSubmission.training_record_id == str(record_id),
+            TrainingSubmission.organization_id == str(current_user.organization_id),
+        )
+    )
+    for submission_id in approved_from.scalars().all():
+        credits_reversed += await program_service.reverse_credits_for_source(
+            organization_id=current_user.organization_id,
+            source_id=str(submission_id),
+            verified_by=current_user.id,
+        )
 
     record.status = TrainingStatus.CANCELLED
     record.voided_at = datetime.now(timezone.utc)
