@@ -516,16 +516,18 @@ def build_body(data: ReportData, tz: ZoneInfo) -> str:
 
 async def _send_to_members(
     db: AsyncSession,
+    organization: Organization,
     members: Sequence[User],
     subject: str,
     html_body: str,
 ) -> tuple[int, List[str]]:
     """Email each member on their own; (emails sent, ids of those not reached)."""
+    mailer = EmailService(organization=organization)
     sent_total = 0
     missed: List[str] = []
     for member in members:
         try:
-            sent, _failed = await EmailService().send_email(
+            sent, _failed = await mailer.send_email(
                 to_emails=[member.email],
                 subject=subject,
                 html_body=html_body,
@@ -577,7 +579,9 @@ async def _retry_missed_recipients(
         await db.commit()
         return 0
     subject, html_body = await _build_report(db, organization, moment, local_tz)
-    sent_total, missed = await _send_to_members(db, members, subject, html_body)
+    sent_total, missed = await _send_to_members(
+        db, organization, members, subject, html_body
+    )
     if missed and attempts >= MAX_RETRY_ATTEMPTS:
         logger.warning(
             "Weekly security report for organization {} never reached {} "
@@ -629,7 +633,9 @@ async def send_weekly_security_report(
         return 0
 
     subject, html_body = await _build_report(db, organization, moment, local_tz)
-    sent_total, missed = await _send_to_members(db, recipients, subject, html_body)
+    sent_total, missed = await _send_to_members(
+        db, organization, recipients, subject, html_body
+    )
     if sent_total:
         _record_sent(
             organization,

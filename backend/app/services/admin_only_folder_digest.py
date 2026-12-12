@@ -130,10 +130,11 @@ async def send_admin_only_folder_digest(
         chip="Documents",
     )
 
+    mailer = EmailService(organization=organization)
     sent_total = 0
     for member in recipients:
         try:
-            sent, _failed = await EmailService().send_email(
+            sent, _failed = await mailer.send_email(
                 to_emails=[member.email],
                 subject=(
                     f"{len(folders)} document folder(s) only administrators " "can open"
