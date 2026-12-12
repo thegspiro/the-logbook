@@ -470,6 +470,20 @@ async function mock(page: Page) {
       return route.fallback();
     }
   );
+  // The scanned member's profile; the helpers' catch-all answers with an
+  // empty object, which the card draws as "Requirements /".
+  await page.route('**/api/v1/training/compliance-summary/**', (route) =>
+    json(route, {
+      compliance_status: 'compliant',
+      compliance_label: 'Compliant',
+      requirements_met: 5,
+      requirements_total: 5,
+      hours_this_year: 36,
+      active_certifications: 3,
+      certs_expiring_soon: 0,
+      certs_expired: 0,
+    })
+  );
   await page.route(
     (url) => url.pathname === '/api/v1/roles',
     (route) => json(route, ROLES)
@@ -781,13 +795,15 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
       const startDate = main.locator('#manual-clock-in');
       await tap(page, startDate);
       await startDate.fill(dayKey(LOG_DAY));
-      await choose(page, main.getByRole('combobox', { name: 'Start time hour' }), '6');
-      await choose(page, main.getByRole('combobox', { name: 'Start time AM/PM' }), 'PM');
       await expect(main.locator('#manual-clock-out')).toHaveValue(dayKey(LOG_DAY));
-      // PM first: an hour of 8 against the end's 10 AM would put the end
-      // before the start and flash the form's error between the two picks.
+      // The end first, PM before the hour: every intermediate pair then keeps
+      // the end after the start, so the form's "End time must be after start
+      // time" error never flashes between picks.
       await choose(page, main.getByRole('combobox', { name: 'End time AM/PM' }), 'PM');
       await choose(page, main.getByRole('combobox', { name: 'End time hour' }), '8');
+      await choose(page, main.getByRole('combobox', { name: 'Start time hour' }), '6');
+      await choose(page, main.getByRole('combobox', { name: 'Start time AM/PM' }), 'PM');
+      await expect(main.getByText('End time must be after start time')).toHaveCount(0);
       await expect(main.getByText('2h 0m', { exact: true })).toBeVisible();
       await type(page, main.locator('#manual-description'), LOG_TEXT);
     });
