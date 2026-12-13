@@ -3594,13 +3594,22 @@ class FormsService:
             from app.services.inventory_service import InventoryService
 
             inventory_service = InventoryService(self.db)
-            assignment, error = await inventory_service.assign_item_to_user(
-                item_id=mapped_data["item_id"],
-                user_id=mapped_data["member_id"],
-                organization_id=submission.organization_id,
-                assigned_by=submission.submitted_by or mapped_data["member_id"],
-                reason=mapped_data.get("reason", "Assigned via form submission"),
-            )
+            # The assignment is committed with the submission's
+            # integration_processed marker, by `_process_integrations`, not on
+            # its own: a repeat under the same submission key re-runs the
+            # integrations of a submission still marked unprocessed, so an
+            # assignment that outlived a failed final commit would be made
+            # again (pitfall #36). The savepoint confines a failed write to
+            # this integration, so the others' results can still be recorded.
+            async with self.db.begin_nested():
+                assignment, error = await inventory_service.assign_item_to_user(
+                    item_id=mapped_data["item_id"],
+                    user_id=mapped_data["member_id"],
+                    organization_id=submission.organization_id,
+                    assigned_by=submission.submitted_by or mapped_data["member_id"],
+                    reason=mapped_data.get("reason", "Assigned via form submission"),
+                    commit=False,
+                )
 
             if error:
                 return {"success": False, "error": sanitize_error_message(error)}

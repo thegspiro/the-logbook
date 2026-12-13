@@ -13346,11 +13346,17 @@ never finished (the first attempt failed after storing it) has them finished
 by the repeat, under the same row lock the first attempt takes, so only one of
 the two files the event request. That run keeps the public gates, so closed
 intake stays closed, but the daily allowance is charged once per submission:
-a repeat of an attempt that already took a slot is not charged again. Two copies landing within milliseconds of each other are
-settled by the unique constraint, or, where the first copy's row makes the
-second fail the one-response rule or the daily allowance, by a locking
-re-lookup before that refusal is returned; either way the second answers with
-the first, though it may already have used a slot of the daily allowance. A
+a repeat of an attempt that already took a slot is not charged again. Two
+copies landing within milliseconds of each other are settled by the unique
+constraint, or, where the first copy's row makes the second fail the
+one-response rule or the daily allowance, by a locking re-lookup before that
+refusal is returned; either way the second answers with the first, though it
+may already have used a slot of the daily allowance. **Accepted (owner
+decision 2026-12-13):** when the first copy has taken the day's last slot but
+has not yet stored its row, the second finds no row to answer with and is
+refused as over the daily allowance, although the first is filed. Closing it
+would take a Redis claim held while a copy is in flight, which is out of
+proportion to two copies racing for the last slot of the day. A
 form filled in again from scratch is a new submission, as is any submission
 that sends no key. As recorded:
 
