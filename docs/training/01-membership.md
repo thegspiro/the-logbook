@@ -156,6 +156,13 @@ see this filter. If the hours cannot be read, a message says so (_"Could not
 read time in that seat"_ when there is no fuller reason) and the directory is
 left unfiltered.
 
+_(2026-12-12)_ With a seat chosen, **Export to CSV** (for officers with
+**members.manage**) adds five columns after **Hire Date**: **Seat**,
+**Period**, **Hours in Seat**, **Shifts in Seat** and **Calls in Seat**, so
+the file holds the figures the roster shows beside each name. It exports the
+narrowed roster, or the members you selected. With **Any time in seat** the
+file is unchanged.
+
 ![The Members roster with Time as Driver/Operator and This year chosen: the roster narrowed to members with time in that seat, and an Hours in seat column giving each one's hours and shifts](./images/01-79-roster-time-in-seat.png)
 
 ### Who Sees What on Profiles and Contact Details
