@@ -84,7 +84,7 @@
     },
     {
       "id": "logs",
-      "say": "If something looks wrong, read the backend's recent log. Application startup complete means the backend is ready."
+      "say": "If something looks wrong, read the application server's recent log. Application startup complete means the server is ready."
     },
     {
       "id": "finish",
