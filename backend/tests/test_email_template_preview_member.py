@@ -56,3 +56,29 @@ def test_a_type_with_no_recipient_fields_fills_every_name():
     assert values["member_name"] == "Terry Bingham"
     assert values["first_name"] == "Terry"
     assert values["user_email"] == "terry@example.org"
+
+
+@pytest.mark.parametrize(
+    "template_type",
+    [
+        EmailTemplateType.SESSION_WAIVER_DECIDED.value,
+        EmailTemplateType.MEETING_WAIVER_DECIDED.value,
+    ],
+)
+def test_a_waiver_decision_names_the_member_as_its_requester(template_type):
+    # The decision goes to the member who asked, so a customized template
+    # that prints {{member_name}} names the same person it greets.
+    values = _preview_member_context(template_type, TERRY, None)
+
+    assert values == {
+        "recipient_name": "Terry Bingham",
+        "member_name": "Terry Bingham",
+    }
+
+
+def test_a_waiver_request_still_names_the_sample_requester():
+    values = _preview_member_context(
+        EmailTemplateType.SESSION_WAIVER_REQUESTED.value, TERRY, None
+    )
+
+    assert values == {"recipient_name": "Terry Bingham"}
