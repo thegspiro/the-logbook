@@ -918,10 +918,12 @@ async def upload_record_attachment(
 
     try:
         await db.commit()
-        await db.refresh(record)
     except Exception as e:
         await file_storage.delete_quietly(file_path)
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    # Past the commit: the list names the file, so a failure from here on
+    # must not remove it.
+    await db.refresh(record)
 
     return {
         "record_id": record_id,

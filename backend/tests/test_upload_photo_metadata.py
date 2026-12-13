@@ -767,7 +767,7 @@ class TestDocumentName:
     async def _upload(self, monkeypatch, upload, name):
         created: list = []
 
-        async def _create(org_id, doc_data, user_id):
+        async def _create(org_id, doc_data, user_id, **_kwargs):
             created.append(doc_data)
             raise _Stored
 

@@ -203,7 +203,7 @@ describe('csvRows', () => {
     expect(header?.slice(-5, -2)).toEqual(['Materials handed out', 'Photos', 'Outcome']);
     expect(first?.slice(-5, -2)).toEqual([
       '12 Smoke alarms; 100 Flyers',
-      'Without consent',
+      'Without consent — do not publish',
       'Follow up with the principal',
     ]);
   });

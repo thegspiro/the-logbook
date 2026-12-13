@@ -720,6 +720,29 @@ record**, and follows those records from then on. Sending the same removal
 twice does not remove that remaining card: the second request is refused and
 the list is read again.
 
+**Withdrawing a card that training earned.** On a card marked **From a
+training record**, the remove button reads **Withdraw**. You can give a
+reason; it is optional. The card stays on the member's profile, marked
+**Withdrawn** with the date, your name and the reason, and it no longer
+clears the member for any shift seat. Training does not bring it back:
+saving the member's record again, or the member completing the course
+again, leaves it withdrawn. Only an officer does, in one of two ways:
+
+- **Restore** counts the card again on whatever the member's completed
+  training supports now. If no completed training supports it any more, the
+  card is removed from the profile instead.
+- **Edit** and save it brings it back as your own entry, on the dates you
+  give it.
+
+A qualification import does not bring a withdrawn card back. A row for one
+is listed as an error in the preview, and nothing is written for it until the
+card is restored on the member's profile. If members' records change between
+the preview and **Import**, so that the import would write something the
+preview did not show, it is refused and the file is checked again.
+
+A withdrawn card does not stop a department-defined qualification from being
+deleted.
+
 A completion with no expiry date of its own takes its expiry from the
 course's renewal cycle. A completion with no completion date either, on a
 course that has a renewal cycle, earns nothing until it is given a date:
@@ -3972,6 +3995,44 @@ _(2026-11-23)_ **Waiting for a decision** and the decided list each load 50
 requests at a time, with their own **Show more waiting requests** and **Show
 more decided requests** buttons. Before, a page of decided requests could come
 up short, and waiting requests past the 200th could not be reached at all.
+
+### Approving a whole series at once _(2026-12-12)_
+
+**Who can do this:** anyone who decides the member's requests.
+
+When a member asks to be excused from several sessions of one series in one
+go, **Waiting for a decision** shows those requests together under one line,
+for example _"Sam Member · Company Drill series · 3 sessions"_, earliest
+session first. Each request still opens its own page, where you can approve,
+deny or ask about it on its own.
+
+**Approve all** on that line approves the requests listed under it. You
+confirm first. The list loads 50 waiting requests at a time, so a long series
+can carry on past the bottom of the list: those further down are not approved
+until you reach them, and the member's notice counts them as still waiting.
+Then:
+
+- The requests are approved earliest first, each checked as approving it alone
+  would be. A request that cannot be approved stays waiting, and the page says
+  how many and why, for example _"1 request is still waiting, to be decided on
+  its own: Approving this would exceed the department's cap: the member has
+  already had 2 of 2 waivers approved in 2026."_ So a limit is used up in date
+  order. A request that has closed undecided, or is waiting on the member to
+  confirm a moved session, also stays as it is.
+- Each request gets its own entry in its decision log, as if you had approved
+  it on its own.
+- The member gets **one** notice and **one** email for the batch, listing the
+  approved dates, for example _"Your requests to be excused from 3 sessions of
+  "Company Drill": November 20, November 27 and December 4, 2026 were
+  approved."_ If any were left waiting, the notice adds how many. It opens
+  **My Training**, where the member's requests are listed. The email uses your
+  department's decision template.
+- Holders of the **Copy decisions to** positions get one copy for the batch,
+  without the member's reason or category.
+
+There is no **Deny all**: a denial needs its own reason, so each one is denied
+on its own page. Documents filed with a series are still stored with each
+request.
 
 ### Asking a member for more information _(2026-11-13)_
 

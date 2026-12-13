@@ -88,8 +88,9 @@ async def store_as_document(
     ``Document`` for it in *folder*.
 
     Flushes, does not commit: the caller adds its own link row in the same
-    transaction. If that transaction fails the caller removes the file with
-    :func:`discard_file`.
+    transaction. If that transaction fails before it commits, the caller
+    removes the file with :func:`discard_file`; never after, when the
+    committed rows link it.
     """
     organization_id = str(user.organization_id)
     # Chosen before the write so the file is filed under its own document
