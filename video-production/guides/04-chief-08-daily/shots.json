@@ -67,7 +67,7 @@
     },
     {
       "id": "actions",
-      "say": "Back on the dashboard, the Action Items tile opens every open item from meetings and minutes, soonest due first. One is overdue."
+      "say": "Back on the dashboard, the Action Items tile opens every open item from meetings and minutes, with the earliest due date at the top. One is overdue."
     },
     {
       "id": "certs",
