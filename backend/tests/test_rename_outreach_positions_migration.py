@@ -13,16 +13,29 @@ import sqlalchemy as sa
 from alembic.operations import Operations
 from alembic.runtime.migration import MigrationContext
 
-from app.services.email_templates_outreach import (
-    HEADCOUNT_REMINDER_HTML,
-    HEADCOUNT_REMINDER_TEXT,
-)
-
 pytestmark = pytest.mark.unit
 
 VERSIONS = Path(__file__).resolve().parents[1] / "alembic" / "versions"
 MATCHES = sorted(VERSIONS.glob("*_1a5c18b46791_*.py"))
 assert len(MATCHES) == 1, f"expected exactly one migration, found {MATCHES}"
+
+
+def _load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# The reminder as this revision left it. Frozen, not the shipped default: the
+# default has since been reworded (c4e81a6f2d93), and the old wording this
+# revision rewrites is no longer in it. c4e81a6f2d93 freezes this very body as
+# its starting point, so it is read from there rather than copied a third time.
+_AFTER = _load(
+    next(VERSIONS.glob("*_c4e81a6f2d93_*.py")), "_outreach_wording_frozen"
+).PREVIOUS["guest_headcount_reminder"]
+HEADCOUNT_REMINDER_HTML = _AFTER["html_body"]
+HEADCOUNT_REMINDER_TEXT = _AFTER["text_body"]
 
 ORG = "org-1"
 OLD_MANAGER = "Public Outreach"
@@ -45,10 +58,7 @@ assert OLD_TEXT != HEADCOUNT_REMINDER_TEXT
 
 
 def _migration():
-    spec = importlib.util.spec_from_file_location("rename_outreach", MATCHES[0])
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return _load(MATCHES[0], "rename_outreach")
 
 
 def _run(engine, direction="upgrade"):
