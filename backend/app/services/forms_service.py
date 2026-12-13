@@ -3759,9 +3759,8 @@ class FormsService:
         from app.core.cache import cache_manager
 
         marker = f"daily_cap_slot:pub_event_request:{submission.id}"
-        client = cache_manager.redis_client
-        connected = cache_manager.is_connected and client is not None
-        if connected:
+        client = cache_manager.redis_client if cache_manager.is_connected else None
+        if client is not None:
             try:
                 if await client.exists(marker):
                     return False
@@ -3775,7 +3774,7 @@ class FormsService:
             f"pub_event_request:{submission.organization_id}", limit
         ):
             return True
-        if connected:
+        if client is not None:
             try:
                 # Outlives the cap key's ~26h window, so a repeat inside that
                 # window can never be charged again.
