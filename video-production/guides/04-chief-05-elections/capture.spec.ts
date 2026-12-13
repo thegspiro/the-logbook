@@ -268,7 +268,7 @@ const USERS = [
   member(1, 'u-ellison', 'Jamie', 'Ellison', { rank: 'deputy_chief' }),
   member(2, WHITFIELD, 'Dana', 'Whitfield', { rank: 'captain' }),
   member(3, 'u-reyes', 'Marco', 'Reyes', { rank: 'lieutenant' }),
-  member(4, 'u-natarajan', 'Priya', 'Natarajan'),
+  member(4, 'u-holt', 'Grace', 'Holt'),
   member(5, 'u-okafor', 'Sam', 'Okafor'),
   member(6, 'u-patel', 'Chris', 'Patel'),
   member(7, 'u-park', 'Riley', 'Park'),
@@ -532,7 +532,7 @@ function candidate(n: number, name: string, position: string, statement: string 
 const SLATE = [
   candidate(0, 'Dana Whitfield', 'Captain', STATEMENT),
   candidate(1, 'Marco Reyes', 'Captain'),
-  candidate(2, 'Priya Natarajan', 'Lieutenant'),
+  candidate(2, 'Grace Holt', 'Lieutenant'),
   candidate(3, 'Sam Okafor', 'Lieutenant'),
   candidate(4, 'Chris Patel', 'Treasurer'),
 ];
@@ -600,7 +600,7 @@ const STATS = {
 const TALLY: [string, number][] = [
   ['Dana Whitfield', 7],
   ['Marco Reyes', 3],
-  ['Priya Natarajan', 6],
+  ['Grace Holt', 6],
   ['Sam Okafor', 4],
   ['Chris Patel', 10],
 ];
@@ -1133,7 +1133,7 @@ test('capture 04-chief-05-elections', async ({ page }) => {
       const captain = main.getByLabel('Dana Whitfield: 7 votes, 70%, winner', { exact: true });
       await centre(page, captain);
       await page.waitForTimeout(1200);
-      const lieutenant = main.getByLabel('Priya Natarajan: 6 votes, 60%, winner', { exact: true });
+      const lieutenant = main.getByLabel('Grace Holt: 6 votes, 60%, winner', { exact: true });
       await centre(page, lieutenant);
       await expect(main.getByLabel('Chris Patel: 10 votes, 100%, winner', { exact: true })).toBeAttached();
       await page.waitForTimeout(900);
