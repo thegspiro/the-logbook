@@ -98,10 +98,22 @@ def meets_required_hours(total: Optional[float], required: Optional[float]) -> b
     total that meets the target as recorded therefore meets it too, or the
     rule would fail a member the old one passed.
     """
-    raw = float(total or 0)
     target = float(required or 0)
     floor = target - HOURS_TARGET_TOLERANCE * max(target, 1.0)
-    return raw >= floor or round_hours_to_quarter(raw) >= floor
+    return meets_recorded_hours(total, required) or (
+        round_hours_to_quarter(total) >= floor
+    )
+
+
+def meets_recorded_hours(total: Optional[float], required: Optional[float]) -> bool:
+    """Whether the recorded total, not the figure shown, meets a target.
+
+    Only for a decision that acts rather than reports: completing a training
+    program, which certifies EVOC drivers, needs the full hours (owner
+    decision, 2026-12-13). Absorbs floating-point drift and nothing more.
+    """
+    target = float(required or 0)
+    return float(total or 0) >= target - HOURS_TARGET_TOLERANCE * max(target, 1.0)
 
 
 def round_hours_exact(hours: Optional[float]) -> float:
