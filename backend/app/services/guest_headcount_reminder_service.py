@@ -34,7 +34,7 @@ department's switch on the Outreach Close-out Reminder template.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from typing import List, Optional
 
 from loguru import logger
@@ -110,6 +110,21 @@ def describe_missing(missing: List[str]) -> str:
 NOTIFICATION_CATEGORY = "event_headcount"
 
 
+def closeout_cutoff(today: date, tz: tzinfo, days_after: int) -> datetime:
+    """The UTC instant an event must have ended before to be reminded about:
+    midnight on the department's calendar, ``days_after - 1`` days before
+    today. With the default of one, an event that ended before today ended
+    "yesterday or earlier", so the next morning's run is the one that
+    reminds.
+
+    The days are counted on the calendar before converting: subtracting
+    24-hour periods from today's midnight in UTC lands an hour off it across
+    a daylight-saving change, and moves an event that ended near midnight to
+    the wrong day."""
+    day = today - timedelta(days=days_after - 1)
+    return datetime.combine(day, time.min, tzinfo=tz).astimezone(timezone.utc)
+
+
 @dataclass
 class ReminderCounts:
     events: int = 0
@@ -134,12 +149,11 @@ class GuestHeadcountReminderService:
         # the days the department waits: with the default of one, an event
         # that ended before today ended "yesterday or earlier", so the first
         # run after it, the next morning, is the one that reminds.
-        today = org_today(organization)
-        tz = scheduling_timezone(organization)
-        start_of_today = datetime.combine(today, time.min, tzinfo=tz).astimezone(
-            timezone.utc
+        ended_before = closeout_cutoff(
+            org_today(organization),
+            scheduling_timezone(organization),
+            config.closeout_days_after,
         )
-        ended_before = start_of_today - timedelta(days=config.closeout_days_after - 1)
         earliest_end = ended_before - timedelta(days=LOOKBACK_DAYS)
 
         # When it ended by the rule every other screen uses: the finish a

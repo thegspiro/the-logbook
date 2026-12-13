@@ -6,7 +6,9 @@ through ``EventSettingsUpdate``, and the closing line is a pure function of the
 request's status.
 """
 
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 from pydantic import ValidationError
@@ -18,6 +20,7 @@ from app.services.email_template_service import (
     DEFAULT_EVENT_REQUEST_STATUS_TEXT,
 )
 from app.services.event_request_service import request_status_closing
+from app.services.guest_headcount_reminder_service import closeout_cutoff
 from app.utils.outreach_reminders import (
     DAYS_MAX,
     DAYS_MIN,
@@ -145,3 +148,24 @@ class TestTheCompletedEmailSaysThankYou:
         assert "{{closing}}" in DEFAULT_EVENT_REQUEST_STATUS_HTML
         assert "{{closing}}" in DEFAULT_EVENT_REQUEST_STATUS_TEXT
         assert "Thank you for your request." not in DEFAULT_EVENT_REQUEST_STATUS_HTML
+
+
+class TestTheCloseOutCutoffFollowsTheCalendar:
+    """Midnight on the department's calendar, ``days - 1`` days before today,
+    whatever daylight saving did in between — not a count of 24-hour periods
+    back from today's midnight in UTC."""
+
+    def test_across_the_spring_change(self):
+        tz = ZoneInfo("America/New_York")
+        cutoff = closeout_cutoff(date(2026, 3, 9), tz, 2)
+        assert cutoff == datetime(2026, 3, 8, tzinfo=tz).astimezone(timezone.utc)
+
+    def test_across_the_autumn_change(self):
+        tz = ZoneInfo("America/New_York")
+        cutoff = closeout_cutoff(date(2026, 11, 2), tz, 2)
+        assert cutoff == datetime(2026, 11, 1, tzinfo=tz).astimezone(timezone.utc)
+
+    def test_one_day_is_the_start_of_today(self):
+        tz = ZoneInfo("America/Chicago")
+        cutoff = closeout_cutoff(date(2026, 6, 10), tz, 1)
+        assert cutoff == datetime(2026, 6, 10, tzinfo=tz).astimezone(timezone.utc)
