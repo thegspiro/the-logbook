@@ -88,6 +88,7 @@ Two constraints on ``DEFAULT_CSS`` that are easy to violate by accident:
 
 import html as _html
 import re
+from typing import Any, Optional
 
 # Accents.  White text on each of these clears WCAG 2.1 AA (4.5:1):
 # red 6.5:1, amber 5.0:1, green 5.5:1, blue 6.7:1, indigo 7.9:1,
@@ -1193,3 +1194,56 @@ def build_email_document(subject: str, body_html: str, css: str = "") -> str:
 </div>
 </body>
 </html>"""
+
+
+# How a department's mail chooses between the light and dark renderings.
+# "auto" is what every message did before the setting existed: the reader's
+# device or mail client decides, through the ``prefers-color-scheme`` block.
+# "light" sends the light rendering only. It is a department setting, not a
+# member preference, because the app's own theme lives in each browser and
+# the server sending a reminder at 6am has no idea which one a member uses.
+EMAIL_APPEARANCE_AUTO = "auto"
+EMAIL_APPEARANCE_LIGHT = "light"
+EMAIL_APPEARANCES = (EMAIL_APPEARANCE_AUTO, EMAIL_APPEARANCE_LIGHT)
+ORG_SETTINGS_APPEARANCE_KEY = "email_appearance"
+
+_DARK_STYLE_BLOCK = re.compile(
+    r'\s*<style\b[^>]*\bdata-inline="false"[^>]*>(?:(?!</style>).)*?'
+    r"prefers-color-scheme(?:(?!</style>).)*?</style>",
+    re.DOTALL | re.IGNORECASE,
+)
+_SCHEME_META = re.compile(
+    r'(<meta\s+name="(?:supported-)?color-schemes?"\s+content=")light dark(")',
+    re.IGNORECASE,
+)
+
+
+def read_email_appearance(organization: Optional[Any]) -> str:
+    """The department's choice, or ``auto`` when it has made none.
+
+    Anything unrecognised reads as ``auto``: a hand-edited settings blob
+    should cost the department its choice, not its mail.
+    """
+    settings = getattr(organization, "settings", None)
+    if not isinstance(settings, dict):
+        return EMAIL_APPEARANCE_AUTO
+    value = settings.get(ORG_SETTINGS_APPEARANCE_KEY)
+    return value if value in EMAIL_APPEARANCES else EMAIL_APPEARANCE_AUTO
+
+
+def apply_email_appearance(html: str, appearance: str) -> str:
+    """Strip the dark rendering from a finished document when asked to.
+
+    Done on the finished document rather than in :func:`build_email_document`
+    because the document is built in several places (stored templates, the
+    code defaults, bodies scheduled tasks assemble inline) while every message
+    leaves through ``EmailService``, which is where this is called. The
+    colour-scheme declaration becomes ``light only`` so Apple Mail leaves the
+    light page alone instead of inverting it, as it does for a department's
+    own stylesheet. Gmail's apps and classic Outlook repaint regardless; no
+    markup can stop them.
+    """
+    if appearance != EMAIL_APPEARANCE_LIGHT:
+        return html
+    html = _DARK_STYLE_BLOCK.sub("", html)
+    return _SCHEME_META.sub(r"\1light only\2", html)

@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.constants import OFFICE_CATALOG
+from app.core.constants import OFFICE_CATALOG, position_slugs_for_offices
 from app.core.utils import list_within_detail_limit, safe_error_detail
 from app.models.admin_hours import AdminHoursCategory
 from app.models.compliance_config import (
@@ -25,7 +25,13 @@ from app.models.compliance_config import (
     ReportStatus,
 )
 from app.models.training import TrainingRequirement
-from app.models.user import Organization, Position
+from app.models.user import (
+    ACTIVE_ACCOUNT_STATUSES,
+    Organization,
+    Position,
+    User,
+    user_positions,
+)
 from app.services.compliance_officer_service import AnnualComplianceReportService
 from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_theme import ACCENT_AMBER, fact, facts
@@ -464,19 +470,54 @@ class ComplianceConfigService:
 
         Served here rather than by ``GET /roles`` because that endpoint is gated
         on ``positions.view``, which the compliance officers who manage profiles
-        do not necessarily hold. Only the id, name and slug are returned: enough
-        to pick one (profiles store the id, the monthly emails' recipient
-        setting the slug), without widening who can read a position's
-        permissions.
+        do not necessarily hold. Only the id, name and slug are returned of the
+        position itself: enough to pick one (profiles store the id, the monthly
+        emails' recipient setting the slug), without widening who can read a
+        position's permissions.
+
+        ``holders`` and ``offices`` let the monthly emails' recipient picker
+        say when a chosen key reaches nobody: ``holders`` counts the current
+        members with an email, as ``monthly_training_emails`` sends to, and
+        ``offices`` names the office keys that expand to this slug, since the
+        setting may hold ``chief`` where the position is ``fire_chief``.
         """
         result = await self.db.execute(
             select(Position)
             .where(Position.organization_id == organization_id)
             .order_by(Position.name)
         )
+        positions = result.scalars().all()
+        # Email is encrypted at rest, so "has one" is decided here, after
+        # decryption, the way the send's own holder lookup decides it.
+        held = await self.db.execute(
+            select(user_positions.c.position_id, User.id, User.email)
+            .join(User, User.id == user_positions.c.user_id)
+            .join(Position, Position.id == user_positions.c.position_id)
+            .where(
+                Position.organization_id == organization_id,
+                User.organization_id == organization_id,
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.deleted_at.is_(None),
+            )
+        )
+        reached: Dict[str, set] = {}
+        for position_id, user_id, email in held.all():
+            if email:
+                reached.setdefault(str(position_id), set()).add(str(user_id))
+        holders = {position_id: len(ids) for position_id, ids in reached.items()}
         return [
-            {"id": str(position.id), "name": position.name, "slug": position.slug}
-            for position in result.scalars().all()
+            {
+                "id": str(position.id),
+                "name": position.name,
+                "slug": position.slug,
+                "holders": holders.get(str(position.id), 0),
+                "offices": [
+                    str(office["key"])
+                    for office in OFFICE_CATALOG
+                    if position.slug in position_slugs_for_offices(str(office["key"]))
+                ],
+            }
+            for position in positions
         ]
 
 

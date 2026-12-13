@@ -13,7 +13,8 @@ graded with the 1st of the next month and merged in (:func:`grade_as_of`).
 data already holds (:func:`lapse_since`): a certificate's expiry date; the day
 after a rolling requirement was last seen met; a passed catch-up deadline. A
 requirement unmet with none of those is dated by the first month-end it was
-seen unmet, kept in ``training_unmet_since`` and cleared once it is met. A
+seen unmet, kept in ``training_unmet_since`` and cleared in the first month its
+lapse is no longer reported (met, or not applying for a while). A
 periodic window that ends unmet during the reporting month is a *missed
 period*, reported once with no day count (owner decision 2026-12-07); a periodic
 requirement whose window is still open counts against the member's standing
@@ -433,8 +434,9 @@ async def build_monthly_report(
 ) -> MonthlyReport:
     """The month before *today* for every graded member of *org*.
 
-    With *persist*, first-seen lapse dates are written to and cleared from
-    ``training_unmet_since`` (flushed, not committed); a preview passes
+    With *persist*, first-seen lapse dates are written to
+    ``training_unmet_since``, and a date is cleared once met or once a
+    month-end report does not count its lapse (flushed, not committed); a preview passes
     ``persist=False`` and writes nothing.
     """
     org_id = str(org.id)
@@ -453,8 +455,8 @@ async def build_monthly_report(
             )
         ).scalars()
     }
-    stored = {
-        (str(r.user_id), str(r.requirement_id)): r.unmet_since
+    stored_rows = {
+        (str(r.user_id), str(r.requirement_id)): r
         for r in (
             await db.execute(
                 select(TrainingUnmetSince).where(
@@ -463,6 +465,7 @@ async def build_monthly_report(
             )
         ).scalars()
     }
+    stored = {key: row.unmet_since for key, row in stored_rows.items()}
     logged = await _logged_in_period(
         db,
         org_id,
@@ -472,7 +475,12 @@ async def build_monthly_report(
     )
     expiring_until = as_of + timedelta(days=expiring_within_days)
 
-    to_clear: list[tuple[str, str]] = []
+    # The keys whose lapse is reported this month, and every key graded. A
+    # stored date is cleared when its lapse is not reported: met, no longer
+    # applying, in catch-up, excused or into a new period. Kept through such
+    # a gap, it would date a later, unrelated lapse from the old one.
+    ongoing: set[tuple[str, str]] = set()
+    graded_keys: set[tuple[str, str]] = set()
     months: list[MemberMonth] = []
     for graded in graded_members:
         member_id = str(graded.member.id)
@@ -480,9 +488,8 @@ async def build_monthly_report(
         expiring: list[tuple[TrainingRequirement, date]] = []
         for req, ev in graded.evaluations:
             key = (member_id, str(req.id))
+            graded_keys.add(key)
             if ev.status == _COMPLETED:
-                if key in stored:
-                    to_clear.append(key)
                 expires = _iso(ev.expiry_date)
                 if expires is not None and as_of < expires <= expiring_until:
                     expiring.append((req, expires))
@@ -514,8 +521,12 @@ async def build_monthly_report(
                             user_id=member_id,
                             requirement_id=str(req.id),
                             unmet_since=as_of,
+                            last_reported_on=as_of,
                         )
                     )
+            elif persist and key in stored_rows:
+                stored_rows[key].last_reported_on = as_of
+            ongoing.add(key)
             lapses.append(Lapse(req, ev, since, False))
         records = logged.get(member_id, [])
         months.append(
@@ -531,7 +542,22 @@ async def build_monthly_report(
     months = await _settle_forecasts(db, org_id, config, as_of, next_as_of, months)
 
     if persist:
-        for user_id, requirement_id in to_clear:
+        # A row this month's report already counted is kept by a retry later
+        # in the send window only when the retry leaves it ungraded: the
+        # requirement or member was switched off after the month end, not
+        # before it. One the retry still grades but not as a lapse (not yet
+        # held, catch-up, met) is over, or a later lapse would be dated from it.
+        stale = {
+            key
+            for key, row in stored_rows.items()
+            if key not in ongoing
+            and (
+                key in graded_keys
+                or row.last_reported_on is None
+                or row.last_reported_on < as_of
+            )
+        }
+        for user_id, requirement_id in stale:
             await db.execute(
                 delete(TrainingUnmetSince).where(
                     TrainingUnmetSince.organization_id == org_id,

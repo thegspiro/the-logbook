@@ -25,7 +25,11 @@ def _record(token="tok-123456789012345678901234"):
 
 
 def _service():
-    svc = FinanceService(MagicMock())
+    db = MagicMock()
+    # The send reads the organization for its light/dark choice; none found
+    # means the default, which these tests are not about.
+    db.get = AsyncMock(return_value=None)
+    svc = FinanceService(db)
     # The request lookup reads the database; these tests are about the send.
     svc.approval_subject = AsyncMock(return_value=None)
     return svc

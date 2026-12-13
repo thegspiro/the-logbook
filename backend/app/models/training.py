@@ -5545,8 +5545,10 @@ class TrainingUnmetSince(Base):
     The monthly training emails count days out of compliance from an expiry
     date, a rolling last-met date or a passed catch-up deadline where one
     exists. A requirement unmet with none of those starts its clock here. Written
-    and cleared by ``monthly_training_report`` only: deleted the next time the
-    requirement is seen met, so a later lapse starts a new clock.
+    and cleared by ``monthly_training_report`` only: deleted once the
+    requirement is met, or in the first month-end report that does not count
+    the lapse (the requirement not applying), so a later lapse starts a new
+    clock.
     """
 
     __tablename__ = "training_unmet_since"
@@ -5569,6 +5571,10 @@ class TrainingUnmetSince(Base):
         nullable=False,
     )
     unmet_since: Mapped[date] = mapped_column(Date, nullable=False)
+    # The last month-end whose report counted this lapse. The send rebuilds a
+    # month's report every day of its window, so a row reported for this
+    # month is kept by a retry even if the requirement was switched off since.
+    last_reported_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

@@ -26,7 +26,7 @@ The downgrade drops the constraints and columns; the keys are only useful for
 the few minutes a retry can arrive in, so nothing of lasting value is lost.
 
 Revision ID: 5c467f71e7e0
-Revises: d2161cb618c1
+Revises: 719128e18512
 Create Date: 2026-12-12 21:22:00.000000
 """
 
@@ -34,7 +34,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "5c467f71e7e0"
-down_revision = "d2161cb618c1"
+down_revision = "719128e18512"
 branch_labels = None
 depends_on = None
 
