@@ -1024,6 +1024,22 @@ async function mock(page: Page) {
   );
 }
 
+/**
+ * Put the caret just after `marker`, as a click there would. A chip moves the
+ * caret past what it inserted on the next animation frame, and on a busy
+ * recording that frame can come after the next keystroke, so the spec does
+ * not lean on it.
+ */
+async function caretAfter(box: Locator, marker: string) {
+  await box.evaluate((el, text) => {
+    const area = el as HTMLTextAreaElement;
+    const at = area.value.indexOf(text);
+    if (at < 0) throw new Error('marker not in the body');
+    area.focus();
+    area.setSelectionRange(at + text.length, at + text.length);
+  }, marker);
+}
+
 /** Put the HTML body's caret just before `marker`, scrolled into the box's view. */
 async function caretBefore(box: Locator, marker: string) {
   await box.evaluate((el, text) => {
@@ -1176,9 +1192,11 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
       await tap(page, officers);
       await tap(page, chip('secretary_name'));
       await page.waitForTimeout(300);
+      await caretAfter(html, '{{secretary_name}}');
       await html.pressSequentially('<br />', { delay: 30 });
       await tap(page, chip('secretary_title'));
       await page.waitForTimeout(300);
+      await caretAfter(html, '{{secretary_title}}');
       await html.pressSequentially('</p>', { delay: 30 });
       await expect(html).toHaveValue(SIGNED);
       await centre(page, html);
@@ -1217,6 +1235,10 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
     });
 
     await shot('officers', async () => {
+      // The send-test toast sits over the section bar; let it go first.
+      await expect(page.getByText('Test email sent to your inbox')).toBeHidden({ timeout: 10_000 });
+      await sections.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      await page.waitForTimeout(800);
       await tap(page, sections.getByRole('button', { name: 'Officers', exact: true }));
       await main.getByRole('heading', { name: 'Department Officers', level: 2 }).waitFor();
       const office = (label: string) =>
@@ -1322,9 +1344,11 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
       await html.pressSequentially('<br />', { delay: 30 });
       await tap(page, chip('organization_identifier_label'));
       await page.waitForTimeout(300);
+      await caretAfter(html, '{{organization_identifier_label}}');
       await html.pressSequentially(' ', { delay: 30 });
       await tap(page, chip('organization_identifier'));
       await page.waitForTimeout(300);
+      await caretAfter(html, '{{organization_identifier}}');
       await expect(html).toHaveValue(IDENTIFIED);
       await tap(page, previewTab);
       const signed = email.locator('p', { hasText: 'Regards,' });
