@@ -26,7 +26,7 @@
     },
     {
       "id": "weekly-audit",
-      "say": "Then search the Audit Log for login failed. Each entry shows the account and the address. Where no account matched, the user reads system. Several failures from one address, against different accounts, is someone guessing passwords."
+      "say": "Then search the Audit Log for login failed. Each entry shows the account and the address. Where no account matched, the user reads no matching account. Several failures from one address, against different accounts, is someone guessing passwords."
     },
     {
       "id": "monthly-analytics",
