@@ -192,9 +192,7 @@ INTEGRATION_CATALOG: list[_CatalogEntry] = [
         "description": (
             "Export incident data in NFIRS 5.0 format for state fire marshal "
             "reporting. Not yet usable: The Logbook has no incident/run "
-            "record to export from, and no export route is wired up. The "
-            "field mapping exists in nfirs_service.py awaiting an incident "
-            "module."
+            "record to export from, and no export route is wired up."
         ),
         "category": "Reporting",
         "status": "coming_soon",
@@ -225,8 +223,7 @@ INTEGRATION_CATALOG: list[_CatalogEntry] = [
         "description": (
             "Export dispatch and response data in NEMSIS 3.5 format for state "
             "EMS reporting. Not yet usable: there is no response record to "
-            "export from and no export route is wired up. The field mapping "
-            "exists in nemsis_service.py awaiting an incident module."
+            "export from and no export route is wired up."
         ),
         "category": "EMS",
         "status": "coming_soon",
@@ -235,7 +232,7 @@ INTEGRATION_CATALOG: list[_CatalogEntry] = [
     {
         "integration_type": "salesforce",
         "name": "Salesforce",
-        "description": "Sync department contacts, donors, and community engagement data with Salesforce CRM. Supports push, pull, or bidirectional sync of members, events, training records, and incidents.",
+        "description": "Send members, events and training records to Salesforce CRM, and bring contacts edited there back to the matching members.",
         "category": "CRM",
         "status": "available",
     },
