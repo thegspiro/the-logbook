@@ -1,0 +1,82 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — EMAIL TEMPLATES — FINDING THINGS, SIGNING THEM, AND CLOSING THEM",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Chapter 6",
+  "title": "Email Templates",
+  "callout": "Off means off, and your old wording was kept",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "list",
+      "section": "Finding a template",
+      "say": "Email Templates is under Administration, in Forms and Comms. It needs the organization settings permission, which the Secretary position doesn't carry, so the chief or an administrator adds it first. Every automatic email has its wording here, a hundred and one of them, grouped by the part of the app that sends them."
+    },
+    {
+      "id": "search",
+      "say": "Searching opens every group, so a match can't hide behind a closed heading."
+    },
+    {
+      "id": "groups",
+      "say": "Two groups are yours: Meetings and Minutes, and Elections and Voting. You can reword any of these, preview them, send yourself a test, or switch them off."
+    },
+    {
+      "id": "off",
+      "section": "Off means off",
+      "say": "Off means off. Switch an email off, and it isn't sent to anyone; it doesn't fall back to the built-in wording. The Off filter lists every one you've switched off."
+    },
+    {
+      "id": "always",
+      "say": "Seven can't be switched off, because their recipient has no other way to get what they carry, Password Reset and Welcome among them. They read Always sent."
+    },
+    {
+      "id": "signature",
+      "section": "Signing them",
+      "say": "Any template can now be signed by an officer. In Minutes Ready for Review, add a closing line, then insert the secretary's name and title from Officer Signature Variables. Every office has a name, a title, an email and a phone."
+    },
+    {
+      "id": "preview",
+      "say": "The preview fills them in with whoever holds the office now. Save, then Send Test to Me mails the saved version to your own inbox."
+    },
+    {
+      "id": "officers",
+      "say": "You probably don't need to set this up. The Officers tab works out each office from the positions members already hold. Open it only if it got one wrong, or an office has nobody in a matching position."
+    },
+    {
+      "id": "footers",
+      "section": "Footers",
+      "say": "The closing block on every email is a footer, and footers are one library, edited once. Three come set up. Internal, for members, is the default. Public invites a reply and carries the mailing address; event requesters and applicants get it automatically. Official notice is for the record: separations, property return and election results."
+    },
+    {
+      "id": "contact",
+      "say": "Each footer has its own lines, and switches for phone, email, website and mailing address. Here the official notice drops the phone. The values come from the Department contact details card, the same details as Organization Settings."
+    },
+    {
+      "id": "usage",
+      "say": "Each footer says how many templates close with it. Delete one they use, and they fall back to the default footer."
+    },
+    {
+      "id": "pick",
+      "say": "To give one template its own footer, choose it under Closes with. Templates left on the department default follow whatever the default is."
+    },
+    {
+      "id": "identifier",
+      "section": "Nine more things you can put in an email",
+      "say": "Organization details can go in an email too, like the tax ID, the county and the year founded. This pair inserts the identifier your department nominated, with its name in front, so the notice reads F D I D 27104."
+    },
+    {
+      "id": "previous",
+      "section": "Your emails look different now",
+      "say": "Every email now shares one design. When your department upgraded, every template was reset to it, edited ones included, but your wording was kept. Under Previous version, Load this wording puts it into the new design. Check the preview, then Save."
+    },
+    {
+      "id": "reset",
+      "say": "Reset does the opposite: it puts the shipped wording back, and can't be undone. The list shows which templates are edited and how often each is sent."
+    }
+  ]
+}
