@@ -1001,7 +1001,8 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
       await page.waitForURL('**/integrations');
       await main.getByRole('heading', { name: 'Integrations', level: 1 }).waitFor();
       const stats = main.getByRole('region', { name: 'Integration statistics' });
-      await expect(stats).toContainText('Available Integrations30');
+      // Coming Soon entries cannot be used, so they are not counted as available.
+      await expect(stats).toContainText('Available Integrations15');
       await expect(stats).toContainText('Active0');
       await expect(stats).toContainText('Ready to Set Up15');
       await expect(main.getByText('Coming Soon', { exact: true })).toHaveCount(15);
@@ -1207,6 +1208,7 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
       await tap(page, settingsSection('Label Printers'));
       await main.getByRole('heading', { name: 'Label Printers', level: 3 }).waitFor();
       await expect(main.getByText(/^No label printers yet\./)).toBeVisible();
+      await expect(main.getByText(/^The server prints only to networks listed in its/)).toBeVisible();
       await settle(page);
     });
 
