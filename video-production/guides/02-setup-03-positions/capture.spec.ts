@@ -619,12 +619,16 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       await page.waitForTimeout(1500);
       await centre(page, main.getByRole('heading', { name: 'Leadership', exact: true }));
       // Regular Member's own category starts collapsed; the selected list shows it.
-      await expect(main.getByRole('button', { name: 'Regular Member - click to expand permissions' })).toBeAttached();
-      await expect(main.getByRole('button', { name: 'IT Manager - click to expand permissions' })).toBeAttached();
+      await expect(
+        main.getByRole('button', { name: 'Regular Member - click to expand permissions', exact: true })
+      ).toBeAttached();
+      await expect(
+        main.getByRole('button', { name: 'IT Manager - click to expand permissions', exact: true })
+      ).toBeAttached();
     });
 
     await shot('permissions', async () => {
-      await tap(page, main.getByRole('button', { name: 'Chief - click to expand permissions' }));
+      await tap(page, main.getByRole('button', { name: 'Chief - click to expand permissions', exact: true }));
       const chief = positionCard('Chief');
       await expect(
         chief.getByRole('button', { name: 'Disable manage permission for Member Management' })
@@ -632,7 +636,7 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       await expect(chief.getByRole('button', { name: 'Disable manage permission for Events & RSVP' })).toBeVisible();
       await centre(page, chief.getByText('Organization Settings', { exact: true }));
       await page.waitForTimeout(1500);
-      await tap(page, main.getByRole('button', { name: 'Firefighter - click to expand permissions' }));
+      await tap(page, main.getByRole('button', { name: 'Firefighter - click to expand permissions', exact: true }));
       const firefighter = positionCard('Firefighter');
       await expect(
         firefighter.getByRole('button', { name: 'Disable view permission for Member Management' })
@@ -651,7 +655,7 @@ test('capture 02-setup-03-positions', async ({ page }) => {
     await shot('lieutenant', async () => {
       await centre(page, main.getByText('How Permissions Work'));
       await page.waitForTimeout(1500);
-      await tap(page, main.getByRole('button', { name: 'Lieutenant - click to expand permissions' }));
+      await tap(page, main.getByRole('button', { name: 'Lieutenant - click to expand permissions', exact: true }));
       const lieutenant = positionCard('Lieutenant');
       const manageEvents = lieutenant.getByRole('button', { name: 'Enable manage permission for Events & RSVP' });
       await centre(page, manageEvents);
