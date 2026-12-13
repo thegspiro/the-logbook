@@ -89,6 +89,8 @@ const board = (): CrewBoard => ({
   can_sign_up: true,
   warnings: [],
   last_seat_call: null,
+  last_crew_message: null,
+  crew_recipients: 0,
 });
 
 const renderDialog = () => {

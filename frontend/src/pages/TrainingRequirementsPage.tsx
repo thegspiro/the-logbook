@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { trainingService, trainingProgramService } from '../services/api';
 import { RequirementModal } from '../components/training/RequirementModal';
+import { positionLabel } from '../modules/scheduling/utils/positionLabels';
+import { ensureShiftSettingsLoaded } from '../modules/scheduling/services/shiftSettingsApi';
 import { RegistryImportPanel } from '../components/training/RegistryImportPanel';
 import { RequirementDeleteDialog, type RequirementDeleteAction } from '../components/training/RequirementDeleteDialog';
 import { useCourseLibrary } from '../hooks/useCourseLibrary';
@@ -56,6 +58,10 @@ const TrainingRequirementsPage: React.FC = () => {
   const [categories, setCategories] = useState<TrainingCategory[]>([]);
   const [registries, setRegistries] = useState<RegistryInfo[]>([]);
   const [loading, setLoading] = useState(true);
+  // positionLabel reads a cache the scheduling settings fill in the
+  // background; rendering again once they land shows a custom seat under the
+  // department's own name, as the member cards and the matrix already do.
+  const [, setSeatNamesLoaded] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [templateSeed, setTemplateSeed] = useState<TrainingRequirementCreate | null>(null);
@@ -82,6 +88,16 @@ const TrainingRequirementsPage: React.FC = () => {
     }
     return map;
   }, [registries]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void ensureShiftSettingsLoaded().then(() => {
+      if (!cancelled) setSeatNamesLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     void fetchData();
@@ -800,6 +816,9 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                 )}
                 {requirement.required_shifts != null && (
                   <DetailRow label="Required Shifts" value={String(requirement.required_shifts)} />
+                )}
+                {requirement.credited_seat && (
+                  <DetailRow label="Counts Time As" value={positionLabel(requirement.credited_seat)} />
                 )}
                 {requirement.required_calls != null && (
                   <DetailRow

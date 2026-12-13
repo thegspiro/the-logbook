@@ -4,11 +4,13 @@ Tests for the database retry utility (app.utils.db_retry).
 These are pure unit tests — they do not need a real database connection.
 """
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy.exc import OperationalError
 
+from app.utils import db_retry
 from app.utils.db_retry import (
     is_deadlock_error,
     is_transient_db_error,
@@ -161,3 +163,41 @@ class TestRetryOnDbErrorDecorator:
             pass
 
         assert my_special_function.__name__ == "my_special_function"
+
+
+async def test_a_deadlock_retry_waits_after_its_rollback_and_then_reloads(
+    monkeypatch,
+):
+    """The wait comes after the rollback has released the locks, so requests
+    that deadlocked together do not start again together; then the user is
+    loaded again for the next attempt."""
+    order: list = []
+
+    async def _rollback():
+        order.append("rollback")
+
+    statements: list = []
+
+    async def _execute(statement):
+        order.append("reload")
+        statements.append(statement)
+
+    async def _sleep(seconds):
+        order.append(("sleep", seconds))
+
+    monkeypatch.setattr(db_retry.asyncio, "sleep", _sleep)
+    db = SimpleNamespace(rollback=_rollback, execute=_execute)
+
+    await db_retry.reload_user_after_deadlock(db, "u-1", "o-1")
+
+    assert [step if isinstance(step, str) else step[0] for step in order] == [
+        "rollback",
+        "sleep",
+        "reload",
+    ]
+    waited = order[1][1]
+    assert 0 <= waited <= db_retry.DEADLOCK_RETRY_JITTER
+    # The reload is scoped to the organization the request was made in
+    # (pitfall #14), for every endpoint that shares this helper.
+    where = statements[0].whereclause.compile(compile_kwargs={"literal_binds": True})
+    assert str(where) == "users.id = 'u-1' AND users.organization_id = 'o-1'"

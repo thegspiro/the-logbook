@@ -21,7 +21,7 @@ sends no such email and reads neither, so it boots against the downgraded
 database.
 
 Revision ID: f3c81d27a6e4
-Revises: 3e5a91c7d2b4
+Revises: d2161cb618c1
 Create Date: 2026-12-12 09:00:00.000000
 """
 
@@ -32,7 +32,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "f3c81d27a6e4"
-down_revision: Union[str, None] = "3e5a91c7d2b4"
+down_revision: Union[str, None] = "d2161cb618c1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

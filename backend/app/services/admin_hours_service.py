@@ -34,7 +34,7 @@ from app.utils.admin_hours_settings import (
     resync_growth_needs_review,
 )
 from app.utils.csv_export import SafeCsvChunks, collect_csv
-from app.utils.hours import hours_from_minutes
+from app.utils.hours import hours_from_minutes, meets_required_hours
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import (
@@ -2587,15 +2587,14 @@ class AdminHoursService:
             # about and 500ed for everybody it did.
             #
             # `hours_from_minutes` is what the five other call sites in this
-            # service use; this one hand-rolled it. Grading stays on the raw
-            # figure, which that module requires in as many words: rounding
-            # first turns a shortfall under an eighth of an hour into zero and
-            # marks a member compliant while they are short.
+            # service use; this one hand-rolled it. Grading reads the same
+            # quarter-hour figure the member is shown (owner decision,
+            # 2026-12-12), through the shared rule training hours use.
             raw_hours = float(total_minutes) / 60.0
             logged_hours = hours_from_minutes(total_minutes)
 
             status = "compliant"
-            if raw_hours < required_hours:
+            if not meets_required_hours(raw_hours, required_hours):
                 pct = (raw_hours / required_hours * 100) if required_hours else 0
                 # `or` treats a deliberate override of 0 the same as "no
                 # override" and silently falls through to the org default —

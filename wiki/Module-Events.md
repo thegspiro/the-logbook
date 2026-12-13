@@ -1424,6 +1424,10 @@ Administration → Community Outreach → Apparatus Events**
   enforced yet: overlapping nights for one member, crew seats against the
   RSVP count, and leaving a seat after the night (AP2-22 to AP2-25 in
   `KNOWN_LIMITATIONS.md`).
+- **Message crew** on the crew card (`POST /apparatus-events/events/{id}/crew-message`,
+  `apparatus_events.manage`) emails and bells the members seated on that
+  night only, as a required Department messages email, never a text. Each send
+  is recorded in `apparatus_event_crew_messages` and the card shows the last.
 - **Email members** on the crew card emails chosen members about the run's
   open seats: one email listing every upcoming night a member can still take
   a seat on (`POST /apparatus-events/events/{id}/seat-call`). Each send is

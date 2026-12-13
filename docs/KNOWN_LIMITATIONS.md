@@ -2,6 +2,44 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Reports to Google Sheets — Owner Decisions and What It Leaves Open (2026-12-12)
+
+The Reports page can save a report as a Google Sheet in a department Shared
+Drive (`docs/PDF_REPORTS.md`, "Reports page downloads"). The owner chose:
+
+- **Google only, through the existing Google Workspace integration**, into a
+  **shared department folder**, for **anyone who may export the report**: no
+  new permission, the download's gates exactly.
+- **The service account joins the Shared Drive; no delegation is added.** The
+  owner first chose a dedicated export account acting through domain-wide
+  delegation. Delegation grants a scope to the key itself, not to one account,
+  so that design would have let a leaked key read every user's Drive. The
+  account instead signs in as itself and is a Contributor on one Shared Drive,
+  the same bounding as Decision 32's file store. Approved on 2026-12-12.
+
+What it leaves open:
+
+- **A sheet leaves The Logbook's permissions behind.** Every member of the
+  Shared Drive can read it, including a roster that needs `members.view`
+  here. The drive's membership is the department's control, and nothing in
+  The Logbook checks it.
+- **Sheets are not tracked after they are made.** The Logbook does not update,
+  expire or delete them, and does not list them. The audit row's
+  `drive_file_id` is the link back.
+- **A lost answer can leave a sheet the officer was told failed.** Drive does
+  not support its duplicate-proof upload for a file it converts, so the
+  create is never retried; if the answer is lost after Drive made the sheet,
+  the officer sees an error, there is no audit row, and trying again makes a
+  second one.
+- **Not exercised against a live Google account in CI.** The tests check the
+  requests sent and the answers read against Google's documented API. The
+  Drive conversion itself (text cells stay text, number and date cells stay
+  typed) has not been confirmed on a real Shared Drive; an administrator
+  setting it up should export a roster once and check it.
+- **The settings screenshot** in `docs/training/16-integrations.md`
+  (`16-30-google-workspace-settings.png`) predates the reports folder field
+  and should be recaptured.
+
 ## Email Recipients Tab — Owner Decisions and What It Cannot Show (2026-12-11)
 
 Email Templates → Recipients reports who received each email and in-app
@@ -132,11 +170,11 @@ Left open:
   `module_documents.prepare_document_upload`) before any folder or record
   lock, then `store_prepared`. (What authentication wrote earlier in the
   request stays locked through it, as during a waiver upload: always the
-  session row; the member's `users` row on a request that stamps a
-  password-expiry notice or starts or clears an MFA grace period; and, on
-  the request that starts one, the organization row, which the MFA notice's
-  `notification_logs` foreign key share-locks, so anything taking that row
-  for update waits for the upload.) The type is detected
+  session row; and the member's `users` row on a request that stamps a
+  password-expiry notice or starts or clears an MFA grace period. Since
+  2026-12-12 the MFA notice is written only after that request commits, so
+  the organization row, which the notice's `notification_logs` foreign key
+  share-locks, is no longer held through the upload.) The type is detected
   from the bytes, never the browser's claim; a JPEG or PNG (and, since
   2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
   on a worker thread, and the stripped file is what is checked, scanned
@@ -263,16 +301,18 @@ Left open:
   25-second conversion never holds up other writers to that record. What
   authentication wrote earlier in the request is held through it: always
   the session row, so other requests on the same browser session, a token
-  refresh among them, wait for the upload; the member's `users` row on a
+  refresh among them, wait for the upload; and the member's `users` row on a
   request that stamps a password-expiry notice or starts or clears an MFA
-  grace period; and on the request that starts one, a shared lock on the
-  organization row, taken by the MFA notice's `notification_logs` foreign
-  key, so anything that writes or locks the organization row waits for the
-  upload: every organization or module settings save, adding a member (the
-  next membership number is taken under that lock), creating a system or
-  module folder, and the finance and inventory paths that lock it. A
-  waiver upload behaves the same way. Moving the notice out of the request's
-  transaction is left to a separate owner decision. Each upload form offers
+  grace period. A waiver upload behaves the same way. The request that
+  starts an MFA grace period used to hold a shared lock on the organization
+  row too, taken by the MFA notice's `notification_logs` foreign key, so
+  every organization or module settings save, adding a member, creating a
+  system or module folder, and the finance and inventory paths that lock
+  that row waited for the upload. Owner decision 2026-12-12: the notice is
+  staged and written, with its email, only after the request that started
+  the grace period commits, which is also what keeps a failed or concurrent
+  request from telling the member twice; the organization row is no longer
+  locked through an upload. Each upload form offers
   HEIC in its file picker. The paths that re-encode their images (profile
   photos, equipment-check photos, storefront images, suggestion screenshots,
   the organization logo) still refuse HEIC as a type not allowed; they were
@@ -1170,8 +1210,31 @@ for it.
   **Email members** on the crew card; see "Open-seat email" below.
 - **"Coordinator approves self sign-ups."** — built 2026-11-23 as a
   per-template setting; see "Self sign-up approval" below.
-- **"Message crew"** on the night. The existing event reminders reach a
-  night's RSVPs, which every seat holder has.
+- **"Message crew"** — built 2026-12-12; see "Message crew" below.
+
+### Message crew (owner decisions of 2026-12-12)
+
+**Message crew** on the crew card sends the members seated on that night a
+message, by email and as a notice in the app. It reaches this night only, not
+the run's other nights. The email is a **Department messages** notice, which
+members cannot turn off: they took a seat, and the message is about crewing
+it. It is never a text. The card shows coordinators when the crew was last
+messaged, by whom, to how many and what was said. Choices made without a
+ruling:
+
+- **Offered until the night is cancelled**, including after attendance is
+  finalized, so a coordinator can send a thank-you. It is hidden while
+  nobody holds a seat.
+- **A member who has left the department is skipped** even if they still
+  hold a seat, and is not counted when the card offers the button. The count
+  on the card is who it reached.
+- **Refused on a draft night.** A night switched back to a draft is hidden
+  from members, so a message would email them a title and time they cannot
+  open. Publish it first.
+- **Without email set up, the notices still go** to the app and the send is
+  recorded; the coordinator is told no email went out.
+- **Sending again is allowed and not blocked.** The card shows the last
+  message instead, so a second send is a decision.
 
 ### Self sign-up approval (owner decisions of 2026-11-23)
 

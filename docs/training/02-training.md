@@ -2349,6 +2349,17 @@ recorded, and time on another agency's apparatus, carry no seat and do not
 count toward one. Leave it on **Any seat** to count every shift. One seat per
 requirement: make a second requirement for a second seat.
 
+_(2026-12-12)_ The seat is named wherever the requirement's progress is read,
+so a member with twenty shifts worked who reads "3 of 12" can see why. The
+member's card on My Training, and the officer's view of the same member, read
+**Only time as Driver/Operator counts** under the requirement's name; the
+compliance matrix adds **as Driver/Operator** to the requirement's details;
+and the requirement's own details on this page list **Counts Time As**. Each
+uses the department's own name for the seat from Position Names. My Training
+and the matrix name the seat only on a **Shifts** requirement: they grade an
+Hours requirement from training records, which hold no seat, so its seat
+applies in Scheduling's Shift Compliance report alone.
+
 ![Shift Credit on an Hours requirement with Shift attendance satisfies this requirement ticked: Only time in this seat set to Driver/Operator, with its help text](./images/02-181-requirement-seat-limit.png)
 
 See [Shifts & Scheduling](./03-scheduling.md#compliance-report).
