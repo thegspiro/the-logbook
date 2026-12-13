@@ -4849,17 +4849,31 @@ reports `26.5.1`).
 
 ---
 
-## Pass 20 (2026-12-13) — real delta (series waiver submissions, generalized HEIC/WebP/GIF metadata stripping), 1 fixed (MEDIUM), 0 flagged
+## Pass 20 (2026-12-13) — real delta (series waiver submissions and approvals, generalized HEIC/WebP/GIF metadata stripping), 1 fixed (MEDIUM), 0 flagged
 
 **Prefix:** `TRX20` · **PR:** see `PROGRESS.md`'s **Open PR** row
 
 Step 0 found zero open PRs with a head branch starting `claude/security-review-`
 (`gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
-22 open PRs total, none matching), re-checked immediately before this pass's
+19 open PRs total, none matching), re-checked immediately before this pass's
 own branch/commit/PR at Step 7. PR #5207 (Feature 17, Training core, pass 20)
 had just merged (`merged_at: 2026-12-13T02:03:28Z`); row 18 (Training
 extended) was confirmed the next `⬜` row on a freshly fetched `origin/main`
 (`3bdfac0f1`, #5207's merge commit) and flipped to `🔄`.
+
+**Mid-pass update:** after this pass's own review and fix were drafted but
+before its commit, a routine re-fetch of `origin/main` (immediately before
+Step 7's final open-PR re-check) found a new merge, PR #5192 ("Waivers:
+approve a whole series from the queue, telling the member once",
+`ca5ddf228`), landed directly in this feature's declared scope
+(`attendance_waiver_requests.py`, `attendance_waiver_service.py`,
+`attendance_waiver_email_service.py`, `schemas/attendance_waiver.py`) by the
+normal development flow rather than this rotation. Rather than finalize
+against a baseline already a commit stale in exactly the files this pass
+reviews, `origin/main` was merged into this pass's own working tree (a clean,
+conflict-free merge — the fix above touches
+`attendance_waiver_attachments.py`, which #5192 does not) and the new surface
+was given its own full review below before this pass's branch, commit and PR.
 
 ### Prior art loaded first
 
@@ -4883,31 +4897,38 @@ respectively, 0 findings each) and are not reopened by this pass.
 
 Pass 19's own PR (#4979) merge commit, `f942ded9` (confirmed an ancestor of
 `origin/main` via `git merge-base --is-ancestor`), to `origin/main` at this
-pass's start, `3bdfac0f1`: **1,336 commits**. `git diff --stat` across this
-feature's full declared file set (all eight endpoint files, every attendance-
-waiver/training-submission/training-enhancement/external-training/cohort/
-syllabus service, `models/attendance_waiver.py`, both schema files, and
-`app/utils/heic_to_jpeg.py`/`photo_metadata.py`/`heic_decode_worker.py`) found
-real changes in 18 files (1,543 insertions, 121 deletions) — the near-zero
-streak since pass 15 ends here. Every changed file was read in full against
-its diff, not the diffstat or commit titles alone.
+pass's start, `3bdfac0f1`: **1,336 commits**; after the mid-pass merge noted
+above, to `origin/main` at `ca5ddf228`: **1,337 commits**. `git diff --stat`
+across this feature's full declared file set (all eight endpoint files,
+every attendance-waiver/training-submission/training-enhancement/external-
+training/cohort/syllabus service, `models/attendance_waiver.py`, both schema
+files, and `app/utils/heic_to_jpeg.py`/`photo_metadata.py`/
+`heic_decode_worker.py`) found real changes in 18 files against the first
+baseline (1,543 insertions, 121 deletions), plus PR #5192's own 5 further
+files (`attendance_waiver_requests.py`, `attendance_waiver_service.py`,
+`attendance_waiver_email_service.py`, `schemas/attendance_waiver.py`,
+`permissionless_route_baseline.txt`) — the near-zero streak since pass 15
+ends decisively here. Every changed file was read in full against its diff,
+not the diffstat or commit titles alone.
 
 ### Route re-enumeration
 
 AST-walked `@router.get/post/put/patch/delete` decorators directly across all
 eight declared endpoint files, re-run programmatically rather than diffed by
-hand: `training_submissions.py` 22, `training_waivers.py` 5,
-`training_enhancements.py` 31, `external_training.py` 20, `course_cohorts.py`
-17, `course_syllabus.py` 6, `training_module_config.py` 8,
-`attendance_waiver_requests.py` **25** (up from 22 at pass 19 — the three new
-series routes below) — **134 routes total**, up from 131. The same script
-checked every route's `Depends(...)` arguments programmatically (not a
-substring grep): all 134 carry `Depends(get_current_user)` or
-`Depends(require_permission(...))`; none was found with no dependency.
+hand, against the merged state: `training_submissions.py` 22,
+`training_waivers.py` 5, `training_enhancements.py` 31,
+`external_training.py` 20, `course_cohorts.py` 17, `course_syllabus.py` 6,
+`training_module_config.py` 8, `attendance_waiver_requests.py` **26** (up
+from 22 at pass 19 — the three series-submission routes below, plus PR
+#5192's `POST /series/{batch_id}/approve`) — **135 routes total**, up from 131. The same script checked every route's `Depends(...)` arguments
+programmatically (not a substring grep): all 135 carry
+`Depends(get_current_user)` or `Depends(require_permission(...))`; none was
+found with no dependency.
 `python3 scripts/check_route_permissions.py --strict` (repo root): **355
 total application routes**, 0 errors, 0 warnings.
-`python3 scripts/check_endpoint_permissions.py --strict`: **2,447 documented
-handlers**, 0 errors, 0 warnings.
+`python3 scripts/check_endpoint_permissions.py --strict`: **2,449 documented
+handlers** (up from 2,447 — the new approve-series route's two docstring
+handlers, training and meeting), 0 errors, 0 warnings.
 
 ### Real delta, read in full
 
@@ -4974,7 +4995,93 @@ to `MAX_SERIES_REQUESTS` (= `MAX_RECURRING_OCCURRENCES`, 365) at a time.
   (`check_series`), and that `AttendanceWaiverAttachmentService.submit_with_attachments`/
   `submit_series_with_attachments` call them before `read_uploads`.
 
-**2. TRX20-1 — MEDIUM (abuse resistance) — a series-with-attachments
+**2. Approve a whole series from the queue, telling the member once** (owner
+decisions 2026-12-10/2026-12-12, PR #5192 — landed mid-pass, see the note
+above, and read in full here rather than deferred): a new
+`POST /training/waivers/requests/series/{batch_id}/approve` (and its meeting
+workflow mirror in `meeting_waiver_requests.py`, Feature 24's own file,
+checked only at the one shared method it calls — `AttendanceWaiverService.approve_series`,
+this feature's own file) lets a decider approve every still-pending request
+of one series submission the queue showed them, in one action, with one
+notice to the member instead of one per occurrence.
+
+- **Tenancy (XC-3)** — `approve_series` (`attendance_waiver_service.py:1755`)
+  resolves the series by `AttendanceWaiverRequest.organization_id == org_id`,
+  `.workflow == self.workflow` and `.series_batch_id == str(batch_id)`
+  together (`:1786-1799`); a cross-org or cross-workflow `batch_id` simply
+  finds no rows and 404s. The client-supplied `request_ids` are never trusted
+  past that: the approved set is the intersection of `request_ids` with the
+  rows this already-org-scoped query returned, so an id for a foreign org's
+  or a different series' request cannot be smuggled in through the body — it
+  is silently absent from the org-scoped `rows`, and the intersection then
+  excludes it (`reviewed`/`pending` at `:1810-1817`).
+- **Separation of duties** — every request in one series shares one member
+  (enforced at submission, `submit_series`), so `_require_decider` is
+  checked once against the series' first request before anything else is
+  said about it (`:1809`) and checked **again inside the per-request loop**
+  (`:1833`) in case routing or the decider's own position changed between
+  requests — a request that fails that second check is moved to
+  `left_pending` with the reason, not silently skipped, and the whole batch
+  is not aborted by one request's refusal. `_require_decider` itself still
+  refuses `str(request.user_id) == str(actor.id)` unconditionally (`:2058`,
+  unchanged from the single-request path).
+- **Capacity/locking (Pitfall #27)** — each iteration takes
+  `_locked_request(..., grant=True)` (member row, then request row, the
+  established order) before `_refuse_approval`'s own `_approved_dates(...,
+lock=True)` cap check (`:1827-1834`); re-locking the same already-locked
+  member row on a later iteration of the same transaction is a no-op under
+  InnoDB, not a self-deadlock. Each approval commits individually
+  (`_record_decision`, `:2046`) before the loop continues, so a cap raised or
+  lowered mid-batch by another save applies to the sessions not yet
+  processed, matching the docstring's own claim, verified by reading the
+  re-fetch of `policy` inside the loop (`:1826`) rather than accepted from
+  it.
+- **Idempotency (Pitfall #36)** — a retried or duplicated call finds every
+  request of the batch already non-`PENDING` (each commits as it is decided)
+  and raises `"Nothing in this series is waiting for a decision."`
+  (`:1816-1817`); a partial retry (some approved, some still pending from an
+  earlier partial failure) re-processes only what is still `PENDING`, never
+  re-approving a settled request. The member's batch notice is claimed
+  against the earliest decision's own log row
+  (`AttendanceWaiverEmails.send_for_series_decision`,
+  `attendance_waiver_email_service.py:342`), reusing the same unique
+  `(action_id, recipient_key)` constraint `send_for_series` already relies
+  on — confirmed by reading `_send_for_series_decision`/`_send_once`
+  directly, not assumed from the parallel to the submission-side method.
+- **Data exposure** — `_tell_series_approved` and `_add_series_copies`
+  (`:3383`, `:3451`) build the member's one notice and each CC copy from
+  event titles and dates only; the `left_pending[].reason` strings returned
+  to the decider are drawn from `_refuse_approval`'s/`_require_decider`'s own
+  fixed or numeric messages ("Approving this would exceed the department's
+  cap: …", "You cannot decide your own request.") — none interpolates the
+  member's reason, category or the decider's note. Confirmed directly: no
+  `request.reason`/`.category`/`.note` reference in either function.
+- **Abuse resistance** — `AttendanceWaiverSeriesApprove.request_ids` is
+  bounded the same way the submission schema is (`max_length=MAX_SERIES_REQUESTS`,
+  each id `max_length=36`), and `note` is capped at `MAX_TEXT_LENGTH`
+  (`schemas/attendance_waiver.py`) — no new unbounded-batch surface.
+- **Schema** — no migration: `series_batch_id` was already a column (added
+  by the submission feature, reviewed above), and the response additions
+  (`AttendanceWaiverSeriesApproval`/`AttendanceWaiverSeriesLeftPending`) are
+  response-only shapes.
+
+Re-ran the PR's own test suite directly in this pass's environment rather
+than trusting its "seen to fail" claims in isolation:
+`test_attendance_waiver_series_approve.py` — **(included in the 1,168 total
+below)**, and the sibling `test_capacity_locking.py` sweep (its own 17-line
+diff extends the existing cap-race coverage to the new route) together with
+`test_attendance_waiver_series_submit.py` and this feature's own fix below:
+**202 passed** in the combined run. No frontend file of this feature's own
+declared scope was touched by #5192 beyond `AttendanceWaiverQueuePage.tsx`/
+`attendanceWaiverService.ts`/`types/attendanceWaiver.ts` (read directly for
+obvious client-side issues — no `dangerouslySetInnerHTML`, `eval`, or raw
+`innerHTML` assignment found); the backend's own authorization and scoping
+are what actually gate the action, so this is not this pass's primary
+surface of concern. **0 findings** — found sound, fitting the established
+single-request decision pattern this feature's own prior passes (16, 18)
+already verified at every one of the same checkpoints.
+
+**3. TRX20-1 — MEDIUM (abuse resistance) — a series-with-attachments
 submission re-ran HEIC decoding and the malware scan once per occurrence on
 bytes that never changed — ✅ FIXED**
 
@@ -5066,7 +5173,7 @@ narrower confirmation (reverting only the production file) was done
 separately, satisfying Pitfall #37's requirement without re-deriving the
 whole suite.
 
-**3. Generalized HEIC decoding and WebP/GIF metadata stripping** (owner
+**4. Generalized HEIC decoding and WebP/GIF metadata stripping** (owner
 decisions 2026-12-09, extending 2026-11-26's JPEG/PNG and 2026-11-26's HEIC):
 every member upload path that takes a photo now strips EXIF/GPS/XMP/other
 metadata from JPEG, PNG, WebP and GIF, and converts HEIC to metadata-free
@@ -5110,7 +5217,7 @@ this pass did not re-derive a byte-level audit of the parsers; instead:
   were read directly: no new by-id query, no new client-supplied FK, no
   change to who may call the existing routes.
 
-**4. Two already-landed, already-tested fixes outside this feature's own new
+**5. Two already-landed, already-tested fixes outside this feature's own new
 surface, re-verified present and sound, not re-derived:**
 
 - **`TRX3-1`-adjacent** (not reopening that id, a different route):
@@ -5197,21 +5304,22 @@ series of more than one, matching a single request's existing `None`).
 
 ## Completion gate (pass 20)
 
-| Check                                                                                                                                                                                       | Result                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin, matched directly on `PATH`)                                                                                                                 | ✅ 0 violations                                                    |
-| `black --check app/ tests/ alembic/` (26.10.1, CI's pin — `/usr/local/bin/black`; bare `PATH` resolves a stray 26.5.1 first, same as every prior pass's own note)                           | ✅ clean, 3874 files unchanged                                     |
-| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin, matched directly on `PATH`)                                                                                                     | ✅ clean                                                           |
-| `python3 scripts/validate_migrations.py --strict`                                                                                                                                           | ✅ 890 revisions, single head `82352ca576a9`                       |
-| `python3 scripts/generate_schema_docs.py --check` (backend)                                                                                                                                 | ✅ up to date                                                      |
-| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                           | ✅ 355 routes, 0 errors, 0 warnings                                |
-| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                        | ✅ 2,447 handlers, 0 errors, 0 warnings                            |
-| `DB_NAME=intranet_test pytest tests/ -q -k "training_submission or training_waiver or training_enhancement or external_training or course_cohort or course_syllabus or attendance_waiver"`  | ✅ 1,147 passed, 1 pre-existing environment-only skip (`py_vapid`) |
-| `cd frontend && npm ci` (worktree's `node_modules` missing, as every prior pass's own note warns)                                                                                           | ✅ installed, exit 0                                               |
-| `cd frontend && npm run typecheck`                                                                                                                                                          | ✅ 0 errors                                                        |
-| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                                                         | ✅ 0 errors/warnings                                               |
-| Targeted frontend tests (`useRSVPForm.excuse`, `EventRSVPModal.excuse`, `AttendanceWaiverDecisionPage`, `AttendanceWaiverQueuePage`, `attendanceWaiverService.meeting`, `CohortDetailPage`) | ✅ 73 passed (6 files)                                             |
-| Photo-metadata/HEIC suites re-run directly (`test_photo_metadata`, `test_photo_metadata_webp_gif`, `test_heic_to_jpeg`, `test_upload_photo_metadata`, `test_upload_scan_sweep`)             | ✅ 395 passed                                                      |
+| Check                                                                                                                                                                                                                                        | Result                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin, matched directly on `PATH`)                                                                                                                                                                  | ✅ 0 violations                                                    |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin — `/usr/local/bin/black`; bare `PATH` resolves a stray 26.5.1 first, same as every prior pass's own note)                                                                            | ✅ clean, 3874 files unchanged                                     |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin, matched directly on `PATH`)                                                                                                                                                      | ✅ clean                                                           |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                            | ✅ 890 revisions, single head `82352ca576a9`                       |
+| `python3 scripts/generate_schema_docs.py --check` (backend)                                                                                                                                                                                  | ✅ up to date                                                      |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                            | ✅ 355 routes, 0 errors, 0 warnings                                |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                                                                         | ✅ 2,449 handlers, 0 errors, 0 warnings                            |
+| `DB_NAME=intranet_test pytest tests/ -q -k "training_submission or training_waiver or training_enhancement or external_training or course_cohort or course_syllabus or attendance_waiver"`                                                   | ✅ 1,168 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm ci` (worktree's `node_modules` missing, as every prior pass's own note warns)                                                                                                                                            | ✅ installed, exit 0                                               |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                           | ✅ 0 errors                                                        |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                                                                                                          | ✅ 0 errors/warnings                                               |
+| Targeted frontend tests (`useRSVPForm.excuse`, `EventRSVPModal.excuse`, `AttendanceWaiverDecisionPage`, `AttendanceWaiverQueuePage`(`.series`), `attendanceWaiverService`(`.meeting`), `CohortDetailPage`)                                   | ✅ 88 passed (8 files)                                             |
+| Photo-metadata/HEIC suites re-run directly (`test_photo_metadata`, `test_photo_metadata_webp_gif`, `test_heic_to_jpeg`, `test_upload_photo_metadata`, `test_upload_scan_sweep`)                                                              | ✅ 395 passed                                                      |
+| `test_attendance_waiver_series_approve.py` + `test_attendance_waiver_series_submit.py` + `test_attendance_waiver_attachments.py` + `test_capacity_locking.py` + `test_upload_scan_sweep.py` together (PR #5192's own suite, re-run directly) | ✅ 202 passed                                                      |
 
 `DB_NAME` was exported as `intranet_db` by this worktree's own shell already
 (the standing gotcha every recent pass has hit); passed explicitly on every
