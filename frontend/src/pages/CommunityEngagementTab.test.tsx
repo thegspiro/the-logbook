@@ -186,6 +186,23 @@ describe('CommunityEngagementTab', () => {
     expect(within(cpr).getByText('of ~30 expected')).toBeInTheDocument();
   });
 
+  // Owner decision, 2026-12-12: photos taken without the host's consent are
+  // flagged where photos get picked out for a newsletter or a post.
+  it('flags an event whose photos must not be published, and only that one', async () => {
+    const recent = report().recent_events.map((r) => ({
+      ...r,
+      photos: r.event_id === 'e1' ? ('not_consented' as const) : ('consented' as const),
+    }));
+    getCommunityEngagement.mockResolvedValue(report({ recent_events: recent }));
+    renderTab();
+
+    const table = await screen.findByRole('table', { name: 'Recent outreach events' });
+    const flagged = within(table).getByRole('row', { name: /Oakville Elementary/ });
+    expect(within(flagged).getByText('Do not publish photos')).toBeInTheDocument();
+    const fine = within(table).getByRole('row', { name: /Holt Auto Group/ });
+    expect(within(fine).queryByText('Do not publish photos')).not.toBeInTheDocument();
+  });
+
   it('offers the summary for printing, for the period on screen', async () => {
     renderTab('?tab=community&period=quarter');
 
