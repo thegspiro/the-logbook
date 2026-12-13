@@ -1,0 +1,105 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 6",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 6",
+  "title": "Module Configuration",
+  "callout": "A module that's off is refused by the server too, and nothing in it is deleted.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Turning a module off",
+      "say": "Last chapter covered security. This one is about modules: what switching one off really does, and the settings inside four of them. Events, Training, Scheduling and Elections."
+    },
+    {
+      "id": "modules",
+      "say": "Open Organization Settings, then Modules. Members, Events and Documents are always on. Oakville runs seven of the twelve standard modules, and Elections from the additional list."
+    },
+    {
+      "id": "off-page",
+      "say": "A module that's off leaves every menu. Finance is off here. Open its address anyway, and the page says it's switched off, with a button back to the module settings."
+    },
+    {
+      "id": "off-server",
+      "say": "The server enforces it too. Every signed-in request to a module that's off is refused, whatever permissions the member holds, so an old bookmark can't get around it. Nothing is deleted. Turn it back on, and the records are all there."
+    },
+    {
+      "id": "forms",
+      "say": "Custom Forms is the one exception. Switching it off hides the form builder, but forms that other modules already use keep working."
+    },
+    {
+      "id": "inert",
+      "say": "On the additional list, three switches change nothing yet: Communications, Incidents and Reports, and HR and Payroll. There are no incident or payroll screens, and messages and suggestion boxes work either way.",
+      "speak": "On the additional list, three switches change nothing yet: Communications, Incidents and Reports, and H R and Payroll. There are no incident or payroll screens, and messages and suggestion boxes work either way."
+    },
+    {
+      "id": "events-open",
+      "section": "Event settings",
+      "say": "Event settings are in Manage Events. Select Event settings. There are eight sections. Visibility picks which event types get a filter tab of their own, and Categories adds the department's own kinds of event."
+    },
+    {
+      "id": "events-attendance",
+      "say": "Attendance sets who can see who's going, and each event can open that up. An attendance request the organizer and alternate can't answer goes to the position chosen for that type of event. Left on the default, it goes to the Secretary, or to every event manager if there isn't one."
+    },
+    {
+      "id": "events-requests",
+      "say": "Public Requests covers events the community asks you for. Its overview holds the switch that opens the public form, and the minimum notice. There's no check-in switch in these settings. Every event has its own check-in code."
+    },
+    {
+      "id": "training-open",
+      "section": "Training settings",
+      "say": "Training settings are spread through Training Admin. Certificate expiry emails are on the Expiring Certs page, under Overview."
+    },
+    {
+      "id": "cert-alerts",
+      "say": "The timing isn't a choice. A member is emailed ninety, sixty, thirty and seven days before a certificate expires, and again once it has, with training officers copied from thirty days out. It's off until you turn it on, so Oakville ticks it and saves."
+    },
+    {
+      "id": "training-data",
+      "say": "Settings and Data holds the rest: what members may record themselves, how practical skills are signed off, waivers, evaluation forms and imports. Compliance has its own guide. There are no certificate categories to set up."
+    },
+    {
+      "id": "sched-open",
+      "section": "Scheduling settings",
+      "say": "Scheduling settings are in Scheduling Admin. The Settings area holds General, Apparatus Defaults, Outside Apparatus for other departments' rigs your members ride on, and Notifications. Eligibility rules and shift report options sit with the people and reporting pages. There are no swap rules to set."
+    },
+    {
+      "id": "sched-notifications",
+      "say": "Notifications decides who hears about a declined shift, a new assignment, a failed equipment check, and the reminder before a shift starts. Each switch here is read when the notice goes out. Older switches that did nothing were removed."
+    },
+    {
+      "id": "sched-reminder",
+      "say": "Oakville sends the start-of-shift reminder three hours ahead instead of two. It saves as soon as it's chosen."
+    },
+    {
+      "id": "elections-open",
+      "section": "Election settings",
+      "say": "Election settings are under Governance, Elections, then Settings, in six sections. Each change saves as you make it."
+    },
+    {
+      "id": "elections-features",
+      "say": "Features turns the optional workflows on or off: nominations, paper ballots, reminders to members who haven't voted, and scheduled opening. All of them start on. Closing at the end date always happens."
+    },
+    {
+      "id": "elections-defaults",
+      "say": "Defaults is where the Create Election form starts: how the winner is decided, anonymous voting, write-ins and quorum. Each election can still change them on its own form."
+    },
+    {
+      "id": "elections-eligibility",
+      "say": "Voter Eligibility holds who may vote by default, one row per member type. An annual meeting, a bylaws vote or a special meeting can have its own set. Each new election copies them, and later changes never touch an election that exists."
+    },
+    {
+      "id": "outro",
+      "say": "That's module configuration. Next in this guide: external integrations."
+    }
+  ]
+}
