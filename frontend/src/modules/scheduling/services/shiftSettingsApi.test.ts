@@ -92,6 +92,21 @@ describe('loadShiftSettings', () => {
     expect(result.customPositions).toEqual([{ value: 'diver', label: 'Rescue Diver' }]);
   });
 
+  it('keeps no browser copy of defaults the department never saved, so none is uploaded later', async () => {
+    mockGet.mockResolvedValue({ data: { settings: DEFAULT_SETTINGS, stored: false } });
+
+    await loadShiftSettings();
+
+    expect(localStorage.getItem(mirrorKeyFor('org-a'))).toBeNull();
+
+    // The settings panel's next load would otherwise find that copy and PUT
+    // the built-in defaults as though the department had saved them.
+    resetShiftSettingsCache();
+    await loadShiftSettings({ migrateLocal: true });
+
+    expect(mockPut).not.toHaveBeenCalled();
+  });
+
   it('keeps the trainer cards the department saved, an empty map included', async () => {
     mockGet.mockResolvedValue({
       data: {
