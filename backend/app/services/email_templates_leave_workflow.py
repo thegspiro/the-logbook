@@ -909,6 +909,11 @@ DEFAULT_TEMPLATE_DEFS.extend(
 # ----------------------------------------------------------------------
 # An approver's stand-in (2026-11-22): named, cleared, and ended. Sent to the
 # stand-in only. None carries any request, reason or type.
+#
+# The approver usually names or clears their own cover, so a sentence led by
+# the person who did it read "Captain Lopez named you to decide leave requests
+# in Captain Lopez's place". The stand-in's new duty leads instead, and who
+# set it up follows as its own short sentence.
 # ----------------------------------------------------------------------
 
 COVER_NAMED_SUBJECT = "You are covering leave requests for {{approver_name}}"
@@ -916,8 +921,9 @@ COVER_NAMED_SUBJECT = "You are covering leave requests for {{approver_name}}"
 COVER_NAMED_HTML = build_shell(
     "You Are Covering Leave Requests",
     """        <p>Hello {{recipient_name}},</p>
-        <p>{{set_by_name}} named you to decide leave requests in
-        {{approver_name}}'s place while they are away.</p>
+        <p>You have been named to decide leave requests in
+        {{approver_name}}'s place while they are away. {{set_by_name}} set
+        this up.</p>
 """
     + facts(
         [[fact("From", "{{start_date}}"), fact("To", "{{end_date}}")]],
@@ -936,8 +942,8 @@ COVER_NAMED_TEXT = """You Are Covering Leave Requests
 
 Hello {{recipient_name}},
 
-{{set_by_name}} named you to decide leave requests in {{approver_name}}'s
-place while they are away.
+You have been named to decide leave requests in {{approver_name}}'s place
+while they are away. {{set_by_name}} set this up.
 
 From: {{start_date}}
 To: {{end_date}}
@@ -955,8 +961,8 @@ COVER_CLEARED_SUBJECT = "Your cover for {{approver_name}} was cleared"
 COVER_CLEARED_HTML = build_shell(
     "Your Cover Was Cleared",
     """        <p>Hello {{recipient_name}},</p>
-        <p>{{cleared_by_name}} cleared your cover for {{approver_name}}, which
-        was to run from {{start_date}} to {{end_date}}.</p>
+        <p>Your cover for {{approver_name}}, which was to run from
+        {{start_date}} to {{end_date}}, was cleared by {{cleared_by_name}}.</p>
         <p>You no longer decide leave requests in their place. Votes you
         already cast keep counting.</p>
 """ + action("{{requests_url}}", "Open leave requests"),
@@ -968,8 +974,8 @@ COVER_CLEARED_TEXT = """Your Cover Was Cleared
 
 Hello {{recipient_name}},
 
-{{cleared_by_name}} cleared your cover for {{approver_name}}, which was to run
-from {{start_date}} to {{end_date}}.
+Your cover for {{approver_name}}, which was to run from {{start_date}} to
+{{end_date}}, was cleared by {{cleared_by_name}}.
 
 You no longer decide leave requests in their place. Votes you already cast
 keep counting.
