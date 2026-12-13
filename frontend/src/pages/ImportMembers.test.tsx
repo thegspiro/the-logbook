@@ -478,6 +478,21 @@ describe('ImportMembers', () => {
     });
   });
 
+  // A probationary membership makes the account Probationary
+  // (account_status_for_membership), so "every member is created Active" was
+  // untrue for exactly the rows a status column is most likely to carry.
+  it('does not claim every member is created Active', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,status\nJohn,Doe,john@example.com,probationary');
+
+    await waitFor(() => {
+      expect(mockToast).toHaveBeenCalledWith(
+        'The status column is ignored. Members are created Active, or Probationary when their membership status is probationary. Change a status on the member record after importing.',
+        { icon: '⚠️' }
+      );
+    });
+  });
+
   it('names columns it does not recognize instead of dropping them silently', async () => {
     renderWithRouter(<ImportMembers />);
     await uploadCsv('firstName,lastName,email,certifications,notes\nJohn,Doe,john@example.com,EMT-B,none');
