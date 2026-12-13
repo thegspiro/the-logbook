@@ -656,6 +656,20 @@ class StaffingLeftoversView(BaseModel):
     members: List[StaffingLeftoverMember]
 
 
+class StaffingLeftoversReviewShown(BaseModel):
+    """The list's own filters: every open leftover they select is marked
+    reviewed."""
+
+    kind: Literal["signups", "hours"]
+    member_id: Optional[str] = Field(None, max_length=36)
+    date_from: Optional[date] = None
+    date_to: Optional[date] = None
+
+
+class StaffingLeftoversReviewed(BaseModel):
+    reviewed: int
+
+
 class StaffingLeftoversUpdate(BaseModel):
     """Seats paired with hours entries by hand (null unpairs), and leftovers
     marked reviewed or not, named signup:<seat> or hours:<entry>."""
