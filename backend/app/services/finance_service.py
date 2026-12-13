@@ -3550,7 +3550,12 @@ class FinanceService:
         link = f"{settings.FRONTEND_URL.rstrip('/')}/finance/approvals/{token}"
         try:
             from app.services.email_service import EmailService, wrap_email_body
-            from app.services.email_theme import ACCENT_AMBER, action
+            from app.services.email_theme import (
+                ACCENT_AMBER,
+                action,
+                apply_email_appearance,
+                read_email_appearance,
+            )
 
             subject = await self.approval_subject(
                 record.entity_type, record.entity_id, org_id
@@ -3587,6 +3592,12 @@ class FinanceService:
                 + '<p class="fineprint">This link expires in 7 days and can be used once.</p>',
                 header_color=ACCENT_AMBER,
                 chip="Approval needed",
+            )
+            # The send has no organization, so EmailService cannot apply the
+            # department's light/dark choice; apply it here.
+            organization = await self.db.get(Organization, str(org_id))
+            html_body = apply_email_appearance(
+                html_body, read_email_appearance(organization)
             )
 
             sent, _failed = await EmailService().send_email(
