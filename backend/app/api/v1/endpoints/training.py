@@ -117,7 +117,7 @@ from app.services.requirement_override_service import (
     accepts_override,
     holds_chief_position,
 )
-from app.services.requirement_seat import settle_credited_seat
+from app.services.requirement_seat import credited_seat_labels, settle_credited_seat
 from app.services.training_compliance import (
     STANDING_NOT_APPLICABLE,
     STANDING_NOT_CURRENT_MEMBER,
@@ -3920,6 +3920,9 @@ class MatrixRequirementItem(BaseModel):
     frequency: str | None = None
     target: float | None = None
     target_unit: str | None = None
+    # How the one seat this requirement counts reads, or None when time in
+    # any seat counts (owner decisions 2026-11-26).
+    credited_seat_label: str | None = None
     # The viewer may record a Chief's override on this requirement.
     can_override: bool = False
 
@@ -4237,6 +4240,7 @@ async def get_compliance_matrix(
             )
         )
 
+    seat_labels = await credited_seat_labels(db, org_id, requirements)
     return {
         "members": [m.model_dump() for m in matrix],
         "requirements": [
@@ -4247,6 +4251,7 @@ async def get_compliance_matrix(
                 frequency=_enum_value(r.frequency),
                 target=_requirement_target(r),
                 target_unit=_requirement_target_unit(r),
+                credited_seat_label=seat_labels.get(str(r.id)),
                 can_override=viewer_is_chief and accepts_override(r),
             ).model_dump()
             for r in requirements

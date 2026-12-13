@@ -23,6 +23,7 @@ import type {
   StaffingCommitPreview,
   StaffingFileKind,
   StaffingLeftoversQuery,
+  StaffingLeftoversReviewShown,
   StaffingLeftoversUpdate,
   StaffingLeftoversView,
   StaffingMappingList,
@@ -299,6 +300,16 @@ export const historicalImportService = {
   /** Pair seats with hours by hand, unpair them, or mark leftovers reviewed. */
   async updateStaffingLeftovers(importId: string, update: StaffingLeftoversUpdate): Promise<void> {
     await api.patch(`${BASE}/${importId}/staffing/leftovers`, update, { timeout: 0 });
+  },
+
+  /** Mark every open leftover the filters select reviewed, across every page; returns how many. */
+  async reviewShownStaffingLeftovers(importId: string, filters: StaffingLeftoversReviewShown): Promise<number> {
+    const response = await api.post<{ reviewed: number }>(
+      `${BASE}/${importId}/staffing/leftovers/review-shown`,
+      filters,
+      { timeout: 0 }
+    );
+    return response.data.reviewed;
   },
 
   /** Write the roster; safe to run again. */
