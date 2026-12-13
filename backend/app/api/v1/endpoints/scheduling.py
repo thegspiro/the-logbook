@@ -278,6 +278,36 @@ def _may_assign_on_sheet(shift, user: User) -> bool:
     )
 
 
+#: What marks an assignment as a supervised training slot. Close-out reads
+#: them: a training slot needs a trainee report, drafted against the program.
+_TRAINING_SLOT_FIELDS = ("is_training", "training_program_id", "training_evaluator_id")
+
+
+def _refuse_training_slot_on_sheet_grant(shift, user: User, data: dict) -> None:
+    """Refuse a training slot from a caller admitted by the sheet grant alone.
+
+    ``scheduling.assign_outreach`` seats and removes volunteers on a signup
+    sheet. The assignment endpoints take the whole assignment schema, so
+    without this the same grant could mark a volunteer's seat as a training
+    slot and name a program and an evaluator, which starts a trainee report at
+    close-out: a training record, not a seat. ``scheduling.assign`` and the
+    shift's officer keep what they had. Clearing the fields is never refused.
+    """
+    if not any(data.get(field) for field in _TRAINING_SLOT_FIELDS):
+        return
+    if user_has_permission(user, "scheduling.assign"):
+        return
+    if shift is not None and _is_shift_officer(shift, user):
+        return
+    raise HTTPException(
+        status_code=403,
+        detail=(
+            "Marking a seat as a training slot needs the scheduling.assign "
+            "permission."
+        ),
+    )
+
+
 def _may_assign_on(shift, user: User) -> bool:
     """Whether ``user`` may seat and remove members on this shift."""
     return (
@@ -3102,6 +3132,7 @@ async def create_assignment(
         service, current_user, shift_id, "scheduling.assign", on_sheet=True
     )
     assignment_data = assignment.model_dump(exclude_none=True)
+    _refuse_training_slot_on_sheet_grant(shift, current_user, assignment_data)
     seat_override = _seat_override_requested(
         current_user,
         assignment_data.pop("override_seat_eligibility", False),
@@ -3179,8 +3210,18 @@ async def update_assignment(
     allows it.
     """
     service = SchedulingService(db)
-    await _authorize_assignment_management(service, current_user, assignment_id)
+    existing = await _authorize_assignment_management(
+        service, current_user, assignment_id
+    )
     update_data = assignment.model_dump(exclude_unset=True)
+    if any(update_data.get(field) for field in _TRAINING_SLOT_FIELDS):
+        _refuse_training_slot_on_sheet_grant(
+            await service.get_shift_by_id(
+                existing.shift_id, current_user.organization_id
+            ),
+            current_user,
+            update_data,
+        )
     seat_override = _seat_override_requested(
         current_user,
         update_data.pop("override_seat_eligibility", False),

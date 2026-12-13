@@ -20,6 +20,7 @@ from sqlalchemy import text
 from app.api.v1.endpoints import scheduling as scheduling_endpoint
 from app.core.permissions import DEFAULT_POSITIONS, get_all_permissions
 from app.models.user import Organization
+from app.schemas.scheduling import ShiftAssignmentCreate, ShiftAssignmentUpdate
 from app.services.scheduling_service import SignupActor
 
 SHEET_GRANT = "scheduling.assign_outreach"
@@ -156,6 +157,89 @@ class TestAuthorizingAnAction:
                 _Shifts(_shift(is_outreach=False)), _user(SHEET_GRANT), "assignment"
             )
         assert refused.value.status_code == 403
+
+
+@pytest.mark.unit
+class TestTheSheetGrantSeatsVolunteersAndNothingElse:
+    """A training slot starts a trainee report at close-out. That is a
+    training record, and the sheet grant does not reach it."""
+
+    refuse = staticmethod(scheduling_endpoint._refuse_training_slot_on_sheet_grant)
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"is_training": True},
+            {"training_program_id": "program"},
+            {"training_evaluator_id": "evaluator"},
+        ],
+    )
+    def test_each_training_field_is_refused(self, fields):
+        with pytest.raises(HTTPException) as refused:
+            self.refuse(_shift(is_outreach=True), _user(SHEET_GRANT), fields)
+        assert refused.value.status_code == 403
+
+    def test_an_ordinary_seat_is_not_refused(self):
+        self.refuse(
+            _shift(is_outreach=True),
+            _user(SHEET_GRANT),
+            {"user_id": "member", "is_training": False, "notes": "Bring the tent"},
+        )
+
+    def test_clearing_the_fields_is_not_refused(self):
+        self.refuse(
+            _shift(is_outreach=True),
+            _user(SHEET_GRANT),
+            {"is_training": False, "training_program_id": None},
+        )
+
+    def test_the_department_wide_grant_keeps_training_slots(self):
+        self.refuse(
+            _shift(is_outreach=True),
+            _user("scheduling.assign"),
+            {"is_training": True},
+        )
+
+    def test_the_shift_officer_keeps_training_slots(self):
+        self.refuse(
+            _shift(is_outreach=True, officer="caller"),
+            _user(SHEET_GRANT),
+            {"is_training": True},
+        )
+
+    async def test_creating_a_training_slot_on_a_sheet_is_refused(self, monkeypatch):
+        monkeypatch.setattr(
+            scheduling_endpoint,
+            "SchedulingService",
+            lambda db: _Shifts(_shift(is_outreach=True)),
+        )
+        with pytest.raises(HTTPException) as refused:
+            await scheduling_endpoint.create_assignment(
+                shift_id=uuid.uuid4(),
+                assignment=ShiftAssignmentCreate(
+                    user_id=uuid.uuid4(), position="volunteer", is_training=True
+                ),
+                db=None,
+                current_user=_user(SHEET_GRANT),
+            )
+        assert refused.value.status_code == 403
+        assert "training slot" in refused.value.detail
+
+    async def test_editing_a_seat_into_a_training_slot_is_refused(self, monkeypatch):
+        monkeypatch.setattr(
+            scheduling_endpoint,
+            "SchedulingService",
+            lambda db: _Shifts(_shift(is_outreach=True)),
+        )
+        with pytest.raises(HTTPException) as refused:
+            await scheduling_endpoint.update_assignment(
+                assignment_id=uuid.uuid4(),
+                assignment=ShiftAssignmentUpdate(training_program_id="program"),
+                db=None,
+                current_user=_user(SHEET_GRANT),
+            )
+        assert refused.value.status_code == 403
+        assert "training slot" in refused.value.detail
 
 
 @pytest.mark.unit
