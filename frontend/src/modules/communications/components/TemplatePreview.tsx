@@ -9,7 +9,8 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Monitor, Smartphone, Loader2, Eye, RefreshCw, Type, Users, Sun, Moon } from 'lucide-react';
 import type { EmailTemplatePreview } from '../types';
-import { appScheme, hasDarkRendering, withPreviewScheme, type PreviewScheme } from '../utils/previewScheme';
+import { hasDarkRendering, withPreviewScheme, type PreviewScheme } from '../utils/previewScheme';
+import { useAppScheme } from '../hooks/useAppScheme';
 import { displayNameOf } from '../../../utils/memberName';
 
 type PreviewMode = 'desktop' | 'mobile' | 'text';
@@ -55,7 +56,11 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   // matching the HTML the first time somebody edits one of them.
   const [viewport, setViewport] = useState<PreviewMode>('desktop');
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
-  const [scheme, setScheme] = useState<PreviewScheme>(appScheme);
+  // The preview follows the app's theme until the admin picks one here; a
+  // pick then holds across app theme changes, because it was a choice.
+  const appTheme = useAppScheme();
+  const [schemeOverride, setSchemeOverride] = useState<PreviewScheme | null>(null);
+  const scheme = schemeOverride ?? appTheme;
   const canSwitchScheme = Boolean(preview?.html_body && hasDarkRendering(preview.html_body));
 
   useEffect(() => {
@@ -161,7 +166,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
               <button
                 key={value}
                 type="button"
-                onClick={() => setScheme(value)}
+                onClick={() => setSchemeOverride(value)}
                 aria-pressed={scheme === value}
                 className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${
                   scheme === value ? 'bg-red-800 text-white' : 'text-theme-text-muted hover:text-theme-text-primary'
