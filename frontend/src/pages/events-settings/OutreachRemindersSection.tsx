@@ -24,6 +24,13 @@ import {
   OUTREACH_UNFILLED_ROLES_DEFAULT_DAYS_BEFORE,
 } from '../../constants/config';
 
+const REMINDER_DEFAULTS: OutreachReminderSettings = {
+  unfilled_roles_enabled: true,
+  unfilled_roles_days_before: OUTREACH_UNFILLED_ROLES_DEFAULT_DAYS_BEFORE,
+  closeout_enabled: true,
+  closeout_days_after: OUTREACH_CLOSEOUT_DEFAULT_DAYS_AFTER,
+};
+
 export interface OutreachRemindersSectionProps extends SettingsSectionProps {
   onChange: (patch: Partial<OutreachReminderSettings>) => void;
 }
@@ -136,8 +143,10 @@ const ReminderBlock: React.FC<ReminderBlockProps> = ({
 };
 
 const OutreachRemindersSection: React.FC<OutreachRemindersSectionProps> = ({ settings, saving, onChange }) => {
-  // The API merges the defaults in on read, so the block is always whole.
-  const reminders = settings.outreach_reminders;
+  // The API merges the defaults in on read, but a settings payload cached
+  // before the block existed, or a partial one, must not take the whole
+  // Events settings screen down with it.
+  const reminders: OutreachReminderSettings = { ...REMINDER_DEFAULTS, ...settings.outreach_reminders };
 
   return (
     <div className="space-y-6">

@@ -36,6 +36,27 @@ describe('OutreachRemindersSection', () => {
     expect(screen.getByLabelText('When', { selector: '#outreach-closeout-days' })).toHaveValue(1);
   });
 
+  it('shows the defaults when the settings carry no reminder block, or only part of one', () => {
+    // A settings payload cached before the block existed, or a partial one,
+    // put the whole Events settings screen behind the error page.
+    const { unmount } = render(
+      <OutreachRemindersSection settings={{} as unknown as EventModuleSettings} saving={false} onChange={onChange} />
+    );
+    expect(screen.getByRole('switch', { name: /roles still open/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('When', { selector: '#outreach-unfilled-roles-days' })).toHaveValue(3);
+    unmount();
+
+    render(
+      <OutreachRemindersSection
+        settings={{ outreach_reminders: { closeout_enabled: false } } as unknown as EventModuleSettings}
+        saving={false}
+        onChange={onChange}
+      />
+    );
+    expect(screen.getByRole('switch', { name: /close-out/i })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByLabelText('When', { selector: '#outreach-unfilled-roles-days' })).toHaveValue(3);
+  });
+
   it('turns one reminder off by itself', async () => {
     const user = userEvent.setup();
     renderSection();
