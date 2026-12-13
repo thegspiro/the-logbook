@@ -119,7 +119,7 @@ passed**. Frontend: 8 targeted test files (`useRSVPForm.excuse`,
 
 **Next feature:** 19 (Skills testing) — ⬜, once this PR merges.
 
-**PR (this pass, pass 20):** [#5214](https://github.com/thegspiro/the-logbook/pull/5214).
+**PR (this pass, pass 20):** [#5209](https://github.com/thegspiro/the-logbook/pull/5209).
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 17, Training core, pass 20; Feature 16, Events & requests, pass 20; and Feature 15, Scheduling, pass 20, which this same block already held uncollapsed), preserved for history</summary>
