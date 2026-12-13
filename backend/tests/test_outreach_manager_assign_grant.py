@@ -1,8 +1,10 @@
 """The Community Outreach Manager can fill the signup sheets they open.
 
-Owner decision, 2026-12-12. The registry carries ``scheduling.assign`` for new
-departments; revision ``e14ad4643db8`` carries it to stored rows, gated on the
-row still managing events.
+Owner decision, 2026-12-12. Revision ``e14ad4643db8`` carried
+``scheduling.assign`` to stored rows, gated on the row still managing events.
+The same day the owner narrowed the grant to signup sheets: ``b7d2f4a91c35``
+replaces it, and the registry carries ``scheduling.assign_outreach`` instead.
+This file keeps pinning what the frozen revision does on its own.
 """
 
 import importlib.util
@@ -28,18 +30,22 @@ def _load_migration():
 
 
 @pytest.mark.unit
-def test_registry_grants_assignment_to_the_outreach_manager():
-    assert "scheduling.assign" in DEFAULT_POSITIONS["public_outreach"]["permissions"]
+def test_registry_no_longer_carries_the_grant_this_revision_added():
+    # b7d2f4a91c35 narrowed it to signup sheets (owner decision, 2026-12-12);
+    # tests/test_outreach_sheet_assignment.py covers what replaced it.
+    assert (
+        "scheduling.assign" not in DEFAULT_POSITIONS["public_outreach"]["permissions"]
+    )
 
 
 @pytest.mark.unit
 def test_migration_targets_the_position_the_registry_changed():
     migration = _load_migration()
     assert migration._SLUGS == ("public_outreach",)
-    registry = set(DEFAULT_POSITIONS["public_outreach"]["permissions"])
-    assert migration._PERMISSION in registry
+    assert migration._PERMISSION == "scheduling.assign"
     # The evidence the migration looks for is on the seeded position, so a
     # freshly seeded row of an older build is one the migration reaches.
+    registry = set(DEFAULT_POSITIONS["public_outreach"]["permissions"])
     assert registry & migration._EVIDENCE
 
 

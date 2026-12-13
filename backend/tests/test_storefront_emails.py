@@ -19,6 +19,7 @@ from typing import Any, Dict, List
 
 import pytest
 
+from app.models.email_template import EmailTemplate, EmailTemplateType
 from app.models.storefront import (
     StoreOrder,
     StoreOrderItem,
@@ -409,3 +410,144 @@ class TestEveryNoticeIsWellFormed:
         service = StorefrontNotificationService(None)
 
         assert await service.send_order_confirmation(_order(), _settings(), _org()) == 0
+
+
+class TestThePlainTextPart:
+    """The text part says what the HTML says, for a client that shows only it.
+
+    Until 2026-12-13 each text part was one sentence: a payment reminder read
+    "Order ORD-2026-0042 has a balance of $45.00." with no way to pay, and a
+    window notice gave neither the closing time nor where to collect.
+    """
+
+    async def test_the_confirmation_lists_the_items_and_how_to_pay(self):
+        service = StorefrontNotificationService(None)
+        await service.send_order_confirmation(_order(), _settings(), _org())
+
+        text = _last()["text_body"]
+        assert "Job Shirt — Large" in text
+        assert "$45.00" in text
+        assert "Balance due: $45.00" in text
+        assert "FallsChurchFire" in text
+        assert "Questions? Ask the quartermaster." in text
+        assert "<" not in text
+
+    async def test_a_pay_button_keeps_its_address(self):
+        service = StorefrontNotificationService(None)
+        await service.send_payment_reminder(_order(), _settings(), _org())
+
+        message = _last()
+        assert "Pay with Venmo" in message["html_body"]
+        line = next(
+            line
+            for line in message["text_body"].splitlines()
+            if line.startswith("Pay with Venmo")
+        )
+        assert "https://" in line
+
+    async def test_a_window_notice_carries_its_closing_time_and_pickup(self):
+        service = StorefrontNotificationService(None)
+        window = _window(closes_at=datetime(2026, 11, 1, 22, 0, tzinfo=timezone.utc))
+        await service.send_window_opened(
+            window, _settings(), _org(), recipients=["member@example.org"]
+        )
+
+        text = _last()["text_body"]
+        assert "Fall apparel" in text
+        assert "Orders close" in text
+        assert "Collect at the station office." in text
+
+    async def test_a_cancellation_gives_its_reason(self):
+        service = StorefrontNotificationService(None)
+        await service.send_order_cancelled(
+            _order(), "The vendor discontinued the style.", _settings(), _org()
+        )
+
+        assert "The vendor discontinued the style." in _last()["text_body"]
+
+    async def test_an_empty_part_leaves_no_run_of_blank_lines(self):
+        service = StorefrontNotificationService(None)
+        await service.send_order_update(
+            _order(payment_status=StorePaymentStatus.WAIVED),
+            "Payment waived.",
+            _settings(),
+            _org(),
+        )
+
+        text = _last()["text_body"]
+        assert "Payment waived." in text
+        assert "\n\n\n" not in text
+
+    async def test_side_by_side_pay_buttons_each_keep_a_clean_address(self):
+        """Two buttons sit in one paragraph with nothing between them.
+
+        Run together, the second label read as part of the first URL.
+        """
+        service = StorefrontNotificationService(None)
+        settings = _settings(
+            accepted_payment_methods=["venmo", "paypal"],
+            paypal_me_url="https://paypal.me/FallsChurchFire",
+        )
+        await service.send_payment_reminder(_order(), settings, _org())
+
+        lines = _last()["text_body"].splitlines()
+        pay_lines = [line for line in lines if line.startswith("Pay with ")]
+        assert len(pay_lines) == 2
+        for line in pay_lines:
+            label, url = line.split(": ", 1)
+            assert " " not in url
+            assert "Pay with" not in url
+
+    async def test_typed_instructions_keep_their_line_breaks(self):
+        service = StorefrontNotificationService(None)
+        settings = _settings(
+            payment_instructions="Put your order number in the memo.\nNo cash by mail."
+        )
+        await service.send_payment_reminder(_order(), settings, _org())
+
+        lines = _last()["text_body"].splitlines()
+        assert "Put your order number in the memo." in lines
+        assert "No cash by mail." in lines
+
+    async def test_the_coded_text_closes_with_the_department_footer(self):
+        """As the HTML fallback does, so a text reader gets the contact line."""
+        service = StorefrontNotificationService(None)
+        org = _org()
+        org.phone = "(703) 555-0100"
+        await service.send_order_confirmation(_order(), _settings(), org)
+
+        message = _last()
+        assert "(703) 555-0100" in message["html_body"]
+        assert "(703) 555-0100" in message["text_body"]
+        assert "{{" not in message["text_body"]
+
+    async def test_an_edited_notice_with_no_text_keeps_its_footer_choice(
+        self, monkeypatch
+    ):
+        """The coded text pairs with the edited HTML, footer included.
+
+        A department that picked the Public footer for its confirmation and
+        cleared the text body got the Public footer in the HTML and the
+        department default in the text.
+        """
+        template = EmailTemplate(
+            organization_id=str(uuid.uuid4()),
+            template_type=EmailTemplateType.STOREFRONT_ORDER_CONFIRMATION,
+            name="Order confirmation",
+            subject="Order {{order_number}}",
+            html_body="<p>Thanks for order {{order_number}}.</p>",
+            text_body="",
+            footer_key="public",
+        )
+        service = StorefrontNotificationService(None)
+
+        async def _edited(_org_id, _template_type):
+            return template
+
+        monkeypatch.setattr(service, "_load_template", _edited)
+        await service.send_order_confirmation(_order(), _settings(), _org())
+
+        message = _last()
+        public_line = "Replies to this message reach the department office."
+        assert public_line in message["html_body"]
+        assert public_line in message["text_body"]

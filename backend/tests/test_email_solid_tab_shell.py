@@ -593,6 +593,18 @@ class TestTheMigrationsFrozenDefaults:
                 previous["text_body"],
                 current["text_body"],
             )
+        # f162a6a51a9c carried the ten store notices' plain-text bodies on; their
+        # HTML did not change.
+        store_text = _load("*_f162a6a51a9c_*.py")
+        for template_type, previous_text in store_text.PREVIOUS.items():
+            assert template_type not in carried, template_type
+            shipped_html = _DEFAULTS[template_type]["html"]
+            carried[template_type] = (
+                shipped_html,
+                shipped_html,
+                previous_text,
+                store_text.CURRENT[template_type],
+            )
         assert set(MIGRATION.DEFAULTS) == set(_DEFAULTS) - set(_ADDED_AFTER_THE_FREEZE)
         for template_type, frozen in MIGRATION.DEFAULTS.items():
             shipped = _DEFAULTS[template_type]

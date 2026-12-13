@@ -1677,8 +1677,10 @@ event type is not on it.
   listing one row per seat, as the shift crew board does: the holder, or
   **Open position** / **Optional position** with **Sign myself up** for the
   seat's role. A member's own seat has **Give up my spot** (confirmed first);
-  users with `scheduling.assign` get **Assign someone** on an open seat
-  (the Community Outreach Manager holds it from 2026-12-12). A
+  users with `scheduling.assign` or the sheet-only
+  `scheduling.assign_outreach` get **Assign someone** on an open seat (the
+  Community Outreach Manager holds the sheet-only permission from
+  2026-12-12, and cannot change who is on a duty shift). A
   **Recruitment** event can open a sheet too _(2026-12-12)_; it is not
   counted as outreach anywhere else.
   **Waiting list** _(2026-12-12)_: below the seats, a member with no seat
@@ -1693,6 +1695,14 @@ event type is not on it.
   freed for the line too. `waitable_roles` on the seat board is what the
   server would accept, and is empty once member signups have closed. One
   role per member per sheet; signup sheets only, not duty shifts. Rows live in `shift_waitlist_entries` and are deleted on seating.
+  The email is rate limited _(2026-12-12)_: one per member per sheet in 24
+  hours and three per member across sheets, counted from the in-app notices,
+  which are always written. Rescheduling or postponing the event (or its
+  request) moves the sheet and then tries its line and the lines of sheets
+  near the old and new dates. A sheet that belongs to an event or request
+  cannot have its date or time edited in Scheduling
+  (`PATCH /scheduling/shifts/{id}` refuses, naming the event); only an edit
+  that puts it back on its event's time is accepted.
   Officers who can manage events see the same board inside their **Volunteer
   staffing** card, including on an event scheduled from a request once the
   request's sheet is open (before then it links to the request). The shift's detail panel on the schedule

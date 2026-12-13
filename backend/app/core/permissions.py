@@ -318,6 +318,16 @@ SCHEDULING_MANAGE = Permission(
 SCHEDULING_ASSIGN = Permission(
     "scheduling.assign", "Assign members to shifts", PermissionCategory.SCHEDULING
 )
+# Owner decision, 2026-12-12: the outreach manager fills the volunteer signup
+# sheets they open and nothing else. ``scheduling.assign`` reaches every shift,
+# duty shifts included, so the sheet-only authority is its own grant. It is
+# honoured only where ``Shift.is_outreach`` is set; ``scheduling.assign`` covers
+# it everywhere.
+SCHEDULING_ASSIGN_OUTREACH = Permission(
+    "scheduling.assign_outreach",
+    "Assign members to community outreach signup sheets",
+    PermissionCategory.SCHEDULING,
+)
 SCHEDULING_SWAP = Permission(
     "scheduling.swap", "Request and manage shift swaps", PermissionCategory.SCHEDULING
 )
@@ -961,6 +971,7 @@ ALL_PERMISSIONS: list[Permission] = [
     SCHEDULING_VIEW,
     SCHEDULING_MANAGE,
     SCHEDULING_ASSIGN,
+    SCHEDULING_ASSIGN_OUTREACH,
     SCHEDULING_SWAP,
     SCHEDULING_REPORT,
     INVENTORY_VIEW,
@@ -2537,10 +2548,10 @@ DEFAULT_POSITIONS: dict[str, dict] = {
             LINKS_VIEW.name,
             LINKS_MANAGE.name,
             # Owner decision, 2026-12-12: the outreach manager fills the
-            # signup sheets they open. A sheet is a shift, and seating or
-            # removing a member on a shift is this grant; events.manage opens
-            # the sheet and nothing more.
-            SCHEDULING_ASSIGN.name,
+            # signup sheets they open, and cannot change who is on a duty
+            # shift. events.manage opens the sheet and nothing more; this
+            # grant seats and removes members on a sheet and on no other shift.
+            SCHEDULING_ASSIGN_OUTREACH.name,
         ],
     },
     "communications_officer": {
