@@ -1940,7 +1940,7 @@ class FormsService:
             # first, and the integrations commit once at the end, so whichever
             # gets the lock second sees the other's result and files nothing.
             if self._has_integration_to_run(form):
-                submission = await self._lock_submission(submission.id)
+                submission = await self._lock_submission(submission)
                 if submission.integration_processed:
                     return submission, None
             await self._process_integrations(
@@ -2000,7 +2000,7 @@ class FormsService:
         form = await self.get_form_by_slug(slug)
         if form is None or not self._has_integration_to_run(form):
             return prior, None
-        locked = await self._lock_submission(prior.id)
+        locked = await self._lock_submission(prior)
         if locked.integration_processed:
             return locked, None
         await self._process_integrations(
@@ -2008,12 +2008,15 @@ class FormsService:
         )
         return locked, None
 
-    async def _lock_submission(self, submission_id: Any) -> FormSubmission:
+    async def _lock_submission(self, submission: FormSubmission) -> FormSubmission:
         """The submission row, locked and read afresh (see ``_answer_repeat``)."""
         return (
             await self.db.execute(
                 select(FormSubmission)
-                .where(FormSubmission.id == str(submission_id))
+                .where(
+                    FormSubmission.id == str(submission.id),
+                    FormSubmission.organization_id == str(submission.organization_id),
+                )
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )

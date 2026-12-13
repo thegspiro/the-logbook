@@ -347,6 +347,25 @@ async def test_an_unparseable_audience_size_neither_fails_nor_spends_the_quota()
 # ============================================
 
 
+def _stub_a_submission_with_an_integration(service):
+    """A stored submission of a form that files an event request.
+
+    The submission is claimed (locked and read again) before its integrations
+    run, so a repeat under the same key cannot run them alongside; the stub
+    form carries what that check reads, and the claim returns the submission
+    still unprocessed.
+    """
+    submission = SimpleNamespace(
+        id="sub-1", organization_id="org-1", integration_processed=False
+    )
+    form = SimpleNamespace(
+        id="form-1", integration_type="event_request", integrations=[]
+    )
+    service._create_public_submission = AsyncMock(return_value=(submission, form, None))
+    service._lock_submission = AsyncMock(return_value=submission)
+    service._process_integrations = AsyncMock()
+
+
 @pytest.mark.asyncio
 async def test_a_signed_in_member_is_not_subject_to_the_public_gates():
     """`/f/<slug>` also serves forms that require authentication.
@@ -357,10 +376,7 @@ async def test_a_signed_in_member_is_not_subject_to_the_public_gates():
     submission the flag exists to exempt.
     """
     service = FormsService(AsyncMock())
-    service._create_public_submission = AsyncMock(
-        return_value=(SimpleNamespace(id="sub-1"), SimpleNamespace(id="form-1"), None)
-    )
-    service._process_integrations = AsyncMock()
+    _stub_a_submission_with_an_integration(service)
 
     await service.submit_public_form(
         slug="abcd1234",
@@ -374,10 +390,7 @@ async def test_a_signed_in_member_is_not_subject_to_the_public_gates():
 @pytest.mark.asyncio
 async def test_an_anonymous_submission_is_still_public():
     service = FormsService(AsyncMock())
-    service._create_public_submission = AsyncMock(
-        return_value=(SimpleNamespace(id="sub-1"), SimpleNamespace(id="form-1"), None)
-    )
-    service._process_integrations = AsyncMock()
+    _stub_a_submission_with_an_integration(service)
 
     await service.submit_public_form(slug="abcd1234", data={}, submitted_by=None)
 
