@@ -1235,8 +1235,10 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
     });
 
     await shot('officers', async () => {
-      // The send-test toast sits over the section bar; let it go first.
-      await expect(page.getByText('Test email sent to your inbox')).toBeHidden({ timeout: 10_000 });
+      // The send-test toast sits over the section bar; let it go first. A
+      // toast stays while the pointer rests on it, so move the pointer away.
+      await page.mouse.move(SCREEN.width / 2, SCREEN.height * 0.75);
+      await expect(page.getByText('Test email sent to your inbox')).toBeHidden({ timeout: 15_000 });
       await sections.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       await page.waitForTimeout(800);
       await tap(page, sections.getByRole('button', { name: 'Officers', exact: true }));
