@@ -9,13 +9,14 @@ than having no item at all, because it says the work is finished.
 """
 
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.organizations import get_setup_checklist
 from app.models.inventory import InventoryCategory, ItemType
-from app.models.user import Organization, User
+from app.models.user import Organization, User, UserStatus
 
 pytestmark = [pytest.mark.integration]
 
@@ -119,3 +120,41 @@ class TestTheInventoryAndMedicalItemsCountSeparately:
         assert gear is not None
         assert medical is not None
         assert (gear.count, medical.count) == (1, 2)
+
+
+class TestTheMemberItemsCountCurrentMembersOnly:
+    """A retired, dropped or deleted account is not on the roster. Counting it
+    made the checklist disagree with Platform Analytics about the same
+    department, and could mark "Get Members Signed In" done on the strength of
+    people who have left."""
+
+    async def _member(self, db_session, org, status, *, deleted=False):
+        unique = str(uuid.uuid4())[:8]
+        member = User(
+            organization_id=org.id,
+            username=f"m-{unique}",
+            email=f"m-{unique}@example.com",
+            status=status,
+            last_login_at=datetime.now(timezone.utc),
+            mfa_enabled=True,
+            deleted_at=datetime.now(timezone.utc) if deleted else None,
+        )
+        db_session.add(member)
+        await db_session.flush()
+
+    async def test_former_and_deleted_accounts_are_left_out(
+        self, db_session: AsyncSession
+    ):
+        org = await _org(db_session)
+        await self._member(db_session, org, UserStatus.ACTIVE)
+        await self._member(db_session, org, UserStatus.PROBATIONARY)
+        await self._member(db_session, org, UserStatus.RETIRED)
+        await self._member(db_session, org, UserStatus.DROPPED_VOLUNTARY)
+        await self._member(db_session, org, UserStatus.ACTIVE, deleted=True)
+
+        counts = {
+            key: (await _item(db_session, org, key)).count
+            for key in ("members", "members_signed_in", "mfa")
+        }
+
+        assert counts == {"members": 2, "members_signed_in": 2, "mfa": 2}
