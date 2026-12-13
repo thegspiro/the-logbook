@@ -255,7 +255,7 @@ export const TypeRulesEditor: React.FC<TypeRulesEditorProps> = ({
           <legend className="text-theme-text-primary px-1 text-base font-semibold">{row.label} members</legend>
           {row.decided_by === 'class' && (
             <p id={`${rowId}-note`} className="text-theme-text-muted -mt-2 text-xs">
-              Applies on top of the row for the member&apos;s status: a {row.label.toLowerCase()} member must meet both.
+              Applies on top of the row for the member&apos;s status: {row.label.toLowerCase()} members must meet both.
             </p>
           )}
           {!stored && row.counts_as && (
