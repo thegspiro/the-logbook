@@ -112,4 +112,22 @@ describe('ChiefOperationsDashboard', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: /Admin hours/ }));
     expect(mockNavigate).toHaveBeenCalledWith('/admin_hours');
   });
+
+  it('writes the next command date as a date, not the stored ISO string', () => {
+    renderWithRouter(
+      <ChiefOperationsDashboard
+        data={board([
+          {
+            key: 'upcoming_command_dates',
+            title: 'Upcoming command dates',
+            items: [item('command_dates', 'Next 30 days', 2, { most_urgent: '2026-12-16' })],
+          },
+        ])}
+      />
+    );
+
+    const row = screen.getByRole('button', { name: /Next 30 days/ });
+    expect(row).toHaveTextContent('Next: Dec 16, 2026');
+    expect(row).not.toHaveTextContent('2026-12-16');
+  });
 });
