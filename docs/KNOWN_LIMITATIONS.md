@@ -13270,7 +13270,12 @@ when the repeat matches every field stored as sent (contact, description,
 dates, audience, venue and requests); any other body reusing the key, a
 corrected date included, is refused with 409 and no token. A repeat
 stores nothing, runs no integration, sends no email and spends none of the
-daily allowance. Two copies landing within milliseconds of each other are
+daily allowance, with one exception: a form submission whose integrations
+never finished (the first attempt failed after storing it) has them finished
+by the repeat, under the same row lock the first attempt takes, so only one of
+the two files the event request. That run keeps the public gates, so closed
+intake stays closed, but the daily allowance is charged once per submission:
+a repeat of an attempt that already took a slot is not charged again. Two copies landing within milliseconds of each other are
 settled by the unique constraint, or, where the first copy's row makes the
 second fail the one-response rule or the daily allowance, by a locking
 re-lookup before that refusal is returned; either way the second answers with

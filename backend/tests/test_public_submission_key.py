@@ -270,10 +270,9 @@ class TestPublicFormRepeats:
         retried = integrations.await_args_list[1]
         assert str(retried.args[0].id) == str(second.id)
         assert retried.kwargs["reprocessing"] is True
-        # Run as the Reprocess button runs it: the first attempt already
-        # passed the public gates and reserved the daily outreach slot, so
-        # the retry must not compete for another one.
-        assert retried.kwargs["is_public"] is False
+        # An anonymous repeat keeps the public gates: the first attempt may
+        # have died before reaching them, and closed intake must stay closed.
+        assert retried.kwargs["is_public"] is True
 
     async def test_the_first_attempt_skips_integrations_a_repeat_finished(
         self, db_session, form_cap
@@ -674,3 +673,70 @@ class TestPublicRequestRepeats:
 
         assert second == first
         assert await _request_rows(db_session, org_id) == 1
+
+
+class _SlotRedis:
+    """The two calls the slot marker makes, kept in a dict."""
+
+    def __init__(self):
+        self.keys: dict[str, str] = {}
+
+    async def exists(self, key):
+        return int(key in self.keys)
+
+    async def set(self, key, value, ex=None):
+        self.keys[key] = value
+
+
+@pytest.mark.unit
+class TestPublicRequestSlot:
+    """A submission is charged one daily public-request slot, at most."""
+
+    @pytest.fixture
+    def redis(self, monkeypatch):
+        from app.core.cache import cache_manager
+
+        client = _SlotRedis()
+        monkeypatch.setattr(cache_manager, "redis_client", client)
+        monkeypatch.setattr(cache_manager, "_connected", True)
+        return client
+
+    @staticmethod
+    def _submission(sub_id="sub-1"):
+        return FormSubmission(id=sub_id, organization_id="org-1")
+
+    async def test_a_repeat_of_a_charged_submission_is_not_charged_again(self, redis):
+        cap = AsyncMock(return_value=False)
+        with patch("app.services.forms_service.daily_cap_exceeded", cap):
+            first = await FormsService._public_request_slot_refused(
+                self._submission(), 5
+            )
+            again = await FormsService._public_request_slot_refused(
+                self._submission(), 5
+            )
+        assert (first, again) == (False, False)
+        assert cap.await_count == 1
+
+    async def test_a_refused_attempt_leaves_its_repeat_subject_to_the_cap(self, redis):
+        cap = AsyncMock(return_value=True)
+        with patch("app.services.forms_service.daily_cap_exceeded", cap):
+            first = await FormsService._public_request_slot_refused(
+                self._submission(), 5
+            )
+            again = await FormsService._public_request_slot_refused(
+                self._submission(), 5
+            )
+        assert (first, again) == (True, True)
+        assert cap.await_count == 2
+        assert redis.keys == {}
+
+    async def test_another_submission_is_charged_its_own_slot(self, redis):
+        cap = AsyncMock(return_value=False)
+        with patch("app.services.forms_service.daily_cap_exceeded", cap):
+            await FormsService._public_request_slot_refused(
+                self._submission("sub-1"), 5
+            )
+            await FormsService._public_request_slot_refused(
+                self._submission("sub-2"), 5
+            )
+        assert cap.await_count == 2

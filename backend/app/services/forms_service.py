@@ -1983,16 +1983,17 @@ class FormsService:
         submission failed. Their retry lands here. Reporting the stored row as
         a success would leave the department with no event request, prospect
         or registration and the visitor believing it went through, so the
-        unfinished integrations are run first, exactly as the Reprocess button
-        runs them. ``reprocessing=True`` makes an event request already filed
-        the result rather than a second one. ``is_public=False`` keeps the run
-        out of the public gates and the daily outreach allowance: the first
-        attempt already passed them and reserved its slot, and that Redis
-        reservation survived the rollback, so a second reservation would spend
-        another slot and could refuse the very request it holds one for. The
-        row is locked and read again, as the first attempt also does before
-        its own run, so whichever arrives second sees the other's result. If
-        the run fails again, the error propagates and the visitor retries.
+        unfinished integrations are run first. ``reprocessing=True`` makes an
+        event request already filed the result rather than a second one.
+        Unlike the Reprocess button, an anonymous repeat keeps the public
+        gates: the first attempt may have died before reaching them, and a
+        visitor must not get past closed intake by sending twice. The daily
+        allowance is charged once per submission
+        (``_public_request_slot_refused``), so a repeat of an attempt that
+        already reserved a slot is not charged again. The row is locked and
+        read again, as the first attempt also does before its own run, so
+        whichever arrives second sees the other's result. If the run fails
+        again, the error propagates and the visitor retries.
         """
         if prior.integration_processed:
             return prior, None
@@ -2003,7 +2004,7 @@ class FormsService:
         if locked.integration_processed:
             return locked, None
         await self._process_integrations(
-            locked, form, is_public=False, reprocessing=True
+            locked, form, is_public=submitted_by is None, reprocessing=True
         )
         return locked, None
 
@@ -3735,6 +3736,55 @@ class FormsService:
                 "message": "Event registration recorded for admin review",
             }
 
+    @staticmethod
+    async def _public_request_slot_refused(
+        submission: FormSubmission, limit: int
+    ) -> bool:
+        """Spend one daily public-request slot for *submission*, at most once.
+
+        A repeat under the same submission key re-runs the public gates
+        (``_answer_repeat``), because the first attempt may have died before
+        reaching them. The slot is the one gate that must not be applied twice:
+        the INCR is not undone when the first attempt's transaction rolls back,
+        so a second reservation would spend another slot and could refuse the
+        very request that already holds one. A marker keyed on the submission
+        records that it holds a slot, and is written only once the INCR was
+        within the limit, so a refused attempt leaves nothing that lets a
+        repeat skip the check. A crash between the two spends a second slot,
+        which errs toward the ceiling rather than past it.
+        """
+        from app.core.cache import cache_manager
+
+        marker = f"daily_cap_slot:pub_event_request:{submission.id}"
+        client = cache_manager.redis_client
+        connected = cache_manager.is_connected and client is not None
+        if connected:
+            try:
+                if await client.exists(marker):
+                    return False
+            except Exception as exc:
+                logger.warning(
+                    "Public request slot marker unreadable for submission {}: {}",
+                    submission.id,
+                    type(exc).__name__,
+                )
+        if await daily_cap_exceeded(
+            f"pub_event_request:{submission.organization_id}", limit
+        ):
+            return True
+        if connected:
+            try:
+                # Outlives the cap key's ~26h window, so a repeat inside that
+                # window can never be charged again.
+                await client.set(marker, "1", ex=93600)
+            except Exception as exc:
+                logger.warning(
+                    "Public request slot marker not written for submission {}: {}",
+                    submission.id,
+                    type(exc).__name__,
+                )
+        return False
+
     async def _process_event_request(
         self,
         submission: FormSubmission,
@@ -3943,9 +3993,8 @@ class FormsService:
         # question spends an allowance slot. A rejection that ran after it would
         # let refused traffic burn the ceiling that exists to protect legitimate
         # submitters (the EV-19 ordering, same shape).
-        if is_public and await daily_cap_exceeded(
-            f"pub_event_request:{submission.organization_id}",
-            public_daily_limit(pipeline),
+        if is_public and await self._public_request_slot_refused(
+            submission, public_daily_limit(pipeline)
         ):
             return {"success": False, "error": self.EVENT_REQUEST_DAILY_CAP_ERROR}
 
