@@ -355,7 +355,9 @@ test('capture 02-setup-04-stations', async ({ page }) => {
     await shot('hq', async () => {
       const hq = main.getByText('is already set up as Station 1.', { exact: false });
       await expect(hq).toBeVisible();
-      await expect(main.locator('div.card').filter({ has: hq })).toContainText(DEPARTMENT);
+      await expect(main.locator('div.card').filter({ hasText: 'is already set up as Station 1.' })).toContainText(
+        DEPARTMENT
+      );
       await centre(page, hq);
     });
 
