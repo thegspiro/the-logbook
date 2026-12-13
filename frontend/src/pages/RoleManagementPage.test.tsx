@@ -99,6 +99,32 @@ describe('RoleManagementPage', () => {
     expect(editButton).toHaveFocus();
   });
 
+  // Every save re-reads the list. That re-read set the page-wide loading
+  // flag, so the whole list was swapped for "Loading..." and the scroll
+  // position was lost each time a position was saved.
+  it('keeps the list on screen while it re-reads after a save', async () => {
+    const user = userEvent.setup();
+    vi.mocked(roleService.createRole).mockResolvedValue({ ...role, id: 'role-2', name: 'Records Clerk' });
+    renderWithRouter(<RoleManagementPage />);
+    await user.click(await screen.findByRole('button', { name: 'Create Custom Role' }));
+
+    let release: (roles: (typeof role)[]) => void = () => undefined;
+    vi.mocked(roleService.getRoles).mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve;
+      })
+    );
+    await user.type(screen.getByRole('textbox', { name: 'Role Name' }), 'Records Clerk');
+    await user.click(screen.getByRole('button', { name: 'Create Role' }));
+
+    await waitFor(() => expect(roleService.getRoles).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    expect(screen.getByText('Operations Officer')).toBeInTheDocument();
+
+    release([role, { ...role, id: 'role-2', name: 'Records Clerk' }]);
+    expect(await screen.findByText('Records Clerk')).toBeInTheDocument();
+  });
+
   it('edits the regular-member display name without submitting its slug', async () => {
     const user = userEvent.setup();
     vi.mocked(roleService.getRoles).mockResolvedValue([memberRole]);

@@ -101,9 +101,10 @@ export const RoleManagementPage: React.FC = () => {
     void fetchData();
   }, []);
 
+  // Only the first read blanks the page. A re-read after a save keeps the
+  // list on screen, so it does not flash and the scroll position holds.
   const fetchData = async () => {
     try {
-      setLoading(true);
       setError(null);
 
       const [rolesData, permsData] = await Promise.all([
