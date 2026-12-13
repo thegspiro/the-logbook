@@ -545,9 +545,11 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
+                      // Wraps so a phone puts the actions under the name rather than
+                      // squeezing the name into a column a word or two wide.
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                        <div className="min-w-48 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="text-theme-text-primary font-medium">{candidate.name}</span>
                             {candidate.is_write_in && (
                               <span className="bg-theme-surface text-theme-text-secondary rounded-sm px-2 py-0.5 text-xs">
@@ -571,10 +573,10 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
                         </div>
 
                         {!isClosed && isReadOnlyWriteIn(candidate) && (
-                          <span className="text-theme-text-muted ml-4 text-xs">Cast by a voter — read-only</span>
+                          <span className="text-theme-text-muted text-xs">Cast by a voter — read-only</span>
                         )}
                         {!isClosed && !isReadOnlyWriteIn(candidate) && (
-                          <div className="ml-4 flex items-center gap-2">
+                          <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => {

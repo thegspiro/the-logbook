@@ -166,6 +166,29 @@ test.describe('The member roster fits its card on a laptop or tablet', () => {
     });
   }
 
+  // In card mode each cell is a 10rem column, and the Actions row of buttons
+  // did not wrap, so "Edit" broke mid-word ("Edi / t") on a tablet with the
+  // side menu open. Each label must stay on one line.
+  for (const viewport of [...ROSTER_TABLETS, { name: 'iPad Air landscape 1180x820', width: 1180, height: 820 }]) {
+    test(`/members/admin — row actions keep their labels whole — ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await signIn(page, { permissions: [...TEST_USER.permissions, 'members.manage'] });
+      await page.route('**/api/v1/users/with-roles**', (route) => void route.fulfill(json(ROSTER)));
+      await page.goto('/members/admin');
+      const region = page.getByRole('region', { name: 'Members and their positions' });
+      for (const name of ['Edit Elizabeth Zach', 'Manage positions for Elizabeth Zach']) {
+        const button = region.getByRole('button', { name, exact: true });
+        await expect(button).toBeVisible({ timeout: 15_000 });
+        const lines = await button.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return new Set(Array.from(range.getClientRects(), (r) => Math.round(r.top))).size;
+        });
+        expect(lines, `"${name}" wraps onto ${lines} lines`).toBe(1);
+      }
+    });
+  }
+
   // The row's "⋯" menu, on the last row. Rendered inside the table it was laid
   // out against the blurred container rather than the window, and focusing
   // its first item scrolled the page, which closed it again at once.

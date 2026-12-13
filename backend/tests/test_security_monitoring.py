@@ -139,6 +139,22 @@ class TestBruteForce:
         assert alert.alert_type.value == "brute_force"
         assert alert.details["failed_attempts"] == 3
 
+    async def test_an_account_alert_does_not_print_the_members_id(self):
+        # The description is shown on the Security Alerts screen as written;
+        # the member is named there from the alert's user_id.
+        svc = _svc()
+        svc.thresholds.failed_logins_per_hour = 100
+        svc.thresholds.failed_logins_per_user = 2
+        db = _db()
+        member = "8c1e0b6a-3f4d-4b8e-9a2c-5d7e1f0a9b3c"
+        assert (
+            await svc.detect_brute_force(db, "192.0.2.1", member, success=False) is None
+        )
+        alert = await svc.detect_brute_force(db, "192.0.2.2", member, success=False)
+        assert alert is not None
+        assert alert.user_id == member
+        assert alert.description == "Brute force attack targeting one member's account"
+
 
 class TestTrackerCaps:
     """PR #2128 Codex follow-up: hot-path batch eviction and the

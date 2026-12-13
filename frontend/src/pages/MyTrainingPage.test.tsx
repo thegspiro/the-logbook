@@ -367,6 +367,30 @@ describe('MyTrainingPage', () => {
       expect(screen.getByText('Report Review Workflow')).toBeInTheDocument();
     });
 
+    // Each control's visible title is a paragraph above it, not a <label>, so
+    // a screen reader announced a bare "combobox" with nothing to say what it
+    // set.
+    it('names every settings control after the title shown above it', async () => {
+      auth.permissions = ['training.manage'];
+      mockGetConfig.mockResolvedValue({
+        report_review_required: true,
+        rating_scale_type: 'competency',
+        skills_result_disclosure: 'full',
+      });
+      const user = userEvent.setup();
+      renderWithRouter(<MyTrainingPage />);
+
+      await user.click(await screen.findByRole('button', { name: /member visibility settings/i }));
+
+      expect(await screen.findByRole('combobox', { name: 'What the member sees' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'When they see it' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Review Role' })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Rating Label' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Scale Type' })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Scale label for level 1' })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Scale label for level 5' })).toBeInTheDocument();
+    });
+
     it('offers no save bar until a setting changes, then counts the changes', async () => {
       auth.permissions = ['training.configure'];
       mockGetConfig.mockResolvedValue({
@@ -389,6 +413,36 @@ describe('MyTrainingPage', () => {
       await user.click(screen.getByRole('checkbox', { name: /officer narrative/i }));
       expect(screen.getByRole('status')).toHaveTextContent('2 unsaved changes');
       expect(screen.getByRole('button', { name: 'Save 2 Changes' })).toBeInTheDocument();
+    });
+
+    // The count used to be of fields touched, not fields changed: putting a
+    // setting back to its saved value still offered "Save 2 Changes", and
+    // saving wrote values identical to the stored ones.
+    it('drops a change once the setting is put back to its saved value', async () => {
+      auth.permissions = ['training.configure'];
+      mockGetConfig.mockResolvedValue({
+        show_training_history: true,
+        skills_result_disclosure: 'full',
+        skills_result_release: 'on_completion',
+        report_review_required: false,
+        rating_scale_type: 'stars',
+      });
+      const user = userEvent.setup();
+      renderWithRouter(<MyTrainingPage />);
+
+      await user.click(await screen.findByRole('button', { name: /member visibility settings/i }));
+      const history = await screen.findByRole('checkbox', { name: /training history/i });
+      const what = screen.getByRole('combobox', { name: 'What the member sees' });
+
+      await user.click(history);
+      await user.selectOptions(what, 'scores');
+      expect(screen.getByRole('button', { name: 'Save 2 Changes' })).toBeInTheDocument();
+
+      await user.click(history);
+      expect(screen.getByRole('button', { name: 'Save 1 Change' })).toBeInTheDocument();
+
+      await user.selectOptions(what, 'full');
+      expect(screen.queryByRole('button', { name: /^save/i })).not.toBeInTheDocument();
     });
 
     it('says so when the settings cannot be saved', async () => {
@@ -761,6 +815,21 @@ describe('MyTrainingPage', () => {
         '/learning/training'
       );
       expect(screen.getByRole('button', { name: 'Submit External Training' })).toBeInTheDocument();
+    });
+
+    // The card's check covered every source but skills tests, so a member
+    // whose only results were skills tests was told nothing was on file
+    // directly beneath the list of them.
+    it('does not call a record empty when it holds skills-test results', async () => {
+      mockGetMyTraining.mockResolvedValue(emptyRecord);
+      mockGetTests.mockResolvedValue({ items: [], total: 2 });
+      renderWithRouter(<MyTrainingPage />);
+
+      expect(await screen.findByRole('button', { name: /^Skills Tests/ })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(mockGetTests).toHaveBeenCalledWith(expect.objectContaining({ candidate_id: 'user-1', limit: 1 }))
+      );
+      expect(screen.queryByRole('heading', { name: 'Nothing is on your training record yet' })).not.toBeInTheDocument();
     });
 
     it('says no required training is assigned rather than N/A', async () => {

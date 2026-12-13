@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BI",
+  "title": "An Applicant Is Waiting on Your Signature",
+  "callout": "Your dashboard says when an applicant needs your sign-off.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "An applicant can't become a member until the officers named on their approval stage sign. If that's you, your dashboard says so.",
+      "caption": "Waiting on your sign-off"
+    },
+    {
+      "id": "page",
+      "say": "The Sign-offs page shows who has signed, and who hasn't.",
+      "caption": "Who has signed"
+    },
+    {
+      "id": "sign",
+      "say": "Sign as your office, add a note if you like, and you're done. You don't need access to the applicant pipeline for this.",
+      "caption": "Sign as your office"
+    },
+    {
+      "id": "convert",
+      "say": "Then it's off your list. Until every signature is in, the coordinator can't convert the applicant to a member.",
+      "caption": "Off your list"
+    }
+  ]
+}

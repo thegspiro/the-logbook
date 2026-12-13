@@ -131,7 +131,13 @@ const MemberRow: React.FC<{
 
         {/* Eligible items count */}
         <td data-label="Items" className="py-3 pr-3 text-center">
-          {member.will_receive_ballot ? (
+          {/* A positions-only election has no separate ballot items, and a
+              coloured "0/0" read as a verdict on a count of nothing. */}
+          {member.total_item_count === 0 ? (
+            <span className="text-theme-text-muted text-sm" aria-label="No separate ballot items">
+              —
+            </span>
+          ) : member.will_receive_ballot ? (
             <span className="text-sm font-semibold text-green-700 dark:text-green-400">
               {member.eligible_item_count}/{member.total_item_count}
             </span>

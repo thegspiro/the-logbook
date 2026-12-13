@@ -1,0 +1,76 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — CHAPTER 3",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Chapter 3",
+  "title": "Events and Attendance",
+  "callout": "Excused is not a box you tick",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "calendar",
+      "section": "Creating an event",
+      "say": "Events, in the sidebar, lists what's coming up. If you manage events, a Create Event button sits at the top of the page."
+    },
+    {
+      "id": "create",
+      "say": "Create Event opens Events Administration on its Create Event page. Give the event a title members will recognize. Business Meeting is already chosen as the type."
+    },
+    {
+      "id": "when",
+      "say": "Pick the date and a start time. The end is set two hours later for you, and you can change it. Then choose where it is, from your department's saved locations."
+    },
+    {
+      "id": "rsvp",
+      "say": "Tick Require RSVP when you need a head count. A deadline then becomes required, and it has to fall before the event starts. Here, nine in the morning the day before."
+    },
+    {
+      "id": "check-in",
+      "say": "Check-In Settings decide when members can check themselves in. Flexible opens an hour before the start and closes when the event ends. Every event gets its own check-in QR code, so there's nothing to switch on."
+    },
+    {
+      "id": "save",
+      "say": "Press Create Event, and you land on the new event's own page."
+    },
+    {
+      "id": "hub",
+      "section": "Events Administration",
+      "say": "Events Administration opens with the numbers: events in the next thirty days, RSVPs this week, and check-ins logged. Anything waiting on you, like a public request for an outreach event, is listed under Needs attention."
+    },
+    {
+      "id": "areas",
+      "say": "Its pages are grouped into four areas. Events holds Create Event and Past Events. Community Outreach holds outreach requests and what outreach reached. Check-ins shows how people checked in, by QR code or ID card. And Settings holds event types and categories."
+    },
+    {
+      "id": "past",
+      "section": "Attendance",
+      "say": "Past Events lists what has already happened, newest first. Open last night's business meeting."
+    },
+    {
+      "id": "late",
+      "say": "Check-in closed when the meeting ended. For someone who was there but never checked in, press Check In. Under Add a member, choose them, set when they arrived and left, and record their attendance."
+    },
+    {
+      "id": "roster",
+      "say": "The Attendance tab is the roster, with each member's times. A row's menu offers Edit Times and Remove. Excused shows beside a member who said they couldn't come and whose excuse was approved. That comes from the member's own request. You can't mark it here."
+    },
+    {
+      "id": "finalize",
+      "say": "When the roster is right, press Finalize Attendance. It closes the event and writes credited hours to members' records. After that, only someone who can reopen attendance can change it."
+    },
+    {
+      "id": "import",
+      "section": "Past events from a spreadsheet",
+      "say": "Bringing over events from paper or another system? On the Events page, open the menu beside Create Event, and choose Import from CSV. Each row is one event: its title, type, start and end, location, description, and whether it was mandatory."
+    },
+    {
+      "id": "imported",
+      "say": "Press Import, and the events are added. Who attended them is not: the file has no attendance in it. Hours from an old system come in separately, through Historical Data Import, which an administrator runs."
+    }
+  ]
+}

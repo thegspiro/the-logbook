@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
@@ -15,6 +15,14 @@ vi.mock('./apiClient', () => ({
   },
 }));
 const mockPut = vi.fn();
+
+const mockEnqueueGeneric = vi.fn();
+vi.mock('../utils/genericOfflineQueue', () => ({
+  enqueueGeneric: (...args: unknown[]) => mockEnqueueGeneric(...args) as unknown,
+}));
+vi.mock('../stores/pendingSyncStore', () => ({
+  usePendingSyncStore: { getState: () => ({ refresh: vi.fn().mockResolvedValue(undefined) }) },
+}));
 
 import { eventService, eventRequestService } from './eventServices';
 
@@ -177,6 +185,40 @@ describe('eventService', () => {
       // Third arg is the axios config: undefined unless override=true
       expect(mockPost).toHaveBeenCalledWith('/events/e1/rsvp', rsvpData, undefined);
       expect(result).toEqual(rsvp);
+    });
+
+    describe('while offline', () => {
+      beforeEach(() => {
+        vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        mockEnqueueGeneric.mockReset();
+        mockEnqueueGeneric.mockResolvedValue({});
+      });
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+
+      it('queues an ordinary RSVP at the plain URL', async () => {
+        await eventService.createOrUpdateRSVP('e1', { status: 'going' });
+        expect(mockEnqueueGeneric).toHaveBeenCalledWith(
+          'event-rsvp',
+          '/events/e1/rsvp',
+          { status: 'going' },
+          'RSVP: going'
+        );
+      });
+
+      it('keeps an approved phase-gate override on the queued request', async () => {
+        // The replay posts the stored URL as-is; without the override the
+        // server refuses it again, and the queue drops it after its strikes.
+        await eventService.createOrUpdateRSVP('e1', { status: 'going' }, true);
+        expect(mockEnqueueGeneric).toHaveBeenCalledWith(
+          'event-rsvp',
+          '/events/e1/rsvp?override=true',
+          { status: 'going' },
+          'RSVP: going'
+        );
+        expect(mockPost).not.toHaveBeenCalled();
+      });
     });
   });
 

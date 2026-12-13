@@ -62,6 +62,31 @@ describe('AuditLogPage actor column (W50-45)', () => {
   });
 });
 
+describe('AuditLogPage actor of a sign-in with no matching account', () => {
+  // A refused sign-in is audited with the matched member, or with none when
+  // the name matched no account. That null meant "system", as if the server
+  // had tried to sign in.
+  beforeEach(() => {
+    mockList.mockReset();
+    mockGetStats.mockReset();
+    mockGetStats.mockResolvedValue({ total: 1, by_severity: {}, by_category: {} });
+    mockList.mockResolvedValue({
+      logs: [{ ...entry(1, 'login_failed', null, null), event_category: 'authentication' }],
+      total: 1,
+      skip: 0,
+      limit: 25,
+    });
+  });
+
+  it('names an unknown account instead of the system', async () => {
+    renderWithRouter(<AuditLogPage />);
+
+    const labels = await screen.findAllByText(/no matching account/);
+    expect(labels).not.toHaveLength(0);
+    expect(screen.queryByText(/\bsystem\b/)).not.toBeInTheDocument();
+  });
+});
+
 describe('AuditLogPage load failure', () => {
   beforeEach(() => {
     mockList.mockReset();

@@ -650,7 +650,9 @@ class SecurityMonitoringService:
                     alert_type=AlertType.BRUTE_FORCE,
                     threat_level=ThreatLevel.HIGH,
                     timestamp=now,
-                    description=f"Brute force attack targeting user {user_id}",
+                    # The member is named on the alerts screen from user_id; the raw
+                    # id in this text told an officer nothing.
+                    description="Brute force attack targeting one member's account",
                     source_ip=ip,
                     user_id=user_id,
                     organization_id=organization_id,

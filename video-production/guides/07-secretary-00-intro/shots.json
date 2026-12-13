@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — CHAPTER 1",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Chapter 1",
+  "title": "Introduction — The Administrative Backbone",
+  "callout": "Your position decides what the sidebar offers",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The administrative backbone",
+      "say": "The secretary keeps the records, takes the minutes, manages the roster, and makes sure nothing falls through the cracks. The Logbook puts all of it in one place, starting with the dashboard's My Department tab."
+    },
+    {
+      "id": "sidebar",
+      "section": "What the secretary can reach",
+      "say": "Your position decides what you can open. As secretary, the Administration part of the sidebar adds Members, Manage Events, Forms and Comms, and Reports."
+    },
+    {
+      "id": "roster",
+      "say": "Member Management, under Members, is where you add members, edit their records and assign positions. Waivers and the ID scanner sit beside it."
+    },
+    {
+      "id": "events",
+      "say": "Manage Events opens Events Administration, for creating events, taking attendance, and answering public event requests."
+    },
+    {
+      "id": "minutes",
+      "say": "Under Governance, Minutes is where you record each meeting, circulate the minutes for review, and publish them once they're adopted."
+    },
+    {
+      "id": "elections",
+      "say": "Elections, beside it, runs ballots and results. Your department has to switch that module on, so if it's missing, ask an administrator."
+    },
+    {
+      "id": "documents",
+      "say": "Documents holds the department's files in folders: procedures, policies and published minutes."
+    },
+    {
+      "id": "forms",
+      "say": "And Forms, under Forms and Comms, builds the department's own forms and collects the answers."
+    },
+    {
+      "id": "grants",
+      "section": "What needs another grant",
+      "say": "Some tools in this guide aren't in the secretary position out of the box: email templates, setting up suggestion boxes, approving admin hours, and recording a leave. A chief or an administrator can add them to your position."
+    },
+    {
+      "id": "ahead",
+      "say": "Coming up: minutes, events, the roster, documents and forms, elections and email, suggestion boxes, and your weekly routine. We start with minutes."
+    }
+  ]
+}

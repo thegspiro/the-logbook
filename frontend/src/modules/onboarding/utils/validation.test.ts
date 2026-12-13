@@ -63,7 +63,7 @@ describe('onboarding validation utils', () => {
   });
 
   describe('isValidImageFile', () => {
-    it.each(['image/png', 'image/jpeg', 'image/webp'])('accepts %s', (type) => {
+    it.each(['image/png', 'image/jpeg'])('accepts %s', (type) => {
       const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
       expect(isValidImageFile(fileOf(`logo.${ext}`, type, 1024))).toEqual({ valid: true });
     });
@@ -73,7 +73,15 @@ describe('onboarding validation utils', () => {
     it('rejects SVG, which can carry script', () => {
       const result = isValidImageFile(fileOf('logo.svg', 'image/svg+xml', 1024));
       expect(result.valid).toBe(false);
-      expect(result.error).toMatch(/png, jpg, or webp image/i);
+      expect(result.error).toBe('Upload a PNG or JPG image');
+    });
+
+    // The server's logo validator (backend image_validator.py) takes PNG and
+    // JPEG only; a WebP passed here and was refused after upload.
+    it('rejects WebP, which the server refuses as a logo', () => {
+      const result = isValidImageFile(fileOf('logo.webp', 'image/webp', 1024));
+      expect(result.valid).toBe(false);
+      expect(result.error).toBe('Upload a PNG or JPG image');
     });
 
     it('rejects a non-image MIME type', () => {
@@ -85,12 +93,12 @@ describe('onboarding validation utils', () => {
     it('rejects a valid MIME type carrying a mismatched extension', () => {
       const result = isValidImageFile(fileOf('logo.php', 'image/png', 1024));
       expect(result.valid).toBe(false);
-      expect(result.error).toBe('The file name must end in .png, .jpg, .jpeg, or .webp');
+      expect(result.error).toBe('The file name must end in .png, .jpg, or .jpeg');
     });
 
     it('rejects a file with no extension at all', () => {
       expect(isValidImageFile(fileOf('logo', 'image/png', 1024)).error).toBe(
-        'The file name must end in .png, .jpg, .jpeg, or .webp'
+        'The file name must end in .png, .jpg, or .jpeg'
       );
     });
 

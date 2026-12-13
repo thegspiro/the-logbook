@@ -190,7 +190,10 @@ export async function loadShiftSettings(options?: {
         return setCache(merged, orgId, false);
       }
     }
-    return setCache(mergeWithDefaults(settings), orgId, true);
+    // Mirror only what the department has saved. A mirror of the built-in
+    // defaults the server answers with before then would be found by the
+    // settings panel's next load and uploaded as though it had been saved.
+    return setCache(mergeWithDefaults(settings), orgId, stored);
   } catch (err) {
     if (options?.failClosed) throw err;
     const local = readLocalSettings(orgId);

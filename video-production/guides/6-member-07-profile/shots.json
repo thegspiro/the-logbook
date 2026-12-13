@@ -1,0 +1,110 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/06-member-guide.md \u2014 CHAPTER 7",
+  "series": "Member Guide",
+  "chapter": "Chapter 7",
+  "title": "Your Profile & Personal Settings",
+  "callout": "Make The Logbook yours, and keep your data yours",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "My Account",
+      "say": "Your personal settings live in one place, called My Account."
+    },
+    {
+      "id": "sections",
+      "say": "Account holds your name, contact details and photo. Password, and Security for two-factor sign-in, each have their own section, and so do your Emergency Contacts."
+    },
+    {
+      "id": "needs",
+      "say": "Event Needs holds any dietary or accessibility needs you want every RSVP to start with, so you don't type them each time."
+    },
+    {
+      "id": "appearance",
+      "say": "Appearance sets your theme: light, dark, high contrast, or follow your device."
+    },
+    {
+      "id": "dark",
+      "say": "Dark mode is easier on the eyes on night shifts, or anywhere the lights are low."
+    },
+    {
+      "id": "phonebar",
+      "say": "On a phone, you can also choose the two tabs either side of Add on the bottom bar."
+    },
+    {
+      "id": "visibility",
+      "section": "Your privacy choices",
+      "say": "Privacy starts with what other members can see on your profile and in the directory. Leadership always sees everything, and your emergency contacts are never shown to other members."
+    },
+    {
+      "id": "choices",
+      "say": "Below that are your Privacy Choices. Three things the department can only do if you say yes: using your photo in public material, listing you on the public website roster, and texting you."
+    },
+    {
+      "id": "notanswered",
+      "say": "Photo use and roster listing are a Yes or No, and neither is chosen until you answer. Not answered counts as no. Your silence is never permission."
+    },
+    {
+      "id": "answer",
+      "say": "Answer them whenever you like, and change your mind later. Every change is dated."
+    },
+    {
+      "id": "texts",
+      "say": "Ticking text message notifications is your consent to texts. It also turns on the urgent text messages from the last chapter."
+    },
+    {
+      "id": "download",
+      "section": "Your data",
+      "say": "Download my data gives you one file with everything the department holds about you. Your profile, training history, attendance, hours, and more."
+    },
+    {
+      "id": "why",
+      "say": "Applying to another department, or leaving this one? Get your copy first. It only ever contains your own record, and never your password or two-factor secret."
+    },
+    {
+      "id": "profile",
+      "section": "Your member profile",
+      "say": "Your member profile is what other members see when they look you up. Make sure your photo is uploaded. It appears on your ID card and in the directory."
+    },
+    {
+      "id": "membership",
+      "say": "The Membership card shows your rank, member class, and membership status. Class is the kind of member, such as operational or administrative. Status is where you stand, such as probationary or regular."
+    },
+    {
+      "id": "decides",
+      "say": "Those two decide things like which ballot items you can vote on. Member since counts your credited service, so if you left and came back, your earlier years carry over."
+    },
+    {
+      "id": "history",
+      "say": "Further down, Shift and Call History shows your hours and calls by month, by year, and all time. Only you, and officers with access to scheduling reports, can see it."
+    },
+    {
+      "id": "crew",
+      "section": "My Crew",
+      "say": "If anyone reports to you, your navigation gains a page called My Crew. It lists your crew with their training standing, never medical information.",
+      "speak": "If anyone reports to you, your navigation gains a page called, My... Crew. It lists your crew with their training standing, never medical information."
+    },
+    {
+      "id": "app",
+      "section": "On your phone",
+      "say": "On a phone, add the app to your home screen. It opens full screen, like any other app, with your department's logo as its icon."
+    },
+    {
+      "id": "version",
+      "say": "If it ever looks out of date, the App section in My Account shows which version you're running, and can check for an update."
+    },
+    {
+      "id": "outro",
+      "say": "That's everything you need as a member. Events, training, the schedule, your gear, documents and elections, all from one login."
+    }
+  ]
+}

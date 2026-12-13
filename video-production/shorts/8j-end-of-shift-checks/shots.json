@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8J",
+  "title": "Require End-of-Shift Checks",
+  "callout": "Accountability, on every shift.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want every apparatus verified ready before a shift closes out? It's one setting.",
+      "caption": "Shift close-out rules"
+    },
+    {
+      "id": "toggle",
+      "say": "Scheduling settings, General. Under shift close-out rules, switch on require end-of-shift equipment checks.",
+      "caption": "Require end-of-shift checks"
+    },
+    {
+      "id": "blocked",
+      "say": "Now a shift can't be closed out while its end-of-shift checks are outstanding.",
+      "caption": "Must be resolved first"
+    },
+    {
+      "id": "override",
+      "say": "Officers can still override in an emergency, but the override goes on the record, with a reason.",
+      "caption": "Override, with a reason"
+    }
+  ]
+}

@@ -905,39 +905,41 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                     </select>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="req-required-hours"
-                      className="text-theme-text-secondary mb-2 block text-sm font-medium"
-                    >
-                      Required Hours
-                      {formData.requirement_type === 'hours' && (
+                  {/* Hours only: the save sends required_hours as null for every
+                      other type, so a number typed here was silently dropped. */}
+                  {formData.requirement_type === 'hours' && (
+                    <div>
+                      <label
+                        htmlFor="req-required-hours"
+                        className="text-theme-text-secondary mb-2 block text-sm font-medium"
+                      >
+                        Required Hours
                         <span aria-hidden="true" className="text-red-700 dark:text-red-400">
                           {' '}
                           *
                         </span>
-                      )}
-                    </label>
-                    <input
-                      id="req-required-hours"
-                      type="number"
-                      value={formData.required_hours || ''}
-                      onChange={(e) => {
-                        setFormData({
-                          ...formData,
-                          required_hours: e.target.value ? Number(e.target.value) : undefined,
-                        });
-                        edited('target');
-                      }}
-                      className="form-input placeholder-theme-text-muted"
-                      placeholder="e.g., 36"
-                      min="0"
-                      step="0.5"
-                      {...(formData.requirement_type === 'hours' ? { 'aria-required': true as const } : {})}
-                      {...targetAria('req-required-hours')}
-                    />
-                    {targetMessage('req-required-hours')}
-                  </div>
+                      </label>
+                      <input
+                        id="req-required-hours"
+                        type="number"
+                        value={formData.required_hours || ''}
+                        onChange={(e) => {
+                          setFormData({
+                            ...formData,
+                            required_hours: e.target.value ? Number(e.target.value) : undefined,
+                          });
+                          edited('target');
+                        }}
+                        className="form-input placeholder-theme-text-muted"
+                        placeholder="e.g., 36"
+                        min="0"
+                        step="0.5"
+                        aria-required="true"
+                        {...targetAria('req-required-hours')}
+                      />
+                      {targetMessage('req-required-hours')}
+                    </div>
+                  )}
                 </div>
               )}
 

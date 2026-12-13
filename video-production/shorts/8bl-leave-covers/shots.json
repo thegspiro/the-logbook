@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BL",
+  "title": "A Leave Covers Meetings and Shifts Together",
+  "callout": "Read the line under the boxes before you create.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Putting a member on leave? Two boxes decide what it excuses.",
+      "caption": "Two boxes"
+    },
+    {
+      "id": "together",
+      "say": "Meetings and shifts are one box, because a leave of absence excuses both. Scheduling, attendance and membership standing all read it that way.",
+      "caption": "Meetings and shifts: one box"
+    },
+    {
+      "id": "untick",
+      "say": "Leave Training Requirements unticked if their training should stay on schedule.",
+      "caption": "Training stays on schedule"
+    },
+    {
+      "id": "tick",
+      "say": "Or leave it ticked, and their training adjusts for the time away too.",
+      "caption": "Or adjust training too"
+    },
+    {
+      "id": "create",
+      "say": "The line under the boxes tells you exactly what will be created. Read it, then create.",
+      "caption": "Read it, then create"
+    }
+  ]
+}

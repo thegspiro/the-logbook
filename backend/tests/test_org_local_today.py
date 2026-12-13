@@ -157,7 +157,12 @@ class TestCertificationAlerts:
         monkeypatch.setattr(
             module, "wrap_email_body", lambda org, title, body, **_kwargs: body
         )
-        # The Cert Expiration switch is read before the scripted lookups.
+        # The Training module switch and the Cert Expiration switch are read
+        # outside the scripted lookups.
+        monkeypatch.setattr(
+            "app.services.organization_service.OrganizationService.get_enabled_modules",
+            AsyncMock(return_value=SimpleNamespace(enabled_modules=["training"])),
+        )
         monkeypatch.setattr(
             module.EmailTemplateService,
             "is_switched_off",

@@ -1,0 +1,68 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/05-training-officer-guide.md — CHAPTERS 1 and 5",
+  "series": "Training Officer, Part 1",
+  "chapter": "Chapters 1 and 5",
+  "title": "Introduction and What's Next",
+  "callout": "Build your requirements before Part 2",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Introduction",
+      "say": "Is everyone certified? Who's expiring next month? Did the new members finish their probationary requirements? If those questions keep you up at night, this video is for you."
+    },
+    {
+      "id": "dashboard",
+      "say": "This is the Training Officer Dashboard, the first page of Training Administration. Department compliance, the certificates expiring in the next ninety days, and upcoming classes with seats still open, all on one page."
+    },
+    {
+      "id": "role",
+      "section": "The Training Officer role",
+      "say": "The standard Training Officer position gives you full management of Training: programs, requirements, completions, certifications and skills testing. It can also manage compliance settings, and run and save department reports."
+    },
+    {
+      "id": "reach",
+      "say": "Outside Training, it can view the member roster, schedules, apparatus and facilities. And it can create and manage events, not just view them, which is why Create Session sits up here."
+    },
+    {
+      "id": "parts",
+      "say": "This is Part 1 of two, the setup half. The dashboard, building programs and the requirements inside them, and every way a completion gets recorded. Part 2 uses all of that: skills testing, compliance reporting, and putting training on the calendar."
+    },
+    {
+      "id": "built",
+      "section": "What you've built",
+      "say": "Now jump to the end of Part 1. This is the same dashboard we opened on. With your requirements built, it knows what your department owes: each requirement, and when it comes due."
+    },
+    {
+      "id": "paid",
+      "say": "And it knows what's been paid against that. Completions from the last thirty days, hours for the year, and who still has requirements unmet."
+    },
+    {
+      "id": "advice",
+      "say": "So here's my honest advice. Stop the video here, and go build your real programs and requirements, on your real roster. It'll take an afternoon, and Part 2 will make a lot more sense with your own department's data in front of you."
+    },
+    {
+      "id": "matrix",
+      "section": "Coming up in Part 2",
+      "say": "Part 2 picks up from exactly here. The Compliance Matrix, worst first."
+    },
+    {
+      "id": "report",
+      "say": "Compliance reports, the kind you hand a chief, an insurer or a state inspector."
+    },
+    {
+      "id": "cohort",
+      "say": "The cohort wizard, which lays a whole course out on the calendar."
+    },
+    {
+      "id": "scorecard",
+      "say": "And skills tests, scored step by step, with an officer's signature. That's Training Officer, Part 2. The link is below."
+    }
+  ]
+}

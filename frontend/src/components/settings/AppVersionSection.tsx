@@ -136,12 +136,13 @@ export const AppVersionSection: React.FC = () => {
         <div className="pr-4">
           <span className="text-theme-text-primary text-sm font-medium">Check for updates</span>
           <p className="text-theme-text-secondary text-sm">
-            Asks the server whether a newer version has been released. If one has, the app reloads onto it.
+            Asks your department&apos;s server whether it has a newer version than this device. If it has, the app
+            reloads onto it. New releases of The Logbook reach the server only when whoever runs it updates it.
           </p>
           {upToDate && (
             <p className="mt-1 flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400">
               <CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              You are running the latest version.
+              This device is running the version your server has.
             </p>
           )}
         </div>

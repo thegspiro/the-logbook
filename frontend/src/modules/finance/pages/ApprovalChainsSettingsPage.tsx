@@ -252,11 +252,14 @@ const ChainCard: React.FC<ChainCardProps> = ({
           ) : (
             <ol className="space-y-2" aria-label={`Steps in ${chain.name}`}>
               {sortedSteps.map((step, index) => (
-                <li key={step.id} className="flex items-center gap-2">
+                // On a phone the four 44px buttons would take most of the
+                // row and leave the step's details a few letters wide, so
+                // the details fill the row and the buttons wrap below them.
+                <li key={step.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                   <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-100 text-xs font-bold text-red-700 dark:bg-red-500/20 dark:text-red-400">
                     {index + 1}
                   </div>
-                  <div className="border-theme-surface-border min-w-0 flex-1 rounded border p-2">
+                  <div className="border-theme-surface-border min-w-0 flex-1 basis-[calc(100%-2rem)] rounded border p-2 sm:basis-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-theme-text-primary text-sm font-medium">{step.name}</span>
                       <span
@@ -269,7 +272,7 @@ const ChainCard: React.FC<ChainCardProps> = ({
                         {STEP_TYPE_LABELS[step.stepType] ?? step.stepType}
                       </span>
                       {step.approverType && (
-                        <span className="text-theme-text-secondary text-xs break-all">
+                        <span className="text-theme-text-secondary text-xs wrap-anywhere">
                           {APPROVER_TYPE_LABELS[step.approverType] ?? step.approverType}
                           {step.approverValue ? `: ${approverLabel(step, approverOptions)}` : ''}
                         </span>
@@ -282,7 +285,7 @@ const ChainCard: React.FC<ChainCardProps> = ({
                       </p>
                     )}
                   </div>
-                  <div className="flex shrink-0 flex-wrap items-center justify-end">
+                  <div className="flex w-full shrink-0 flex-wrap items-center justify-end sm:w-auto">
                     <button
                       type="button"
                       onClick={() => onMoveStep(chain, step, 'up')}

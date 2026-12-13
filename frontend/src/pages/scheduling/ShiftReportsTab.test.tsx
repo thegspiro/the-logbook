@@ -1085,6 +1085,22 @@ describe('ShiftReportsTab — app review B19 pass 7', () => {
     expect(await screen.findByText('All reports have been reviewed.')).toBeInTheDocument();
   });
 
+  // The selection box sat unnamed, so a screen reader announced only
+  // "checkbox" beside every report in the queue.
+  it("names each report's selection box by the member and the shift", async () => {
+    searchParams = new URLSearchParams('view=pending-review');
+    mockGetPendingReview.mockResolvedValue([
+      report({ id: 'r-a' }),
+      report({ id: 'r-b', trainee_name: 'Jordan Park', shift_label: 'E-1 — Engine 1' }),
+    ]);
+    renderWithRouter(<ShiftReportsTab />);
+
+    expect(await screen.findByRole('checkbox', { name: /^Select the report on Alex Kim, / })).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: /^Select the report on Jordan Park, .*E-1 — Engine 1$/ })
+    ).toBeInTheDocument();
+  });
+
   // A role reviewer opening the queue from a notice starts on their own
   // reports and is moved to the queue once the server confirms the role; the
   // first list answering last put their own reports under the queue.

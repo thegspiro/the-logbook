@@ -24,7 +24,7 @@ import { offersSkillsTesting, usePracticalSkillsMethod } from '../../stores/prac
 import { useConnectedIntegrations } from '../../hooks/useConnectedIntegrations';
 import { NFC_ID_CARDS_INTEGRATION } from '../../modules/membership/constants/idCards';
 import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
-import { canOpenAdministrationSection } from './adminNavigation';
+import { EVENTS_OWNED_ELSEWHERE, MEMBERS_OWNED_ELSEWHERE, canOpenAdministrationSection } from './adminNavigation';
 import { useNotificationCountStore } from '../../hooks/useNotificationCount';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { usePendingSyncStore } from '../../stores/pendingSyncStore';
@@ -72,6 +72,8 @@ interface NavItem {
   anyPermission?: string[];
   subItems?: SubNavItem[];
   isSectionLabel?: boolean;
+  /** As on SubNavItem: prefixes under this URL that another entry owns. */
+  excludePrefixes?: string[];
 }
 
 /** A group the viewer may see, with its sub-items already filtered. */
@@ -187,8 +189,8 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
   // Match the side navigation structure
   const navItems: NavItem[] = [
     // ── Member-facing pages (logo links to Dashboard) ──
-    { label: 'Members', path: '/members' },
-    { label: 'Events', path: '/events' },
+    { label: 'Members', path: '/members', excludePrefixes: MEMBERS_OWNED_ELSEWHERE },
+    { label: 'Events', path: '/events', excludePrefixes: EVENTS_OWNED_ELSEWHERE },
     { label: 'Documents', path: '/documents' },
     // Gate mirrors SideNavigation's My Applicants — see there.
     ...(hasAssignedApplicants
@@ -977,9 +979,9 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                       key={item.label}
                       href={item.path}
                       onClick={(e) => handleNavigation(item.path, e)}
-                      aria-current={isActive(item.path) ? 'page' : undefined}
+                      aria-current={isEntryActive(item) ? 'page' : undefined}
                       className={`hover:bg-theme-surface-hover focus:ring-theme-focus-ring flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm font-medium transition-colors focus:ring-2 focus:outline-hidden ${
-                        isActive(item.path) ? 'text-theme-text-primary font-bold' : 'text-theme-text-secondary'
+                        isEntryActive(item) ? 'text-theme-text-primary font-bold' : 'text-theme-text-secondary'
                       }`}
                     >
                       {item.label}

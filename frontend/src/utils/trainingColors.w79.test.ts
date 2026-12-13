@@ -14,6 +14,17 @@ describe('getTrainingStatusLabel (W79)', () => {
     expect(getTrainingStatusLabel('revision_requested')).toBe('Revision requested');
   });
 
+  it('names every pipeline enrollment and requirement-progress status', () => {
+    // EnrollmentStatus and RequirementProgressStatus in backend/app/models/training.py.
+    // The Pipeline Progress card on My Training showed these as lower-case codes.
+    expect(getTrainingStatusLabel('expired')).toBe('Expired');
+    expect(getTrainingStatusLabel('on_hold')).toBe('On hold');
+    expect(getTrainingStatusLabel('withdrawn')).toBe('Withdrawn');
+    expect(getTrainingStatusLabel('not_started')).toBe('Not started');
+    expect(getTrainingStatusLabel('verified')).toBe('Verified');
+    expect(getTrainingStatusLabel('waived')).toBe('Waived');
+  });
+
   it('reads an unknown status as itself, every underscore replaced', () => {
     expect(getTrainingStatusLabel('on_extended_leave')).toBe('on extended leave');
   });

@@ -686,6 +686,9 @@ const IntegrationsPage: React.FC = () => {
 
   const connectedCount = integrations.filter((i) => i.status === ConnectionStatus.CONNECTED).length;
   const availableCount = integrations.filter((i) => i.status === 'available').length;
+  // A Coming Soon entry is listed but nothing can use it yet, so the
+  // "Available" total leaves it out.
+  const usableCount = integrations.filter((i) => i.status !== 'coming_soon').length;
 
   const selectedIntegration = showConnectModal ? integrations.find((i) => i.id === showConnectModal) : null;
   const showDelegatedMcpCard =
@@ -2557,7 +2560,7 @@ const IntegrationsPage: React.FC = () => {
         <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3" role="region" aria-label="Integration statistics">
           <div className="card p-4">
             <p className="text-theme-text-muted text-xs font-medium uppercase">Available Integrations</p>
-            <p className="text-theme-text-primary mt-1 text-2xl font-bold">{integrations.length}</p>
+            <p className="text-theme-text-primary mt-1 text-2xl font-bold">{usableCount}</p>
           </div>
           <div className="card p-4">
             {/* One tile counts both kinds, so it needs a word that covers both:

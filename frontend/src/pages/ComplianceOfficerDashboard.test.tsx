@@ -558,6 +558,31 @@ describe('ComplianceOfficerDashboard', () => {
       expect(screen.getByText('88.0%')).toHaveClass('text-red-700');
     });
 
+    it('counts expiring certificates under that name, not as members at risk', async () => {
+      // Ada's standing is At Risk with nothing expiring; a card titled
+      // "At Risk" that counted only expiring certificates read 0 beside her.
+      mockGetComplianceForecast.mockResolvedValue(
+        forecastReport([
+          member,
+          {
+            ...member,
+            user_id: 'u-2',
+            user_name: 'Ben Lapse',
+            current_standing: 'compliant',
+            expiring_certifications: [{ name: 'EMT' }, { name: 'CPR' }],
+          },
+        ])
+      );
+      renderWithRouter(<ComplianceOfficerDashboard activeTab="forecast" />);
+
+      const table = await screen.findByRole('table');
+      expect(screen.queryByText('At Risk')).not.toBeInTheDocument();
+      expect(screen.getByText('Certs Expiring in 90 Days')).toBeInTheDocument();
+      // Ben's row reads 2, and so does the card: two certificates, not one member.
+      expect(within(table).getAllByText('2', { exact: true })).toHaveLength(1);
+      expect(screen.getAllByText('2', { exact: true })).toHaveLength(2);
+    });
+
     it('reads N/A, muted, for an average no member is graded at', async () => {
       mockGetComplianceForecast.mockResolvedValue(
         forecastReport([{ ...member, forecast_90_days: null, forecast_90_standing: 'not_applicable' }])

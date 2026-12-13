@@ -256,8 +256,11 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
         ) : (
           <ul className="divide-theme-surface-border divide-y">
             {candidates.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 py-3">
-                <div>
+              // The actions wrap under the text when the row cannot hold both: on
+              // a phone, a badge and two buttons kept beside the name left it a
+              // column a few words wide.
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+                <div className="min-w-48 flex-1">
                   <p className="text-theme-text-primary text-sm">
                     {c.name}
                     {c.position && <span className="text-theme-text-muted"> — {c.position}</span>}

@@ -178,3 +178,15 @@ describe('printing', () => {
     expect(screen.getByRole('contentinfo')).toHaveClass('no-print');
   });
 });
+
+describe('the footer', () => {
+  // The server decrypts what it stores, so "end-to-end encrypted" claimed a
+  // protection the system does not give. The footer states what it does give.
+  it('describes the encryption the server actually applies', async () => {
+    renderShell();
+
+    const footer = await screen.findByRole('contentinfo');
+    expect(footer).not.toHaveTextContent(/end-to-end/i);
+    expect(footer).toHaveTextContent('Encrypted in transit · Sensitive fields encrypted at rest · Self-hosted');
+  });
+});

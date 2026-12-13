@@ -1,0 +1,61 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTER 8",
+  "series": "Skills Testing",
+  "chapter": "Chapter 8",
+  "title": "The Bug Worth Knowing About",
+  "callout": "If you edited a published sheet before August 2026, spot-check old scorecards",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "promise",
+      "say": "I said I'd come back to this. Before August 2026, editing a published template changed scorecards that were already finished."
+    },
+    {
+      "id": "position",
+      "say": "Here's why. Steps were identified by where they sat on the sheet. Section two, step one. Editing a template rewrote the one stored copy of that structure, and finished tests read from it."
+    },
+    {
+      "id": "shift",
+      "say": "So inserting a step in the middle shifted every recorded mark below it onto the wrong line. Deleting one dropped its result off the scorecard. And raising the passing percentage could turn a recorded pass into a fail, months later."
+    },
+    {
+      "id": "quiet",
+      "say": "None of that announced itself. The scorecard just quietly said something different."
+    },
+    {
+      "id": "edit",
+      "section": "What happens now",
+      "say": "Here's the same trauma sheet today."
+    },
+    {
+      "id": "delete",
+      "say": "Delete the airway step, and save."
+    },
+    {
+      "id": "now",
+      "say": "John's scorecard still shows the airway, with the score he earned. Every test carries a copy of the sheet it started against, its structure and its scoring rules both."
+    },
+    {
+      "id": "future",
+      "say": "Editing a template affects future tests and nothing else."
+    },
+    {
+      "id": "backfill",
+      "say": "To be straight about older records. Tests finished before this change were given a copy of the template as it stood then. The structure they were originally scored against had already been overwritten, and can't be recovered. Nothing you see changed. They're just frozen against future edits now."
+    },
+    {
+      "id": "spot",
+      "say": "If you edited a published sheet before August 2026, and you have evaluations that matter, promotional or certification, spot check a few against your paper records. Going forward, it can't happen."
+    },
+    {
+      "id": "outro",
+      "say": "That's skills testing. Build the sheet once, score it one-handed in the bay, decide on purpose how much the candidate sees, and when something comes off the books, withdraw it with a reason instead of erasing it."
+    }
+  ]
+}

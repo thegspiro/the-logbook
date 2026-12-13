@@ -87,6 +87,18 @@ describe('AppVersionSection', () => {
     expect(screen.getByText('local-build-')).toBeInTheDocument();
   });
 
+  // The check compares this device with the department's own server; it
+  // never asks whether the project has released anything newer.
+  it('says what the check compares, and that it is not a release check', () => {
+    renderWithRouter(<AppVersionSection />);
+
+    expect(
+      screen.getByText(
+        "Asks your department's server whether it has a newer version than this device. If it has, the app reloads onto it. New releases of The Logbook reach the server only when whoever runs it updates it."
+      )
+    ).toBeInTheDocument();
+  });
+
   it('reports an up-to-date app without reloading it', async () => {
     mockFetchServerBuildId.mockResolvedValue('local-build-1234567890');
     const user = userEvent.setup();
@@ -94,7 +106,7 @@ describe('AppVersionSection', () => {
 
     await user.click(screen.getByRole('button', { name: /check for updates/i }));
 
-    expect(await screen.findByText(/running the latest version/i)).toBeInTheDocument();
+    expect(await screen.findByText('This device is running the version your server has.')).toBeInTheDocument();
     expect(mockReloadForNewVersion).not.toHaveBeenCalled();
   });
 
@@ -116,7 +128,7 @@ describe('AppVersionSection', () => {
     await user.click(screen.getByRole('button', { name: /check for updates/i }));
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith("Couldn't reach the server to check for updates."));
-    expect(screen.queryByText(/running the latest version/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/running the version your server has/i)).not.toBeInTheDocument();
     expect(mockReloadForNewVersion).not.toHaveBeenCalled();
   });
 

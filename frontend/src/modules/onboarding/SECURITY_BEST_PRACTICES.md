@@ -111,7 +111,8 @@ gets persisted by default.
 
 - **SVG is rejected.** An SVG is a document that can carry script, so it is not
   in the allowlist and must not be added to it.
-- **Allowlist:** `image/png`, `image/jpeg`, `image/jpg`, `image/webp`.
+- **Allowlist:** `image/png`, `image/jpeg`, `image/jpg` — the formats the
+  server's logo validator (`backend/app/utils/image_validator.py`) accepts.
 - **Both** the MIME type and the filename extension are checked, so a
   double extension cannot pass as an image.
 - **5 MB ceiling** (`MAX_AVATAR_SIZE` in `constants/config.ts`), with 2 MB

@@ -49,6 +49,7 @@ import {
   type ModuleDefinition,
 } from '../config';
 import { apiClient } from '../services/api-client';
+import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { buildPositionTemplates } from './positionTemplates';
 import { nextStepName, nextStepPath, previousStepPath } from '../config/steps';
@@ -511,6 +512,20 @@ const PositionSetup: React.FC = () => {
   useEffect(() => {
     markSeededSlugsReconciled([...Object.keys(STALE_SEEDED_MARKERS), ALL_POSITIONS_BASELINE_MARKER]);
   }, [markSeededSlugsReconciled]);
+
+  // The rank editor's reorder arrows, the owner's own rank picker and the
+  // tier ladder's note on the owner's stage all read the signed-in account.
+  // Only the account step loads it, so a reload or a new tab on this step
+  // would leave them silently missing. loadUser returns at once when there
+  // is no session yet.
+  // Asked once: a load that fails must not retry on every render.
+  const hasCurrentUser = useAuthStore((state) => state.user !== null);
+  const userLoadRequested = useRef(false);
+  useEffect(() => {
+    if (hasCurrentUser || userLoadRequested.current) return;
+    userLoadRequested.current = true;
+    void useAuthStore.getState().loadUser();
+  }, [hasCurrentUser]);
 
   // Expanded categories
   const [expandedCategories, setExpandedCategories] = useState<string[]>([

@@ -1,0 +1,96 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/02-first-time-setup-and-onboarding.md — CHAPTERS 7–8",
+  "series": "First-Time Setup",
+  "chapter": "Chapters 7–8",
+  "title": "IT Contacts, Email and Storage",
+  "callout": "Who to call, how mail goes out, where files live.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "IT and backup contacts",
+      "say": "Step eight of setup is IT and Backup Contacts: who to contact when something goes wrong with The Logbook. Like every step from here to the end, it's optional. Skip for now moves on, and saves no contacts.",
+      "speak": "Step eight of setup is I.T. and Backup Contacts: who to contact when something goes wrong with The Logbook. Like every step from here to the end, it's optional. Skip for now moves on, and saves no contacts."
+    },
+    {
+      "id": "primary",
+      "say": "The first person listed is the primary contact, and it starts as you: your name, your email, and the role IT Manager. Add your phone number. Your account already exists, so this row doesn't create another one.",
+      "speak": "The first person listed is the primary contact, and it starts as you: your name, your email, and the role I.T. Manager. Add your phone number. Your account already exists, so this row doesn't create another one."
+    },
+    {
+      "id": "add-member",
+      "say": "Add Member puts in another contact. Oakville's computer volunteer is Marcus Ellery, with a name, an email and a phone. The rank is optional, and lists the ladder from step five. Marcus also rides as a firefighter."
+    },
+    {
+      "id": "what-for",
+      "say": "Here's what the list does. Every contact is emailed whenever a member asks to reset a password. Anyone without an account gets a member account when setup finishes. No password is sent, so they use Forgot your password once email is working."
+    },
+    {
+      "id": "backup",
+      "say": "Below that are the Backup Access Methods: a recovery email and phone, for when the administrator account is locked or its password is lost. The email has to differ from your own. Oakville uses the officers' shared mailbox."
+    },
+    {
+      "id": "secondary",
+      "say": "A secondary admin email is optional: someone else who can help. Oakville adds its deputy chief. These are saved with the organization's settings, and The Logbook never contacts them on its own. Select Continue to Email."
+    },
+    {
+      "id": "platforms",
+      "section": "Email",
+      "say": "Step nine is email. The Logbook uses it for notifications and alerts, and for password reset links. There are four services to choose from, and Skip for now: nothing is sent until email is set up, and you can do that later in Settings."
+    },
+    {
+      "id": "providers",
+      "say": "Gmail and Microsoft 365 fill in the mail server for you. Gmail signs in with a Google app password. Microsoft 365 starts on an Entra ID app registration, because the app password it also takes is being retired. Cloudflare sends through its API, with an account ID and a token.",
+      "speak": "Gmail and Microsoft 365 fill in the mail server for you. Gmail signs in with a Google app password. Microsoft 365 starts on an Entra I.D. app registration, because the app password it also takes is being retired. Cloudflare sends through its A P I, with an account I.D. and a token."
+    },
+    {
+      "id": "smtp",
+      "say": "SMTP covers every other mail service, whether a hosted relay or a mail server of your own. Oakville runs its own. Select SMTP, then Continue.",
+      "speak": "S M T P covers every other mail service, whether a hosted relay or a mail server of your own. Oakville runs its own. Select S M T P, then Continue."
+    },
+    {
+      "id": "server",
+      "say": "The From address is the one members see mail come from, and the From name starts as your department. A known provider can fill in the server details. For Oakville's own server, the host is smtp.example.com, on port 587 with TLS.",
+      "speak": "The From address is the one members see mail come from, and the From name starts as your department. A known provider can fill in the server details. For Oakville's own server, the host is S M T P dot example dot com, on port five eighty-seven with T L S."
+    },
+    {
+      "id": "credentials",
+      "say": "Then the username, and its password, which stays masked. The username can be left blank for a server that needs no sign-in, but a username always needs its password."
+    },
+    {
+      "id": "test",
+      "say": "Now the Test Email Connection button. It connects and signs in to the mail server without saving anything, and no email is sent. Oakville's passes. If a test fails, you can still save after a warning, and fix it later in Settings, under Email."
+    },
+    {
+      "id": "save-email",
+      "say": "Continue saves the settings, encrypted on the server, in this setup session. A session ends after thirty minutes without activity. A new one carries over the organization, stations and apparatus, but not what these three steps saved."
+    },
+    {
+      "id": "storage",
+      "section": "File storage",
+      "say": "Step ten is file storage: where documents, photos and attachments are kept. Google Drive needs a Google Workspace Shared Drive, and Amazon S3 a bucket. New files go there once its connection test in Settings, under Storage, passes. OneDrive and SharePoint aren't connected yet.",
+      "speak": "Step ten is file storage: where documents, photos and attachments are kept. Google Drive needs a Google Workspace Shared Drive, and Amazon S three a bucket. New files go there once its connection test in Settings, under Storage, passes. OneDrive and SharePoint aren't connected yet."
+    },
+    {
+      "id": "local",
+      "say": "Local Storage keeps files in the server's own upload folder. It's already selected, and marked recommended, because Oakville runs its own mail server. Configure Later uses that same folder until you decide. Select Continue."
+    },
+    {
+      "id": "local-folder",
+      "say": "Local Storage has nothing to fill in. The path box isn't used yet: files go to the server's upload folder, the uploads volume in Docker. Make sure your backups include it. Select Use the default folder."
+    },
+    {
+      "id": "outro",
+      "say": "That's the three integration steps. Email and storage can both be changed later in Settings, on their own pages. Next is step eleven: how your members sign in."
+    }
+  ]
+}

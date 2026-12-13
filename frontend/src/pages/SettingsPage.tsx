@@ -170,6 +170,10 @@ interface ConfigurableModule {
   name: string;
   description: string;
   icon: React.ReactNode;
+  /** The switch is stored, but no route, screen or task reads it yet
+   *  (CLAUDE.md Pitfall #19), so the row says so instead of passing for a
+   *  working module. */
+  notInEffect?: boolean;
 }
 
 /** Standard modules — enabled by default for all organizations */
@@ -257,6 +261,7 @@ const ADDITIONAL_MODULES: ConfigurableModule[] = [
     name: 'Communications',
     description: 'Internal messaging, announcements, and notifications',
     icon: <MessageSquare className="h-5 w-5" />,
+    notInEffect: true,
   },
   {
     key: 'elections',
@@ -269,12 +274,14 @@ const ADDITIONAL_MODULES: ConfigurableModule[] = [
     name: 'Incidents & Reports',
     description: 'Incident logging, run reports, and analytics',
     icon: <FileText className="h-5 w-5" />,
+    notInEffect: true,
   },
   {
     key: 'hr_payroll',
     name: 'HR & Payroll',
     description: 'Time tracking, compensation, and benefits management',
     icon: <Briefcase className="h-5 w-5" />,
+    notInEffect: true,
   },
   {
     key: 'grants',
@@ -1124,7 +1131,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <p className="text-theme-text-primary text-sm font-medium">Department Logo</p>
-                <p className="text-theme-text-muted mb-2 text-xs">PNG, JPG, or SVG. Max 2 MB.</p>
+                <p className="text-theme-text-muted mb-2 text-xs">PNG or JPG. Max 2 MB.</p>
                 <button
                   type="button"
                   onClick={() => logoInputRef.current?.click()}
@@ -1150,7 +1157,7 @@ export const SettingsPage: React.FC = () => {
                 <input
                   ref={logoInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg"
                   aria-label="Department logo file"
                   className="hidden"
                   onChange={handleLogoUpload}
@@ -1335,6 +1342,14 @@ export const SettingsPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-theme-text-muted truncate text-xs">{mod.description}</p>
+                  {mod.notInEffect && (
+                    <p
+                      className="text-theme-text-secondary text-xs font-medium"
+                      data-testid={`module-not-in-effect-${mod.name}`}
+                    >
+                      Not in effect yet
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="ml-4 shrink-0">

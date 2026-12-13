@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8V",
+  "title": "Can't Delete This Member? Here's Why",
+  "callout": "Anonymize is not delete, and that's the point",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "try",
+      "say": "Trying to permanently delete a former member? The preview lists everything that goes with them. Type their name to confirm.",
+      "caption": "Permanently delete"
+    },
+    {
+      "id": "refused",
+      "say": "And it's refused. They own records that must keep an owner, like a purchase request they made. Blanking out who did that would make the record a lie.",
+      "caption": "Refused, and it says why"
+    },
+    {
+      "id": "anonymize",
+      "say": "The message tells you what to do instead. Archive them, then open their profile and choose Anonymize member.",
+      "caption": "Archive, then anonymize"
+    },
+    {
+      "id": "done",
+      "say": "Their personal information is removed for good. The records stay, under Former Member, so your paper trail still adds up.",
+      "caption": "The records stay, the person doesn't"
+    }
+  ]
+}

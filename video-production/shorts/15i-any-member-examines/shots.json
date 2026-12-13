@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — SHORT 15i",
+  "title": "You Don't Have to Be an Officer to Run a Skills Test",
+  "callout": "Anyone can examine. Only an officer can validate.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "This is a regular member. No officer permissions. And they're about to run a real skills test on somebody, not a practice one.",
+      "caption": "Any member can examine"
+    },
+    {
+      "id": "clipboard",
+      "say": "Because the person holding the clipboard is usually a senior member, not an officer. That's how departments actually work.",
+      "caption": "Senior members hold the clipboard"
+    },
+    {
+      "id": "pending",
+      "say": "Here's what makes it safe. Until a training officer validates it, that result credits nothing. No requirement completed, no attempt used, and the candidate sees awaiting validation, not a pass or a fail.",
+      "caption": "Credits nothing until validated"
+    },
+    {
+      "id": "sign",
+      "say": "The officer reads the whole scorecard, and accepts it. Now it counts.",
+      "caption": "Now it counts"
+    },
+    {
+      "id": "officer",
+      "say": "And if you're the officer running it yourself? Nothing changes. Yours is accepted when you submit it.",
+      "caption": "Officers' own tests: accepted on submit"
+    }
+  ]
+}

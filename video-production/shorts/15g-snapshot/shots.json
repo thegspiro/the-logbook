@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — SHORT 15g",
+  "title": "Editing a Skill Sheet Used to Rewrite Old Scorecards",
+  "callout": "Insert a step, and every mark below it shifted",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "If you've run skills testing for a while, this one is worth a minute.",
+      "caption": "Worth a minute"
+    },
+    {
+      "id": "position",
+      "say": "Steps were identified by where they sat on the sheet. Editing a published template rewrote the one stored copy of that structure, and finished tests read from it.",
+      "caption": "Steps were found by position"
+    },
+    {
+      "id": "shift",
+      "say": "So inserting a step shifted every recorded mark below it onto the wrong line. Deleting one dropped its result. Raising the passing percentage could turn a recorded pass into a fail, months later.",
+      "caption": "Marks moved, passes became fails"
+    },
+    {
+      "id": "delete",
+      "say": "Fixed in August 2026. Delete the airway step from the sheet now, and save.",
+      "caption": "Delete a step"
+    },
+    {
+      "id": "now",
+      "say": "John's scorecard still shows the airway. Every test keeps the sheet it was created against.",
+      "caption": "The scorecard keeps its sheet"
+    },
+    {
+      "id": "spot",
+      "say": "Older tests were frozen against the template as it stood then. If you edited a published sheet before that, spot-check the evaluations that mattered.",
+      "caption": "Spot-check older ones"
+    }
+  ]
+}

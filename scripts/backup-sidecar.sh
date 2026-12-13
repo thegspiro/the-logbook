@@ -179,7 +179,7 @@ run_backup() {
 }
 
 maybe_verify() {
-    local archive="$1" counter=0
+    local archive="$1" counter=0 drill_rc=0
     [[ "$VERIFY_EVERY" -le 0 ]] && return 0
     [[ -f "$RUN_COUNTER_FILE" ]] && counter="$(cat "$RUN_COUNTER_FILE")"
     counter=$((counter + 1))
@@ -193,9 +193,13 @@ maybe_verify() {
             # Keep the counter maxed so every subsequent nightly run keeps
             # retrying (and keeps failing loudly in the logs) until fixed.
             echo "[backup] !!! RESTORE VERIFICATION FAILED — investigate now" >&2
+            drill_rc=1
         fi
     fi
     echo "$counter" > "$RUN_COUNTER_FILE"
+    # A backup that cannot be restored has failed, so the run is recorded as
+    # failed and the application raises its notice until a drill passes.
+    return "$drill_rc"
 }
 
 # Runs a backup and records the outcome where the application can read it, so

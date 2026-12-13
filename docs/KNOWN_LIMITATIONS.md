@@ -12631,6 +12631,19 @@ so the error banner's Retry can only report "Password is required".
 **The decision:** keep the passwords until the next submit, or hide Retry on that
 page so the owner re-enters them.
 
+### ONB2-31 (LOW) — IT and backup contacts cannot be changed after setup
+
+Setup's IT & Backup Contacts step asks the department to "keep them current", and
+the contacts it saves are emailed whenever a member asks for a password reset. But
+no screen reads or edits `it_team` once setup is finished: the organization
+settings API accepts it, and nothing in the frontend sends it. A contact who
+leaves the department keeps receiving reset notices until someone edits the
+organization's settings by hand. Found while filming the setup guides
+(2026-12-13).
+
+**The decision:** add an IT contacts section to Settings, or drop the step's
+"keep them current" wording and say where the list lives.
+
 ## Onboarding — Decisions From App Review B25 Pass 6 (2026-11-30)
 
 Details in `docs/app-review/onboarding.md` → Pass 6.

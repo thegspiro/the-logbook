@@ -109,6 +109,25 @@ describe('PrintDocumentButton', () => {
     expect(await screen.findByRole('button', { name: /Print roster/ })).toBeInTheDocument();
   });
 
+  it('names an icon-only button for assistive technology', async () => {
+    // The check-template list renders the button with no text, beside Edit
+    // and Clone; without a name it is announced as a bare "button".
+    render(
+      <PrintDocumentButton
+        document="apparatus_check_sheet"
+        recordId="tpl-1"
+        label=""
+        ariaLabel="Print Engine 1 Daily check sheet"
+      />
+    );
+    expect(await screen.findByRole('button', { name: 'Print Engine 1 Daily check sheet' })).toBeInTheDocument();
+  });
+
+  it('falls back to "Print" when an icon-only button is given no name', async () => {
+    render(<PrintDocumentButton document="apparatus_check_sheet" recordId="tpl-1" label="" />);
+    expect(await screen.findByRole('button', { name: 'Print' })).toBeInTheDocument();
+  });
+
   it('previews the document before printing anything', async () => {
     const user = userEvent.setup();
     renderButton();

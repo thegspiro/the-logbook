@@ -1,0 +1,87 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — CHAPTER 3",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 3",
+  "title": "Managing Events",
+  "callout": "Build the series once. Welcome your guests. Say when plans change.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "A drill that counts",
+      "say": "Create Event, in Events Administration, is where the chief builds the calendar. Templates sit at the top for anything you run the same way every time. This time we start blank. Pick Training as the event type, and the page switches to the step-by-step training form. Anything already typed carries over."
+    },
+    {
+      "id": "details",
+      "say": "Give it a title: Monthly Company Drill. You are the organizer unless you pick somebody else. Name an alternate, here Captain Casey Morgan. A member's attendance request for this event goes to the two of you."
+    },
+    {
+      "id": "when",
+      "say": "Set the first drill: the second Tuesday, seven PM. The end follows the start, to nine."
+    },
+    {
+      "id": "recurring",
+      "say": "Drills repeat, so tick Make this a recurring event. Repeats, Monthly by weekday: the second Tuesday. Rolling twelve-month cycle keeps adding drills, so the series always runs a year ahead. Choose the apparatus bay, and tap Next."
+    },
+    {
+      "id": "course",
+      "say": "Training Info decides how members are credited. No course yet files it under the event's title, and a one-off course name stays out of the library. Choose From the Course Library and pick the course. It fills in the training type, the lead instructor and the credit hours."
+    },
+    {
+      "id": "counts",
+      "say": "Under Counts toward attendance, tick Company Drill Attendance. Every drill in the series now counts toward each member's attendance percentage. It does not make the drill mandatory; that is its own setting, on the next step."
+    },
+    {
+      "id": "rsvp",
+      "say": "On Settings, tick Require RSVP. A deadline is optional for a series. Max Attendees came from the course. Who can see who's going is set per event, and for drills we let everyone in the department see the list."
+    },
+    {
+      "id": "reminders",
+      "say": "Check-in stays Flexible, opening an hour before the start. Guest sign-in stays off; that is for open houses. Reminders go to all active members, a day before and again a week before."
+    },
+    {
+      "id": "create",
+      "say": "Review lists every value the save will send, with a way back to each step. Tap Create Recurring Events. The drills are on the calendar, marked Recurring and Counts toward attendance."
+    },
+    {
+      "id": "openhouse",
+      "section": "An open house",
+      "say": "Next month's Station Open House is for the public, so its Check-In settings allow guest, non-member, sign-in. On the event's Staffing and outreach tab, the Guests card lists every visitor who signs in, and Add guest records one at the door. Guests are never counted in member attendance."
+    },
+    {
+      "id": "guestcode",
+      "say": "The Guest Check-In card holds a second QR code, for visitors. It stays hidden until check-in opens. If a printed code ends up somewhere it should not, Reset code stops the old one at once. For a recruitment night, add guests to the prospective members pipeline: then only applicants already in it can sign in, by the email they applied with."
+    },
+    {
+      "id": "postpone",
+      "section": "When plans change",
+      "say": "Rain is forecast for Saturday. Open More, then Postpone Event. Move it a week, and give the reason. RSVPs are kept, and members going or maybe hear the old and new times."
+    },
+    {
+      "id": "postponed",
+      "say": "The event moves, and its page notes when it was postponed from, and why. To call an event off altogether, Cancel Event is in the same menu."
+    },
+    {
+      "id": "settings",
+      "section": "Department defaults",
+      "say": "Defaults for the whole department live in Events Administration, under Event settings, then Attendance. The attendee list starts at Only event managers. Each event can open it up, as the drill did."
+    },
+    {
+      "id": "fallback",
+      "say": "When neither the organizer nor the alternate can be reached, an attendance request goes to the position chosen here for that type of event. Send training requests to the Training Officer. Left on the default, they go to the Secretary."
+    },
+    {
+      "id": "outro",
+      "say": "Last, members are asked to answer a mandatory event once it is this many days away. That is events from the chief's chair: build the series once, welcome your guests, and tell members when plans change."
+    }
+  ]
+}

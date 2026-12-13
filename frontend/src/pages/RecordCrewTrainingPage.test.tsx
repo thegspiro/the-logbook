@@ -130,6 +130,87 @@ describe('RecordCrewTrainingPage', () => {
     expect(screen.getByText('3 members selected')).toBeInTheDocument();
   });
 
+  describe('when the officer changes the shift', () => {
+    const SHIFTS = [
+      {
+        id: 'shift-1',
+        start_time: '2026-10-11T11:00:00Z',
+        end_time: '2026-10-11T23:00:00Z',
+        platoon: 'A',
+        shift_officer_name: 'Lee Crew',
+        member_ids: ['ana', 'cal'],
+      },
+      {
+        id: 'shift-2',
+        start_time: '2026-10-11T23:00:00Z',
+        end_time: '2026-10-12T11:00:00Z',
+        platoon: 'B',
+        shift_officer_name: 'Lee Crew',
+        member_ids: ['ben'],
+      },
+    ];
+
+    beforeEach(() => {
+      getCrewShiftOptions.mockReset();
+      getCrewShiftOptions.mockResolvedValue(SHIFTS);
+    });
+
+    // Every checked member is credited, so a crew left checked by a shift the
+    // officer moved away from would be filed as attending a drill they missed.
+    it('unchecks the previous shift crew when another shift is picked', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<RecordCrewTrainingPage />);
+      const select = await screen.findByLabelText('Shift (optional)');
+
+      await user.selectOptions(select, 'shift-1');
+      await user.selectOptions(select, 'shift-2');
+
+      expect(screen.getByRole('checkbox', { name: 'Ben Crew' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Ana Crew' })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Cal Crew' })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Lee Crew (you)' })).toBeChecked();
+    });
+
+    it('unchecks the shift crew when the drill is untied from a shift', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<RecordCrewTrainingPage />);
+      const select = await screen.findByLabelText('Shift (optional)');
+
+      await user.selectOptions(select, 'shift-1');
+      await user.selectOptions(select, '');
+
+      expect(screen.getByRole('checkbox', { name: 'Ana Crew' })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Cal Crew' })).not.toBeChecked();
+      expect(screen.getByText('1 member selected')).toBeInTheDocument();
+    });
+
+    it('keeps a member the officer checked by hand', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<RecordCrewTrainingPage />);
+      const select = await screen.findByLabelText('Shift (optional)');
+
+      await user.click(screen.getByRole('checkbox', { name: 'Ana Crew' }));
+      await user.selectOptions(select, 'shift-1');
+      await user.selectOptions(select, 'shift-2');
+
+      expect(screen.getByRole('checkbox', { name: 'Ana Crew' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Cal Crew' })).not.toBeChecked();
+    });
+
+    it('unchecks the shift crew when the date changes', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<RecordCrewTrainingPage />);
+
+      await user.selectOptions(await screen.findByLabelText('Shift (optional)'), 'shift-1');
+      const date = screen.getByLabelText(/^Date/);
+      await user.clear(date);
+      await user.type(date, '2026-10-10');
+
+      await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Ana Crew' })).not.toBeChecked());
+      expect(screen.getByRole('checkbox', { name: 'Cal Crew' })).not.toBeChecked();
+    });
+  });
+
   it('refuses to send with nobody present', async () => {
     const user = userEvent.setup();
     renderWithRouter(<RecordCrewTrainingPage />);

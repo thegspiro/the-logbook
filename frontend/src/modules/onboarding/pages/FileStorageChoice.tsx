@@ -124,7 +124,8 @@ const FileStorageChoice: React.FC = () => {
       ],
       setupInfo:
         'OneDrive / SharePoint is not connected yet. Choosing it stores the details below, but every file is kept on the server until support is added.',
-      recommended: emailPlatform === 'microsoft',
+      // Not connected yet (see setupInfo), so it is never the recommendation.
+      recommended: false,
     },
     {
       id: 's3',
@@ -155,7 +156,7 @@ const FileStorageChoice: React.FC = () => {
       ],
       setupInfo:
         'Files are stored in the server’s upload folder. Make sure it has enough space and is included in your backups.',
-      recommended: emailPlatform === 'selfhosted' || emailPlatform === 'other',
+      recommended: emailPlatform === 'selfhosted' || emailPlatform === 'other' || emailPlatform === 'microsoft',
     },
     {
       id: 'other',
@@ -237,15 +238,14 @@ const FileStorageChoice: React.FC = () => {
           </div>
 
           {/* Smart Recommendation Notice */}
-          {emailPlatform && (emailPlatform === 'gmail' || emailPlatform === 'microsoft') && (
+          {emailPlatform === 'gmail' && (
             <div className="alert-success mx-auto mb-6 max-w-3xl">
               <div className="flex items-start space-x-3">
                 <CheckCircle aria-hidden="true" className="text-theme-alert-success-icon mt-0.5 h-5 w-5 shrink-0" />
                 <div>
                   <p className="text-theme-alert-success-title mb-1 text-sm font-medium">Recommended for you</p>
                   <p className="text-theme-alert-success-text text-sm">
-                    You chose {emailPlatform === 'gmail' ? 'Gmail' : 'Microsoft 365'} for email, so{' '}
-                    {emailPlatform === 'gmail' ? 'Google Drive' : 'OneDrive'} is recommended.
+                    You chose Gmail for email, so Google Drive is recommended.
                   </p>
                 </div>
               </div>

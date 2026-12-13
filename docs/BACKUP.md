@@ -225,7 +225,11 @@ after `BACKUP_RETENTION_DAYS`.
 fresh dump into a throwaway schema on
 the MySQL server, asserts the core tables and full schema came back, and
 drops it. A failed drill screams in the service logs on every subsequent
-nightly run until fixed — watch `docker compose logs backup`.
+nightly run until fixed — watch `docker compose logs backup`. A failed run or
+drill also records the run as failed, and the application then shows its
+administrators a "The last backup failed" notice until a run succeeds; a
+sidecar that has not finished a run for 48 hours raises "No backup has run for
+two days" instead.
 
 The `backups` volume is still on the same host. **Sync it offsite** (S3,
 rsync target, NAS) — that step, plus offline key custody, is what makes it

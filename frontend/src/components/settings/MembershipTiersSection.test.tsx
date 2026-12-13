@@ -210,3 +210,19 @@ describe('"Counts as" on a department tier', () => {
     expect(screen.getByText(/credited years to reach this tier/i)).toBeInTheDocument();
   });
 });
+
+// Voting and the meeting-attendance threshold left the tier controls on
+// 2026-11-13 for Election Settings' per-member-type rows; the warning box kept
+// saying the ladder decides who votes, and listed both among a tier's settings.
+describe('the bylaws warning', () => {
+  it('names what a tier still decides and sends voting to Election Settings', () => {
+    renderSection([tier()]);
+
+    expect(screen.getByText(/check this ladder against your bylaws/i)).toBeInTheDocument();
+    expect(screen.queryByText(/decides who votes/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/attendance threshold to vote/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/may hold office and whether they are graded for training.*election settings/i)
+    ).toBeInTheDocument();
+  });
+});

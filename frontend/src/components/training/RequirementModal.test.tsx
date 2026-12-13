@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render as rtlRender, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { ConfirmProvider } from '../../contexts/ConfirmContext';
 
 // The editor asks before discarding a changed form, which needs the provider
@@ -809,6 +810,24 @@ describe('RequirementModal', () => {
       expect(screen.queryByLabelText(/^Required Hours/)).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/^Training Type/)).not.toBeInTheDocument();
     });
+
+    it.each(['courses', 'certification', 'shifts', 'checklist'])(
+      'does not offer Required Hours on a %s requirement, which saves no hours',
+      async (type) => {
+        const user = userEvent.setup();
+        // The course picker links to the library, so the course types need a router.
+        render(
+          <MemoryRouter>
+            <RequirementModal requirement={null} categories={[]} onClose={vi.fn()} onSave={onSave} />
+          </MemoryRouter>
+        );
+
+        await user.selectOptions(screen.getByLabelText(/^Requirement Type/), type);
+
+        expect(screen.queryByLabelText(/^Required Hours/)).not.toBeInTheDocument();
+        expect(screen.getByLabelText(/^Training Type/)).toBeInTheDocument();
+      }
+    );
 
     it('sends whether the Chief may override it, and clears it for another type', async () => {
       onSave.mockResolvedValue(undefined);

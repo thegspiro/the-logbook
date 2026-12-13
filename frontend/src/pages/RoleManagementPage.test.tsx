@@ -99,6 +99,32 @@ describe('RoleManagementPage', () => {
     expect(editButton).toHaveFocus();
   });
 
+  // Every save re-reads the list. That re-read set the page-wide loading
+  // flag, so the whole list was swapped for "Loading..." and the scroll
+  // position was lost each time a position was saved.
+  it('keeps the list on screen while it re-reads after a save', async () => {
+    const user = userEvent.setup();
+    vi.mocked(roleService.createRole).mockResolvedValue({ ...role, id: 'role-2', name: 'Records Clerk' });
+    renderWithRouter(<RoleManagementPage />);
+    await user.click(await screen.findByRole('button', { name: 'Create Custom Role' }));
+
+    let release: (roles: (typeof role)[]) => void = () => undefined;
+    vi.mocked(roleService.getRoles).mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve;
+      })
+    );
+    await user.type(screen.getByRole('textbox', { name: 'Role Name' }), 'Records Clerk');
+    await user.click(screen.getByRole('button', { name: 'Create Role' }));
+
+    await waitFor(() => expect(roleService.getRoles).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    expect(screen.getByText('Operations Officer')).toBeInTheDocument();
+
+    release([role, { ...role, id: 'role-2', name: 'Records Clerk' }]);
+    expect(await screen.findByText('Records Clerk')).toBeInTheDocument();
+  });
+
   it('edits the regular-member display name without submitting its slug', async () => {
     const user = userEvent.setup();
     vi.mocked(roleService.getRoles).mockResolvedValue([memberRole]);
@@ -415,6 +441,114 @@ describe('RoleManagementPage — positions that mirror a rank', () => {
 
     expect(await screen.findByText('Mirrors a rank')).toBeInTheDocument();
     expect(screen.getAllByText('Mirrors a rank')).toHaveLength(1);
-    expect(screen.getByText(/Carries the Captain rank’s access/)).toBeInTheDocument();
+    expect(screen.getByText(/Members get the Captain rank’s access from their Rank field/)).toBeInTheDocument();
+  });
+});
+
+// Setup's Manage box stores a module wildcard (`events.*`), and the IT Manager
+// holds `*`. The editor ticked a box only for an exact name, so such a
+// position opened with its boxes empty, and unticking them left the wildcard
+// — and the access — in place.
+describe('RoleManagementPage — wildcard grants', () => {
+  const eventsCategory = {
+    category: 'events',
+    permissions: [
+      { name: 'events.view', description: 'View events', category: 'events' },
+      { name: 'events.manage', description: 'Manage events', category: 'events' },
+      { name: 'events.check_in', description: 'Check members in', category: 'events' },
+    ],
+  };
+  const lieutenant = {
+    ...role,
+    id: 'lieutenant-role',
+    name: 'Lieutenant',
+    slug: 'lieutenant',
+    permissions: ['events.*', 'training.view'],
+  };
+  const itManager = {
+    ...role,
+    id: 'it-role',
+    name: 'IT Manager',
+    slug: 'it_manager',
+    is_system: true,
+    permissions: ['*'],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(roleService.updateRole).mockReset();
+    vi.mocked(roleService.updateRole).mockResolvedValue(lieutenant);
+    vi.mocked(roleService.getPermissionsByCategory).mockResolvedValue([eventsCategory]);
+  });
+
+  const openEditor = async (name: string) => {
+    const user = userEvent.setup();
+    renderWithRouter(<RoleManagementPage />);
+    await user.click(await screen.findByRole('button', { name: `Edit ${name}` }));
+    return user;
+  };
+
+  it('shows a module wildcard as every box in that module ticked', async () => {
+    vi.mocked(roleService.getRoles).mockResolvedValue([lieutenant]);
+    await openEditor('Lieutenant');
+
+    for (const name of ['events.view', 'events.manage', 'events.check_in']) {
+      expect(screen.getByRole('checkbox', { name: new RegExp(`^${name.replace('.', '\\.')}`) })).toBeChecked();
+    }
+  });
+
+  it('replaces the wildcard with the rest of the module when one box is unticked', async () => {
+    vi.mocked(roleService.getRoles).mockResolvedValue([lieutenant]);
+    const user = await openEditor('Lieutenant');
+
+    await user.click(screen.getByRole('checkbox', { name: /^events\.manage/ }));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(roleService.updateRole).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(roleService.updateRole).mock.calls[0]?.[1] as { permissions: string[] };
+    expect([...sent.permissions].sort()).toEqual(['events.check_in', 'events.view', 'training.view']);
+  });
+
+  it('removes the wildcard when the whole module is unticked', async () => {
+    vi.mocked(roleService.getRoles).mockResolvedValue([lieutenant]);
+    const user = await openEditor('Lieutenant');
+
+    await user.click(screen.getByRole('checkbox', { name: /^events$/i }));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(roleService.updateRole).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(roleService.updateRole).mock.calls[0]?.[1] as { permissions: string[] };
+    expect(sent.permissions).toEqual(['training.view']);
+  });
+
+  it('shows every permission held, and locked, for a position holding all of them', async () => {
+    vi.mocked(roleService.getRoles).mockResolvedValue([itManager]);
+    await openEditor('IT Manager');
+
+    expect(screen.getByText(/holds every permission/i)).toBeInTheDocument();
+    const box = screen.getByRole('checkbox', { name: /^events\.manage/ });
+    expect(box).toBeChecked();
+    expect(box).toBeDisabled();
+  });
+});
+
+describe('RoleManagementPage — what editing a rank mirror changes', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(roleService.getPermissionsByCategory).mockResolvedValue([]);
+  });
+
+  // A member's rank access comes from the built-in rank list
+  // (get_rank_default_permissions), not from this stored position, so
+  // "edit its permissions here" promised a change that never reached them.
+  it('does not say that editing the position changes what the rank grants', async () => {
+    vi.mocked(roleService.getRoles).mockResolvedValue([
+      { ...fixedSystemRole, id: 'captain-role', name: 'Captain', slug: 'captain', mirrors_rank: true },
+    ]);
+    renderWithRouter(<RoleManagementPage />);
+
+    expect(await screen.findByText('Mirrors a rank')).toBeInTheDocument();
+    expect(screen.queryByText(/edit its permissions here/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Editing it here does not change what the Captain rank grants/)).toBeInTheDocument();
   });
 });

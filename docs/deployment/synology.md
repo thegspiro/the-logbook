@@ -13,14 +13,14 @@ Synology NAS devices with Docker support can run The Logbook as a self-hosted in
 
 ### Hardware Requirements
 
-| NAS Model Series         | CPU                 | RAM    | Profile            | Status                      |
-| ------------------------ | ------------------- | ------ | ------------------ | --------------------------- |
-| **DS224+, DS423+**       | Intel Celeron J4125 | 2 GB   | minimal            | Works (add RAM recommended) |
-| **DS723+, DS923+**       | AMD Ryzen R1600     | 2-4 GB | minimal / standard | Works well                  |
-| **DS1522+, DS1621+**     | AMD Ryzen R1600     | 8 GB   | standard / full    | Recommended                 |
-| **DS1823xs+, DS3622xs+** | Intel Xeon          | 16+ GB | full               | Excellent                   |
+| NAS Model Series         | CPU                 | RAM    | Profile            | Status        |
+| ------------------------ | ------------------- | ------ | ------------------ | ------------- |
+| **DS224+, DS423+**       | Intel Celeron J4125 | 2 GB   | —                  | Add RAM first |
+| **DS723+, DS923+**       | AMD Ryzen R1600     | 4 GB   | minimal / standard | Works well    |
+| **DS1522+, DS1621+**     | AMD Ryzen R1600     | 8 GB   | standard / full    | Recommended   |
+| **DS1823xs+, DS3622xs+** | Intel Xeon          | 16+ GB | full               | Excellent     |
 
-> **Minimum**: 4 GB RAM recommended. NAS models with only 2 GB should use the minimal profile and consider a RAM upgrade.
+> **Minimum**: 4 GB RAM recommended. A 2 GB model is not enough even with the low-memory override: that override shrinks the application to about 1 GB, but ClamAV alone uses 1.5–3 GB (see [Memory Profiles](../../wiki/Deployment-Docker.md#memory-profiles)). Add RAM first.
 
 ### Prerequisites
 

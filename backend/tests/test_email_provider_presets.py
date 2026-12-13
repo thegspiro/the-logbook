@@ -1406,6 +1406,9 @@ class TestEveryAttemptIsAudited:
 
         assert not response.success
         assert "No email platform selected" in response.message
+        # Named the way the platform picker labels it, not the old
+        # "Self-Hosted SMTP" the picker no longer shows.
+        assert "SMTP (any provider)" in response.message
         audit.assert_not_awaited()
 
 

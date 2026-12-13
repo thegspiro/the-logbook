@@ -19,6 +19,7 @@ import pytest
 
 from app.services.cert_alert_service import CertAlertService
 from app.services.email_template_service import EmailTemplateService
+from app.services.organization_service import OrganizationService
 from app.services.scheduled_tasks import (
     run_cert_expiration_alerts,
     run_event_reminders,
@@ -64,11 +65,38 @@ class TestCertAlertsAtTheSharedChokepoint:
             ]
         )
         db.commit = AsyncMock()
-        # The Cert Expiration switch is read outside the scripted lookups.
-        with patch.object(
-            EmailTemplateService, "is_switched_off", AsyncMock(return_value=False)
+        # The Cert Expiration switch and the module switch are read outside
+        # the scripted lookups.
+        with (
+            patch.object(
+                EmailTemplateService, "is_switched_off", AsyncMock(return_value=False)
+            ),
+            patch.object(
+                OrganizationService,
+                "get_enabled_modules",
+                AsyncMock(return_value=SimpleNamespace(enabled_modules=["training"])),
+            ),
         ):
             return await CertAlertService(db).process_alerts("org-1"), db
+
+    async def test_a_disabled_training_module_stops_the_alerts(self):
+        # Switching Training off makes the server refuse its routes; the daily
+        # task reaches this method without a route, so the switch is read here.
+        db = MagicMock()
+        db.execute = AsyncMock(side_effect=[_one(_org())])  # get_alert_config
+        with patch.object(
+            OrganizationService,
+            "get_enabled_modules",
+            AsyncMock(return_value=SimpleNamespace(enabled_modules=["events"])),
+        ):
+            result = await CertAlertService(db).process_alerts("org-1")
+        assert result == {
+            "alerts_sent": 0,
+            "escalations_sent": 0,
+            "in_app_sent": 0,
+            "errors": 0,
+        }
+        assert db.execute.await_count == 1
 
     async def test_a_disabled_rule_stops_the_alerts(self):
         result, db = await self._process([_rule(enabled=False)])

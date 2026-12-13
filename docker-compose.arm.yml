@@ -1,13 +1,14 @@
 # ============================================
 # ARM ARCHITECTURE - Docker Compose Override
 # ============================================
-# Use for: Raspberry Pi 3/4/5, Apple Silicon, AWS Graviton
+# Use for: 64-bit ARM hosts: Raspberry Pi 4/5, Apple Silicon, AWS Graviton.
+# The Raspberry Pi 3 (ARMv7) is not supported.
 #
-# Usage:
-#   docker compose -f docker-compose.yml -f docker-compose.arm.yml up -d
-#
-# For Raspberry Pi (minimal + ARM):
-#   docker compose -f docker-compose.yml -f docker-compose.minimal.yml -f docker-compose.arm.yml up -d
+# Layer it after the production override, or the stack starts in its
+# development configuration. The simplest way is one COMPOSE_FILE line in
+# .env (see wiki/Deployment-Docker.md); for a Raspberry Pi:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.minimal.yml:docker-compose.arm.yml
+#   docker compose up -d --build
 # ============================================
 
 services:

@@ -51,6 +51,7 @@ const alert = (overrides: Partial<SecurityAlert> = {}): SecurityAlert => ({
   description: 'Brute force attack detected from 198.51.100.4',
   source_ip: '198.51.100.4',
   user_id: null,
+  username: null,
   details: { failed_attempts: 10 },
   acknowledged: false,
   acknowledged_by: null,
@@ -83,6 +84,24 @@ describe('SecurityAlertsPage', () => {
     expect(await screen.findByText('Brute-force sign-in')).toBeInTheDocument();
     expect(screen.getByText('198.51.100.4')).toBeInTheDocument();
     expect(mockGetAlerts).toHaveBeenCalledWith({ state: 'open', limit: 200 });
+  });
+
+  it('names the member an account-targeted alert is about', async () => {
+    mockGetAlerts.mockResolvedValue({
+      alerts: [
+        alert({
+          description: "Brute force attack targeting one member's account",
+          user_id: 'b2c4e6a8-0000-4000-8000-000000000001',
+          username: 'jreyes',
+        }),
+      ],
+      total: 1,
+      counts,
+    });
+    renderWithRouter(<SecurityAlertsPage />);
+    expect(await screen.findByText('jreyes')).toBeInTheDocument();
+    expect(screen.getByText('Member:')).toBeInTheDocument();
+    expect(screen.queryByText(/b2c4e6a8/)).not.toBeInTheDocument();
   });
 
   it('acknowledges an alert and reloads', async () => {

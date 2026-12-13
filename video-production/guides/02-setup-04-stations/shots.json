@@ -1,0 +1,77 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/02-first-time-setup-and-onboarding.md — CHAPTER 6",
+  "series": "First-Time Setup",
+  "chapter": "Chapter 6",
+  "title": "Stations and Apparatus",
+  "callout": "Where you work from, and what you ride in.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Stations",
+      "say": "Steps six and seven of setup are Stations and Apparatus. Both are optional. Together they tell The Logbook where your department works from, and what it rides in."
+    },
+    {
+      "id": "hq",
+      "say": "You're not starting from nothing. When step one created the organization, it also made headquarters from the department's address: Oakville Fire Department, set up as Station 1, at 400 Station Street, with its facility and location records."
+    },
+    {
+      "id": "single",
+      "say": "So this step is for every other station. A department that runs from one building can select Skip, one station only, and go straight on to apparatus."
+    },
+    {
+      "id": "add",
+      "say": "Oakville has a second firehouse. Select the button to add a station, and a blank form opens, headed Station 2. Nothing is copied from headquarters, so the address starts empty."
+    },
+    {
+      "id": "station-details",
+      "say": "Only the name is required. Fill in anything else and leave the name out, and Continue stops and marks it in red. The station number is optional, but no two stations can share one, and Station 1 belongs to headquarters. Then the street, city, state and ZIP code, and a phone number if the station has its own."
+    },
+    {
+      "id": "stations-save",
+      "say": "Rows are kept in this browser as you type, and nothing reaches the server until Continue. After setup, stations are edited under Locations, or under Facilities once that module is on. Select Continue, and each station is saved right away, as a facility and a location."
+    },
+    {
+      "id": "apparatus",
+      "section": "Apparatus",
+      "say": "Step seven is apparatus. This isn't the full fleet record, with maintenance history. It's what shift staffing needs: a unit number, a type, a minimum crew, and the seats on board. Shift Scheduling uses them to tell when a unit is short, so without it, Skip for now is fine."
+    },
+    {
+      "id": "engine",
+      "say": "Select the button to add apparatus. The unit number is the only required field. Oakville's engine is E 11. A name is optional, and if it's left blank, the unit number stands in. Engine is already the type. Set the minimum staffing to four."
+    },
+    {
+      "id": "seats",
+      "say": "Then the riding positions. Each press adds one seat, so a crew of an officer, a driver and two firefighters presses Firefighter twice. Each chip is one seat. Press once too often, and the cross on that chip removes only that seat."
+    },
+    {
+      "id": "ranks-link",
+      "say": "Seats are where the ranks from the last step come in. Each rank lists the seats it can fill: a Driver Operator can take the driver seat, and a Firefighter Two the firefighter seat. Minimum staffing is a number of its own. It isn't counted from the seats."
+    },
+    {
+      "id": "medic",
+      "say": "The Add Another Apparatus button starts the next unit. Medic 21 is an ambulance with a crew of two: a driver and a paramedic. No rank fills the paramedic seat. It goes to members with a current paramedic certification."
+    },
+    {
+      "id": "tender",
+      "say": "Tender 21 is a tanker, with a driver and a firefighter. Notice there's no station on these rows. This step records the unit, its crew and its seats, not where it's housed."
+    },
+    {
+      "id": "lapse",
+      "say": "Apparatus is saved the way stations are: a draft in this browser until Continue. If the setup session lapses, the stations and units already saved carry over. This browser's draft remembers which saved record each row is, so continuing again updates them rather than adding copies."
+    },
+    {
+      "id": "continue",
+      "say": "Select Continue, and the three units are saved. After setup, they're edited on the Apparatus page, under Operations. Next come your IT and backup contacts."
+    }
+  ]
+}

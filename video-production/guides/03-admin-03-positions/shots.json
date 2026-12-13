@@ -1,0 +1,96 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 4",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 4",
+  "title": "Positions & Permissions",
+  "callout": "A position is a set of permissions. A member gets every permission from every position they hold.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Positions and permissions",
+      "say": "Last chapter put Oakville's members on the roster. This one decides what each of them can do. That's set by positions. A position is a named set of permissions, and a member gets every permission from every position they hold, plus a few that come with their rank."
+    },
+    {
+      "id": "open",
+      "say": "Under Administration, open Organization Settings and select Role Management. Every position is listed here, highest priority first, with up to five of its permissions and a count of the rest."
+    },
+    {
+      "id": "dots",
+      "say": "A permission is a module and an action, joined by a dot, like members dot view or members dot manage. View lets a member see a module. Manage and the other actions let them change things. There's no built-in ladder between them. Each page and action names the permissions it accepts."
+    },
+    {
+      "id": "wildcard",
+      "say": "The IT Manager position, which your account holds, has one entry: a star. That's the wildcard, and it matches every permission. No checkbox offers it, and only someone who already holds it can put it on a position."
+    },
+    {
+      "id": "edit-open",
+      "section": "Editing a position",
+      "say": "Casey is Oakville's Training Officer. Select Edit on that position. Every position setup created is a system position. Its name, kind and priority stay as they are. Only its description and permissions can change, and it can't be deleted."
+    },
+    {
+      "id": "picker",
+      "say": "Permissions are grouped by module, and each line says what it allows. A module's own box ticks or clears all of its permissions, and a dash in it means only some are ticked. Oakville's training officer also puts members on shifts for drill nights."
+    },
+    {
+      "id": "tick",
+      "say": "Tick Manage schedules and Assign members to shifts, then Save Changes. Changing a position is a sensitive action, so you're asked to confirm it's you."
+    },
+    {
+      "id": "step-up",
+      "say": "Dana uses an authenticator app, so she enters its code. A member without two-factor enters their password instead. After that, other sensitive changes go through for a few minutes without asking."
+    },
+    {
+      "id": "saved",
+      "say": "The change takes effect at once, because the server checks a member's positions on every request. Two limits apply to every save. You can't give a position a permission you don't hold, or edit one that holds more than you do. And no change may leave the department without someone able to manage members."
+    },
+    {
+      "id": "create",
+      "section": "Creating a position",
+      "say": "For a job setup didn't cover, select Create Custom Role. Oakville adds a Social Media Coordinator, as an office. Priority only sets the order positions are listed in, and which one counts as a member's main position. It grants nothing."
+    },
+    {
+      "id": "create-perms",
+      "say": "They need to see events to post about them, and to make the department's short links. Public Portal settings need settings dot manage, which opens every organization setting, so Oakville leaves it off. Create Role."
+    },
+    {
+      "id": "created",
+      "say": "The new position has a Delete button, which system positions don't. Deleting one asks first, and says how many members would lose its permissions."
+    },
+    {
+      "id": "member",
+      "section": "System positions",
+      "say": "Regular Member is the position everyone holds, and the one system position you can rename. Change its permissions, and you're asked first, with the number of members it reaches. At Oakville, that's all six."
+    },
+    {
+      "id": "mirrors",
+      "say": "Positions marked Mirrors a rank, like Captain, copy a rank's built-in access, and aren't offered when positions are assigned. Editing one changes only members who hold that position itself. A rank grants its access on its own, from a list built into The Logbook."
+    },
+    {
+      "id": "assign",
+      "section": "Assigning positions",
+      "say": "Positions are handed out in Member Management. Casey is a captain by rank, and the Training Officer. Select Manage Positions. Regular Member is ticked and locked. Ranks aren't listed; a rank is set on the member's profile."
+    },
+    {
+      "id": "assign-save",
+      "say": "Tick Safety Officer, and Save Changes. Casey now gets every permission from all three positions, plus the captain rank's own. The same ceiling applies: you can only hand out a position whose permissions you hold."
+    },
+    {
+      "id": "by-position",
+      "say": "View by Position turns it around: each position, how many permissions it carries, and who holds it. Manage Members adds or removes several members at once."
+    },
+    {
+      "id": "outro",
+      "say": "That's positions and permissions. Next in this guide: security settings, starting with two-factor sign-in."
+    }
+  ]
+}

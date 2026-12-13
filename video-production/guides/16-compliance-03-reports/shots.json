@@ -1,0 +1,45 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — CHAPTER 3",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 3",
+  "title": "Compliance Reports",
+  "callout": "State inspection? A PDF in thirty seconds.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "when",
+      "say": "When it's time for an annual report, a state inspection or an insurance audit, open Program Management, then Reports."
+    },
+    {
+      "id": "compliance",
+      "say": "The compliance report lists every member's standing on every requirement as of today, exactly what the Compliance Matrix shows, plus their training hours and records since January first. It downloads as a spreadsheet."
+    },
+    {
+      "id": "hours",
+      "say": "The hours summary gives hours by member, category and type, which is what most states ask for."
+    },
+    {
+      "id": "certs",
+      "say": "And the certification report lists every certificate with its expiration status."
+    },
+    {
+      "id": "records",
+      "section": "Member records",
+      "say": "Below them, member records for every member. Pick a period: this month, this quarter, this year, the last twelve months, or all time."
+    },
+    {
+      "id": "formats",
+      "say": "CSV gives you one combined spreadsheet. PDF merges a section per member into a single document."
+    },
+    {
+      "id": "inspector",
+      "say": "When the state inspector shows up, that's the document you hand them, in about thirty seconds."
+    }
+  ]
+}

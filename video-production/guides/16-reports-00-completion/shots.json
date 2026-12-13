@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — CHAPTER 4",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 4",
+  "title": "Shift Completion Reports and Skill Scoring",
+  "callout": "One report per shift, every crew member on it",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "open",
+      "say": "After each shift, officers file completion reports on their trainees. Reports start from the shift, not the trainee. In Scheduling, open Shift Reports, then New report."
+    },
+    {
+      "id": "pick",
+      "say": "Pick the shift. The list covers the last two weeks, and each card shows the apparatus, the date, the crew and the calls."
+    },
+    {
+      "id": "hours",
+      "say": "Hours on shift fill in from the shift's start and end times. Add an overall narrative for leadership if you like."
+    },
+    {
+      "id": "crew",
+      "section": "The crew",
+      "say": "Everyone on the shift is listed and ticked, each with their calls from the shift's call log. Correct a count if it's wrong. Trainees carry their program's name."
+    },
+    {
+      "id": "status",
+      "say": "If a trainee's program uses a shift evaluation form, they get a status line instead of a rating box. Not started, in progress, or submitted. It opens their evaluation on its own page."
+    },
+    {
+      "id": "evaluate",
+      "section": "Rating a trainee",
+      "say": "A trainee with no form still gets a performance rating. Open Evaluate, give the rating, and note strengths and areas for improvement."
+    },
+    {
+      "id": "skills",
+      "section": "Scoring skills",
+      "say": "Under Skills Observed, tap each skill you saw, then score it from one to five. The words come from your department's rating scale. Here, three is Competent and four is Proficient."
+    },
+    {
+      "id": "submit",
+      "say": "Submit Reports files one report for each ticked member. With review switched on, they wait for a reviewer before any credit is given."
+    },
+    {
+      "id": "settings",
+      "section": "Which skills",
+      "say": "The skills offered follow the shift's apparatus. Set them in Scheduling settings, under Shift Reports, Apparatus Skills. Green skills match one of your skill evaluations, and once a report is approved, their scores join the trainee's competency history. Amber skills stay on the report only."
+    }
+  ]
+}

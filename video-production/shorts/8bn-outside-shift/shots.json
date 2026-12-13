@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BN",
+  "title": "Rode With Another Department? Log It",
+  "callout": "Not listed? Ask an officer: Settings → Outside Apparatus.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Rode a shift on the next town's engine? Log it, so it counts toward your hours.",
+      "caption": "My Shifts → Hours"
+    },
+    {
+      "id": "start",
+      "say": "Press Log outside shift. Set the start, then tap plus twelve, or plus twenty-four.",
+      "caption": "+12 or +24 hours"
+    },
+    {
+      "id": "pick",
+      "say": "Pick the department and the apparatus from the list. It isn't free text, so leadership can count it.",
+      "caption": "Pick from the list"
+    },
+    {
+      "id": "save",
+      "say": "It counts the moment you save, unless your department has switched on approval.",
+      "caption": "Counts when you save"
+    },
+    {
+      "id": "officer",
+      "say": "An officer can still mark it not counted, with a reason.",
+      "caption": "Officers can mark it not counted"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8M",
+  "title": "You Waived Dues by Mistake? Undo It",
+  "callout": "Waived dues refuse payment. Reverse the waiver first.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You waived a member's dues. Then they paid anyway.",
+      "caption": "Waived, then they paid"
+    },
+    {
+      "id": "blocked",
+      "say": "Waived dues have no Record payment button, and that's on purpose. Recording money against a waiver used to cancel it quietly, with nothing saying it had ever been waived.",
+      "caption": "Waived dues refuse payment"
+    },
+    {
+      "id": "reverse",
+      "say": "Reverse the waiver instead. It asks why, so a reversal is always deliberate.",
+      "caption": "Reverse waiver"
+    },
+    {
+      "id": "status",
+      "say": "The record goes back to what the payment history says. Nothing paid? Pending. Something paid earlier? Partial, or Paid.",
+      "caption": "Back to what the history says"
+    },
+    {
+      "id": "kept",
+      "say": "The audit log records the reversal, but neither reason is kept. Free text about money trouble doesn't belong in a permanent log.",
+      "caption": "Neither reason is kept"
+    },
+    {
+      "id": "pay",
+      "say": "Now record the payment, and your books still say what actually happened.",
+      "caption": "Now record the payment"
+    }
+  ]
+}

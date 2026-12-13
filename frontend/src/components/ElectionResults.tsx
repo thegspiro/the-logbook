@@ -43,7 +43,9 @@ const CandidateResultCard: React.FC<{ candidate: CandidateResult }> = ({ candida
     }`}
     aria-label={`${candidate.candidate_name}: ${candidate.vote_count} ${candidate.vote_count === 1 ? 'vote' : 'votes'}, ${candidate.percentage}%${candidate.is_winner ? ', winner' : ''}`}
   >
-    <div className="mb-2 flex items-center justify-between">
+    {/* Wraps so a phone drops the numbers under the name rather than breaking
+        a two-word name across lines; ml-auto keeps them right-aligned there. */}
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <div className="flex items-center space-x-3">
         {candidate.is_winner && (
           <svg
@@ -76,7 +78,7 @@ const CandidateResultCard: React.FC<{ candidate: CandidateResult }> = ({ candida
         </div>
       </div>
 
-      <div className="flex items-center space-x-4">
+      <div className="ml-auto flex items-center space-x-4">
         <div className="text-right">
           <span className="text-theme-text-primary text-lg font-semibold">{candidate.vote_count}</span>
           <span className="text-theme-text-muted ml-1 text-sm">{candidate.vote_count === 1 ? 'vote' : 'votes'}</span>

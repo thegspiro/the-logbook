@@ -36,6 +36,7 @@ import type {
   TrainingCategory,
   DueDateType,
   RegistryInfo,
+  RequirementFrequency,
 } from '../types/training';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/utils/errorHandling';
@@ -43,6 +44,18 @@ import { grandfatheringSummary } from '@/utils/requirementGrandfathering';
 import { ambiguousAttendanceWarning } from '@/utils/attendanceRequirementOverlap';
 
 type FilterSource = 'all' | 'department' | 'state' | 'national';
+
+// Worded as RequirementModal's Frequency options are: "biannual" is stored
+// for a two-year cycle, and printed raw it reads as twice a year.
+const FREQUENCY_LABELS: Record<RequirementFrequency, string> = {
+  annual: 'Annual',
+  biannual: 'Every 2 years',
+  quarterly: 'Quarterly',
+  monthly: 'Monthly',
+  one_time: 'One time',
+};
+
+const frequencyLabel = (frequency: RequirementFrequency): string => FREQUENCY_LABELS[frequency] ?? frequency;
 
 /**
  * Training Requirements Management Page
@@ -655,7 +668,7 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
 
             {/* Quick Info */}
             <div className="flex flex-wrap gap-3 text-sm">
-              {requirement.required_hours && (
+              {!!requirement.required_hours && (
                 <div className="text-theme-text-secondary flex items-center space-x-2">
                   <Clock className="h-4 w-4" aria-hidden="true" />
                   <span>{requirement.required_hours} hours</span>
@@ -663,10 +676,10 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
               )}
               <div className="text-theme-text-secondary flex items-center space-x-2">
                 <Award className="h-4 w-4" aria-hidden="true" />
-                <span className="capitalize">
+                <span>
                   {requirement.frequency === 'one_time'
                     ? 'One time — never resets'
-                    : requirement.frequency.replace('_', ' ')}
+                    : frequencyLabel(requirement.frequency)}
                 </span>
               </div>
               {requirement.applies_to_all ? (
@@ -808,10 +821,10 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                   value={
                     requirement.frequency === 'one_time'
                       ? 'One time — completion never expires'
-                      : requirement.frequency.replace('_', ' ')
+                      : frequencyLabel(requirement.frequency)
                   }
                 />
-                {requirement.required_hours && (
+                {!!requirement.required_hours && (
                   <DetailRow label="Required Hours" value={`${requirement.required_hours} hours`} />
                 )}
                 {requirement.required_shifts != null && (
@@ -1139,19 +1152,25 @@ const TemplateModal: React.FC<{
               <h3 className="text-theme-text-primary mb-2 font-semibold">{template.name}</h3>
               <p className="text-theme-text-muted mb-3 text-sm">{template.description}</p>
               <div className="flex flex-wrap items-center gap-2 space-x-2">
-                <span
-                  className={`rounded px-2 py-1 text-xs font-semibold ${
-                    template.due_date_type === 'rolling' ? 'bg-purple-600' : 'bg-blue-600'
-                  } text-theme-text-primary`}
-                >
-                  {template.due_date_type === 'rolling' ? 'Rolling' : 'Calendar Period'}
-                </span>
+                {/* Mirrors the requirement card's badge: a one-time template has no
+                    due-date cycle, so "Calendar Period" misdescribed it. */}
+                {template.frequency === 'one_time' ? (
+                  <span className="rounded bg-teal-700 px-2 py-1 text-xs font-semibold text-white">One Time</span>
+                ) : (
+                  <span
+                    className={`rounded px-2 py-1 text-xs font-semibold text-white ${
+                      template.due_date_type === 'rolling' ? 'bg-purple-600' : 'bg-blue-600'
+                    }`}
+                  >
+                    {template.due_date_type === 'rolling' ? 'Rolling' : 'Calendar Period'}
+                  </span>
+                )}
                 {template.registry_name && (
                   <span className="rounded bg-blue-500/20 px-2 py-1 text-xs font-semibold text-blue-700 dark:text-blue-400">
                     {template.registry_name}
                   </span>
                 )}
-                {template.required_hours && (
+                {!!template.required_hours && (
                   <span className="text-theme-text-muted text-xs">{template.required_hours} hours</span>
                 )}
                 {template.checklist_items && (
@@ -1160,7 +1179,7 @@ const TemplateModal: React.FC<{
                 {template.required_courses && (
                   <span className="text-theme-text-muted text-xs">{template.required_courses.length} courses</span>
                 )}
-                <span className="text-theme-text-muted text-xs capitalize">{template.frequency.replace('_', ' ')}</span>
+                <span className="text-theme-text-muted text-xs">{frequencyLabel(template.frequency)}</span>
               </div>
             </button>
           ))}

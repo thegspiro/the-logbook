@@ -1,0 +1,90 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/13-department-store.md — CHAPTER 5",
+  "series": "The Department Store",
+  "chapter": "Chapter 5",
+  "title": "Ordering and Paying",
+  "callout": "Reporting a payment isn't paying",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Ordering",
+      "say": "From the member's seat, this is a normal shop."
+    },
+    {
+      "id": "pick",
+      "say": "Pick your size, and type your name if it's embroidered. The preview shows it in the thread colour."
+    },
+    {
+      "id": "add",
+      "say": "Add it to your cart."
+    },
+    {
+      "id": "review",
+      "say": "The review button opens the checkout page."
+    },
+    {
+      "id": "reload",
+      "say": "Reload the page, or let your phone throw the tab away, and the cart is still there. It's kept in this browser, for you and for this window."
+    },
+    {
+      "id": "clears",
+      "say": "It clears when you place the order, when the window closes, and when you sign out, so it won't follow you onto a shared computer."
+    },
+    {
+      "id": "how",
+      "say": "Next, choose how you will pay, and whether you are picking it up or having it shipped."
+    },
+    {
+      "id": "submit",
+      "say": "Submit, and you get an order number."
+    },
+    {
+      "id": "number",
+      "say": "That number is the whole game. It's what ties your payment to your order, so hang on to it."
+    },
+    {
+      "id": "pay",
+      "section": "Paying",
+      "say": "My Orders shows what you owe, and a button for every method your department set up. Venmo opens with the amount and your order number already in the note."
+    },
+    {
+      "id": "cashapp",
+      "say": "Cash App has no note field, so it can't carry your order number. The screen shows it for you to type in."
+    },
+    {
+      "id": "zelle",
+      "say": "And Zelle has no button at all. It lives inside your own bank's app with no web link, so all anyone can honestly give you is the handle to copy."
+    },
+    {
+      "id": "change",
+      "say": "You're not locked into what you picked at checkout. Only have Cash App tonight? Change it. The money just has to arrive."
+    },
+    {
+      "id": "report",
+      "section": "I've sent payment",
+      "say": "After you send it, tap I've sent payment and add the reference from your app."
+    },
+    {
+      "id": "reported",
+      "say": "Now read that badge carefully. It says reported, needs verification. Not paid."
+    },
+    {
+      "id": "claim",
+      "say": "Saying you paid is a claim, not a receipt. Somebody checks the money landed. That's not distrust. It's the difference between your record and the bank's."
+    },
+    {
+      "id": "outro",
+      "say": "Next, working the orders from the quartermaster's side."
+    }
+  ]
+}

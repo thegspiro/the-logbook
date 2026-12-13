@@ -79,6 +79,15 @@ describe('SettingsPage logo upload', () => {
     await waitFor(() => expect(screen.getByAltText(/logo/i)).toHaveAttribute('src', CLEANED_LOGO));
   });
 
+  it('offers only the PNG and JPEG files the server accepts', async () => {
+    renderWithRouter(<SettingsPage />);
+
+    await screen.findByRole('button', { name: /upload logo/i });
+    expect(screen.getByText('PNG or JPG. Max 2 MB.')).toBeInTheDocument();
+    expect(screen.queryByText(/SVG/)).not.toBeInTheDocument();
+    expect(logoInput()).toHaveAttribute('accept', 'image/png,image/jpeg');
+  });
+
   it('keeps the stored logo and says why when the server refuses the image', async () => {
     const user = userEvent.setup();
     mockUpdateProfile.mockRejectedValue({

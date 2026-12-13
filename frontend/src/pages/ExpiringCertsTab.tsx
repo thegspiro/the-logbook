@@ -24,21 +24,26 @@ const ExpiringCertsTab: React.FC = () => {
   const [daysWindow, setDaysWindow] = useState(90);
 
   useEffect(() => {
-    void loadCerts();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [daysWindow]);
-
-  const loadCerts = async () => {
-    try {
+    // A window changed while a load is in flight must not have the older
+    // answer land last and show the wrong window's certificates.
+    let current = true;
+    const load = async () => {
       setLoading(true);
-      const data = await trainingService.getExpiringCertificationsDetailed(daysWindow);
-      setCerts(data);
-    } catch {
-      setError('Failed to load expiring certifications');
-    } finally {
-      setLoading(false);
-    }
-  };
+      setError(null);
+      try {
+        const data = await trainingService.getExpiringCertificationsDetailed(daysWindow);
+        if (current) setCerts(data);
+      } catch {
+        if (current) setError('Failed to load expiring certifications');
+      } finally {
+        if (current) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      current = false;
+    };
+  }, [daysWindow]);
 
   const getUrgencyClass = (days: number) => {
     if (days < 0) return 'text-red-700 dark:text-red-400 bg-red-500/10 border-red-500/20';
@@ -56,7 +61,9 @@ const ExpiringCertsTab: React.FC = () => {
 
   const expired = certs.filter((c) => c.days_until_expiry < 0).length;
   const critical = certs.filter((c) => c.days_until_expiry >= 0 && c.days_until_expiry <= 30).length;
-  const warning = certs.filter((c) => c.days_until_expiry > 30 && c.days_until_expiry <= 90).length;
+  // To the chosen window, not a fixed ninety days: every row the list shows is
+  // counted on one of the three cards.
+  const warning = certs.filter((c) => c.days_until_expiry > 30).length;
 
   return (
     <div className="py-8">
@@ -88,16 +95,18 @@ const ExpiringCertsTab: React.FC = () => {
 
       {/* Summary Cards */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-4">
+        <div role="group" aria-label="Expired" className="rounded-lg border border-red-500/20 bg-red-500/10 p-4">
           <p className="text-sm text-red-700 dark:text-red-300">Expired</p>
           <p className="text-2xl font-bold text-red-700 dark:text-red-400">{expired}</p>
         </div>
-        <div className="rounded-lg border border-orange-500/20 bg-orange-500/10 p-4">
+        <div role="group" aria-label="Critical" className="rounded-lg border border-orange-500/20 bg-orange-500/10 p-4">
           <p className="text-sm text-orange-700 dark:text-orange-300">Critical (&le;30d)</p>
           <p className="text-2xl font-bold text-orange-700 dark:text-orange-400">{critical}</p>
         </div>
-        <div className="rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-4">
-          <p className="text-sm text-yellow-700 dark:text-yellow-300">Warning (31-90d)</p>
+        <div role="group" aria-label="Warning" className="rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-4">
+          <p className="text-sm text-yellow-700 dark:text-yellow-300">
+            {daysWindow > 30 ? `Warning (31–${daysWindow}d)` : 'Warning'}
+          </p>
           <p className="text-2xl font-bold text-yellow-700 dark:text-yellow-400">{warning}</p>
         </div>
       </div>

@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BS",
+  "title": "Added a Recruit Late? Decide the Classes They Missed",
+  "callout": "Credit it, or schedule a make-up.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A recruit joins the academy two weeks in. Add them on the cohort's Roster tab.",
+      "caption": "Add them to the roster"
+    },
+    {
+      "id": "missed",
+      "say": "The cohort lists the classes held before they joined, and asks you to decide each one.",
+      "caption": "Classes they missed"
+    },
+    {
+      "id": "credit",
+      "say": "Credit a class as completed, and their training record is written now, dated the day it was held.",
+      "caption": "Credit as completed"
+    },
+    {
+      "id": "makeup",
+      "say": "Or schedule a make-up session just for them. It's credited once its attendance is finalized.",
+      "caption": "Or a make-up session"
+    }
+  ]
+}

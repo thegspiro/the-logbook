@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — TRAINING EVENTS",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 4",
+  "title": "Training Events",
+  "callout": "Event attendance → automatic training credit",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Training events",
+      "say": "Training and Events are connected. An event with the type Training is made with the training event form, the same four steps Training Administration uses. This drill ran last night."
+    },
+    {
+      "id": "card",
+      "say": "On the event page, the Training details card shows what attendance is credited under. The course, the training type, the credit hours, and the requirement it counts toward. Changing them takes the Manage all events permission."
+    },
+    {
+      "id": "finalize",
+      "section": "Finalize attendance",
+      "say": "When the drill is over, select Finalize Attendance. It closes the event, and writes a training record for each member who checked in, for the time they actually attended."
+    },
+    {
+      "id": "dialog",
+      "say": "Each member's time comes from Edit Times first, then their check-out, otherwise from check-in to the end of the event. Somebody left early? Fix their times before you finalize."
+    },
+    {
+      "id": "records",
+      "say": "Finalize and close. The message counts the training records written. Training events no longer add admin hours, so the same time is never counted twice."
+    },
+    {
+      "id": "uncredited",
+      "say": "Anyone with no time to credit gets no record, and is named in a second message. Have attendance reopened, set their times with Edit Times, and finalize again."
+    },
+    {
+      "id": "edit",
+      "section": "Counts toward attendance",
+      "say": "If you run a Session Attendance requirement, like attending sixty percent of the drills, a drill only counts if it is linked. Forgot to link this one? Select Edit training details. It opens the Training Info step, even after attendance is finalized."
+    },
+    {
+      "id": "tick",
+      "say": "Under Counts toward attendance, tick the requirement. You can tick it when you create the session too, for a single session or a recurring series. Saving grades the session again. Members' records and hours do not change."
+    },
+    {
+      "id": "save",
+      "say": "Go on to Review, and save. Back on the event, the drill is linked, and members see a Counts toward attendance badge on it."
+    }
+  ]
+}

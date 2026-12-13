@@ -280,7 +280,8 @@ class CertAlertService:
 
         Should be called daily via cron job.
 
-        Two switches gate this, and they compose as AND. The training module's
+        The Training module must be switched on. Two further switches gate
+        this, and they compose as AND. The training module's
         own ``cert_alert_config.enabled`` decides whether the org has these
         alerts at all; the org's TRAINING_EXPIRY notification rule can then
         turn them off. Creating an enabled rule does not switch them on for an
@@ -303,6 +304,17 @@ class CertAlertService:
 
         config = await self.get_alert_config(organization_id)
         if not config.get("enabled"):
+            return silent
+
+        # A department that switched Training off has its training routes
+        # refused (module_gate), but the daily task reaches here without a
+        # route, so the module switch is read here as well.
+        from app.services.organization_service import OrganizationService
+
+        modules = await OrganizationService(self.db).get_enabled_modules(
+            organization_id
+        )
+        if "training" not in modules.enabled_modules:
             return silent
 
         from app.models.notification import NotificationTrigger

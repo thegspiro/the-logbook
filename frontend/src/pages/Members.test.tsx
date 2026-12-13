@@ -826,3 +826,38 @@ describe('Members roster — opened from the Active members tile', () => {
     expect(within(table()).getByText('Ivan Idle')).toBeInTheDocument();
   });
 });
+
+describe('Members roster — status pills', () => {
+  beforeEach(() => {
+    installDefaults(['members.manage']);
+    mockRoster.mockResolvedValue([
+      makeMember({ status: UserStatus.LEAVE }),
+      makeMember({
+        id: 'u2',
+        username: 'bprobie',
+        email: 'b@example.org',
+        first_name: 'Brian',
+        last_name: 'Probie',
+        status: UserStatus.PROBATIONARY,
+      }),
+    ]);
+  });
+
+  it('names each status as the rest of the app does, and colours a probationary member as current', async () => {
+    // The pill printed the stored code: leave read "LEAVE", and a probationary
+    // member, who is on the roster today (Pitfall 32), was greyed like an
+    // inactive one.
+    render(
+      <MemoryRouter initialEntries={['/members']}>
+        <ConfirmProvider>
+          <Members />
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+    await screen.findByRole('table');
+
+    expect(within(table()).getByText('On Leave', { selector: 'span' })).toBeInTheDocument();
+    const probie = within(table()).getByText('Probationary', { selector: 'span' });
+    expect(probie.className).toContain('text-green-800');
+  });
+});

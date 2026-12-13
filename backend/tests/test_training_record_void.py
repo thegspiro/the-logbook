@@ -24,14 +24,17 @@ from app.models.email_template import EmailTemplateType
 from app.models.notification import NotificationLog
 from app.models.qualification import MemberQualification
 from app.models.training import (
+    SubmissionStatus,
     TrainingCourse,
     TrainingRecord,
     TrainingStatus,
+    TrainingSubmission,
     TrainingType,
 )
 from app.models.user import User, UserStatus
 from app.schemas.training import TrainingRecordResponse, TrainingRecordUpdate
 from app.services.qualification_service import QualificationService
+from app.services.training_program_service import TrainingProgramService
 from app.services.training_record_notices import (
     CHANGED,
     NOTICE_CATEGORY,
@@ -180,6 +183,42 @@ class TestVoid:
         assert task.func is send_training_record_notice
         assert task.args[3] == VOIDED
         assert task.kwargs["reason"] == "Completed by another member"
+
+    async def test_void_reverses_credit_filed_under_the_approved_submission(
+        self, db_session
+    ):
+        # An officer who applies a submission to a pipeline requirement on
+        # approval files that credit under the submission's id, not the
+        # record's. Voiding the record has to take it back off too, as
+        # reversing the approval already does.
+        org, member, officer, _, record = await _imported_record(db_session)
+        submission = TrainingSubmission(
+            organization_id=org.id,
+            submitted_by=member.id,
+            course_name=record.course_name,
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            completion_date=date(2026, 9, 1),
+            hours_completed=1.0,
+            status=SubmissionStatus.APPROVED,
+            training_record_id=record.id,
+        )
+        db_session.add(submission)
+        await db_session.flush()
+        reverse = AsyncMock(return_value=0)
+
+        with patch.object(
+            TrainingProgramService, "reverse_credits_for_source", reverse
+        ):
+            await void_record(
+                uuid.UUID(record.id),
+                BackgroundTasks(),
+                "Entered twice",
+                db_session,
+                officer,
+            )
+
+        reversed_sources = {c.kwargs["source_id"] for c in reverse.await_args_list}
+        assert reversed_sources == {str(record.id), str(submission.id)}
 
     async def test_a_blank_reason_is_refused(self, db_session):
         _, _, officer, _, record = await _imported_record(db_session)

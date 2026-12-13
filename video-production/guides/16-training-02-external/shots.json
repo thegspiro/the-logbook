@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — EXTERNAL TRAINING",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 4",
+  "title": "External Training",
+  "callout": "Map a member, and their waiting training comes in",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "routes",
+      "section": "Outside training",
+      "say": "Training taken outside the department, like academy courses, conferences and mutual aid drills, reaches you two ways. Members can submit it themselves with Submit Training, and it waits for you under Records, on Submissions to Review. Once you approve it, it counts toward any requirement it matches, just like training held here."
+    },
+    {
+      "id": "providers",
+      "section": "Integrations",
+      "say": "Or, if your members train on a platform like Target Solutions or Vector Solutions, connect it here, under Settings and Data, then Integrations. Test the connection, because scheduled sync only runs once it's verified and auto sync is turned on."
+    },
+    {
+      "id": "target",
+      "say": "Target Solutions credits matched members automatically. It pulls new completions through the day, and once a day it rechecks the last thirty days for completions recorded with an earlier date."
+    },
+    {
+      "id": "sync",
+      "say": "Sync Now pulls new completions right away, without waiting for the schedule."
+    },
+    {
+      "id": "others",
+      "say": "With other providers, new completions wait in the Import Queue for you to review."
+    },
+    {
+      "id": "mappings",
+      "section": "Mappings",
+      "say": "Matching is what credits the history. Open Mappings, then Users."
+    },
+    {
+      "id": "map",
+      "say": "Pick the member for an outside user. That member's waiting records come in at once, so older training outside the sync window isn't left stranded in the queue."
+    },
+    {
+      "id": "queue",
+      "section": "Import Queue",
+      "say": "Close the window and open the Import Queue. It lists what's waiting, provider by provider."
+    },
+    {
+      "id": "import",
+      "say": "Import matching pending records brings in every waiting record whose member you've already matched. Anyone still unmatched stays in the queue until you map them."
+    }
+  ]
+}

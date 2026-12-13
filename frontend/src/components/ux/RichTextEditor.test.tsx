@@ -60,11 +60,24 @@ describe('RichTextEditor', () => {
     await user.click(box);
     await user.click(screen.getByRole('button', { name: 'Bold' }));
     expect(screen.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true');
-    // The editor takes focus back from the toolbar button asynchronously;
-    // keys typed before that would go nowhere.
-    await waitFor(() => expect(box).toHaveFocus());
+    expect(box).toHaveFocus();
     await user.keyboard('loud');
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('<p><strong>loud</strong></p>'));
+  });
+
+  it('keeps the keyboard in the text while a toolbar button is pressed', async () => {
+    // A press on a button would otherwise move focus to it, and the editor
+    // only takes it back on a later tick. Keys typed in between went to the
+    // page: lost from the text, and a bare 'e' or 't' fired the app's
+    // navigation shortcuts and left the page with the section unsaved.
+    const user = userEvent.setup();
+    open();
+    const box = await screen.findByRole('textbox');
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: 'Italic' }));
+    expect(box).toHaveFocus();
+    await user.keyboard('note');
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('<p><em>note</em></p>'));
   });
 
   it('reports an empty document as an empty string, not an empty paragraph', async () => {

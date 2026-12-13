@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — SHORT 15j",
+  "title": "You Can't Sign Off Your Own Skills Test",
+  "callout": "Separation of duties, at both ends",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You're a training officer. Somebody evaluated you. Can you accept that result yourself? No.",
+      "caption": "Not your own result"
+    },
+    {
+      "id": "own",
+      "say": "Open it, and there's no accept, send back, or void. Without that rule, a friend examines you, and you sign off your own pass. That's certification fraud with an extra step.",
+      "caption": "No accept, no send back, no void"
+    },
+    {
+      "id": "second",
+      "say": "Another officer accepts it instead. Just as a member can't examine themselves. Both ends are closed.",
+      "caption": "Another officer signs it"
+    }
+  ]
+}

@@ -171,3 +171,24 @@ async def test_thirty_day_event_window_ends_at_a_local_midnight_across_dst():
         f"{end.astimezone(org_tz).time()} local, not midnight — the boundary "
         "was computed by UTC arithmetic rather than a local-day shift"
     )
+
+
+@pytest.mark.asyncio
+async def test_forward_looking_shift_rows_carry_no_age():
+    # Both rows count shifts dated today or later, so an age would always be
+    # 0 and the card would read "0 days old". They report no age instead.
+    today = date(2026, 12, 13)
+    response, _db = await _call(
+        _user("scheduling.manage"),
+        ["scheduling"],
+        [
+            _result(scalar=SimpleNamespace(timezone="UTC")),
+            _result(row=(3, today)),
+            _result(row=(1, today)),
+        ],
+    )
+    items = {item.key: item for s in response.sections for item in s.items}
+    assert items["today_shifts"].count == 3
+    assert items["today_shifts"].oldest_age_days is None
+    assert items["unassigned_shift_officers"].count == 1
+    assert items["unassigned_shift_officers"].oldest_age_days is None

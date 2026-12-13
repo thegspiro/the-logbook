@@ -890,6 +890,8 @@ class TrainingSubmissionService:
         """One prompt per training officer for the whole crew, not one each."""
 
         async def build() -> List[NotificationLog]:
+            if not await self._switched_on(organization_id, "notify_officer_on_submit"):
+                return []
             officers = [
                 officer
                 for officer in await self._training_officers(organization_id)
@@ -1304,6 +1306,22 @@ class TrainingSubmissionService:
             # resets the session. The submission committed before this ran.
             await self.db.rollback()
 
+    async def _switched_on(self, organization_id: str, setting: str) -> bool:
+        """Whether the department left a review notification switched on.
+
+        Read without creating the config row, and on when there is none: an
+        installation that never opened the settings keeps the notifications it
+        always had (CLAUDE.md pitfall 19).
+        """
+        value = (
+            await self.db.execute(
+                select(getattr(SelfReportConfig, setting)).where(
+                    SelfReportConfig.organization_id == organization_id
+                )
+            )
+        ).scalar_one_or_none()
+        return value is not False
+
     async def _notify_reviewers(
         self,
         submission: TrainingSubmission,
@@ -1327,6 +1345,8 @@ class TrainingSubmissionService:
         verb = "resubmitted" if resubmitted else "submitted"
 
         async def build() -> List[NotificationLog]:
+            if not await self._switched_on(organization_id, "notify_officer_on_submit"):
+                return []
             officers = [
                 officer
                 for officer in await self._training_officers(organization_id)
@@ -1380,6 +1400,10 @@ class TrainingSubmissionService:
         notes = (notes or "").strip()
 
         async def build() -> List[NotificationLog]:
+            if not await self._switched_on(
+                organization_id, "notify_member_on_decision"
+            ):
+                return []
             officer = await self._display_name(
                 str(officer_id), organization_id, "A training officer"
             )

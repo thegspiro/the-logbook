@@ -32,6 +32,22 @@ const ROLE_FIELDS: FieldSpecs<RoleField> = {
 };
 const ROLE_NAME_MAX_LENGTH = 100;
 
+const WILDCARD_ALL = '*';
+
+/** `events.manage` -> `events.*`: the module wildcard that would cover it. */
+const moduleWildcardOf = (permission: string) => `${permission.split('.')[0] ?? permission}.*`;
+
+/**
+ * Whether a stored permission list grants `permission`, matched the way the
+ * server's permission_matches (backend/app/core/permissions.py) matches it:
+ * `*`, the exact name, or the module wildcard. Setup's Manage box stores the
+ * wildcard, so an exact-name test showed such a position with empty boxes.
+ */
+const grants = (held: readonly string[], permission: string) =>
+  held.includes(WILDCARD_ALL) ||
+  held.includes(permission) ||
+  (permission.includes('.') && held.includes(moduleWildcardOf(permission)));
+
 interface RoleForm {
   name: string;
   description: string;
@@ -51,6 +67,10 @@ export const RoleManagementPage: React.FC = () => {
   const { confirm } = useConfirm();
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissionCategories, setPermissionCategories] = useState<PermissionCategory[]>([]);
+  const allCatalogPermissions = useMemo(
+    () => permissionCategories.flatMap((category) => category.permissions.map((p) => p.name)),
+    [permissionCategories]
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -81,9 +101,10 @@ export const RoleManagementPage: React.FC = () => {
     void fetchData();
   }, []);
 
+  // Only the first read blanks the page. A re-read after a save keeps the
+  // list on screen, so it does not flash and the scroll position holds.
   const fetchData = async () => {
     try {
-      setLoading(true);
       setError(null);
 
       const [rolesData, permsData] = await Promise.all([
@@ -264,23 +285,38 @@ export const RoleManagementPage: React.FC = () => {
       }
     });
 
+  const holdsEverything = formData.permissions.includes(WILDCARD_ALL);
+
   const handleTogglePermission = (permission: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      permissions: prev.permissions.includes(permission)
-        ? prev.permissions.filter((p) => p !== permission)
-        : [...prev.permissions, permission],
-    }));
+    setFormData((prev) => {
+      const wildcard = moduleWildcardOf(permission);
+      if (prev.permissions.includes(wildcard)) {
+        // Unticking one permission a module wildcard covers: the wildcard
+        // can no longer stand, so it becomes the module's other permissions.
+        const rest = allCatalogPermissions.filter((p) => moduleWildcardOf(p) === wildcard && p !== permission);
+        return {
+          ...prev,
+          permissions: [...new Set([...prev.permissions.filter((p) => p !== wildcard && p !== permission), ...rest])],
+        };
+      }
+      return {
+        ...prev,
+        permissions: prev.permissions.includes(permission)
+          ? prev.permissions.filter((p) => p !== permission)
+          : [...prev.permissions, permission],
+      };
+    });
   };
 
   const handleToggleCategory = (category: PermissionCategory) => {
     const categoryPermissions = category.permissions.map((p) => p.name);
-    const allSelected = categoryPermissions.every((p) => formData.permissions.includes(p));
+    const allSelected = categoryPermissions.every((p) => grants(formData.permissions, p));
+    const wildcards = new Set(categoryPermissions.map(moduleWildcardOf));
 
     setFormData((prev) => ({
       ...prev,
       permissions: allSelected
-        ? prev.permissions.filter((p) => !categoryPermissions.includes(p))
+        ? prev.permissions.filter((p) => !categoryPermissions.includes(p) && !wildcards.has(p))
         : [...new Set([...prev.permissions, ...categoryPermissions])],
     }));
   };
@@ -359,8 +395,9 @@ export const RoleManagementPage: React.FC = () => {
                     </div>
                     {mirrorsRank(role) && (
                       <p className="text-theme-text-muted mt-1 text-xs">
-                        Carries the {role.name} rank&rsquo;s access, which members get from their Rank field. It is not
-                        offered where positions are assigned; edit its permissions here.
+                        Members get the {role.name} rank&rsquo;s access from their Rank field, which uses the built-in
+                        list for the rank. Editing it here does not change what the {role.name} rank grants, and it is
+                        not offered where positions are assigned.
                       </p>
                     )}
                     {sharedNameKeys.has(role.name.trim().toLowerCase()) && (
@@ -571,11 +608,17 @@ export const RoleManagementPage: React.FC = () => {
                     <p id="role-permissions-label" className="text-theme-text-secondary mb-3 block text-sm font-medium">
                       Permissions
                     </p>
+                    {holdsEverything && (
+                      <p className="text-theme-text-muted mb-3 text-sm">
+                        This position holds every permission, including any added later, so each box is ticked and
+                        cannot be changed here.
+                      </p>
+                    )}
                     <div className="space-y-4">
                       {permissionCategories.map((category) => {
                         const categoryPermissions = category.permissions.map((p) => p.name);
-                        const allSelected = categoryPermissions.every((p) => formData.permissions.includes(p));
-                        const someSelected = categoryPermissions.some((p) => formData.permissions.includes(p));
+                        const allSelected = categoryPermissions.every((p) => grants(formData.permissions, p));
+                        const someSelected = categoryPermissions.some((p) => grants(formData.permissions, p));
 
                         return (
                           <div key={category.category} className="border-theme-surface-border rounded-lg border p-4">
@@ -587,6 +630,7 @@ export const RoleManagementPage: React.FC = () => {
                                   if (input) input.indeterminate = someSelected && !allSelected;
                                 }}
                                 onChange={() => handleToggleCategory(category)}
+                                disabled={holdsEverything}
                                 className="form-checkbox border-theme-surface-border"
                               />
                               <span className="text-theme-text-primary ml-2 text-sm font-medium uppercase">
@@ -598,8 +642,9 @@ export const RoleManagementPage: React.FC = () => {
                                 <label key={perm.name} className="flex cursor-pointer items-start">
                                   <input
                                     type="checkbox"
-                                    checked={formData.permissions.includes(perm.name)}
+                                    checked={grants(formData.permissions, perm.name)}
                                     onChange={() => handleTogglePermission(perm.name)}
+                                    disabled={holdsEverything}
                                     className="form-checkbox border-theme-surface-border mt-0.5"
                                   />
                                   <div className="ml-2">

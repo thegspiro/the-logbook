@@ -1,0 +1,101 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/01-installing-the-logbook.md — CHAPTERS 1–3",
+  "series": "Installing The Logbook",
+  "chapter": "Chapters 1–3",
+  "title": "What You Need and the One-Line Install",
+  "callout": "One command, one public address, and a key to keep safe.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Introduction",
+      "say": "The Logbook is a free, open-source intranet for fire departments and emergency services. Events, training records, scheduling, members, elections and documents, in one place, on a server you choose. This series shows how to install it."
+    },
+    {
+      "id": "stack",
+      "say": "Inside, it's a React frontend, a Python backend, a database and a cache, plus a malware scanner that checks every uploaded file. Docker runs all of it, so you don't install any of these yourself."
+    },
+    {
+      "id": "series",
+      "say": "This video covers what you need, the one-line installer, and its profiles. The next one sets everything up by hand with Docker."
+    },
+    {
+      "id": "hardware",
+      "section": "What you need",
+      "say": "Plan for at least four gigabytes of memory. The malware scanner runs on every install and needs one and a half to three gigabytes by itself. Two processor cores and twenty gigabytes of disk are the minimum. For production, four cores and eight gigabytes are better."
+    },
+    {
+      "id": "pi",
+      "say": "On a Raspberry Pi, use a Pi 4 or 5 with four gigabytes or more, and the 64-bit operating system. Thirty-two-bit systems are not supported, because the malware scanner isn't built for them."
+    },
+    {
+      "id": "software",
+      "say": "For software, you need Docker with the Compose plugin. The minimum versions are on the card: the production setup uses a Compose feature that older versions reject. These two commands show what you have."
+    },
+    {
+      "id": "missing",
+      "say": "If Docker or Git is missing on Linux, the installer adds them for you. On a Mac it installs Docker Desktop through Homebrew. Start it once, then run the installer again."
+    },
+    {
+      "id": "platforms",
+      "say": "It runs on the common Linux families, on a Mac, and on Windows through the Windows Subsystem for Linux, with a 64-bit Intel, AMD or ARM processor."
+    },
+    {
+      "id": "command",
+      "section": "The one-line install",
+      "say": "Now the installer itself. From an empty folder, run this one command. It downloads the universal install script and runs it. The one setting it needs is your public address."
+    },
+    {
+      "id": "public-url",
+      "say": "That's the address your members will open. Every link in an email, password resets and ballots included, is built from it. Leave it off, and the installer stops before changing anything. An address only this machine can reach is refused, because the link would open nothing on a member's phone."
+    },
+    {
+      "id": "steps",
+      "say": "Then it checks your system, installs anything missing, and downloads The Logbook into the folder. It writes a settings file with freshly generated passwords and keys, readable only by you. Finally it builds and starts everything, and brings the database up to date."
+    },
+    {
+      "id": "first-run",
+      "say": "The first run takes several minutes, mostly building and the scanner's first download of virus signatures. If it ends by saying services may still be starting, wait a few minutes, then check the containers with the commands on the card."
+    },
+    {
+      "id": "keys",
+      "say": "Now save your encryption key. Copy the key and its salt from the settings file to a password manager, somewhere other than this server and its backups. Lose them, and no backup can be read. Setup asks you to confirm you have."
+    },
+    {
+      "id": "https",
+      "say": "The installer does not set up HTTPS. Put an HTTPS reverse proxy in front of port 3000, because production sign-ins need it. If the installer added you to the Docker group, log out and back in.",
+      "speak": "The installer does not set up H T T P S. Put an H T T P S reverse proxy in front of port 3000, because production sign-ins need it. If the installer added you to the Docker group, log out and back in."
+    },
+    {
+      "id": "welcome",
+      "say": "Then open your public address. A new install greets you with the welcome screen. Get Started begins first-time setup, which has a series of its own."
+    },
+    {
+      "id": "profiles",
+      "section": "Choosing a profile",
+      "say": "The installer also takes a profile. Standard is the default. Add the profile option to choose minimal, full, or auto, which picks one from the machine's memory."
+    },
+    {
+      "id": "minimal",
+      "say": "Minimal does less than its name suggests. It writes smaller database and cache settings, but the production setup doesn't read them, and the low-memory Compose file is not applied. So it needs the same memory as standard. Add that Compose file yourself, and a machine with three gigabytes or more can run it."
+    },
+    {
+      "id": "full",
+      "say": "Full writes larger settings, and also starts two extra services, a search engine and a file store. Neither is needed to run The Logbook, so most departments should stay on standard."
+    },
+    {
+      "id": "outro",
+      "say": "So: check the hardware, run one command with your public address, save the encryption key, and put HTTPS in front. Next in this guide: setting it up by hand with Docker.",
+      "speak": "So: check the hardware, run one command with your public address, save the encryption key, and put H T T P S in front. Next in this guide: setting it up by hand with Docker."
+    }
+  ]
+}

@@ -38,7 +38,7 @@ const REFRESH_INTERVAL_MS = 30000;
 interface GuestCheckInQRCardProps {
   eventId: string;
   eventName: string;
-  /** The event's "Allow guest check-in" switch; the code opens nothing without it. */
+  /** The event's "Allow guest (non-member) sign-in" switch; the code opens nothing without it. */
   allowGuestCheckIn: boolean;
   /** An unpublished event's code is issued but refused until it is published. */
   isDraft?: boolean;
@@ -123,7 +123,8 @@ export const GuestCheckInQRCard: React.FC<GuestCheckInQRCardProps> = ({
         </h2>
         <p className="text-theme-text-secondary text-sm">
           Guest check-in is off for this event, so there is no code for visitors to scan. To let people who are not
-          members sign themselves in, turn on <span className="font-medium">Allow guest check-in</span> when you{' '}
+          members sign themselves in, turn on <span className="font-medium">Allow guest (non-member) sign-in</span> when
+          you{' '}
           <Link
             to={`/events/${eventId}/edit`}
             className="text-blue-700 underline hover:text-blue-500 dark:text-blue-400"

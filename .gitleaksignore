@@ -1,0 +1,12 @@
+# Reviewed Gitleaks findings, one fingerprint each (commit:file:rule:line).
+# A fingerprint exempts that single finding and nothing else.
+
+# A made-up ballot-link token ("0123456789abcdef" twice) that the vote-receipt
+# video short feeds to a mocked ballot page. Not a credential; reviewed
+# 2026-12-13.
+c23802fec6b7df9862d45a2da1c881d6373773e6:video-production/shorts/12d-vote-receipt/capture.spec.ts:generic-api-key:21
+
+# The same kind of made-up ballot-link token ("fedcba9876543210" twice), fed
+# to a mocked ballot page by the test-ballots video short. Not a credential;
+# reviewed 2026-12-13.
+126e5bd534ae28a083c605226cfd1e7323989151:video-production/shorts/12b-test-ballots/capture.spec.ts:generic-api-key:22

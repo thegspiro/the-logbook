@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md \u2014 SHORT 12e",
+  "title": "Proxy Voting in Under a Minute",
+  "callout": "Enable, authorize, vote, audit trail",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "enable",
+      "say": "A member can't make the meeting, and your bylaws allow a proxy? Turn on proxy voting in Election Settings, and cap how many members one person can carry.",
+      "caption": "Turn it on, set the cap"
+    },
+    {
+      "id": "authorize",
+      "say": "Then open the election, go to Proxies, and add an authorization: who is absent, who votes for them, and why.",
+      "caption": "Who's absent, who votes, why"
+    },
+    {
+      "id": "vote",
+      "say": "The proxy holder picks that member on their ballot. The vote counts as the absent member's, under their eligibility, cast by the holder.",
+      "caption": "Recorded as the absent member's vote"
+    },
+    {
+      "id": "done",
+      "say": "Once it's cast, that member's ballot is closed. A second try is blocked, whoever makes it.",
+      "caption": "One ballot per member"
+    },
+    {
+      "id": "audit",
+      "say": "Revoke an authorization before it's used, and it can't vote. Every grant, vote and revocation is recorded in the audit log.",
+      "caption": "All of it in the audit log"
+    }
+  ]
+}

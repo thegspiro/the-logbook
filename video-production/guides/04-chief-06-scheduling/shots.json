@@ -1,0 +1,93 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — CHAPTER 6",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 6",
+  "title": "Scheduling & Shift Oversight",
+  "callout": "Watch the gaps. Decide the requests. Set the rules once.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Where oversight lives",
+      "say": "Every day, a chief needs to know whether the trucks will be staffed. Scheduling Administration opens with four numbers: shifts still to close out, short-staffed shifts in the next seven days, hours worked this month, and how many things are waiting on a decision.",
+      "speak": "Every day, a chief needs to know whether the trucks will be staffed. Sked-yooling Administration opens with four numbers: shifts still to close out, short-staffed shifts in the next seven days, hours worked this month, and how many things are waiting on a decision."
+    },
+    {
+      "id": "queue",
+      "say": "Below them is the Needs attention list. Shifts short of minimum staffing in the next two days come first, in red. Then shift swaps and time-off requests waiting for an officer. Each item clears as you finish it."
+    },
+    {
+      "id": "gaps",
+      "section": "Coverage gaps",
+      "say": "For the wider view, open Planning. Staffing gaps lists every shift in the next two weeks that is short of the crew it asks for, and names the seats still empty. No hunting through a calendar for red days."
+    },
+    {
+      "id": "assign",
+      "say": "Filling a gap takes one row. Pick the member and the seat, then select Assign. Sam Okafor now drives Engine 2 tomorrow night, and the count above drops by one seat."
+    },
+    {
+      "id": "uncounted",
+      "say": "A shift that names no seats and no minimum crew is never counted as short, because it does not say how many people it needs. The card below shows what a newly planned shift starts from."
+    },
+    {
+      "id": "requests",
+      "section": "Swaps and time off",
+      "say": "Back on the Overview, Review requests opens the shift swaps waiting for a decision."
+    },
+    {
+      "id": "kinds",
+      "say": "There are three kinds. An exchange trades two shifts between two members. An offer hands a seat to one named member. An open swap waits for anyone cleared for that seat to pick it up, so it has no Approve button, only Deny."
+    },
+    {
+      "id": "approve",
+      "say": "Approve the exchange from Jordan Reyes. The Logbook checks that each member is cleared for the seat they would take, and here it stops: the requesting member is not qualified for the Driver Operator seat."
+    },
+    {
+      "id": "anyway",
+      "say": "If you know something the record does not, choose Approve anyway. The override is recorded on the request and in the audit log, so the decision carries your name."
+    },
+    {
+      "id": "timeoff",
+      "say": "Time-off requests sit on the next tab. Approve the vacation Dana Whitfield asked for, and it leaves the pending list."
+    },
+    {
+      "id": "settings",
+      "section": "Close-out rules",
+      "say": "The rules for ending a shift live under Scheduling Administration, in Settings, on the General page.",
+      "speak": "The rules for ending a shift live under Sked-yooling Administration, in Settings, on the General page."
+    },
+    {
+      "id": "checks",
+      "say": "Require end-of-shift equipment checks is off by default, and recommended. Turn it on, and a shift cannot be finalized while a check is outstanding. Officers can still override it, with a logged reason."
+    },
+    {
+      "id": "calls",
+      "say": "Next, choose how calls are recorded. Record a call count at close-out asks the officer how many calls the apparatus ran, with an optional breakdown by type."
+    },
+    {
+      "id": "nodetail",
+      "say": "No incident detail is collected, and the shift panel carries no call log. Tell your officers before you switch, because it changes what they are asked at the end of every tour."
+    },
+    {
+      "id": "reports",
+      "section": "Reports",
+      "say": "Reports holds the numbers behind all of this. Member Hours puts the hours each member worked beside the hours they were scheduled."
+    },
+    {
+      "id": "coverage",
+      "say": "Coverage shows each day: how many shifts ran, how many seats were assigned and confirmed, and how many shifts were understaffed. Over the last thirty days, Saturdays come up short week after week. That is a pattern to fix in the schedule, not one phone call at a time.",
+      "speak": "Coverage shows each day: how many shifts ran, how many seats were assigned and confirmed, and how many shifts were understaffed. Over the last thirty days, Saturdays come up short week after week. That is a pattern to fix in the sked-yool, not one phone call at a time."
+    },
+    {
+      "id": "outro",
+      "say": "That is scheduling from the chief's chair. Watch the gaps, decide the requests, and set the close-out rules once.",
+      "speak": "That is sked-yooling from the chief's chair. Watch the gaps, decide the requests, and set the close-out rules once."
+    }
+  ]
+}

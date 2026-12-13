@@ -169,6 +169,7 @@ from app.services.training_requirement_removal import (
 from app.services.training_service import TrainingService
 from app.services.training_waiver_service import fetch_org_waivers, fetch_user_waivers
 from app.services.upload_scanning import reject_if_malicious
+from app.utils.certification_currency import held_by_current_member, not_renewed
 from app.utils.membership import effective_member_class
 from app.utils.org_scoping import assert_all_in_org, assert_in_org
 from app.utils.org_timezone import resolve_org_today
@@ -1873,6 +1874,21 @@ async def void_record(
         source_id=str(record_id),
         verified_by=current_user.id,
     )
+    # An officer who applied a submission to a requirement on approval filed
+    # that credit under the submission's id, so it is reversed here too, as
+    # reversing the approval does.
+    approved_from = await db.execute(
+        select(TrainingSubmission.id).where(
+            TrainingSubmission.training_record_id == str(record_id),
+            TrainingSubmission.organization_id == str(current_user.organization_id),
+        )
+    )
+    for submission_id in approved_from.scalars().all():
+        credits_reversed += await program_service.reverse_credits_for_source(
+            organization_id=current_user.organization_id,
+            source_id=str(submission_id),
+            verified_by=current_user.id,
+        )
 
     record.status = TrainingStatus.CANCELLED
     record.voided_at = datetime.now(timezone.utc)
@@ -4482,7 +4498,9 @@ async def get_expiring_certifications_detailed(
     today = await resolve_org_today(db, org_id)
     cutoff_date = today + timedelta(days=days)
 
-    # Also include already-expired certifications so the tab shows them
+    # Also include already-expired certifications so the tab shows them, but
+    # only a card no renewal has replaced, held by a member still on the
+    # roster: otherwise a renewed card reads "Expired" for good.
     result = await db.execute(
         select(TrainingRecord)
         .where(
@@ -4490,6 +4508,8 @@ async def get_expiring_certifications_detailed(
             TrainingRecord.status == TrainingStatus.COMPLETED,
             TrainingRecord.expiration_date.isnot(None),
             TrainingRecord.expiration_date <= cutoff_date,
+            not_renewed(),
+            held_by_current_member(org_id),
         )
         .order_by(TrainingRecord.expiration_date.asc())
     )

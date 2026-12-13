@@ -1,0 +1,91 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/02-first-time-setup-and-onboarding.md — CHAPTERS 1–3",
+  "series": "First-Time Setup",
+  "chapter": "Chapters 1–3",
+  "title": "Your Organization and Administrator",
+  "callout": "Three required steps. Everything else can wait.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Getting started",
+      "say": "Your Logbook is installed and running. Now let's make it your department's. On a new install, the welcome screen offers Get Started, which opens the setup wizard."
+    },
+    {
+      "id": "prepare",
+      "say": "It first checks that the server and its database are answering, then opens What setup will ask for. This page collects nothing. It lists what to have ready."
+    },
+    {
+      "id": "required",
+      "section": "Before you start",
+      "say": "Setup has twelve steps, and only the first three are required: the organization, the administrator account, and the encryption key. Have the mailing address, the administrator's name, email and password, and a safe place for the server's key."
+    },
+    {
+      "id": "optional",
+      "say": "The other nine can be skipped and set up later: modules, ranks and positions, stations, apparatus, IT contacts, email, file storage, sign-in, and layout. No outside passwords or keys are needed to start."
+    },
+    {
+      "id": "resume",
+      "say": "If you're called away, setup can be picked up again. The session ends when the browser closes, or after thirty idle minutes. Start again from the first step. The department, stations and apparatus carry over; press Continue again on the other steps. Once the administrator account exists, only that account can resume."
+    },
+    {
+      "id": "org",
+      "section": "Organization",
+      "say": "Select Start setup. Step one is Organization Setup. A star marks what's required: the name, the organization type, the timezone and the mailing address."
+    },
+    {
+      "id": "name",
+      "say": "Type the department's name as members should see it. Then the type: Fire Department, EMS Only, or Fire and EMS Combined. The ranks and positions offered a few steps later follow this choice."
+    },
+    {
+      "id": "timezone",
+      "say": "The timezone is the department's clock. Times are stored in UTC and shown in this zone, and it decides when today starts for certificate expiry and compliance. Set it wrong, and a certificate can read as lapsed on its last valid day. Oakville is on Central Time."
+    },
+    {
+      "id": "contact",
+      "say": "Contact details are optional, and each is checked only when filled in. The mailing address is required, for official correspondence, certificates and legal documents. If the station is somewhere else, add it under Physical Address."
+    },
+    {
+      "id": "numbers",
+      "say": "Member numbers are easy to miss, under Department Identifiers. If your members carry a roster or badge number, turn this on now, with a prefix and a starting number. The counter only numbers accounts created after it's on, and the next step creates yours."
+    },
+    {
+      "id": "logo",
+      "say": "Then the logo: a PNG or JPG file, up to five megabytes. It appears in the header and on reports, and can be changed later in Settings."
+    },
+    {
+      "id": "continue",
+      "say": "Select Continue. The organization is created right away, so every later step can refer to it. The wizard won't reopen this form; to change these details afterwards, use Settings."
+    },
+    {
+      "id": "owner",
+      "section": "Administrator",
+      "say": "Step two is the System Owner account: your own administrator account. It holds the IT Manager position, which grants every permission there is. President, Secretary and the other offices come later, on the Ranks and Positions step."
+    },
+    {
+      "id": "details",
+      "say": "Enter a first and last name, a username and an email address. Either the username or the email signs you in. Leave Membership Number blank, and this account takes the first number in the department's sequence."
+    },
+    {
+      "id": "password",
+      "say": "Then a password. The checklist shows seven rules: twelve characters or more, upper and lower case, a number, a special character, no runs like one two three, and no character three times in a row. The server checks them again."
+    },
+    {
+      "id": "create",
+      "say": "Create Account and Continue stays greyed out until every field is filled in and every rule is met. Select it, and you're signed in straight away. Setup moves on to step three, the Encryption Key."
+    },
+    {
+      "id": "mfa",
+      "say": "Setup doesn't ask for two-factor authentication. Once it's finished, open My Account, then the Security tab, and add a passkey or an authenticator app. For an account with every permission, do it on day one."
+    }
+  ]
+}

@@ -13,9 +13,16 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from app.api.v1.endpoints.integrations import connect_integration
+from app.api.v1.endpoints.integrations import (
+    _CREDENTIALS_REQUIRED_TO_CONNECT,
+    _field_label,
+    connect_integration,
+)
 from app.models.integration import Integration
-from app.schemas.integration import IntegrationConnectRequest
+from app.schemas.integration import (
+    INTEGRATION_CONFIG_SCHEMAS,
+    IntegrationConnectRequest,
+)
 
 pytestmark = [pytest.mark.integration]
 
@@ -66,7 +73,7 @@ async def test_connecting_without_the_webhook_is_refused(
         )
 
     assert refused.value.status_code == 400
-    assert "webhook_url" in refused.value.detail
+    assert refused.value.detail == "Slack needs: Webhook URL"
     assert row.status == "available"
 
 
@@ -101,6 +108,15 @@ _CREDENTIALS = {
         {"instance_url": "https://fd.my.salesforce.com"},
         ("client_id", "client_secret"),
     ),
+}
+
+# The refusal names each field the way the connect form labels it, so an
+# officer can find the box. The settings key means nothing on that screen.
+_REFUSALS = {
+    "paypal": "PayPal needs: Client ID, Client Secret",
+    "documenso": "Documenso needs: API Token",
+    "calcom": "Cal.com needs: API Key",
+    "salesforce": "Salesforce needs: Connected App Client ID, Client Secret",
 }
 
 
@@ -142,8 +158,7 @@ async def test_connecting_without_the_credential_is_refused(
         )
 
     assert refused.value.status_code == 400
-    for name in credentials:
-        assert name in refused.value.detail
+    assert refused.value.detail == _REFUSALS[integration_type]
     assert (row.status, row.enabled) == ("available", False)
 
 
@@ -162,3 +177,24 @@ async def test_a_stored_credential_lets_it_reconnect(db_session, setup_org_and_a
     )
 
     assert connected["status"] == "connected"
+
+
+def test_every_field_a_refusal_can_name_has_a_label():
+    """A setting added to a schema as required, or to the connect list, must
+    get a label too, or the refusal falls back to the raw settings key."""
+    named = {
+        (integration_type, name)
+        for integration_type, schema in INTEGRATION_CONFIG_SCHEMAS.items()
+        for name, field in schema.model_fields.items()
+        if field.is_required()
+    } | {
+        (integration_type, name)
+        for integration_type, names in _CREDENTIALS_REQUIRED_TO_CONNECT.items()
+        for name in names
+    }
+    unlabelled = sorted(
+        (integration_type, name)
+        for integration_type, name in named
+        if _field_label(integration_type, name) == name
+    )
+    assert unlabelled == []

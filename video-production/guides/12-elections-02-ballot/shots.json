@@ -1,0 +1,120 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTERS 4–5",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapters 4–5",
+  "title": "Building the Ballot and Adding Candidates",
+  "callout": "One item per question, one race per office, and only accepted candidates reach the ballot.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Building the ballot",
+      "say": "This part builds the ballot for the draft election from the last part. Its Overview names the next step: add a candidate or a ballot item."
+    },
+    {
+      "id": "ballot-empty",
+      "say": "The Ballot tab holds the ballot items, each one a question the voters answer. With no items, the election's three offices are the ballot."
+    },
+    {
+      "id": "templates",
+      "say": "Use Template offers seven ready-made items, among them officer and board elections, membership approvals, a bylaw amendment and a budget approval. Each sets who may vote, and requires attendance at the meeting."
+    },
+    {
+      "id": "officer-item",
+      "say": "Officer Election lets only operational members vote. Board or Administrative Election lets every member vote, which suits the president here. Pick the office, check the title preview, and press Add to Ballot."
+    },
+    {
+      "id": "one-per-office",
+      "say": "Each office gets one item. With President taken, the list offers only Vice President and Treasurer."
+    },
+    {
+      "id": "bylaw",
+      "say": "Bylaw Amendment takes a topic and becomes an approve or deny question for regular and life members. Voters answer Approve, Deny, or abstain, so it needs no candidates."
+    },
+    {
+      "id": "custom",
+      "say": "Custom Item builds one from scratch. Add to Ballot stays greyed out until it has a title. Item Type is General Vote, Membership Approval or Officer Election."
+    },
+    {
+      "id": "custom-vote",
+      "say": "Vote Type is Approve or Deny, or Candidate Selection, which asks for an office without an item, here only Treasurer. This purchase stays a yes or no question for all members, with attendance required."
+    },
+    {
+      "id": "cards",
+      "say": "Each card shows its number, its type, and tags for the vote, the voters, attendance and the winner rule. Treasurer, with no item, follows the items as a plain race."
+    },
+    {
+      "id": "reorder",
+      "say": "Drag a card by its handle to reorder. Voters see the items in this order, and every change saves as you make it."
+    },
+    {
+      "id": "who-can-vote",
+      "section": "Who votes on each item",
+      "say": "Expand a card to edit it. Who Can Vote reads a member's standing, not their positions. Operational means operational members in regular standing, and Regular means regular and life members. Here the purchase goes to regular and life members."
+    },
+    {
+      "id": "attendance",
+      "say": "Require meeting attendance means checked in at the linked meeting. The server checks these rules again when a ballot is cast, not only when it is shown."
+    },
+    {
+      "id": "item-rules",
+      "say": "Voter rules for this item can follow another meeting kind's rules, such as the bylaws amendment set, or rules of its own, with a reason that is printed in the minutes."
+    },
+    {
+      "id": "override",
+      "say": "Override election default gives one item its own winner rule. The races keep the election's majority, while the bylaw amendment needs a supermajority of sixty seven percent."
+    },
+    {
+      "id": "save-template",
+      "section": "Saved ballots",
+      "say": "Save as Template keeps this ballot for next year. It stores the items, the voting method, and whether voters may type in a name that is not on the ballot. It never stores candidates, voters, votes or attendance."
+    },
+    {
+      "id": "saved-list",
+      "say": "Saved ballots head the Use Template list. Applying one replaces the whole ballot with fresh items, so it asks first, and so does deleting. Each name must be unique, whatever its capitals."
+    },
+    {
+      "id": "candidates-open",
+      "section": "Candidates",
+      "say": "Now the candidates. On the Candidates tab, press Add Candidate, choose the office, and search the roster by name or membership number."
+    },
+    {
+      "id": "candidate-added",
+      "say": "Picking a member fills in the name, and the statement appears on the ballot. A candidate an officer adds is accepted at once, but a member whose membership tier may not hold office is refused."
+    },
+    {
+      "id": "more-candidates",
+      "say": "Candidates are grouped by office, in the order you add them. You can also type a name for someone not on the roster, or tick Write-in candidate."
+    },
+    {
+      "id": "decline",
+      "say": "If a nominee declines, press Accepted to mark them not accepted. They stay on your list, but voters can't choose them, and outside a nomination period members see only accepted candidates."
+    },
+    {
+      "id": "on-behalf",
+      "say": "If the nominee changes their mind, the button that accepts for them puts the candidate back. The card then reads Accepted by manager, and the nominee gets an email."
+    },
+    {
+      "id": "remove",
+      "say": "Remove asks first, and works only while the election is a draft or taking nominations. Once a vote is cast, a candidate's name, office and acceptance are locked."
+    },
+    {
+      "id": "nominations",
+      "section": "Nominations",
+      "say": "The Nominations tab lists each nomination and whether it is accepted. Open Nominations, on the Overview, lets members nominate, and a member nominated by someone else must accept first. A later part covers that."
+    },
+    {
+      "id": "outro",
+      "say": "The ballot is built and the slate is set. Next in this guide: who can vote."
+    }
+  ]
+}

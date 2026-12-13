@@ -56,6 +56,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
   const [formData, setFormData] = useState<ProxyFormState>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [members, setMembers] = useState<{ id: string; label: string }[]>([]);
   const fieldId = useId();
 
   const fetchAuthorizations = useCallback(async () => {
@@ -76,6 +77,36 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
   useEffect(() => {
     void fetchAuthorizations();
   }, [fetchAuthorizations]);
+
+  // Both members used to be typed in as user IDs, which no screen shows a
+  // secretary; they are chosen by name instead. The names come from the
+  // election's eligibility roster rather than the member directory: the
+  // roster needs elections.manage, the grant the authorization itself needs,
+  // while the directory needs a roster grant an election secretary may not
+  // hold. Two members who share a name get their email beside it, so the
+  // secretary cannot authorize the wrong one.
+  useEffect(() => {
+    if (!showForm || members.length > 0) return;
+    electionService
+      .getEligibilityRoster(electionId)
+      .then((data) => {
+        // Counted as the option shows the name: a native option label
+        // collapses runs of whitespace, so "Mary  Ann" reads as "Mary Ann".
+        const shown = (name: string) => name.replace(/\s+/g, ' ').trim();
+        const counts = new Map<string, number>();
+        for (const m of data.roster) counts.set(shown(m.full_name), (counts.get(shown(m.full_name)) ?? 0) + 1);
+        setMembers(
+          data.roster.map((m) => ({
+            id: m.user_id,
+            label:
+              (counts.get(shown(m.full_name)) ?? 0) > 1
+                ? `${m.full_name} (${m.email || m.user_id.slice(0, 8)})`
+                : m.full_name,
+          }))
+        );
+      })
+      .catch((err: unknown) => toast.error(getErrorMessage(err, 'Failed to load members')));
+  }, [showForm, members.length, electionId]);
 
   const handleAdd = async () => {
     if (!formData.delegating_user_id.trim() || !formData.proxy_user_id.trim() || !formData.reason.trim()) {
@@ -215,27 +246,41 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
               <label htmlFor={`${fieldId}-delegating`} className="text-theme-text-primary block text-sm font-medium">
                 Delegating Member (Absent) *
               </label>
-              <input
+              <select
                 id={`${fieldId}-delegating`}
-                type="text"
                 value={formData.delegating_user_id}
                 onChange={(e) => setFormData((prev) => ({ ...prev, delegating_user_id: e.target.value }))}
                 className="form-input mt-1 shadow-xs"
-                placeholder="User ID of the absent member"
-              />
+              >
+                <option value="">Select the absent member…</option>
+                {members
+                  .filter((m) => m.id !== formData.proxy_user_id)
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+              </select>
             </div>
             <div>
               <label htmlFor={`${fieldId}-proxy`} className="text-theme-text-primary block text-sm font-medium">
                 Proxy Member (Voting on behalf) *
               </label>
-              <input
+              <select
                 id={`${fieldId}-proxy`}
-                type="text"
                 value={formData.proxy_user_id}
                 onChange={(e) => setFormData((prev) => ({ ...prev, proxy_user_id: e.target.value }))}
                 className="form-input mt-1 shadow-xs"
-                placeholder="User ID of the proxy voter"
-              />
+              >
+                <option value="">Select who votes for them…</option>
+                {members
+                  .filter((m) => m.id !== formData.delegating_user_id)
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+              </select>
             </div>
             <div>
               <label htmlFor={`${fieldId}-type`} className="text-theme-text-primary block text-sm font-medium">

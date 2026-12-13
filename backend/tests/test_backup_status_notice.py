@@ -6,6 +6,7 @@ archive was written as plaintext.
 """
 
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -62,3 +63,72 @@ class TestBackupsNotEncryptedNotice:
         monkeypatch.setattr(system_notices, "BACKUP_STATUS_PATH", status_file.parent)
 
         assert system_notices.BACKUPS_NOT_ENCRYPTED not in _keys()
+
+
+def _ran(hours_ago: float, *, ok: bool) -> str:
+    when = datetime.now(timezone.utc) - timedelta(hours=hours_ago)
+    return json.dumps(
+        {
+            "last_run": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "ok": ok,
+            "encrypted": True,
+        }
+    )
+
+
+@pytest.mark.unit
+class TestBackupRunNotices:
+    """A failed or stopped nightly backup was visible only in the backup
+    service's own log, so nobody learned of it until a restore was needed."""
+
+    def test_a_failed_run_is_a_critical_notice(self, status_file):
+        status_file.write_text(_ran(2, ok=False))
+
+        match = [
+            n
+            for n in system_notices.current_notices()
+            if n.key == system_notices.BACKUP_FAILED
+        ]
+
+        assert len(match) == 1
+        assert match[0].severity == "critical"
+        assert match[0].title == "The last backup failed"
+        assert "docker compose logs backup" in match[0].detail
+
+    def test_a_successful_recent_run_raises_neither(self, status_file):
+        status_file.write_text(_ran(2, ok=True))
+
+        keys = _keys()
+        assert system_notices.BACKUP_FAILED not in keys
+        assert system_notices.BACKUP_OVERDUE not in keys
+
+    def test_no_run_for_two_days_is_overdue(self, status_file):
+        status_file.write_text(_ran(49, ok=True))
+
+        match = [
+            n
+            for n in system_notices.current_notices()
+            if n.key == system_notices.BACKUP_OVERDUE
+        ]
+
+        assert len(match) == 1
+        assert match[0].severity == "critical"
+        assert match[0].title == "No backup has run for two days"
+
+    def test_one_late_run_is_not_yet_overdue(self, status_file):
+        status_file.write_text(_ran(47, ok=True))
+
+        assert system_notices.BACKUP_OVERDUE not in _keys()
+
+    @pytest.mark.parametrize("last_run", [None, "", "yesterday", 12])
+    def test_an_unreadable_run_time_is_not_judged(self, status_file, last_run):
+        status_file.write_text(
+            json.dumps({"last_run": last_run, "ok": True, "encrypted": True})
+        )
+
+        assert system_notices.BACKUP_OVERDUE not in _keys()
+
+    def test_no_status_file_raises_neither(self, status_file):
+        keys = _keys()
+        assert system_notices.BACKUP_FAILED not in keys
+        assert system_notices.BACKUP_OVERDUE not in keys

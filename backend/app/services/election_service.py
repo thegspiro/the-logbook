@@ -1268,6 +1268,47 @@ class ElectionService:
         )
         return reason is None, has_override
 
+    async def _eligible_plain_positions(
+        self,
+        user: "User",
+        election: Election,
+        organization_id: str,
+        organization: Optional["Organization"] = None,
+    ) -> List[str]:
+        """The election's plain positions ``user`` may vote for.
+
+        ``send_ballot_emails`` snapshots this onto the voting token, and
+        ``get_eligibility_roster`` counts it, so the roll frozen from the
+        roster at open admits exactly the members the send would mail.
+        """
+        tier_voting_eligible, has_override = await self._member_voting_gates(
+            user, election, organization_id, organization
+        )
+        if not (tier_voting_eligible or has_override):
+            # Globally voting-ineligible tier and no override: zero eligible
+            # positions, the positional mirror of
+            # annotate_ballot_items_for_user failing every item for the
+            # same member. Empty (not None) so downstream code reads this as
+            # "evaluated, ineligible for all", not "unrestricted" (ELEC-35:
+            # a tier-banned member on an election with no position rules
+            # once received an unrestricted token).
+            return []
+        eligible_positions: List[str] = []
+        for pos in election.positions or []:
+            if has_override:
+                eligible_positions.append(pos)
+                continue
+            pos_rules = (election.position_eligibility or {}).get(pos)
+            if not pos_rules:
+                # No rules for this position: everyone whose tier permits
+                # voting may vote for it (mirrors check_voter_eligibility).
+                eligible_positions.append(pos)
+                continue
+            voter_types = pos_rules.get("voter_types", ["all"])
+            if await self._user_has_role_type(user, voter_types):
+                eligible_positions.append(pos)
+        return eligible_positions
+
     async def _election_rules_reason(
         self, user: "User", election: Election, organization_id: str
     ) -> Optional[str]:
@@ -9519,38 +9560,9 @@ class ElectionService:
                 # every position unconditionally, the positional mirror of
                 # the override already bypassing every ballot item's
                 # voter-type rules (Codex round 6, ELEC-30/ELEC-31).
-                tier_voting_eligible, has_override = await self._member_voting_gates(
+                eligible_positions = await self._eligible_plain_positions(
                     recipient, election, str(organization_id), organization
                 )
-                if tier_voting_eligible or has_override:
-                    eligible_positions = []
-                    for pos in election.positions:
-                        if has_override:
-                            eligible_positions.append(pos)
-                            continue
-                        pos_rules = (election.position_eligibility or {}).get(pos)
-                        if not pos_rules:
-                            # No rules for this position → everyone whose
-                            # tier permits voting may vote for it (mirrors
-                            # check_voter_eligibility).
-                            eligible_positions.append(pos)
-                            continue
-                        voter_types = pos_rules.get("voter_types", ["all"])
-                        if await self._user_has_role_type(recipient, voter_types):
-                            eligible_positions.append(pos)
-                else:
-                    # Globally voting-ineligible tier and no override: zero
-                    # eligible positions — the positional mirror of
-                    # annotate_ballot_items_for_user failing every item for
-                    # the same member. Empty (not None) so downstream code
-                    # correctly reads this as "evaluated, ineligible for
-                    # all", not "unrestricted". This is what closes
-                    # ELEC-35: previously this branch was only reachable
-                    # when position_eligibility was configured, so a
-                    # tier-banned member on an election with plain
-                    # positions and no position rules fell through with
-                    # eligible_positions left at its None default instead.
-                    eligible_positions = []
 
             # Empty ballot prevention: decide now that BOTH eligibility sets
             # above are known. A mixed election defines ballot items and/or
@@ -12564,6 +12576,12 @@ class ElectionService:
             voted_user_ids |= {str(r[0]) for r in vote_result.all() if r[0]}
 
         ballot_items = election.ballot_items or []
+        # A plain position no item claims is a race of its own on both
+        # ballots (position_ballot_items), and the send mails a member
+        # eligible only for one. Counting only the stored items left that
+        # member off the roll frozen from this roster at open, and the send
+        # then skipped them as off the roll.
+        position_items = position_ballot_items(election) if ballot_items else []
         override_user_ids = {o.get("user_id") for o in (election.voter_overrides or [])}
 
         # The roll frozen at open. None means the election has not opened
@@ -12648,6 +12666,34 @@ class ElectionService:
                         )
                     break
 
+            if position_items:
+                eligible_positions: List[str] = []
+                if has_override or not election.eligible_voters or in_eligible_list:
+                    eligible_positions = await self._eligible_plain_positions(
+                        user, election, str(organization_id), organization
+                    )
+                for pi in position_items:
+                    is_eligible = pi["position"] in eligible_positions
+                    reason = None
+                    if not is_eligible:
+                        reason = (
+                            "Not in eligible voters list"
+                            if not in_eligible_list
+                            else "Membership type does not match this "
+                            "position's voter types, or this membership tier "
+                            "is not voting-eligible"
+                        )
+                    item_eligibility.append(
+                        {
+                            "ballot_item_id": pi["id"],
+                            "ballot_item_title": pi["title"],
+                            "eligible": is_eligible,
+                            "reason": reason,
+                        }
+                    )
+                    if is_eligible:
+                        eligible_count += 1
+
             # Positional elections (no structured ballot items): eligibility
             # is election-level — restricted voter list, tier voting rules,
             # and secretary overrides. Without this branch every member of a
@@ -12710,7 +12756,7 @@ class ElectionService:
                     "will_receive_ballot": will_receive_ballot,
                     "ballot_sent": user_id in ballot_recipient_ids,
                     "eligible_item_count": eligible_count if will_receive_ballot else 0,
-                    "total_item_count": len(ballot_items),
+                    "total_item_count": len(ballot_items) + len(position_items),
                     "ineligibility_reason": overall_reason,
                     "item_eligibility": item_eligibility,
                 }

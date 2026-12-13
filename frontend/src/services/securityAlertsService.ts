@@ -24,6 +24,8 @@ export interface SecurityAlertRecord {
   description: string;
   source_ip: string | null;
   user_id: string | null;
+  /** The member an account-targeted alert is about, resolved in this department. */
+  username: string | null;
   details: Record<string, unknown>;
   acknowledged: boolean;
   acknowledged_by: string | null;

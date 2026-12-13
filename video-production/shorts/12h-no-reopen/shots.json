@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12h",
+  "title": "Why You Can't Reopen a Closed Election",
+  "callout": "Vote secrecy and reopening can't coexist. Secrecy wins",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You closed the election, someone wants it reopened, and the system says no. Here's why that protects you.",
+      "caption": "Roll Back is off"
+    },
+    {
+      "id": "why",
+      "say": "In an anonymous election, a secret made for that election is what stops anyone voting twice, and it's destroyed at close. That keeps every vote secret for good, but a reopened election couldn't tell who had already voted.",
+      "caption": "The secret is gone at close"
+    },
+    {
+      "id": "zero",
+      "say": "Closed by accident before anyone voted? Then roll back works, with a written reason, and leadership is told. Closed with votes? Run a new election instead.",
+      "caption": "No votes? Roll back"
+    }
+  ]
+}

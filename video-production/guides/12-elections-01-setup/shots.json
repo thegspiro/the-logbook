@@ -1,0 +1,134 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTERS 1–3",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapters 1–3",
+  "title": "Election Settings and a New Election",
+  "callout": "Set the department's election rules once, then build each election from them.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Why digital elections",
+      "say": "Paper ballots counted at the front table leave room for doubt. The Logbook runs the vote instead: secret ballots, automatic counting, voter rules the system enforces, and signed votes that can be checked later."
+    },
+    {
+      "id": "overview",
+      "say": "This series takes one election from start to audit. This first part covers the department's election settings and creating the election."
+    },
+    {
+      "id": "permission",
+      "say": "You need the permission to manage elections. By default the Chief, Deputy Chief, President, Vice President and Secretary positions hold it."
+    },
+    {
+      "id": "settings-open",
+      "section": "Election settings",
+      "say": "Settings sits under the Elections title. It applies to every election, and each change saves as you make it."
+    },
+    {
+      "id": "proxy",
+      "say": "Proxy Voting is off by default. If your bylaws allow it, turn on Allow proxy voting and set how many members one person may vote for. Here, two."
+    },
+    {
+      "id": "eligibility-open",
+      "say": "Voter Eligibility holds the default voter rules. Each new election copies them, and changing them here never touches an existing election."
+    },
+    {
+      "id": "eligibility-regular",
+      "say": "Each member type has its own box: whether it may vote, any waiting period, and attendance rules. Regular members here must attend three of their last six meetings."
+    },
+    {
+      "id": "eligibility-wait",
+      "say": "Probationary members wait twelve months from joining. Honorary members may not vote. A member must meet every rule in their box."
+    },
+    {
+      "id": "eligibility-positions",
+      "say": "Below, New ballot items sets defaults for each new item. Who votes for each position limits an office to certain members. Here, only operational members vote for captain."
+    },
+    {
+      "id": "eligibility-annual",
+      "say": "An annual meeting, a bylaws amendment or a special meeting can have its own rules. Pick it along the top and switch them on. They start as a copy of the regular rules."
+    },
+    {
+      "id": "features",
+      "say": "Features turns optional steps on or off: nominations, paper ballot entry, reminders to members who have not voted, and scheduled opening. All start on."
+    },
+    {
+      "id": "defaults",
+      "say": "Defaults is where the Create Election form starts. This department wants Majority Required, and a quorum of fifty one percent. Quorum is set only here."
+    },
+    {
+      "id": "security",
+      "say": "Test Ballot sends you a practice ballot for a draft election. Security shows what protects every ballot, such as signed votes and a chain of vote hashes."
+    },
+    {
+      "id": "create-open",
+      "section": "Creating the election",
+      "say": "Now the election. On All Elections, press Create Election. Pressed with nothing filled in, it names each missing field."
+    },
+    {
+      "id": "title",
+      "say": "Give it a title, which is required, and a description."
+    },
+    {
+      "id": "linked",
+      "say": "Linked Meeting attaches the meeting where the vote happens, so its check-ins can be imported. Linking the annual meeting set the window to seven until nine in the evening, and the kind of vote to Annual meeting."
+    },
+    {
+      "id": "who-may-vote",
+      "say": "Who may vote shows the rules copied from the annual set, and how many members they admit today. Customize the rules for this election asks why they differ, and that reason goes in the minutes."
+    },
+    {
+      "id": "window",
+      "say": "Voting must end after it starts. Quick duration buttons set the close, and you can close voting by hand at any time."
+    },
+    {
+      "id": "positions",
+      "say": "Positions come from your department's positions and ranks, or can be typed. This election fills President, Vice President and Treasurer."
+    },
+    {
+      "id": "winner-rule",
+      "say": "How is the Winner Determined starts at Majority Required: one choice per voter, and the winner needs more than half. Most Votes Wins needs no majority."
+    },
+    {
+      "id": "ranked",
+      "say": "With Ranked Choice Voting, voters rank candidates. The last place candidate drops out and those ballots move on, until someone has more than half. It elects one person per race."
+    },
+    {
+      "id": "other-rules",
+      "say": "With Approval Voting, voters approve any number of candidates. Supermajority Required asks for a percentage, sixty seven unless changed. Custom Threshold takes a vote count or a percentage."
+    },
+    {
+      "id": "runoffs",
+      "say": "Back on Majority Required, tick Enable Automatic Runoffs. If no one wins when voting closes, a runoff is created for you, up to three rounds."
+    },
+    {
+      "id": "quorum",
+      "say": "The quorum line repeats the department default. Turnout counts only members allowed to vote, and without quorum, no winner is declared."
+    },
+    {
+      "id": "options",
+      "say": "Anonymous Voting hides how each member voted, though the app records who voted. Write-ins, live results, opening on its own, and a reminder are each one choice."
+    },
+    {
+      "id": "ties-seats",
+      "say": "You also choose what happens when the top candidates tie, and how many seats each race fills."
+    },
+    {
+      "id": "created",
+      "say": "Create Election saves a draft. Nothing goes to members yet."
+    },
+    {
+      "id": "outro",
+      "say": "That's the settings and a new election. Next in this guide: building the ballot."
+    }
+  ]
+}

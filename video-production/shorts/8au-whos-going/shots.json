@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AU",
+  "title": "Who's Going, and Your Place on the Waitlist",
+  "callout": "Names only. Off by default.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Wondering who else is going?",
+      "caption": "Who else is going?"
+    },
+    {
+      "id": "list",
+      "say": "If your department has switched it on, the event page lists everyone who said yes. Names only. Never phone numbers, notes, or anything else.",
+      "caption": "Names only"
+    },
+    {
+      "id": "full",
+      "say": "The strip under the title shows how full it is. This one is full.",
+      "caption": "3 of 3 spots filled"
+    },
+    {
+      "id": "rsvp",
+      "say": "Say yes anyway, and you go on the waitlist.",
+      "caption": "Yes puts you on the waitlist"
+    },
+    {
+      "id": "place",
+      "say": "The page tells you your place in line.",
+      "caption": "Your place in line"
+    },
+    {
+      "id": "moves",
+      "say": "If someone drops out, the first person waiting moves to Going automatically, and gets a notice in the app and an email.",
+      "caption": "Moved up automatically"
+    },
+    {
+      "id": "outro",
+      "say": "Officers, the going list is off until you turn it on, for the whole department in Events settings, or one event at a time.",
+      "speak": "Officers. The going list is off until you turn it on, for the whole department in Events settings, or one event at a time.",
+      "caption": "Officers: off until you turn it on"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AV",
+  "title": "Your Old Email Wording Is Still There",
+  "callout": "Your words come back. The old colours and header don't.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You upgraded, every email moved to the new design, and the welcome email you spent years getting right is back to the stock wording.",
+      "caption": "Back to the stock wording"
+    },
+    {
+      "id": "panel",
+      "say": "It isn't gone. Open the template and look above the editor: previous version, before the redesign.",
+      "caption": "Previous version"
+    },
+    {
+      "id": "old",
+      "say": "Show the old wording to check it's the one you want.",
+      "caption": "Your old wording"
+    },
+    {
+      "id": "load",
+      "say": "Load this wording puts your subject and message into the new design. Check the preview.",
+      "caption": "Your words, new design"
+    },
+    {
+      "id": "save",
+      "say": "Then save. Nothing changes until you do. Only the wording comes back. The old header and colours stay retired.",
+      "caption": "Save to keep it"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/09-training-pipelines-officer-guide.md — CHAPTERS 7 and 8",
+  "series": "Training Pipelines, Officer's Guide",
+  "chapter": "Chapters 7 & 8",
+  "title": "Alerts, Expired Enrollments, and Your Pipeline Routine",
+  "callout": "Reopen keeps every finished requirement",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "alert",
+      "section": "Falling-behind alerts",
+      "say": "You can't watch every recruit every day, so the system watches for you. A weekly check flags anyone who's behind pace or close to a deadline."
+    },
+    {
+      "id": "both",
+      "say": "It tells both the member and you, the training officers, with the reasons it found, so someone can step in before it's a crisis."
+    },
+    {
+      "id": "open",
+      "say": "Open the alert, and you land on that program's Enrollments tab."
+    },
+    {
+      "id": "noise",
+      "section": "Smart, not noisy",
+      "say": "It's tuned not to become noise. A member who stays behind isn't alerted again every single week; there's a cooldown. And pace is measured from their current cycle, so someone who just restarted isn't wrongly flagged."
+    },
+    {
+      "id": "schedule",
+      "section": "Your warning schedule",
+      "say": "The deadline warnings are yours to set, per program. Open Edit, and pick the days you want: say ninety, thirty and seven."
+    },
+    {
+      "id": "below",
+      "say": "Optionally, skip anyone already above a percentage, so a warning always means something. Then save."
+    },
+    {
+      "id": "expired",
+      "section": "When the deadline passes",
+      "say": "When a deadline actually passes, the enrollment goes to Expired, the moment anyone opens it, and in a daily sweep for the rest. The member is told, you're told, and you can filter for them."
+    },
+    {
+      "id": "reopen",
+      "say": "Expired isn't a dead end. Open the member, give them a new deadline if you're granting an extension, and reopen the enrollment."
+    },
+    {
+      "id": "kept",
+      "say": "Nothing they finished is lost, and progress is recalculated on the way back in, so a recruit who quietly finished the work while expired comes back complete."
+    },
+    {
+      "id": "weekly",
+      "section": "Your pipeline routine",
+      "say": "Here's a rhythm that keeps a pipeline healthy. Weekly: scan the Enrollments tab for anyone stalled, clear pending self-reports and shift reports, and act on any alerts."
+    },
+    {
+      "id": "sessions",
+      "say": "As sessions happen: finalize each training event's attendance, approve the ones that need you, and validate skills tests promptly. Every day one waits is a day the recruit's bar doesn't move."
+    },
+    {
+      "id": "gates",
+      "say": "At each gate, review and advance the members waiting there. And each cycle, let the automatic reset do its job, then spot-check the members starting over."
+    },
+    {
+      "id": "wrap",
+      "section": "Wrap-up",
+      "say": "A pipeline turns a messy, months-long process into something you can see at a glance and correct in a click. Set it up once, let the feeds do the tracking, and spend your time on the members who need you."
+    },
+    {
+      "id": "outro",
+      "say": "Next: building a pipeline from a template, step by step."
+    }
+  ]
+}

@@ -12,7 +12,9 @@
 # configuration. Ensure all required secrets (SECRET_KEY, ENCRYPTION_KEY,
 # ENCRYPTION_SALT, DB_PASSWORD, REDIS_PASSWORD, ALLOWED_ORIGINS) are set in
 # .env before deploying — the app refuses to start in production with
-# insecure/missing values.
+# insecure/missing values. It also refuses plain database and cache
+# connections (SECURITY_REQUIRE_TLS below): the bundled MySQL and Redis have no
+# TLS, so with them set SECURITY_REQUIRE_TLS=false in .env.
 # ============================================
 
 services:

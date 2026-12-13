@@ -1,0 +1,84 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/05-training-officer-guide.md — CHAPTER 3",
+  "series": "Training Officer, Part 1",
+  "chapter": "Chapter 3",
+  "title": "Training Programs and Requirements",
+  "callout": "Requirements are what members owe. Programs gather them.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "programs",
+      "section": "Programs and requirements",
+      "say": "Training is set up at two levels. A program is a curriculum, like a recruit school or an annual recertification. Programs live under Curriculum, on the Programs tab, and New Pipeline opens the wizard that builds one."
+    },
+    {
+      "id": "inside",
+      "say": "Open a program to see what it is made of. Each item is a requirement, one thing a member owes, like annual training hours or a fit test. Add requirement links another one the department already has."
+    },
+    {
+      "id": "list",
+      "section": "Requirements",
+      "say": "Requirements have their own tab, beside Programs. Each card says how it is measured, how often it comes due, and who it applies to."
+    },
+    {
+      "id": "template",
+      "say": "The quickest start is Use Template. There are starters for NFPA annual training, National Registry recertification, CPR, the OSHA hazmat and bloodborne pathogens refreshers, HIPAA, SCBA fit testing, and more."
+    },
+    {
+      "id": "prefill",
+      "say": "Picking one saves nothing. It fills in the Create Requirement form, so you can check it before it counts against anyone. This one is a certification, renewed every two years."
+    },
+    {
+      "id": "course",
+      "say": "For a certification or a courses requirement, pick the course from your library. Don't type its name. Compliance matches the course record, so a requirement built from typed names can show everyone as incomplete. If you have one, reopen it and pick the courses."
+    },
+    {
+      "id": "fresh",
+      "say": "Below it, Require a recent completion is off by default. Turned on, only completions from the last so many days count. That limits how old a record may be, which is separate from how often the requirement repeats."
+    },
+    {
+      "id": "created",
+      "say": "Choose Create Requirement, and it joins the list."
+    },
+    {
+      "id": "scratch",
+      "section": "Building one yourself",
+      "say": "For anything else, choose Create Requirement and start from a blank form. Give it a name, then a type, which decides how progress is measured. For hours, enter the hours required."
+    },
+    {
+      "id": "frequency",
+      "say": "Frequency sets how often it comes due. Annual, every two years, quarterly, monthly, or one time. Under Training Categories, pick the categories whose training counts toward it."
+    },
+    {
+      "id": "shift",
+      "say": "Leave Shift Credit unticked for ordinary training hours, like these hazmat hours. Tick it only when time on shift should count, and the requirement is graded from shifts worked on the Shift Compliance report. A shifts requirement starts ticked."
+    },
+    {
+      "id": "existing",
+      "say": "Then decide what happens to the people already on your roster. Apply it to everyone, exempt existing members, or give them a catch-up deadline. Adding a requirement in March shouldn't make half the department non-compliant overnight."
+    },
+    {
+      "id": "deadline",
+      "say": "Create it. The card says that members who joined before today have until the deadline."
+    },
+    {
+      "id": "attendance",
+      "section": "Drill attendance",
+      "say": "Not every requirement is about hours. For turning up to sixty percent of company drills, choose Session Attendance, and enter Sessions to Attend as a percentage. There is no hours box."
+    },
+    {
+      "id": "override",
+      "say": "A drill counts only if it is linked to the requirement, which you do when you create the session. A leave or a waiver covering the day excuses it. Tick Allow the Chief to override it, if the Chief may mark it met for a member. Then create it."
+    },
+    {
+      "id": "registry",
+      "say": "And below your own list, Import from Registry brings in the NFPA, Pro Board and National Registry requirements, so you don't have to type the standards in."
+    }
+  ]
+}

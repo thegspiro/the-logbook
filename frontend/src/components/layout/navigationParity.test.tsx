@@ -116,7 +116,10 @@ describe('side and top navigation parity', () => {
     granted = null;
   });
 
-  it('offers every destination in both layouts', () => {
+  // Clicking every row of both full menus is CPU-bound: about 2.6s on an idle
+  // machine, so the 5s default failed whenever the host was busy (a pre-commit
+  // run beside a video render). Nothing here waits on timing; it just needs room.
+  it('offers every destination in both layouts', { timeout: 20_000 }, () => {
     const side = sideDestinations();
     const top = topDestinations();
 

@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — SHORT 15e",
+  "title": "Stop Losing Scoring When Your Phone Locks",
+  "callout": "Autosave, while the test is live",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Scoring a skill sheet in the bay. The phone locks, you come back, and everything since you last pressed Save is gone.",
+      "caption": "Phone locks, scoring gone"
+    },
+    {
+      "id": "live",
+      "say": "Not anymore. The active test screen saves itself while the evaluation is live.",
+      "caption": "Saves as you go"
+    },
+    {
+      "id": "back",
+      "say": "Close it, open it again, and every mark is where you left it.",
+      "caption": "Every mark kept"
+    },
+    {
+      "id": "save",
+      "say": "Save still works. You just don't have to remember it.",
+      "caption": "Save still works"
+    }
+  ]
+}

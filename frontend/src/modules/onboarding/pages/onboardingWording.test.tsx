@@ -104,6 +104,26 @@ describe('Sign-In Method', () => {
     expect(screen.getAllByText(/Until then members sign in with passwords/)).toHaveLength(3);
     expect(screen.queryByText(/No password management needed/)).not.toBeInTheDocument();
   });
+
+  it('names every setting the server needs before Google or Microsoft sign-in switches on', () => {
+    renderPage(<AuthenticationChoice />);
+
+    // oauth_service.is_configured requires the redirect URI as well; a card
+    // that left it out described a setup that never turns sign-in on.
+    expect(
+      screen.getByText(/plus GOOGLE_REDIRECT_URI set to this server's Google callback address/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/plus AZURE_AD_REDIRECT_URI set to this server's Microsoft callback address/)
+    ).toBeInTheDocument();
+  });
+
+  it('does not claim LDAP or SAML for Authentik, which The Logbook reaches over OpenID Connect', () => {
+    renderPage(<AuthenticationChoice />);
+
+    expect(screen.queryByText(/LDAP|SAML/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Connects to The Logbook over OpenID Connect/)).toBeInTheDocument();
+  });
 });
 
 describe('Email Platform', () => {

@@ -54,6 +54,14 @@ describe('BallotItemVoterRules', () => {
     });
   });
 
+  // The choice is sent with no rules, and the server copies that kind's
+  // defaults; the builder keeps the item as sent, so the select has to read
+  // the kind it names rather than the rules it does not yet carry.
+  it('keeps showing the kind it follows before the server fills its rules', () => {
+    renderRules({ ...ITEM, eligibility_kind: 'bylaws' });
+    expect(screen.getByLabelText('Voter rules for this item')).toHaveValue('bylaws');
+  });
+
   it('goes back to the election’s rules', async () => {
     const user = userEvent.setup();
     renderRules({ ...ITEM, eligibility_kind: 'bylaws', eligibility_rules: ELECTION_RULES });

@@ -186,7 +186,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           </a>
         </p>
         <p className="text-theme-text-muted mt-2 hidden text-center text-[11px] sm:block">
-          End-to-end encrypted &middot; Self-hosted &middot; HIPAA-aware
+          {/* TLS in transit and AES on sensitive columns; the server decrypts
+              what it stores, so this is not end-to-end encryption. */}
+          Encrypted in transit &middot; Sensitive fields encrypted at rest &middot; Self-hosted &middot; HIPAA-aware
         </p>
       </div>
     </footer>

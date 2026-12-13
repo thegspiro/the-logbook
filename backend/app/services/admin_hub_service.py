@@ -115,6 +115,7 @@ from app.services.training_credit_duplicates import count_open_flags
 from app.services.training_module_config_service import (
     get_practical_skills_method,
 )
+from app.utils.certification_currency import held_by_current_member, not_renewed
 from app.utils.duty_shifts import duty_shifts_only
 from app.utils.org_timezone import scheduling_timezone
 
@@ -802,6 +803,8 @@ async def _training_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
         TrainingRecord.status == TrainingStatus.COMPLETED,
         TrainingRecord.expiration_date.isnot(None),
         TrainingRecord.expiration_date < ctx.today,
+        not_renewed(),
+        held_by_current_member(ctx.organization_id),
         date_column=TrainingRecord.expiration_date,
     )
     if expired_count:

@@ -1,0 +1,82 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — CHAPTER 8",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 8",
+  "title": "Daily Workflow Summary",
+  "callout": "Check the day. Run the event. Close it out.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Every morning",
+      "say": "Here is the chief's routine, put together. Each morning, open the dashboard's My Department tab. Department overview gives the training compliance number, beside upcoming events and open action items."
+    },
+    {
+      "id": "tonight",
+      "say": "Next thirty days opens Events on what is coming up. Tonight's Hose and Ladder Drill has twelve members going."
+    },
+    {
+      "id": "swaps",
+      "say": "Shift swaps waiting for a decision are listed on the Overview of Scheduling Administration, under Needs attention. Review requests opens them, as chapter six showed.",
+      "speak": "Shift swaps waiting for a decision are listed on the Overview of Sked-yooling Administration, under Needs attention. Review requests opens them, as chapter six showed."
+    },
+    {
+      "id": "event",
+      "section": "Before an event",
+      "say": "Before the drill, open its page. The summary shows twelve going and two not going, and the Attendance tab lists everyone who answered."
+    },
+    {
+      "id": "training",
+      "say": "On a training event, check Training details: the course, the lead instructor and the credit hours. Handouts and other materials go under Attachments."
+    },
+    {
+      "id": "qr",
+      "section": "During the event",
+      "say": "Once check-in opens, choose More, then View QR Code, and put the code on a screen at the door. Members scan it with their phone camera and tap Check In."
+    },
+    {
+      "id": "checkin",
+      "say": "For anyone without a phone, the Check In button in the event's header lists the members. Check in Quinn Hale, and the checked in count goes up."
+    },
+    {
+      "id": "finalize",
+      "section": "After the event",
+      "say": "When the drill is over, review the Attendance tab, then select Finalize Attendance. It locks the roster and writes a training record for each member checked in. An applicant who checked in, waiting on a meeting stage, moves on to the next stage."
+    },
+    {
+      "id": "locked",
+      "say": "The event page now offers Reopen Attendance, which the Chief position can use, to correct something and finalize again. Edit still fixes a typo in the title or the description, but the type, the schedule, the check-in rules and the training details are locked, with a note saying why."
+    },
+    {
+      "id": "trends",
+      "section": "Every week",
+      "say": "Each week, look for trends. Attendance Trends, on the Events strip, averages each finished event's attendance rate, and lists the events that drew the most."
+    },
+    {
+      "id": "pipeline",
+      "say": "Prospective Members shows the applicant pipeline as a board, one column per stage, with how long each applicant has waited there."
+    },
+    {
+      "id": "actions",
+      "say": "Back on the dashboard, the Action Items tile opens every open item from meetings and minutes, with the earliest due date at the top. One is overdue."
+    },
+    {
+      "id": "certs",
+      "section": "Every month",
+      "say": "Once a month, get ready for the officers' meeting. In Reports, under Compliance, generate Certification Expiration: who has expired, and who expires within ninety days."
+    },
+    {
+      "id": "outro",
+      "say": "Then look at the equipment. Maintenance due, on the dashboard, counts apparatus maintenance due in the next thirty days. One place, instead of paper, spreadsheets and group texts. Next, the training officer's view."
+    }
+  ]
+}

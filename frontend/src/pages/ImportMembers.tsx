@@ -55,9 +55,10 @@ interface ImportResult {
  *
  * The validator below derives its required/recommended sets from this list, so
  * the template can never again ship a file that its own validator rejects.
- * `status` is deliberately absent: POST /users always creates members as
- * Active and has no field to override it, so a status column would silently
- * discard whatever the department typed.
+ * `status` is deliberately absent: the import does not send one, so an
+ * account starts Active, or Probationary when its membership status is
+ * probationary (the backend's account_status_for_membership). A status column
+ * would silently discard whatever the department typed.
  */
 const TEMPLATE_HEADERS = [
   'firstName',
@@ -843,7 +844,7 @@ const ImportMembers: React.FC = () => {
 
       if (headers.includes(STATUS_HEADER)) {
         toast(
-          'The status column is ignored — every member is created Active. Set status on the member record after importing.',
+          'The status column is ignored. Members are created Active, or Probationary when their membership status is probationary. Change a status on the member record after importing.',
           { icon: '⚠️' }
         );
       }
@@ -1098,7 +1099,7 @@ const ImportMembers: React.FC = () => {
               Fill in member information — <strong>firstName</strong>, <strong>lastName</strong> and{' '}
               <strong>email</strong> are required on every row; the rest are optional
             </li>
-            <li>Replace the sample row — it is imported like any other row if left in</li>
+            <li>Delete the sample row — if it is left in, that row is rejected</li>
             <li>Wrap any value containing a comma in double quotes, or its row will be rejected</li>
             <li>
               {nextMembershipId

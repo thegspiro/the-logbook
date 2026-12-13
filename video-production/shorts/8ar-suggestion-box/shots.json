@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AR",
+  "title": "A Suggestion Box Nobody Can Trace",
+  "callout": "Set up boxes ≠ read boxes",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your department can run as many suggestion boxes as it likes, each with its own reviewers. And every department starts with one for compliance concerns.",
+      "caption": "Suggestion boxes"
+    },
+    {
+      "id": "anonymous",
+      "say": "Tick anonymous, and your name is never stored. Not hidden. Not stored.",
+      "caption": "Your name is never stored"
+    },
+    {
+      "id": "metadata",
+      "say": "The time is kept only to the day, and screenshots lose their hidden location data.",
+      "caption": "Time kept to the day"
+    },
+    {
+      "id": "picture",
+      "say": "The one thing it can't do: if your name is on the screen you captured, it's in the picture. Check before you send.",
+      "caption": "Check your screenshots"
+    },
+    {
+      "id": "key",
+      "say": "If the box allows replies, you get a key. It's shown once, so save it. It's the only way back to your conversation, and nobody can look it up for you.",
+      "caption": "Shown once. Save it."
+    },
+    {
+      "id": "reviewers",
+      "say": "And the officers who set the boxes up can't read them. Only the reviewers named on each box can.",
+      "caption": "Only the named reviewers"
+    }
+  ]
+}

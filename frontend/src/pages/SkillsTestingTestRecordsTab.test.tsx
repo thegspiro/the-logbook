@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
+import { useAuthStore } from '../stores/authStore';
 import SkillsTestingTestRecordsTab from './SkillsTestingTestRecordsTab';
 import { calendarDaysBetween } from '../utils/dateFormatting';
 import type { SkillTestListItem, SkillTestListParams } from '../types/skillsTesting';
@@ -247,6 +248,55 @@ describe('SkillsTestingTestRecordsTab', () => {
 
   // Releasing emails the candidate. A second tap while the first request was
   // still out released it again, and the candidate got two emails.
+  describe('Rejecting a member-run result', () => {
+    it('does not promise the candidate the reason for a submission nobody accepted', async () => {
+      mockTests = [pendingTest];
+      const user = userEvent.setup();
+      renderWithRouter(<SkillsTestingTestRecordsTab />);
+
+      await user.click(screen.getByRole('button', { name: new RegExp(`Void test for ${pendingTest.candidate_name}`) }));
+
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).queryByText(/can see this reason/)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/marked as voided/)).not.toBeInTheDocument();
+      expect(
+        within(dialog).getByText(new RegExp(`${pendingTest.candidate_name} is not shown this reason`))
+      ).toBeInTheDocument();
+    });
+
+    it('still warns that the member can read the reason for a result that stands', async () => {
+      mockTests = [completedTest];
+      const user = userEvent.setup();
+      renderWithRouter(<SkillsTestingTestRecordsTab />);
+
+      await user.click(
+        screen.getByRole('button', { name: new RegExp(`Void test for ${completedTest.candidate_name}`) })
+      );
+
+      expect(within(screen.getByRole('dialog')).getByText(/The member can see this reason/)).toBeInTheDocument();
+    });
+  });
+
+  describe("The officer's own result in the queue", () => {
+    afterEach(() => {
+      useAuthStore.setState({ user: null });
+    });
+
+    it('offers no validate, void or selection on a row where the officer is the candidate', async () => {
+      useAuthStore.setState({ user: { id: pendingTest.candidate_id, permissions: ['training.manage'] } as never });
+      mockTests = [pendingTest];
+      const user = userEvent.setup();
+      renderWithRouter(<SkillsTestingTestRecordsTab />);
+      await user.selectOptions(screen.getByLabelText(/filter by status/i), 'pending_validation');
+
+      const row = screen.getByRole('group', { name: new RegExp(pendingTest.candidate_name) });
+      expect(within(row).queryByRole('button', { name: /^Validate result/ })).not.toBeInTheDocument();
+      expect(within(row).queryByRole('button', { name: /^Void test/ })).not.toBeInTheDocument();
+      expect(within(row).queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(within(row).getByText(/Another officer decides this one/)).toBeInTheDocument();
+    });
+  });
+
   describe('Releasing a result', () => {
     beforeEach(() => {
       mockReleaseTest.mockReset();

@@ -1,0 +1,75 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — CHAPTER 5",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Chapter 5",
+  "title": "Document Management",
+  "callout": "Who can open a file is set on its folder",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "library",
+      "section": "Organizing documents",
+      "say": "Documents, in the sidebar, is the department's filing cabinet, and the secretary usually keeps it. Folders hold the files: operating procedures, policies, forms, training materials and meeting records. Members browse the same folders to find what they need."
+    },
+    {
+      "id": "folder",
+      "say": "Press New Folder, and give it a name and a short description. Then choose who can open it: the whole organization, leadership, or specific positions. Here, personnel policies are for the Fire Chief and the Secretary only."
+    },
+    {
+      "id": "upload",
+      "say": "Press Create Folder, and its card is marked for specific positions. Open it, and press Upload a Document. Choose the file and give it a name. A document has no setting of its own: it follows the rule of the folder it's filed in."
+    },
+    {
+      "id": "waivers",
+      "section": "Waiver management",
+      "say": "Waivers, under Members Administration, excuse a member from requirements for a while, for a leave of absence, medical, or military. On Create Waiver, pick the member. Not yourself, though, not even as Chief: the form says so, and points you to a leave request instead."
+    },
+    {
+      "id": "applies",
+      "say": "Choose the type and the dates, then what it applies to. Meeting Attendance and Shift Requirements is one box, because a leave excuses both. Untick Training Requirements and their training stays on schedule. Tick it, and training is adjusted for the time away. The line under the boxes says exactly what will be created."
+    },
+    {
+      "id": "waiver-save",
+      "say": "Add a reason, and press Create Waiver. Recording a leave also takes the permission to assign shifts, which the Secretary position doesn't hold out of the box, so your chief may need to add it to your position."
+    },
+    {
+      "id": "active",
+      "say": "Active Waivers shows what's in force today, and Deactivate ends one early, after asking first. All Waivers keeps the history, including leaves that have ended or been switched off."
+    },
+    {
+      "id": "forms",
+      "section": "The forms module",
+      "say": "Forms, under Administration, holds the department's own forms: a membership application, an apparatus inspection, a member survey. Each card shows whether it's published and taking submissions, and how many have come in."
+    },
+    {
+      "id": "share",
+      "say": "To share one outside the department, press Share and turn on Public Access. Anyone with the link can now open it, but only members can submit, until you tick Allow submissions without signing in. A visitor who isn't signed in is told so before they start."
+    },
+    {
+      "id": "embed",
+      "say": "If your department has its own website, tick Allow embedding on your website. Someone with access to Organization Settings lists the site once, under Forms. Then copy the embed code into a page. Embed forms that don't need a sign-in, because nobody can sign in inside another site."
+    },
+    {
+      "id": "builder",
+      "say": "Edit Fields opens the builder. Press Add Field and pick a type, here a text area. Call it Previous EMT experience, and make it required. Under Conditional Visibility, show it only when Membership Type equals EMT."
+    },
+    {
+      "id": "conditional",
+      "say": "Press Add Field, and it's marked Required and Conditional. A conditional question is only required while it's showing, so an applicant who picks another type can still submit. And if someone answers it, then changes the answer that shows it, the hidden answer is thrown away."
+    },
+    {
+      "id": "sensitive",
+      "say": "Some questions need more care, like a driving record. Edit the field and tick Sensitive. Its answers are stored encrypted, shown only to staff with the sensitive answers permission, and left out of every download. Managing forms doesn't include that permission, and once an answer is stored this way, it can't be turned off."
+    },
+    {
+      "id": "submissions",
+      "say": "The Submissions tab lists every response to a form, with a globe beside those sent through the public link. Export CSV downloads them, and Results sums them up. Without the sensitive answers permission, you'll see Restricted where those answers would be."
+    }
+  ]
+}

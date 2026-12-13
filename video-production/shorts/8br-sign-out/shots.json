@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BR",
+  "title": "Sign-Out Didn't Go Through",
+  "callout": "Shared computer? Close every browser window.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Signing out, and the connection drops?",
+      "caption": "Signing out"
+    },
+    {
+      "id": "tries",
+      "say": "The app tries three times to confirm your sign-out with the server.",
+      "caption": "Three tries"
+    },
+    {
+      "id": "covers",
+      "say": "If none of them gets through, it covers the screen, because your session may still be live in this browser.",
+      "caption": "Your session may still be live"
+    },
+    {
+      "id": "close",
+      "say": "Close every window of that browser, especially on a shared computer.",
+      "caption": "Close every browser window"
+    },
+    {
+      "id": "retry",
+      "say": "Connection back? Try signing out again.",
+      "caption": "Try signing out again"
+    }
+  ]
+}

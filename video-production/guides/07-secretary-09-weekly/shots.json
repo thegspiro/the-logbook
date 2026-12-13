@@ -1,0 +1,74 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — CHAPTER 8",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Chapter 8",
+  "title": "The Secretary's Weekly Workflow",
+  "callout": "Start the week on My Department",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "dashboard",
+      "section": "Start of the week",
+      "say": "Here's the secretary's job as one routine. Start each week on the dashboard's My Department tab. It gathers what needs you: public requests awaiting a reply, overdue action items, your active members, and what's coming up in the next thirty days."
+    },
+    {
+      "id": "overdue",
+      "say": "Two minutes action items are past due. Select that row, and Action Items opens on exactly those two. Riley has handed in the key holder list, so select Mark complete, and it drops off."
+    },
+    {
+      "id": "open",
+      "say": "Switch the filter to Open, and everything still to do appears, from meetings and from minutes, with the soonest due at the top. To change the task, the person or the due date of an item that came from minutes, edit it in those minutes."
+    },
+    {
+      "id": "meeting",
+      "section": "Before the meeting",
+      "say": "Before a business meeting, go back to the dashboard and select Next thirty days. The meeting is on the list, with fourteen members going. Chapter three covers setting up its event."
+    },
+    {
+      "id": "minutes",
+      "say": "Then open Minutes. Last meeting's minutes are still circulated for review, so Pending Approval reads one; they're due for adoption. When the meeting starts, Record Minutes records it, and its minutes start from your department's outline."
+    },
+    {
+      "id": "after",
+      "section": "After the meeting",
+      "say": "Afterward, settle attendance and select Circulate for Review. A second officer adopts them, which also approves the meeting, as the one before shows. Then publish them to Documents, and make sure every action item has a person and a due date."
+    },
+    {
+      "id": "roster",
+      "section": "Every week",
+      "say": "Each week, keep the roster current. The dashboard's Active members row opens this list, probationary members included. Add new members here, and record a leave or a retirement on the member's profile."
+    },
+    {
+      "id": "requests",
+      "say": "In Events Administration, check what's coming up, and Needs attention. A public event request is waiting for a reply."
+    },
+    {
+      "id": "forms",
+      "say": "Check Forms for new submissions. The Logbook has no separate inbox for records questions, so this department built a Records Request form for them. Select Submissions to read the requests."
+    },
+    {
+      "id": "suggestions",
+      "say": "If you review a suggestion box, open Suggestions. The Review tab counts what's still open."
+    },
+    {
+      "id": "documents",
+      "section": "Every month",
+      "say": "Once a month, check that each adopted set of minutes has reached the Meeting Minutes folder in Documents. Look through the other folders too, and replace anything out of date."
+    },
+    {
+      "id": "attendance",
+      "say": "For the officers' attendance report, open Minutes, then Attendance. Choose the last three months to see who came, whose absences were waived, and who was on leave."
+    },
+    {
+      "id": "year",
+      "section": "Every year",
+      "say": "Before the annual election, switch to twelve months. The Voting column shows who can vote, and why anyone can't. Start with minutes and attendance, then grow into documents, forms and elections."
+    }
+  ]
+}

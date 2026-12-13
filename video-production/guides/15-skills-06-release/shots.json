@@ -1,0 +1,68 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTER 5",
+  "series": "Skills Testing",
+  "chapter": "Chapter 5",
+  "title": "Who Else, and Releasing One",
+  "callout": "A viewer never sees more than the candidate does",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Who else. On a single test, you can name the people who may read the result. A preceptor, or a field training officer."
+    },
+    {
+      "id": "pertest",
+      "say": "This is on the test, not the template, and that is deliberate. The relationship is to the person being tested, not to the skill. Had it been granted on the template, a trainee's preceptor would follow that skill onto every other candidate's results too."
+    },
+    {
+      "id": "search",
+      "say": "Search by name. John Smith is the candidate, and Dana Smiley examined him. Neither of them is offered."
+    },
+    {
+      "id": "why",
+      "say": "The candidate already sees their result however the rules allow, and the examiner always sees what they wrote down. Adding either would be a button that looked like it did something and didn't."
+    },
+    {
+      "id": "add",
+      "say": "Kara Smithers is John's preceptor. Add her to this result."
+    },
+    {
+      "id": "never",
+      "say": "A named viewer never sees more of a result than the candidate does. John sees scores only, so Kara does too. The panel says so, so nobody grants access thinking it hands out more."
+    },
+    {
+      "id": "held",
+      "section": "Releasing one",
+      "say": "This sheet holds its results until an officer releases them."
+    },
+    {
+      "id": "records",
+      "say": "In the test records, release sits right beside void."
+    },
+    {
+      "id": "any",
+      "say": "It shows on any accepted result that hasn't been released, not only under the release rule. It is safe to press twice, and it refuses a result that is never shown anyway, so you don't have to work out which rule a sheet inherited."
+    },
+    {
+      "id": "pending",
+      "say": "A result still waiting to be accepted has no release. There is no decided outcome to hand over yet."
+    },
+    {
+      "id": "release",
+      "say": "Release the result for John, and he is told it is ready."
+    },
+    {
+      "id": "outro",
+      "say": "Next, what to do when a result shouldn't stand."
+    }
+  ]
+}

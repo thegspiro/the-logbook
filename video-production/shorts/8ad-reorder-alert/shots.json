@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AD",
+  "title": "Why Your Reorder Alert Never Fired",
+  "callout": "On hand = in-date lots",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "low",
+      "say": "If you've ever run out of something the system swore you had, this one's for you. Consumables are kept as dated lots: boxes with expiry dates on them.",
+      "caption": "Items at or below their reorder point"
+    },
+    {
+      "id": "lots",
+      "say": "The low-stock alert used to read the item's old quantity field, which nothing keeps up to date. Now on hand comes from your in-date lots, and expired stock counts as zero.",
+      "caption": "Expired lots count as zero"
+    },
+    {
+      "id": "edit",
+      "say": "Edit the item and the old quantity is gone. It shows what the lots hold, and the reorder point is checked against that number.",
+      "caption": "Quantity comes from the lots"
+    }
+  ]
+}

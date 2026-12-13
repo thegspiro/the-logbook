@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BU",
+  "title": "Fix a Typo on a Finalized Event",
+  "callout": "Need to change the times? Reopen attendance first.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Attendance is finalized, and you've spotted a typo in the title. Edit is still there.",
+      "caption": "Edit is still there"
+    },
+    {
+      "id": "locked",
+      "say": "The things the credited hours came from, the type, the times and the check-in rules, are locked.",
+      "caption": "Type, times, check-in: locked"
+    },
+    {
+      "id": "fix",
+      "say": "Everything else you can fix.",
+      "caption": "Everything else: fix it"
+    },
+    {
+      "id": "reopen",
+      "say": "And if you need to change those locked settings, reopen the attendance first.",
+      "caption": "Reopen attendance to change them"
+    }
+  ]
+}
