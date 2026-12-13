@@ -17,14 +17,17 @@ Driven against real rows, through the endpoints a member's taps reach. Pinned:
   a direct signup, and can be waited for;
 * a member who cannot be seated keeps their place, where they stood;
 * nobody is put in line for a seat they could not be given, and the board
-  offers no waiting once signups have closed.
+  offers no waiting once signups have closed;
+* the email a promotion sends is limited per member: once per sheet and a
+  few across sheets in a day, with the seat and the in-app notice unaffected.
 """
 
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import selectinload
 
 from app.api.v1.endpoints import scheduling as scheduling_endpoint
@@ -36,12 +39,21 @@ from app.models.training import (
     ShiftWaitlistEntry,
 )
 from app.schemas.scheduling import ShiftSignupRequest, ShiftWaitlistRequest
-from app.services.scheduling_service import SchedulingService
+from app.services.scheduling_service import (
+    WAITLIST_SEAT_EMAIL_CAP,
+    WAITLIST_SEAT_EMAIL_WINDOW,
+    WAITLIST_SEAT_SUBJECT,
+    SchedulingService,
+)
 from tests.test_event_staffing import _dept, _event
 from tests.test_event_staffing import _member as _plain_member
 from tests.test_event_staffing import _open, _sheet
 
 pytestmark = pytest.mark.integration
+
+
+def _utc(value):
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
 async def _member(db, org, name):
@@ -606,18 +618,174 @@ class TestALineUnblockedElsewhere:
             },
         )
 
-    async def test_a_sheet_moved_apart_from_its_event_seats_nobody(self, db_session):
-        # Scheduling moves the sheet and not the event. Riley is free at the
-        # sheet's new time, but the event is still when Riley is on duty, and
-        # a seat would record them as going to it.
+    async def test_a_sheet_cannot_be_moved_apart_from_its_event(self, db_session):
+        # Scheduling would move the sheet and not the event. Riley is free at
+        # the sheet's new time, but the event is still when Riley is on duty,
+        # and a seat would record them as going to it. The time is changed on
+        # the event, which carries the sheet.
         org, shift, riley, duty = await self._passed_over(db_session)
+        was = (shift.shift_date, shift.start_time, shift.end_time)
+
+        moved, error = await self._move_a_week(db_session, org, shift)
+
+        assert moved is None
+        assert error == (
+            "This signup sheet follows its event. Change the date and time "
+            "on the event and the sheet moves with it."
+        )
+        await db_session.refresh(shift)
+        assert (shift.shift_date, shift.start_time, shift.end_time) == was
+        assert await _seat(db_session, shift, riley) is None
+        assert await _waiting(db_session, shift) == [riley.id]
+
+    async def test_a_sheets_date_alone_cannot_leave_its_events(self, db_session):
+        # Start and end still match the event, but a seat's overlap, leave
+        # and time-off checks are windowed on the sheet's date.
+        from datetime import timedelta
+
+        org, shift, riley, duty = await self._passed_over(db_session)
+
+        moved, error = await SchedulingService(db_session).update_shift(
+            uuid.UUID(shift.id),
+            org.id,
+            {"shift_date": shift.shift_date + timedelta(days=1)},
+        )
+
+        assert moved is None
+        assert "follows its event" in error
+
+    async def test_an_edit_that_leaves_a_sheets_time_alone_is_allowed(self, db_session):
+        # The edit form sends the whole shift back, times included.
+        org, shift, riley, duty = await self._passed_over(db_session)
+
+        saved, error = await SchedulingService(db_session).update_shift(
+            uuid.UUID(shift.id),
+            org.id,
+            {
+                "shift_date": shift.shift_date,
+                "start_time": shift.start_time,
+                "end_time": shift.end_time,
+                "notes": "Park behind the pavilion.",
+            },
+        )
+
+        assert error is None
+        assert saved.notes == "Park behind the pavilion."
+
+    async def test_a_sheet_tied_to_no_event_can_still_be_moved(self, db_session):
+        from app.services.event_staffing_service import sheet_event
+
+        org, shift, riley, duty = await self._passed_over(db_session)
+        event = await sheet_event(db_session, shift.id, org.id)
+        event.staffing_shift_id = None
+        await db_session.commit()
 
         moved, error = await self._move_a_week(db_session, org, shift)
 
         assert error is None
         assert moved is not None
+
+    async def test_rescheduling_the_event_seats_the_member_in_line(self, db_session):
+        # The event moves clear of Riley's duty shift and carries its sheet:
+        # no seat changed, so only the move itself can try the line.
+        from datetime import timedelta
+
+        from app.schemas.event import EventUpdate
+        from app.services.event_service import EventService
+        from app.services.event_staffing_service import sheet_event
+
+        org, shift, riley, duty = await self._passed_over(db_session)
+        event = await sheet_event(db_session, shift.id, org.id)
+        later = event.start_datetime + timedelta(days=7)
+
+        await EventService(db_session).update_event(
+            event.id,
+            org.id,
+            EventUpdate(start_datetime=later, end_datetime=later + timedelta(hours=2)),
+        )
+
+        assert await _seat(db_session, shift, riley) is not None
+        assert await _waiting(db_session, shift) == []
+
+    async def test_rescheduling_the_series_moves_the_sheet_and_seats_the_line(
+        self, db_session
+    ):
+        # "This and future occurrences" moved the events and left each one's
+        # sheet behind, its volunteers still booked for the old time.
+        from datetime import timedelta
+
+        from app.schemas.event import EventUpdate
+        from app.services.event_service import EventService
+        from app.services.event_staffing_service import sheet_event
+
+        org, shift, riley, duty = await self._passed_over(db_session)
+        event = await sheet_event(db_session, shift.id, org.id)
+        later = event.start_datetime + timedelta(days=7)
+
+        moved = await EventService(db_session).update_future_events(
+            event.id,
+            org.id,
+            EventUpdate(start_datetime=later, end_datetime=later + timedelta(hours=2)),
+        )
+
+        assert moved == 1
+        await db_session.refresh(shift)
+        await db_session.refresh(event)
+        assert _utc(shift.start_time) == _utc(event.start_datetime)
+        assert await _seat(db_session, shift, riley) is not None
+
+    async def test_postponing_the_event_seats_the_member_in_line(self, db_session):
+        from datetime import timedelta
+
+        from app.services.event_service import EventService
+        from app.services.event_staffing_service import sheet_event
+
+        org, shift, riley, duty = await self._passed_over(db_session)
+        event = await sheet_event(db_session, shift.id, org.id)
+        later = event.start_datetime + timedelta(days=7)
+
+        await EventService(db_session).postpone_event(
+            event.id,
+            org.id,
+            later,
+            later + timedelta(hours=2),
+            "Rain date",
+            send_notifications=False,
+        )
+
+        assert await _seat(db_session, shift, riley) is not None
+
+    async def test_an_event_moving_away_seats_a_member_waiting_on_a_sheet_nearby(
+        self, db_session
+    ):
+        # Riley holds a seat on one event's sheet and waits on another's that
+        # overlaps it. When the first event moves away, Riley is free for the
+        # second, whose own sheet did not change.
+        from datetime import timedelta
+
+        from app.schemas.event import EventUpdate
+        from app.services.event_service import EventService
+
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        other_event = await _event(db_session, org, officer)
+        await _open(db_session, officer, other_event, ("educator", 1))
+        other = await _sheet(db_session, other_event)
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+        await _wait(db_session, shift, riley)
+        await _sign_up(db_session, other, riley)
+        await _give_up(db_session, shift, jordan)
         assert await _seat(db_session, shift, riley) is None
-        assert await _waiting(db_session, shift) == [riley.id]
+
+        later = other_event.start_datetime + timedelta(days=7)
+        await EventService(db_session).update_event(
+            other_event.id,
+            org.id,
+            EventUpdate(start_datetime=later, end_datetime=later + timedelta(hours=2)),
+        )
+
+        assert await _seat(db_session, shift, riley) is not None
 
     async def test_a_sheet_moved_onto_its_events_time_seats_the_member_in_line(
         self, db_session
@@ -680,3 +848,125 @@ class TestALineUnblockedElsewhere:
 
         waiting = {r["role"]: r["waiting"] for r in enriched["outreach_roles"]}
         assert waiting == {"educator": 1, "tour_guide": 0}
+
+
+@pytest.fixture
+def emailed(monkeypatch):
+    """Whether each notice written asked for an email, in order, by subject."""
+    asked: list[tuple[str, bool]] = []
+    original = SchedulingService._send_notification
+
+    async def recording(self, *args, **kwargs):
+        asked.append((kwargs["subject"], bool(kwargs.get("send_email"))))
+        return await original(self, *args, **kwargs)
+
+    monkeypatch.setattr(SchedulingService, "_send_notification", recording)
+    return lambda: [
+        email for subject, email in asked if subject == WAITLIST_SEAT_SUBJECT
+    ]
+
+
+class TestTheSeatEmailIsRateLimited:
+    """Owner decision, 2026-12-12: the email a promotion sends goes out
+    whatever the department's assignment-email setting says, so it carries its
+    own limit. The seat and the in-app notice are never withheld."""
+
+    async def _round(self, db, shift, holder, waiter):
+        """``holder`` gives the seat up to ``waiter``, who was in line."""
+        await _wait(db, shift, waiter)
+        await _give_up(db, shift, holder)
+        assert await _seat(db, shift, waiter) is not None
+
+    async def test_a_second_seat_on_the_same_sheet_is_not_emailed(
+        self, db_session, emailed
+    ):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        await _sign_up(db_session, shift, jordan)
+
+        await self._round(db_session, shift, jordan, riley)
+        await self._round(db_session, shift, riley, jordan)
+        await self._round(db_session, shift, jordan, riley)
+
+        # Riley, Jordan, then Riley again: Riley's repeat is in-app only.
+        assert emailed() == [True, True, False]
+        notices = await db_session.scalar(
+            select(func.count(NotificationLog.id)).where(
+                NotificationLog.recipient_id == riley.id,
+                NotificationLog.subject == WAITLIST_SEAT_SUBJECT,
+            )
+        )
+        assert notices == 2
+
+    async def test_a_seat_on_another_sheet_is_emailed_up_to_the_cap(
+        self, db_session, emailed
+    ):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        riley = await _member(db_session, org, "riley")
+        service = SchedulingService(db_session)
+        # Seats the waiting list gave Riley on other sheets today.
+        for _ in range(WAITLIST_SEAT_EMAIL_CAP - 1):
+            await service._send_notification(
+                recipient_ids={riley.id},
+                subject=WAITLIST_SEAT_SUBJECT,
+                message="earlier",
+                category="shift_assignment",
+                organization_id=org.id,
+                notification_metadata={"shift_id": str(uuid.uuid4())},
+            )
+        assert await service._waitlist_seat_email_allowed(riley.id, shift.id, org.id)
+
+        await service._send_notification(
+            recipient_ids={riley.id},
+            subject=WAITLIST_SEAT_SUBJECT,
+            message="earlier",
+            category="shift_assignment",
+            organization_id=org.id,
+            notification_metadata={"shift_id": str(uuid.uuid4())},
+        )
+        assert not await service._waitlist_seat_email_allowed(
+            riley.id, shift.id, org.id
+        )
+
+    async def test_a_seat_from_before_the_window_does_not_count(self, db_session):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        riley = await _member(db_session, org, "riley")
+        service = SchedulingService(db_session)
+        await service._send_notification(
+            recipient_ids={riley.id},
+            subject=WAITLIST_SEAT_SUBJECT,
+            message="earlier",
+            category="shift_assignment",
+            organization_id=org.id,
+            notification_metadata={"shift_id": shift.id},
+        )
+        assert not await service._waitlist_seat_email_allowed(
+            riley.id, shift.id, org.id
+        )
+
+        await db_session.execute(
+            update(NotificationLog)
+            .where(NotificationLog.recipient_id == riley.id)
+            .values(
+                sent_at=datetime.now(timezone.utc)
+                - WAITLIST_SEAT_EMAIL_WINDOW
+                - timedelta(minutes=1)
+            )
+        )
+        assert await service._waitlist_seat_email_allowed(riley.id, shift.id, org.id)
+
+    async def test_another_members_seats_do_not_count(self, db_session):
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        riley = await _member(db_session, org, "riley")
+        sam = await _member(db_session, org, "sam")
+        service = SchedulingService(db_session)
+        await service._send_notification(
+            recipient_ids={riley.id},
+            subject=WAITLIST_SEAT_SUBJECT,
+            message="earlier",
+            category="shift_assignment",
+            organization_id=org.id,
+            notification_metadata={"shift_id": shift.id},
+        )
+        assert await service._waitlist_seat_email_allowed(sam.id, shift.id, org.id)

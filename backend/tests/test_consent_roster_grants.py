@@ -188,6 +188,13 @@ def test_migration_snapshot_matches_the_registry_it_was_written_against():
             "_outreach_assign_grant",
         )._PERMISSION
     )
+    later_grants.add(
+        _load_module(
+            versions
+            / "20261212_1610_b7d2f4a91c35_narrow_outreach_assignment_to_sheets.py",
+            "_outreach_sheet_assign_grant",
+        )._PERMISSION
+    )
     for slug, expected in migration._PRIOR_DEFAULTS.items():
         current = set(DEFAULT_POSITIONS[slug]["permissions"]) - later_grants
         assert current == expected | {PERMISSION}, (

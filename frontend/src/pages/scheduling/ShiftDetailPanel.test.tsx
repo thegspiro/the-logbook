@@ -1584,6 +1584,36 @@ describe('ShiftDetailPanel — a community outreach signup sheet', () => {
     expect(mockCreate.mock.calls[0]?.[1]).toMatchObject({ user_id: 'member-9', outreach_role: 'tour_guide' });
   });
 
+  it('offers the sheet-only assigner no training slot, and sends none', async () => {
+    // The server refuses a training slot from a caller it admitted by the
+    // sheet grant alone, so the option would only ever produce a refusal.
+    grantedPermissions.current = ['scheduling.assign_outreach', 'scheduling.view'];
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={outreachShift as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /Assign someone/ }));
+    expect(screen.queryByRole('checkbox', { name: /Training position/ })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('listbox', { name: 'Select a member' }), 'member-9');
+    await user.click(screen.getByRole('button', { name: 'Assign' }));
+
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+    const sent = mockCreate.mock.calls[0]?.[1];
+    expect(sent).toMatchObject({ user_id: 'member-9', outreach_role: 'tour_guide' });
+    expect(sent).not.toHaveProperty('is_training');
+    expect(sent).not.toHaveProperty('training_program_id');
+    expect(sent).not.toHaveProperty('training_evaluator_id');
+  });
+
+  it('still offers the training slot to a department-wide assigner', async () => {
+    grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={outreachShift as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /Assign someone/ }));
+    expect(screen.getByRole('checkbox', { name: /Training position/ })).toBeInTheDocument();
+  });
+
   it('is headed by the event it staffs, tagged as community outreach', async () => {
     grantedPermissions.current = ['scheduling.view'];
     renderWithRouter(

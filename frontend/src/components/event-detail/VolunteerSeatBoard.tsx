@@ -11,7 +11,8 @@
  * Every change goes through the scheduling endpoints the crew board uses, so
  * the signup window, eligibility and role caps are enforced in one place:
  * signing up, giving your own seat up, and (with `scheduling.assign`, as on the
- * crew board) assigning someone to an open seat.
+ * crew board, or the sheet-only `scheduling.assign_outreach`) assigning someone
+ * to an open seat.
  *
  * A member holding a seat can also offer it to a named colleague (owner
  * decision, 2026-12-12), through the schedule board's own give-up flow: the
@@ -105,7 +106,10 @@ const AssignSeatForm: React.FC<{
 
 const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast, onChanged }) => {
   const { confirm } = useConfirm();
-  const canAssign = useAuthStore((s) => s.checkPermission('scheduling.assign'));
+  // The board is always a signup sheet, so the sheet-only grant is enough.
+  const canAssign = useAuthStore(
+    (s) => s.checkPermission('scheduling.assign') || s.checkPermission('scheduling.assign_outreach')
+  );
   const currentUserId = useAuthStore((s) => s.user?.id ?? null);
   // The offer reads the sheet as a shift and files a swap request, and those
   // two endpoints have their own grants; a seat on the sheet implies neither.

@@ -32,6 +32,7 @@ from app.services.event_request_service import (
     email_volunteer_call,
     get_live_staffing_shift,
     get_staffing_state,
+    note_sheet_moved,
     outreach_timezone,
     roles_still_needed,
     staffing_counts_by_request,
@@ -521,9 +522,12 @@ async def move_event_staffing(
             end = end.replace(tzinfo=timezone.utc)
         if shift.start_time == start and shift.end_time == end:
             return
+        old_date = shift.shift_date
         shift.shift_date = start.astimezone(outreach_timezone(org)).date()
         shift.start_time = start
         shift.end_time = end
+        # The line is tried once the caller has committed the move.
+        note_sheet_moved(db, shift, old_date)
     except Exception as e:
         logger.warning(
             "Could not move staffing shift {} for event {}: {}",

@@ -431,7 +431,9 @@ class TestPartialAndAwkwardEdits:
         preview = await _render(db_session, "order_confirmation", org)
         assert preview["subject"] == "Custom ORD-2026-0042"
         assert "Custom body" in preview["html_body"]
-        assert preview["text_body"].startswith("Order ORD-2026-0042 received")
+        assert preview["text_body"].startswith("Hi ")
+        assert "ORD-2026-0042" in preview["text_body"]
+        assert "Balance due" in preview["text_body"]
 
     async def test_a_blank_subject_falls_back_rather_than_sending_blank(
         self, db_session

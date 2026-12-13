@@ -260,6 +260,15 @@ describe('OpenShiftsTab', () => {
       await waitFor(() => expect(mockCreateAssignment).toHaveBeenCalledTimes(1));
     });
 
+    // The outreach manager's grant seats members on a signup sheet only; the
+    // first shift on this board is a duty shift, where the server refuses it.
+    it('does not try an assignment on a duty shift for the sheet-only grant', async () => {
+      mockPermissions.granted = new Set(['scheduling.assign_outreach']);
+      refuse();
+      await signUp();
+      expect(mockCreateAssignment).not.toHaveBeenCalled();
+    });
+
     // scheduling.manage does not imply scheduling.assign, so the assignment
     // would only earn a second refusal.
     it('does not try an assignment for a scheduling.manage holder', async () => {
@@ -493,6 +502,24 @@ describe('OpenShiftsTab', () => {
     beforeEach(() => {
       mockGetOpenShifts.mockResolvedValue([outreachShift]);
       mockGetEligiblePositions.mockResolvedValue({ positions: ['volunteer'], is_excluded: false });
+    });
+
+    it('falls back to assigning for the sheet-only grant when self-signup is refused', async () => {
+      mockPermissions.granted = new Set(['scheduling.assign_outreach']);
+      mockCreateAssignment.mockReset();
+      mockCreateAssignment.mockResolvedValue({});
+      mockSignupForShift.mockRejectedValue({
+        isAxiosError: true,
+        response: { status: 403, data: { detail: 'Insufficient permissions' } },
+      });
+      const user = userEvent.setup();
+      renderWithRouter(<OpenShiftsTab />);
+
+      await user.click(nth(await screen.findAllByLabelText(/^Sign up for event on /), 0));
+      await screen.findByLabelText('What would you like to do?');
+      await user.click(screen.getByRole('button', { name: 'Confirm Sign Up' }));
+
+      await waitFor(() => expect(mockCreateAssignment).toHaveBeenCalledTimes(1));
     });
 
     it('heads the card with the event and tags it as community outreach', async () => {
