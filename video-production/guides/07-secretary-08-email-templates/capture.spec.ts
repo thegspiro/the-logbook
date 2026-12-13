@@ -1097,11 +1097,14 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
   const lastPreview = (id: string) => [...state.previews].reverse().find((p) => p.id === id)?.body;
   // Toasts sit over the section bar. One stays while the pointer rests on it,
   // so move the pointer away, let them all go, then bring the bar into view.
-  const toSection = async (name: string) => {
+  const clearToasts = async () => {
     await page.mouse.move(SCREEN.width / 2, SCREEN.height * 0.75);
     await expect(page.locator('[data-rht-toaster] [role="status"]')).toHaveCount(0, {
       timeout: 15_000,
     });
+  };
+  const toSection = async (name: string) => {
+    await clearToasts();
     await sections.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     await page.waitForTimeout(800);
     await tap(page, sections.getByRole('button', { name, exact: true }));
@@ -1216,6 +1219,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
     });
 
     await shot('preview', async () => {
+      await clearToasts();
       await tap(page, previewTab);
       await expect(main.getByText('Unsaved', { exact: true })).toBeVisible();
       await expect(email.getByText('Alex Tester')).toBeVisible();
@@ -1235,6 +1239,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
       await centre(page, main.locator('iframe[title="Email template preview"]'));
       await signed.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       await page.waitForTimeout(1500);
+      await clearToasts();
       await tap(page, save);
       await expect.poll(() => state.puts.length).toBe(2);
       expect(state.puts[1]).toEqual({ id: MINUTES.id, body: { html_body: SIGNED } });
@@ -1293,6 +1298,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
       await centre(page, card);
       await expect(main.getByLabel('Phone', { exact: true })).toHaveValue(PHONE);
       await page.waitForTimeout(1800);
+      await clearToasts();
       await tap(page, save);
       await expect.poll(() => state.footerPuts.length).toBe(1);
       expect(state.footerPuts[0]).toEqual({
@@ -1323,6 +1329,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
     const footerSelect = main.locator('#template-footer');
     await shot('pick', async () => {
       await toSection('Templates');
+      await clearToasts();
       await tap(page, editTab);
       await expect(footerSelect).toHaveValue('');
       await expect(footerSelect.locator('option').first()).toHaveText('Department default — Internal — members');
@@ -1330,6 +1337,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
       await choose(page, footerSelect, 'official');
       await expect(main.locator('#footer-hint')).toHaveText(FOOTERS[2]?.description ?? '');
       await page.waitForTimeout(1500);
+      await clearToasts();
       await tap(page, previewTab);
       const closing = email.locator('.footer');
       await expect(closing).toContainText('This is an official department notice from Oakville Fire Department.');
@@ -1341,6 +1349,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
 
     // ── Nine more things you can put in an email ──
     await shot('identifier', async () => {
+      await clearToasts();
       await tap(page, editTab);
       const variables = main.getByRole('button', { name: /^Available Variables \(23\)/ });
       await tap(page, variables);
@@ -1359,12 +1368,14 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
       await page.waitForTimeout(300);
       await caretAfter(html, '{{organization_identifier}}');
       await expect(html).toHaveValue(IDENTIFIED);
+      await clearToasts();
       await tap(page, previewTab);
       const signed = email.locator('p', { hasText: 'Regards,' });
       await expect(signed).toContainText('FDID 27104');
       await centre(page, main.locator('iframe[title="Email template preview"]'));
       await signed.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       await page.waitForTimeout(1200);
+      await clearToasts();
       await tap(page, save);
       await expect.poll(() => state.puts.length).toBe(3);
       expect(state.puts[2]).toEqual({ id: MINUTES.id, body: { html_body: IDENTIFIED, footer_key: 'official' } });
@@ -1373,6 +1384,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
 
     // ── Your emails look different now ──
     await shot('previous', async () => {
+      await clearToasts();
       await tap(page, editTab);
       await tap(page, group('Events & Scheduling'));
       await tap(page, row('Event Reminder'));
@@ -1385,10 +1397,12 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
       await tap(page, panel.getByRole('button', { name: 'Load this wording' }));
       await expect(page.getByText('Loaded into the editor. Check the preview, then Save to keep it.')).toBeVisible();
       await expect(main.locator('#template-subject')).toHaveValue(OLD_SUBJECT);
+      await clearToasts();
       await tap(page, previewTab);
       await expect(email.getByText('Doors open fifteen minutes early', { exact: false })).toBeVisible();
       await centre(page, main.locator('iframe[title="Email template preview"]'));
       await page.waitForTimeout(1500);
+      await clearToasts();
       await tap(page, save);
       await expect.poll(() => state.puts.length).toBe(4);
       expect(state.puts[3]).toEqual({
@@ -1403,6 +1417,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
     });
 
     await shot('reset', async () => {
+      await clearToasts();
       await tap(page, editTab);
       const reset = main.getByRole('button', { name: 'Reset', exact: true });
       await centre(page, reset);
