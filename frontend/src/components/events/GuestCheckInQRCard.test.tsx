@@ -97,6 +97,15 @@ describe('GuestCheckInQRCard', () => {
     expect(getGuestCheckInLink).not.toHaveBeenCalled();
   });
 
+  it('names the switch as the event form labels it', () => {
+    // The form's switch reads "Allow guest (non-member) sign-in"
+    // (CheckInSection); a hint naming any other label sends the manager
+    // looking for a control that is not there.
+    renderCard({ allowGuestCheckIn: false, showOffHint: true });
+
+    expect(screen.getByText('Allow guest (non-member) sign-in')).toBeInTheDocument();
+  });
+
   it('renders nothing while guest check-in is off unless asked to explain', () => {
     const { container } = renderCard({ allowGuestCheckIn: false });
 
