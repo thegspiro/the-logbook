@@ -28,9 +28,19 @@ plain prose in these bodies; everything computed is one variable.
 Deleting a computed variable from a body is allowed and does what it looks
 like: remove ``{{payment_block_html}}`` from the confirmation and members stop
 being told how to pay.
+
+**Each ``_html`` variable has a ``_text`` twin** for the plain-text body,
+derived from it by :func:`fragment_text`. The plain-text bodies used to be a
+single sentence ("Order ORD-2026-0042 has a balance of $53.00."), so a member
+whose client shows the text part, or whose phone previews it, was never told
+what they ordered, how to pay, or where to collect it. Deriving the text from
+the same fragment, rather than writing a second builder beside each one, is
+what keeps the two parts from saying different things.
 """
 
-from typing import Any, Dict, List
+import re
+from html.parser import HTMLParser
+from typing import Any, Dict, List, Optional
 
 from app.models.email_template import EmailTemplateType
 from app.services.email_theme import (
@@ -99,8 +109,14 @@ ORDER_CONFIRMATION_HTML = _shell(
 )
 ORDER_CONFIRMATION_TEXT = """Hi {{first_name}},
 
-Thanks for your order from the {{store_name}}.
-Order {{order_number}} received. Total {{order_total}}.
+Thanks for your order from the {{store_name}}. Your order number is
+{{order_number}}.
+
+{{items_table_text}}
+
+{{payment_block_text}}
+
+{{receipt_footer_text}}
 """ + _FOOTER_TEXT
 
 NEW_ORDER_ADMIN_SUBJECT = "New store order {{order_number}}"
@@ -114,10 +130,12 @@ NEW_ORDER_ADMIN_HTML = _shell(
     subtitle="{{order_total}}",
     tab_note="Order {{order_number}}",
 )
-NEW_ORDER_ADMIN_TEXT = (
-    """{{customer_name}} placed order {{order_number}} for {{order_total}}.
+NEW_ORDER_ADMIN_TEXT = """{{customer_name}} placed order {{order_number}}.
+
+{{items_table_text}}
+
+{{member_notes_text}}
 """ + _FOOTER_TEXT
-)
 
 ORDER_UPDATE_SUBJECT = "Order {{order_number}}{{status_subject_suffix}}"
 ORDER_UPDATE_HTML = _shell(
@@ -128,7 +146,11 @@ ORDER_UPDATE_HTML = _shell(
     chip="Update",
     subtitle="{{order_number}}",
 )
-ORDER_UPDATE_TEXT = """Order {{order_number}}: {{update_message}}
+ORDER_UPDATE_TEXT = """Update on your order {{order_number}}{{status_label_suffix}}.
+
+{{update_message}}
+
+{{payment_block_text}}
 """ + _FOOTER_TEXT
 
 ORDER_CANCELLED_SUBJECT = "Order {{order_number}} cancelled"
@@ -141,7 +163,11 @@ ORDER_CANCELLED_HTML = _shell(
     chip="Cancelled",
     subtitle="{{order_number}}",
 )
-ORDER_CANCELLED_TEXT = """Order {{order_number}} was cancelled.
+ORDER_CANCELLED_TEXT = """Your order {{order_number}} has been cancelled.
+
+{{cancellation_reason_text}}
+
+{{refund_notice_text}}
 """ + _FOOTER_TEXT
 
 PAYMENT_REMINDER_SUBJECT = "Payment reminder — order {{order_number}}"
@@ -157,8 +183,14 @@ PAYMENT_REMINDER_HTML = _shell(
     layout="receipt",
     tab_note="Order {{order_number}}",
 )
-PAYMENT_REMINDER_TEXT = """Order {{order_number}} has a balance of {{balance_due}}.
+PAYMENT_REMINDER_TEXT = (
+    """Your order {{order_number}} still has a balance of {{balance_due}}.
+
+{{items_table_text}}
+
+{{payment_block_text}}
 """ + _FOOTER_TEXT
+)
 
 PAYMENT_RECEIVED_SUBJECT = "Payment received — order {{order_number}}"
 PAYMENT_RECEIVED_HTML = _shell(
@@ -169,7 +201,9 @@ PAYMENT_RECEIVED_HTML = _shell(
     chip="Payment received",
     subtitle="{{order_number}}",
 )
-PAYMENT_RECEIVED_TEXT = """Payment received for order {{order_number}}.
+PAYMENT_RECEIVED_TEXT = """{{payment_summary_text}}
+
+{{balance_notice_text}}
 """ + _FOOTER_TEXT
 
 
@@ -190,6 +224,19 @@ def _window_body(lead: str) -> str:
         {{{{pickup_instructions_html}}}}"""
 
 
+def _window_text(lead: str) -> str:
+    return f"""{lead}
+
+{{{{window_name}}}} — {{{{store_name}}}}
+
+{{{{window_description_text}}}}
+
+{{{{window_extra_text}}}}
+
+{{{{pickup_instructions_text}}}}
+""" + _FOOTER_TEXT
+
+
 WINDOW_OPEN_SUBJECT = "Store orders are open — {{window_name}}"
 WINDOW_OPEN_HTML = _shell(
     "Ordering Is Open",
@@ -198,8 +245,7 @@ WINDOW_OPEN_HTML = _shell(
     chip="Now open",
     subtitle="{{window_name}}",
 )
-WINDOW_OPEN_TEXT = """Store orders are open for {{window_name}}.
-""" + _FOOTER_TEXT
+WINDOW_OPEN_TEXT = _window_text("The department store is now taking orders.")
 
 WINDOW_CLOSING_SUBJECT = "Last call — {{window_name}} closes soon"
 WINDOW_CLOSING_HTML = _shell(
@@ -209,8 +255,7 @@ WINDOW_CLOSING_HTML = _shell(
     chip="Last call",
     subtitle="{{window_name}}",
 )
-WINDOW_CLOSING_TEXT = """The {{window_name}} order window closes soon.
-""" + _FOOTER_TEXT
+WINDOW_CLOSING_TEXT = _window_text("Last call — the store order window closes soon.")
 
 WINDOW_CLOSED_SUBJECT = "Ordering closed — {{window_name}}"
 WINDOW_CLOSED_HTML = _shell(
@@ -219,8 +264,9 @@ WINDOW_CLOSED_HTML = _shell(
     chip="Closed",
     subtitle="{{window_name}}",
 )
-WINDOW_CLOSED_TEXT = """The {{window_name}} order window has closed.
-""" + _FOOTER_TEXT
+WINDOW_CLOSED_TEXT = _window_text(
+    "Ordering has closed and the department is placing the order."
+)
 
 VENDOR_ORDER_PLACED_SUBJECT = "Order placed with the vendor — {{window_name}}"
 VENDOR_ORDER_PLACED_HTML = _shell(
@@ -229,8 +275,7 @@ VENDOR_ORDER_PLACED_HTML = _shell(
     chip="With the vendor",
     subtitle="{{window_name}}",
 )
-VENDOR_ORDER_PLACED_TEXT = """The {{window_name}} order has been placed with the vendor.
-""" + _FOOTER_TEXT
+VENDOR_ORDER_PLACED_TEXT = _window_text("Your order has been placed with the vendor.")
 
 
 # ----------------------------------------------------------------------
@@ -567,3 +612,161 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         ),
     },
 ]
+
+
+# ----------------------------------------------------------------------
+# Plain-text twins of the computed fragments
+# ----------------------------------------------------------------------
+
+
+class _FragmentText(HTMLParser):
+    """Read one of this module's HTML fragments as plain text.
+
+    The fragments are a small, known vocabulary — paragraphs, line breaks, a
+    table of order lines, pay buttons — so this handles exactly that: a
+    paragraph or ``div`` ends a line, a table row is one line with its cells
+    separated, a line break inside a cell becomes a dash so a size stays
+    beside its item, and a link keeps its address, because a pay button with
+    the URL dropped is a pay button nobody can press.
+    """
+
+    _BLOCKS = {"p", "div", "h1", "h2", "h3", "li", "table"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.lines: List[str] = []
+        self._line: List[str] = []
+        self._cells: Optional[List[str]] = None
+        self._href: Optional[str] = None
+        self._link_text: List[str] = []
+
+    def _write(self, text: str) -> None:
+        if self._href is not None:
+            self._link_text.append(text)
+        elif self._cells is not None:
+            if not self._cells:
+                self._cells.append("")
+            self._cells[-1] += text
+        else:
+            self._line.append(text)
+
+    def _end_line(self) -> None:
+        line = " ".join("".join(self._line).split())
+        self._line = []
+        if line:
+            self.lines.append(line)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self._end_line()
+            self._cells = []
+        elif tag in ("td", "th") and self._cells is not None:
+            self._cells.append("")
+        elif tag == "br":
+            if self._cells is not None:
+                self._write(" — ")
+            else:
+                self._end_line()
+        elif tag == "a":
+            self._href = dict(attrs).get("href") or ""
+            self._link_text = []
+        elif tag in self._BLOCKS:
+            self._end_line()
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._href is not None:
+            label = " ".join("".join(self._link_text).split())
+            href = self._href
+            self._href = None
+            if href and href not in ("#", label):
+                self._write(f"{label}: {href}" if label else href)
+            else:
+                self._write(label)
+        elif tag == "tr" and self._cells is not None:
+            cells = [" ".join(cell.split()) for cell in self._cells]
+            self._cells = None
+            row = "   ".join(cell for cell in cells if cell)
+            if row:
+                self.lines.append(row)
+        elif tag in self._BLOCKS:
+            self._end_line()
+
+    def handle_data(self, data):
+        self._write(data)
+
+    def text(self) -> str:
+        self._end_line()
+        return "\n".join(self.lines)
+
+
+def fragment_text(fragment: str) -> str:
+    """The plain-text reading of a computed ``_html`` fragment."""
+    if not fragment:
+        return ""
+    parser = _FragmentText()
+    parser.feed(fragment)
+    parser.close()
+    return parser.text()
+
+
+def text_variable(name: str) -> str:
+    """``items_table_html`` -> ``items_table_text``."""
+    return name[: -len("_html")] + "_text"
+
+
+def with_text_variables(context: Dict[str, Any]) -> Dict[str, Any]:
+    """*context* plus the ``_text`` twin of every computed fragment it carries."""
+    filled = dict(context)
+    for name in RAW_HTML_VARIABLES:
+        if name in context:
+            filled.setdefault(text_variable(name), fragment_text(str(context[name])))
+    return filled
+
+
+_PLACEHOLDER = re.compile(r"\{\{\s*(\w+)\s*\}\}")
+_EXTRA_BLANK_LINES = re.compile(r"\n[ \t]*\n(?:[ \t]*\n)+")
+
+
+def tidy_text(text: str) -> str:
+    """Close the gaps an empty variable leaves in a plain-text body.
+
+    A text body lays each optional part out as its own paragraph, so a
+    receipt footer the store never set would leave a run of blank lines.
+    """
+    return _EXTRA_BLANK_LINES.sub("\n\n", text).strip() + "\n"
+
+
+def render_default_text(template_type: str, context: Dict[str, Any]) -> Optional[str]:
+    """This module's default plain-text body for *template_type*, filled in.
+
+    What a department that never opened Email Templates receives, so the
+    text part is the same whether or not a template row exists.
+    """
+    for defn in DEFAULT_TEMPLATE_DEFS:
+        if defn["type"].value == template_type:
+            filled = with_text_variables(context)
+            return tidy_text(
+                _PLACEHOLDER.sub(
+                    lambda match: str(filled.get(match.group(1), "")), defn["text"]
+                )
+            )
+    return None
+
+
+def _with_text_twins(variables: List[Dict[str, str]]) -> List[Dict[str, str]]:
+    """*variables* plus a documented ``_text`` twin for each computed fragment."""
+    twins = [
+        {
+            "name": text_variable(variable["name"]),
+            "description": f"{variable['description']}, as plain text",
+        }
+        for variable in variables
+        if variable["name"] in RAW_HTML_VARIABLES
+    ]
+    return variables + twins
+
+
+for _type, _variables in TEMPLATE_VARIABLES.items():
+    TEMPLATE_VARIABLES[_type] = _with_text_twins(_variables)
+    SAMPLE_CONTEXT[_type] = with_text_variables(SAMPLE_CONTEXT[_type])
+del _type, _variables

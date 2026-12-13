@@ -2144,10 +2144,14 @@ TEST_SAMPLE_DATES.update(
 # {template type: {variable: days from today}}. The sample's one date in that
 # value is replaced, in the sample's own format (``_DATE``).
 TEST_SAMPLE_PROSE_DATES: Dict[str, Dict[str, int]] = {
-    "storefront_window_open": {"window_extra_html": 14},
-    "storefront_window_closing": {"window_extra_html": 2},
-    "storefront_window_closed": {"window_extra_html": 30},
-    "storefront_vendor_order_placed": {"window_extra_html": 30},
+    # Each window fragment and its plain-text twin carry the same date.
+    "storefront_window_open": {"window_extra_html": 14, "window_extra_text": 14},
+    "storefront_window_closing": {"window_extra_html": 2, "window_extra_text": 2},
+    "storefront_window_closed": {"window_extra_html": 30, "window_extra_text": 30},
+    "storefront_vendor_order_placed": {
+        "window_extra_html": 30,
+        "window_extra_text": 30,
+    },
     # The completion date of the record that was voided.
     "training_record_voided": {"details_html": -30, "details_text": -30},
     **_leave_workflow_templates.SAMPLE_PROSE_DAYS,

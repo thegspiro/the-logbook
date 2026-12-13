@@ -409,3 +409,70 @@ class TestEveryNoticeIsWellFormed:
         service = StorefrontNotificationService(None)
 
         assert await service.send_order_confirmation(_order(), _settings(), _org()) == 0
+
+
+class TestThePlainTextPart:
+    """The text part says what the HTML says, for a client that shows only it.
+
+    Until 2026-12-13 each text part was one sentence: a payment reminder read
+    "Order ORD-2026-0042 has a balance of $45.00." with no way to pay, and a
+    window notice gave neither the closing time nor where to collect.
+    """
+
+    async def test_the_confirmation_lists_the_items_and_how_to_pay(self):
+        service = StorefrontNotificationService(None)
+        await service.send_order_confirmation(_order(), _settings(), _org())
+
+        text = _last()["text_body"]
+        assert "Job Shirt — Large" in text
+        assert "$45.00" in text
+        assert "Balance due: $45.00" in text
+        assert "FallsChurchFire" in text
+        assert "Questions? Ask the quartermaster." in text
+        assert "<" not in text
+
+    async def test_a_pay_button_keeps_its_address(self):
+        service = StorefrontNotificationService(None)
+        await service.send_payment_reminder(_order(), _settings(), _org())
+
+        message = _last()
+        assert "Pay with Venmo" in message["html_body"]
+        line = next(
+            line
+            for line in message["text_body"].splitlines()
+            if line.startswith("Pay with Venmo")
+        )
+        assert "https://" in line
+
+    async def test_a_window_notice_carries_its_closing_time_and_pickup(self):
+        service = StorefrontNotificationService(None)
+        window = _window(closes_at=datetime(2026, 11, 1, 22, 0, tzinfo=timezone.utc))
+        await service.send_window_opened(
+            window, _settings(), _org(), recipients=["member@example.org"]
+        )
+
+        text = _last()["text_body"]
+        assert "Fall apparel" in text
+        assert "Orders close" in text
+        assert "Collect at the station office." in text
+
+    async def test_a_cancellation_gives_its_reason(self):
+        service = StorefrontNotificationService(None)
+        await service.send_order_cancelled(
+            _order(), "The vendor discontinued the style.", _settings(), _org()
+        )
+
+        assert "The vendor discontinued the style." in _last()["text_body"]
+
+    async def test_an_empty_part_leaves_no_run_of_blank_lines(self):
+        service = StorefrontNotificationService(None)
+        await service.send_order_update(
+            _order(payment_status=StorePaymentStatus.WAIVED),
+            "Payment waived.",
+            _settings(),
+            _org(),
+        )
+
+        text = _last()["text_body"]
+        assert "Payment waived." in text
+        assert "\n\n\n" not in text
