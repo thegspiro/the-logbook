@@ -14,7 +14,6 @@ path — so it errs toward naming every endpoint it cannot verify.
 
 import ast
 import inspect
-import textwrap
 from pathlib import Path
 
 import pytest
@@ -165,26 +164,25 @@ def test_the_waiver_attachment_entry_points_route_through_the_scanning_service()
 
 def test_a_waiver_heic_is_scanned_before_it_is_decoded():
     """libheif parses the member's bytes; the original is scanned first, and
-    the converted JPEG again when it is stored."""
+    the converted JPEG again when it is stored.
+
+    ``_store`` writes exactly what ``_as_stored`` returned: inline, for one
+    occurrence, or precomputed once for every occurrence a series stores
+    (``submit_series_with_attachments``'s own ``converted`` — scanning and
+    decoding the same bytes once per occurrence, up to
+    ``MAX_SERIES_REQUESTS`` times, would hold the HEIC decoder's one global
+    slot for every other member's upload for as long as the series takes to
+    store). Either way, nothing reaches ``store_bytes`` that bypassed the
+    scan-then-decode order asserted above.
+    """
     service = attendance_waiver_attachments.AttendanceWaiverAttachmentService
     source = inspect.getsource(service._as_stored)
     assert source.index("self.storage.check(") < source.index("heic_to_jpeg(")
-    # What store_bytes scans and writes is what _as_stored returned: the
-    # call is store_bytes(await self._as_stored(...), ...).
-    tree = ast.parse(textwrap.dedent(inspect.getsource(service._store)))
-    stores = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "store_bytes"
-    ]
-    assert len(stores) == 1
-    first = stores[0].args[0]
-    assert isinstance(first, ast.Await)
-    assert isinstance(first.value, ast.Call)
-    assert isinstance(first.value.func, ast.Attribute)
-    assert first.value.func.attr == "_as_stored"
+    store_source = inspect.getsource(service._store)
+    assert store_source.count("store_bytes(") == 1
+    assert store_source.count("await self._as_stored(upload, member)") == 1
+    series_source = inspect.getsource(service.submit_series_with_attachments)
+    assert series_source.count("await self._as_stored(upload, member)") == 1
 
 
 def test_a_waiver_jpeg_or_png_is_scanned_before_its_metadata_is_removed():
