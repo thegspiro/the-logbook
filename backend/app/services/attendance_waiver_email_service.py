@@ -245,6 +245,21 @@ def series_listing(sessions: Sequence[Tuple[str, date]]) -> str:
     return text
 
 
+def series_what(sessions: Sequence[Tuple[str, date]]) -> str:
+    """What a series notice says the member asked to be excused from:
+    '3 sessions of "Drill": November 20, November 27 and December 4, 2026',
+    '2 sessions: "Drill": ...; "Night Drill": ...', or, for one session, as a
+    single request's notice puts it: '"Drill" on November 20, 2026'."""
+    if len(sessions) == 1:
+        title, day = sessions[0]
+        return f'"{title}" on {series_dates([day])}'
+    one_title = len({title for title, _ in sessions}) == 1
+    return (
+        f"{len(sessions)} sessions{' of' if one_title else ':'} "
+        f"{series_listing(sessions)}"
+    )
+
+
 def review_buttons_html(workflow: AttendanceWaiverWorkflow, request_id: str) -> str:
     """The Approve and Deny buttons, as markup safe to insert unescaped.
 
@@ -324,30 +339,114 @@ class AttendanceWaiverEmails:
                 logger.exception("Failed to reset the session after a series email")
             return 0
 
-    async def _send_for_series(self, org_id: str, action_ids: List[str]) -> int:
-        if not action_ids:
-            return 0
-        pairs = (
-            await self.db.execute(
-                select(AttendanceWaiverRequestAction, AttendanceWaiverRequest)
-                .join(
-                    AttendanceWaiverRequest,
-                    AttendanceWaiverRequest.id
-                    == AttendanceWaiverRequestAction.request_id,
-                )
-                .where(
-                    AttendanceWaiverRequestAction.id.in_(action_ids),
-                    AttendanceWaiverRequestAction.organization_id == org_id,
-                    AttendanceWaiverRequestAction.action
-                    == AttendanceWaiverAction.SUBMITTED,
-                    AttendanceWaiverRequest.organization_id == org_id,
-                )
-                .order_by(
-                    AttendanceWaiverRequest.event_start_snapshot,
-                    AttendanceWaiverRequest.id,
-                )
+    async def send_for_series_decision(
+        self, organization_id: str, action_ids: Sequence[str], member_path: str
+    ) -> int:
+        """The member's one email for approving several requests of a series
+        at once; the count sent.
+
+        ``action_ids`` are the APPROVED rows that one "Approve all" wrote
+        (``AttendanceWaiverService.approve_series``). The email is the
+        department's decided template, filled with every approved date, and
+        it is claimed against the earliest request's row, so a second call
+        sends nothing more. ``member_path`` is where the member's list of
+        requests lives. Never raises.
+        """
+        try:
+            return await self._send_for_series_decision(
+                str(organization_id), [str(a) for a in action_ids], member_path
             )
-        ).all()
+        except Exception:
+            logger.exception(
+                "Failed to email about approving a waiver series starting with "
+                "action {}",
+                action_ids[0] if action_ids else None,
+            )
+            try:
+                await self.db.rollback()
+            except Exception:
+                logger.exception(
+                    "Failed to reset the session after a series decision email"
+                )
+            return 0
+
+    async def _series_pairs(
+        self, org_id: str, action_ids: List[str], action: AttendanceWaiverAction
+    ) -> List[Tuple[AttendanceWaiverRequestAction, AttendanceWaiverRequest]]:
+        """The log rows ``action_ids`` of kind ``action`` with their requests,
+        earliest session first: the first is the row a series email is
+        claimed against."""
+        if not action_ids:
+            return []
+        rows = await self.db.execute(
+            select(AttendanceWaiverRequestAction, AttendanceWaiverRequest)
+            .join(
+                AttendanceWaiverRequest,
+                AttendanceWaiverRequest.id == AttendanceWaiverRequestAction.request_id,
+            )
+            .where(
+                AttendanceWaiverRequestAction.id.in_(action_ids),
+                AttendanceWaiverRequestAction.organization_id == org_id,
+                AttendanceWaiverRequestAction.action == action,
+                AttendanceWaiverRequest.organization_id == org_id,
+            )
+            .order_by(
+                AttendanceWaiverRequest.event_start_snapshot,
+                AttendanceWaiverRequest.id,
+            )
+        )
+        return [(a, r) for a, r in rows.all()]
+
+    async def _send_for_series_decision(
+        self, org_id: str, action_ids: List[str], member_path: str
+    ) -> int:
+        pairs = await self._series_pairs(
+            org_id, action_ids, AttendanceWaiverAction.APPROVED
+        )
+        if not pairs:
+            return 0
+        anchor_action, anchor = pairs[0]
+        requests = [request for _, request in pairs]
+        template_type = _TEMPLATES.get(anchor.workflow, {}).get(_DECIDED)
+        organization = await self.db.get(Organization, org_id)
+        if template_type is None or organization is None:
+            return 0
+        primary = await self._primary(
+            org_id, organization, anchor, anchor_action, _DECIDED
+        )
+        copies = await self._copies(org_id, template_type, primary)
+        names = await self._names(org_id, [anchor.user_id, anchor_action.actor_id])
+        member_name = names.get(str(anchor.user_id), "A member")
+        base = (getattr(settings, "FRONTEND_URL", "") or "").rstrip("/")
+
+        service = EmailService(organization)
+        sent = 0
+        for recipient in primary + copies:
+            context = self._series_decided_context(
+                requests,
+                anchor_action,
+                recipient,
+                member_name,
+                names,
+                f"{base}{member_path}",
+                any(action.note for action, _ in pairs),
+            )
+            if await self._send_once(
+                service,
+                org_id,
+                anchor,
+                anchor_action,
+                recipient,
+                template_type,
+                context,
+            ):
+                sent += 1
+        return sent
+
+    async def _send_for_series(self, org_id: str, action_ids: List[str]) -> int:
+        pairs = await self._series_pairs(
+            org_id, action_ids, AttendanceWaiverAction.SUBMITTED
+        )
         if not pairs:
             return 0
         anchor_action, anchor = pairs[0]
@@ -639,11 +738,7 @@ class AttendanceWaiverEmails:
         with every date and one button to the queue."""
         first = requests[0]
         dates = series_dates([r.session_date for r in requests])
-        listing = series_listing(
-            [(r.event_title_snapshot, r.session_date) for r in requests]
-        )
-        one_title = len({r.event_title_snapshot for r in requests}) == 1
-        what = f"{len(requests)} sessions{' of' if one_title else ':'} {listing}"
+        what = series_what([(r.event_title_snapshot, r.session_date) for r in requests])
         copy_note = (
             " You are receiving a copy for the department's records; no action "
             "is needed from you."
@@ -676,6 +771,50 @@ class AttendanceWaiverEmails:
                     "Logbook."
                 )
             ),
+        }
+
+    @staticmethod
+    def _series_decided_context(
+        requests: Sequence[AttendanceWaiverRequest],
+        action: AttendanceWaiverRequestAction,
+        recipient: _Recipient,
+        member_name: str,
+        names: Dict[str, str],
+        member_url: str,
+        noted: bool,
+    ) -> Dict[str, str]:
+        """The decided template's values for several approvals at once: the
+        same keys as one decision's, so a template a department edited still
+        fills in, with every approved date and a link to the member's list."""
+        first = requests[0]
+        several = len(requests) > 1
+        what = series_what([(r.event_title_snapshot, r.session_date) for r in requests])
+        noun = "requests" if several else "request"
+        whose = f"{member_name}'s {noun}" if recipient.is_copy else f"Your {noun}"
+        outcome, word, _ = _OUTCOMES[AttendanceWaiverAction.APPROVED]
+        copy_note = (
+            " You are receiving a copy for the department's records; no action "
+            "is needed from you."
+        )
+        return {
+            "recipient_name": recipient.name or "there",
+            "member_name": member_name,
+            "session_title": first.event_title_snapshot,
+            "session_date": series_dates([r.session_date for r in requests]),
+            "summary": f"{whose} to be excused from {what} "
+            f"{'were' if several else 'was'} approved."
+            + (copy_note if recipient.is_copy else ""),
+            "outcome": outcome,
+            "outcome_word": word,
+            "decided_by": names.get(str(action.actor_id), "An officer"),
+            # One note was given for the whole batch; as for one decision,
+            # it stays behind sign-in.
+            "decision_note": (
+                NOT_IN_COPY
+                if recipient.is_copy
+                else (NOTE_BEHIND_SIGN_IN if noted else "None")
+            ),
+            "request_url": member_url,
         }
 
     # ------------------------------------------------------------------

@@ -365,6 +365,30 @@ describe('EventDetailPage', () => {
       expect(screen.getByText(/^Postponed from .* — Ladder truck out of service$/)).toBeInTheDocument();
     });
 
+    // Owner decision, 2026-12-12: a warning, shown to everyone who can see the event.
+    it("warns not to publish photos taken without the host's consent", async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        outreach_photos: 'not_consented',
+      });
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText('Do not publish photos')).toBeInTheDocument();
+    });
+
+    it('says nothing about photos taken with consent', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        outreach_photos: 'consented',
+      });
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText(mockEvent.title)).toBeInTheDocument();
+      expect(screen.queryByText('Do not publish photos')).not.toBeInTheDocument();
+    });
+
     it('should display mandatory badge for mandatory events', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue({
         ...mockEvent,

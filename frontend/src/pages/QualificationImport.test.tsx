@@ -26,6 +26,7 @@ const CHECKED: QualificationImportResult = {
   total_rows: 3,
   valid_rows: 1,
   imported: 0,
+  preview_token: 'a'.repeat(64),
   rows: [
     {
       row: 2,
@@ -79,9 +80,28 @@ describe('QualificationImport', () => {
     await user.upload(screen.getByLabelText('Qualifications CSV file'), file);
     await user.click(await screen.findByRole('button', { name: 'Import 1 row' }));
 
-    await waitFor(() => expect(mockImportCsv).toHaveBeenLastCalledWith(file, false));
+    await waitFor(() => expect(mockImportCsv).toHaveBeenLastCalledWith(file, false, 'a'.repeat(64)));
     expect(mockImportCsv).toHaveBeenCalledTimes(2);
     expect(toast.success).toHaveBeenCalledWith('Recorded 1 qualification');
+  });
+
+  it('checks the file again when the import is refused', async () => {
+    mockImportCsv.mockReset();
+    mockImportCsv.mockImplementation((_file: File, dryRun: boolean) =>
+      dryRun
+        ? Promise.resolve(CHECKED)
+        : Promise.reject({ response: { status: 409, data: { detail: 'Check the file again.' } } })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<QualificationImport />);
+
+    const file = csv();
+    await user.upload(screen.getByLabelText('Qualifications CSV file'), file);
+    await user.click(await screen.findByRole('button', { name: 'Import 1 row' }));
+
+    await waitFor(() => expect(mockImportCsv).toHaveBeenCalledTimes(3));
+    expect(mockImportCsv).toHaveBeenLastCalledWith(file, true);
+    expect(toast.error).toHaveBeenCalled();
   });
 
   it('offers no import when no row passed', async () => {

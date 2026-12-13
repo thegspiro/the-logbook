@@ -3609,7 +3609,13 @@ series. The officers who decide get one notice and one email for the series,
 listing the dates, whose **Review requests** button opens the Waiver Requests
 list; each request is still approved or denied on its own; see
 [Training — declining a session that counts](./02-training.md) for the
-details, which are the same. When a
+details, which are the same. Since 2026-12-12 that list shows a series'
+waiting requests together, with **Approve all**: the requests are approved
+earliest first, any that cannot be (past the member's limit, for example) stay
+waiting with the reason shown, and the member gets one notice and one email for
+the batch. Approving a meeting this way writes each waiver onto its minutes
+record, as approving it alone does; see [Training — approving a whole series at
+once](./02-training.md) for the rest. When a
 leave of absence covers the meeting you cannot ask, because the leave already
 excuses it; the **Notes** box then starts filled in with _"On an approved
 leave of absence"_, which you can change. The **Can't** button on the

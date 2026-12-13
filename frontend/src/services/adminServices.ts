@@ -843,28 +843,48 @@ export const memberQualificationService = {
    * Removes one qualification. `source` is the kind of card the officer was
    * looking at: removing an entry made by hand can leave the card standing on
    * completed training, and the server refuses to then remove that on a
-   * repeat of the same request.
+   * repeat of the same request. A card completed training earned is
+   * withdrawn, not deleted; `reason` is kept on it.
    */
   async remove(
     userId: string,
     code: string,
-    source: import('../types/user').MemberQualification['source']
+    source: import('../types/user').MemberQualification['source'],
+    reason?: string
   ): Promise<import('../types/user').MemberQualification[]> {
     const response = await api.delete<import('../types/user').MemberQualification[]>(
       `/users/${userId}/qualifications/${encodeURIComponent(code)}`,
-      { params: { source } }
+      // The reason goes in the body: the address is what access logs keep.
+      reason ? { params: { source }, data: { reason } } : { params: { source } }
+    );
+    return response.data;
+  },
+
+  /** Brings back a qualification an officer withdrew; resolves with the member's updated list. */
+  async restore(userId: string, code: string): Promise<import('../types/user').MemberQualification[]> {
+    const response = await api.post<import('../types/user').MemberQualification[]>(
+      `/users/${userId}/qualifications/${encodeURIComponent(code)}/restore`
     );
     return response.data;
   },
 
   /** Checks a CSV (dryRun) or writes the rows that pass. */
-  async importCsv(file: File, dryRun: boolean): Promise<import('../types/user').QualificationImportResult> {
+  async importCsv(
+    file: File,
+    dryRun: boolean,
+    previewToken?: string
+  ): Promise<import('../types/user').QualificationImportResult> {
     const formData = new FormData();
     formData.append('file', file);
     const response = await api.post<import('../types/user').QualificationImportResult>(
       '/users/qualifications/import',
       formData,
-      { params: { dry_run: dryRun }, headers: { 'Content-Type': 'multipart/form-data' } }
+      {
+        // The token of the check being confirmed: the server refuses to write
+        // anything that check did not show.
+        params: previewToken ? { dry_run: dryRun, preview_token: previewToken } : { dry_run: dryRun },
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }
     );
     return response.data;
   },

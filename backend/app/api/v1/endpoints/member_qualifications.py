@@ -4,9 +4,10 @@ Member Qualifications API Endpoints
 What a member is certified to do (EMT, Paramedic, Driver/Operator, …), entered
 directly rather than as a side effect of a training record:
 
-GET    /users/{user_id}/qualifications          - every qualification on record
-PUT    /users/{user_id}/qualifications/{code}   - record or correct one
-DELETE /users/{user_id}/qualifications/{code}   - withdraw one
+GET    /users/{user_id}/qualifications                 - every one on record
+PUT    /users/{user_id}/qualifications/{code}          - record or correct one
+DELETE /users/{user_id}/qualifications/{code}          - remove or withdraw one
+POST   /users/{user_id}/qualifications/{code}/restore  - bring a withdrawn one back
 POST   /users/qualifications/import             - CSV bulk entry (dry run first)
 
 Shift eligibility reads these rows as of the shift date, so every write here
@@ -21,7 +22,16 @@ Either permission reads the list.
 
 from typing import Annotated, List, Literal, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Body,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,10 +42,14 @@ from app.core.utils import ensure_found, handle_service_errors
 from app.models.user import User
 from app.schemas.member_qualification import (
     MemberQualificationImportResponse,
+    MemberQualificationRemoval,
     MemberQualificationResponse,
     MemberQualificationUpsert,
 )
-from app.services.qualification_import_service import QualificationImportService
+from app.services.qualification_import_service import (
+    ImportPreviewChanged,
+    QualificationImportService,
+)
 from app.services.qualification_service import (
     QUALIFICATIONS,
     QualificationService,
@@ -106,6 +120,16 @@ async def _list_response(
     department_labels = await department_qualification_labels(
         db, str(member.organization_id), [r.qualification_code for r in rows]
     )
+    withdrawers = {str(r.withdrawn_by) for r in rows if r.withdrawn_by}
+    names: dict[str, str] = {}
+    if withdrawers:
+        found = await db.execute(
+            select(User).where(
+                User.id.in_(sorted(withdrawers)),
+                User.organization_id == str(member.organization_id),
+            )
+        )
+        names = {str(u.id): u.full_name for u in found.scalars().all()}
     return [
         MemberQualificationResponse(
             id=str(r.id),
@@ -124,6 +148,10 @@ async def _list_response(
             training_supported=bool(r.training_supported),
             training_granted_on=r.training_granted_on,
             training_expires_on=r.training_expires_on,
+            withdrawn=r.withdrawn_at is not None,
+            withdrawn_at=r.withdrawn_at,
+            withdrawn_by_name=names.get(str(r.withdrawn_by)),
+            withdrawn_reason=r.withdrawn_reason,
         )
         for r in rows
     ]
@@ -222,11 +250,25 @@ async def delete_member_qualification(
             ),
         ),
     ] = None,
+    payload: Annotated[
+        Optional[MemberQualificationRemoval],
+        Body(
+            description=(
+                "Optional. ``reason``: why a card completed training earned "
+                "is being withdrawn; kept on the withdrawn card."
+            ),
+        ),
+    ] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission(*_READERS)),
 ):
     """
-    Withdraw a qualification from a member's record.
+    Remove a qualification from a member's record.
+
+    An entry an officer made is deleted. A card completed training earned is
+    withdrawn: it stays on the record, clears the member for nothing, and
+    only an officer brings it back (restore, or entering it by hand) -- a
+    later completion does not. A card already withdrawn answers 409.
 
     Removing an entry an officer made leaves the card standing where
     completed training still supports it. ``source`` keeps a repeated request
@@ -237,12 +279,15 @@ async def delete_member_qualification(
     """
     await _require_write(db, current_user, code)
     member = await _load_member(db, user_id, current_user.organization_id)
+    reason = payload.reason if payload is not None else None
     try:
         removed = await QualificationService(db).revoke(
             str(member.id),
             str(member.organization_id),
             code,
             expected_source=source,
+            withdrawn_by=str(current_user.id),
+            reason=reason,
         )
     except QualificationSourceChanged:
         raise HTTPException(
@@ -258,9 +303,62 @@ async def delete_member_qualification(
         )
     await db.commit()
 
+    rows = await _list_response(db, member)
+    withdrawn = any(r.qualification_code == code and r.withdrawn for r in rows)
     await log_audit_event(
         db=db,
-        event_type="member_qualification_removed",
+        event_type=(
+            "member_qualification_withdrawn"
+            if withdrawn
+            else "member_qualification_removed"
+        ),
+        event_category="user_management",
+        severity="info",
+        event_data={
+            "target_user_id": str(member.id),
+            "qualification_code": code,
+            **({"reason": reason} if withdrawn else {}),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    return rows
+
+
+@router.post(
+    "/{user_id}/qualifications/{code}/restore",
+    response_model=List[MemberQualificationResponse],
+)
+async def restore_member_qualification(
+    user_id: str,
+    code: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission(*_READERS)),
+):
+    """
+    Bring back a qualification an officer withdrew.
+
+    It counts again on what the member's completed training supports now.
+    Where no record supports it any longer, the withdrawn card is removed.
+    A card that is not withdrawn is left as it is.
+
+    **Requires permission: members.manage, or training.manage for a
+    qualification the department defined**
+    """
+    await _require_write(db, current_user, code)
+    member = await _load_member(db, user_id, current_user.organization_id)
+    service = QualificationService(db)
+    held = await service.list_for_member(str(member.id), str(member.organization_id))
+    if not any(r.qualification_code == code for r in held):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Qualification not found"
+        )
+    await service.restore(str(member.id), str(member.organization_id), code)
+    await db.commit()
+
+    await log_audit_event(
+        db=db,
+        event_type="member_qualification_restored",
         event_category="user_management",
         severity="info",
         event_data={"target_user_id": str(member.id), "qualification_code": code},
@@ -278,6 +376,17 @@ async def import_member_qualifications(
         description="Validate and report without writing; false writes the "
         "rows that passed",
     ),
+    preview_token: Annotated[
+        Optional[str],
+        Query(
+            pattern="^[0-9a-f]{64}$",
+            description=(
+                "The ``preview_token`` of the dry run being confirmed. When "
+                "given, the import is refused with 409 if it would no longer "
+                "write exactly what that dry run reported."
+            ),
+        ),
+    ] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("members.manage")),
 ):
@@ -318,11 +427,27 @@ async def import_member_qualifications(
         )
 
     async with handle_service_errors("Failed to import qualifications"):
-        result = await QualificationImportService(db).import_csv(
-            text, str(current_user.organization_id), dry_run=dry_run
-        )
-        if not dry_run:
-            await db.commit()
+        try:
+            result = await QualificationImportService(db).import_csv(
+                text,
+                str(current_user.organization_id),
+                dry_run=dry_run,
+                preview_token=preview_token,
+            )
+            if not dry_run:
+                await db.commit()
+        except ImportPreviewChanged:
+            # Translated inside the shared handler, which passes an HTTP
+            # error through. Found in review: caught outside it, the handler
+            # had already turned this into a 500. Nothing was committed.
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "The members' records changed since this file was checked, "
+                    "so the import would no longer do what the preview showed. "
+                    "Check the file again."
+                ),
+            )
 
     if not dry_run and result.imported:
         await log_audit_event(
@@ -343,6 +468,7 @@ async def import_member_qualifications(
         total_rows=result.total_rows,
         valid_rows=len(result.rows),
         imported=result.imported,
+        preview_token=result.preview_token,
         rows=[
             {
                 "row": r.row,

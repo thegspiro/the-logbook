@@ -3,8 +3,8 @@
 **Prefix:** `TR` · **Iteration:** 17 · **Reviewed:** 2026-10-19 (pass 9),
 2026-10-24 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12), 2026-11-02
 (pass 13), 2026-11-08 (pass 14), 2026-11-21 (pass 15), 2026-11-25 (pass 16),
-2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19) · **PR:** see
-`PROGRESS.md`'s **Open PR** row
+2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19), 2026-12-12
+(pass 20) · **PR:** see `PROGRESS.md`'s **Open PR** row
 
 **Backend:** `api/v1/endpoints/training.py`,
 `api/v1/endpoints/training_programs.py`,
@@ -33,8 +33,18 @@ serves only `training.py`'s three requirement write routes),
 `models/training.py`, `models/knowledge_test.py` (pass 12),
 `models/shift_evaluation.py` (pass 13),
 `models/training_course_link.py` (added pass 15),
+`schemas/training.py` (in scope since pass 5 — missing from this header
+through pass 19; added here as a correction, not a scope change),
 `schemas/training_program.py`, `schemas/knowledge_test.py` (pass 12),
-`schemas/shift_evaluation.py` (pass 13)
+`schemas/shift_evaluation.py` (pass 13),
+**absorbed pass 20, load-bearing for `training.py`'s course-qualification
+gate and already spot-checked sound by Scheduling's own pass 20 as "Training's
+own declared scope (Feature 17/18)":** `services/qualification_service.py`,
+`services/department_qualification_service.py`,
+`services/qualification_import_service.py`,
+`api/v1/endpoints/qualifications.py`, `api/v1/endpoints/member_qualifications.py`,
+`models/qualification.py`, `schemas/department_qualification.py`,
+`schemas/member_qualification.py`
 **Frontend:** `modules/training`, and the pipeline/program pages under
 `src/pages/` and `src/components/training/` (spot-checked, not read
 line-by-line, in pass 11), including the knowledge-test pages
@@ -2659,6 +2669,362 @@ confirmed) and no change to `node_modules/typescript` vs.
 `node_modules/typescript-native`'s split. Both `npm run typecheck` and
 `npm run lint` then passed clean — **this sandbox's incomplete dependency
 install, not training-core's code, was what the first run hit.**
+
+---
+
+## Pass 20 (2026-12-12) — 0 fixed, 0 new findings; real delta (13 commits, all already-shipped correctness fixes), scope widened to absorb the department-qualification surface (first full first-party review — previously only spot-checked by Scheduling's own pass 20), route count unchanged, TR7-1/TR14-2 re-confirmed unchanged, TR2-8 re-confirmed open with a wider consequence noted
+
+**Step 0.** `gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
+per_page=100` filtered to `claude/security-review-` returned zero results (22
+open PRs total, none matching). PR #5187 (Feature 16, Events & requests, pass 20) was confirmed merged via `gh api .../pulls/5187` → `merged: true`,
+`merged_at: 2026-12-12T22:04:00Z` — not trusted from `PROGRESS.md`'s own "Next
+feature: 17" note, though that note agreed. A fresh `git fetch origin main`
+landed this worktree's `HEAD` (`6fcfef091`) exactly on `origin/main`'s tip, the
+merge commit of #5187. Row 17 (Training core) was confirmed the next `⬜` row
+by reading the table on that commit and flipped to `🔄`.
+
+### Window and method
+
+Baseline `f0047a9ec` (PR #4971's merge, pass 19's own head) — confirmed an
+ancestor of `origin/main` via `git merge-base --is-ancestor` — to `6fcfef091`
+(`origin/main` at the start of this iteration). `git diff --stat` restricted
+to every file this feature declares (all seven endpoint files, both public
+routes, all four model files, all three schema files, `mcp/tools/training.py`,
+`services/requirement_seat.py`, the frontend training module): **real delta**
+in `training.py` (+148/−38), `knowledge_tests.py` (+125/−38),
+`training_sessions.py` (+2/−2), `models/training.py` (+140), `models/
+knowledge_test.py` (−6), `schemas/training.py` (+104/−?), `routes.tsx`
+(+1/−1) — **13 non-merge commits**
+(`git log --no-merges f0047a9ec..HEAD -- <declared files>`), every one read in
+full rather than sampled. Every other declared file (`training_programs.py`,
+`shift_evaluation_templates.py`, `shift_evaluations.py`,
+`api/public/shift_evaluations.py`, `services/requirement_seat.py`,
+`models/shift_evaluation.py`, `models/training_course_link.py`,
+`schemas/training_program.py`'s own surface other than the one dead-code
+commit below, `schemas/knowledge_test.py`, `schemas/shift_evaluation.py`,
+`mcp/tools/training.py`) is byte-identical to pass 19's head, confirmed by a
+zero-line `git diff --stat` on each path, not inferred from the commit
+messages.
+
+### Scope correction: the department-qualification surface is absorbed here
+
+Feature 15 (Scheduling)'s own pass 20 read `app/services/qualification_service.py`
+and the new `app/api/v1/endpoints/qualifications.py` "out of Scheduling's
+declared scope but load-bearing for the trainer-card feature... both Training's
+own declared scope (Feature 17/18)," spot-checked them for permission gating
+and org-scoping, found them sound, and explicitly declined to claim them as a
+Scheduling finding. That spot-check was the only review either file had had —
+neither this file's own header nor `PROGRESS.md`'s row 17 names them, and
+`training.py` (squarely in this feature's own declared scope) imports
+`QUALIFICATIONS`, `QualificationService` and `department_qualification_labels`
+directly from `qualification_service.py`, which makes the dependency
+load-bearing rather than coincidental. Per this task's own instruction to give
+such a file "a full first-party review rather than just trusting the
+spot-check" when it belongs here, this pass read the whole surface line by
+line, not sampled:
+
+- `app/services/qualification_service.py` (1,313 L — the vocabulary, the
+  qualifications a member holds, `grant`/`grant_manual`/`revoke`, and the
+  training-record sync `settle`/`recompute`/`sync_from_training_record`)
+- `app/services/department_qualification_service.py` (429 L — CRUD for a
+  department's own qualifications, including the delete-time cross-check
+  against holders/seats/courses/trainer-cards)
+- `app/services/qualification_import_service.py` (300 L — the CSV import)
+- `app/api/v1/endpoints/qualifications.py` (190 L — the department-catalogue
+  CRUD, 4 routes)
+- `app/api/v1/endpoints/member_qualifications.py` (360 L — a member's own
+  qualification record, 4 routes, registered under `/users`)
+- `app/models/qualification.py` (197 L — `MemberQualification`,
+  `OrganizationQualification`)
+- `app/schemas/department_qualification.py` (81 L, new) and
+  `app/schemas/member_qualification.py` (77 L, +8 this window)
+
+**Why this belongs here rather than Feature 07 (Users & organizations) or
+Feature 15 (Scheduling), despite `member_qualifications.py`'s `/users` URL
+prefix:** every qualification in the built-in vocabulary (EMT, Paramedic,
+Driver/Operator, Firefighter I/II, the two trainer cards) is a training
+credential, `training.py`'s own course-certification gate
+(`_check_course_qualification`) is this feature's code, and the whole surface
+is PHI-adjacent training/certification data in exactly the sense
+`docs/module-audit/training.md`'s scope statement already claims. Absorbed
+into this file's own header above, with a note on `schemas/training.py`'s
+own long-standing (since pass 5) omission from that same header, corrected in
+passing.
+
+**Findings, worked against all seven `CHECKLIST.md` dimensions:**
+
+- **Tenant isolation (XC-3) — clean.** Every by-id/by-code read in both
+  services and both endpoint files filters `organization_id`:
+  `department_qualification_service.py`'s `_get`/`_rows`/`_holder_counts`/
+  `_seats_listing`/`_courses_certifying`/`_trainer_card_seats` all take and
+  filter it; `member_qualifications.py`'s `_load_member` org-scopes the
+  path's `user_id` before any write (closing the XC-3 shape by construction,
+  not by convention); `qualification_service.py`'s `get_member_codes`/
+  `get_member_code_windows`/`get_current_by_member`/`list_for_member`/
+  `grant`/`grant_manual`/`revoke` all take `organization_id` as a required
+  parameter and filter on it, never inferring it from the row found.
+- **Self-escalation (XC-1 family, specific to this feature's domain) —
+  clean, and reviewed with particular care given the credential is
+  operational, not administrative.** A course certifying a _built-in_
+  qualification (driver, officer, EMT, paramedic, firefighter — anything that
+  clears a real shift seat) needs `members.manage` in addition to
+  `training.manage` (`_check_course_qualification`, `training.py:985-1032`,
+  checked only when the value changes so a routine hours correction is not
+  refused); `training.manage` alone may point a course only at a qualification
+  the department defined for itself, which confers no built-in seat
+  (`is_built_in_seat` refuses an entry, stored or new, that borrows a
+  built-in seat's value). The same split is enforced on the direct-entry path:
+  `member_qualifications.py`'s `_require_write` lets `training.manage` write
+  only a code `department_qualification_labels` says this department defined;
+  every other code — built-in or simply undefined — is `members.manage`'s
+  alone. **TR2-8's existing gap (no `assert_different_person` on
+  `create_record`/`create_records_bulk`/`update_record`) still applies and now
+  has a sharper consequence** — see the standing-items note below; not a new
+  finding, since the `members.manage` gate was never meant to govern who may
+  _record_ a completion, only who may decide _what a course certifies_.
+- **Locking discipline (Pitfall #27's shape, applied to a one-row-per-member
+  uniqueness constraint rather than a seat-capacity count) — clean, and
+  unusually well-documented in the code itself.** Every write that could race
+  another transaction for the same row is either a direct `with_for_update()`
+  locking read before the write (`_locked_card`, `department_qualification_
+service._get(..., for_update=True)`, `qualification_service._clear_stale_
+stamps`'s locking read before its bulk `UPDATE`) or an `IntegrityError`
+  retry against the unique constraint (`DepartmentQualificationService.create`'s
+  three-attempt loop, `grant_manual`'s locked-gap-vs-locked-row ordering). Six
+  distinct races are named and fixed in the code's own comments as "Found in
+  review" — the definition-before-the-card lock order in `grant_manual`, the
+  gap-lock-vs-row-lock ordering in the same function, the `settle`/`recompute`
+  stamp-ordering fix in `556e75f72`, and the four further fixes in `677ba0a8f`/
+  `c047012c2`/`31515a307` read in full below. None read as still-open on this
+  pass's own reading of the current code.
+- **Injection/CSV — n/a.** The one `csv` use in this surface
+  (`qualification_import_service.py`) is a reader (`csv.DictReader`), which
+  Pitfall #15 and `CHECKLIST.md` §4 both exempt; no bare `csv.writer`.
+- **Schema/migration integrity — clean.** `OrganizationQualification.
+created_by` is the only `ondelete="SET NULL"` column in either new model and is
+  `nullable=True` (Pitfall #2); every other FK is `ondelete="CASCADE"`. Both
+  tables carry their own unique constraints (`uq_member_qualification` on
+  `(user_id, qualification_code)`, `uq_org_qualification_code` and
+  `uq_org_qualification_name` on `(organization_id, code)`/`(organization_id,
+name_key)`) that the application-level `IntegrityError` retries above exist
+  to race against, not replace.
+- **Audit logging — present** on every mutating route in both endpoint files
+  (`department_qualification_created/updated/deleted`,
+  `member_qualification_saved/removed`, `member_qualifications_imported`).
+
+**Verdict: 0 findings.** This surface was already exceptionally
+review-hardened before this pass reached it — the four same-day follow-up
+commits below are the authors' own second, third and fourth passes over the
+same code, each fixing a race or a semantic gap "found in review," and every
+one of those fixes is present and correct in the code as it stands today.
+
+### The 13 commits, read in full
+
+**The department-qualification feature and its own four same-day follow-ups**
+(all 2026-12-11, all already merged and already tested before this pass began):
+
+- `8978232aa` ("feat(training): let a department define its own
+  qualifications") — the feature itself: `qualifications.py`,
+  `department_qualification_service.py`, the `OrganizationQualification`
+  model and schema, and `training.py`'s `_check_course_qualification`.
+- `31515a307` ("fix(training): close what the review of department
+  qualifications left open") — refuses a department-defined seat value that
+  collides with a built-in seat's name (`is_built_in_seat`); moves the
+  built-in-qualification gate from `training.manage` to `members.manage` on
+  both course-certification and member-entry paths.
+- `c047012c2` ("fix(qualifications): a record keeps what it conferred; names
+  cannot read as codes") — adds `granted_qualification`/`granted_by_course_id`
+  (migration `bd1d36c26e86`, with a backfill of standing completions — read
+  directly, settles existing rows rather than relying on a default); refuses
+  an imported name that reads as a code.
+- `677ba0a8f` ("fix(qualifications): four ways a record's stamp could say the
+  wrong thing") — stops `updated_at` moving on a stamp-only write (so an
+  unrelated course edit does not read as "this record was just edited" to the
+  undo paths); fixes a relink-recompute gap; keeps a record's own cycle
+  (`granted_expiration_months`, same migration) rather than the course's
+  current one; stops a deleted-then-recreated code's completions granting the
+  replacement.
+- `556e75f72` ("Settle a course's existing completions when it starts
+  certifying") — the fourth and final follow-up, read above under "Locking
+  discipline." Confirmed present in `training.py:1126-1133`
+  (`settle_course_change` call on `update_course`) and in
+  `qualification_service.py:773-810`.
+
+**Already-fixed, already-tested correctness fixes, confirmed by direct read
+rather than trusted from their commit messages:**
+
+- `cf7240819` (#5016, 2026-12-08, "read-only skills template view, linked
+  knowledge-test credit and attempt cap") — `knowledge_tests.py`'s
+  `_assert_attempts_remaining` no longer double-counts an online attempt
+  against both the program-owned ledger and a linked department requirement's
+  `progress_notes`. Re-derived the locking shape directly: `lock_attempt_
+capacity` locks the parent `TrainingRequirement` row first (Pitfall #27's
+  "lock the parent" half), then two further `with_for_update()` reads (the
+  `RequirementProgress` rows and the `KnowledgeTestAttempt` rows) settle the
+  count within that lock — no gap between the locking read and the decision.
+  Test: `test_open_attempt_on_one_test_blocks_opening_sibling_test_at_cap`
+  (and the suite run below).
+- `a9c4580b8` ("check a requirement edit on the period boundaries it moves")
+  — `schemas/training.py`'s new `moved_period_day_errors`/`_check_period_days`
+  refuse a requirement period boundary moved onto a day its month does not
+  have (June 31), checked against the _stored_ value so a pre-existing bad
+  boundary an edit does not touch is not retroactively refused. Pure
+  validation; no auth/tenancy surface.
+- `36810ee21` ("Let a requirement set when it escalates to the chief") — adds
+  `escalate_after_days` (nullable, `|| undefined`/null-clears correctly per
+  Pitfall #1) to `TrainingRequirementBase`/`Update`. No new route; existing
+  `update_requirement`/`create_requirement` permission gating unchanged.
+- `207362709` (#5167) and `ff3dc81ac` (#5158) — dead-code removal
+  (`KnowledgeQuestionType`, `ImportStatus`,
+  `ExternalCategoryMappingCreate`/`ExternalUserMappingCreate`,
+  `RequirementProgressCreate`, the skill-checkoff schemas,
+  `RegistryRequirementImport`). Confirmed genuinely unused (no remaining
+  reference in `app/` or `frontend/src/`) rather than trusted from the PR
+  title; the full frontend/backend scoped test runs below (which exercise
+  every surface that would have broken) stayed green.
+- Six `== True`/`== False`/`# noqa: E712` sites across `training.py`
+  converted to `.is_(True)`/`.is_(False)` (part of a repo-wide lint-debt
+  sweep this window, not specific to training) — mechanical, no behavior
+  change.
+
+**Shared files touched only incidentally, out of this feature's own scope,
+already reviewed by their own row:**
+
+- `ef34d3798` ("A full volunteer signup sheet has a waiting list") and
+  `a80959370` ("feat(scheduling): training seats for the driver and officer
+  positions") each add a column to `models/training.py`
+  (`ShiftWaitlistEntry`, `Shift.training_positions`) because `Shift` lives in
+  that file, not because either feature is training-core's. Both already
+  given a full review by their own rows this same lap (EV-16 pass 20's own
+  "outreach signup waiting list" section; SCH-15 pass 20's own "trainer-card"
+  section) — re-read here only far enough to confirm the Pitfall #2/#12 shape
+  (both use CASCADE FKs, no nested JSON mutation), not re-reviewed as this
+  feature's own finding.
+- `6f69815a1` ("Add schema for monthly training emails") adds
+  `TrainingUnmetSince` to `models/training.py` for the same reason. Already
+  given a full review by `docs/app-review/training.md`'s own pass 9
+  (2026-12-11) under Pitfalls #19/#29/#32/#36/#18, re-confirmed sound there;
+  not re-reviewed as a security-review finding of this row, since app-review's
+  pass 9 predates this security-review pass and already covers the same
+  surface in more depth than a spot-check would add here.
+- `4f07c3ede` (test-only, a frontend mock fixture change) touches no
+  production code.
+
+### Route re-enumeration (fresh AST walk, independent of `check_route_permissions.py`)
+
+Walked every `@router.<verb>(...)`-decorated function across all seven
+declared endpoint files with a standalone script (`ast.walk`, checking both
+the function's own `Depends(...)` defaults and a decorator-level
+`dependencies=[...]` kwarg, not `grep -c`): **144 routes**
+(`training.py` 46, `training_programs.py` 48, `training_sessions.py` 13,
+`knowledge_tests.py` 13, `shift_evaluation_templates.py` 8,
+`shift_evaluations.py` 14, `api/public/shift_evaluations.py` 2) — unchanged
+from pass 18/19. 142 of the 144 carry a detected `get_current_user`/
+`require_permission`/`require_all_permissions` dependency; the two that do not
+are `api/public/shift_evaluations.py`'s `get_preceptor_evaluation` and
+`submit_preceptor_evaluation`, which are the feature's own intentionally
+public, token-scoped surface (re-read in full this pass, unchanged from pass
+15/19's confirmation: IP rate-limited before any DB work, fail-closed 404 on
+an unknown/revoked/expired/already-used token, private-cache/no-referrer/
+noindex headers preserved even on the error path via `_refuse`). `python3
+scripts/check_route_permissions.py --strict`: 355 routes repo-wide (unchanged
+from SEC-00 pass 22), 0 errors/0 warnings. `python3 scripts/check_endpoint_
+permissions.py --strict`: 2,447 documented handlers, 0 errors/0 warnings.
+
+### Re-verified standing items
+
+- **TR7-1 — still resolved, unchanged.** No diff this window to
+  `training_programs.py` (the sole remaining enrollment route), confirmed by
+  its own zero-line `git diff --stat` above.
+- **TR14-2, TR3-2, TR4-2 — unchanged (owner-accepted).** Zero diff this
+  window on every file each cites.
+- **TR2-8 — re-confirmed open, consequence now explicitly wider.** Still no
+  `assert_different_person`-style guard on `create_record`/
+  `create_records_bulk`/`update_record` (confirmed by grep across
+  `training.py`, unchanged). What changed is what self-recording can now
+  confer: before this window, an officer recording their own completed
+  training could only self-credit hours/requirement progress; since
+  `8978232aa`, a course can also certify a qualification, and completing one
+  on oneself is granted through the same `_sync_qualifications` path any
+  other member's completion uses — including a built-in qualification that
+  clears a real shift seat (driver, officer, EMT, paramedic), though setting
+  _which_ course certifies a built-in qualification still needs
+  `members.manage`. Added a cross-reference addendum to
+  `docs/KNOWN_LIMITATIONS.md`'s existing TR2-8 entry rather than opening a new
+  finding id, since the underlying gap and the decision it calls for
+  (whether self-recorded completion needs a second officer) are unchanged —
+  only the stakes of leaving it unresolved have grown.
+
+### Spot checks this pass (no new finding)
+
+- **Pitfall #2 (SET NULL / nullable):** re-walked all six declared/absorbed
+  model files by AST for `Column(...)`/`mapped_column(...)` calls carrying
+  `ondelete="SET NULL"` and confirmed `nullable=True` on the same call — 0
+  violations, including the two new absorbed-scope models
+  (`qualification.py`'s `OrganizationQualification.created_by` is the only
+  SET NULL column in either, and is nullable).
+- **Pitfall #25 (LIKE escaping):** the absorbed surface's own LIKE use
+  (`department_qualification_service.py`'s `_holder_counts`/
+  `_courses_certifying`, matching the `dept_` prefix) uses
+  `like_pattern(DEPARTMENT_CODE_PREFIX, prefix=True)` with
+  `escape=LIKE_ESCAPE_CHAR`; the module's one other LIKE call
+  (`training_compliance.py:1965`) is unchanged from every prior pass's
+  confirmation.
+- **Preceptor-link self-or-officer gate:** unchanged from pass 15/19's
+  confirmation (re-read in full above under route re-enumeration).
+
+## Schema & migration notes (pass 20)
+
+Two migrations in this window touch a training-core table, both read in full
+and both settle existing rows (CLAUDE.md Pitfall #35) rather than relying on
+an implicit default:
+
+- `bd1d36c26e86` (`c047012c2`) — adds `training_records.
+granted_qualification`/`granted_by_course_id`/`granted_expiration_months`
+  (all nullable) and backfills standing completions that already support a
+  qualification, so an installation with history does not read every existing
+  card as freshly earned the next time a course is touched.
+- `20261209_0900_e4a7c2b9d1f3_monthly_training_emails.py` (`6f69815a1`) — out
+  of this feature's own declared scope (it is `TrainingUnmetSince`'s
+  migration, reviewed under app-review's own pass 9 above); noted here only
+  because it alters `backend/app/models/training.py`, a file this row
+  declares.
+
+`validate_migrations.py --strict` confirms a single current head,
+`82352ca576a9`, 890 revisions (up from pass 19's 862 — the 28 between include
+both of the above plus 26 out-of-scope additions from other features' work in
+this window, none altering a training-core table beyond the two named).
+
+## Guard tests added (pass 20)
+
+None new from this pass. Every real-delta commit already shipped its own
+test before this pass read it (`test_department_qualifications.py` and its
+siblings for the qualification surface; `test_open_attempt_on_one_test_
+blocks_opening_sibling_test_at_cap` for the attempt-cap fix;
+`test_requirement_escalation_limit.py` for the escalation field), and there is
+no new finding to guard.
+
+## Completion gate (pass 20)
+
+| Check                                                                                                                                                                                              | Result                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/`                                                                                                                                                                      | ✅ 0 violations                                                    |
+| `black --check app/ tests/ alembic/` (ran as `python3 -m black`: a stray 26.5.1 shadowed the pinned 26.10.1 on `PATH`)                                                                             | ✅ clean, 3873 files unchanged                                     |
+| `isort --check-only app/ tests/ alembic/`                                                                                                                                                          | ✅ clean (9.0.2, matches CI pin)                                   |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                  | ✅ single head `82352ca576a9`, 890 revisions                       |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                  | ✅ up to date                                                      |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                  | ✅ 355 routes, 0 errors, 0 warnings                                |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                               | ✅ 2,447 documented handlers, 0 errors, 0 warnings                 |
+| `DB_NAME=intranet_test pytest tests/ -q -k "training or knowledge_test or shift_evaluation or requirement_seat"` (this worktree's shell already exported `DB_NAME=intranet_db`; passed explicitly) | ✅ 3,054 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `DB_NAME=intranet_test pytest tests/ -q -k "qualification"` (the absorbed surface's own suite)                                                                                                     | ✅ 381 passed, 1 pre-existing skip (`py_vapid`)                    |
+| `npm ci` (worktree's `frontend/node_modules` missing)                                                                                                                                              | ✅ restored, 680 packages                                          |
+| `cd frontend && npm run typecheck`                                                                                                                                                                 | ✅ 0 errors                                                        |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                                                                | ✅ 0 errors, 0 warnings                                            |
+| `npx vitest run` (`modules/training`, `components/training`, 4 training pages)                                                                                                                     | ✅ 650 passed (54 files)                                           |
+
+Rotation row 17 → ✅ (pending this PR's merge). Next: Feature 18 (Training
+extended) — re-check `list_pull_requests`/`gh api` fresh rather than trusting
+this note.
 
 ---
 

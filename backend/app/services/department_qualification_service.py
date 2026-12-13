@@ -152,7 +152,9 @@ class DepartmentQualificationService:
         Members whose account is deleted are not counted. An anonymized
         member keeps their grant rows, and no screen can remove one from a
         deleted account, so counting them would leave a definition nobody can
-        ever delete; ``delete`` removes those rows with the definition.
+        ever delete; ``delete`` removes those rows with the definition. A
+        card an officer withdrew is not counted either: the member does not
+        hold it, and the only thing a screen can do with it is bring it back.
 
         ``code`` narrows it to one qualification. ``delete`` asks that way so
         its locking read holds only the rows of the definition going: locking
@@ -175,6 +177,7 @@ class DepartmentQualificationService:
                 MemberQualification.organization_id == organization_id,
                 which,
                 User.deleted_at.is_(None),
+                MemberQualification.withdrawn_at.is_(None),
             )
         )
         if lock:
