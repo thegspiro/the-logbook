@@ -203,6 +203,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // no other shift, which is the same line the server draws.
   const canAssignThisSheet = shift.is_outreach === true && checkPermission('scheduling.assign_outreach');
   const canAssign = checkPermission('scheduling.assign') || isShiftOfficer || canAssignThisSheet;
+  // A training slot starts a trainee report at close-out, which the sheet
+  // grant does not reach: the server refuses it from a caller it admitted by
+  // that grant alone, so the option is not offered to them either.
+  const canMarkTrainingSlot = checkPermission('scheduling.assign') || isShiftOfficer;
   // Filling the roster is not fitting out the rig: the officer who prints the
   // QR card may still not be the one who mounts the truck's NFC tag.
   const canWriteApparatusTags = checkPermission('apparatus.manage_nfc_tags');
@@ -964,9 +968,13 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
         user_id: assignForm.user_id,
         position: assignForm.position,
         ...(isOutreachSheet ? { outreach_role: assignOutreachRole?.role } : {}),
-        is_training: assignForm.is_training,
-        training_program_id: assignForm.is_training ? assignForm.training_program_id || undefined : undefined,
-        training_evaluator_id: assignForm.is_training ? assignForm.training_evaluator_id || undefined : undefined,
+        ...(canMarkTrainingSlot
+          ? {
+              is_training: assignForm.is_training,
+              training_program_id: assignForm.is_training ? assignForm.training_program_id || undefined : undefined,
+              training_evaluator_id: assignForm.is_training ? assignForm.training_evaluator_id || undefined : undefined,
+            }
+          : {}),
         ...(overrideReason ? { override_seat_eligibility: true, override_reason: overrideReason } : {}),
       });
       setSeatOverride(null);
@@ -2842,68 +2850,72 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                         )}
                       </div>
                       {/* Step 3: Training slot (optional) */}
-                      <div className="border-theme-surface-border/60 border-t pt-1">
-                        <label className="text-theme-text-secondary flex cursor-pointer items-center gap-2 text-xs font-medium">
-                          <input
-                            type="checkbox"
-                            checked={assignForm.is_training}
-                            onChange={(e) => setAssignForm((p) => ({ ...p, is_training: e.target.checked }))}
-                            className="border-theme-surface-border rounded"
-                          />
-                          Training position (supervised rider)
-                        </label>
-                        {assignForm.is_training && (
-                          <div className="mt-2 space-y-2 pl-6">
-                            <div>
-                              <label
-                                htmlFor="assign-training-program"
-                                className="text-theme-text-muted mb-1 block text-xs"
-                              >
-                                Program (optional)
-                              </label>
-                              <select
-                                id="assign-training-program"
-                                value={assignForm.training_program_id}
-                                onChange={(e) => setAssignForm((p) => ({ ...p, training_program_id: e.target.value }))}
-                                className={inputCls}
-                              >
-                                <option value="">— No program link —</option>
-                                {trainingPrograms.map((prog) => (
-                                  <option key={prog.id} value={prog.id}>
-                                    {prog.name}
-                                  </option>
-                                ))}
-                              </select>
+                      {canMarkTrainingSlot && (
+                        <div className="border-theme-surface-border/60 border-t pt-1">
+                          <label className="text-theme-text-secondary flex cursor-pointer items-center gap-2 text-xs font-medium">
+                            <input
+                              type="checkbox"
+                              checked={assignForm.is_training}
+                              onChange={(e) => setAssignForm((p) => ({ ...p, is_training: e.target.checked }))}
+                              className="border-theme-surface-border rounded"
+                            />
+                            Training position (supervised rider)
+                          </label>
+                          {assignForm.is_training && (
+                            <div className="mt-2 space-y-2 pl-6">
+                              <div>
+                                <label
+                                  htmlFor="assign-training-program"
+                                  className="text-theme-text-muted mb-1 block text-xs"
+                                >
+                                  Program (optional)
+                                </label>
+                                <select
+                                  id="assign-training-program"
+                                  value={assignForm.training_program_id}
+                                  onChange={(e) =>
+                                    setAssignForm((p) => ({ ...p, training_program_id: e.target.value }))
+                                  }
+                                  className={inputCls}
+                                >
+                                  <option value="">— No program link —</option>
+                                  {trainingPrograms.map((prog) => (
+                                    <option key={prog.id} value={prog.id}>
+                                      {prog.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor="assign-training-evaluator"
+                                  className="text-theme-text-muted mb-1 block text-xs"
+                                >
+                                  Evaluating officer (optional)
+                                </label>
+                                <select
+                                  id="assign-training-evaluator"
+                                  value={assignForm.training_evaluator_id}
+                                  onChange={(e) =>
+                                    setAssignForm((p) => ({ ...p, training_evaluator_id: e.target.value }))
+                                  }
+                                  className={inputCls}
+                                >
+                                  <option value="">— Finalizing officer —</option>
+                                  {memberOptions.map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                      {m.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <p className="text-theme-text-muted text-xs">
+                                A draft training report is created for this member when the shift is finalized.
+                              </p>
                             </div>
-                            <div>
-                              <label
-                                htmlFor="assign-training-evaluator"
-                                className="text-theme-text-muted mb-1 block text-xs"
-                              >
-                                Evaluating officer (optional)
-                              </label>
-                              <select
-                                id="assign-training-evaluator"
-                                value={assignForm.training_evaluator_id}
-                                onChange={(e) =>
-                                  setAssignForm((p) => ({ ...p, training_evaluator_id: e.target.value }))
-                                }
-                                className={inputCls}
-                              >
-                                <option value="">— Finalizing officer —</option>
-                                {memberOptions.map((m) => (
-                                  <option key={m.id} value={m.id}>
-                                    {m.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <p className="text-theme-text-muted text-xs">
-                              A draft training report is created for this member when the shift is finalized.
-                            </p>
-                          </div>
-                        )}
-                      </div>
+                          )}
+                        </div>
+                      )}
                       <div className="flex justify-end gap-2">
                         <button
                           onClick={() => {
