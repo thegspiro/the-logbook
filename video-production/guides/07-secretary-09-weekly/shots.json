@@ -23,7 +23,7 @@
     },
     {
       "id": "open",
-      "say": "Switch the filter to Open, and everything still to do appears, from meetings and from minutes, soonest due first. To change a minutes item's task, assignee or due date, edit it in the minutes it came from."
+      "say": "Switch the filter to Open, and everything still to do appears, from meetings and from minutes, with the soonest due at the top. To change the task, the person or the due date of an item that came from minutes, edit it in those minutes."
     },
     {
       "id": "meeting",

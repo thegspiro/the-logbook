@@ -1166,7 +1166,7 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
         await centre(page, dates);
         await tap(page, dates.getByRole('button', { name: /^Next 30 days/ }));
         await page.waitForURL(/\/events\?range=next-30-days$/);
-        const card = main.getByRole('link', { name: new RegExp(NEXT_TITLE) });
+        const card = main.getByRole('link', { name: new RegExp(`^${NEXT_TITLE}`) });
         await card.waitFor({ timeout: 15_000 });
         await settle(page);
         await expect(main.getByRole('button', { name: 'Clear filter: next 30 days' })).toBeVisible();
