@@ -75,6 +75,24 @@ describe('EmailLinkDomainCard', () => {
     expect(screen.getByText('http://localhost:3000')).toBeInTheDocument();
   });
 
+  it('says FRONTEND_URL is not set when an address was picked because it is blank', async () => {
+    mockGetEmailLinkDomain.mockResolvedValue(domain({ source: 'allowed_origins', configured_url: '' }));
+    render(<EmailLinkDomainCard />);
+    expect(await screen.findByText(/Picked automatically from/)).toHaveTextContent(
+      'Picked automatically from ALLOWED_ORIGINS, because FRONTEND_URL is not set.'
+    );
+    expect(screen.queryByText('(blank)')).not.toBeInTheDocument();
+  });
+
+  it('points a cloud server to the Docker Compose steps rather than a container service', async () => {
+    render(<EmailLinkDomainCard />);
+    await userEvent.click(await screen.findByRole('button', { name: /Changing it on the server instead/ }));
+    expect(screen.getByText(/A cloud virtual machine/).closest('li')).toHaveTextContent(
+      'A cloud virtual machine (AWS, Azure, Google Cloud, DigitalOcean): the Docker Compose steps above apply.'
+    );
+    expect(screen.queryByText(/task definition/)).not.toBeInTheDocument();
+  });
+
   it('warns that a loopback address will not open for recipients', async () => {
     mockGetEmailLinkDomain.mockResolvedValue(
       domain({
@@ -147,7 +165,7 @@ describe('EmailLinkDomainCard', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Changing it on the server instead/ }));
     expect(screen.getByText(/Docker Compose \/ Linux:/)).toBeInTheDocument();
     expect(screen.getByText('Public Site Address')).toBeInTheDocument();
-    expect(screen.getByText(/AWS or other hosting:/)).toBeInTheDocument();
+    expect(screen.getByText(/A cloud virtual machine/)).toBeInTheDocument();
   });
 
   it('is read-only without the System Owner permission', async () => {
