@@ -52,9 +52,9 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ adminHoursSummary
           <p className="text-theme-text-muted text-xs font-medium uppercase">Yearly Requirements</p>
           {adminHoursCompliance.map((req) => {
             const pct = req.requiredHours > 0 ? Math.min(100, (req.loggedHours / req.requiredHours) * 100) : 0;
-            // Same rule as the admin-hours screen: a requirement the raw hours
-            // have not met never reads as met, so the shown figure is held an
-            // increment below the target rather than rounding up onto it.
+            // loggedHours arrives on the quarter, and the server grades that
+            // same figure (owner decision, 2026-12-12), so comparing it here
+            // agrees with the status badge below.
             const met = req.loggedHours >= req.requiredHours;
             const loggedHours = met
               ? roundHoursToQuarter(req.loggedHours)

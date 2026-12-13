@@ -15,6 +15,7 @@ import type {
   AssignableMember,
   CalendarOutreachItem,
   CrewBoard,
+  CrewMessageResult,
   DriverCandidates,
   EditorOptions,
   NightPlanPayload,
@@ -151,6 +152,11 @@ export const apparatusEventService = {
   /** Email the chosen members about the open seats on this night's whole run. */
   async sendSeatCall(eventId: string, payload: SeatCallPayload): Promise<SeatCallResult> {
     const response = await api.post<SeatCallResult>(`${BASE}/events/${eventId}/seat-call`, payload);
+    return response.data;
+  },
+
+  async messageCrew(eventId: string, message: string): Promise<CrewMessageResult> {
+    const response = await api.post<CrewMessageResult>(`${BASE}/events/${eventId}/crew-message`, { message });
     return response.data;
   },
 

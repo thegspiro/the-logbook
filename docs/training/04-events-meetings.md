@@ -2228,6 +2228,16 @@ To change the setting for one night only, use **Edit this night**.
 
 ![Two seat requests on an apparatus night waiting for the coordinator to approve or decline](./images/04-116-apparatus-seat-requests.png)
 
+### Messaging the crew
+
+**Message crew** on the night's crew card sends a message to everyone with a
+seat on that night: "Meet at Station 1 at 5:30", "Santa's suit is in the
+closet". It reaches only that night's crew, not the other nights of the run,
+and goes by email and as a notice in the app. Members can't turn these emails
+off, and it is never a text. The card then shows when the crew was last
+messaged and what was said. The button appears once someone holds a seat, and
+stays after the night so you can send a thank-you.
+
 ### Emailing members about open seats
 
 On a night's event page, **Email members** on the **Apparatus & Crew** card

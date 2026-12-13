@@ -100,7 +100,7 @@ describe('AdminHoursPage requirement rows', () => {
   });
 
   it('does not call a requirement met when the server says it is not', async () => {
-    // 7h53m of 8: the server rounds the figure to 8 and grades the raw minutes.
+    // A status that disagrees with the shown figure: the badge wins.
     getUserCompliance.mockResolvedValue([
       {
         categoryId: 'category-1',
