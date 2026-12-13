@@ -27,8 +27,8 @@
     },
     {
       "id": "providers",
-      "say": "Google and Microsoft Entra ID let members sign in with the work accounts they already have. Each needs a sign-in client registered with Google or Microsoft, with its settings in the server's .env file. Until those are in place, members keep signing in with passwords.",
-      "speak": "Google and Microsoft Entra I.D. let members sign in with the work accounts they already have. Each needs a sign-in client registered with Google or Microsoft, with its settings in the server's dot env file. Until those are in place, members keep signing in with passwords."
+      "say": "Google and Microsoft Entra ID let members sign in with the work accounts they already have. Each needs a sign-in client registered with Google or Microsoft, with its settings, including the callback address, in the server's .env file. Until those are in place, members keep signing in with passwords.",
+      "speak": "Google and Microsoft Entra I.D. let members sign in with the work accounts they already have. Each needs a sign-in client registered with Google or Microsoft, with its settings, including the callback address, in the server's dot env file. Until those are in place, members keep signing in with passwords."
     },
     {
       "id": "authentik",

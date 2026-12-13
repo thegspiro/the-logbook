@@ -707,9 +707,13 @@ test('capture 02-setup-06-finish', async ({ page }) => {
       const google = authCard('Google OAuth');
       const microsoft = authCard('Microsoft Entra ID');
       await expect(google).toHaveAttribute('aria-pressed', 'false');
-      await expect(google).toContainText("in this server's .env. Until then members sign in with passwords.");
+      await expect(google).toContainText(
+        "plus GOOGLE_REDIRECT_URI set to this server's Google callback address. Until then members sign in with passwords."
+      );
       await expect(microsoft).toContainText('Members sign in with their Microsoft 365 work account');
-      await expect(microsoft).toContainText("in this server's .env. Until then members sign in with passwords.");
+      await expect(microsoft).toContainText(
+        "plus AZURE_AD_REDIRECT_URI set to this server's Microsoft callback address. Until then members sign in with passwords."
+      );
       await centre(page, google);
       await page.waitForTimeout(4000);
       await centre(page, microsoft);
