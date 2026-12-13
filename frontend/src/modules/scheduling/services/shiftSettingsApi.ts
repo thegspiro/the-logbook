@@ -19,7 +19,7 @@
 import { useAuthStore } from '../../../stores/authStore';
 import { createApiClient } from '../../../utils/createApiClient';
 import type { ShiftSettings } from '../types/shiftSettings';
-import { DEFAULT_SETTINGS, SETTINGS_KEY } from '../types/shiftSettings';
+import { DEFAULT_SETTINGS, DEFAULT_TRAINER_QUALIFICATIONS, SETTINGS_KEY } from '../types/shiftSettings';
 
 const api = createApiClient();
 
@@ -52,9 +52,28 @@ const currentOrgId = (): string | null => useAuthStore.getState().user?.organiza
 let cache: { orgId: string | null; settings: ShiftSettings } | null = null;
 let inFlight: { orgId: string | null; promise: Promise<ShiftSettings> } | null = null;
 
+/**
+ * The stored trainer cards, or the defaults when the value is not a map of
+ * them. A mirror written before the field existed has no key at all, and a
+ * `null` or an array would otherwise replace the default through the spread
+ * below and be saved back by the settings panel as the department's choice.
+ * An empty map is a real answer — no seat has a trainer card — and is kept.
+ */
+const trainerQualificationsOf = (value: unknown): Record<string, string> => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return { ...DEFAULT_TRAINER_QUALIFICATIONS };
+  }
+  const cards: Record<string, string> = {};
+  for (const [seat, code] of Object.entries(value)) {
+    if (typeof code === 'string' && code) cards[seat] = code;
+  }
+  return cards;
+};
+
 const mergeWithDefaults = (partial: Partial<ShiftSettings>): ShiftSettings => ({
   ...DEFAULT_SETTINGS,
   ...partial,
+  trainerQualifications: trainerQualificationsOf(partial.trainerQualifications),
 });
 
 /** The mirror's localStorage key, or null when there is no organization to

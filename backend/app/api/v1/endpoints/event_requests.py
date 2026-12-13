@@ -70,6 +70,7 @@ from app.schemas.event_request import (
     EventRequestVolunteerCall,
     EventRequestVolunteerCallResult,
     FeedbackFollowUpMark,
+    FeedbackFollowUpNoteChange,
     FeedbackList,
     PublicFeedbackForm,
     PublicFeedbackSent,
@@ -82,6 +83,7 @@ from app.services.apparatus_event_service import (
     ApparatusEventService,
     ConflictsNotAcknowledged,
 )
+from app.services.dashboard_widget_service import STAFFABLE_EVENT_TYPES
 from app.services.event_request_service import (
     AUTOMATIC_TASK_HINTS,
     apply_default_assignee,
@@ -1089,11 +1091,18 @@ async def list_outreach_roles(
     Any signed-in member, not ``events.manage``: this is what the Open Shifts
     signup picker reads to label the seats on an outreach sheet, and the member
     filling one is not an events administrator.
+
+    ``staffable_event_types`` names the event types that can open a signup
+    sheet, so the event and template forms offer one for exactly the types the
+    server will accept rather than keeping a list of their own (pitfall #29).
     """
     org = await db.scalar(
         select(Organization).where(Organization.id == current_user.organization_id)
     )
-    return {"roles": get_outreach_roles(org)}
+    return {
+        "roles": get_outreach_roles(org),
+        "staffable_event_types": list(STAFFABLE_EVENT_TYPES),
+    }
 
 
 # Declared above the catch-all `/{request_id}` on purpose: FastAPI
@@ -1257,14 +1266,15 @@ async def mark_feedback_followed_up(
 )
 async def change_feedback_follow_up_note(
     request_id: str,
-    body: FeedbackFollowUpMark,
+    body: FeedbackFollowUpNoteChange,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
 ):
     """
     Change the note on a low rating already marked as followed up, keeping who
-    followed up and when. An empty note removes it. 400 when the rating has
-    not been marked; 404 when the request is not this department's or has no
+    followed up and when. `note` is required: null or a blank removes it, and
+    a body without it is refused with 422 rather than read as a removal. 400
+    when the rating has not been marked; 404 when the request is not this department's or has no
     feedback.
 
     **Requires permission: events.manage**
@@ -1310,12 +1320,23 @@ async def update_event_request_status(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
 ):
-    """Update the status of an event request."""
+    """Update the status of an event request.
+
+    The read is locking (CLAUDE.md pitfall #36, same reasoning as
+    ``schedule_request``): two submissions of the same transition would
+    otherwise both read the pre-transition status and both pass the check
+    below before either commits, each writing its own notes/assignee/decline
+    reason over the other's. Locking the row serializes them so the second
+    re-reads the already-transitioned status and is rejected by the same
+    check.
+    """
     result = await db.execute(
-        select(EventRequest).where(
+        select(EventRequest)
+        .where(
             EventRequest.id == request_id,
             EventRequest.organization_id == current_user.organization_id,
         )
+        .with_for_update()
     )
     event_request = result.scalar_one_or_none()
     if not event_request:
@@ -1639,6 +1660,20 @@ async def schedule_request(
     Transitions the request to SCHEDULED status, stores the confirmed date,
     and optionally creates a calendar Event with location/room booking
     (which checks for double-booking via LocationService).
+
+    The initial read is a locking one (CLAUDE.md pitfall #36): the handler
+    reads the request's status, decides the transition is legal, and only
+    commits once at the end, with real work (creating the calendar event,
+    copying an apparatus crew, moving the staffing sheet) in between. Two
+    submissions of the same PATCH -- a double-click, or a retry of a request
+    that timed out after it was processed -- would otherwise both read the
+    pre-transition status, both pass the check, and both create their own
+    calendar ``Event``: one commit's `event_id` wins the request's own
+    column, and the other's event is never linked to anything, a phantom
+    entry on the department's calendar. Locking this row serializes the two
+    submissions; the second then re-reads the already-`SCHEDULED` status
+    after the first commits and is rejected by the same transition check
+    below, rather than creating a second event.
     """
     result = await db.execute(
         select(EventRequest)
@@ -1647,6 +1682,7 @@ async def schedule_request(
             EventRequest.id == request_id,
             EventRequest.organization_id == current_user.organization_id,
         )
+        .with_for_update()
     )
     event_request = result.scalar_one_or_none()
     if not event_request:
@@ -1994,12 +2030,19 @@ async def postpone_request(
     Postpone an event request, optionally setting a new date or leaving it open.
 
     Can transition from in_progress or scheduled to postponed.
+
+    The read is locking (CLAUDE.md pitfall #36, same reasoning as
+    ``schedule_request``): without it, two submissions of the same postpone
+    could both read the pre-transition status and both pass the check below
+    before either commits.
     """
     result = await db.execute(
-        select(EventRequest).where(
+        select(EventRequest)
+        .where(
             EventRequest.id == request_id,
             EventRequest.organization_id == current_user.organization_id,
         )
+        .with_for_update()
     )
     event_request = result.scalar_one_or_none()
     if not event_request:

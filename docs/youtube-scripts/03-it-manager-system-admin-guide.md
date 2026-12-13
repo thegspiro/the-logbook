@@ -979,6 +979,24 @@ re-time Chapter 7. Out of the box only the IT Manager's wildcard holds
 > Finalized, and the amended, response and deleted notices. They name the
 > member, period, step and due date, and never a rating or comment."
 
+### WHO IS GETTING WHAT: THE RECIPIENTS TAB (ADDED 2026-12-12)
+
+**[SCREEN: Email Templates → Recipients, Email, By position, Last 30 days;
+open the Fire Chief row; then switch to By message and open one message to
+show its members and the "Change it in:" links]**
+
+> "When the Chief asks why they get so many emails, open the **Recipients**
+> tab. It reads what was actually sent, not what the settings say should be.
+> **By position** shows everything the Chief's position received this month;
+> **By message** shows who got each one. Under each message, **Change it in**
+> takes you to the screen that decides who gets it. Evaluation, medical and
+> leave messages are counted but never name anyone."
+
+**[PRODUCTION NOTE — 2026-12-12. New beat, about 25 seconds (#5153); re-time
+Chapter 7. Needs a demo department with some sent email in the last 30 days.
+In-app subject lines show only if the recording account also has Manage
+Notifications.]**
+
 ### CALENDAR SYNC (25:30 – 26:00)
 
 > "The calendar sync integration lets members export their events and shifts
@@ -2084,6 +2102,21 @@ docker compose exec mysql mysqldump -u root -p intranet_db > backup_$(date +%Y%m
 
 > "This creates a timestamped SQL dump. If anything goes wrong with the update,
 > you can restore from this backup."
+
+**[CALLOUT: "A restart re-runs today's daily tasks"]**
+
+> "One more thing about timing. The daily jobs — certification alerts, reminders,
+> the low-stock email — run at set times on your department's clock. After a
+> restart, every daily job whose time has already passed today runs again, even
+> if it ran on time this morning. Most of them remember what they sent and skip
+> it. The low-stock email doesn't, so your quartermaster gets it twice. If you
+> can, update between midnight and half past twelve, before the first job of
+> the day."
+
+**[PRODUCTION NOTE — 2026-12-11. New beat, about 25 seconds, narration over
+the update commands already on screen; no new footage. Source: app review B24
+pass 9 (#5142), CI2-11 in `docs/KNOWN_LIMITATIONS.md`, still open. Cut the
+beat if the owner decides to persist each task's last run.]**
 
 ### BACKUP STRATEGY (33:00 – 35:00)
 

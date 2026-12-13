@@ -51,14 +51,6 @@ export const READINESS_STRIPE: Record<Readiness, string> = {
   no_checks: 'border-l-theme-surface-border',
 };
 
-/** Sort key so the rigs that need a decision come first. */
-export const READINESS_RANK: Record<Readiness, number> = {
-  out_of_service: 0,
-  attention: 1,
-  in_service: 2,
-  no_checks: 3,
-};
-
 /**
  * The strip and matrix legend, in the order it reads best: outcomes a crew
  * produced, then ones that describe an absence.

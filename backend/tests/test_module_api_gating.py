@@ -280,6 +280,7 @@ DELIBERATELY_UNGATED = {
     "/api/v1/analytics": "reads across several modules at once",
     "/api/v1/compliance": "reads across several modules at once",
     "/api/v1/admin-hours": "a real module, but it has no ModuleSettings field to gate on yet",
+    "/api/v1/qualifications": "the catalogue behind a member's profile and the scheduling seat settings as well as Training admin; gated on training, a department without it could not record the built-in ones",
     # Platform, session and cross-module surfaces. None of these is owned by a
     # single module, so a gate would either be a permanent no-op (the
     # essential modules always report enabled) or would take away a surface

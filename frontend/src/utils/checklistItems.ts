@@ -40,7 +40,3 @@ export const checklistDoneIds = (record: RequirementProgressRecord): string[] =>
 
 export const checklistClaimedIds = (record: RequirementProgressRecord): string[] =>
   record.progress_notes?.checklist_claimed ?? [];
-
-/** Whether a given step is ticked on this record. */
-export const isChecklistItemDone = (record: RequirementProgressRecord, itemId: string): boolean =>
-  checklistDoneIds(record).includes(itemId);

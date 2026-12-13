@@ -3,10 +3,12 @@
 snake_case on the wire, matching the member-service schemas beside it.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.schemas.base import UTCResponseBase
 
 
 class MemberQualificationUpsert(BaseModel):
@@ -31,7 +33,21 @@ class MemberQualificationUpsert(BaseModel):
         return self
 
 
-class MemberQualificationResponse(BaseModel):
+class MemberQualificationRemoval(BaseModel):
+    """What may accompany a removal. Sent in the body, not the address: a
+    reason is about a named member, and the address is what access logs keep."""
+
+    reason: Optional[str] = Field(None, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def _blank_reason(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        return v.strip() or None
+
+
+class MemberQualificationResponse(UTCResponseBase):
     id: str
     user_id: str
     qualification_code: str
@@ -42,6 +58,20 @@ class MemberQualificationResponse(BaseModel):
     notes: Optional[str] = None
     source: Literal["manual", "training_record"]
     in_force: bool
+    #: One the department defined for itself, rather than a built-in one.
+    department_defined: bool = False
+    #: On a card entered by hand: whether completed training also supports
+    #: it, and for which dates. The card is in force while either its own
+    #: window or this one is.
+    training_supported: bool = False
+    training_granted_on: Optional[date] = None
+    training_expires_on: Optional[date] = None
+    #: An officer withdrew a card completed training earned. It stays on
+    #: record and counts for nothing until an officer restores it.
+    withdrawn: bool = False
+    withdrawn_at: Optional[datetime] = None
+    withdrawn_by_name: Optional[str] = None
+    withdrawn_reason: Optional[str] = None
 
 
 class QualificationImportRow(BaseModel):
@@ -65,5 +95,8 @@ class MemberQualificationImportResponse(BaseModel):
     total_rows: int
     valid_rows: int
     imported: int
+    #: A digest of what this result would write. Sent back with the
+    #: confirmation so that nothing the preview did not show is written.
+    preview_token: str
     rows: List[QualificationImportRow]
     errors: List[QualificationImportError]

@@ -67,7 +67,7 @@ an entry costs navigation**, which is what QE-1 is about.
 | QE-9  | The bottom-nav preference is read and written by nothing   | Slows people down | ✅ Fixed (2026-10-02) |
 | QE-10 | Pull-to-refresh is opted into by seven pages               | Slows people down | Open                  |
 | QE-11 | The PWA manifest declares no `share_target`                | Slows people down | Open                  |
-| QE-12 | Four mobile utilities are defined and never used           | Dead code         | Open                  |
+| QE-12 | Four mobile utilities are defined and never used           | Dead code         | ✅ Fixed (2026-12-12) |
 
 ---
 
@@ -346,7 +346,7 @@ check. Depends on a landing route, so it is not a manifest-only change.
 
 ---
 
-### QE-12 — Four mobile utilities are defined and never used
+### QE-12 — Four mobile utilities are defined and never used — ✅ Fixed (2026-12-12)
 
 **Grade:** dead code.
 
@@ -357,6 +357,10 @@ gets adopted years later in a shape nobody intended.
 
 **Suggested fix:** delete them, or use them where the pattern they encode is
 currently being retyped by hand (Pitfall #17's reasoning applies).
+
+**Fixed (2026-12-12).** Deleted, with four more utilities that had no call
+site either: `color-dot`, `glass-surface`, `text-gradient` and `modal-header`
+(`Modal.tsx` uses `modal-header-sticky`, which stays).
 
 ---
 

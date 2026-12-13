@@ -99,6 +99,12 @@ assumes they exist."]**
 > "For each skill, set the evaluation criteria — pass/fail, scored 1-5, or
 > timed. You can add detailed instructions for the evaluator and the member."
 
+**[PRODUCTION NOTE — 2026-12-12. If the builder's **Visibility** field is in
+frame or named, **Assigned Members Only** now means officers plus any member
+who is the candidate on a test run from the sheet (#5161). Until 2026-12-12 it
+behaved as **Officers Only**, so do not say a member "can't open an assigned
+sheet". Details: docs/training/09-skills-testing.md, "Who can see a sheet".]**
+
 ### CONDUCTING A SKILLS TEST (3:45 – 4:45)
 
 **[SCREEN: Navigate to Start Skill Test (StartSkillTestPage)]**
@@ -368,6 +374,29 @@ Say nothing about a specific percentage.]**
 
 > "One thing this never touches: certifications that are expiring soon are
 > always flagged against the real calendar date, no matter how you set this."
+
+**[SCREEN: Thresholds tab, scrolled to Monthly training emails: the Member
+summary, Training officer report and Chief's escalation cards, each with its
+switch, Required — recipients cannot turn this off, and Send me a preview.]**
+
+> "At the bottom of the same tab: **Monthly training emails**. Three of them,
+> each off until you switch it on. The **Member summary** tells every member
+> where they stood at the end of last month. The **Training officer report**
+> lists everyone out of compliance and since when, what's expiring, and who came
+> back. And the **Chief's escalation** names members who've been out of
+> compliance on a requirement longer than you allow — you set that limit on each
+> requirement, under **Tell the chief after this many days out of compliance**.
+> Tick **Required** and recipients can't turn it off. **Send me a preview**
+> before you switch one on."
+
+**[CALLOUT: "Monthly emails: off until you switch them on"]**
+
+**[PRODUCTION NOTE — 2026-12-11. New beat, about 35 seconds (#5095); re-time
+Chapter 3 and the clip table. They go out in the first week of the month,
+graded as of the month before's last day. Switching the chief's escalation on
+ticks Required for it. Previewing the officer report or the chief's
+escalation needs training management access, because they name members.
+Details: docs/training/02-training.md, "Monthly Training Emails".]**
 
 ### GENERATING COMPLIANCE REPORTS (7:15 – 8:15)
 
@@ -736,8 +765,12 @@ green and amber linkage tags on skills._
 > skills testing records if practical evaluations were conducted. File shift
 > completion reports with skill scores for any on-shift training observations."
 
-> "**Monthly:** Review the Compliance Matrix. Identify members falling behind.
-> Plan next month's training calendar to address gaps."
+> "**Monthly:** Review the Compliance Matrix — or, if you switched it on, the
+> training officer report that lands in your inbox on the first. Identify
+> members falling behind. Plan next month's training calendar to address gaps."
+
+**[PRODUCTION NOTE — 2026-12-11. Line extended for the monthly training emails
+(#5095); keep the original if the take predates them.]**
 
 > "**Quarterly:** Generate compliance reports for the Chief and officers.
 > Review and update training requirements if state mandates have changed."
@@ -805,5 +838,26 @@ green and amber linkage tags on skills._
 > Cross-organization or mismatched links are rejected. Finalized attendance feeds
 > only the owned requirement, and deleting a program cannot take a requirement it
 > does not own with it."
+
+## DECEMBER 2026 INSERT — DEPARTMENT QUALIFICATIONS
+
+### Add after Compliance Requirements Configuration — about 0:40 (optional)
+
+**[SCREEN: Training Admin → Curriculum → Qualifications. Add "Rescue Swimmer",
+then the Course Library with a course's Certifies set to it.]**
+
+> "Not every speciality is on the built-in list. Under Curriculum,
+> Qualifications, add your own — say, Rescue Swimmer. Put it on a member from
+> their profile, have a course certify it, and tick it for one of your own
+> seats in Scheduling Settings. It never clears a built-in seat like driver or
+> officer."
+
+**[PRODUCTION NOTE — 2026-12-12 (#5150). Film as a training officer without
+**Manage member profiles**, so the built-in choices in the course's
+**Certifies** list show greyed out — that is the permission split, and it is
+correct. If a card on the member profile is shown, an officer-entered one
+with **Also supported by completed training until …** is the clearest
+example. Details: docs/training/02-training.md, "Department
+Qualifications".]**
 
 **EDITOR:** Add 1:45 and re-time Chapters 2–4 and the clip table. Keep Script 15 as the canonical detailed skills-testing demonstration.

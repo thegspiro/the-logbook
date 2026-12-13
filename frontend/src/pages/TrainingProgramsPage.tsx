@@ -31,6 +31,7 @@ import { getErrorMessage } from '@/utils/errorHandling';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { ProgramImportSummaryView } from '../components/training/ProgramImportSummaryView';
 import { enumLabel } from '@/utils/displayValue';
+import { departmentSeatLabel, useDepartmentSeats } from '../components/training/targetPositions';
 import type {
   TrainingProgram,
   TrainingRequirementEnhanced,
@@ -47,6 +48,7 @@ type TabView = 'programs' | 'requirements' | 'templates';
 // `embedded` renders the page as the Programs tab of TrainingAdminPage, which
 // already supplies the page's header, width and side padding.
 const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
+  const departmentSeats = useDepartmentSeats();
   const tablist = useTablist();
   const navigate = useNavigate();
   const canManage = useAuthStore((s) => s.checkPermission('training.manage'));
@@ -576,7 +578,7 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                           }}
                           tabIndex={0}
                           role="link"
-                          aria-label={`${program.name}${program.target_position ? ` - ${program.target_position}` : ''} - ${program.structure_type}`}
+                          aria-label={`${program.name}${program.target_position ? ` - ${departmentSeatLabel(program.target_position, departmentSeats) ?? program.target_position}` : ''} - ${program.structure_type}`}
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
@@ -584,7 +586,8 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                                 <h3 className="text-theme-text-primary text-xl font-semibold">{program.name}</h3>
                                 {program.target_position && (
                                   <span className="rounded-sm bg-red-500/20 px-2 py-1 text-xs text-red-800 dark:text-red-400">
-                                    {program.target_position}
+                                    {departmentSeatLabel(program.target_position, departmentSeats) ??
+                                      program.target_position}
                                   </span>
                                 )}
                                 <span className="rounded-sm bg-blue-500/20 px-2 py-1 text-xs text-blue-700 dark:text-blue-400">

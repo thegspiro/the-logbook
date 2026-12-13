@@ -1559,6 +1559,11 @@ BOUNDED_JOINS = {
     ("app/services/file_storage_service.py", "remote_storage.labels().values()"): (
         "the remote storage platforms registered in code"
     ),
+    ("app/services/fundraising_service.py", "in_use[:-1]"): (
+        "delete_campaign names which of the eight reference kinds in "
+        "_CAMPAIGN_REFERENCES point at the campaign; all eight together stay "
+        "under the cap (test_fundraising_service checks it)"
+    ),
     ("app/services/minutes_record_service.py", "failed"): (
         "SuggestionApplyConflict has its own 409 handler, which sends the message "
         "and the failed ids without safe_error_detail"

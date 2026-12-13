@@ -86,6 +86,61 @@ async def test_lists_only_what_lapses_within_the_window_after_the_period(
     assert held == {"EMT", "Firefighter I", "Firefighter II", "Driver / Operator"}
 
 
+def _trained_too(card, *, granted, expires):
+    card.training_supported = True
+    card.training_granted_on = granted
+    card.training_expires_on = expires
+    return card
+
+
+async def test_cover_that_runs_on_without_a_gap_is_not_expiring(db_session):
+    """Found in review. A card holds an officer's dates and training's. When
+    the second takes over before the first lapses, the member is covered
+    throughout, and the first one's last day is not when the card lapses."""
+    org_id = await _org(db_session)
+    member = await _member(db_session, org_id, "Robin")
+    takes_over = PERIOD_END + timedelta(days=10)
+    much_later = PERIOD_END + timedelta(days=400)
+    db_session.add_all(
+        [
+            # Training begins five days before the officer's dates end.
+            _trained_too(
+                _qualification(org_id, member, "emt", expires=takes_over),
+                granted=takes_over - timedelta(days=5),
+                expires=much_later,
+            ),
+            # Training begins the day after: still no day uncovered.
+            _trained_too(
+                _qualification(org_id, member, "firefighter_i", expires=takes_over),
+                granted=takes_over + timedelta(days=1),
+                expires=much_later,
+            ),
+            # Training begins after a day with no cover: the card lapses.
+            _trained_too(
+                _qualification(org_id, member, "aemt", expires=takes_over),
+                granted=takes_over + timedelta(days=2),
+                expires=much_later,
+            ),
+        ]
+    )
+    await db_session.flush()
+
+    figures = await _figures(db_session, org_id, member)
+
+    assert figures[KEY]["value"] == [
+        {"label": "Advanced EMT", "expires_on": takes_over.isoformat()}
+    ]
+    current = {
+        line["label"]: line["expires_on"]
+        for line in figures["certifications.current"]["value"]
+    }
+    assert current == {
+        "Advanced EMT": takes_over.isoformat(),
+        "EMT": much_later.isoformat(),
+        "Firefighter I": much_later.isoformat(),
+    }
+
+
 def test_the_catalog_names_the_same_window_the_code_uses():
     assert f"within {CERTIFICATION_EXPIRING_SOON_DAYS} days" in (
         DATA_SOURCES_BY_KEY[KEY].description

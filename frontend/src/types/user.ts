@@ -384,16 +384,6 @@ export interface UserProfileUpdate {
   emergency_contacts?: EmergencyContact[] | undefined;
 }
 
-export interface ArchivedMember {
-  user_id: string;
-  name: string;
-  email?: string;
-  membership_number?: string;
-  rank?: string;
-  archived_at?: string;
-  status_change_reason?: string;
-}
-
 /** `GET /users/{id}/status-change` — the member's most recent status change, as recorded. */
 export interface StatusChangeRecord {
   user_id: string;
@@ -662,6 +652,70 @@ export interface MemberQualification {
   source: 'manual' | 'training_record';
   /** Whether shift eligibility counts it today — computed by the backend's own rule. */
   in_force: boolean;
+  /** One the department defined for itself, rather than a built-in one. */
+  department_defined?: boolean;
+  /**
+   * On a card entered directly: completed training also supports it, for the
+   * dates below. The card is in force while either window is.
+   */
+  training_supported?: boolean;
+  training_granted_on?: string | null;
+  training_expires_on?: string | null;
+  /**
+   * An officer withdrew a card completed training earned. It stays on record,
+   * clears the member for nothing, and only an officer brings it back.
+   */
+  withdrawn?: boolean;
+  withdrawn_at?: string | null;
+  withdrawn_by_name?: string | null;
+  withdrawn_reason?: string | null;
+}
+
+/** A qualification every department has. */
+export interface BuiltInQualification {
+  code: string;
+  label: string;
+  /** The shift seats it clears the holder for. */
+  positions: string[];
+}
+
+/**
+ * A qualification the department defined for itself. It clears a seat only
+ * by that seat listing it in Position Names, and only a seat the department
+ * created can.
+ */
+export interface DepartmentQualification {
+  id: string;
+  code: string;
+  label: string;
+  description: string | null;
+  /** Members with it on record, lapsed grants included. */
+  holders: number;
+  /** Names of the department's seats that list it. */
+  seats: string[];
+  /** Names of the courses whose completion certifies it. */
+  courses: string[];
+}
+
+export interface QualificationCatalogue {
+  built_in: BuiltInQualification[];
+  department: DepartmentQualification[];
+}
+
+/** Both fields are sent on every save: a null description is "none", not "unchanged". */
+export interface DepartmentQualificationSave {
+  label: string;
+  description: string | null;
+}
+
+/**
+ * An edit. `label` left out saves the description without touching the name,
+ * which is what the form does when the name it was given cannot be used:
+ * sending back the name it opened with would undo a rename made meanwhile.
+ */
+export interface DepartmentQualificationUpdate {
+  label?: string;
+  description: string | null;
 }
 
 /** Every field is sent on every save: a null date is "no bound", not "unchanged". */
@@ -687,6 +741,8 @@ export interface QualificationImportResult {
   total_rows: number;
   valid_rows: number;
   imported: number;
+  /** Sent back when confirming, so nothing the preview did not show is written. */
+  preview_token?: string;
   rows: QualificationImportRow[];
   /** One entry per rejected row; `row` is the spreadsheet line number. */
   errors: { row: number; message: string }[];

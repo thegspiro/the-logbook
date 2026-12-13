@@ -415,7 +415,6 @@ class TestTrainingQualifications:
     ):
         from app.models.training import TrainingCourse
         from app.services.historical_import_service import HistoricalImportService
-        from app.services.qualification_service import QualificationService
 
         org, admin, course, _, record = await _training_world(db_session)
         await db_session.execute(
@@ -429,7 +428,38 @@ class TestTrainingQualifications:
             await service.get(org, record.id), {"unmatched_provider_action": "skip"}
         )
         await service.commit_training(org, record.id, admin)
-        emt = (
+        # The commit itself confers it. Found in review: nothing synced a
+        # backfilled completion, so it supported a card only if some other
+        # record of the member's happened to be synced later.
+        assert await _count(db_session, MemberQualification, org) > 0
+
+        await _undo(db_session, service, org, record.id, "training", admin)
+
+        assert await _count(db_session, MemberQualification, org) == 0
+
+    async def test_undo_takes_back_what_a_record_conferred_before_the_course_changed(
+        self, db_session
+    ):
+        """Found in review: undo recomputed only what the course certifies
+        now. A record stamped while it certified EMT, deleted after the
+        course was cleared, left EMT on the member."""
+        from app.models.training import TrainingCourse
+        from app.services.historical_import_service import HistoricalImportService
+        from app.services.qualification_service import QualificationService
+
+        org, admin, course, _, record = await _training_world(db_session)
+        service = HistoricalImportService(db_session)
+        await service.accept_suggested_courses(await service.get(org, record.id))
+        await service.update_training_settings(
+            await service.get(org, record.id), {"unmatched_provider_action": "skip"}
+        )
+        await service.commit_training(org, record.id, admin)
+        await db_session.execute(
+            update(TrainingCourse)
+            .where(TrainingCourse.id == course.id)
+            .values(grants_qualification="emt")
+        )
+        imported = (
             await db_session.execute(
                 select(TrainingRecord).where(
                     TrainingRecord.organization_id == org,
@@ -438,8 +468,13 @@ class TestTrainingQualifications:
             )
         ).scalars()
         qualifications = QualificationService(db_session)
-        for imported in emt:
-            await qualifications.sync_from_training_record(imported)
+        for row in imported:
+            await qualifications.sync_from_training_record(row)
+        await db_session.execute(
+            update(TrainingCourse)
+            .where(TrainingCourse.id == course.id)
+            .values(grants_qualification=None)
+        )
         await db_session.commit()
         assert await _count(db_session, MemberQualification, org) > 0
 

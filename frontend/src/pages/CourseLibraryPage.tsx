@@ -15,7 +15,7 @@ import {
   ListOrdered,
   RotateCcw,
 } from 'lucide-react';
-import { trainingService } from '../services/api';
+import { qualificationCatalogueService, trainingService } from '../services/api';
 import { CourseSyllabusBuilder } from '../components/training/CourseSyllabusBuilder';
 import { SkeletonCardGrid } from '../components/ux/Skeleton';
 import { Pagination } from '../components/ux/Pagination';
@@ -38,8 +38,27 @@ interface CourseFormModalProps {
   isOpen: boolean;
   course?: TrainingCourse | null; // null = create mode
   categories: TrainingCategory[];
+  /** The department's own qualifications, which a course may also certify. */
+  departmentQualifications: QualificationOption[];
+  /**
+   * Whether this user may put a built-in qualification on a course or take
+   * one off. Naming one on a course grants it to everyone who completes it,
+   * so the server asks for Manage members, as the member profile does.
+   */
+  canChangeBuiltIn: boolean;
   onClose: () => void;
   onSuccess: (course?: TrainingCourse) => void;
+}
+
+type QualificationOption = { value: string; label: string };
+
+/** What a course's badge calls the qualification it certifies. */
+function certifiesLabel(code: string, department: QualificationOption[]): string {
+  const known = [...COURSE_QUALIFICATIONS, ...department].find((q) => q.value === code);
+  if (known) return known.label;
+  // A member without a manage permission cannot read the department's list,
+  // and a code is not something to print at them.
+  return code.startsWith('dept_') ? 'a department qualification' : code;
 }
 
 const TRAINING_TYPES: { value: TrainingType; label: string }[] = [
@@ -138,7 +157,15 @@ function checkCourseForm(form: CourseForm): FieldErrors<CourseField> {
   return problems;
 }
 
-const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, course, categories, onClose, onSuccess }) => {
+const CourseFormModal: React.FC<CourseFormModalProps> = ({
+  isOpen,
+  course,
+  categories,
+  departmentQualifications,
+  canChangeBuiltIn,
+  onClose,
+  onSuccess,
+}) => {
   const isEdit = !!course;
   const [formData, setFormData] = useState<CourseForm>(EMPTY_COURSE_FORM);
   // What the dialog held when it opened (or last saved), so Escape, the X and
@@ -147,6 +174,12 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, course, categ
   const [isSubmitting, setIsSubmitting] = useState(false);
   const courseErrors = useFieldErrors(COURSE_FIELDS);
   const { clear: clearErrors } = courseErrors;
+  const builtInLocked = !canChangeBuiltIn;
+  const savedIsBuiltIn = COURSE_QUALIFICATIONS.some((q) => q.value === baseline.grants_qualification);
+  const savedIsUnlisted =
+    baseline.grants_qualification !== '' &&
+    !savedIsBuiltIn &&
+    !departmentQualifications.some((q) => q.value === baseline.grants_qualification);
 
   useEffect(() => {
     const seeded = seedCourseForm(course);
@@ -476,7 +509,11 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, course, categ
             label="Certifies"
             labelClassName={COURSE_LABEL_CLASS}
             error={errors.grants_qualification}
-            hint="Completing this course grants the member this qualification, dated from the training record's completion and expiry. The qualification decides which shift positions they may fill, and stops counting on its own when the card lapses."
+            hint={`Completing this course grants the member this qualification, dated from the training record's completion and expiry. The qualification decides which shift positions they may fill, and stops counting on its own when the card lapses.${
+              canChangeBuiltIn
+                ? ''
+                : ' Putting a built-in qualification on a course, or taking one off, needs the Manage members permission.'
+            }`}
           >
             {(field) => (
               <select
@@ -485,12 +522,41 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, course, categ
                 onChange={(e) => set({ grants_qualification: e.target.value })}
                 className="form-input text-sm"
               >
-                <option value="">Nothing — this course certifies no qualification</option>
-                {COURSE_QUALIFICATIONS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
+                {/* Without Manage members, the only choices the server will
+                    take are the one already saved and, unless that one is
+                    built-in, the department's own. The rest stay listed so
+                    the field still says what exists. */}
+                <option value="" disabled={builtInLocked && savedIsBuiltIn}>
+                  Nothing — this course certifies no qualification
+                </option>
+                <optgroup label="Built-in">
+                  {COURSE_QUALIFICATIONS.map((p) => (
+                    <option
+                      key={p.value}
+                      value={p.value}
+                      disabled={builtInLocked && p.value !== baseline.grants_qualification}
+                    >
+                      {p.label}
+                    </option>
+                  ))}
+                </optgroup>
+                {/* The saved one, when the department's list could not be
+                    read: without an option of its own the field would show
+                    "Nothing" and a save would clear it. */}
+                {savedIsUnlisted && (
+                  <option value={baseline.grants_qualification}>
+                    {certifiesLabel(baseline.grants_qualification, departmentQualifications)}
                   </option>
-                ))}
+                )}
+                {departmentQualifications.length > 0 && (
+                  <optgroup label="This department’s own">
+                    {departmentQualifications.map((p) => (
+                      <option key={p.value} value={p.value} disabled={builtInLocked && savedIsBuiltIn}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             )}
           </FormField>
@@ -607,6 +673,25 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   // rather than left visible to fail with a 403.
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const canManage = checkPermission('training.manage');
+  // The department's own qualifications, for the Certifies field and the
+  // badge on each card. Only a manager may read the list; anyone else sees a
+  // department qualification named as such. A failed read leaves the built-in
+  // ones, which is the form as it was.
+  const [departmentQualifications, setDepartmentQualifications] = useState<QualificationOption[]>([]);
+  useEffect(() => {
+    if (!canManage) return;
+    let cancelled = false;
+    qualificationCatalogueService
+      .get()
+      .then((catalogue) => {
+        if (!cancelled)
+          setDepartmentQualifications(catalogue.department.map((q) => ({ value: q.code, label: q.label })));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [canManage]);
   const [courses, setCourses] = useState<TrainingCourse[]>([]);
   const [categories, setCategories] = useState<TrainingCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -955,9 +1040,7 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                         invisible until you open each one. */}
                     {course.grants_qualification && (
                       <span className="rounded-sm bg-teal-500/15 px-2 py-0.5 text-xs text-teal-800 dark:text-teal-400">
-                        Certifies:{' '}
-                        {COURSE_QUALIFICATIONS.find((p) => p.value === course.grants_qualification)?.label ??
-                          course.grants_qualification}
+                        Certifies: {certifiesLabel(course.grants_qualification, departmentQualifications)}
                       </span>
                     )}
                     {!course.active && (
@@ -1068,6 +1151,8 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             isOpen={showModal}
             course={editCourse}
             categories={categories}
+            departmentQualifications={departmentQualifications}
+            canChangeBuiltIn={checkPermission('members.manage')}
             onClose={() => {
               setShowModal(false);
               setEditCourse(null);

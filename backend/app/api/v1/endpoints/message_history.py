@@ -3,19 +3,23 @@ Message History & Test Email Endpoints
 
 Provides:
 - GET /message-history — paginated list of all emails sent by the application
+- GET /message-history/recipients — who received each message, by message and
+  by position
 - POST /message-history/test-email — send a test email to verify configuration
 """
 
 import html
 import json
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from loguru import logger
 from sqlalchemy import false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission
+from app.api.dependencies import require_permission, user_has_permission
+from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.security import email_fingerprints
 from app.models.email_template import (
@@ -27,6 +31,7 @@ from app.models.user import Organization, User
 from app.schemas.email_template import (
     MessageHistoryListResponse,
     MessageHistoryResponse,
+    RecipientReportResponse,
     SendTestEmailRequest,
 )
 from app.services.email_service import (
@@ -36,6 +41,13 @@ from app.services.email_service import (
 )
 from app.services.email_theme import ACCENT_GREEN
 from app.services.officer_service import OfficerService
+from app.services.recipient_report_service import (
+    DEFAULT_REPORT_DAYS,
+    MAX_REPORT_DAYS,
+    TEST_EMAIL_SUBJECT,
+    TEST_SUBJECT_PREFIX,
+    RecipientReportService,
+)
 from app.utils.email_attachments import confined_template_attachments
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
@@ -120,6 +132,48 @@ async def list_message_history(
     )
 
 
+@router.get("/recipients", response_model=RecipientReportResponse)
+async def get_recipient_report(
+    channel: Literal["email", "in_app"] = Query("email"),
+    days: int = Query(DEFAULT_REPORT_DAYS, ge=1, le=MAX_REPORT_DAYS),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("settings.manage")),
+):
+    """
+    Who received each email or in-app notification in the last ``days`` days,
+    grouped by message and by position.
+
+    Read from the delivery logs, so a message not sent in the period is not
+    listed. A period longer than the log is kept is shortened to it, and the
+    response reports the period used. Evaluation, medical screening and leave
+    messages are counted but name no recipient. Template tests are left out.
+
+    In-app subject lines are the department-wide notification log's, so they
+    are included only for a caller who also holds notifications.manage, the
+    permission that log is gated on.
+
+    Requires: settings.manage permission.
+    """
+    report = await RecipientReportService(db).build(
+        str(current_user.organization_id),
+        channel,
+        days,
+        include_subjects=user_has_permission(current_user, "notifications.manage"),
+    )
+    await log_audit_event(
+        db=db,
+        event_type="recipient_report_viewed",
+        event_category="data_access",
+        severity="info",
+        event_data={"channel": channel, "days": report["days"]},
+        user_id=str(current_user.id),
+        username=current_user.username,
+        organization_id=str(current_user.organization_id),
+    )
+    await db.commit()
+    return report
+
+
 @router.post("/test-email", response_model=MessageHistoryResponse)
 async def send_test_email(
     body: SendTestEmailRequest,
@@ -150,7 +204,7 @@ async def send_test_email(
             detail="No recipient address: your account has no email on file.",
         )
 
-    subject = "Test Email from The Logbook"
+    subject = TEST_EMAIL_SUBJECT
     template_type = None
     attachment_paths: list[tuple[str, str]] = []
     html_body = _build_test_html(organization)
@@ -201,7 +255,7 @@ async def send_test_email(
         subject, html_body, text_body = svc.render(
             template, context, organization=organization
         )
-        subject = f"[TEST] {subject}"
+        subject = f"{TEST_SUBJECT_PREFIX}{subject}"
         template_type = ttype_key
         # The same files the real send attaches (EmailService.send_welcome_email
         # uses this rule), so a test shows whether they arrive and fit.

@@ -21,7 +21,6 @@ import type {
   RSVP,
   RSVPCreate,
 } from '../types/event';
-import type { DocumentFolder } from './formsServices';
 import { enqueueGeneric } from '../utils/genericOfflineQueue';
 import { usePendingSyncStore } from '../stores/pendingSyncStore';
 import { asArray } from '../utils/asArray';
@@ -653,6 +652,20 @@ export const eventService = {
     return response.data;
   },
 
+  /** The ready-made outreach templates this department can add (events.manage). */
+  async getTemplateStarters(): Promise<import('../types/event').EventTemplateStarter[]> {
+    const response = await api.get<import('../types/event').EventTemplateStarter[]>('/events/templates/starters');
+    return response.data;
+  },
+
+  /** Copy a starter into the department's own templates (events.manage). */
+  async addTemplateStarter(key: string): Promise<import('../types/event').EventTemplate> {
+    const response = await api.post<import('../types/event').EventTemplate>(
+      `/events/templates/starters/${encodeURIComponent(key)}`
+    );
+    return response.data;
+  },
+
   async createTemplate(
     data: import('../types/event').EventTemplateCreate
   ): Promise<import('../types/event').EventTemplate> {
@@ -763,11 +776,6 @@ export const eventService = {
     return response.data;
   },
 
-  async getEventFolder(eventId: string): Promise<DocumentFolder> {
-    const response = await api.get<DocumentFolder>(`/events/${eventId}/folder`);
-    return response.data;
-  },
-
   // External Attendees
   async getExternalAttendees(eventId: string): Promise<ExternalAttendee[]> {
     const response = await api.get<ExternalAttendee[]>(`/events/${eventId}/external-attendees`);
@@ -775,17 +783,6 @@ export const eventService = {
   },
   async addExternalAttendee(eventId: string, data: ExternalAttendeeCreate): Promise<ExternalAttendee> {
     const response = await api.post<ExternalAttendee>(`/events/${eventId}/external-attendees`, data);
-    return response.data;
-  },
-  async updateExternalAttendee(
-    eventId: string,
-    attendeeId: string,
-    data: Record<string, unknown>
-  ): Promise<Record<string, unknown>> {
-    const response = await api.patch<Record<string, unknown>>(
-      `/events/${eventId}/external-attendees/${attendeeId}`,
-      data
-    );
     return response.data;
   },
   async checkInExternalAttendee(eventId: string, attendeeId: string): Promise<ExternalAttendeeCheckInResult> {
@@ -1003,24 +1000,6 @@ export const eventRequestService = {
     const response = await api.post<import('../types/event').EmailTemplate>('/event-requests/email-templates', data);
     return response.data;
   },
-  async updateEmailTemplate(
-    templateId: string,
-    data: Partial<{
-      name: string;
-      subject: string;
-      body_html: string;
-      body_text: string;
-      trigger: string;
-      trigger_days_before: number;
-      is_active: number;
-    }>
-  ): Promise<import('../types/event').EmailTemplate> {
-    const response = await api.patch<import('../types/event').EmailTemplate>(
-      `/event-requests/email-templates/${templateId}`,
-      data
-    );
-    return response.data;
-  },
   async deleteEmailTemplate(templateId: string): Promise<{ message: string }> {
     const response = await api.delete<{ message: string }>(`/event-requests/email-templates/${templateId}`);
     return response.data;
@@ -1030,6 +1009,23 @@ export const eventRequestService = {
       `/event-requests/${requestId}/staffing`
     );
     return response.data;
+  },
+  /**
+   * The outreach roles, and the event types that can open a signup sheet:
+   * what the event and template forms need to offer one.
+   */
+  async getStaffingVocabulary(): Promise<{
+    roles: import('../types/event').OutreachRole[];
+    staffableEventTypes: string[];
+  }> {
+    const response = await api.get<{
+      roles: import('../types/event').OutreachRole[];
+      staffable_event_types?: string[];
+    }>('/event-requests/outreach-roles');
+    return {
+      roles: response.data.roles ?? [],
+      staffableEventTypes: response.data.staffable_event_types ?? [],
+    };
   },
   async getOutreachRoles(): Promise<import('../types/event').OutreachRole[]> {
     const response = await api.get<{ roles: import('../types/event').OutreachRole[] }>(

@@ -462,7 +462,14 @@ requirement goes through — keeps only the dates in the requirement's seat.
 `_credited_shift_hours` takes the seat for an `hours` row. Shifts with no seat
 recorded and counted external shifts carry no seat and never count toward
 one. Seats compare after `canonical_position`, case-folded, so a legacy `EMT`
-assignment counts toward the `ems` seat.
+assignment counts toward the `ems` seat. The seat's display name reaches each
+screen as `credited_seat_label` — on every requirement in the member
+requirement breakdown (`_evaluate_member_requirements`, behind My Training and
+the officer's view of a member) and on the compliance matrix's requirements —
+from `credited_seat_labels` in `app/services/requirement_seat.py`, which
+applies the department's Position Names; null where any seat counts, and
+null on an `hours` requirement, which these screens grade from training
+records rather than seated shift hours.
 
 ```
 shifts (shift_credited):

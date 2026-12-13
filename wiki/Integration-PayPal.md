@@ -100,6 +100,10 @@ ID, so an integration with no Webhook ID rejects every delivery. The PayPal
 capture ID is unique per department, so a redelivered notification can never
 pay an order twice.
 
+When the verification call itself fails, the server log names the integration
+id and the exception type, not the exception text, which could carry the
+request URL (2026-12-10, INT2-46). Search the log by integration id to find it.
+
 ---
 
 ## Configuration

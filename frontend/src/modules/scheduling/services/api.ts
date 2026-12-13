@@ -102,6 +102,12 @@ export interface OutreachRoleSlot {
   total: number;
   filled: number;
   remaining: number;
+  /**
+   * Members in line for this role. An open seat in a role with a line is held
+   * for the line: the server refuses a direct signup for it. Absent from an
+   * older backend, which had no waiting list.
+   */
+  waiting?: number;
   /** Absent from an older backend, which treated every role as essential. */
   essential?: boolean;
 }
@@ -120,12 +126,13 @@ export interface TrainingSeat {
    */
   seat: string;
   /**
-   * A trainee holds this seat and nobody with the trainer designation for it
-   * (Driver Trainer, Officer Trainer) is in the seat beside them. Only ever
-   * set for the driver and officer seats, and only once a trainee is aboard.
+   * The department has named a trainer card for this seat
+   * (`trainerQualifications` in the shift settings) and nobody holding it is
+   * in the real seat. Set from the moment the training seat exists, whether
+   * or not a trainee has taken it; false for a seat with no trainer card.
    */
   trainer_needed?: boolean;
-  /** The designated trainer in the seat beside the trainee, when there is one. */
+  /** The designated trainer in the real seat, when there is one. */
   trainer_user_id?: string | null;
   trainer_name?: string | null;
   /**
@@ -1083,10 +1090,6 @@ export const schedulingService = {
     const response = await api.post<ExternalShiftEntry>('/scheduling/external-hours', data);
     return response.data;
   },
-  async getMyExternalShifts(params?: { limit?: number; offset?: number }): Promise<ExternalShiftList> {
-    const response = await api.get<ExternalShiftList>('/scheduling/external-hours/my', { params });
-    return externalShiftList(response.data, 'outside shifts');
-  },
   async updateExternalShift(id: string, data: ExternalShiftUpdate): Promise<ExternalShiftEntry> {
     const response = await api.patch<ExternalShiftEntry>(`/scheduling/external-hours/${id}`, data);
     return response.data;
@@ -1576,6 +1579,13 @@ export const schedulingService = {
   async withdrawSignup(shiftId: string): Promise<void> {
     await api.delete(`/scheduling/shifts/${shiftId}/signup`);
   },
+  /** Wait for a role on a full volunteer signup sheet; the server seats the longest-waiting member when one frees. */
+  async joinSheetWaitlist(shiftId: string, outreachRole: string): Promise<void> {
+    await api.post(`/scheduling/shifts/${shiftId}/waitlist`, { outreach_role: outreachRole });
+  },
+  async leaveSheetWaitlist(shiftId: string): Promise<void> {
+    await api.delete(`/scheduling/shifts/${shiftId}/waitlist`);
+  },
 
   /**
    * Reopen signup on one shift for `minutes` from now, for members and
@@ -1631,13 +1641,6 @@ export const schedulingService = {
     return response.data ?? null;
   },
 
-  // --- Standing Shifts (recurring self-signup) ---
-  async getStandingShifts(activeOnly = true): Promise<StandingShiftClaim[]> {
-    const response = await api.get<StandingShiftClaim[]>('/scheduling/standing-shifts', {
-      params: { active_only: activeOnly },
-    });
-    return asArray(response.data);
-  },
   async previewStandingShift(params: StandingShiftPreviewParams): Promise<StandingShiftPreview> {
     const response = await api.get<StandingShiftPreview>('/scheduling/standing-shifts/preview', { params });
     return { ...response.data, dates: asArray(response.data?.dates) };

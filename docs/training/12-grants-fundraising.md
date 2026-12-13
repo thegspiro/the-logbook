@@ -636,13 +636,20 @@ were on the Support page.
   gifts, the amount raised beside a count or a short list of names can tell a
   reader what one person gave. The dialog says so when you choose both; the
   decision is yours.
+- **Hiding the goal does not keep it secret if the other two figures show**
+  (PP8-4 / PP9-3, open). With the amount raised and the progress bar both
+  shown, anyone can work the goal out from them, on the Support page and on
+  the campaign's own page alike. Show only one of the two if the goal must
+  stay private.
 - **A campaign with no goal** shows no goal line and no progress bar. The
   percentage is rounded down, so the bar reads 100% only once the goal is met.
 - To take a campaign off the website, select **Public website** again and
   untick **Show this campaign on the public website**. The message reads
   **Campaign is not on the public website**.
 - **Each change is in the audit log** _(2026-12-05)_, naming who made it and
-  what each choice was before and after.
+  what each choice was before and after. _(Corrected 2026-12-10: until this
+  date the **Donors** choice was the one setting left out of the record; it
+  is now written with the rest.)_
 - **An Active campaign is listed even past its end date** (GF2-32, open).
   Change its status when it ends.
 
@@ -674,7 +681,12 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
   waiting**, then select **Approve selected** or **Decline selected**. A
   message says how many were approved or declined.
 - Gifts marked anonymous, or from a donor marked anonymous, are never listed
-  and never named, even one approved before it was marked.
+  and never named, even one approved before it was marked. **But an approval
+  is not undone by it** (GF2-48, open): if the mark is taken off again, the
+  name is back on the website without a fresh review. The same holds when a
+  gift is moved to another campaign: its approved name appears on the new
+  campaign's page without being reviewed there. Select **Stop showing** on
+  the name if it should not be shown.
 - **A decision belongs to the exact name you read.** If the gift's name, or
   its **Name to show publicly**, is edited or cleared later, it goes back to
   **Waiting for review** and leaves the website

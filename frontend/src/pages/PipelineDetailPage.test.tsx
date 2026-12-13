@@ -29,6 +29,14 @@ const mockCompleteEnrollment = vi.fn();
 // The edit dialog loads the department's evaluation forms for its picker;
 // an empty list unless a test says otherwise.
 const mockListShiftEvaluationTemplates = vi.fn();
+// The department's own seats, which the Target Position offers and names. None
+// unless a test says otherwise.
+const seatSettings = vi.hoisted(() => ({ customPositions: [] as { value: string; label: string }[] }));
+vi.mock('../modules/scheduling/services/shiftSettingsApi', () => ({
+  ensureShiftSettingsLoaded: () => Promise.resolve(),
+  getCachedShiftSettings: () => ({ customPositions: seatSettings.customPositions }),
+}));
+
 vi.mock('../services/api', () => ({
   shiftEvaluationTemplateService: {
     list: (...a: unknown[]) => mockListShiftEvaluationTemplates(...a) as unknown,
@@ -172,6 +180,23 @@ describe('PipelineDetailPage — enrollment progress management', () => {
   // Programs is a Training section, so a manager's trail starts there as a
   // member's does: one through Training Administration read the page two ways
   // by role (owner decision, 2026-12-07).
+  it('badges the target by the department seat’s label, and a fixed target by its own', async () => {
+    seatSettings.customPositions = [{ value: 'rope_team', label: 'Rope Team' }];
+    try {
+      mockGetProgram.mockResolvedValue({ ...program, target_position: 'rope_team' });
+      const { unmount } = renderWithRouter(<PipelineDetailPage />);
+      expect(await screen.findByText('Rope Team')).toBeInTheDocument();
+      expect(screen.queryByText('rope_team')).not.toBeInTheDocument();
+      unmount();
+
+      mockGetProgram.mockResolvedValue({ ...program, target_position: 'driver_candidate' });
+      renderWithRouter(<PipelineDetailPage />);
+      expect(await screen.findByText('Driver Candidate')).toBeInTheDocument();
+    } finally {
+      seatSettings.customPositions = [];
+    }
+  });
+
   it('gives training managers the same trail as members, from Programs', async () => {
     window.history.replaceState({}, '', '/training/programs/prog-1');
     renderWithRouter(<PipelineDetailPage />);

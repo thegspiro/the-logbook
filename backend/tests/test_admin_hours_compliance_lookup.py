@@ -257,6 +257,43 @@ class TestRequirementProgressArithmetic:
         assert results[0]["logged_hours"] == 3.0
         assert results[0]["status"] == "compliant"
 
+    async def test_a_total_shown_as_the_target_reads_compliant(self, db_session):
+        """Owner rule (2026-12-12): a bar is passed on the figure shown.
+
+        473 minutes is 7.88 hours, shown as 8 on the quarter, so it meets 8.
+        """
+        org = await _org(db_session)
+        user, _ = await _member_with_position(db_session, org)
+        category = await _category(db_session, org)
+        await _profile_requiring(db_session, org, category, required_hours=8.0)
+        await _approved_hours(db_session, org, user, category, minutes=473)
+        user_id = user.id
+        db_session.expunge_all()
+
+        results = await AdminHoursService(db_session).get_user_hours_compliance(
+            organization_id=org.id, user_id=user_id, year=datetime.now().year
+        )
+
+        assert results[0]["logged_hours"] == 8.0
+        assert results[0]["status"] == "compliant"
+
+    async def test_a_total_shown_below_the_target_is_not_compliant(self, db_session):
+        """472 minutes is 7.87 hours, shown as 7.75: still short of 8."""
+        org = await _org(db_session)
+        user, _ = await _member_with_position(db_session, org)
+        category = await _category(db_session, org)
+        await _profile_requiring(db_session, org, category, required_hours=8.0)
+        await _approved_hours(db_session, org, user, category, minutes=472)
+        user_id = user.id
+        db_session.expunge_all()
+
+        results = await AdminHoursService(db_session).get_user_hours_compliance(
+            organization_id=org.id, user_id=user_id, year=datetime.now().year
+        )
+
+        assert results[0]["logged_hours"] == 7.75
+        assert results[0]["status"] != "compliant"
+
 
 class TestEqualPriorityTieBreak:
     """Two profiles carrying admin hours at one priority: the older applies.

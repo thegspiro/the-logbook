@@ -5,7 +5,13 @@ import userEvent from '@testing-library/user-event';
 const signupForShift = vi.fn();
 const withdrawSignup = vi.fn();
 const createAssignment = vi.fn();
+const joinSheetWaitlist = vi.fn();
+const leaveSheetWaitlist = vi.fn();
 const getVolunteerSeats = vi.fn();
+const getShift = vi.fn();
+const getTradeCandidates = vi.fn();
+const getStandingClaimForShift = vi.fn();
+const createSwapRequest = vi.fn();
 // Which permissions the viewer holds; assigning needs scheduling.assign.
 const granted = vi.hoisted(() => ({ current: [] as string[] }));
 
@@ -14,6 +20,12 @@ vi.mock('../../modules/scheduling/services/api', () => ({
     signupForShift: (...args: unknown[]) => signupForShift(...args) as unknown,
     withdrawSignup: (...args: unknown[]) => withdrawSignup(...args) as unknown,
     createAssignment: (...args: unknown[]) => createAssignment(...args) as unknown,
+    joinSheetWaitlist: (...args: unknown[]) => joinSheetWaitlist(...args) as unknown,
+    leaveSheetWaitlist: (...args: unknown[]) => leaveSheetWaitlist(...args) as unknown,
+    getShift: (...args: unknown[]) => getShift(...args) as unknown,
+    getTradeCandidates: (...args: unknown[]) => getTradeCandidates(...args) as unknown,
+    getStandingClaimForShift: (...args: unknown[]) => getStandingClaimForShift(...args) as unknown,
+    createSwapRequest: (...args: unknown[]) => createSwapRequest(...args) as unknown,
   },
 }));
 vi.mock('../../stores/authStore', () => {
@@ -33,6 +45,12 @@ vi.mock('../../modules/scheduling/store/schedulingStore', () => {
     ],
     membersLoaded: true,
     loadMembers: () => Promise.resolve(),
+    // Read by the schedule board's offer dialog (useSignupWindow).
+    settingsLoaded: true,
+    loadSettings: () => Promise.resolve(),
+    signupClosesMinutesBefore: 0,
+    lateSignupGraceMinutes: 0,
+    openEndedCushionHours: 0,
   };
   return { useSchedulingStore: (selector: (s: typeof state) => unknown) => selector(state) };
 });
@@ -41,7 +59,10 @@ vi.mock('../../services/api', () => ({
     getVolunteerSeats: (...args: unknown[]) => getVolunteerSeats(...args) as unknown,
   },
 }));
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('react-hot-toast', () => ({
+  default: { success: vi.fn(), error: (...args: unknown[]) => toastError(...args) as unknown },
+}));
 
 import { renderWithRouter } from '../../test/utils';
 import EventVolunteerSignupCard from './EventVolunteerSignupCard';
@@ -68,6 +89,10 @@ describe('EventVolunteerSignupCard', () => {
     withdrawSignup.mockResolvedValue(undefined);
     createAssignment.mockReset();
     createAssignment.mockResolvedValue({});
+    joinSheetWaitlist.mockReset();
+    joinSheetWaitlist.mockResolvedValue(undefined);
+    leaveSheetWaitlist.mockReset();
+    leaveSheetWaitlist.mockResolvedValue(undefined);
     getVolunteerSeats.mockReset();
     getVolunteerSeats.mockResolvedValue(board());
   });
@@ -159,6 +184,111 @@ describe('EventVolunteerSignupCard', () => {
     expect(getVolunteerSeats).toHaveBeenCalledTimes(2);
   });
 
+  // Owner decision, 2026-12-12: hand the spot to a named colleague from here,
+  // through the schedule board's own offer, so the seat is held until they accept.
+  it('offers the spot to a named colleague, keeping it until they accept', async () => {
+    granted.current = ['scheduling.swap', 'scheduling.view'];
+    const user = userEvent.setup();
+    getVolunteerSeats.mockResolvedValue(
+      board({
+        seats: [{ role: 'educator', label: 'Educator', member_name: 'Pat Doe', is_me: true }],
+        signed_up: true,
+        my_role_label: 'Educator',
+      })
+    );
+    getShift.mockReset();
+    getShift.mockResolvedValue({
+      id: 'shift-7',
+      organization_id: 'org',
+      shift_date: '2026-12-20',
+      start_time: '2026-12-20T15:00:00Z',
+      end_time: '2026-12-20T18:00:00Z',
+      is_outreach: true,
+      positions: [{ position: 'volunteer', required: true }],
+      attendee_count: 1,
+      call_count: 0,
+      is_finalized: false,
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+      roster: [{ assignment_id: 'a1', user_id: 'me', user_name: 'Pat Doe', position: 'volunteer', status: 'assigned' }],
+    });
+    getTradeCandidates.mockReset();
+    getTradeCandidates.mockResolvedValue([
+      { user_id: 'u9', user_name: 'Lee Park', position: 'volunteer', shifts_this_month: 1, owes_trade: false },
+    ]);
+    getStandingClaimForShift.mockReset();
+    getStandingClaimForShift.mockResolvedValue(null);
+    createSwapRequest.mockReset();
+    createSwapRequest.mockResolvedValue({ id: 'sw1' });
+    renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Offer my spot as Educator to someone' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /continue/i }));
+    await user.click(await within(dialog).findByText('Lee Park'));
+    await user.click(within(dialog).getByRole('button', { name: 'Send offer to Lee Park' }));
+
+    await waitFor(() =>
+      expect(createSwapRequest).toHaveBeenCalledWith({ offering_shift_id: 'shift-7', target_user_id: 'u9' })
+    );
+    expect(getShift).toHaveBeenCalledWith('shift-7');
+    expect(await within(dialog).findByText(/on the roster until Lee Park accepts\./)).toBeInTheDocument();
+    expect(withdrawSignup).not.toHaveBeenCalled();
+  });
+
+  it('offers no handoff without the grants the offer needs', async () => {
+    granted.current = ['scheduling.view'];
+    getVolunteerSeats.mockResolvedValue(
+      board({
+        seats: [{ role: 'educator', label: 'Educator', member_name: 'Pat Doe', is_me: true }],
+        signed_up: true,
+        my_role_label: 'Educator',
+      })
+    );
+    renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+    expect(await screen.findByRole('button', { name: 'Give up my spot as Educator' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Offer my spot as Educator to someone' })).not.toBeInTheDocument();
+  });
+
+  it('says why, rather than opening the offer, once signups have closed', async () => {
+    granted.current = ['scheduling.swap', 'scheduling.view'];
+    const user = userEvent.setup();
+    getVolunteerSeats.mockResolvedValue(
+      board({
+        seats: [{ role: 'educator', label: 'Educator', member_name: 'Pat Doe', is_me: true }],
+        signed_up: true,
+        my_role_label: 'Educator',
+      })
+    );
+    const started = new Date(Date.now() - 60 * 60 * 1000);
+    toastError.mockReset();
+    createSwapRequest.mockReset();
+    getShift.mockReset();
+    getShift.mockResolvedValue({
+      id: 'shift-7',
+      organization_id: 'org',
+      shift_date: started.toISOString().split('T')[0] ?? '',
+      start_time: started.toISOString(),
+      end_time: new Date(started.getTime() + 3 * 60 * 60 * 1000).toISOString(),
+      is_outreach: true,
+      positions: [{ position: 'volunteer', required: true }],
+      attendee_count: 1,
+      call_count: 0,
+      is_finalized: false,
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+      roster: [],
+    });
+    renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Offer my spot as Educator to someone' }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(expect.stringMatching(/could no longer accept/)));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(createSwapRequest).not.toHaveBeenCalled();
+  });
+
   it('keeps the spot when the member changes their mind', async () => {
     const user = userEvent.setup();
     getVolunteerSeats.mockResolvedValue(
@@ -195,5 +325,116 @@ describe('EventVolunteerSignupCard', () => {
       })
     );
     expect(getVolunteerSeats).toHaveBeenCalledTimes(2);
+  });
+
+  describe('the waiting list', () => {
+    const full = (overrides: Partial<EventVolunteerSeatBoard> = {}) =>
+      board({
+        seats: [{ role: 'educator', label: 'Educator', member_name: 'Pat Doe', is_me: false }],
+        waitable_roles: [{ role: 'educator', label: 'Educator' }],
+        waitlist: [],
+        ...overrides,
+      });
+
+    it('lets a member with no seat wait for a role the server says can be waited for', async () => {
+      const user = userEvent.setup();
+      getVolunteerSeats
+        .mockResolvedValueOnce(full())
+        .mockResolvedValueOnce(
+          full({ waitlist: [{ role: 'educator', label: 'Educator', member_name: 'Lee Park', is_me: true }] })
+        );
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+      await user.click(await screen.findByRole('button', { name: 'Wait for Educator' }));
+
+      await waitFor(() => expect(joinSheetWaitlist).toHaveBeenCalledWith('shift-7', 'educator'));
+      expect(await screen.findByText(/You are number 1 in line for Educator/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Wait for Educator' })).not.toBeInTheDocument();
+    });
+
+    it('lists who is waiting in the order the server gives, and the member their place', async () => {
+      getVolunteerSeats.mockResolvedValue(
+        full({
+          waitlist: [
+            { role: 'educator', label: 'Educator', member_name: 'Sam Ortiz', is_me: false },
+            { role: 'greeter', label: 'Greeter', member_name: 'Ana Ruiz', is_me: false },
+            { role: 'educator', label: 'Educator', member_name: 'Lee Park', is_me: true },
+          ],
+        })
+      );
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+      const names = (await screen.findAllByRole('listitem')).map((item) => item.textContent);
+      expect(names.filter((name) => /Sam Ortiz|Ana Ruiz|Lee Park/.test(name ?? ''))).toEqual([
+        expect.stringContaining('Sam Ortiz'),
+        expect.stringContaining('Ana Ruiz'),
+        expect.stringContaining('Lee Park'),
+      ]);
+      // Second among those waiting for Educator, not third on the whole list.
+      expect(screen.getByText(/You are number 2 in line for Educator/)).toBeInTheDocument();
+    });
+
+    it('lets a waiting member leave the list', async () => {
+      const user = userEvent.setup();
+      getVolunteerSeats
+        .mockResolvedValueOnce(
+          full({ waitlist: [{ role: 'educator', label: 'Educator', member_name: 'Lee Park', is_me: true }] })
+        )
+        .mockResolvedValueOnce(full());
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+      await user.click(await screen.findByRole('button', { name: 'Leave the waiting list' }));
+
+      await waitFor(() => expect(leaveSheetWaitlist).toHaveBeenCalledWith('shift-7'));
+      expect(await screen.findByRole('button', { name: 'Wait for Educator' })).toBeInTheDocument();
+    });
+
+    it('offers no waiting to a member who holds a seat, or once the event is over', async () => {
+      getVolunteerSeats.mockResolvedValue(
+        full({
+          seats: [{ role: 'educator', label: 'Educator', member_name: 'Lee Park', is_me: true }],
+          signed_up: true,
+        })
+      );
+      const { unmount } = renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+      expect(await screen.findByText('Lee Park')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Wait for Educator' })).not.toBeInTheDocument();
+      unmount();
+
+      getVolunteerSeats.mockResolvedValue(full());
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast />);
+      expect(await screen.findByText('Pat Doe')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Wait for Educator' })).not.toBeInTheDocument();
+    });
+
+    it('offers no waiting once the server says none can be joined, as after signups close', async () => {
+      getVolunteerSeats.mockResolvedValue(full({ waitable_roles: [] }));
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+      expect(await screen.findByText('Pat Doe')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Wait for/ })).not.toBeInTheDocument();
+    });
+
+    it('does not offer a direct signup for an open seat promised to someone waiting', async () => {
+      getVolunteerSeats.mockResolvedValue(
+        full({
+          seats: [
+            { role: 'educator', label: 'Educator', member_name: null, is_me: false },
+            { role: 'greeter', label: 'Greeter', member_name: null, is_me: false },
+          ],
+          waitlist: [{ role: 'educator', label: 'Educator', member_name: 'Sam Ortiz', is_me: false }],
+        })
+      );
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+      expect(await screen.findByRole('button', { name: 'Sign myself up as Greeter' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Sign myself up as Educator' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Wait for Educator' })).toBeInTheDocument();
+    });
+
+    it('shows no waiting list on a sheet with open seats and nobody waiting', async () => {
+      renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+      expect(await screen.findByText('Gabriel Spiro')).toBeInTheDocument();
+      expect(screen.queryByText('Waiting list')).not.toBeInTheDocument();
+    });
   });
 });

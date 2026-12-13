@@ -687,6 +687,15 @@ class EventTemplate(Base):
         JSON, nullable=True
     )
 
+    # The volunteer signup sheet an outreach template opens on each event made
+    # from it (owner request, 2026-12-11), in app/utils/outreach_roles'
+    # canonical shape (pitfall #20). Outreach templates only; NULL means the
+    # template plans no sheet. A role the department has since removed from its
+    # settings stays stored and is dropped when the template is applied.
+    staffing_roles: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
+        JSON, nullable=True
+    )
+
     # Metadata
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"

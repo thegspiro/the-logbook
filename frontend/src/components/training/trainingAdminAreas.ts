@@ -163,6 +163,13 @@ export const TRAINING_ADMIN_AREAS: TrainingAdminArea[] = [
         keywords: ['unlinked courses', 'match course names'],
       },
       { id: 'pipelines', label: 'Programs', hint: 'Step-by-step paths toward a role', icon: Route },
+      {
+        id: 'qualifications',
+        label: 'Qualifications',
+        hint: 'Specialities the department certifies for its own seats',
+        icon: BadgeCheck,
+        keywords: ['department qualifications', 'custom qualification', 'speciality', 'specialty'],
+      },
     ],
   },
   {

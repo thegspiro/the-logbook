@@ -23,15 +23,20 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 let hasManagePermission = false;
+let hasMembersManage = false;
 
 vi.mock('../stores/authStore', () => ({
   useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean }) => unknown) =>
-    selector({ checkPermission: (p: string) => (p === 'training.manage' ? hasManagePermission : false) }),
+    selector({
+      checkPermission: (p: string) =>
+        p === 'training.manage' ? hasManagePermission : p === 'members.manage' ? hasMembersManage : false,
+    }),
 }));
 
 const mockGetCourses = vi.fn();
 const mockGetCategories = vi.fn();
 const mockUpdateCourse = vi.fn();
+const mockGetCatalogue = vi.fn();
 
 vi.mock('../services/api', () => ({
   trainingService: {
@@ -40,6 +45,7 @@ vi.mock('../services/api', () => ({
     updateCourse: (...args: unknown[]) => mockUpdateCourse(...args) as unknown,
     createCourse: vi.fn(),
   },
+  qualificationCatalogueService: { get: (...args: unknown[]) => mockGetCatalogue(...args) as unknown },
 }));
 
 vi.mock('../services/trainingServices', () => ({
@@ -71,6 +77,9 @@ describe('CourseLibraryPage management controls', () => {
     mockGetCourses.mockResolvedValue([course]);
     mockGetCategories.mockReset();
     mockGetCategories.mockResolvedValue([]);
+    mockGetCatalogue.mockReset();
+    mockGetCatalogue.mockResolvedValue({ built_in: [], department: [] });
+    hasMembersManage = false;
     mockUpdateCourse.mockReset();
     mockUpdateCourse.mockResolvedValue(course);
     hasManagePermission = false;
@@ -174,6 +183,9 @@ describe('CourseLibraryPage course form', () => {
     ]);
     mockGetCategories.mockReset();
     mockGetCategories.mockResolvedValue([]);
+    mockGetCatalogue.mockReset();
+    mockGetCatalogue.mockResolvedValue({ built_in: [], department: [] });
+    hasMembersManage = false;
     mockUpdateCourse.mockReset();
     mockUpdateCourse.mockResolvedValue(course);
     hasManagePermission = true;
@@ -234,6 +246,9 @@ describe('CourseLibraryPage syllabus builder', () => {
     mockGetCourses.mockResolvedValue([course]);
     mockGetCategories.mockReset();
     mockGetCategories.mockResolvedValue([]);
+    mockGetCatalogue.mockReset();
+    mockGetCatalogue.mockResolvedValue({ built_in: [], department: [] });
+    hasMembersManage = false;
     hasManagePermission = true;
   });
 
@@ -248,5 +263,107 @@ describe('CourseLibraryPage syllabus builder', () => {
     // the one on top and the one that receives clicks.
     const dialogs = await screen.findAllByRole('dialog');
     expect(dialogs[dialogs.length - 1]).toHaveTextContent('Add New Course');
+  });
+});
+
+// Naming a qualification on a course grants it to everyone who completes it.
+// The server lets training.manage alone point a course only at one the
+// department defined; a built-in one needs members.manage as well.
+describe('CourseLibraryPage Certifies field', () => {
+  const SWIMMER = {
+    id: 'd1',
+    code: 'dept_rescue_swimmer',
+    label: 'Rescue Swimmer',
+    description: null,
+    holders: 0,
+    seats: [],
+    courses: [],
+  };
+
+  const openEdit = async (saved: Partial<TrainingCourse> = {}) => {
+    mockGetCourses.mockResolvedValue([{ ...course, ...saved }]);
+    const user = userEvent.setup();
+    await renderPage();
+    await user.click(screen.getByRole('button', { name: 'Edit Fire Officer I' }));
+    return user;
+  };
+
+  const option = (name: string) => screen.getByRole<HTMLOptionElement>('option', { name });
+
+  beforeEach(() => {
+    mockGetCourses.mockReset();
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+    mockUpdateCourse.mockReset();
+    mockUpdateCourse.mockResolvedValue(course);
+    mockGetCatalogue.mockReset();
+    mockGetCatalogue.mockResolvedValue({ built_in: [], department: [SWIMMER] });
+    hasManagePermission = true;
+    hasMembersManage = false;
+  });
+
+  it('offers the department’s own beside the built-in ones', async () => {
+    hasMembersManage = true;
+    await openEdit();
+
+    expect(await screen.findByRole('group', { name: 'This department’s own' })).toBeInTheDocument();
+    expect(option('Rescue Swimmer')).toBeEnabled();
+    expect(option('EMT')).toBeEnabled();
+  });
+
+  it('lets a training officer without Manage members pick only the department’s own, and says why', async () => {
+    await openEdit();
+
+    await waitFor(() => expect(option('Rescue Swimmer')).toBeEnabled());
+    expect(option('EMT')).toBeDisabled();
+    expect(option('Paramedic')).toBeDisabled();
+    expect(screen.getByLabelText('Certifies')).toHaveAccessibleDescription(/needs the Manage members permission/);
+  });
+
+  it('sends the department’s code when one is picked', async () => {
+    const user = await openEdit();
+
+    await waitFor(() => expect(option('Rescue Swimmer')).toBeEnabled());
+    await user.selectOptions(screen.getByLabelText('Certifies'), 'Rescue Swimmer');
+    await user.click(screen.getByRole('button', { name: /update course/i }));
+
+    await waitFor(() => expect(mockUpdateCourse).toHaveBeenCalled());
+    expect(mockUpdateCourse.mock.calls[0]?.[1]).toMatchObject({ grants_qualification: 'dept_rescue_swimmer' });
+  });
+
+  it('holds a built-in one already on the course in place for that officer', async () => {
+    await openEdit({ grants_qualification: 'emt' });
+
+    // The saved one stays selectable so the rest of the form can be saved;
+    // nothing else is, because any change would take EMT off the course.
+    await waitFor(() => expect(option('Rescue Swimmer')).toBeDisabled());
+    expect(screen.getByLabelText('Certifies')).toHaveValue('emt');
+    expect(option('EMT')).toBeEnabled();
+    expect(option('Paramedic')).toBeDisabled();
+    expect(option('Nothing — this course certifies no qualification')).toBeDisabled();
+  });
+
+  it('names a department qualification on the course card', async () => {
+    mockGetCourses.mockResolvedValue([{ ...course, grants_qualification: 'dept_rescue_swimmer' }]);
+    await renderPage();
+
+    expect(await screen.findByText('Certifies: Rescue Swimmer')).toBeInTheDocument();
+  });
+
+  it('does not print the code at a member who cannot read the department’s list', async () => {
+    hasManagePermission = false;
+    mockGetCourses.mockResolvedValue([{ ...course, grants_qualification: 'dept_rescue_swimmer' }]);
+    await renderPage();
+
+    expect(screen.getByText('Certifies: a department qualification')).toBeInTheDocument();
+    expect(screen.queryByText(/dept_rescue_swimmer/)).not.toBeInTheDocument();
+    expect(mockGetCatalogue).not.toHaveBeenCalled();
+  });
+
+  it('keeps a saved one selected when the department’s list cannot be read', async () => {
+    mockGetCatalogue.mockRejectedValue(new Error('offline'));
+    await openEdit({ grants_qualification: 'dept_rescue_swimmer' });
+
+    expect(screen.getByLabelText('Certifies')).toHaveValue('dept_rescue_swimmer');
   });
 });

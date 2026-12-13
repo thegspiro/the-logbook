@@ -156,7 +156,6 @@ named FK. Sourced from a full per-table audit of every model file.
 | ----------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
 | `apparatus_types`             | `system_seed` (NULL-org `is_system`) | JSON — ; dedupe system rows                                      |
 | `apparatus_statuses`          | `system_seed`                        | dedupe system rows                                               |
-| `apparatus_custom_fields`     | —                                    | `applies_to_types` JSON = apparatus_type_ids → remap             |
 | `apparatus_maintenance_types` | `system_seed`                        | `applies_to_types` JSON remap                                    |
 | `evoc_levels`                 | `system_seed`                        | FK `training_program_id`→training_programs (remap or null)       |
 | `equipment_check_templates`   | —                                    | null `apparatus_id` (excluded asset); keep type-level templates  |

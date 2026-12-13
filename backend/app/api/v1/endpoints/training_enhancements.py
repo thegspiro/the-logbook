@@ -8,6 +8,7 @@ report exports, document uploads, and xAPI ingestion.
 
 from datetime import date, datetime, timezone
 from typing import List, Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,6 +40,7 @@ from app.schemas.training_enhancements import (
     ReportExportRequest,
     TrainingEffectivenessCreate,
     TrainingEffectivenessResponse,
+    TrainingEffectivenessSummary,
     XAPIBatchCreate,
     XAPIBatchResponse,
     XAPIStatementCreate,
@@ -456,16 +458,30 @@ async def get_effectiveness_evaluations(
     return evals
 
 
-@router.get("/effectiveness/summary/{course_id}")
+@router.get(
+    "/effectiveness/summary/{course_id}",
+    response_model=TrainingEffectivenessSummary,
+)
 async def get_effectiveness_summary(
-    course_id: str,
+    course_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    """Get aggregate effectiveness metrics for a course"""
+    """Get aggregate effectiveness metrics for a course.
+
+    Scoped like ``get_effectiveness_evaluations``: holders of
+    ``training.manage`` or ``training.view_all`` get the whole organization's
+    figures, everyone else only their own. Aggregating every member's
+    evaluations for anyone let a member read a colleague's rating whenever a
+    course had one other evaluation, which the list's self-scoping exists to
+    prevent.
+    """
+    is_officer = can_view_officer_training_data(current_user)
     service = TrainingEffectivenessService(db)
     summary = await service.get_course_effectiveness_summary(
-        course_id, current_user.organization_id
+        str(course_id),
+        current_user.organization_id,
+        user_id=None if is_officer else str(current_user.id),
     )
     return summary
 
@@ -902,10 +918,12 @@ async def upload_record_attachment(
 
     try:
         await db.commit()
-        await db.refresh(record)
     except Exception as e:
         await file_storage.delete_quietly(file_path)
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    # Past the commit: the list names the file, so a failure from here on
+    # must not remove it.
+    await db.refresh(record)
 
     return {
         "record_id": record_id,
@@ -1041,6 +1059,19 @@ async def download_record_attachment(
 
     if not await file_storage.exists(real_path):
         raise HTTPException(status_code=404, detail="Attachment file not found")
+
+    await log_audit_event(
+        db=db,
+        event_type="training_attachment_downloaded",
+        event_category="training",
+        severity="info",
+        event_data={
+            "record_id": record_id,
+            "attachment_id": attachment.get("id"),
+            "member_id": str(record.user_id),
+        },
+        user_id=str(current_user.id),
+    )
 
     filename = download_names.descriptive_filename(
         record.completion_date,

@@ -3,13 +3,17 @@
  *
  * What is asserted here is what each viewer is offered, because the server
  * decides everything else: a candidate sees a way into a seat that is theirs
- * to take, an officer sees the two switches that make a shift a training
- * shift and the one-step move for a shift that is already filled, and a
- * member who is neither sees no controls at all.
+ * to take, an officer sees a switch for each seat that can make a shift a
+ * training shift and the one-step move for a shift that is already filled,
+ * and a member who is neither sees no controls at all.
+ *
+ * Whether a seat wants a designated trainer, and whether one is aboard, is
+ * likewise the server's: these tests feed its `trainer_*` fields in and
+ * assert only what is said about them (owner decision, 2026-12-11).
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { AssignmentStatus } from '../../constants/enums';
@@ -18,7 +22,7 @@ import { TrainingSeatsSection } from './TrainingSeatsSection';
 
 vi.mock('../../modules/scheduling/services/shiftSettingsApi', () => ({
   ensureShiftSettingsLoaded: () => Promise.resolve(),
-  getCachedShiftSettings: () => ({ customPositions: [] }),
+  getCachedShiftSettings: () => ({ customPositions: [{ value: 'rope_team', label: 'Rope Team' }] }),
 }));
 
 const assignment = (id: string, name: string, position: string): Assignment => ({
@@ -40,6 +44,7 @@ const setup = (overrides: Partial<Props> = {}) => {
     trainingSeats: [],
     trainees: [],
     crew: [],
+    shiftSeats: [],
     canManageSeats: false,
     canSelfSignUp: false,
     canSignUpFor: () => false,
@@ -173,6 +178,106 @@ describe('TrainingSeatsSection', () => {
     expect(onMove).toHaveBeenCalledWith('a2', 'officer');
   });
 
+  describe('which seats can have a training seat', () => {
+    const boxNames = () =>
+      screen.getAllByRole('checkbox').map((box) => (box as HTMLInputElement).labels?.[0]?.textContent);
+
+    it('offers the driver and the officer on a shift that names no seats of its own', () => {
+      setup({ canManageSeats: true });
+
+      expect(boxNames()).toEqual(['Driver/Operator training seat', 'Officer training seat']);
+    });
+
+    it('offers each seat the crew carries once, after the driver and the officer', () => {
+      setup({
+        canManageSeats: true,
+        shiftSeats: ['officer', 'Driver', 'firefighter', 'firefighter', 'ems', 'rope_team', 'FIREFIGHTER'],
+      });
+
+      expect(boxNames()).toEqual([
+        'Driver/Operator training seat',
+        'Officer training seat',
+        'Firefighter training seat',
+        'EMT training seat',
+        'Rope Team training seat',
+      ]);
+    });
+
+    it('never offers a training seat for a training seat', () => {
+      setup({ canManageSeats: true, shiftSeats: ['firefighter', 'training:driver', 'Training: officer'] });
+
+      expect(boxNames()).toEqual([
+        'Driver/Operator training seat',
+        'Officer training seat',
+        'Firefighter training seat',
+      ]);
+    });
+
+    it('adds a training seat beside one of the department’s own seats', async () => {
+      const onSetSeats = vi.fn(() => Promise.resolve());
+      setup({
+        canManageSeats: true,
+        shiftSeats: ['driver', 'rope_team'],
+        trainingSeats: [DRIVER_SEAT],
+        onSetSeats,
+      });
+
+      await userEvent.click(screen.getByRole('checkbox', { name: /Rope Team training seat/ }));
+      expect(onSetSeats).toHaveBeenCalledTimes(1);
+      expect(onSetSeats).toHaveBeenCalledWith(['driver', 'rope_team']);
+    });
+
+    it('keeps a box for a training seat the shift has beside a seat its crew does not carry', async () => {
+      const onSetSeats = vi.fn(() => Promise.resolve());
+      setup({
+        canManageSeats: true,
+        shiftSeats: ['driver'],
+        trainingSeats: [{ position: 'rope_team', seat: 'training:rope_team' }],
+        onSetSeats,
+      });
+
+      const box = screen.getByRole('checkbox', { name: /Rope Team training seat/ });
+      expect(box).toBeChecked();
+      await userEvent.click(box);
+      expect(onSetSeats).toHaveBeenCalledTimes(1);
+      expect(onSetSeats).toHaveBeenCalledWith([]);
+    });
+
+    it('offers the same seats to move a crew member into', async () => {
+      const onMove = vi.fn(() => Promise.resolve());
+      setup({
+        canManageSeats: true,
+        shiftSeats: ['officer', 'driver', 'firefighter', 'rope_team'],
+        crew: [assignment('a1', 'Cody Candidate', 'firefighter')],
+        onMove,
+      });
+
+      const seat = screen.getByLabelText('Training seat');
+      expect(
+        within(seat)
+          .getAllByRole('option')
+          .map((option) => option.textContent)
+      ).toEqual(['Driver/Operator', 'Officer', 'Firefighter', 'Rope Team']);
+
+      await userEvent.selectOptions(screen.getByLabelText('Move a crew member into a training seat'), 'a1');
+      await userEvent.selectOptions(seat, 'rope_team');
+      await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+
+      expect(onMove).toHaveBeenCalledTimes(1);
+      expect(onMove).toHaveBeenCalledWith('a1', 'rope_team');
+    });
+  });
+
+  it('says where a designated trainer comes into it, for any seat', () => {
+    setup({ canManageSeats: true });
+
+    const explanation = screen.getByText(/An extra seat beside one of the crew’s/);
+    expect(explanation).toHaveTextContent(
+      'Where the department has named a trainer card for the seat, the real seat is for a designated trainer from the moment the training seat is added.'
+    );
+    expect(explanation).not.toHaveTextContent(/driver|officer/i);
+  });
+
   it('opens the assign form on the seat an officer picks', async () => {
     const onAssign = vi.fn();
     setup({ canManageSeats: true, trainingSeats: [OFFICER_SEAT], onAssign });
@@ -192,11 +297,12 @@ describe('TrainingSeatsSection', () => {
       expect(screen.queryByRole('button', { name: /the evaluator/ })).not.toBeInTheDocument();
     });
 
-    it('says nothing about a trainer on a seat nobody is training in', () => {
-      setup({ trainingSeats: [DRIVER_SEAT] });
+    it('says a trainer is needed in the seat beside the trainee, by name', () => {
+      setup({ trainingSeats: [{ ...DRIVER_SEAT, trainer_needed: true, trainer_user_id: null }], trainees: [trainee] });
 
-      expect(screen.queryByText(/trainer needed/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/trainer:/)).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Driver/Operator trainer needed. No designated trainer is in the seat beside Cody Candidate.'
+      );
     });
 
     it('names the trainer and offers an officer the evaluator switch, changing nothing until taken', async () => {
@@ -265,6 +371,95 @@ describe('TrainingSeatsSection', () => {
       });
 
       expect(screen.queryByRole('button', { name: /the evaluator/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('the trainer beside an open training seat', () => {
+    it('says a trainer is needed as soon as the seat exists, without speaking of a trainee', () => {
+      setup({ trainingSeats: [{ ...DRIVER_SEAT, trainer_needed: true, trainer_user_id: null }] });
+
+      const notice = screen.getByRole('status');
+      expect(notice).toHaveTextContent(
+        'Driver/Operator trainer needed. No designated trainer is in the Driver/Operator seat.'
+      );
+      expect(notice).not.toHaveTextContent(/trainee|beside/);
+      // The seat itself is still open and still drawn.
+      expect(screen.getByText('Driver/Operator (training)')).toBeInTheDocument();
+    });
+
+    it('names the trainer already in the real seat', () => {
+      setup({
+        trainingSeats: [
+          { ...OFFICER_SEAT, trainer_needed: false, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer' },
+        ],
+      });
+
+      expect(screen.getByText('Officer trainer: Fern Trainer')).toBeInTheDocument();
+      expect(screen.queryByText(/trainer needed/)).not.toBeInTheDocument();
+    });
+
+    it('offers no evaluator switch, and no note about one, with nobody to evaluate', () => {
+      for (const trainer_can_evaluate of [true, false]) {
+        const { unmount } = setup({
+          canManageSeats: true,
+          trainingSeats: [
+            { ...DRIVER_SEAT, trainer_user_id: 'user-fern', trainer_name: 'Fern Trainer', trainer_can_evaluate },
+          ],
+          onSetEvaluator: vi.fn(() => Promise.resolve()),
+        });
+
+        expect(screen.getByText('Driver/Operator trainer: Fern Trainer')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /the evaluator/ })).not.toBeInTheDocument();
+        expect(screen.queryByText(/cannot file trainee reports/)).not.toBeInTheDocument();
+        unmount();
+      }
+    });
+
+    it('says nothing about a trainer for a seat the department named no trainer card for', () => {
+      setup({
+        trainingSeats: [
+          { position: 'rope_team', seat: 'training:rope_team', trainer_needed: false, trainer_user_id: null },
+        ],
+      });
+
+      expect(screen.getByText('Rope Team (training)')).toBeInTheDocument();
+      expect(screen.queryByText(/trainer needed/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/trainer:/)).not.toBeInTheDocument();
+    });
+
+    it('says nothing when the response carries no trainer fields at all', () => {
+      setup({ trainingSeats: [DRIVER_SEAT] });
+
+      expect(screen.queryByText(/trainer needed/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/trainer:/)).not.toBeInTheDocument();
+    });
+
+    it('speaks for one of the department’s own seats in its own name', () => {
+      setup({
+        trainingSeats: [
+          { position: 'rope_team', seat: 'training:rope_team', trainer_needed: true, trainer_user_id: null },
+        ],
+      });
+
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Rope Team trainer needed. No designated trainer is in the Rope Team seat.'
+      );
+    });
+
+    it('says it once for two open seats beside the same seat', () => {
+      const open = { ...DRIVER_SEAT, trainer_needed: true, trainer_user_id: null };
+      setup({ trainingSeats: [open, open] });
+
+      expect(screen.getAllByText('Driver/Operator (training)')).toHaveLength(2);
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+    });
+
+    it('leaves it to the trainee’s row when one of two seats is taken', () => {
+      const seat = { ...DRIVER_SEAT, trainer_needed: true, trainer_user_id: null };
+      setup({ trainingSeats: [seat, seat], trainees: [assignment('t1', 'Cody Candidate', 'training:driver')] });
+
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+      expect(screen.getByRole('status')).toHaveTextContent('in the seat beside Cody Candidate');
     });
   });
 

@@ -12,6 +12,7 @@ The Compliance module provides organization-wide compliance tracking, reporting,
 - **Certification Tracking** — Monitor certification statuses and expiration dates
 - **Tiered Alerts** — Automated notifications at 90/60/30/7 days before cert expiration
 - **Escalation** — Expired certifications escalate to training, compliance, and chief officers
+- **Monthly Training Emails** — _(2026-12-09, #5095)_ A member summary, a training officer report and a chief's escalation, each switched on per department and sent in the first week of the month with compliance as of the previous month's last day. A requirement's **Tell the chief after this many days out of compliance** sets its escalation limit. See [Compliance Configuration](Compliance-Configuration#monthly-training-emails)
 - **Waiver Adjustments** — Leaves of Absence proportionally reduce requirements
 - **Compliance Calculations** — Documented formulas for every requirement type and frequency
 - **Reporting** — Annual training reports, compliance trends, member-level detail

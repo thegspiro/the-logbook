@@ -33,6 +33,8 @@ GET    /meetings/waiver-requests/{id}               - One request
 POST   /meetings/waiver-requests/{id}/withdraw      - Withdraw my pending request
 POST   /meetings/waiver-requests/{id}/confirm       - My moved meeting still needs it
 POST   /meetings/waiver-requests/{id}/approve       - Approve a pending request
+POST   /meetings/waiver-requests/series/{batch_id}/approve - Approve what of one
+                                                      series submission is pending
 POST   /meetings/waiver-requests/{id}/deny          - Deny a pending request
 POST   /meetings/waiver-requests/{id}/override      - The Chief approves a denial
 POST   /meetings/waiver-requests/{id}/request-info  - Ask the member a question
@@ -55,7 +57,14 @@ from app.api.dependencies import (
     require_permission,
     user_has_permission,
 )
-from app.api.v1.endpoints.attendance_waiver_requests import MAX_PAGE, _one, _refusals
+from app.api.v1.endpoints.attendance_waiver_requests import (
+    MAX_PAGE,
+    SERIES_ID,
+    _many,
+    _one,
+    _refusals,
+    _series_approval,
+)
 from app.core.database import get_db
 from app.models.attendance_waiver import (
     AttendanceWaiverStatus,
@@ -75,7 +84,10 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverPositionOptions,
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
+    AttendanceWaiverSeriesApproval,
+    AttendanceWaiverSeriesApprove,
     AttendanceWaiverSeriesEligibilityResponse,
+    AttendanceWaiverSeriesSubmit,
     AttendanceWaiverSubmit,
     QueueState,
     member_policy,
@@ -242,6 +254,36 @@ async def submit_meeting_waiver_request(
             body.reason,
         )
     return await _one(service, current_user, request)
+
+
+@router.post(
+    "/series",
+    response_model=List[AttendanceWaiverRequestResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_meeting_waiver_series(
+    body: AttendanceWaiverSeriesSubmit,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Ask to be excused from several occurrences of one business-meeting
+    series in one submission: one request each, all made or none. Always for
+    the caller; 400 naming the occurrence when any is refused. The deciders
+    are told once.
+
+    **Authentication required**
+    """
+    service = _service(db)
+    with _refusals():
+        requests = await service.submit_series(
+            str(current_user.organization_id),
+            current_user,
+            body.event_ids,
+            body.category,
+            body.reason,
+        )
+    return await _many(service, current_user, requests)
 
 
 @router.post("/declined-without-asking", status_code=status.HTTP_204_NO_CONTENT)
@@ -418,6 +460,36 @@ async def approve_meeting_waiver_request(
             str(current_user.organization_id), current_user, request_id, body.note
         )
     return await _one(service, current_user, request)
+
+
+@router.post(
+    "/series/{batch_id}/approve", response_model=AttendanceWaiverSeriesApproval
+)
+async def approve_meeting_waiver_series(
+    body: AttendanceWaiverSeriesApprove,
+    batch_id: str = SERIES_ID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Approve the listed ``request_ids`` of one series submission (those the
+    decider was shown) that are still pending, earliest first,
+    each written onto its meeting's minutes record as approving it alone
+    would. One that cannot be approved stays pending and is listed with the
+    reason. The member is told once. 400 when nothing in it is pending.
+
+    **Authentication required**
+    """
+    service = _service(db)
+    with _refusals():
+        result = await service.approve_series(
+            str(current_user.organization_id),
+            current_user,
+            batch_id,
+            body.note,
+            request_ids=body.request_ids,
+        )
+    return await _series_approval(service, current_user, result)
 
 
 @router.post("/{request_id}/deny", response_model=AttendanceWaiverRequestResponse)

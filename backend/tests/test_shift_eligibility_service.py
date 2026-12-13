@@ -103,9 +103,12 @@ def _held_rows(slugs):
 
 
 def _qual_row(row):
-    """Pad a (user_id, code) fixture row to the (user_id, code, expires_on)
-    shape the roster query selects."""
-    return row if len(row) == 3 else (row[0], row[1], None)
+    """Pad a (user_id, code) or (user_id, code, expires_on) fixture row to the
+    shape the roster query selects: those three, then granted_on and the
+    training-supported window, which these tests leave empty."""
+    user_id, code = row[0], row[1]
+    expires = row[2] if len(row) > 2 else None
+    return (user_id, code, expires, None, False, None, None)
 
 
 def _member(user_id, rank="ff", membership_type="active", platoon=None):
@@ -516,7 +519,7 @@ class TestBulkQualificationQueries:
                 _rank_rows([]),
                 _held_rows([]),
                 _rows([]),
-                _rows([("emt", date(2026, 10, 1), None)]),
+                _rows([("emt", date(2026, 10, 1), None, False, None, None)]),
             ]
         )
 
@@ -538,7 +541,7 @@ class TestBulkQualificationQueries:
                 _rank_rows([]),
                 _held_rows([]),
                 _rows([]),
-                _rows([("emt", None, date(2026, 10, 1))]),
+                _rows([("emt", None, date(2026, 10, 1), False, None, None)]),
             ]
         )
 

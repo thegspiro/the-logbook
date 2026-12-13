@@ -405,6 +405,10 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _DOMAIN_RE = re.compile(
     r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$"
 )
+# The ids Drive issues. The same pattern as DRIVE_ID in
+# app/services/google_drive_storage.py, which the exporter checks again;
+# repeated here so a schema module does not import the Drive client.
+_DRIVE_FOLDER_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,128}$")
 # A Google service-account key file is about 2.3 KB; anything far past that is
 # not one.
 _MAX_SERVICE_ACCOUNT_KEY_BYTES = 16 * 1024
@@ -426,6 +430,10 @@ class GoogleWorkspaceConfig(BaseModel):
     ``group_emails`` is set, to manage group membership.
     ``suspend_on_retirement`` makes retiring suspend the account too, as a
     drop does; it applies to members who retire while it is on.
+    ``sheets_folder_id``, when set, is a folder in a Shared Drive that the
+    Reports page's "Google Sheets" button writes to. The service account
+    reaches it as itself, as a member of that drive, not through delegation
+    (``app/services/google_sheets_export.py``).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -436,6 +444,7 @@ class GoogleWorkspaceConfig(BaseModel):
     org_unit_path: str = "/"
     group_emails: List[str] = Field(default_factory=list)
     suspend_on_retirement: bool = False
+    sheets_folder_id: Optional[str] = None
 
     @field_validator("service_account_key")
     @classmethod
@@ -476,6 +485,19 @@ class GoogleWorkspaceConfig(BaseModel):
             raise ValueError("org_unit_path must start with / (for example /Members)")
         if any(ord(ch) < 32 for ch in cleaned):
             raise ValueError("org_unit_path contains control characters")
+        return cleaned
+
+    @field_validator("sheets_folder_id")
+    @classmethod
+    def _check_sheets_folder(cls, value: Optional[str]) -> Optional[str]:
+        cleaned = (value or "").strip()
+        if not cleaned:
+            return None
+        if not _DRIVE_FOLDER_ID_RE.match(cleaned):
+            raise ValueError(
+                "sheets_folder_id must be a Drive folder ID: the part after "
+                "/folders/ in the folder's address"
+            )
         return cleaned
 
     @field_validator("group_emails")

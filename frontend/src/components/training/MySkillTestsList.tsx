@@ -15,7 +15,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronRight, ClipboardCheck } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 import { skillsTestingService } from '../../services/api';
 import type { SkillTestListItem } from '../../types/skillsTesting';
@@ -162,7 +162,5 @@ export const MySkillTestsList: React.FC<MySkillTestsListProps> = ({ userId }) =>
     </div>
   );
 };
-
-export const MySkillTestsIcon = ClipboardCheck;
 
 export default MySkillTestsList;

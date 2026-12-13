@@ -160,13 +160,6 @@ def linked_existing_message(info: DirectoryProviderInfo) -> str:
 _SUSPENDABLE = frozenset(SUSPENDABLE_STATUSES)
 
 
-def suspendable_address(row: Optional[DirectoryAccountProvision]) -> Optional[str]:
-    """The key to suspend for *row*, when it names an account in the directory."""
-    if row is None or row.status not in _SUSPENDABLE:
-        return None
-    return _account_key(row)
-
-
 def member_has_departed(user: User, suspend_retired: bool) -> bool:
     """Whether *user* has left, as their directory account sees it.
 

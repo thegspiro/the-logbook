@@ -327,6 +327,10 @@ class EventStaffingResponse(EventRequestStaffingResponse):
     """
 
     request_id: Optional[str] = None
+    # The roles an event of its own is waiting to open a sheet for: set at
+    # creation, carried from a template or a duplicate, or left by a sheet
+    # since stood down. Empty while a sheet is live, and for a request's sheet.
+    planned_roles: List[StaffingRoleNeed] = []
 
 
 class EventRequestVolunteerCall(MemberAudiencePayload):
@@ -648,6 +652,19 @@ class FeedbackFollowUpMark(BaseModel):
     """Marking a low rating as followed up; the note says what was done."""
 
     note: Optional[str] = Field(None, max_length=2000)
+
+
+class FeedbackFollowUpNoteChange(BaseModel):
+    """Changing the note on a follow-up already marked.
+
+    The note is required but nullable. On an update an omitted key means
+    "leave it alone" (CLAUDE.md pitfall #1), so reusing
+    ``FeedbackFollowUpMark``, whose note defaults to None, read a body with no
+    note as a removal. A change must say what the note becomes: a string sets
+    it, and null (or a blank) removes it.
+    """
+
+    note: Optional[str] = Field(..., max_length=2000)
 
 
 class FeedbackListItem(UTCResponseBase):

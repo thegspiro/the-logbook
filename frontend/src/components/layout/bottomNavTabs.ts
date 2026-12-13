@@ -43,9 +43,6 @@ export const TAB_CANDIDATES: TabDef[] = [
 
 const HOME_PATH = '/dashboard';
 
-/** Two configurable slots, not three: the centre of the bar is Quick Add. */
-export const CONFIGURABLE_SLOTS = 2;
-
 const DEFAULT_MEMBER_SLOTS = [
   ['/events', '/members', '/documents'],
   ['/scheduling', '/training/my-training', '/learning'],

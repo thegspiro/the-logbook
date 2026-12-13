@@ -1,0 +1,566 @@
+"""
+Who received each automated message, by message and by position.
+
+Read from the two delivery logs rather than from the senders' recipient rules.
+Each sender chooses its recipients in its own code (a hardcoded office group, a
+module setting, a permission, the member themself), so a catalogue of those
+rules would be a second copy that can disagree with what is sent. The logs
+cannot: ``message_history`` records every email and ``notification_logs``
+every in-app notification. The cost is that a message which was not sent in
+the period is not listed, and that the logs say who received a message, not
+why.
+
+Owner decisions of 2026-12-11 this module implements:
+
+- **View only.** Nothing here changes who receives a message.
+- **Sensitive messages are counted, not attributed.** Performance evaluation,
+  medical screening and leave messages appear in the by-message list with
+  their totals, but name no member and are left out of the by-position view.
+- **Outside addresses are one count.** An address that belongs to no member
+  (an applicant, a vendor, a static CC) is counted and never listed.
+- **A position is credited by term history.** An email counts under a position
+  only if the member held it when the email was sent
+  (``member_position_terms``), not because they hold it today.
+"""
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from typing import Any, Iterable, Literal, Optional
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.security import email_fingerprint, email_fingerprints
+from app.models.email_template import (
+    EmailTemplate,
+    MessageHistory,
+    MessageHistoryStatus,
+)
+from app.models.member_position_term import MemberPositionTerm
+from app.models.notification import NotificationChannel, NotificationLog
+from app.models.user import Organization, User
+from app.services.retention_service import RetentionService
+from app.utils.member_names import format_display_name
+
+ReportChannel = Literal["email", "in_app"]
+
+DEFAULT_REPORT_DAYS = 30
+# The in-app log is kept forever unless a department sets a retention period,
+# so the report needs a ceiling of its own.
+MAX_REPORT_DAYS = 365
+
+# A send with no template type (a one-off written in the app) and an in-app
+# notification with no category still reached somebody, so each gets a row.
+UNTYPED_KEY = "other"
+_UNTYPED_LABELS: dict[str, str] = {
+    "email": "Other emails (no template)",
+    "in_app": "Other notifications (no category)",
+}
+
+# Matches both an email template type ("evaluation_overdue",
+# "screening_scheduled", "leave_request_denied") and an in-app category
+# ("leave_request", "medical_screening").
+_SENSITIVE_WORDS: frozenset[str] = frozenset(
+    {"evaluation", "screening", "medical", "leave"}
+)
+
+# A template test goes to the admin who pressed the button, not to the
+# message's recipients, and its history row carries the live template type.
+# No column marks a test, so it is recognised by all three things
+# ``send_test_email`` does: its subject, one address, and the admin recorded
+# as sender. An automated send or a department message records no sender, so
+# an announcement titled "[TEST] Pump testing" still counts.
+TEST_SUBJECT_PREFIX = "[TEST] "
+TEST_EMAIL_SUBJECT = "Test Email from The Logbook"
+
+# In-app subject lines listed under one category. A subject that carries a
+# name or a date makes a row of its own, so the list is cut off rather than
+# allowed to run to hundreds.
+MAX_SUBJECTS_PER_MESSAGE = 15
+
+
+def is_sensitive_message(key: str) -> bool:
+    """Whether a message's recipients must not be named."""
+    # By word, not by prefix: "open_ended_leave_digest" and
+    # "shift_evaluation_preceptor_link" do not start with theirs.
+    return not _SENSITIVE_WORDS.isdisjoint(key.split("_"))
+
+
+def humanize_key(key: str) -> str:
+    return key.replace("_", " ").strip().capitalize() or key
+
+
+@dataclass(frozen=True)
+class Delivery:
+    """One message reaching one recipient. ``user_id`` None: not a member."""
+
+    key: str
+    user_id: Optional[str]
+    sent_at: datetime
+    subject: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class Term:
+    """One stretch during which a member held a position."""
+
+    user_id: str
+    position_key: str
+    position_id: Optional[str]
+    position_name: str
+    started_at: datetime
+    ended_at: Optional[datetime]
+
+    def covers(self, moment: datetime) -> bool:
+        if moment < self.started_at:
+            return False
+        return self.ended_at is None or moment < self.ended_at
+
+
+@dataclass
+class _Tally:
+    count: int = 0
+    last_sent_at: Optional[datetime] = None
+
+    def add(self, sent_at: datetime) -> None:
+        self.count += 1
+        if self.last_sent_at is None or sent_at > self.last_sent_at:
+            self.last_sent_at = sent_at
+
+
+@dataclass
+class _MessageAcc:
+    total: _Tally = field(default_factory=_Tally)
+    non_member_count: int = 0
+    members: dict[str, _Tally] = field(default_factory=lambda: defaultdict(_Tally))
+    positions: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+    subjects: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+
+
+@dataclass
+class _PositionAcc:
+    total: int = 0
+    messages: dict[str, _Tally] = field(default_factory=lambda: defaultdict(_Tally))
+    members: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+
+
+def _utc(value: datetime) -> datetime:
+    """MySQL returns naive datetimes; every stored one is UTC."""
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def _ranked(
+    rows: Iterable[dict[str, Any]], count: str = "count", name: str = "name"
+) -> list[dict[str, Any]]:
+    """Busiest first, then by name so equal counts keep a stable order."""
+    return sorted(rows, key=lambda row: (-row[count], row[name]))
+
+
+def build_recipient_report(
+    *,
+    channel: ReportChannel,
+    days: int,
+    max_days: int,
+    since: datetime,
+    until: datetime,
+    deliveries: Iterable[Delivery],
+    member_names: dict[str, str],
+    terms: Iterable[Term],
+    labels: dict[str, str],
+    subjects_withheld: bool = False,
+) -> dict[str, Any]:
+    """Fold deliveries into the by-message and by-position views.
+
+    Pure, so the counting rules can be tested without a database. Both views
+    come from this one pass so that they cannot disagree about a total.
+    """
+    terms_by_user: dict[str, list[Term]] = defaultdict(list)
+    position_names: dict[str, str] = {}
+    position_ids: dict[str, Optional[str]] = {}
+    current_holders: dict[str, set[str]] = defaultdict(set)
+    for term in terms:
+        terms_by_user[term.user_id].append(term)
+        position_names[term.position_key] = term.position_name
+        position_ids[term.position_key] = term.position_id
+        if term.ended_at is None and term.position_id is not None:
+            current_holders[term.position_key].add(term.user_id)
+
+    messages: dict[str, _MessageAcc] = defaultdict(_MessageAcc)
+    positions: dict[str, _PositionAcc] = defaultdict(_PositionAcc)
+    total = 0
+    non_member_total = 0
+    hidden_total = 0
+    members_reached: set[str] = set()
+
+    for delivery in deliveries:
+        total += 1
+        acc = messages[delivery.key]
+        acc.total.add(delivery.sent_at)
+        sensitive = is_sensitive_message(delivery.key)
+        if delivery.user_id is None:
+            acc.non_member_count += 1
+            non_member_total += 1
+            continue
+        members_reached.add(delivery.user_id)
+        if sensitive:
+            hidden_total += 1
+            continue
+        if delivery.subject:
+            acc.subjects[delivery.subject] += 1
+        acc.members[delivery.user_id].add(delivery.sent_at)
+        for term in terms_by_user.get(delivery.user_id, ()):
+            if not term.covers(delivery.sent_at):
+                continue
+            acc.positions[term.position_key] += 1
+            position = positions[term.position_key]
+            position.total += 1
+            position.messages[delivery.key].add(delivery.sent_at)
+            position.members[delivery.user_id] += 1
+
+    def label_for(key: str) -> str:
+        if key == UNTYPED_KEY:
+            return _UNTYPED_LABELS[channel]
+        return labels.get(key) or humanize_key(key)
+
+    def name_of(user_id: str) -> str:
+        return member_names.get(user_id) or "Former member"
+
+    def current_position_names(user_id: str) -> list[str]:
+        return sorted(
+            {
+                term.position_name
+                for term in terms_by_user.get(user_id, ())
+                if term.ended_at is None
+            }
+        )
+
+    message_rows: list[dict[str, Any]] = []
+    for key, acc in messages.items():
+        sensitive = is_sensitive_message(key)
+        message_rows.append(
+            {
+                "key": key,
+                "label": label_for(key),
+                "sensitive": sensitive,
+                "total": acc.total.count,
+                "member_count": len(acc.members),
+                "non_member_count": acc.non_member_count,
+                "last_sent_at": acc.total.last_sent_at,
+                "recipients": _ranked(
+                    (
+                        {
+                            "user_id": user_id,
+                            "name": name_of(user_id),
+                            "positions": current_position_names(user_id),
+                            "count": tally.count,
+                            "last_sent_at": tally.last_sent_at,
+                        }
+                        for user_id, tally in acc.members.items()
+                    ),
+                ),
+                "positions": _ranked(
+                    (
+                        {
+                            "position_id": position_ids[position_key],
+                            "name": position_names[position_key],
+                            "count": count,
+                        }
+                        for position_key, count in acc.positions.items()
+                    ),
+                ),
+                "subjects": [
+                    {"subject": subject, "count": count}
+                    for subject, count in sorted(
+                        acc.subjects.items(), key=lambda item: (-item[1], item[0])
+                    )[:MAX_SUBJECTS_PER_MESSAGE]
+                ],
+            }
+        )
+    message_rows = _ranked(message_rows, count="total", name="label")
+
+    # A position somebody holds today is listed even with nothing received,
+    # so "the Chief got none" reads as an answer rather than a missing row.
+    position_rows: list[dict[str, Any]] = []
+    for position_key in set(positions) | set(current_holders):
+        position_acc = positions.get(position_key, _PositionAcc())
+        holders = current_holders.get(position_key, set())
+        position_rows.append(
+            {
+                "position_id": position_ids[position_key],
+                "name": position_names[position_key],
+                "holders": sorted(
+                    ({"user_id": u, "name": name_of(u)} for u in holders),
+                    key=lambda row: row["name"],
+                ),
+                "total": position_acc.total,
+                "messages": _ranked(
+                    (
+                        {
+                            "key": key,
+                            "label": label_for(key),
+                            "count": tally.count,
+                            "last_sent_at": tally.last_sent_at,
+                        }
+                        for key, tally in position_acc.messages.items()
+                    ),
+                    name="label",
+                ),
+                "members": _ranked(
+                    (
+                        {
+                            "user_id": user_id,
+                            "name": name_of(user_id),
+                            "count": count,
+                            "current": user_id in holders,
+                        }
+                        for user_id, count in position_acc.members.items()
+                    ),
+                ),
+            }
+        )
+    position_rows = _ranked(position_rows, count="total")
+
+    return {
+        "channel": channel,
+        "days": days,
+        "max_days": max_days,
+        "since": since,
+        "until": until,
+        "total": total,
+        "member_count": len(members_reached),
+        "non_member_count": non_member_total,
+        "hidden_count": hidden_total,
+        "subjects_withheld": subjects_withheld,
+        "messages": message_rows,
+        "positions": position_rows,
+    }
+
+
+class RecipientReportService:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def build(
+        self,
+        organization_id: str,
+        channel: ReportChannel,
+        days: int = DEFAULT_REPORT_DAYS,
+        now: Optional[datetime] = None,
+        include_subjects: bool = True,
+    ) -> dict[str, Any]:
+        organization_id = str(organization_id)
+        max_days = await self._max_days(organization_id, channel)
+        days = max(1, min(days, max_days))
+        until = now or datetime.now(timezone.utc)
+        since = until - timedelta(days=days)
+
+        members = await self._members(organization_id)
+        if channel == "email":
+            deliveries = await self._email_deliveries(organization_id, since, members)
+            labels = await self._template_labels(organization_id)
+        else:
+            deliveries = await self._in_app_deliveries(
+                organization_id, since, {m.id for m in members}, include_subjects
+            )
+            labels = {}
+
+        return build_recipient_report(
+            channel=channel,
+            days=days,
+            max_days=max_days,
+            since=since,
+            until=until,
+            deliveries=deliveries,
+            member_names={
+                m.id: format_display_name(m.first_name, m.last_name, m.preferred_name)
+                for m in members
+            },
+            terms=await self._terms(organization_id, since),
+            labels=labels,
+            subjects_withheld=channel == "in_app" and not include_subjects,
+        )
+
+    async def _max_days(self, organization_id: str, channel: ReportChannel) -> int:
+        """The longest period the log can answer for.
+
+        Past the retention period the rows are gone, and a count over a
+        period the log no longer covers would read as "fewer were sent".
+        """
+        org = (
+            await self.db.execute(
+                select(Organization).where(Organization.id == organization_id)
+            )
+        ).scalar_one_or_none()
+        record_class = "message_history" if channel == "email" else "notification_logs"
+        kept: Optional[int] = None
+        if org is not None:
+            for item in RetentionService(self.db).get_policy(org):
+                if item["record_class"] == record_class:
+                    kept = item["effective_days"]
+        # None is "keep forever". Either way the period stops at the ceiling
+        # the endpoint validates against, so no offered period is refused.
+        return min(kept or MAX_REPORT_DAYS, MAX_REPORT_DAYS)
+
+    async def _members(self, organization_id: str) -> list[Any]:
+        """Every member row of the department, former members included.
+
+        A member who left during the period still received what was sent to
+        them before they left, and dropping them would move those emails into
+        the "not a member" count.
+        """
+        result = await self.db.execute(
+            select(
+                User.id,
+                User.first_name,
+                User.last_name,
+                User.preferred_name,
+                User.email,
+                User.personal_email,
+            ).where(User.organization_id == organization_id)
+        )
+        return list(result.all())
+
+    async def _terms(self, organization_id: str, since: datetime) -> list[Term]:
+        terms = MemberPositionTerm
+        result = await self.db.execute(
+            select(
+                terms.user_id,
+                terms.position_id,
+                terms.position_name,
+                terms.started_at,
+                terms.ended_at,
+            ).where(
+                terms.organization_id == organization_id,
+                (terms.ended_at.is_(None)) | (terms.ended_at >= since),
+            )
+        )
+        return [
+            Term(
+                user_id=row.user_id,
+                # A deleted position keeps its terms under the name it had,
+                # with no id left to group them by.
+                position_key=row.position_id or f"deleted:{row.position_name}",
+                position_id=row.position_id,
+                position_name=row.position_name,
+                started_at=_utc(row.started_at),
+                ended_at=_utc(row.ended_at) if row.ended_at else None,
+            )
+            for row in result.all()
+        ]
+
+    async def _template_labels(self, organization_id: str) -> dict[str, str]:
+        result = await self.db.execute(
+            select(EmailTemplate.template_type, EmailTemplate.name).where(
+                EmailTemplate.organization_id == organization_id
+            )
+        )
+        return {
+            str(getattr(template_type, "value", template_type)): name
+            for template_type, name in result.all()
+            if name
+        }
+
+    async def _email_deliveries(
+        self, organization_id: str, since: datetime, members: list[Any]
+    ) -> list[Delivery]:
+        # Addresses are encrypted at rest, so a member is matched by the
+        # fingerprint the log stores for each To address. A member's personal
+        # address counts as theirs: departure notices are sent to it.
+        member_by_print: dict[str, str] = {}
+        for member in members:
+            for address in (member.email, member.personal_email):
+                for fingerprint in email_fingerprints(address):
+                    member_by_print.setdefault(fingerprint, member.id)
+
+        result = await self.db.execute(
+            select(
+                MessageHistory.template_type,
+                MessageHistory.recipient_fingerprints,
+                MessageHistory.cc_emails,
+                MessageHistory.bcc_emails,
+                MessageHistory.recipient_count,
+                MessageHistory.subject,
+                MessageHistory.sent_by,
+                MessageHistory.sent_at,
+            ).where(
+                MessageHistory.organization_id == organization_id,
+                MessageHistory.sent_at >= since,
+                # A failed send reached nobody.
+                MessageHistory.status == MessageHistoryStatus.SENT,
+            )
+        )
+        deliveries: list[Delivery] = []
+        for row in result.all():
+            subject = row.subject or ""
+            if (
+                row.sent_by is not None
+                and (row.recipient_count or 0) <= 1
+                and (
+                    subject.startswith(TEST_SUBJECT_PREFIX)
+                    or subject == TEST_EMAIL_SUBJECT
+                )
+            ):
+                continue
+            key = row.template_type or UNTYPED_KEY
+            sent_at = _utc(row.sent_at)
+            to_prints = list(dict.fromkeys(row.recipient_fingerprints or []))
+            copy_prints = {
+                copy_print
+                for address in [*(row.cc_emails or []), *(row.bcc_emails or [])]
+                if (copy_print := email_fingerprint(str(address)))
+            }
+            # EmailService sends one message per To address and puts the whole
+            # CC and BCC list on each, so a copied address receives as many
+            # emails as the row has To addresses. A To address that is also
+            # copied gets its own message once, and the others' as copies.
+            messages_sent = max(row.recipient_count or 0, len(to_prints), 1)
+            received: dict[str, int] = defaultdict(int)
+            outside = 0
+            for fingerprint in dict.fromkeys([*to_prints, *copy_prints]):
+                copies = messages_sent if fingerprint in copy_prints else 1
+                member_id = member_by_print.get(fingerprint)
+                if member_id is None:
+                    outside += copies
+                else:
+                    # Two addresses of one member: the larger count already
+                    # includes every message the smaller one saw.
+                    received[member_id] = max(received[member_id], copies)
+            # A row migrated from before fingerprints were stored may carry
+            # fewer of them than it had recipients; the rest cannot be named.
+            outside += max(0, (row.recipient_count or 0) - len(to_prints))
+            for member_id, copies in received.items():
+                deliveries.extend(
+                    Delivery(key, member_id, sent_at) for _ in range(copies)
+                )
+            deliveries.extend(Delivery(key, None, sent_at) for _ in range(outside))
+        return deliveries
+
+    async def _in_app_deliveries(
+        self,
+        organization_id: str,
+        since: datetime,
+        member_ids: set[str],
+        include_subjects: bool = True,
+    ) -> list[Delivery]:
+        result = await self.db.execute(
+            select(
+                NotificationLog.category,
+                NotificationLog.recipient_id,
+                NotificationLog.subject,
+                NotificationLog.sent_at,
+            ).where(
+                NotificationLog.organization_id == organization_id,
+                NotificationLog.channel == NotificationChannel.IN_APP,
+                NotificationLog.sent_at >= since,
+            )
+        )
+        return [
+            Delivery(
+                key=row.category or UNTYPED_KEY,
+                user_id=row.recipient_id if row.recipient_id in member_ids else None,
+                sent_at=_utc(row.sent_at),
+                subject=row.subject if include_subjects else None,
+            )
+            for row in result.all()
+        ]

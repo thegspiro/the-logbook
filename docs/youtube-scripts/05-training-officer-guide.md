@@ -379,6 +379,20 @@ leave request." Do not film an officer waiving their own requirements. If a
 line is wanted after "That's a training waiver": _"— recorded by another
 officer if it's your own."_]**
 
+**[EDITOR — 2026-12-11. Footage check, no re-record required. Two things now
+show that older footage lacks. The requirement form has a **Tell the chief
+after this many days out of compliance** field (the chief's monthly
+escalation, #5095; covered in Script 16, Chapter 3); a form filmed before it
+is fine as long as the field is not described. And a session waiver request's
+decision page shows **Waivers used** under a limit, with a warning in
+**Decide** when the member has none left (#5127). If a waiver line is wanted:
+_"The request page tells you how many the member has already had, before you
+decide."_ Since 2026-12-11 (#5146) a member excusing a whole recurring series
+sends it as one submission, and the deciding officer gets one notice and one
+email for the series with a single **Review requests** button, not one per
+session. Footage of a bell full of per-session waiver notices is out of date;
+each request is still decided on its own.]**
+
 **[PRODUCTION NOTE — 2026-11-05. New beat, about 45 seconds; re-time Chapter 3
 and record the requirement form and the create-session checklist. The override
 is tied to holding a Chief position, not a permission, so no role reaches it.

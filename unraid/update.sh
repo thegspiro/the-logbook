@@ -289,6 +289,66 @@ else
     warn "$SYNC_CONTEXTS not found — skipping the build-context check."
 fi
 
+# ---- Step 2c: Give the backend its folders -------------------------------
+# The backend runs as uid 1000. Installs set up before 2026-12-12 handed these
+# folders to Unraid's 99:100, read-only to it, and the default audit archive
+# folder now lives inside data/. Mirrors create_directories in
+# unraid-setup.sh, which does the same on a fresh install.
+
+APPDATA_DIR="${APPDATA_DIR:-/mnt/user/appdata/the-logbook}"
+
+give_backend_folders() {
+    local dir archive data_real
+    # data/ is the backend's, so it could have put a symlink where the
+    # archive folder goes; refuse one rather than chown its target. data/,
+    # uploads/ and logs/ themselves are in the install folder, which only
+    # root writes, so a symlink there is the operator's and is followed
+    # (the trailing slash), as unraid-setup.sh does.
+    archive="$APPDATA_DIR/data/audit_archives"
+    if [ -L "$archive" ]; then
+        err "$archive is a symbolic link; remove it and re-run."
+        return 1
+    fi
+    if [ "$(id -u)" -ne 0 ]; then
+        warn "Not running as root, so the backend's folders were left as they are."
+        warn "If uploads or the audit archive fail, run as root:"
+        warn "    chown -hR 1000:1000 '$APPDATA_DIR/data/' '$APPDATA_DIR/uploads/' '$APPDATA_DIR/logs/'"
+        return 0
+    fi
+    for dir in data uploads logs; do
+        if [ -d "$APPDATA_DIR/$dir" ]; then
+            chown -hR 1000:1000 "$APPDATA_DIR/$dir/" || return 1
+        fi
+    done
+    # A custom AUDIT_ARCHIVE_DIR in .env is the operator's to provision.
+    if [ -d "$APPDATA_DIR/data" ] && ! grep -q '^AUDIT_ARCHIVE_DIR=' .env 2>/dev/null; then
+        mkdir -p "$archive" || return 1
+        # Resolved here, before entering the archive: APPDATA_DIR may be
+        # relative to the checkout, and would name nothing from inside it.
+        # CDPATH is cleared so a relative path cannot be found somewhere else.
+        data_real="$(CDPATH='' cd -P -- "$APPDATA_DIR/data" && pwd -P)" || return 1
+        # The backend can still write data/ while this runs, so the check
+        # above can be raced, and chmod follows links. Change the folder from
+        # inside instead, as unraid-setup.sh does: cd -P lands in the real
+        # folder, which must resolve to data/audit_archives, and "." stays
+        # that folder whatever the path points to afterwards.
+        if ! (CDPATH='' cd -P -- "$archive" \
+            && [ "$(pwd -P)" = "$data_real/audit_archives" ] \
+            && chown -hR 1000:1000 . && chmod 700 .); then
+            err "Could not secure $archive; check that it is a folder and re-run."
+            return 1
+        fi
+    fi
+    return 0
+}
+
+# Called as an if condition, which suspends set -e inside the function, so each
+# step above returns its own failure.
+if ! give_backend_folders; then
+    err "Could not give the backend its folders; nothing was rebuilt."
+    exit 1
+fi
+
 # ---- Step 3: Rebuild images ---------------------------------------------
 
 info "Building images${NO_CACHE:+ (no cache)}... this can take 15-20 minutes."

@@ -84,6 +84,7 @@ _LATER_GRANTS = (
     _VERSIONS / "20261122_1613_5c2e8a417d90_crr_activities_and_grants.py",
     _VERSIONS / "20261129_1500_7e4b1c9d2a63_youth_firesetter_cases.py",
     _VERSIONS / "20261204_1827_d4e371e0032e_grant_links_permissions.py",
+    _VERSIONS / "20261212_0510_e14ad4643db8_grant_scheduling_assign_to_outreach_.py",
 )
 
 

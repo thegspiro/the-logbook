@@ -1276,6 +1276,7 @@ class HistoricalImportService:
         categories: Dict[str, Optional[str]] = {}
         note = f"Imported from {record.source_filename}"
         pending = 0
+        certifying: List[TrainingRecord] = []
         for entry in plan.items:
             item = entry.item
             if entry.synced_duplicate:
@@ -1323,6 +1324,8 @@ class HistoricalImportService:
                 notes=f"{note}; taught this class." if taught else note,
             )
             self.db.add(training_record)
+            if course is not None and course.grants_qualification:
+                certifying.append(training_record)
             self.db.add(
                 ImportedSourceRecord(
                     id=generate_uuid(),
@@ -1340,6 +1343,16 @@ class HistoricalImportService:
                 await self._flush_ledgered()
                 pending = 0
         await self._flush_ledgered()
+        if certifying:
+            # A backfilled completion on a course that certifies confers the
+            # qualification, as one recorded today does. Each record takes it
+            # for itself: only a completion that was synced counts toward a
+            # card, so one left out here would never support it.
+            from app.services.qualification_service import QualificationService
+
+            qualifications = QualificationService(self.db)
+            for training_record in certifying:
+                await qualifications.sync_from_training_record(training_record)
 
         await self.shift_imports.upsert_mappings(
             org_id, member_mapping_entries(resolutions, created), str(committed_by), now

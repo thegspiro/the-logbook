@@ -16,8 +16,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.training import CohortClassStatus as ModelCohortClassStatus
-from app.models.training import CohortMemberStatus as ModelCohortMemberStatus
 from app.models.training import CohortStatus as ModelCohortStatus
 from app.models.training import DateRollPolicy as ModelDateRollPolicy
 from app.schemas.base import UTCDateTime, UTCResponseBase
@@ -597,28 +595,6 @@ class CohortOperationResult(BaseModel):
     success_count: int = 0
     errors: List[str] = Field(default_factory=list)
     warnings: List[str] = Field(default_factory=list)
-
-
-class CohortMemberStatusUpdate(BaseModel):
-    """Change a roster member's status"""
-
-    status: str
-
-    @field_validator("status")
-    @classmethod
-    def _check_status(cls, v: str) -> str:
-        return validate_enum_value(v, ModelCohortMemberStatus, "status")
-
-
-class CohortClassStatusUpdate(BaseModel):
-    """Change a scheduled class's status"""
-
-    status: str
-
-    @field_validator("status")
-    @classmethod
-    def _check_status(cls, v: str) -> str:
-        return validate_enum_value(v, ModelCohortClassStatus, "status")
 
 
 CohortSchedulePreviewRequest.model_rebuild()

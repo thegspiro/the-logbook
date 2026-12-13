@@ -16,7 +16,7 @@ When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove 
 - [AP2-4 — The EVOC Driver Gate Stops Enforcing On A Deleted Apparatus](KNOWN_LIMITATIONS.md#ap2-4--the-evoc-driver-gate-stops-enforcing-on-a-deleted-apparatus-2026-10-05)
 - [Integrations — Connecting iCalendar (ICS) Does Nothing](KNOWN_LIMITATIONS.md#integrations--connecting-icalendar-ics-does-nothing-2026-10-17)
 - [Training — Waiver Request Documents: What Was Left Out](KNOWN_LIMITATIONS.md#training--waiver-request-documents-what-was-left-out-2026-11-11)
-- [Apparatus — Three Decisions From App Review B2 Pass 6](KNOWN_LIMITATIONS.md#apparatus--three-decisions-from-app-review-b2-pass-6-2026-11-20) (AP2-13, AP2-14, AP2-15)
+- [Apparatus — Three Decisions From App Review B2 Pass 6](KNOWN_LIMITATIONS.md#apparatus--three-decisions-from-app-review-b2-pass-6-2026-11-20) (AP2-13, AP2-14)
 - [Inventory — Five Decisions From App Review B3 Pass 6](KNOWN_LIMITATIONS.md#inventory--five-decisions-from-app-review-b3-pass-6-2026-11-21) (INV2-11, INV2-12, INV2-13, INV2-14, INV2-15)
 - [Meetings & Minutes — Decisions From App Review B6 Pass 6](KNOWN_LIMITATIONS.md#meetings--minutes--decisions-from-app-review-b6-pass-6-2026-11-26) (MM6-18, MM6-19, MM6-20, MM6-21, MM6-22)
 - [Equipment Checks — Decisions From App Review B7 Pass 6](KNOWN_LIMITATIONS.md#equipment-checks--decisions-from-app-review-b7-pass-6-2026-11-26) (EC2-19, EC2-20, EC2-21, EC2-22, EC2-23, EC2-24)

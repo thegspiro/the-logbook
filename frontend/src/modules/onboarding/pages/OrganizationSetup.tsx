@@ -1332,8 +1332,11 @@ const OrganizationSetup: React.FC = () => {
             </div>
           )}
 
-          {/* Continue Button */}
-          <div className="from-theme-bg-to via-theme-bg-to sticky bottom-0 -mx-6 bg-linear-to-t to-transparent px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:relative md:mx-0 md:bg-none md:px-0 md:pb-0">
+          {/* Continue Button. In the flow at every width, as it always was on a
+              desktop: pinned to the bottom of a phone screen it sat over the
+              form's own labels, which is text no one could read until they
+              scrolled past it. */}
+          <div className="pt-4">
             <button
               onClick={() => {
                 void handleContinue();

@@ -18,8 +18,11 @@ import type {
   EventCategoryConfig,
   RSVPStatus,
   EventAttachment,
+  OutreachRole,
+  StaffingRoleNeed,
 } from '../../types/event';
-import { eventService, locationsService } from '../../services/api';
+import { eventRequestService, eventService, locationsService } from '../../services/api';
+import { configuredRoleNeeds, sheetPayload } from '../../utils/outreachRoles';
 import { EventType as EventTypeEnum } from '../../constants/enums';
 import type { Location } from '../../services/api';
 import { getErrorMessage } from '../../utils/errorHandling';
@@ -257,6 +260,39 @@ export const useEventFormModel = ({
         /* fall back to showing all types */
       });
   }, []);
+
+  // What a signup sheet can ask for, and on which event types. Read only
+  // when creating: an existing event's sheet is opened and changed on its own
+  // page. Without it the form offers no sheet and sends no roles.
+  const [outreachRoles, setOutreachRoles] = useState<OutreachRole[]>([]);
+  const [staffableTypes, setStaffableTypes] = useState<string[]>([]);
+  useEffect(() => {
+    if (editingEventId) return;
+    let cancelled = false;
+    const loadVocabulary = async () => {
+      try {
+        const vocabulary = await eventRequestService.getStaffingVocabulary();
+        if (cancelled) return;
+        setOutreachRoles(asArray<OutreachRole>(vocabulary.roles));
+        setStaffableTypes(asArray<string>(vocabulary.staffableEventTypes));
+      } catch {
+        /* the sheet can still be opened from the event's page */
+      }
+    };
+    void loadVocabulary();
+    return () => {
+      cancelled = true;
+    };
+  }, [editingEventId]);
+  const staffingLoaded = outreachRoles.length > 0;
+  // A new event of a type that can open a sheet. A recurring series opens
+  // none: each occurrence's sheet is opened from its own page.
+  const canPlanStaffing = !editingEventId && staffingLoaded && staffableTypes.includes(formData.event_type);
+  const seriesSkipsStaffing = Boolean(isRecurring && onSubmitRecurring);
+  const plannedRoles = configuredRoleNeeds(formData.staffing_roles, outreachRoles);
+  // Roles a template carried that the department has since removed.
+  const droppedPlannedRoles = staffingLoaded ? (formData.staffing_roles?.length ?? 0) - plannedRoles.length : 0;
+  const setPlannedRoles = (needs: StaffingRoleNeed[]) => update({ staffing_roles: needs });
 
   const loadLocations = async () => {
     try {
@@ -594,6 +630,14 @@ export const useEventFormModel = ({
     // Only the training-event form sends training details, from its own state.
     delete submitData.training_details;
 
+    // The signup sheet, only where the form offered one, and only the roles
+    // the department still has: the server refuses the rest.
+    if (canPlanStaffing && plannedRoles.length > 0) {
+      submitData.staffing_roles = sheetPayload(plannedRoles);
+    } else {
+      delete submitData.staffing_roles;
+    }
+
     // Attachments are added and removed on the event page, never here: the
     // form only lists them. Sending back the list it loaded overwrote any file
     // another officer attached or removed while the form was open.
@@ -660,9 +704,11 @@ export const useEventFormModel = ({
       return { error: CUSTOM_DAYS_REQUIRED };
     }
     const needsWeekday = recurrencePattern === 'monthly_weekday' || recurrencePattern === 'annually_weekday';
+    // A series opens no signup sheets, so it is sent no roles.
+    const { staffing_roles: _sheet, ...seriesData } = submitData;
     return {
       recurring: {
-        ...submitData,
+        ...seriesData,
         recurrence_pattern: recurrencePattern,
         recurrence_end_date: isRolling ? undefined : localToUTC(recurrenceEndDate + 'T23:59', tz),
         rolling_recurrence: isRolling || undefined,
@@ -754,6 +800,13 @@ export const useEventFormModel = ({
     tz,
     currentUserId,
     organizerOptions,
+    // Volunteer signup sheet (new outreach events)
+    outreachRoles,
+    canPlanStaffing,
+    seriesSkipsStaffing,
+    plannedRoles,
+    droppedPlannedRoles,
+    setPlannedRoles,
     // Form values
     formData,
     setIsDraft,

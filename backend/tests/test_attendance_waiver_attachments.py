@@ -41,6 +41,7 @@ from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
     AttendanceWaiverStatus,
 )
+from app.models.event import Event
 from app.models.user import User
 from app.schemas.attendance_waiver import MAX_ATTACHMENT_BYTES
 from app.services import attendance_waiver_attachments as waiver_attachments
@@ -170,6 +171,23 @@ def _files_on_disk(root) -> list[str]:
         for f in names
         if "attendance-waivers" in d
     )
+
+
+@pytest.fixture
+def stores(monkeypatch):
+    """Every file written, refused or not: removing a copy afterwards does
+    not undo the scan and the write, so a refusal must come first."""
+    written: list = []
+    real = file_storage_service.FileStorageService.store_bytes
+
+    async def recording(self, content, *args, **kwargs):
+        written.append(kwargs.get("record_id"))
+        return await real(self, content, *args, **kwargs)
+
+    monkeypatch.setattr(
+        file_storage_service.FileStorageService, "store_bytes", recording
+    )
+    return written
 
 
 @pytest.fixture
@@ -318,6 +336,18 @@ class TestSubmitting:
         assert resp.status_code == 404
         assert _files_on_disk(dept.uploads) == []
 
+    async def test_a_session_already_asked_about_is_refused_before_storing(
+        self, as_user, dept, db_session, stores
+    ):
+        async with as_user(dept.member) as client:
+            first = await client.post(BASE, json={"event_id": dept.drill})
+            assert first.status_code == 201, first.text
+        resp = await _submit_with(as_user, dept.member, dept.drill, [_pdf()])
+        assert resp.status_code == 400
+        assert "already" in resp.json()["detail"]
+        assert stores == []
+        assert _files_on_disk(dept.uploads) == []
+
     async def test_more_than_three_is_refused(self, as_user, dept, db_session):
         resp = await _submit_with(
             as_user, dept.member, dept.drill, [_pdf(f"{i}.pdf") for i in range(4)]
@@ -385,6 +415,112 @@ class TestSubmitting:
         )
         assert resp.status_code == 201, resp.text
         assert resp.json()["attachments"][0]["mime_type"] == mime
+
+
+async def _series_of_two(db_session, dept) -> list[str]:
+    """The drill and a second occurrence a week later, one series."""
+    later = await make_session(
+        db_session,
+        dept.org,
+        DRILL + timedelta(days=7),
+        link=[await make_requirement(db_session, dept.org)],
+    )
+    await db_session.execute(
+        update(Event).where(Event.id == dept.drill).values(is_recurring=True)
+    )
+    await db_session.execute(
+        update(Event).where(Event.id == later).values(recurrence_parent_id=dept.drill)
+    )
+    await db_session.flush()
+    return [dept.drill, later]
+
+
+@pytest.mark.integration
+class TestSubmittingASeries:
+    """Owner decision 2026-12-10: a series is one submission, and the same
+    documents are filed with each of its requests, each its own copy."""
+
+    async def test_each_request_gets_its_own_copy(self, as_user, dept, db_session):
+        ids = await _series_of_two(db_session, dept)
+        async with as_user(dept.member) as client:
+            resp = await client.post(
+                f"{BASE}/series/with-attachments",
+                data={"event_ids": ids, "reason": "Back injury"},
+                files=[_pdf()],
+            )
+        assert resp.status_code == 201, resp.text
+        made = resp.json()
+        assert [r["event_id"] for r in made] == ids
+        assert [len(r["attachments"]) for r in made] == [1, 1]
+        on_disk = _files_on_disk(dept.uploads)
+        assert len(on_disk) == 2
+        for request in made:
+            assert any(
+                f"{dept.org}/attendance-waivers/{request['id']}/" in p for p in on_disk
+            )
+
+    async def test_a_refused_occurrence_leaves_no_request_and_no_file(
+        self, as_user, dept, db_session
+    ):
+        ids = await _series_of_two(db_session, dept)
+        async with as_user(dept.member) as client:
+            first = await client.post(BASE, json={"event_id": ids[1]})
+            assert first.status_code == 201, first.text
+            resp = await client.post(
+                f"{BASE}/series/with-attachments",
+                data={"event_ids": ids},
+                files=[_pdf()],
+            )
+        assert resp.status_code == 400
+        assert "already" in resp.json()["detail"]
+        assert _files_on_disk(dept.uploads) == []
+        assert await _request_count(db_session, dept.org) == 1
+
+    async def test_a_refused_occurrence_is_refused_before_anything_is_stored(
+        self, as_user, dept, db_session, stores
+    ):
+        """A series can be 365 sessions, each given its own copy of up to
+        three 10 MB files: storing them all to find the series refused is
+        the work the refusal exists to spare."""
+        ids = await _series_of_two(db_session, dept)
+        async with as_user(dept.member) as client:
+            first = await client.post(BASE, json={"event_id": ids[1]})
+            assert first.status_code == 201, first.text
+            resp = await client.post(
+                f"{BASE}/series/with-attachments",
+                data={"event_ids": ids},
+                files=[_pdf()],
+            )
+        assert resp.status_code == 400
+        assert "already" in resp.json()["detail"]
+        assert stores == []
+
+    async def test_a_storage_failure_part_way_leaves_nothing_behind(
+        self, as_user, dept, db_session, monkeypatch
+    ):
+        ids = await _series_of_two(db_session, dept)
+        real = file_storage_service.FileStorageService.store_bytes
+        calls = []
+
+        async def second_write_fails(self, content, *args, **kwargs):
+            calls.append(kwargs.get("record_id"))
+            if len(calls) == 2:
+                raise OSError("disk full")
+            return await real(self, content, *args, **kwargs)
+
+        monkeypatch.setattr(
+            file_storage_service.FileStorageService, "store_bytes", second_write_fails
+        )
+        async with as_user(dept.member) as client:
+            with pytest.raises(OSError, match="disk full"):
+                await client.post(
+                    f"{BASE}/series/with-attachments",
+                    data={"event_ids": ids},
+                    files=[_pdf()],
+                )
+        assert len(calls) == 2
+        assert _files_on_disk(dept.uploads) == []
+        assert await _request_count(db_session, dept.org) == 0
 
 
 async def _filed(as_user, dept, count=1) -> str:

@@ -48,11 +48,8 @@ import type {
   CourseCohortClass,
   CourseCohortCreate,
   CourseCohortDetail,
-  CourseCohortUpdate,
   BulkEnrollmentRequest,
   BulkEnrollmentResponse,
-  BulkImportRequest,
-  BulkImportResponse,
   ImportMatchedResponse,
   BulkTrainingRecordCreate,
   BulkTrainingRecordResult,
@@ -72,12 +69,10 @@ import type {
   HistoricalImportConfirmRequest,
   HistoricalImportParseResponse,
   HistoricalImportResult,
-  ImportRecordRequest,
   MemberPeriodStatusResponse,
   MemberProgramProgress,
   ProgramBuildRequest,
   ProgramEnrollment,
-  ProgramEnrollmentCreate,
   ProgramEnrollmentWithUser,
   MilestoneOptions,
   ProgramMilestone,
@@ -111,7 +106,6 @@ import type {
   TrainingCourseCreate,
   TrainingCourseUpdate,
   TrainingProgram,
-  TrainingProgramCreate,
   TrainingProgramUpdate,
   TrainingRecord,
   TrainingRecordCreate,
@@ -195,8 +189,6 @@ export interface TrainingDashboardSummary {
 }
 import type {
   TrainingSessionResponse,
-  TrainingSessionLinkageUpdate,
-  TrainingSessionAttach,
   TrainingApprovalSummary,
   TrainingApprovalData,
   TrainingApprovalSubmit,
@@ -338,24 +330,6 @@ export const trainingService = {
   },
 
   /**
-   * Import training records from a CSV file
-   */
-  async importCSV(
-    file: File
-  ): Promise<{ success: number; failed: number; errors: Array<{ row: number; error: string }> }> {
-    const formData = new FormData();
-    formData.append('file', file);
-    const response = await api.post<{ success: number; failed: number; errors: Array<{ row: number; error: string }> }>(
-      '/training/records/import-csv',
-      formData,
-      {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      }
-    );
-    return response.data;
-  },
-
-  /**
    * Update a training record. The member is told what changed; `reason`, when
    * given, is included in that notice.
    */
@@ -432,14 +406,6 @@ export const trainingService = {
       params: { active_only: activeOnly },
     });
     return asArray(response.data);
-  },
-
-  /**
-   * Get a specific category
-   */
-  async getCategory(categoryId: string): Promise<TrainingCategory> {
-    const response = await api.get<TrainingCategory>(`/training/categories/${categoryId}`);
-    return response.data;
   },
 
   /**
@@ -601,14 +567,6 @@ export const externalTrainingService = {
       params: { active_only: activeOnly },
     });
     return asArray(response.data);
-  },
-
-  /**
-   * Get a specific provider
-   */
-  async getProvider(providerId: string): Promise<ExternalTrainingProvider> {
-    const response = await api.get<ExternalTrainingProvider>(`/training/external/providers/${providerId}`);
-    return response.data;
   },
 
   /**
@@ -792,32 +750,6 @@ export const externalTrainingService = {
   },
 
   /**
-   * Import a single record
-   */
-  async importRecord(
-    providerId: string,
-    importId: string,
-    request: ImportRecordRequest
-  ): Promise<ExternalTrainingImport> {
-    const response = await api.post<ExternalTrainingImport>(
-      `/training/external/providers/${providerId}/imports/${importId}/import`,
-      request
-    );
-    return response.data;
-  },
-
-  /**
-   * Bulk import records
-   */
-  async bulkImport(providerId: string, request: BulkImportRequest): Promise<BulkImportResponse> {
-    const response = await api.post<BulkImportResponse>(
-      `/training/external/providers/${providerId}/imports/bulk`,
-      request
-    );
-    return response.data;
-  },
-
-  /**
    * Import every pending record whose member is already mapped
    */
   async importMatched(providerId: string): Promise<ImportMatchedResponse> {
@@ -842,14 +774,6 @@ export const trainingProgramService = {
   }): Promise<TrainingRequirementEnhanced[]> {
     const response = await api.get<TrainingRequirementEnhanced[]>('/training/programs/requirements', { params });
     return asArray(response.data);
-  },
-
-  /**
-   * Get a specific enhanced requirement
-   */
-  async getRequirementEnhanced(requirementId: string): Promise<TrainingRequirementEnhanced> {
-    const response = await api.get<TrainingRequirementEnhanced>(`/training/programs/requirements/${requirementId}`);
-    return response.data;
   },
 
   /**
@@ -896,14 +820,6 @@ export const trainingProgramService = {
    */
   async getProgram(programId: string): Promise<ProgramWithDetails> {
     const response = await api.get<ProgramWithDetails>(`/training/programs/programs/${programId}`);
-    return response.data;
-  },
-
-  /**
-   * Create a new training program
-   */
-  async createProgram(program: TrainingProgramCreate): Promise<TrainingProgram> {
-    const response = await api.post<TrainingProgram>('/training/programs/programs', program);
     return response.data;
   },
 
@@ -1084,14 +1000,6 @@ export const trainingProgramService = {
   // ==================== Program Enrollments ====================
 
   /**
-   * Enroll a member in a program
-   */
-  async enrollMember(enrollment: ProgramEnrollmentCreate): Promise<ProgramEnrollment> {
-    const response = await api.post<ProgramEnrollment>('/training/programs/enrollments', enrollment);
-    return response.data;
-  },
-
-  /**
    * Get current user's enrollments
    */
   async getMyEnrollments(status?: string): Promise<ProgramEnrollment[]> {
@@ -1165,12 +1073,6 @@ export const trainingProgramService = {
       // sent as an empty string for the API to reject.
       { target_completion_date: targetCompletionDate || undefined }
     );
-    return response.data;
-  },
-
-  /** Auto-reset every enrollment whose stored recert deadline has passed. */
-  async runDueRecertResets(): Promise<{ reset_count: number }> {
-    const response = await api.post<{ reset_count: number }>('/training/programs/recert/run-due');
     return response.data;
   },
 
@@ -1363,40 +1265,6 @@ export const trainingSessionService = {
   },
 
   /**
-   * Update a session's requirement/program links.
-   *
-   * An update payload, so blanks must travel as explicit `null` to clear a
-   * link — an omitted key means "leave this alone" on the backend. Callers
-   * should send every linkage field the form owns on each save.
-   */
-  async updateSessionLinkage(
-    sessionId: string,
-    updates: TrainingSessionLinkageUpdate
-  ): Promise<TrainingSessionResponse> {
-    const response = await api.patch<TrainingSessionResponse>(`/training/sessions/${sessionId}`, updates);
-    return response.data;
-  },
-
-  /**
-   * Replace the attendance requirements a session counts toward; an empty
-   * list makes it optional. Allowed after attendance is finalized, since it
-   * changes only how the session is graded.
-   */
-  async setAttendanceRequirements(sessionId: string, requirementIds: string[]): Promise<TrainingSessionResponse> {
-    const response = await api.put<TrainingSessionResponse>(`/training/sessions/${sessionId}/attendance-requirements`, {
-      requirement_ids: requirementIds,
-    });
-    return response.data;
-  },
-
-  async finalizeSession(sessionId: string): Promise<{ message: string; approval_id: string }> {
-    const response = await api.post<{ message: string; approval_id: string }>(
-      `/training/sessions/${sessionId}/finalize`
-    );
-    return response.data;
-  },
-
-  /**
    * Reopen a finalized session for corrections. Requires
    * `events.reopen_attendance`; any approval still outstanding has its emailed
    * token expired, so re-finalizing issues a fresh one.
@@ -1405,16 +1273,6 @@ export const trainingSessionService = {
     const response = await api.post<TrainingSessionResponse>(`/training/sessions/${sessionId}/reopen`, {
       reason: reason?.trim() || undefined,
     });
-    return response.data;
-  },
-
-  /**
-   * Attach training details to an existing Training event (one made from
-   * Events). Refused with 409 once attendance is finalized, or when the event
-   * already has details.
-   */
-  async attachSession(eventId: string, details: TrainingSessionAttach): Promise<TrainingSessionResponse> {
-    const response = await api.post<TrainingSessionResponse>(`/training/sessions/by-event/${eventId}`, details);
     return response.data;
   },
 
@@ -1542,11 +1400,6 @@ export const trainingSubmissionService = {
       params: status ? { status } : undefined,
     });
     return asArray(response.data);
-  },
-
-  async getSubmission(submissionId: string): Promise<TrainingSubmission> {
-    const response = await api.get<TrainingSubmission>(`/training/submissions/${submissionId}`);
-    return response.data;
   },
 
   async updateSubmission(submissionId: string, updates: TrainingSubmissionUpdate): Promise<TrainingSubmission> {
@@ -2160,17 +2013,6 @@ export const recertificationService = {
     return response.data;
   },
 
-  async updatePathway(
-    pathwayId: string,
-    data: import('../types/training').RecertificationPathwayUpdate
-  ): Promise<import('../types/training').RecertificationPathway> {
-    const response = await api.patch<import('../types/training').RecertificationPathway>(
-      `/training/recertification/pathways/${pathwayId}`,
-      data
-    );
-    return response.data;
-  },
-
   async getMyRenewalTasks(status?: string): Promise<import('../types/training').RenewalTask[]> {
     const response = await api.get<import('../types/training').RenewalTask[]>('/training/recertification/tasks/me', {
       params: status ? { status } : undefined,
@@ -2213,29 +2055,6 @@ export const competencyService = {
     );
     return response.data;
   },
-
-  async updateMatrix(
-    matrixId: string,
-    data: import('../types/training').CompetencyMatrixUpdate
-  ): Promise<import('../types/training').CompetencyMatrix> {
-    const response = await api.patch<import('../types/training').CompetencyMatrix>(
-      `/training/competency/matrices/${matrixId}`,
-      data
-    );
-    return response.data;
-  },
-
-  async getMemberCompetencies(userId: string): Promise<import('../types/training').MemberCompetency[]> {
-    const response = await api.get<import('../types/training').MemberCompetency[]>(
-      `/training/competency/members/${userId}`
-    );
-    return response.data;
-  },
-
-  async getMyCompetencies(): Promise<import('../types/training').MemberCompetency[]> {
-    const response = await api.get<import('../types/training').MemberCompetency[]>('/training/competency/me');
-    return response.data;
-  },
 };
 
 // ==================== Instructor Qualification Services ====================
@@ -2258,34 +2077,6 @@ export const instructorService = {
     const response = await api.post<import('../types/training').InstructorQualification>(
       '/training/instructors/qualifications',
       data
-    );
-    return response.data;
-  },
-
-  async updateQualification(
-    qualId: string,
-    data: import('../types/training').InstructorQualificationUpdate
-  ): Promise<import('../types/training').InstructorQualification> {
-    const response = await api.patch<import('../types/training').InstructorQualification>(
-      `/training/instructors/qualifications/${qualId}`,
-      data
-    );
-    return response.data;
-  },
-
-  async getQualifiedInstructors(courseId: string): Promise<import('../types/training').InstructorQualification[]> {
-    const response = await api.get<import('../types/training').InstructorQualification[]>(
-      `/training/instructors/qualifications/${courseId}/qualified`
-    );
-    return response.data;
-  },
-
-  async validateInstructor(
-    userId: string,
-    courseId: string
-  ): Promise<{ user_id: string; course_id: string; is_qualified: boolean }> {
-    const response = await api.get<{ user_id: string; course_id: string; is_qualified: boolean }>(
-      `/training/instructors/validate/${userId}/${courseId}`
     );
     return response.data;
   },
@@ -2315,13 +2106,6 @@ export const effectivenessService = {
     );
     return asArray(response.data);
   },
-
-  async getCourseSummary(courseId: string): Promise<import('../types/training').TrainingEffectivenessSummary> {
-    const response = await api.get<import('../types/training').TrainingEffectivenessSummary>(
-      `/training/effectiveness/summary/${courseId}`
-    );
-    return response.data;
-  },
 };
 
 // ==================== Multi-Agency Training Services ====================
@@ -2341,17 +2125,6 @@ export const multiAgencyService = {
     data: import('../types/training').MultiAgencyTrainingCreate
   ): Promise<import('../types/training').MultiAgencyTraining> {
     const response = await api.post<import('../types/training').MultiAgencyTraining>('/training/multi-agency', data);
-    return response.data;
-  },
-
-  async updateExercise(
-    exerciseId: string,
-    data: import('../types/training').MultiAgencyTrainingUpdate
-  ): Promise<import('../types/training').MultiAgencyTraining> {
-    const response = await api.patch<import('../types/training').MultiAgencyTraining>(
-      `/training/multi-agency/${exerciseId}`,
-      data
-    );
     return response.data;
   },
 };
@@ -2488,14 +2261,6 @@ export const complianceOfficerService = {
     const response = await api.get<import('../types/training').IncompleteRecord[]>('/compliance/incomplete-records', {
       params: { limit },
     });
-    return response.data;
-  },
-
-  async getContributedHours(year: number): Promise<import('../types/training').ContributedHoursResponse> {
-    const response = await api.get<import('../types/training').ContributedHoursResponse>(
-      '/compliance/contributed-hours',
-      { params: { year } }
-    );
     return response.data;
   },
 };
@@ -2681,11 +2446,6 @@ export const courseCohortService = {
 
   async createCohort(data: CourseCohortCreate): Promise<CourseCohortDetail> {
     const response = await api.post<CourseCohortDetail>('/training/cohorts', data);
-    return response.data;
-  },
-
-  async updateCohort(cohortId: string, updates: CourseCohortUpdate): Promise<CourseCohort> {
-    const response = await api.patch<CourseCohort>(`/training/cohorts/${cohortId}`, updates);
     return response.data;
   },
 

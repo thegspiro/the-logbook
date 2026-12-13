@@ -14,18 +14,20 @@ Responses are snake_case, like the rest of the training module (pitfall #5).
 """
 
 from datetime import date, datetime
-from typing import Any, List, Literal, Optional
+from typing import Annotated, Any, List, Literal, Optional
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StringConstraints,
     ValidationError,
     field_validator,
     model_validator,
 )
 
 from app.schemas.base import UTCResponseBase
+from app.schemas.event import MAX_RECURRING_OCCURRENCES
 
 # Where the training policy is stored: settings[POLICY_SECTION][POLICY_KEY].
 # Only the policy endpoint writes it; the generic settings save strips it.
@@ -204,6 +206,24 @@ class AttendanceWaiverSubmit(BaseModel):
     reason: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
 
 
+# The most requests one series submission may make: every session a series
+# can have, since the form asks about all its future ones at once and the
+# member has no way to send fewer.
+MAX_SERIES_REQUESTS = MAX_RECURRING_OCCURRENCES
+
+
+class AttendanceWaiverSeriesSubmit(BaseModel):
+    """One request for each listed occurrence of a series, made together or
+    not at all (owner decision 2026-12-10). The same category and reason go
+    on each; the service checks them, and each occurrence, as for one."""
+
+    event_ids: List[Annotated[str, StringConstraints(min_length=1, max_length=36)]] = (
+        Field(..., min_length=1, max_length=MAX_SERIES_REQUESTS)
+    )
+    category: Optional[str] = Field(default=None, max_length=MAX_CATEGORY_LENGTH)
+    reason: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
+
+
 class AttendanceWaiverDeclinedWithoutAsking(BaseModel):
     """The member declined this session and chose not to ask to be excused."""
 
@@ -211,6 +231,17 @@ class AttendanceWaiverDeclinedWithoutAsking(BaseModel):
 
 
 class AttendanceWaiverDecision(BaseModel):
+    note: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
+
+
+class AttendanceWaiverSeriesApprove(BaseModel):
+    """ "Approve all" for one series: the requests the decider was shown when
+    they confirmed. Only those are approved; the queue pages by request, so a
+    series can run past the page on screen."""
+
+    request_ids: List[
+        Annotated[str, StringConstraints(min_length=1, max_length=36)]
+    ] = Field(..., min_length=1, max_length=MAX_SERIES_REQUESTS)
     note: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
 
 
@@ -311,6 +342,9 @@ class AttendanceWaiverRequestResponse(UTCResponseBase):
     user_id: str
     member_name: Optional[str] = None
     event_id: Optional[str] = None
+    # Shared by the requests one series submission made; None for a request
+    # made on its own. The queue groups by it, and "Approve all" takes it.
+    series_batch_id: Optional[str] = None
     event_title: str
     event_start: datetime
     session_date: date
@@ -366,6 +400,21 @@ class AttendanceWaiverRequestPage(UTCResponseBase):
     total: int
     skip: int
     limit: int
+
+
+class AttendanceWaiverSeriesLeftPending(BaseModel):
+    """A request "Approve all" could not approve, and why; it stays pending."""
+
+    request: AttendanceWaiverRequestResponse
+    reason: str
+
+
+class AttendanceWaiverSeriesApproval(BaseModel):
+    """What "Approve all" did to a series: approved earliest first, and what
+    it left pending for a decision on its own."""
+
+    approved: List[AttendanceWaiverRequestResponse]
+    left_pending: List[AttendanceWaiverSeriesLeftPending]
 
 
 class AttendanceWaiverAlternateMember(BaseModel):

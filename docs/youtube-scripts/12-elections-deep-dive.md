@@ -470,6 +470,13 @@ public ballot page]**
 > only the positions their membership type may vote for. Every item defaults
 > to abstain, so skipping a question is always an explicit choice."
 
+**[PRODUCTION NOTE (2026-12-11): no narration change. Until #5117, a good
+link could now and then open on "This link has no voting token. Open the
+ballot link from your email." as the page first loaded, most often in Safari
+on an iPhone. If a take of the phone mockup shows that message, it predates
+the fix; re-shoot on a current build. A link that has really lost its token
+still shows it.]**
+
 > "The ballot also adapts to your voting method. Single-choice elections get
 > radio buttons. Approval elections get checkboxes — select every candidate
 > you support. Ranked choice gets a rank dropdown next to each candidate:
