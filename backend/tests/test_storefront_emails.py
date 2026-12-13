@@ -476,3 +476,46 @@ class TestThePlainTextPart:
         text = _last()["text_body"]
         assert "Payment waived." in text
         assert "\n\n\n" not in text
+
+    async def test_side_by_side_pay_buttons_each_keep_a_clean_address(self):
+        """Two buttons sit in one paragraph with nothing between them.
+
+        Run together, the second label read as part of the first URL.
+        """
+        service = StorefrontNotificationService(None)
+        settings = _settings(
+            accepted_payment_methods=["venmo", "paypal"],
+            paypal_me_url="https://paypal.me/FallsChurchFire",
+        )
+        await service.send_payment_reminder(_order(), settings, _org())
+
+        lines = _last()["text_body"].splitlines()
+        pay_lines = [line for line in lines if line.startswith("Pay with ")]
+        assert len(pay_lines) == 2
+        for line in pay_lines:
+            label, url = line.split(": ", 1)
+            assert " " not in url
+            assert "Pay with" not in url
+
+    async def test_typed_instructions_keep_their_line_breaks(self):
+        service = StorefrontNotificationService(None)
+        settings = _settings(
+            payment_instructions="Put your order number in the memo.\nNo cash by mail."
+        )
+        await service.send_payment_reminder(_order(), settings, _org())
+
+        lines = _last()["text_body"].splitlines()
+        assert "Put your order number in the memo." in lines
+        assert "No cash by mail." in lines
+
+    async def test_the_coded_text_closes_with_the_department_footer(self):
+        """As the HTML fallback does, so a text reader gets the contact line."""
+        service = StorefrontNotificationService(None)
+        org = _org()
+        org.phone = "(703) 555-0100"
+        await service.send_order_confirmation(_order(), _settings(), org)
+
+        message = _last()
+        assert "(703) 555-0100" in message["html_body"]
+        assert "(703) 555-0100" in message["text_body"]
+        assert "{{" not in message["text_body"]

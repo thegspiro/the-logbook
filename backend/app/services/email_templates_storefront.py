@@ -627,10 +627,16 @@ class _FragmentText(HTMLParser):
     paragraph or ``div`` ends a line, a table row is one line with its cells
     separated, a line break inside a cell becomes a dash so a size stays
     beside its item, and a link keeps its address, because a pay button with
-    the URL dropped is a pay button nobody can press.
+    the URL dropped is a pay button nobody can press. A link outside a table
+    takes a line of its own: the pay buttons sit side by side with nothing
+    between them, so run together the next label would read as part of the
+    previous URL. Text in an element styled ``white-space:pre-line`` keeps
+    its line breaks, as the HTML shows them: those hold what a quartermaster
+    typed, such as payment instructions written one step per line.
     """
 
     _BLOCKS = {"p", "div", "h1", "h2", "h3", "li", "table"}
+    _VOID = {"br", "img", "hr", "input", "meta", "link"}
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -639,6 +645,8 @@ class _FragmentText(HTMLParser):
         self._cells: Optional[List[str]] = None
         self._href: Optional[str] = None
         self._link_text: List[str] = []
+        # One entry per open element: whether it preserves line breaks.
+        self._pre_line: List[bool] = []
 
     def _write(self, text: str) -> None:
         if self._href is not None:
@@ -657,6 +665,9 @@ class _FragmentText(HTMLParser):
             self.lines.append(line)
 
     def handle_starttag(self, tag, attrs):
+        style = (dict(attrs).get("style") or "").replace(" ", "")
+        if tag not in self._VOID:
+            self._pre_line.append("white-space:pre-line" in style)
         if tag == "tr":
             self._end_line()
             self._cells = []
@@ -668,12 +679,16 @@ class _FragmentText(HTMLParser):
             else:
                 self._end_line()
         elif tag == "a":
+            if self._cells is None:
+                self._end_line()
             self._href = dict(attrs).get("href") or ""
             self._link_text = []
         elif tag in self._BLOCKS:
             self._end_line()
 
     def handle_endtag(self, tag):
+        if tag not in self._VOID and self._pre_line:
+            self._pre_line.pop()
         if tag == "a" and self._href is not None:
             label = " ".join("".join(self._link_text).split())
             href = self._href
@@ -682,6 +697,8 @@ class _FragmentText(HTMLParser):
                 self._write(f"{label}: {href}" if label else href)
             else:
                 self._write(label)
+            if self._cells is None:
+                self._end_line()
         elif tag == "tr" and self._cells is not None:
             cells = [" ".join(cell.split()) for cell in self._cells]
             self._cells = None
@@ -692,7 +709,13 @@ class _FragmentText(HTMLParser):
             self._end_line()
 
     def handle_data(self, data):
-        self._write(data)
+        if not any(self._pre_line) or self._cells is not None:
+            self._write(data)
+            return
+        for index, part in enumerate(data.split("\n")):
+            if index:
+                self._end_line()
+            self._write(part)
 
     def text(self) -> str:
         self._end_line()
