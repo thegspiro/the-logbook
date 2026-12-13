@@ -334,6 +334,12 @@ const SecurityAlertsPage: React.FC = () => {
                         <dt className="inline font-medium">Source IP: </dt>
                         <dd className="inline font-mono">{alert.source_ip || '—'}</dd>
                       </div>
+                      {alert.username && (
+                        <div>
+                          <dt className="inline font-medium">Member: </dt>
+                          <dd className="inline break-all">{alert.username}</dd>
+                        </div>
+                      )}
                       {details.map(([key, value]) => (
                         <div key={key}>
                           <dt className="inline font-medium">{key.replace(/_/g, ' ')}: </dt>
