@@ -488,6 +488,11 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   `supermajority` or `threshold` goes through the same seat count with one
   seat, so two qualifiers (an approval ballot, a low threshold) no longer
   both win; a tie for the seat follows the tie policy.
+- **Ranked-choice ties** _(2026-12-12)_ — when the last two candidates in
+  an instant runoff finish level, the race is a tie: both are flagged
+  `is_tied` and the tie policy decides it, as in a plurality race. The count
+  used to eliminate one of them by candidate id and report a 5-5 race as
+  10-0. A ranked race with no ballots elects nobody.
 - **Approve/Deny items on a ranked ballot** _(2026-11-24, ELEC2-11)_ — a
   motion or membership item is never counted by instant runoff, whatever the
   election's method: it takes the plurality/threshold path with one seat and

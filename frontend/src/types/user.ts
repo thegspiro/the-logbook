@@ -661,6 +661,14 @@ export interface MemberQualification {
   training_supported?: boolean;
   training_granted_on?: string | null;
   training_expires_on?: string | null;
+  /**
+   * An officer withdrew a card completed training earned. It stays on record,
+   * clears the member for nothing, and only an officer brings it back.
+   */
+  withdrawn?: boolean;
+  withdrawn_at?: string | null;
+  withdrawn_by_name?: string | null;
+  withdrawn_reason?: string | null;
 }
 
 /** A qualification every department has. */
@@ -733,6 +741,8 @@ export interface QualificationImportResult {
   total_rows: number;
   valid_rows: number;
   imported: number;
+  /** Sent back when confirming, so nothing the preview did not show is written. */
+  preview_token?: string;
   rows: QualificationImportRow[];
   /** One entry per rejected row; `row` is the spreadsheet line number. */
   errors: { row: number; message: string }[];

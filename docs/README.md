@@ -405,6 +405,8 @@ marked `[DEPARTMENT: ...]` wherever a department decision is required.
 33. **[training-compliance-calculations.md](./training-compliance-calculations.md)**
     - Every calculation used to determine training compliance: requirement evaluation, waiver adjustments, certification expiration handling
 
+33a. **[CALCULATIONS.md](./CALCULATIONS.md)** - Every calculation across the app in one place — quorum, elections, compliance, proration, hours, grades, tests, finance, inventory — with its formula, code and exceptions
+
 34. **[LABEL_PRINTING_MODULE.md](./LABEL_PRINTING_MODULE.md)**
     - Barcode labels and station paperwork sent straight to a network printer, in ZPL or ESC/POS, with no print dialog to rescale a barcode
     - Printer registration, status read-back, and the published flag tables both parsers decode

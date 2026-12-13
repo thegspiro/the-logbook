@@ -1077,14 +1077,23 @@ class TestAttendanceWaiverCapLocking:
     def test_approval_counts_with_a_locking_read(self):
         from app.services.attendance_waiver_service import AttendanceWaiverService
 
-        approve = _source_of(AttendanceWaiverService.approve)
-        assert "_locked_request(" in approve
-        assert re.search(r"_approved_dates\([^)]*lock=True", approve), (
+        # One request's approval and each of a series' (2026-12-12) share the
+        # checks: each locks the request, then runs the cap's count.
+        for caller in (
+            AttendanceWaiverService.approve,
+            AttendanceWaiverService.approve_series,
+        ):
+            source = _source_of(caller)
+            assert "_locked_request(" in source
+            assert source.index("_locked_request(") < source.index(
+                "_refuse_approval("
+            ), "The request is locked before the cap is counted."
+        refusal = _source_of(AttendanceWaiverService._refuse_approval)
+        assert re.search(r"_approved_dates\([^)]*lock=True", refusal), (
             "The cap's count of approved requests must be a locking read: "
             "under REPEATABLE READ the second decider would otherwise count "
             "from the snapshot taken before the first approval committed."
         )
-        assert approve.index("_locked_request(") < approve.index("_approved_dates(")
         dates = _source_of(AttendanceWaiverService._approved_dates)
         assert "with_for_update()" in dates
 
