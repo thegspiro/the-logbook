@@ -1735,15 +1735,37 @@ async def get_setup_checklist(
         )
 
     if "integrations" in enabled_modules:
+        from app.api.v1.endpoints.integrations import (
+            _effective_enabled,
+            _effective_status,
+        )
+        from app.models.integration import Integration
+
+        # The same reading as the Integrations page's Active tile, through the
+        # same helpers, so the two screens cannot disagree about a department.
+        integration_rows = (
+            (
+                await db.execute(
+                    select(Integration).where(Integration.organization_id == org_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        active_integration_count = sum(
+            1
+            for row in integration_rows
+            if _effective_status(row) == "connected" and _effective_enabled(row)
+        )
         items.append(
             SetupChecklistItem(
                 key="integrations",
                 title="Set Up Integrations",
-                description="Connect external services like Google Calendar, Slack, or other tools your department uses.",
+                description="Connect the outside services your department uses, such as a calendar feed, Slack or a webhook.",
                 path="/integrations",
                 category="integrations",
-                is_complete=False,
-                count=0,
+                is_complete=active_integration_count > 0,
+                count=active_integration_count,
                 required=False,
             )
         )

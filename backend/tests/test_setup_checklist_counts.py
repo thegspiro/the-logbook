@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.organizations import get_setup_checklist
+from app.models.integration import Integration
 from app.models.inventory import InventoryCategory, ItemType
 from app.models.user import Organization, User, UserStatus
 
@@ -158,3 +159,52 @@ class TestTheMemberItemsCountCurrentMembersOnly:
         }
 
         assert counts == {"members": 2, "members_signed_in": 2, "mfa": 2}
+
+
+class TestTheIntegrationsItemCompletes:
+    """The step was hard-coded incomplete, so no department could ever finish
+    it. It counts what the Integrations page's Active tile counts."""
+
+    async def _org_with_integrations(self, db_session):
+        unique = str(uuid.uuid4())[:8]
+        org = Organization(
+            name=f"Checklist Test VFD {unique}",
+            slug=f"checklist-test-{unique}",
+            settings={"modules": {"integrations": True}},
+        )
+        db_session.add(org)
+        await db_session.flush()
+        return org
+
+    async def _integration(self, db_session, org, integration_type, status, enabled):
+        db_session.add(
+            Integration(
+                organization_id=org.id,
+                integration_type=integration_type,
+                name=integration_type,
+                category="Messaging",
+                status=status,
+                config={},
+                enabled=enabled,
+            )
+        )
+        await db_session.flush()
+
+    async def test_nothing_connected_leaves_it_open(self, db_session: AsyncSession):
+        org = await self._org_with_integrations(db_session)
+        await self._integration(db_session, org, "slack", "available", False)
+
+        item = await _item(db_session, org, "integrations")
+
+        assert item is not None
+        assert (item.count, item.is_complete) == (0, False)
+
+    async def test_a_connected_integration_completes_it(self, db_session: AsyncSession):
+        org = await self._org_with_integrations(db_session)
+        await self._integration(db_session, org, "slack", "connected", True)
+        await self._integration(db_session, org, "discord", "available", False)
+
+        item = await _item(db_session, org, "integrations")
+
+        assert item is not None
+        assert (item.count, item.is_complete) == (1, True)
