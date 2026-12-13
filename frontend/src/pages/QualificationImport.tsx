@@ -56,11 +56,14 @@ const QualificationImport: React.FC = () => {
     if (!file) return;
     setImporting(true);
     try {
-      const result = await memberQualificationService.importCsv(file, false);
+      const result = await memberQualificationService.importCsv(file, false, preview?.preview_token);
       toast.success(`Recorded ${result.imported} qualification${result.imported === 1 ? '' : 's'}`);
       reset();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Import failed'));
+      // A refusal can mean the records changed since the check, so what is
+      // on screen is no longer what would be written. Check the file again.
+      void check(file);
     } finally {
       setImporting(false);
     }

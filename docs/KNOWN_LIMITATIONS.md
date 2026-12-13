@@ -11876,6 +11876,22 @@ refuse the self case.
 **The decision:** whether recording one's own completed training needs a
 second officer, as approving a submission does.
 
+**Addendum (security review TR-17 pass 20, 2026-12-12):** the consequence
+widened on 2026-12-11 when a course gained `grants_qualification`. A
+`training.manage` holder who records their own completion on a course already
+pointed at a built-in qualification (set by someone with `members.manage`, per
+the course-side gate `_check_course_qualification`) is granted that
+qualification by `_sync_qualifications`/`sync_from_training_record` the same
+way any other completion is — including `driver_operator` or
+`officer_in_charge`, which clear a real shift seat. This is the same gap
+TR2-8 already names (no `assert_different_person` on
+`create_record`/`create_records_bulk`/`update_record`), not a new one — the
+`members.manage` gate governs who may decide _what a course certifies_, not
+who may _record a completion_ of it — but it sharpens the stakes of the
+existing decision from self-credited hours to a self-granted operational
+qualification. Not fixed here: changing it is the same owner decision already
+on file, now with a fuller account of what it is deciding.
+
 ### TR2-9 — My Training's Certifications section and Upcoming disagree
 
 Upcoming keeps only the newest certificate per course, so a renewed credential

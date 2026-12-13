@@ -7,12 +7,14 @@ import type { MemberQualification } from '../../types/user';
 const mockList = vi.fn();
 const mockSave = vi.fn();
 const mockRemove = vi.fn();
+const mockRestore = vi.fn();
 const mockCatalogue = vi.fn();
 vi.mock('../../services/api', () => ({
   memberQualificationService: {
     list: (...args: unknown[]) => mockList(...args) as unknown,
     save: (...args: unknown[]) => mockSave(...args) as unknown,
     remove: (...args: unknown[]) => mockRemove(...args) as unknown,
+    restore: (...args: unknown[]) => mockRestore(...args) as unknown,
   },
   qualificationCatalogueService: {
     get: (...args: unknown[]) => mockCatalogue(...args) as unknown,
@@ -89,6 +91,8 @@ describe('QualificationsSection', () => {
     mockSave.mockResolvedValue([EMT]);
     mockRemove.mockReset();
     mockRemove.mockResolvedValue([FROM_RECORD]);
+    mockRestore.mockReset();
+    mockRestore.mockResolvedValue([EMT, FROM_RECORD]);
     mockCatalogue.mockReset();
     mockCatalogue.mockResolvedValue(CATALOGUE);
   });
@@ -209,7 +213,57 @@ describe('QualificationsSection', () => {
     expect(mockRemove).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
-    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('u1', 'emt', 'manual'));
+    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('u1', 'emt', 'manual', undefined));
+  });
+
+  it('withdraws a card from a training record, with the reason given', async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: 'Withdraw Driver / Operator' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Completing the course again will not bring it back/)).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Reason/), '  Licence suspended  ');
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw' }));
+
+    await waitFor(() =>
+      expect(mockRemove).toHaveBeenCalledWith('u1', 'driver_operator', 'training_record', 'Licence suspended')
+    );
+  });
+
+  it('withdraws without a reason when none is typed', async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: 'Withdraw Driver / Operator' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Withdraw' }));
+
+    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('u1', 'driver_operator', 'training_record', undefined));
+  });
+
+  it('shows a withdrawn card as withdrawn, by whom and why, and offers to restore it', async () => {
+    mockList.mockResolvedValue([
+      {
+        ...FROM_RECORD,
+        withdrawn: true,
+        withdrawn_at: '2026-12-01T15:00:00Z',
+        withdrawn_by_name: 'Sam Chief',
+        withdrawn_reason: 'Licence suspended',
+      },
+    ]);
+    const user = userEvent.setup();
+    renderSection();
+
+    expect(await screen.findByText('Withdrawn')).toBeInTheDocument();
+    expect(screen.getByText(/by Sam Chief: Licence suspended/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Withdraw Driver/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Restore Driver / Operator' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(mockRestore).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Restore' }));
+
+    await waitFor(() => expect(mockRestore).toHaveBeenCalledWith('u1', 'driver_operator'));
   });
 
   it('reads the list again when a removal is refused', async () => {

@@ -21,6 +21,7 @@ import type {
   AttendanceWaiverPositionOption,
   AttendanceWaiverRequest,
   AttendanceWaiverRequestPage,
+  AttendanceWaiverSeriesApproval,
   AttendanceWaiverSeriesSubmit,
   AttendanceWaiverSubmit,
 } from '../types/attendanceWaiver';
@@ -206,6 +207,26 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
       note,
     });
     return normalizeRequest(response.data);
+  },
+
+  /**
+   * Approve `requestIds` of one series submission, earliest first: the ones
+   * the decider was shown, and only those. Any the server cannot approve
+   * (past the member's limit, closed, waiting on the member) stay pending and
+   * come back with the reason.
+   */
+  async approveSeries(batchId: string, requestIds: string[], note?: string): Promise<AttendanceWaiverSeriesApproval> {
+    const response = await api.post<AttendanceWaiverSeriesApproval>(
+      `${BASE}/series/${encodeURIComponent(batchId)}/approve`,
+      { request_ids: requestIds, note }
+    );
+    return {
+      approved: asArray(response.data.approved).map(normalizeRequest),
+      left_pending: asArray(response.data.left_pending).map((left) => ({
+        request: normalizeRequest(left.request),
+        reason: left.reason,
+      })),
+    };
   },
 
   async deny(requestId: string, note: string): Promise<AttendanceWaiverRequest> {

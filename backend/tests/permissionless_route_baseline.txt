@@ -69,8 +69,12 @@ app/api/v1/endpoints/apparatus.py::list_driver_exception_approvers
 # A series (2026-12-10): submitting one, with or without documents, acts only
 # on current_user like submit; each event id is loaded org-scoped (another
 # department's is a 404) and must belong to one series.
+# Approving a series (2026-12-12) is approve for each pending request of one
+# submission: the series is read org- and workflow-scoped (another
+# department's is a 404) and its decider is checked as for one request.
 app/api/v1/endpoints/attendance_waiver_requests.py::add_attendance_waiver_attachments
 app/api/v1/endpoints/attendance_waiver_requests.py::approve_attendance_waiver_request
+app/api/v1/endpoints/attendance_waiver_requests.py::approve_attendance_waiver_series
 app/api/v1/endpoints/attendance_waiver_requests.py::confirm_attendance_waiver_request
 app/api/v1/endpoints/attendance_waiver_requests.py::deny_attendance_waiver_request
 app/api/v1/endpoints/attendance_waiver_requests.py::download_attendance_waiver_attachment
@@ -368,7 +372,9 @@ app/api/v1/endpoints/medical_screening.py::set_my_appointment
 # Asking the member a question needs may_decide; answering it is the
 # member's alone, as for training. Attention answers only about the caller.
 # Submitting a series acts only on current_user, as for training (2026-12-10).
+# Approving a series needs may_decide on it, as for training (2026-12-12).
 app/api/v1/endpoints/meeting_waiver_requests.py::approve_meeting_waiver_request
+app/api/v1/endpoints/meeting_waiver_requests.py::approve_meeting_waiver_series
 app/api/v1/endpoints/meeting_waiver_requests.py::confirm_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::deny_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::get_meeting_waiver_attention

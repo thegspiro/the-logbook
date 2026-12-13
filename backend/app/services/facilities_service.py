@@ -1153,8 +1153,16 @@ class FacilitiesService:
         photo_data: FacilityPhotoCreate,
         organization_id: str,
         uploaded_by: str,
+        *,
+        commit: bool = True,
     ) -> FacilityPhoto:
-        """Create a facility photo"""
+        """Create a facility photo.
+
+        With ``commit=False`` the row is flushed, not committed or refreshed.
+        An upload that stored a file for it commits itself, so that a failure
+        before the commit, which must remove the file, is told apart from one
+        after it, which must not: the committed row links that file.
+        """
         # FAC-3 (XC-1): validate the client-supplied facility_id is in-org, like
         # every other facility child-create — a photo must not be filed against
         # another org's facility.
@@ -1175,6 +1183,9 @@ class FacilitiesService:
         )
 
         self.db.add(photo)
+        if not commit:
+            await self.db.flush()
+            return photo
         await self.db.commit()
         await self.db.refresh(photo)
 
@@ -1263,8 +1274,16 @@ class FacilitiesService:
         document_data: FacilityDocumentCreate,
         organization_id: str,
         uploaded_by: str,
+        *,
+        commit: bool = True,
     ) -> FacilityDocument:
-        """Create a facility document"""
+        """Create a facility document.
+
+        With ``commit=False`` the row is flushed, not committed or refreshed.
+        An upload that stored a file for it commits itself, so that a failure
+        before the commit, which must remove the file, is told apart from one
+        after it, which must not: the committed row links that file.
+        """
         # FAC-3 (XC-1): validate facility_id is in-org before filing a document.
         await assert_in_org(
             self.db,
@@ -1280,6 +1299,9 @@ class FacilitiesService:
         )
 
         self.db.add(document)
+        if not commit:
+            await self.db.flush()
+            return document
         await self.db.commit()
         await self.db.refresh(document)
 

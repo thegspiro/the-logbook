@@ -695,6 +695,10 @@ const CommunityEngagementPrintPage: React.FC = () => {
                         {r.organization_name && (
                           <div style={{ fontSize: '8pt', color: '#555' }}>Requested by {r.organization_name}</div>
                         )}
+                        {/* Photos taken without the host's consent (owner decision, 2026-12-12). */}
+                        {r.photos === 'not_consented' && (
+                          <div style={{ fontSize: '8pt', fontWeight: 600 }}>Do not publish photos</div>
+                        )}
                       </td>
                       <td style={CELL}>{r.type_label}</td>
                       <td style={NUM}>{reachText(r)}</td>

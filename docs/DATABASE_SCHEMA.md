@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**450 tables · 6854 columns · 1482 foreign keys**
+**450 tables · 6857 columns · 1482 foreign keys**
 
 ---
 
@@ -761,7 +761,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`member_qualifications`](#member_qualifications) | `MemberQualification` | 12 | One qualification held by one member. |
+| [`member_qualifications`](#member_qualifications) | `MemberQualification` | 15 | One qualification held by one member. |
 | [`organization_qualifications`](#organization_qualifications) | `OrganizationQualification` | 9 | A qualification a department defined for itself. |
 
 ### Scheduling_Module_Config
@@ -11168,6 +11168,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `training_supported` | BOOL | no |  | `false` |  |
 | `training_granted_on` | DATE | yes |  |  |  |
 | `training_expires_on` | DATE | yes |  |  |  |
+| `withdrawn_at` | DATETIME | yes |  |  |  |
+| `withdrawn_by` | VARCHAR(36) | yes |  |  |  |
+| `withdrawn_reason` | TEXT | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
