@@ -1,0 +1,97 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/01-installing-the-logbook.md — CHAPTERS 6–7",
+  "series": "Installing The Logbook",
+  "chapter": "Chapters 6–7",
+  "title": "Verifying Your Installation",
+  "callout": "Open the public address, check /health, read the log.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Checking the install",
+      "say": "This last video checks that your installation works: the address to open, the health check, three common problems, and where to go next."
+    },
+    {
+      "id": "address",
+      "section": "Open it",
+      "say": "Open your public HTTPS address, the one in your settings file. Port 3000 is only where your reverse proxy forwards to. With the bundled proxy, it isn't published at all, and in production the application server's own port never is.",
+      "speak": "Open your public H T T P S address, the one in your settings file. Port 3000 is only where your reverse proxy forwards to. With the bundled proxy, it isn't published at all, and in production the application server's own port never is."
+    },
+    {
+      "id": "welcome",
+      "say": "A new install opens on the welcome screen, with Get Started. That shows the web server is up, but not the application server: this screen also appears when it can't be reached."
+    },
+    {
+      "id": "sign-in",
+      "say": "If you get the sign-in page instead, setup has already been finished on this database. Sign in with the administrator account it created."
+    },
+    {
+      "id": "docs",
+      "section": "The health check",
+      "say": "Don't look for the interactive documentation. The production override switches it off, the web server answers not found for it, and a production server with it switched on refuses to start. It is only for a development setup."
+    },
+    {
+      "id": "health",
+      "say": "Use the health check instead. Ask for /health at your public address, or on the server itself at port 3000. The web server passes it to the application server.",
+      "speak": "Use the health check instead. Ask for slash health at your public address, or on the server itself at port 3000. The web server passes it to the application server."
+    },
+    {
+      "id": "health-fields",
+      "say": "Once started, it answers with two fields. Status is healthy, degraded or unhealthy. Degraded means the cache is down, and the app carries on without it. Unhealthy, with code 503, means a startup failure or an unreachable database. Ready is true only once startup has finished and nothing is unhealthy.",
+      "speak": "Once started, it answers with two fields. Status is healthy, degraded or unhealthy. Degraded means the cache is down, and the app carries on without it. Unhealthy, with code five oh three, means a startup failure or an unreachable database. Ready is true only once startup has finished and nothing is unhealthy."
+    },
+    {
+      "id": "health-startup",
+      "say": "While it is still starting, it also reports its version, the startup phase, and the database and cache checks. After that it reports nothing more, by design. Point an uptime monitor at it, and alert on anything but 200."
+    },
+    {
+      "id": "health-docker",
+      "say": "One trap. Docker's own check on the container only asks whether the process answers. So the container list can show the application server as healthy while /health says unhealthy.",
+      "speak": "One trap. Docker's own check on the container only asks whether the process answers. So the container list can show the application server as healthy while slash health says unhealthy."
+    },
+    {
+      "id": "ports",
+      "section": "Common problems",
+      "say": "Now three common problems. First, a port already in use. The web interface takes port 3000, and the public website takes 3002, even before you switch the website on. Change either port in the settings file, then point your proxy at the new one."
+    },
+    {
+      "id": "ports-more",
+      "say": "The application server's port, 3001, is published only without the production override. With the bundled proxy, it's ports 80 and 443 that must be free. The database and cache ports aren't published, so they can't clash."
+    },
+    {
+      "id": "waiting",
+      "say": "Second, the application server seems stuck, or keeps restarting. Read its log. On a first start, while the database is still getting ready, it logs each connection attempt, counting to forty, and keeps trying for about ten minutes. That's normal."
+    },
+    {
+      "id": "gave-up",
+      "say": "Database connected means it got through. If all forty attempts fail, it says so and stops, and Docker restarts it: read the database container's log next. A production server that refuses its settings restarts too, and its log names the reason."
+    },
+    {
+      "id": "docker-group",
+      "say": "Third, on Linux, Docker commands fail with permission denied. Add your user to the docker group with this command, then log out and back in. The group only applies to a new login, even when the installer added you."
+    },
+    {
+      "id": "setup-session",
+      "section": "What's next",
+      "say": "Before you begin setup, one note. Setup runs in one browser tab, and a second tab starts a separate session. The session ends when the browser closes, or after thirty idle minutes. Finished steps are saved, so start again from the first step to carry on."
+    },
+    {
+      "id": "help",
+      "say": "For help, the troubleshooting guide in the docs folder is the one guide for every module, and for deployment, builds and migrations. Ask questions in the project's Discussions on GitHub, and report bugs in its Issues."
+    },
+    {
+      "id": "outro",
+      "say": "So: open your public address, check /health, and read the log when something's wrong. Next, a new series: First-Time Setup. It starts at the welcome screen, shows what setup asks for, then creates your organization and your administrator account.",
+      "speak": "So: open your public address, check slash health, and read the log when something's wrong. Next, a new series: First-Time Setup. It starts at the welcome screen, shows what setup asks for, then creates your organization and your administrator account."
+    }
+  ]
+}
