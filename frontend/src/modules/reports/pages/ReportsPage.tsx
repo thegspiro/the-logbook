@@ -494,7 +494,7 @@ export const ReportsPage: React.FC = () => {
       <div data-page-main className="mx-auto max-w-7xl">
         <AdminPageHeader
           title="Reports"
-          description="Run department reports and export them to CSV or PDF"
+          description="Run department reports and export them to CSV, Excel or PDF"
           actions={
             <>
               <Link to="/reports/saved" className="btn-secondary inline-flex items-center text-sm">
@@ -508,7 +508,7 @@ export const ReportsPage: React.FC = () => {
               <HelpLink
                 topic="reports"
                 variant="icon"
-                tooltip="Select Generate Report on a card. Filter by category, set the reporting period for Date Range reports, then export to CSV or print to PDF."
+                tooltip="Select Generate Report on a card. Filter by category, set the reporting period for Date Range reports, then export to CSV, Excel or PDF."
                 tooltipPosition="left"
               />
             </>
@@ -687,8 +687,8 @@ export const ReportsPage: React.FC = () => {
               <h2 className="text-theme-alert-info-title mb-1 text-sm font-medium">How Reports Work</h2>
               <p className="text-theme-alert-info-text text-sm">
                 Reports use live data. Reports marked Date Range cover the reporting period above. Export any report to
-                CSV or print it to PDF, and use Compare in an open report to see the previous period of the same length
-                beside it.
+                CSV, Excel or PDF, and use Compare in an open report to see the previous period of the same length below
+                it.
               </p>
             </div>
           </div>
