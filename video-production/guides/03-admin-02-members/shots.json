@@ -82,7 +82,7 @@
     },
     {
       "id": "import-run",
-      "say": "Import four members. A count shows the progress, and Stop importing ends it early. Rows it never reached are listed in the error report."
+      "say": "Import four members. A counter shows the progress, and Stop importing ends it early. Anything it never reached is listed in the error report."
     },
     {
       "id": "results",
