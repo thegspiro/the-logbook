@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { ShiftDetailPanel } from './ShiftDetailPanel';
@@ -148,20 +148,46 @@ describe('ShiftDetailPanel, app review B19 pass 7', () => {
   // Rolling the end forward by 24 UTC hours put a 19:00 to 07:00 shift on the
   // night the clocks go back at 06:00 the next morning.
   it('keeps an overnight end at its own wall-clock time across a clock change', async () => {
+    // The night before, 19:00 to 07:00 Eastern; the edit moves it a day on,
+    // onto the night the clocks change.
     const overnight = {
       ...shift,
-      shift_date: '2099-10-31',
-      start_time: '2099-10-31T23:00:00Z',
-      end_time: '2099-11-01T12:00:00Z',
+      shift_date: '2099-10-30',
+      start_time: '2099-10-30T23:00:00Z',
+      end_time: '2099-10-31T11:00:00Z',
     };
     const user = userEvent.setup();
     renderWithRouter(<ShiftDetailPanel shift={overnight as never} onClose={vi.fn()} />);
 
     await user.click(await screen.findByRole('button', { name: /^Edit$/ }));
+    fireEvent.change(screen.getByLabelText(/ Date$/), { target: { value: '2099-10-31' } });
     await user.click(screen.getByRole('button', { name: /^Save$/ }));
 
     const payload = vi.mocked(schedulingService.updateShift).mock.lastCall?.[1] as Record<string, unknown>;
     expect(new Date(payload.end_time as string).toISOString()).toBe('2099-11-01T12:00:00.000Z');
+  });
+
+  // The form holds one date and two clock times, so an end rebuilt from them
+  // cut a two-day shift down to one on a save that only touched the notes,
+  // and on a signup sheet the server refuses a time that leaves its event's.
+  it('sends no date or times when only the notes were edited', async () => {
+    const twoDays = {
+      ...shift,
+      shift_date: '2099-10-09',
+      start_time: '2099-10-09T13:00:00Z',
+      end_time: '2099-10-10T21:00:00Z',
+    };
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={twoDays as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /^Edit$/ }));
+    await user.click(screen.getByRole('button', { name: /^Save$/ }));
+
+    const payload = vi.mocked(schedulingService.updateShift).mock.lastCall?.[1] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty('shift_date');
+    expect(payload).not.toHaveProperty('start_time');
+    expect(payload).not.toHaveProperty('end_time');
+    expect(payload).toHaveProperty('notes');
   });
 
   // A failed crew load left the list empty, and the panel said "No crew

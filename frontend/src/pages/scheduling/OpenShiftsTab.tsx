@@ -5,7 +5,7 @@
  * Members can see available positions and volunteer for shifts they're qualified for.
  */
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { DialogPanel } from '../../components/ux/DialogPanel';
 import { Clock, Users, UserPlus, Truck, Loader2, CalendarDays, Filter, Check, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -40,11 +40,13 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
   // scheduling.manage does not imply scheduling.assign: the assignment
   // fallback below would only earn a manage-only officer a second 403.
   const canAssign = checkPermission('scheduling.assign');
-  // The window is actor-relative, and this screen has a `createAssignment`
-  // fallback for anyone who can seat crew — so gating the *action* on the
-  // member cutoff would block an officer inside the grace period, and a
-  // scheduling admin always, on a path the server accepts.
-  const signupViewer = useMemo(() => ({ canAssign, canManage }), [canAssign, canManage]);
+  // The outreach manager's grant: it seats members on a community outreach
+  // signup sheet and on no other shift, so it is asked per shift.
+  const canAssignSheets = checkPermission('scheduling.assign_outreach');
+  const canAssignOn = useCallback(
+    (shift: ShiftRecord | undefined): boolean => canAssign || (canAssignSheets && shift?.is_outreach === true),
+    [canAssign, canAssignSheets]
+  );
   const tz = useTimezone();
   const signupWindow = useSignupWindow();
 
@@ -58,9 +60,13 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
     (shift: ShiftRecord): string | null => {
       const end = shiftEndInstant(shift, signupWindow);
       if (end !== null && end <= Date.now()) return 'This shift has already run.';
-      return signupClosedReason(shift, signupWindow, signupViewer);
+      // The window is actor-relative, and this screen has a `createAssignment`
+      // fallback for anyone who can seat crew — so gating the *action* on the
+      // member cutoff would block an officer inside the grace period, and a
+      // scheduling admin always, on a path the server accepts.
+      return signupClosedReason(shift, signupWindow, { canAssign: canAssignOn(shift), canManage });
     },
-    [signupWindow, signupViewer]
+    [signupWindow, canAssignOn, canManage]
   );
 
   const [shifts, setShifts] = useState<ShiftRecord[]>([]);
@@ -167,7 +173,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
     const target = shifts.find((s) => s.id === shiftId);
     const closed = target ? boardClosedReason(target) : null;
     if (closed) {
-      toast.error(canAssign ? closed : `${closed} Ask a duty officer to add you.`);
+      toast.error(canAssignOn(target) ? closed : `${closed} Ask a duty officer to add you.`);
       return;
     }
     setSigningUp(true);
@@ -182,7 +188,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
       void loadShifts();
     } catch (signupErr) {
       const appError = toAppError(signupErr);
-      if (canAssign && user?.id && (appError.status === 403 || appError.status === 404)) {
+      if (canAssignOn(target) && user?.id && (appError.status === 403 || appError.status === 404)) {
         try {
           const res = await schedulingService.createAssignment(shiftId, {
             user_id: user.id,

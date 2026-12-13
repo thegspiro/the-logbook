@@ -106,6 +106,7 @@ from app.services.event_request_service import (
     public_daily_limit,
     render_request_template,
     resolve_confirmed_end,
+    retry_waitlists_of_moved_sheets,
 )
 from app.services.event_request_service import (
     send_request_notification as _send_request_notification,
@@ -2006,6 +2007,8 @@ async def schedule_request(
     )
     db.add(activity)
     await db.commit()
+    # The sheet moved with the request, if it had one: try its waiting list.
+    await retry_waitlists_of_moved_sheets(db)
 
     # Send notification
     org_result = await db.execute(
@@ -2159,6 +2162,8 @@ async def postpone_request(
         )
 
     await db.commit()
+    # A request postponed to a new date carried its sheet there.
+    await retry_waitlists_of_moved_sheets(db)
 
     # Send notification
     if org:

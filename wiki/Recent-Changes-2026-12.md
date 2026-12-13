@@ -30,8 +30,8 @@ The engineering audit is
 - **Outreach events.** Event templates keep the volunteer signup sheet, and
   five ready-made outreach templates can be added from **Starter templates**.
   Members see **Volunteers needed · N open** on the events list. The Community
-  Outreach Manager can now seat members (this also lets them assign duty
-  shifts), and a Recruitment event can open a signup sheet. See
+  Outreach Manager can now seat members on the signup sheets (and on no
+  other shift), and a Recruitment event can open a signup sheet. See
   [Events](Module-Events).
 - **Who receives what.** **Email Templates → Recipients** shows who received
   each automated email and notification over a period, by message or by

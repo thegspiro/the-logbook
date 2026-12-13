@@ -1973,6 +1973,118 @@ async def sync_staffing_shift_cancelled(
         )
 
 
+#: Where a session keeps the signup sheets an event or request moved with it,
+#: until the move has committed and their waiting lists can be tried.
+_MOVED_SHEETS_KEY = "signup_sheets_moved_with_their_event"
+
+
+def note_sheet_moved(db: AsyncSession, shift: Any, old_date: Any) -> None:
+    """Remember that a sheet was carried to its event's new time.
+
+    The sheet is moved inside the event's or request's own transaction, and a
+    waiting list can only be tried against committed seats, so the retry is
+    owed until that commit. Kept on the session, which every path that moves a
+    sheet shares with the one that commits it, rather than handed back through
+    each of them. An entry whose transaction rolled back is harmless: trying a
+    line seats nobody who could not be seated anyway.
+    """
+    info = getattr(db, "info", None)
+    if isinstance(info, dict):
+        info.setdefault(_MOVED_SHEETS_KEY, []).append(
+            (str(shift.id), str(shift.organization_id), old_date, shift.shift_date)
+        )
+
+
+async def retry_waitlists_of_moved_sheets(db: AsyncSession) -> None:
+    """Try the waiting lists a committed event move may have unblocked.
+
+    Owner decision, 2026-12-12. A member in line who holds an overlapping
+    shift is passed over and keeps their place. Moving the event carries its
+    sheet to a time where that overlap may be gone, and frees the old time for
+    members waiting on other sheets near it, yet no seat changed, so nothing
+    else tries either line. Called after the commit of every path that moves a
+    sheet with its event. Never raises into the caller: the move stands
+    whether or not anybody could be seated.
+    """
+    # isinstance: a test's stand-in session has no real ``info``.
+    info = getattr(db, "info", None)
+    moved = info.pop(_MOVED_SHEETS_KEY, []) if isinstance(info, dict) else []
+    if not moved:
+        return
+    from app.services.scheduling_service import SchedulingService
+
+    for shift_id, organization_id, old_date, new_date in moved:
+        try:
+            service = SchedulingService(db)
+            await service._promote_sheet_waitlist(shift_id, organization_id)
+            await service._promote_nearby_waitlists(
+                shift_id, organization_id, near_dates=[old_date, new_date]
+            )
+        except Exception as e:
+            logger.warning(
+                "Could not try the waiting lists after moving sheet {}: {}",
+                shift_id,
+                e,
+            )
+
+
+async def sheet_owner_times(
+    db: AsyncSession, shift_id: str, organization_id: str
+) -> Optional[tuple[str, datetime, Optional[datetime]]]:
+    """What a signup sheet's time follows, and the time that gives it.
+
+    ``("event", start, end)`` when the sheet staffs a calendar event, its own
+    or the one its request was scheduled as: the event is what a seat is
+    recorded as an RSVP to, so its time is the one the sheet must match. A
+    request's calendar entry can be edited on its own, which leaves the
+    request's date behind; the entry still wins, so a sheet left behind by
+    such an edit can be brought onto it. ``("event request", start, end)``
+    for a request not yet on the calendar, the times
+    ``sync_staffing_shift_date`` writes. None for a sheet tied to neither, or
+    to a request with no confirmed date and no calendar entry.
+    """
+    request = await db.scalar(
+        select(EventRequest).where(
+            EventRequest.staffing_shift_id == str(shift_id),
+            EventRequest.organization_id == str(organization_id),
+        )
+    )
+    event = None
+    if request is not None and request.event_id:
+        event = await db.scalar(
+            select(Event).where(
+                Event.id == str(request.event_id),
+                Event.organization_id == str(organization_id),
+            )
+        )
+    if request is not None and event is None:
+        if not request.event_date:
+            return None
+        start = request.event_date
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=timezone.utc)
+        end = request.event_end_date or (start + timedelta(hours=2))
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=timezone.utc)
+        return "event request", start, end
+    if event is None:
+        event = await db.scalar(
+            select(Event).where(
+                Event.staffing_shift_id == str(shift_id),
+                Event.organization_id == str(organization_id),
+            )
+        )
+    if event is None:
+        return None
+    start = event.start_datetime
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    end = event.end_datetime
+    if end is not None and end.tzinfo is None:
+        end = end.replace(tzinfo=timezone.utc)
+    return "event", start, end
+
+
 async def get_live_staffing_shift(
     db: AsyncSession, event_request: Union[EventRequest, Event]
 ) -> Optional[Any]:
@@ -2037,9 +2149,11 @@ async def sync_staffing_shift_date(
         if shift.start_time == start and shift.end_time == end:
             return
 
+        old_date = shift.shift_date
         shift.shift_date = start.astimezone(tz).date()
         shift.start_time = start
         shift.end_time = end
+        note_sheet_moved(db, shift, old_date)
         db.add(
             EventRequestActivity(
                 request_id=event_request.id,

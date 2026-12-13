@@ -42,8 +42,9 @@ _ADDED_SINCE: dict[str, set[str]] = {
     "treasurer": {"finance.approve", "finance.configure_approvals"},
     # 394600cbfae2 and d4e371e0032e, each with its own backfill.
     "communications_officer": {"suggestions.manage", "links.view", "links.manage"},
-    # d4e371e0032e and e14ad4643db8, each with its own backfill.
-    "public_outreach": {"links.view", "links.manage", "scheduling.assign"},
+    # d4e371e0032e, and e14ad4643db8 as b7d2f4a91c35 narrowed it, each with
+    # its own backfill.
+    "public_outreach": {"links.view", "links.manage", "scheduling.assign_outreach"},
     # 84819ea78a79, with its own backfill.
     "training_officer": {"training.view_analytics"},
     # c588f525fdbb, with its own backfill: every holder of
