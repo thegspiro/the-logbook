@@ -44,6 +44,7 @@ from app.models.attendance_waiver import (
 )
 from app.models.event import (
     EVENT_LIFECYCLE_CUSTOM_FIELD_KEYS,
+    TIMED_REMINDER_MARKERS,
     AttendancePetitionStatus,
     AttendeeVisibility,
     CheckInWindowType,
@@ -2312,12 +2313,14 @@ class EventService:
         # Deep copy before reassigning (CLAUDE.md pitfall #12). Only the
         # markers that describe the old time go: series_end_reminder_sent is
         # about the series, and attendance_finalized cannot be set here. A
-        # headcount reminder was about the run that did not happen.
+        # headcount reminder was about the run that did not happen, and a
+        # roles-still-open reminder counted down to the old date.
         custom = copy.deepcopy(event.custom_fields or {})
         for marker in (
             "reminders_sent",
             "validation_notification_sent",
             "guest_headcount_reminder_sent",
+            "outreach_unfilled_roles_reminder_sent",
         ):
             custom.pop(marker, None)
         event.custom_fields = custom
@@ -6028,17 +6031,21 @@ class EventService:
         reminder task skips those. They were sent for the old time, so after a
         move members would get no reminder for the new one (workflow review
         W80-16; owner decision 2026-11-08: reset whenever the start moves,
-        accepting that a small correction may send a reminder twice). Only
-        that marker: the others record things that happened, not a time.
-        Deep-copied before reassigning (CLAUDE.md pitfall #12).
+        accepting that a small correction may send a reminder twice). The
+        outreach roles-still-open marker goes for the same reason: that
+        reminder counts down to the start. The others record things that
+        happened, not a time. Deep-copied before reassigning (CLAUDE.md
+        pitfall #12).
         """
         if cls._as_utc(event.start_datetime) == cls._as_utc(old_start):
             return
         custom = event.custom_fields or {}
-        if "reminders_sent" not in custom:
+        timed = [key for key in TIMED_REMINDER_MARKERS if key in custom]
+        if not timed:
             return
         updated = copy.deepcopy(custom)
-        updated.pop("reminders_sent")
+        for key in timed:
+            updated.pop(key)
         event.custom_fields = updated
 
     @staticmethod

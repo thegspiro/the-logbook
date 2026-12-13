@@ -17,7 +17,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Settings, Loader2, Globe, Clock, Tag, LayoutGrid, ShieldCheck, Target, Users } from 'lucide-react';
+import { Settings, Loader2, Globe, Clock, Tag, LayoutGrid, ShieldCheck, Target, Users, BellRing } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { eventService, eventRequestService, userService } from '../services/api';
 import type {
@@ -26,6 +26,7 @@ import type {
   EventCategoryConfig,
   EmailTemplate,
   EventPositionOption,
+  OutreachReminderSettings,
   StaffingRoleNeed,
 } from '../types/event';
 import {
@@ -36,6 +37,7 @@ import {
   CrrCatalogueSection,
   OutreachGoalsSettings,
   AttendanceSection,
+  OutreachRemindersSection,
   PipelineSection,
   EmailSection,
   FormSection,
@@ -64,7 +66,15 @@ const DEFAULT_CATEGORY_COLOR = 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 da
 // ─── Section Definitions ───────────────────────────────────────────────────────
 
 type SectionKey =
-  'visibility' | 'categories' | 'attendance' | 'hour_tracking' | 'public_requests' | 'crr' | 'goals' | 'metrics';
+  | 'visibility'
+  | 'categories'
+  | 'attendance'
+  | 'hour_tracking'
+  | 'public_requests'
+  | 'outreach_reminders'
+  | 'crr'
+  | 'goals'
+  | 'metrics';
 
 const SECTIONS: SettingsSection<SectionKey, PublicRequestsPage>[] = [
   { key: 'visibility', label: 'Visibility', icon: Settings, description: 'Primary filter categories' },
@@ -88,6 +98,12 @@ const SECTIONS: SettingsSection<SectionKey, PublicRequestsPage>[] = [
       { key: 'handling', label: 'Handling', hint: 'Coordinator and checklist' },
       { key: 'emails', label: 'Emails', hint: 'What the requester is told' },
     ],
+  },
+  {
+    key: 'outreach_reminders',
+    label: 'Outreach Reminders',
+    icon: BellRing,
+    description: 'Roles still open before an outreach event; close-out after it',
   },
   {
     key: 'crr',
@@ -311,6 +327,16 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
 
   const setMandatoryRsvpWindow = (days: number) => {
     void saveSettings({ mandatory_rsvp_window_days: days }, 'Failed to update the mandatory event response window.');
+  };
+
+  const updateOutreachReminders = (patch: Partial<OutreachReminderSettings>) => {
+    if (!settings) return;
+    // The whole block goes back, as with `defaults`: the backend merges the
+    // section key by key, and the patch keeps the shape the API returned.
+    void saveSettings(
+      { outreach_reminders: { ...settings.outreach_reminders, ...patch } },
+      'Failed to update the outreach reminders.'
+    );
   };
 
   const toggleCategoryVisibility = (categoryValue: string) => {
@@ -756,6 +782,8 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
         );
       case 'hour_tracking':
         return <HourTrackingSection settings={settings} />;
+      case 'outreach_reminders':
+        return <OutreachRemindersSection settings={settings} saving={saving} onChange={updateOutreachReminders} />;
       case 'crr':
         return <CrrCatalogueSection />;
       case 'goals':

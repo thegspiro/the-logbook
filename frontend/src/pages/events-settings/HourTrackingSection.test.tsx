@@ -67,6 +67,12 @@ const settings: EventModuleSettings = {
   },
   attendance_request_fallback_positions: {},
   mandatory_rsvp_window_days: 60,
+  outreach_reminders: {
+    unfilled_roles_enabled: true,
+    unfilled_roles_days_before: 3,
+    closeout_enabled: true,
+    closeout_days_after: 1,
+  },
 };
 
 const category: AdminHoursCategory = {

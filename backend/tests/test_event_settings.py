@@ -175,6 +175,7 @@ class TestEventSettingsDefaults:
             "cancellation",
             "attendance_request_fallback_positions",
             "mandatory_rsvp_window_days",
+            "outreach_reminders",
         }
         assert set(EVENT_SETTINGS_DEFAULTS.keys()) == expected_keys
 

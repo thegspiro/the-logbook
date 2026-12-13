@@ -1769,6 +1769,12 @@ const eventSettings = () => ({
       volunteer_call: { enabled: true },
     },
   },
+  outreach_reminders: {
+    unfilled_roles_enabled: true,
+    unfilled_roles_days_before: 3,
+    closeout_enabled: true,
+    closeout_days_after: 1,
+  },
   defaults: {
     event_type: 'other',
     check_in_window_type: 'flexible',

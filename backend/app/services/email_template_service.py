@@ -612,6 +612,13 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
         {"name": "event_date", "description": "Scheduled event date (if set)"},
         {"name": "decline_reason", "description": "Reason for decline (if applicable)"},
         {"name": "message", "description": "Additional message from coordinator"},
+        {
+            "name": "closing",
+            "description": (
+                "The closing line: a thank-you for having the department when "
+                "the request is completed, otherwise a thank-you for the request"
+            ),
+        },
     ],
     "event_request_status_link": [
         {"name": "contact_name", "description": "Requester's name"},
@@ -1538,6 +1545,7 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
                 '<p style="white-space:pre-line;">Your event has been approved '
                 "and added to the calendar.</p>"
             ),
+            "closing": "Thank you for your request.",
         }
     ),
     "it_password_notification": _sample(
@@ -2888,7 +2896,7 @@ DEFAULT_EVENT_REQUEST_STATUS_HTML = build_shell(
         <p>Your event request has been updated to: <strong>{{status_label}}</strong>.</p>
         {{details_html}}
         {{message_html}}
-        <p>Thank you for your request.</p>""",
+        <p>{{closing}}</p>""",
     accent=ACCENT_BLUE,
     chip="Request update",
 )
@@ -2902,7 +2910,7 @@ Your event request has been updated to: {{status_label}}.
 {{details_text}}
 {{message}}
 
-Thank you for your request.
+{{closing}}
 
 {{footer_text}}"""
 
