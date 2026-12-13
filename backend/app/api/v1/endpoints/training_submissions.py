@@ -946,10 +946,12 @@ async def upload_submission_attachment(
 
     try:
         await db.commit()
-        await db.refresh(submission)
     except Exception as e:
         await file_storage.delete_quietly(attachment["file_path"])
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    # Past the commit: the list names the file, so a failure from here on
+    # must not remove it.
+    await db.refresh(submission)
 
     return {
         "submission_id": submission_id,

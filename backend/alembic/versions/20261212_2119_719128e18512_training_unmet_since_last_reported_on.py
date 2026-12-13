@@ -16,7 +16,7 @@ the column already exists (pitfall #26).
 Downgrade drops the column; the dates themselves are kept.
 
 Revision ID: 719128e18512
-Revises: 82352ca576a9
+Revises: 3e5a91c7d2b4
 Create Date: 2026-12-12 21:19:00.000000
 
 """
@@ -27,7 +27,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "719128e18512"
-down_revision: Union[str, None] = "82352ca576a9"
+down_revision: Union[str, None] = "3e5a91c7d2b4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
