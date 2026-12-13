@@ -79,6 +79,11 @@ from app.services.email_policy import (
 )
 from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_template_service import EmailTemplateService
+from app.services.email_templates_storefront import (
+    render_default_text,
+    tidy_text,
+    with_text_variables,
+)
 from app.services.email_theme import (
     ACCENT_AMBER,
     ACCENT_BLUE,
@@ -513,7 +518,6 @@ class StorefrontNotificationService:
         subject: str,
         title: str,
         body_html: str,
-        text_body: str,
         template_type: str,
         context: Optional[Dict[str, Any]] = None,
         header_color: str = _HEADER_BLUE,
@@ -521,27 +525,51 @@ class StorefrontNotificationService:
     ) -> int:
         """Compose one notice and send it; returns successful send count.
 
-        *subject*, *title*, *body_html* and *text_body* are the built-in
-        message. If the organization has edited this notice in Email
-        Templates, that template is rendered against *context* instead and
-        these become the fallback — so a department that has never opened that
-        screen receives exactly what this module has always sent.
+        *subject*, *title* and *body_html* are the built-in message. If the
+        organization has edited this notice in Email Templates, that template
+        is rendered against *context* instead and these become the fallback —
+        so a department that has never opened that screen receives exactly
+        what this module has always sent.
+
+        The plain-text part is the default template's text body filled from
+        the same *context* in both cases, unless an edited template carries a
+        text body of its own; see ``email_templates_storefront`` for the
+        ``_text`` variables that make it a full copy of the HTML.
         """
         addresses = [address for address in recipients if address]
         if not addresses:
             return 0
 
+        filled = with_text_variables(context or {})
         template = await self._load_template(
             str(organization.id) if organization else None, template_type
+        )
+        # build_context supplies the department's footer and contact details,
+        # which the HTML closes with too; without it the coded text ended on
+        # an empty {{footer_text}}. The edited template's footer choice goes
+        # with it, so an HTML part using the Public footer is not paired with
+        # a text part using the department default.
+        text_body = (
+            render_default_text(
+                template_type,
+                EmailTemplateService.build_context(
+                    filled,
+                    organization,
+                    footer_key=getattr(template, "footer_key", None),
+                    template=template,
+                ),
+            )
+            or ""
         )
         if template is not None:
             rendered_subject, html_body, rendered_text = (
                 EmailTemplateService.render_static(
-                    template, dict(context or {}), organization=organization
+                    template, filled, organization=organization
                 )
             )
             subject = rendered_subject or subject
-            text_body = rendered_text or text_body
+            if rendered_text and rendered_text.strip():
+                text_body = tidy_text(rendered_text)
         else:
             html_body = wrap_email_body(
                 organization, title, body_html, header_color=header_color
@@ -692,10 +720,6 @@ class StorefrontNotificationService:
             f"Order {order.order_number} received",
             "Order Confirmation",
             body,
-            (
-                f"Order {order.order_number} received. "
-                f"Total {_money(order.total, currency)}."
-            ),
             "storefront_order_confirmation",
             context=context,
         )
@@ -783,10 +807,6 @@ class StorefrontNotificationService:
             f"New store order {order.order_number}",
             "New Store Order",
             body,
-            (
-                f"{order.customer_name} placed order {order.order_number} "
-                f"for {_money(order.total, currency)}."
-            ),
             "storefront_new_order_admin",
             context=context,
         )
@@ -845,7 +865,6 @@ class StorefrontNotificationService:
             subject,
             "Order Update",
             body,
-            f"Order {order.order_number}: {message}",
             "storefront_order_update",
             context=context,
         )
@@ -876,10 +895,6 @@ class StorefrontNotificationService:
             f"Payment reminder — order {order.order_number}",
             "Payment Reminder",
             body,
-            (
-                f"Order {order.order_number} has a balance of "
-                f"{_money(balance, currency)}."
-            ),
             "storefront_payment_reminder",
             context=self._order_context(order, settings, currency),
             header_color=_HEADER_AMBER,
@@ -929,7 +944,6 @@ class StorefrontNotificationService:
             f"Payment received — order {order.order_number}",
             "Payment Received",
             summary + balance_notice,
-            f"Payment received for order {order.order_number}.",
             "storefront_payment_received",
             context=context,
             header_color=_HEADER_GREEN,
@@ -978,7 +992,6 @@ class StorefrontNotificationService:
             f"Order {order.order_number} cancelled",
             "Order Cancelled",
             body,
-            f"Order {order.order_number} was cancelled.",
             # Its own type since the move into Email Templates: sharing the
             # order-update row would mean rewording one and silently changing
             # the other.
@@ -1052,7 +1065,6 @@ class StorefrontNotificationService:
             f"Store orders are open — {window.name}",
             "Ordering Is Open",
             body,
-            f"Store orders are open for {window.name}.",
             "storefront_window_open",
             context=self._window_context(window, settings, extra),
             header_color=_HEADER_GREEN,
@@ -1089,7 +1101,6 @@ class StorefrontNotificationService:
             f"Last call — {window.name} closes soon",
             "Order Window Closing",
             body,
-            f"The {window.name} order window closes soon.",
             "storefront_window_closing",
             context=self._window_context(window, settings, extra),
             header_color=_HEADER_AMBER,
@@ -1128,7 +1139,6 @@ class StorefrontNotificationService:
             f"Ordering closed — {window.name}",
             "Order Window Closed",
             body,
-            f"The {window.name} order window has closed.",
             "storefront_window_closed",
             context=self._window_context(window, settings, extra),
             bcc=True,
@@ -1175,7 +1185,6 @@ class StorefrontNotificationService:
             f"Order placed with the vendor — {window.name}",
             "Order Placed",
             body,
-            f"The {window.name} order has been placed with the vendor.",
             "storefront_vendor_order_placed",
             context=self._window_context(window, settings, extra),
             bcc=True,

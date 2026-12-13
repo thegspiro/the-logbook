@@ -290,7 +290,6 @@ class TestStorefrontNotices:
             "Order confirmed",
             "Order confirmed",
             "<p>Thanks</p>",
-            "Thanks",
             EmailTemplateType.STOREFRONT_ORDER_CONFIRMATION.value,
         )
 
