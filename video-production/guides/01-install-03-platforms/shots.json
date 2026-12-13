@@ -1,0 +1,94 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/01-installing-the-logbook.md — CHAPTER 5",
+  "series": "Installing The Logbook",
+  "chapter": "Chapter 5",
+  "title": "Platform-Specific Notes",
+  "callout": "The same stack on a Pi, a cloud machine or Unraid.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Platform notes",
+      "say": "This video has notes for a Raspberry Pi, the cloud, and Unraid, and one note for every server, before an upgrade."
+    },
+    {
+      "id": "pi-files",
+      "section": "Raspberry Pi",
+      "say": "On a Raspberry Pi, the installer does not apply the ARM or low-memory Compose files. So set it up by hand, as in the last video, and pin four Compose files in the settings file instead of two."
+    },
+    {
+      "id": "pi-arm",
+      "say": "The ARM file builds every service for 64-bit ARM, and runs MariaDB in place of MySQL."
+    },
+    {
+      "id": "pi-memory",
+      "say": "The low-memory file shrinks the app to about one gigabyte, but the malware scanner is unchanged, so plan for three gigabytes or more. On an eight gigabyte board, leave that file out. And if you can, run from a USB 3 solid-state drive instead of the SD card.",
+      "speak": "The low-memory file shrinks the app to about one gigabyte, but the malware scanner is unchanged, so plan for three gigabytes or more. On an eight gigabyte board, leave that file out. And if you can, run from a U S B 3 solid-state drive instead of the S D card."
+    },
+    {
+      "id": "cloud-vm",
+      "section": "In the cloud",
+      "say": "In the cloud, the supported setup is the same Compose stack on a virtual machine, with a guide for each of four providers. Container services are not supported: The Logbook needs its storage volumes, the malware scanner and its startup migration lock, and none of that ships for them."
+    },
+    {
+      "id": "cloud-methods",
+      "say": "Each guide has two methods. The simple one runs the whole stack on the machine. The production one uses the provider's managed database and cache: add the external services file, point the settings at them, and turn on encrypted connections to both."
+    },
+    {
+      "id": "cloud-firewall",
+      "say": "Open only ports 80 and 443 to the internet, and SSH only to yourself. Never open the app's ports, 3000 and 3001, or the database and cache ports.",
+      "speak": "Open only ports 80 and 443 to the internet, and S S H only to yourself. Never open the app's ports, 3000 and 3001, or the database and cache ports."
+    },
+    {
+      "id": "cloud-https",
+      "say": "For HTTPS, the cloud guides install Nginx on the machine itself, with a free certificate from Let's Encrypt, forwarding to the app on port 3000.",
+      "speak": "For H T T P S, the cloud guides install Nginx on the machine itself, with a free certificate from Let's Encrypt, forwarding to the app on port 3000."
+    },
+    {
+      "id": "bundled-proxy",
+      "say": "Or use the proxy that ships with The Logbook, by adding the proxy file to the pinned Compose files. It starts the Nginx container and stops publishing port 3000, so nothing reaches the app around your certificate. Put the certificate in place first: Nginx will not start without it."
+    },
+    {
+      "id": "unraid-script",
+      "section": "Unraid and NAS",
+      "say": "On Unraid, the setup script is the fuller install. Add the Docker Compose Manager plugin and set up your HTTPS reverse proxy first. The script asks for your public HTTPS address, writes it to both address settings, generates the secrets, and builds the whole stack.",
+      "speak": "On Unraid, the setup script is the fuller install. Add the Docker Compose Manager plugin and set up your H T T P S reverse proxy first. The script asks for your public H T T P S address, writes it to both address settings, generates the secrets, and builds the whole stack."
+    },
+    {
+      "id": "unraid-template",
+      "say": "There is also a Community Applications template. It runs one combined container, the web interface and the API together, from the published image, with the database and cache as separate containers. It is not in the Apps tab yet, and it follows the latest stable release.",
+      "speak": "There is also a Community Applications template. It runs one combined container, the web interface and the A P I together, from the published image, with the database and cache as separate containers. It is not in the Apps tab yet, and it follows the latest stable release."
+    },
+    {
+      "id": "unraid-address",
+      "say": "One field in the template matters more than it looks: Public Site Address. Every emailed link is built from it. Left blank, the first address in Allowed Origins is used, and that starts as the server's own plain address. So set both to your public HTTPS address.",
+      "speak": "One field in the template matters more than it looks: Public Site Address. Every emailed link is built from it. Left blank, the first address in Allowed Origins is used, and that starts as the server's own plain address. So set both to your public H T T P S address."
+    },
+    {
+      "id": "email-link",
+      "say": "After setup, an administrator can check the result under Settings, Email. It shows the address emailed links use, and which setting it came from."
+    },
+    {
+      "id": "nas",
+      "say": "For a Synology or a Proxmox server, there is a guide for each beside the cloud guides. A Synology needs an Intel or AMD model."
+    },
+    {
+      "id": "upgrade",
+      "section": "Before an upgrade",
+      "say": "One last note, for every server. The backend updates its database as it starts, so the restart is the upgrade. Before it, back up the database, and separately the encryption key and salt. If an upgrade fails, keep the volumes, and never downgrade to repair it."
+    },
+    {
+      "id": "outro",
+      "say": "So: pin the ARM files on a Pi, use a virtual machine in the cloud with only the web ports open, and set the public address on Unraid. Next in this guide: checking your installation."
+    }
+  ]
+}
