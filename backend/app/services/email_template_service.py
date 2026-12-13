@@ -3651,7 +3651,7 @@ DEFAULT_BALLOT_ELIGIBILITY_SUMMARY_HTML = build_shell(
         <ul>
             <li><strong>Voter overrides:</strong> if a skipped member should be allowed to vote, use the Voter Override feature on the election page to grant them an exception.</li>
             <li><strong>Check in members:</strong> if a member was skipped due to attendance, check them in on the Meeting Attendance panel and resend ballots.</li>
-            <li><strong>Review tier settings:</strong> if a membership tier is incorrectly marked as ineligible, update it in Organization Settings &gt; Membership Tiers.</li>
+            <li><strong>Review tier settings:</strong> if a membership tier is incorrectly marked as ineligible, update it in Members &gt; Settings &gt; Membership Tiers.</li>
         </ul>""",
     accent=ACCENT_INDIGO,
     chip="Eligibility summary",
@@ -3677,8 +3677,8 @@ MEMBERS WHO DID NOT RECEIVE BALLOTS ({{skipped_count}})
 
 WHAT YOU CAN DO
 - Voter Overrides: If a skipped member should be allowed to vote, use the Voter Override feature on the election page.
-- Check-In Members: If a member was skipped due to attendance, check them in and resend ballots.
-- Review Tier Settings: If a membership tier is incorrectly marked as ineligible, update it in Organization Settings > Membership Tiers.
+- Check-In Members: If a member was skipped due to attendance, check them in on the Meeting Attendance panel and resend ballots.
+- Review Tier Settings: If a membership tier is incorrectly marked as ineligible, update it in Members > Settings > Membership Tiers.
 
 {{footer_text}}"""
 

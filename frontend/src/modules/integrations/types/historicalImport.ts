@@ -589,6 +589,14 @@ export interface StaffingLeftoversQuery {
   limit?: number | undefined;
 }
 
+/** The list's own filters; every open leftover they select is marked reviewed. */
+export interface StaffingLeftoversReviewShown {
+  kind: StaffingLeftoverKind;
+  member_id?: string | undefined;
+  date_from?: string | undefined;
+  date_to?: string | undefined;
+}
+
 export interface StaffingLeftoversUpdate {
   /** Seat key to attendance id; null unpairs. */
   pairs?: Record<string, string | null>;

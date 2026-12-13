@@ -92,6 +92,9 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
                 </span>
               )}
             </p>
+            {req.credited_seat_label && (
+              <p className="text-theme-text-secondary mt-0.5 text-xs">Only time as {req.credited_seat_label} counts</p>
+            )}
             {req.description && <p className="text-theme-text-muted mt-0.5 text-xs">{req.description}</p>}
           </div>
         </div>

@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**449 tables · 6849 columns · 1479 foreign keys**
+**450 tables · 6857 columns · 1482 foreign keys**
 
 ---
 
@@ -109,6 +109,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
+| [`apparatus_event_crew_messages`](#apparatus_event_crew_messages) | `ApparatusEventCrewMessage` | 8 | One message a coordinator sent a night's crew. |
 | [`apparatus_event_seat_calls`](#apparatus_event_seat_calls) | `ApparatusEventSeatCall` | 9 | One "email members about open seats" send for a run of nights. |
 | [`apparatus_event_seat_requests`](#apparatus_event_seat_requests) | `ApparatusEventSeatRequest` | 11 | A member asking for a seat on a night that needs the coordinator's |
 | [`apparatus_event_template_seats`](#apparatus_event_template_seats) | `ApparatusEventTemplateSeat` | 9 | A named job on a template's apparatus, ``count`` seats wide ("Elf", |
@@ -2084,6 +2085,27 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_tmpl_changelog_template` (`template_id`)
 
 ## Apparatus_Event
+
+### `apparatus_event_crew_messages`
+
+**ApparatusEventCrewMessage** · `app/models/apparatus_event.py`
+
+> One message a coordinator sent a night's crew. Kept so the crew card can say when the crew was last messaged and what was said, which a second coordinator needs before sending another. Who it reached is the night's seat list at the time; the count is kept rather than the names, as the open-seat send log does.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `event_id` | VARCHAR(36) | no | FK |  | → `events.id` ON DELETE CASCADE |
+| `sent_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `sent_at` | DATETIME(6) | no |  | `CURRENT_TIMESTAMP(6)` |  |
+| `message` | TEXT | no |  |  |  |
+| `recipients` | INTEGER | no |  |  |  |
+| `emailed` | INTEGER | no |  | `0` |  |
+
+**Indexes**
+
+- `ix_apparatus_event_crew_messages_event` (`organization_id`, `event_id`, `sent_at`)
 
 ### `apparatus_event_seat_calls`
 
@@ -14994,7 +15016,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (526 references)
+### → `users` (527 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15014,6 +15036,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus_components` | `created_by` | SET NULL | yes |
 | `apparatus_documents` | `uploaded_by` | SET NULL | yes |
 | `apparatus_equipment` | `assigned_by` | SET NULL | yes |
+| `apparatus_event_crew_messages` | `sent_by` | SET NULL | yes |
 | `apparatus_event_seat_calls` | `sent_by` | SET NULL | yes |
 | `apparatus_event_seat_requests` | `decided_by` | SET NULL | yes |
 | `apparatus_event_seat_requests` | `user_id` | CASCADE | no |
@@ -15525,7 +15548,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (358 references)
+### → `organizations` (359 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15539,6 +15562,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus_components` | `organization_id` | CASCADE | no |
 | `apparatus_documents` | `organization_id` | CASCADE | no |
 | `apparatus_equipment` | `organization_id` | CASCADE | no |
+| `apparatus_event_crew_messages` | `organization_id` | CASCADE | no |
 | `apparatus_event_seat_calls` | `organization_id` | CASCADE | no |
 | `apparatus_event_seat_requests` | `organization_id` | CASCADE | no |
 | `apparatus_event_templates` | `organization_id` | CASCADE | no |
@@ -15888,11 +15912,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `organization_id` | CASCADE | no |
 | `zeffy_payments` | `organization_id` | CASCADE | no |
 
-### → `events` (23 references)
+### → `events` (24 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `admin_hours_entries` | `source_event_id` | SET NULL | yes |
+| `apparatus_event_crew_messages` | `event_id` | CASCADE | no |
 | `apparatus_event_seat_requests` | `event_id` | CASCADE | no |
 | `attendance_waiver_decline_reminders` | `event_id` | CASCADE | no |
 | `attendance_waiver_requests` | `event_id` | SET NULL | yes |

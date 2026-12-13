@@ -2398,6 +2398,7 @@ describe('IntegrationsPage', () => {
         org_unit_path: '/Members',
         group_emails: ['members@firedept.org', 'all@firedept.org'],
         suspend_on_retirement: false,
+        sheets_folder_id: null,
       });
     });
 
@@ -2418,7 +2419,69 @@ describe('IntegrationsPage', () => {
         org_unit_path: '/Members',
         group_emails: ['members@firedept.org'],
         suspend_on_retirement: false,
+        sheets_folder_id: null,
       });
+    });
+
+    it('sets the reports folder from its address, and clears it when emptied', async () => {
+      const user = userEvent.setup();
+      mockGetIntegrations.mockResolvedValue([
+        { ...workspaceConnected, config: { ...workspaceConnected.config, sheets_folder_id: '0OldFolderId1' } },
+      ]);
+      renderPage();
+      await screen.findByText('Google Workspace');
+      await user.click(screen.getByRole('button', { name: 'Google Workspace settings' }));
+
+      const folder = screen.getByLabelText('Reports folder for Google Sheets (optional)');
+      expect(folder).toHaveValue('0OldFolderId1');
+      await user.clear(folder);
+      await user.type(folder, 'https://drive.google.com/drive/folders/1NewFolder_Id?usp=sharing');
+      await user.click(screen.getByTestId('settings-submit'));
+      expect(mockUpdateIntegration).toHaveBeenLastCalledWith(
+        'gws-1',
+        expect.objectContaining({ sheets_folder_id: '1NewFolder_Id' })
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Google Workspace settings' }));
+      await user.clear(screen.getByLabelText('Reports folder for Google Sheets (optional)'));
+      await user.click(screen.getByTestId('settings-submit'));
+      expect(mockUpdateIntegration).toHaveBeenLastCalledWith(
+        'gws-1',
+        expect.objectContaining({ sheets_folder_id: null })
+      );
+    });
+
+    it('saves the other settings and keeps the stored folder when the folder is not an id', async () => {
+      const user = userEvent.setup();
+      mockGetIntegrations.mockResolvedValue([
+        { ...workspaceConnected, config: { ...workspaceConnected.config, sheets_folder_id: '0OldFolderId1' } },
+      ]);
+      renderPage();
+      await screen.findByText('Google Workspace');
+      await user.click(screen.getByRole('button', { name: 'Google Workspace settings' }));
+
+      await user.click(screen.getByRole('checkbox', { name: /Suspend the account when a member retires/ }));
+      const folder = screen.getByLabelText('Reports folder for Google Sheets (optional)');
+      await user.clear(folder);
+      await user.type(folder, 'https://drive.google.com/file/d/abc/view');
+      expect(folder).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByText(/Not a Drive folder ID/)).toBeInTheDocument();
+      await user.click(screen.getByTestId('settings-submit'));
+
+      expect(mockUpdateIntegration).toHaveBeenCalledTimes(1);
+      const sent = mockUpdateIntegration.mock.calls[0]?.[1] as Record<string, unknown> | undefined;
+      expect(sent?.['suspend_on_retirement']).toBe(true);
+      expect(sent).not.toHaveProperty('sheets_folder_id');
+
+      // The dialog stays open with the refused entry and its reason, rather
+      // than closing on the save and losing both.
+      await waitFor(() => expect(screen.getByTestId('settings-submit')).toBeEnabled());
+      expect(screen.getByLabelText('Reports folder for Google Sheets (optional)')).toHaveValue(
+        'https://drive.google.com/file/d/abc/view'
+      );
+      expect(screen.getByText(/Not a Drive folder ID/)).toBeInTheDocument();
+      expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining('but not the reports folder'));
+      expect(vi.mocked(toast.success)).not.toHaveBeenCalledWith('Google Workspace settings saved');
     });
 
     it('turns on suspending the account when a member retires', async () => {

@@ -131,13 +131,15 @@ class TestGrace:
 @pytest.mark.unit
 class TestEvaluateRequirement:
     async def _evaluate(self, user, org_requires=False):
+        """``start`` stands for the conditional start, which stages the notice;
+        tests/test_mfa_grace_notice_once.py drives the real one."""
         db = MagicMock()
         db.flush = AsyncMock()
-        with patch(
-            "app.utils.security_notifications.notify_security_event", AsyncMock()
-        ) as notify:
+        with patch.object(
+            dependencies, "_start_mfa_grace", AsyncMock(return_value=NOW)
+        ) as start:
             result = await evaluate_mfa_requirement(db, user, org_requires)
-        return result, db, notify
+        return result, db, start
 
     async def test_the_org_switch_requires_it_of_everyone(self):
         result, db, _ = await self._evaluate(_user(), org_requires=True)
@@ -152,15 +154,24 @@ class TestEvaluateRequirement:
 
     async def test_a_newly_privileged_member_starts_a_grace_period_and_is_told(self):
         user = _user({"audit.export"})
-        result, db, notify = await self._evaluate(user)
+        result, _, start = await self._evaluate(user)
 
         assert not result.required
-        assert user.mfa_grace_started_at is not None
-        assert result.grace_ends_at == mfa_policy.grace_ends_at(
-            user.mfa_grace_started_at
-        )
-        db.flush.assert_awaited_once()
-        notify.assert_awaited_once()
+        assert result.grace_ends_at == mfa_policy.grace_ends_at(NOW)
+        start.assert_awaited_once()
+        assert start.await_args.args[1] is user
+
+    async def test_a_zero_day_period_is_measured_from_a_start_later_than_its_clock(
+        self,
+    ):
+        """A concurrent start can carry a later clock sample than this
+        request's; measured from the earlier one, a zero-day period would let
+        the request through."""
+        user = _user({"audit.export"}, grace=_now() + timedelta(seconds=5))
+        with patch.object(settings, "MFA_GRACE_DAYS", 0):
+            result, _, start = await self._evaluate(user)
+        assert result.required
+        start.assert_not_awaited()
 
     async def test_a_member_inside_the_period_is_not_told_again(self):
         user = _user({"*"}, grace=NOW - timedelta(days=3))

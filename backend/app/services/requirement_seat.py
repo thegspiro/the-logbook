@@ -6,10 +6,14 @@ shifts the member held that seat on count. Every other requirement grades
 from training records, evaluations or sessions, none of which has a seat.
 """
 
-from typing import Any, Optional
+from typing import Any, Dict, Iterable, Optional
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.training import RequirementType
-from app.utils.positions import canonical_position
+from app.services.scheduling_module_config_service import department_seat_labels
+from app.services.training_compliance import counts_shift_attendance
+from app.utils.positions import canonical_position, position_label
 
 SEAT_LIMIT_MESSAGE = (
     "Only a shift-credited Hours or Shifts requirement can count time in one seat"
@@ -63,3 +67,39 @@ def settle_credited_seat(requirement: Any, *, sent: bool) -> None:
         requirement.credited_seat = None
         return
     requirement.credited_seat = cleaned
+
+
+def credited_seat_of(requirement: Any) -> Optional[str]:
+    """The seat the training screens count ``requirement``'s time in.
+
+    None when they count any seat. That includes a seat-limited Hours
+    requirement: its seat is applied by Scheduling's Shift Compliance report,
+    the only grader handed shift hours, while My Training and the compliance
+    matrix grade it from training records, which hold no seat. Naming the seat
+    beside those totals would describe a rule they were not counted by.
+    """
+    seat = getattr(requirement, "credited_seat", None)
+    if not seat or not counts_shift_attendance(requirement):
+        return None
+    return str(seat)
+
+
+async def credited_seat_labels(
+    db: AsyncSession, organization_id: Any, requirements: Iterable[Any]
+) -> Dict[str, str]:
+    """How each seat-limited requirement's seat reads, by requirement id.
+
+    A member reading "3 of 12 shifts" beside twenty shifts worked needs to
+    see that only one seat counts, in the words the department uses for it,
+    so the label comes from the department's own Position Names. Nothing is
+    read when no requirement is limited to a seat.
+    """
+    seated = {
+        str(req.id): seat
+        for req in requirements
+        if (seat := credited_seat_of(req)) is not None
+    }
+    if not seated:
+        return {}
+    names = await department_seat_labels(db, organization_id)
+    return {req_id: position_label(seat, names) for req_id, seat in seated.items()}

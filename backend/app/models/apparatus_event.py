@@ -28,8 +28,9 @@ from sqlalchemy import (
     String,
     Text,
 )
+from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.sql import func
+from sqlalchemy.sql import func, text
 
 from app.core.database import Base
 from app.core.utils import generate_uuid
@@ -511,5 +512,51 @@ class ApparatusEventSeatRequest(Base):
             "ix_apparatus_event_seat_requests_org_status",
             "organization_id",
             "status",
+        ),
+    )
+
+
+class ApparatusEventCrewMessage(Base):
+    """One message a coordinator sent a night's crew.
+
+    Kept so the crew card can say when the crew was last messaged and what
+    was said, which a second coordinator needs before sending another. Who it
+    reached is the night's seat list at the time; the count is kept rather
+    than the names, as the open-seat send log does.
+    """
+
+    __tablename__ = "apparatus_event_crew_messages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    event_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("events.id", ondelete="CASCADE"), nullable=False
+    )
+    sent_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # To the microsecond: the card shows the latest send, and two sends in
+    # one second (a correction straight after a mistake) must not tie, since
+    # the random id cannot say which came last. MySQL refuses a default whose
+    # precision differs from the column's, hence CURRENT_TIMESTAMP(6).
+    sent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True).with_variant(mysql.DATETIME(fsp=6), "mysql", "mariadb"),
+        nullable=False,
+        server_default=text("CURRENT_TIMESTAMP(6)"),
+    )
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    recipients: Mapped[int] = mapped_column(Integer, nullable=False)
+    emailed: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+
+    __table_args__ = (
+        Index(
+            "ix_apparatus_event_crew_messages_event",
+            "organization_id",
+            "event_id",
+            "sent_at",
         ),
     )

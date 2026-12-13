@@ -577,6 +577,21 @@ class TestTheMigrationsFrozenDefaults:
             outreach_wording.PREVIOUS[status]["text_body"],
             outreach_wording.CURRENT[status]["text_body"],
         )
+        # a27f674ca8d2 carried the 2026-12-13 template review's wording. Of
+        # its six types only the ballot eligibility summary predates the
+        # freeze; the others are admitted by their own revisions.
+        review_wording = _load("*_a27f674ca8d2_*.py")
+        for template_type, previous in review_wording.PREVIOUS.items():
+            if template_type not in MIGRATION.DEFAULTS:
+                continue
+            assert template_type not in carried, template_type
+            current = review_wording.CURRENT[template_type]
+            carried[template_type] = (
+                previous["html_body"],
+                current["html_body"],
+                previous["text_body"],
+                current["text_body"],
+            )
         assert set(MIGRATION.DEFAULTS) == set(_DEFAULTS) - set(_ADDED_AFTER_THE_FREEZE)
         for template_type, frozen in MIGRATION.DEFAULTS.items():
             shipped = _DEFAULTS[template_type]
