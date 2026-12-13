@@ -4,17 +4,22 @@ The Onboarding Module handles the first-time setup wizard for The Logbook fire d
 
 ## Features
 
-- **10-Step Setup Wizard**:
-  1. Welcome screen with animated introduction
-  2. Onboarding check (verifies services, database, migrations)
-  3. Organization setup (comprehensive organization details, address, identifiers, logo)
-  4. Navigation layout choice (top bar or left sidebar)
-  5. Email platform configuration (Gmail, Microsoft 365, self-hosted SMTP, or skip)
-  6. File storage selection (Local, S3, Azure, GCS)
-  7. Authentication platform selection (Local, OAuth, SAML, LDAP)
-  8. IT Team & backup access configuration
-  9. Module selection with 3-tier organization (Essential, Recommended, Optional)
-  10. Admin user account creation and onboarding completion
+- **12-Step Setup Wizard**, after the Welcome screen, the services check
+  (`OnboardingCheck`) and the What setup will ask for page. The order is
+  declared once, in `config/steps.ts`; this list mirrors it. Only the first
+  three steps are required.
+  1. Organization setup (details, address, identifiers, member numbering, logo)
+  2. Administrator account (the System Owner, holding the IT Manager position)
+  3. Encryption key (confirming where the server's key is kept)
+  4. Modules
+  5. Ranks & positions
+  6. Stations
+  7. Apparatus
+  8. IT & backup contacts
+  9. Email (Gmail, Microsoft 365, SMTP, Cloudflare, or later)
+  10. File storage (Google Drive, OneDrive / SharePoint, Amazon S3, local, or later)
+  11. Sign-in method (Google, Microsoft Entra ID, Authentik, or local passwords)
+  12. Navigation layout (top bar or left sidebar)
 
 - **Reset Progress**: Button available on every page to clear all data and start over
 - **Persistent State**: Zustand store with localStorage persistence across navigation
