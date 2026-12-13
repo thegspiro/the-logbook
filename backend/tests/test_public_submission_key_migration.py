@@ -25,10 +25,12 @@ _VERSIONS = Path(__file__).resolve().parents[1] / "alembic" / "versions"
 _MATCHES = sorted(_VERSIONS.glob("*_public_submission_keys.py"))
 assert len(_MATCHES) == 1, f"expected exactly one migration, found {_MATCHES}"
 
+FORMS = "zz_key_forms"
 SUBMISSIONS = "zz_key_form_submissions"
 REQUESTS = "zz_key_event_requests"
 SUBMISSIONS_UQ = "uq_zz_key_form_submissions_submission_key"
 REQUESTS_UQ = "uq_zz_key_event_requests_submission_key"
+SUBMISSIONS_FORM_IX = "ix_zz_key_form_submissions_form_id"
 
 
 def _module():
@@ -36,8 +38,13 @@ def _module():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module._TARGETS = (
-        (SUBMISSIONS, SUBMISSIONS_UQ, ["form_id", "submission_key"]),
-        (REQUESTS, REQUESTS_UQ, ["organization_id", "submission_key"]),
+        (
+            SUBMISSIONS,
+            SUBMISSIONS_UQ,
+            ["form_id", "submission_key"],
+            SUBMISSIONS_FORM_IX,
+        ),
+        (REQUESTS, REQUESTS_UQ, ["organization_id", "submission_key"], None),
     )
     return module
 
@@ -55,11 +62,20 @@ def _run(engine, direction: str) -> None:
 def engine():
     engine = sa.create_engine(settings.SYNC_DATABASE_URL)
     metadata = sa.MetaData()
+    sa.Table(FORMS, metadata, sa.Column("id", sa.String(36), primary_key=True))
+    # Like the real table: form_id carries a foreign key and no index of its
+    # own, so MySQL and MariaDB back the key with an implicit index — the one
+    # they drop silently once another index starts with form_id.
     sa.Table(
         SUBMISSIONS,
         metadata,
         sa.Column("id", sa.String(36), primary_key=True),
-        sa.Column("form_id", sa.String(36), nullable=False),
+        sa.Column(
+            "form_id",
+            sa.String(36),
+            sa.ForeignKey(f"{FORMS}.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
     )
     sa.Table(
         REQUESTS,
@@ -70,6 +86,7 @@ def engine():
     metadata.drop_all(engine)
     metadata.create_all(engine)
     with engine.begin() as conn:
+        conn.execute(sa.text(f"INSERT INTO {FORMS} (id) VALUES ('form-1')"))
         conn.execute(
             sa.text(f"INSERT INTO {SUBMISSIONS} (id, form_id) VALUES (:id, :f)"),
             [{"id": f"s{i}", "f": "form-1"} for i in range(3)],
@@ -84,6 +101,7 @@ def engine():
         with engine.begin() as conn:
             conn.execute(sa.text(f"DROP TABLE IF EXISTS {SUBMISSIONS}"))
             conn.execute(sa.text(f"DROP TABLE IF EXISTS {REQUESTS}"))
+            conn.execute(sa.text(f"DROP TABLE IF EXISTS {FORMS}"))
         engine.dispose()
 
 
@@ -135,12 +153,36 @@ class TestUpgradeWithRows:
 
     def test_a_missing_table_is_skipped(self, engine):
         module = _module()
-        module._TARGETS = (("zz_key_never_created", "uq_x", ["id"]),)
+        module._TARGETS = (("zz_key_never_created", "uq_x", ["id"], "ix_x"),)
         with engine.connect() as conn:
             ctx = MigrationContext.configure(conn)
             with Operations.context(ctx):
                 module.upgrade()
                 module.downgrade()
+
+
+class TestTheFormIndex:
+    def test_form_id_keeps_an_index_of_its_own(self, engine):
+        # The model declares form_id indexed. A unique key leading with
+        # form_id would otherwise stand in for the foreign key's implicit
+        # index, which MySQL then drops, and the downgrade could not drop the
+        # unique key because the foreign key needs it.
+        _run(engine, "upgrade")
+
+        single = [
+            i["name"]
+            for i in sa.inspect(engine).get_indexes(SUBMISSIONS)
+            if i["column_names"] == ["form_id"]
+        ]
+        assert single == [SUBMISSIONS_FORM_IX]
+
+    def test_the_downgrade_can_drop_the_unique_key(self, engine):
+        _run(engine, "upgrade")
+        _run(engine, "downgrade")
+
+        names = {i["name"] for i in sa.inspect(engine).get_indexes(SUBMISSIONS)}
+        assert SUBMISSIONS_UQ not in names
+        assert SUBMISSIONS_FORM_IX in names
 
 
 class TestDowngrade:
