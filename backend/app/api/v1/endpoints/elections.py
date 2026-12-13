@@ -5608,7 +5608,9 @@ class VoteReceiptVerifyRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-def _receipt_contest_label(election: Optional[Election], position: str) -> str:
+def _receipt_contest_label(
+    election: Optional[Election], position: Optional[str]
+) -> Optional[str]:
     """The contest a receipt's vote was cast in, as the ballot named it.
 
     A vote on a question with no office of its own (an Approve/Deny item
