@@ -578,19 +578,86 @@ async def feedback_link(
     The link is the requester's status link, whose token is the credential,
     as the status page already is; it goes only to the requester's address.
     """
-    from app.core.config import settings as app_settings
     from app.services.outreach_feedback_service import OutreachFeedbackService
 
     if org is None or event_request.status != EventRequestStatus.COMPLETED:
         return None
-    token = event_request.status_token
-    if not token:
+    if not event_request.status_token:
         return None
     offered, _sent = await OutreachFeedbackService(db).status_flags(event_request, org)
     if not offered:
         return None
+    return status_page_url(event_request)
+
+
+def status_page_url(event_request: EventRequest) -> Optional[str]:
+    """The requester's private status page, or ``None`` without a token.
+
+    The token is the credential, so this goes only to the requester.
+    """
+    from app.core.config import settings as app_settings
+
+    token = event_request.status_token
+    if not token:
+        return None
     base = (app_settings.FRONTEND_URL or "").rstrip("/")
     return f"{base}/event-request/status/{token}"
+
+
+async def send_status_link(
+    db: AsyncSession,
+    event_request: EventRequest,
+    org: Optional[Organization],
+    actor: User,
+    message: Optional[str] = None,
+) -> datetime:
+    """Email the requester their status link, because an organizer chose to.
+
+    Owner decision, 2026-12-12: nothing sends the link on its own — an
+    organizer may be keeping a group at arm's length — but one who decides to
+    share it can, from the request page. Each send is recorded on the request
+    and in its activity. Raises ``ValueError`` with the reason it cannot be
+    sent; the caller commits.
+    """
+    from app.services.email_service import EmailService
+
+    if not event_request.contact_email:
+        raise ValueError(
+            "This request has no email address. Copy the status link and "
+            "share it another way."
+        )
+    url = status_page_url(event_request)
+    if not url:
+        raise ValueError("This request has no status page.")
+
+    sent = await EmailService(organization=org).send_event_request_status_link_email(
+        to_email=event_request.contact_email,
+        contact_name=event_request.contact_name or "",
+        outreach_type=outreach_type_label(org, event_request.outreach_type),
+        status_url=url,
+        event_date=(
+            _format_local_when(event_request.event_date, org)
+            if event_request.event_date
+            else ""
+        ),
+        message=message or "",
+        db=db,
+        organization_id=str(event_request.organization_id),
+    )
+    if not sent:
+        raise ValueError("The email could not be sent. Try again shortly.")
+
+    sent_at = datetime.now(timezone.utc)
+    event_request.status_link_sent_at = sent_at
+    db.add(
+        EventRequestActivity(
+            request_id=event_request.id,
+            action="status_link_sent",
+            notes="Emailed the requester their status link",
+            performed_by=str(actor.id),
+        )
+    )
+    return sent_at
 
 
 def render_request_template(

@@ -66,6 +66,8 @@ from app.schemas.event_request import (
     EventRequestStaffCreate,
     EventRequestStaffingCreate,
     EventRequestStaffingResponse,
+    EventRequestStatusLinkResult,
+    EventRequestStatusLinkSend,
     EventRequestStatusUpdate,
     EventRequestVolunteerCall,
     EventRequestVolunteerCallResult,
@@ -110,6 +112,7 @@ from app.services.event_request_service import (
     send_request_notification as _send_request_notification,
 )
 from app.services.event_request_service import (
+    send_status_link,
     send_volunteer_call,
     short_notice_request_ids,
     staffing_counts_by_request,
@@ -247,6 +250,7 @@ async def _build_response(
         staffing_roles=event_request.staffing_roles,
         volunteer_call_sent_at=event_request.volunteer_call_sent_at,
         status_token=event_request.status_token,
+        status_link_sent_at=event_request.status_link_sent_at,
         source=event_request.source,
         created_at=event_request.created_at,
         updated_at=event_request.updated_at,
@@ -2611,6 +2615,45 @@ async def send_request_volunteer_call(
 
     await db.commit()
     return EventRequestVolunteerCallResult(**result)
+
+
+@router.post("/{request_id}/status-link", response_model=EventRequestStatusLinkResult)
+async def email_request_status_link(
+    request_id: str,
+    data: EventRequestStatusLinkSend,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("events.manage")),
+):
+    """
+    Email the requester the private link to follow their request.
+
+    Owner decision, 2026-12-12: sent only when an organizer chooses to, never
+    automatically. The send is recorded on the request and in its activity.
+    Refused for a request with no email address.
+
+    **Authentication required**
+    **Requires permission: events.manage**
+    """
+    event_request = await _load_request_for_staffing(
+        db, request_id, current_user.organization_id
+    )
+    org = await db.scalar(
+        select(Organization).where(Organization.id == current_user.organization_id)
+    )
+    try:
+        sent_at = await send_status_link(
+            db, event_request, org, actor=current_user, message=data.message
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=safe_error_detail(e))
+
+    await db.commit()
+    return EventRequestStatusLinkResult(
+        message=f"Status link emailed to {event_request.contact_name or 'the requester'}.",
+        status_link_sent_at=sent_at,
+    )
 
 
 # ============================================

@@ -307,6 +307,7 @@ class TestTheAlwaysSentSet:
             EmailTemplateType.WELCOME,
             EmailTemplateType.BALLOT_NOTIFICATION,
             EmailTemplateType.APPLICATION_STATUS_LINK,
+            EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
             EmailTemplateType.APPLICATION_FOLLOW_UP_FORM,
             EmailTemplateType.APPLICATION_CONTACT_CHANGED,
         }

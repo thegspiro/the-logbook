@@ -15,6 +15,7 @@ const updateTaskCompletion = vi.fn();
 const getOutreachTypeLabels = vi.fn(() => Promise.resolve({}));
 const toastError = vi.fn();
 const sendVolunteerCall = vi.fn();
+const emailStatusLink = vi.fn();
 const getAudienceOptions = vi.fn();
 const previewAudience = vi.fn();
 // The department's outreach roles; none unless a block sets them.
@@ -42,6 +43,7 @@ vi.mock('../services/api', () => ({
     getOutreachRoles: () => Promise.resolve(outreachRoles),
     getStaffing: () => Promise.resolve(null),
     sendVolunteerCall: (...args: unknown[]) => sendVolunteerCall(...args) as unknown,
+    emailStatusLink: (...args: unknown[]) => emailStatusLink(...args) as unknown,
   },
   memberAudienceService: {
     getOptions: (...args: unknown[]) => getAudienceOptions(...args) as unknown,
@@ -789,6 +791,56 @@ describe('EventRequestsTab showing a request with no email', () => {
     await user.click(within(drawer).getByRole('button', { name: 'Email requester' }));
     expect(within(drawer).getByText(/gave no email address\. Call them on 703-555-0142 instead\./)).toBeInTheDocument();
     expect(mailtoLinks(drawer)).toHaveLength(0);
+  });
+});
+
+// Owner decision, 2026-12-12: the link goes out only when an organizer sends it.
+describe('EventRequestsTab emailing the status link', () => {
+  const WITH_LINK = { ...request, status_token: 'tok-123' };
+
+  beforeEach(() => {
+    listRequests.mockReset();
+    getRequest.mockReset();
+    emailStatusLink.mockReset();
+    listRequests.mockResolvedValue([WITH_LINK]);
+    getRequest.mockResolvedValue({ ...WITH_LINK, activity_log: [] });
+    emailStatusLink.mockResolvedValue({
+      message: 'Status link emailed to Pat Requester.',
+      status_link_sent_at: '2026-12-12T15:00:00Z',
+    });
+  });
+
+  it('sends it, with the note, only after the organizer confirms', async () => {
+    const user = userEvent.setup();
+    renderBoard();
+
+    await user.click(await screen.findByRole('button', { name: /Pat Requester/ }));
+    const drawer = await screen.findByRole('article', { name: 'Pat Requester' });
+    await user.click(within(drawer).getByRole('button', { name: 'Email status link' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Email the status link?' });
+    expect(within(dialog).getByText(/pat@example\.com/)).toBeInTheDocument();
+    expect(emailStatusLink).not.toHaveBeenCalled();
+    await user.type(within(dialog).getByLabelText(/Note/), 'See you soon.');
+    getRequest.mockResolvedValue({ ...WITH_LINK, status_link_sent_at: '2026-12-12T15:00:00Z', activity_log: [] });
+    await user.click(within(dialog).getByRole('button', { name: 'Send link' }));
+
+    await waitFor(() => expect(emailStatusLink).toHaveBeenCalledWith('req-1', { message: 'See you soon.' }));
+    expect(await within(drawer).findByText(/Status link emailed/)).toBeInTheDocument();
+  });
+
+  it('is not offered when the requester gave no email', async () => {
+    const noEmail = { ...WITH_LINK, contact_email: null, contact_phone: '703-555-0142' };
+    listRequests.mockResolvedValue([noEmail]);
+    getRequest.mockResolvedValue({ ...noEmail, activity_log: [] });
+    const user = userEvent.setup();
+    renderBoard();
+
+    await user.click(await screen.findByRole('button', { name: /Pat Requester/ }));
+    const drawer = await screen.findByRole('article', { name: 'Pat Requester' });
+
+    expect(within(drawer).getByRole('button', { name: 'Copy status link' })).toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: 'Email status link' })).not.toBeInTheDocument();
   });
 });
 

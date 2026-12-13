@@ -148,6 +148,7 @@ const TEMPLATE_TYPE_DISPLAY: Record<string, { icon: React.ElementType; label: st
   },
   member_archived: { icon: Archive, label: 'Member Archived', color: 'text-theme-text-muted' },
   event_request_status: { icon: CalendarCheck, label: 'Event Request Status', color: 'text-cyan-500' },
+  event_request_status_link: { icon: CalendarCheck, label: 'Event Request Status Link', color: 'text-cyan-500' },
   it_password_notification: { icon: Lock, label: 'IT Password Reset', color: 'text-blue-600' },
   election_report: { icon: BarChart3, label: 'Election Report', color: 'text-emerald-700 dark:text-emerald-600' },
   ballot_eligibility_summary: {
@@ -391,6 +392,7 @@ const TEMPLATE_CATEGORIES: { id: string; label: string; types: string[] }[] = [
       'event_cancellation',
       'event_waitlist_promotion',
       'event_request_status',
+      'event_request_status_link',
       'series_end_reminder',
       'post_event_validation',
       'guest_headcount_reminder',
