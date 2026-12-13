@@ -49,6 +49,7 @@ from app.schemas.training_module_config import (
     TrainingModuleConfigResponse,
     TrainingModuleConfigUpdate,
 )
+from app.services.requirement_seat import credited_seat_labels
 from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.skills_testing_service import member_skill_expirations
 from app.services.training_compliance import (
@@ -394,8 +395,10 @@ async def _evaluate_member_requirements(
     requirements_detail: list[dict[str, Any]] = []
     statuses: list[str] = []
 
+    seat_labels = await credited_seat_labels(db, org_id, evaluated)
+
     def evaluate(req: Any) -> dict[str, Any]:
-        return TrainingService.evaluate_requirement_detail(
+        detail = TrainingService.evaluate_requirement_detail(
             req,
             member_records,
             today,
@@ -408,6 +411,10 @@ async def _evaluate_member_requirements(
             evaluation_credits=evaluation_credits,
             knowledge_test_attempts=knowledge_test_attempts,
         )
+        # Only time in this seat counts, so the card says so (owner
+        # decisions 2026-11-26); None for a requirement that counts any seat.
+        detail["credited_seat_label"] = seat_labels.get(str(req.id))
+        return detail
 
     for req in applicable:
         detail = evaluate(req)
