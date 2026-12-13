@@ -587,7 +587,7 @@ describe('MemberProfilePage membership and privacy', () => {
     getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.LEAVE });
     renderWithRouter(<MemberProfilePage />);
 
-    expect(await screen.findByText('leave')).toBeInTheDocument();
+    expect(await screen.findByText('On Leave')).toBeInTheDocument();
   });
 
   it('lets a member flip what colleagues see, saving the whole choice each time', async () => {
@@ -665,7 +665,7 @@ describe('MemberProfilePage membership and privacy', () => {
     await userEvent.click(await screen.findByTitle('Change member status'));
 
     const select = await screen.findByRole('combobox');
-    expect(within(select).getByRole('option', { name: 'Dropped Voluntary' })).toBeInTheDocument();
+    expect(within(select).getByRole('option', { name: 'Dropped (voluntary)' })).toBeInTheDocument();
     expect(within(select).queryByRole('option', { name: 'Archived' })).not.toBeInTheDocument();
   });
 
@@ -1537,5 +1537,31 @@ describe('MemberProfilePage app review B21 pass 8: moving from one member to ano
     await waitFor(() => expect(getMemberLeaves).toHaveBeenCalledWith(OTHER_ID));
 
     expect(screen.queryByText('Jane’s surgery')).not.toBeInTheDocument();
+  });
+});
+
+describe('MemberProfilePage status wording', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeUserId = TARGET_ID;
+    grantedPermissions = ['members.manage'];
+    getUserWithRoles.mockReset();
+    checkContactInfoEnabled.mockReset();
+    checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getEnabledModules.mockResolvedValue({ enabled_modules: [] });
+    getMemberLeaves.mockReset();
+    getMemberLeaves.mockResolvedValue([]);
+  });
+
+  it('words a status as the roster does, everywhere on the profile', async () => {
+    // The header badge and the Membership card printed the stored value
+    // ("leave", "dropped voluntary"); the roster says "On Leave".
+    getUserWithRoles.mockResolvedValue({ ...targetUser, status: UserStatus.LEAVE });
+
+    renderWithRouter(<MemberProfilePage />);
+
+    await screen.findByRole('heading', { name: 'Jane Doe' });
+    expect((await screen.findAllByText('On Leave')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^leave$/i)).not.toBeInTheDocument();
   });
 });
