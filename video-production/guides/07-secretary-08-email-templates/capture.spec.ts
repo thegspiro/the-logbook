@@ -1065,7 +1065,10 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
   const main = page.getByRole('main');
   const sections = page.getByRole('navigation', { name: 'Email settings sections' });
   const filter = main.getByRole('textbox', { name: 'Filter templates' });
-  const list = main.locator('div.card').filter({ has: filter }).last();
+  const list = main
+    .locator('div.card')
+    .filter({ has: page.getByRole('textbox', { name: 'Filter templates' }) })
+    .last();
   const row = (name: string) => list.getByRole('button', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')}`) });
   const group = (label: string) => list.getByRole('button', { name: new RegExp(`^${label}`, 'i') });
   const html = main.locator('#template-html');
