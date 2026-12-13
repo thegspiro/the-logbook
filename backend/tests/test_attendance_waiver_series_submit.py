@@ -348,7 +348,7 @@ class TestALongSeriesNotice:
         # Past the TEXT column the insert fails at the commit; the requests
         # are already committed and must still come back to the member.
         ids = await _series(db_session, dept.org, dept.drill, 2)
-        monkeypatch.setattr(engine, "series_listing", lambda sessions: "x" * 70_000)
+        monkeypatch.setattr(engine, "series_what", lambda sessions: "x" * 70_000)
 
         made = await _svc(db_session).submit_series(
             dept.org, dept.member, ids, "Work", None
