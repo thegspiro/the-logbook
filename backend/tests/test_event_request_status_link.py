@@ -215,3 +215,61 @@ class TestEmailingTheStatusLink:
             await _send(db_session, request, other_officer)
 
         assert missing.value.status_code == 404
+
+
+class TestSavingTheStatusLinkTemplate:
+    """A department learns at the editor, not at an organizer's send, that its
+    status-link template has lost the link (Devin review on #5193)."""
+
+    async def _template(self, db, org, template_type):
+        await EmailTemplateService(db).ensure_default_templates(org.id)
+        return (
+            await db.execute(
+                select(EmailTemplate).where(
+                    EmailTemplate.organization_id == org.id,
+                    EmailTemplate.template_type == template_type,
+                )
+            )
+        ).scalar_one()
+
+    @pytest.mark.parametrize(
+        "template_type",
+        [
+            EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
+            EmailTemplateType.APPLICATION_STATUS_LINK,
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("fields", "reason"),
+        [
+            ({"text_body": "Thanks for contacting us."}, "plain-text message"),
+            ({"html_body": "<p>Thanks for contacting us.</p>"}, "must include"),
+            ({"subject": "Your link: {{ status_url }}"}, "subject"),
+        ],
+    )
+    async def test_an_edit_that_loses_the_link_is_refused(
+        self, db_session, template_type, fields, reason
+    ):
+        org, officer = await _dept(db_session)
+        template = await self._template(db_session, org, template_type)
+
+        with pytest.raises(ValueError, match=reason):
+            await EmailTemplateService(db_session).update_template(
+                template.id, org.id, updated_by=officer.id, **fields
+            )
+
+    async def test_an_edit_that_keeps_the_link_saves(self, db_session):
+        org, officer = await _dept(db_session)
+        template = await self._template(
+            db_session, org, EmailTemplateType.EVENT_REQUEST_STATUS_LINK
+        )
+
+        saved = await EmailTemplateService(db_session).update_template(
+            template.id,
+            org.id,
+            updated_by=officer.id,
+            subject="Follow your request with Station 1",
+            text_body="Follow it here: {{status_url}}",
+        )
+
+        assert saved.subject == "Follow your request with Station 1"
