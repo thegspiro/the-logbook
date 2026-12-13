@@ -43,7 +43,7 @@
     },
     {
       "id": "save-tiers",
-      "say": "Add a tier puts in a stage of your own, and the arrows change the order. Ladder edits wait for Save tiers, and Continue won't leave the step until they're saved. After setup, the same editor is under Members, Settings, Membership Tiers."
+      "say": "The Add a tier button puts in a stage of your own, and the arrows change the order. Ladder changes wait for the save button, and Continue won't leave the step until they're saved. After setup, the same editor is under Members, Settings, Membership Tiers."
     },
     {
       "id": "ranks",
