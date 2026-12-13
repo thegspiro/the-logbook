@@ -8,7 +8,7 @@
  * the backups.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 vi.mock('react-router', async () => {
@@ -65,6 +65,18 @@ describe('file storage copy', () => {
 
     expect(screen.getByText('Microsoft cloud storage — not connected yet')).toBeInTheDocument();
     expect(screen.queryByText(/5 GB free storage/)).not.toBeInTheDocument();
+  });
+
+  // OneDrive is not connected, so a Microsoft 365 department was steered to an
+  // option that keeps every file on the server anyway; local storage, which
+  // is what it would get, is the honest recommendation.
+  it('does not recommend OneDrive, which is not connected, to a Microsoft 365 department', () => {
+    useOnboardingStore.setState({ fileStoragePlatform: null, emailPlatform: 'microsoft' });
+    renderWith(<FileStorageChoice />);
+
+    expect(screen.queryByText(/OneDrive is recommended/)).not.toBeInTheDocument();
+    expect(screen.getAllByText('Recommended')).toHaveLength(1);
+    expect(within(screen.getByRole('button', { name: /Local Storage/ })).getByText('Recommended')).toBeInTheDocument();
   });
 });
 
