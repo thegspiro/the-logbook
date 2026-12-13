@@ -126,6 +126,8 @@ clean.
 
 **Next feature:** 20 (Compliance) — ⬜, once this PR merges.
 
+**PR (this pass, pass 20):** [#5218](https://github.com/thegspiro/the-logbook/pull/5218).
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 18, Training extended, pass 20, PR #5209, including its two watchdog CI/migration-fork tends), preserved for history</summary>
 
