@@ -331,13 +331,17 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
     ),
     ErrorCode.SYS_INTERNAL_ERROR: ErrorCodeInfo(
         title="Internal server error",
+        # A production server leaves tracebacks off the Error Monitor entry
+        # (error_reporting.format_traceback); the server log keeps them.
         description=(
-            "An unexpected failure occurred on the server. The full "
-            "traceback is recorded in the error log."
+            "An unexpected failure occurred on the server. Its traceback is in "
+            "the server log, and outside production on the Error Monitor entry "
+            "as well."
         ),
         resolution=(
-            "Retry once; if it recurs, check the Error Monitoring page "
-            "for the matching server-side entry and traceback.",
+            "Retry once; if it recurs, find the matching server-side entry on "
+            "the Error Monitoring page, then the traceback in the server log at "
+            "that time.",
             "Report the code, the time, and what the member was doing.",
         ),
     ),
