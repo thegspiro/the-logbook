@@ -815,6 +815,8 @@ test('capture 03-admin-05-modules', async ({ page }) => {
       await tap(page, modulesPage('Additional Modules'));
       await expect(main.getByText('1 / 12 enabled')).toBeVisible();
       await expect(main.getByRole('button', { name: 'Disable Elections & Voting', exact: true })).toBeVisible();
+      // Each of the three says so on its own row; no working module does.
+      await expect(main.getByText('Not in effect yet', { exact: true })).toHaveCount(3);
       await centre(page, main.getByRole('button', { name: 'Enable HR & Payroll', exact: true }));
     });
 

@@ -38,8 +38,8 @@
     },
     {
       "id": "inert",
-      "say": "On the additional list, three switches change nothing yet: Communications, Incidents and Reports, and HR and Payroll. There are no incident or payroll screens, and messages and suggestion boxes work either way.",
-      "speak": "On the additional list, three switches change nothing yet: Communications, Incidents and Reports, and H R and Payroll. There are no incident or payroll screens, and messages and suggestion boxes work either way."
+      "say": "On the additional list, three switches are marked not in effect yet: Communications, Incidents and Reports, and HR and Payroll. There are no incident or payroll screens, and messages and suggestion boxes work either way.",
+      "speak": "On the additional list, three switches are marked not in effect yet: Communications, Incidents and Reports, and H R and Payroll. There are no incident or payroll screens, and messages and suggestion boxes work either way."
     },
     {
       "id": "events-open",
