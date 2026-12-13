@@ -911,7 +911,9 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                       })()}
                     </td>
                     <td data-label="Actions" className="px-4 py-4 text-right text-sm font-medium whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-3">
+                      {/* Wraps as a row and never inside a label: a reflowed
+                          card gives this cell a 10rem column (Pitfall #39). */}
+                      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 [&>button]:break-normal">
                         <button
                           onClick={() => void navigate(`/members/admin/edit/${user.id}`)}
                           aria-label={`Edit ${displayNameOf(user) || user.username}`}
