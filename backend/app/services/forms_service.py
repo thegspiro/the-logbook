@@ -27,7 +27,7 @@ from uuid import UUID
 
 from loguru import logger
 from sqlalchemy import delete, func, or_, select, update
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -56,6 +56,7 @@ from app.utils.org_timezone import (
     today_in,
 )
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
+from app.utils.submission_keys import hash_submission_key
 
 if TYPE_CHECKING:
     from app.models.membership_pipeline import ProspectiveMember
@@ -1851,21 +1852,63 @@ class FormsService:
         honeypot_value: Optional[str] = None,
         submitted_by: Optional[str] = None,
         enforce_daily_cap: bool = False,
+        submission_key: Optional[str] = None,
     ) -> Tuple[Optional[FormSubmission], Optional[str]]:
-        """Submit a public form while enforcing its identity policy."""
+        """Submit a public form while enforcing its identity policy.
+
+        A *submission_key* already stored on this form (EV2-64) means this is
+        a repeat of a response already received — a double tap, or a retry
+        after a lost reply. The first submission is returned and nothing else
+        happens: no second row, no integration run, no email, and no daily
+        allowance spent. The lookup answers the common case; the unique
+        constraint on (form, key) catches two copies racing past it, and the
+        loser returns the winner's row. A racing copy has already reserved a
+        slot of the daily allowance by then, which is accepted: it takes two
+        requests landing within the same few milliseconds.
+
+        A copy that missed the lookup can also be refused by a check the first
+        copy's row now trips — the one-response rule, or the daily allowance
+        the first copy took the last slot of. Before such a refusal is
+        returned, the key is looked up again with a locking read, which sees
+        (or waits for) the first copy's row, and the first submission is
+        returned instead.
+
+        Only the key's digest is stored and compared (``hash_submission_key``).
+        """
+        key_digest = hash_submission_key(submission_key) if submission_key else None
         try:
-            submission, form, error = await self._create_public_submission(
-                slug=slug,
-                data=data,
-                submitter_name=submitter_name,
-                submitter_email=submitter_email,
-                ip_address=ip_address,
-                user_agent=user_agent,
-                submitted_by=submitted_by,
-                enforce_daily_cap=enforce_daily_cap,
-                honeypot_caught=bool(honeypot_value),
-            )
+            if key_digest:
+                prior = await self._submission_by_key(slug, key_digest, submitted_by)
+                if prior is not None:
+                    return await self._answer_repeat(slug, prior, submitted_by)
+            try:
+                submission, form, error = await self._create_public_submission(
+                    slug=slug,
+                    data=data,
+                    submitter_name=submitter_name,
+                    submitter_email=submitter_email,
+                    ip_address=ip_address,
+                    user_agent=user_agent,
+                    submitted_by=submitted_by,
+                    enforce_daily_cap=enforce_daily_cap,
+                    honeypot_caught=bool(honeypot_value),
+                    submission_key=key_digest,
+                )
+            except IntegrityError:
+                await self.db.rollback()
+                if not key_digest:
+                    raise
+                prior = await self._submission_by_key(slug, key_digest, submitted_by)
+                if prior is None:
+                    raise
+                return await self._answer_repeat(slug, prior, submitted_by)
             if error:
+                if key_digest:
+                    prior = await self._submission_by_key(
+                        slug, key_digest, submitted_by, lock=True
+                    )
+                    if prior is not None:
+                        return await self._answer_repeat(slug, prior, submitted_by)
                 return None, error
             if submission is None:
                 # Caught by the honeypot: nothing stored, and the caller
@@ -1890,6 +1933,16 @@ class FormsService:
             # submission the `is_public` distinction exists to exempt, and made
             # an authentication-required request form stop creating pipeline
             # requests whenever public intake was switched off.
+            # Claim the submission before running its integrations. It is
+            # already committed, so a repeat under the same key can find it
+            # and, seeing it unprocessed, finish its integrations
+            # (`_answer_repeat`). Both paths lock the row and read it again
+            # first, and the integrations commit once at the end, so whichever
+            # gets the lock second sees the other's result and files nothing.
+            if self._has_integration_to_run(form):
+                submission = await self._lock_submission(submission)
+                if submission.integration_processed:
+                    return submission, None
             await self._process_integrations(
                 submission, form, is_public=submitted_by is None
             )
@@ -1898,6 +1951,107 @@ class FormsService:
         except Exception as e:
             await self.db.rollback()
             return None, safe_error_detail(e)
+
+    @staticmethod
+    def _has_integration_to_run(form: Form) -> bool:
+        """Whether ``_process_integrations`` would run anything for *form*.
+
+        Mirrors its two paths: an active ``FormIntegration`` row, or a
+        form-level ``integration_type`` that no switched-off row of the same
+        type disables. A form with neither never marks a submission
+        processed, so it must not count as unfinished.
+        """
+        rows = form.integrations or []
+        if any(i.is_active for i in rows):
+            return True
+        int_type = getattr(form, "integration_type", None)
+        if not int_type:
+            return False
+        return not any(
+            getattr(i.integration_type, "value", i.integration_type) == int_type
+            for i in rows
+        )
+
+    async def _answer_repeat(
+        self, slug: str, prior: FormSubmission, submitted_by: Optional[str]
+    ) -> Tuple[Optional[FormSubmission], Optional[str]]:
+        """The answer to a repeat of *prior*: the first submission itself.
+
+        The submission is committed before its integrations run, so a failed
+        run — a deadlock on the integration's own commit — leaves it stored
+        with ``integration_processed`` false, and the visitor was told the
+        submission failed. Their retry lands here. Reporting the stored row as
+        a success would leave the department with no event request, prospect
+        or registration and the visitor believing it went through, so the
+        unfinished integrations are run first. ``reprocessing=True`` makes an
+        event request already filed the result rather than a second one.
+        Unlike the Reprocess button, an anonymous repeat keeps the public
+        gates: the first attempt may have died before reaching them, and a
+        visitor must not get past closed intake by sending twice. The daily
+        allowance is charged once per submission
+        (``_public_request_slot_refused``), so a repeat of an attempt that
+        already reserved a slot is not charged again. The row is locked and
+        read again, as the first attempt also does before its own run, so
+        whichever arrives second sees the other's result. If the run fails
+        again, the error propagates and the visitor retries.
+        """
+        if prior.integration_processed:
+            return prior, None
+        form = await self.get_form_by_slug(slug)
+        if form is None or not self._has_integration_to_run(form):
+            return prior, None
+        locked = await self._lock_submission(prior)
+        if locked.integration_processed:
+            return locked, None
+        await self._process_integrations(
+            locked, form, is_public=submitted_by is None, reprocessing=True
+        )
+        return locked, None
+
+    async def _lock_submission(self, submission: FormSubmission) -> FormSubmission:
+        """The submission row, locked and read afresh (see ``_answer_repeat``)."""
+        return (
+            await self.db.execute(
+                select(FormSubmission)
+                .where(
+                    FormSubmission.id == str(submission.id),
+                    FormSubmission.organization_id == str(submission.organization_id),
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+
+    async def _submission_by_key(
+        self,
+        slug: str,
+        key_digest: str,
+        submitted_by: Optional[str],
+        lock: bool = False,
+    ) -> Optional[FormSubmission]:
+        """The submission already stored on this public form under this key.
+
+        Matched on the submitter too, so a key only ever answers for the
+        person (or anonymous visitor) who sent it first. *lock* makes it a
+        locking read: under REPEATABLE READ a plain read answers from the
+        transaction's snapshot, which predates a racing copy's commit.
+        """
+        form = await self.get_form_by_slug(slug)
+        if form is None:
+            return None
+        query = select(FormSubmission).where(
+            FormSubmission.organization_id == str(form.organization_id),
+            FormSubmission.form_id == str(form.id),
+            FormSubmission.submission_key == key_digest,
+        )
+        if lock:
+            query = query.with_for_update()
+        if submitted_by is None:
+            query = query.where(FormSubmission.submitted_by.is_(None))
+        else:
+            query = query.where(FormSubmission.submitted_by == str(submitted_by))
+        result = await self.db.execute(query)
+        return result.scalar_one_or_none()
 
     async def _create_public_submission(
         self,
@@ -1910,6 +2064,7 @@ class FormsService:
         submitted_by: Optional[str],
         enforce_daily_cap: bool,
         honeypot_caught: bool = False,
+        submission_key: Optional[str] = None,
     ) -> Tuple[Optional[FormSubmission], Optional[Form], Optional[str]]:
         """Validate, lock-check, and insert a public form submission.
 
@@ -2039,6 +2194,7 @@ class FormsService:
                     ip_address=ip_address,
                     user_agent=user_agent,
                     submitted_by=submitted_by,
+                    submission_key=submission_key,
                 )
                 self.db.add(submission)
                 await self.db.commit()
@@ -3438,13 +3594,22 @@ class FormsService:
             from app.services.inventory_service import InventoryService
 
             inventory_service = InventoryService(self.db)
-            assignment, error = await inventory_service.assign_item_to_user(
-                item_id=mapped_data["item_id"],
-                user_id=mapped_data["member_id"],
-                organization_id=submission.organization_id,
-                assigned_by=submission.submitted_by or mapped_data["member_id"],
-                reason=mapped_data.get("reason", "Assigned via form submission"),
-            )
+            # The assignment is committed with the submission's
+            # integration_processed marker, by `_process_integrations`, not on
+            # its own: a repeat under the same submission key re-runs the
+            # integrations of a submission still marked unprocessed, so an
+            # assignment that outlived a failed final commit would be made
+            # again (pitfall #36). The savepoint confines a failed write to
+            # this integration, so the others' results can still be recorded.
+            async with self.db.begin_nested():
+                assignment, error = await inventory_service.assign_item_to_user(
+                    item_id=mapped_data["item_id"],
+                    user_id=mapped_data["member_id"],
+                    organization_id=submission.organization_id,
+                    assigned_by=submission.submitted_by or mapped_data["member_id"],
+                    reason=mapped_data.get("reason", "Assigned via form submission"),
+                    commit=False,
+                )
 
             if error:
                 return {"success": False, "error": sanitize_error_message(error)}
@@ -3582,6 +3747,54 @@ class FormsService:
                 "mapped_data": mapped_data,
                 "message": "Event registration recorded for admin review",
             }
+
+    @staticmethod
+    async def _public_request_slot_refused(
+        submission: FormSubmission, limit: int
+    ) -> bool:
+        """Spend one daily public-request slot for *submission*, at most once.
+
+        A repeat under the same submission key re-runs the public gates
+        (``_answer_repeat``), because the first attempt may have died before
+        reaching them. The slot is the one gate that must not be applied twice:
+        the INCR is not undone when the first attempt's transaction rolls back,
+        so a second reservation would spend another slot and could refuse the
+        very request that already holds one. A marker keyed on the submission
+        records that it holds a slot, and is written only once the INCR was
+        within the limit, so a refused attempt leaves nothing that lets a
+        repeat skip the check. A crash between the two spends a second slot,
+        which errs toward the ceiling rather than past it.
+        """
+        from app.core.cache import cache_manager
+
+        marker = f"daily_cap_slot:pub_event_request:{submission.id}"
+        client = cache_manager.redis_client if cache_manager.is_connected else None
+        if client is not None:
+            try:
+                if await client.exists(marker):
+                    return False
+            except Exception as exc:
+                logger.warning(
+                    "Public request slot marker unreadable for submission {}: {}",
+                    submission.id,
+                    type(exc).__name__,
+                )
+        if await daily_cap_exceeded(
+            f"pub_event_request:{submission.organization_id}", limit
+        ):
+            return True
+        if client is not None:
+            try:
+                # Outlives the cap key's ~26h window, so a repeat inside that
+                # window can never be charged again.
+                await client.set(marker, "1", ex=93600)
+            except Exception as exc:
+                logger.warning(
+                    "Public request slot marker not written for submission {}: {}",
+                    submission.id,
+                    type(exc).__name__,
+                )
+        return False
 
     async def _process_event_request(
         self,
@@ -3791,9 +4004,8 @@ class FormsService:
         # question spends an allowance slot. A rejection that ran after it would
         # let refused traffic burn the ceiling that exists to protect legitimate
         # submitters (the EV-19 ordering, same shape).
-        if is_public and await daily_cap_exceeded(
-            f"pub_event_request:{submission.organization_id}",
-            public_daily_limit(pipeline),
+        if is_public and await self._public_request_slot_refused(
+            submission, public_daily_limit(pipeline)
         ):
             return {"success": False, "error": self.EVENT_REQUEST_DAILY_CAP_ERROR}
 

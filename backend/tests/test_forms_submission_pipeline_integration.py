@@ -26,6 +26,7 @@ from app.models.forms import (
     FormStatus,
     FormSubmission,
 )
+from app.models.inventory import InventoryItem, ItemAssignment
 from app.services.forms_service import FormsService
 
 
@@ -358,3 +359,55 @@ class TestEquipmentAssignee:
 
         # The made-up item is what stops it, so the member check passed.
         assert result == {"success": False, "error": "Item is not in this organization"}
+
+
+@pytest.mark.integration
+class TestEquipmentAssignmentCommitsWithTheSubmission:
+    """The assignment is written in the same commit as integration_processed.
+
+    A repeat under the same submission key finishes the integrations of a
+    submission still marked unprocessed. Had the assignment committed on its
+    own, a failure of the commit that marks the submission processed would
+    leave the item assigned and the submission unprocessed, and the repeat
+    would assign it again or report it unavailable.
+    """
+
+    async def test_a_failed_final_commit_leaves_no_assignment(self, db_session):
+        org_id, (member,) = await _org_and_members(db_session)
+        item = InventoryItem(organization_id=org_id, name="Helmet")
+        db_session.add(item)
+        form, (member_field, item_field) = await _form(
+            db_session,
+            org_id,
+            [
+                {"label": "Member", "field_type": FieldType.TEXT},
+                {"label": "Item", "field_type": FieldType.TEXT},
+            ],
+        )
+        integration = FormIntegration(
+            form_id=form.id,
+            organization_id=org_id,
+            field_mappings={member_field.id: "member_id", item_field.id: "item_id"},
+        )
+        submission = FormSubmission(
+            organization_id=org_id,
+            form_id=form.id,
+            data={member_field.id: member, item_field.id: item.id},
+        )
+        db_session.add(submission)
+        await db_session.commit()
+        item_id = item.id
+
+        result = await FormsService(db_session)._process_equipment_assignment(
+            submission, integration, form
+        )
+        assert result["success"] is True
+        # The commit that would mark the submission processed fails.
+        await db_session.rollback()
+
+        assigned = await db_session.scalar(
+            select(func.count())
+            .select_from(ItemAssignment)
+            .where(ItemAssignment.item_id == item_id)
+        )
+        assert assigned == 0

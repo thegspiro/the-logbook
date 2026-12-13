@@ -193,9 +193,14 @@ export const publicFormsService = {
     slug: string,
     data: Record<string, unknown>,
     honeypot?: string,
-    captchaToken?: string
+    captchaToken?: string,
+    submissionKey?: string
   ): Promise<PublicFormSubmissionResponse> {
     const payload: Record<string, unknown> = { data };
+    // Identifies this response so a repeat of it is answered, not stored again.
+    if (submissionKey) {
+      payload.submission_key = submissionKey;
+    }
     // Honeypot field - only sent if bot filled it in (real users never will)
     if (honeypot) {
       payload.website = honeypot;

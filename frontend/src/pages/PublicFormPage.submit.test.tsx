@@ -91,7 +91,8 @@ describe('PublicFormPage submit', () => {
       'abc123def456',
       { name: 'Pat Doe', days: 'sat,sun' },
       undefined,
-      undefined
+      undefined,
+      expect.stringMatching(/^[0-9a-f]{32}$/)
     );
   });
 
@@ -116,5 +117,72 @@ describe('PublicFormPage submit', () => {
     await screen.findByText('Thanks');
     await waitFor(() => expect(mockSubmitForm).toHaveBeenCalledTimes(1));
     expect(mockGetToken).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PublicFormPage submission key', () => {
+  beforeEach(() => {
+    useAuthStore.setState({ user: null, isAuthenticated: false });
+    captchaState.required = false;
+    mockGetToken.mockReset();
+    mockGetForm.mockReset();
+    mockGetForm.mockResolvedValue(form);
+    mockSubmitForm.mockReset();
+    mockSubmitForm.mockResolvedValue({ message: 'Thanks' });
+  });
+
+  const keyOfCall = (n: number): unknown => mockSubmitForm.mock.calls[n]?.[4];
+
+  it('sends the same key again when a failed submission is retried', async () => {
+    const user = userEvent.setup();
+    mockSubmitForm.mockRejectedValueOnce(new Error('Network Error'));
+    renderPage();
+
+    await user.type(await screen.findByLabelText(/Full name/), 'Pat Doe');
+    await user.click(screen.getByRole('button', { name: /Submit/ }));
+    await screen.findByText('Network Error');
+    await user.click(screen.getByRole('button', { name: /Submit/ }));
+
+    await screen.findByText('Thanks');
+    expect(mockSubmitForm).toHaveBeenCalledTimes(2);
+    expect(keyOfCall(0)).toMatch(/^[0-9a-f]{32}$/);
+    expect(keyOfCall(1)).toBe(keyOfCall(0));
+  });
+
+  it('sends a new key when the answers were edited after a failed attempt', async () => {
+    // The first attempt may have reached the server even though its reply was
+    // lost. Resending its key with different answers would be answered with
+    // the first submission and the edit silently dropped.
+    const user = userEvent.setup();
+    mockSubmitForm.mockRejectedValueOnce(new Error('Network Error'));
+    renderPage();
+
+    const name = await screen.findByLabelText(/Full name/);
+    await user.type(name, 'Pat Doe');
+    await user.click(screen.getByRole('button', { name: /Submit/ }));
+    await screen.findByText('Network Error');
+    await user.type(name, ' Jr');
+    await user.click(screen.getByRole('button', { name: /Submit/ }));
+
+    await screen.findByText('Thanks');
+    expect(mockSubmitForm).toHaveBeenCalledTimes(2);
+    expect(mockSubmitForm.mock.calls[1]?.[1]).toEqual(expect.objectContaining({ name: 'Pat Doe Jr' }));
+    expect(keyOfCall(1)).toMatch(/^[0-9a-f]{32}$/);
+    expect(keyOfCall(1)).not.toBe(keyOfCall(0));
+  });
+
+  it('sends a new key for another response', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(await screen.findByLabelText(/Full name/), 'Pat Doe');
+    await user.click(screen.getByRole('button', { name: /Submit/ }));
+    await user.click(await screen.findByRole('button', { name: 'Submit Another Response' }));
+    await user.type(await screen.findByLabelText(/Full name/), 'Sam Roe');
+    await user.click(screen.getByRole('button', { name: /Submit/ }));
+
+    await waitFor(() => expect(mockSubmitForm).toHaveBeenCalledTimes(2));
+    expect(keyOfCall(1)).toMatch(/^[0-9a-f]{32}$/);
+    expect(keyOfCall(1)).not.toBe(keyOfCall(0));
   });
 });

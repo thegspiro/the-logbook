@@ -151,7 +151,13 @@ describe('PublicFormPage branching (workflow review W60)', () => {
     await user.type(screen.getByLabelText(/Full name/), 'Pat Doe');
     await user.click(screen.getByRole('button', { name: /Submit/ }));
 
-    expect(mockSubmitForm).toHaveBeenCalledWith('abc123', { certified: 'no', name: 'Pat Doe' }, undefined, undefined);
+    expect(mockSubmitForm).toHaveBeenCalledWith(
+      'abc123',
+      { certified: 'no', name: 'Pat Doe' },
+      undefined,
+      undefined,
+      expect.stringMatching(/^[0-9a-f]{32}$/)
+    );
     expect(await screen.findByText('Thanks')).toBeInTheDocument();
   });
 

@@ -13323,6 +13323,43 @@ Details in `docs/app-review/events.md` → Pass 9.
 
 ### EV2-64 (LOW/MED) — A public event request submitted twice is stored twice
 
+**Decided and fixed 2026-12-12.** Owner decision: the submitter's page sends a
+random key, and a repeat is answered with the first submission's success
+reply. Both public paths carry it, the Forms submit used by the department's
+own request form (`POST /api/public/v1/forms/{slug}/submit`) and the JSON
+endpoint. The public form page makes one key per set of answers sent: a retry
+of the same answers after a failed attempt reuses it, while answers edited
+after a failed attempt, or **Submit Another Response**, get a new one, so an
+edit is never answered with the earlier submission and dropped. The key (16 to
+64 URL-safe characters) is a bearer secret for the first reply, which for an
+outreach request carries the status token, so only its SHA-256 digest is
+stored, in `submission_key` on `form_submissions` (unique per form) and
+`event_requests` (unique per organization), revision `5c467f71e7e0`. Because
+a JSON client may send a guessable key, an outreach request's key answers only
+when the repeat matches every stored field (contact, description, dates,
+audience, venue and requests as sent; outreach type, date flexibility, venue
+preference and time of day as settled); any other body reusing the key, a
+corrected date included, is refused with 409 and no token. A repeat
+stores nothing, runs no integration, sends no email and spends none of the
+daily allowance, with one exception: a form submission whose integrations
+never finished (the first attempt failed after storing it) has them finished
+by the repeat, under the same row lock the first attempt takes, so only one of
+the two files the event request. That run keeps the public gates, so closed
+intake stays closed, but the daily allowance is charged once per submission:
+a repeat of an attempt that already took a slot is not charged again. Two
+copies landing within milliseconds of each other are settled by the unique
+constraint, or, where the first copy's row makes the second fail the
+one-response rule or the daily allowance, by a locking re-lookup before that
+refusal is returned; either way the second answers with the first, though it
+may already have used a slot of the daily allowance. **Accepted (owner
+decision 2026-12-13):** when the first copy has taken the day's last slot but
+has not yet stored its row, the second finds no row to answer with and is
+refused as over the daily allowance, although the first is filed. Closing it
+would take a Redis claim held while a copy is in flight, which is out of
+proportion to two copies racing for the last slot of the day. A
+form filled in again from scratch is a new submission, as is any submission
+that sends no key. As recorded:
+
 `POST /event-requests/public` has no idempotency key. A double submit, or a
 browser retrying a request that timed out after it was processed, stores two
 requests, sends the requester two confirmations, notifies the coordinator

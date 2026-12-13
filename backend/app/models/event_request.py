@@ -28,6 +28,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from sqlalchemy.sql import func
@@ -255,6 +256,16 @@ class EventRequest(Base):
         nullable=True,
     )
 
+    # The random key a public submitter sends with a request (EV2-64). The
+    # unique constraint below is what makes a repeat of the same submission —
+    # a double tap, or a retry after a lost reply — a no-op rather than a
+    # second request: the lookup before the insert answers the common case,
+    # and the constraint catches two copies racing past it. NULL for requests
+    # made in the app, and for API callers that send no key. Holds the key's
+    # SHA-256 digest, never the key: presenting the key returns the request's
+    # status token (app/utils/submission_keys.py).
+    submission_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+
     # Metadata
     ip_address: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)
     created_at: Mapped[Optional[datetime]] = mapped_column(
@@ -279,6 +290,11 @@ class EventRequest(Base):
     __table_args__ = (
         Index("idx_event_request_org_status", "organization_id", "status"),
         Index("idx_event_request_org_type", "organization_id", "outreach_type"),
+        UniqueConstraint(
+            "organization_id",
+            "submission_key",
+            name="uq_event_requests_submission_key",
+        ),
     )
 
     def __init__(self, **kwargs: Any) -> None:

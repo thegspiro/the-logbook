@@ -116,7 +116,8 @@ red; the other-address case guards against over-reach).
 
 ### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
 
-- **EV2-64 (LOW/MED) —** `POST /event-requests/public` has no idempotency
+- **EV2-64 (LOW/MED) — fixed 2026-12-12 (a key the submitting page sends;
+  see `KNOWN_LIMITATIONS.md`).** `POST /event-requests/public` has no idempotency
   key (`event_requests.py:317`). A retried or doubled submit stores two
   requests, sends two confirmations and spends two of the department's daily
   allowance. A key needs a rule, such as the same email, type and dates

@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from loguru import logger
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -135,6 +136,7 @@ from app.utils.org_timezone import (
     org_today,
     scheduling_timezone,
 )
+from app.utils.submission_keys import hash_submission_key
 
 if TYPE_CHECKING:
     # Only for the helper's annotation; the handlers import Event where they
@@ -316,6 +318,94 @@ async def _rate_limit_public_request(request: Request) -> None:
         )
 
 
+_SUBMITTED_MESSAGE = (
+    "Your event request has been submitted. You will receive updates at the "
+    "provided email."
+)
+
+
+def _submitted_reply(event_request: EventRequest) -> dict:
+    return {
+        "message": _SUBMITTED_MESSAGE,
+        "status_token": event_request.status_token,
+        "request_id": event_request.id,
+    }
+
+
+async def _request_by_key(
+    db: AsyncSession, organization_id: str, key_digest: str, lock: bool = False
+) -> Optional[EventRequest]:
+    """The request already stored in this organization under this key digest.
+
+    *lock* makes it a locking read, which sees (or waits for) a racing copy's
+    row where the transaction's REPEATABLE READ snapshot would not.
+    """
+    query = select(EventRequest).where(
+        EventRequest.organization_id == organization_id,
+        EventRequest.submission_key == key_digest,
+    )
+    if lock:
+        query = query.with_for_update()
+    result = await db.execute(query)
+    return result.scalar_one_or_none()
+
+
+# The request fields stored exactly as the caller sent them. A repeat must
+# match on every one: a corrected date or audience resent under the first
+# key would otherwise be answered with the first request, and the change
+# dropped without a word. The four preference fields that
+# `normalize_request_preferences` settles against department settings are
+# left out, so an identical retry still matches after a settings change.
+_REPEAT_MATCH_FIELDS = (
+    "contact_name",
+    "contact_email",
+    "contact_phone",
+    "organization_name",
+    "description",
+    "preferred_date_start",
+    "preferred_date_end",
+    "preferred_timeframe",
+    "audience_size",
+    "age_group",
+    "venue_address",
+    "special_requests",
+)
+
+# Stored as `normalize_request_preferences` settles them, so a repeat is
+# compared after the same settling: comparing the raw answer would refuse a
+# genuine repeat whose answer was settled to something else on the first write.
+_REPEAT_MATCH_SETTLED_FIELDS = (
+    "outreach_type",
+    "date_flexibility",
+    "venue_preference",
+    "preferred_time_of_day",
+)
+
+
+def _repeat_reply(prior: EventRequest, data: EventRequestCreate, settled: dict) -> dict:
+    """The first request's reply, for a repeat of that same request.
+
+    The reply carries the status token, which can view and cancel the request,
+    and a key alone does not prove the caller made it: a JSON client may send a
+    guessable key, and only the form page is known to make a random one. A
+    genuine repeat resends the same body, so the key answers only when every
+    stored field matches: those in `_REPEAT_MATCH_FIELDS` as sent, and those in
+    `_REPEAT_MATCH_SETTLED_FIELDS` as settled. Anything else is a different or
+    changed request reusing a key, and is refused without the token.
+    """
+    if any(
+        getattr(prior, field) != getattr(data, field) for field in _REPEAT_MATCH_FIELDS
+    ) or any(
+        getattr(prior, field) != settled[field]
+        for field in _REPEAT_MATCH_SETTLED_FIELDS
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This submission key was already used for a different request.",
+        )
+    return _submitted_reply(prior)
+
+
 @router.post(
     "/public",
     status_code=status.HTTP_201_CREATED,
@@ -367,22 +457,14 @@ async def submit_public_event_request(
             "message": "Request submitted successfully",
         }
 
-    # The department's minimum notice, enforced rather than merely stored.
-    #
-    # This has to come *before* the daily cap (EV-19). `daily_cap_exceeded` is
-    # an atomic Redis INCR — asking the question spends an allowance slot — so
-    # any rejection that runs after it lets refused traffic burn the
-    # department's quota. Distributed callers posting too-soon dates could
-    # exhaust the whole day's ceiling with requests that were never going to be
-    # stored, denying the legitimate submitters the cap exists to protect. The
-    # contract is that the counter is spent only by a submission that would
-    # otherwise be accepted, so every rejection path belongs above it — the
-    # same ordering `FormsService.submit_public_form` already keeps.
-
-    # Settle the preference fields before anything reads them, so the lead-time
-    # gate below measures the same `date_flexibility` that gets stored. The
-    # forms path calls the same helper — one canonical shape, settled at the
-    # write (CLAUDE.md pitfall #20).
+    # Settle the preference fields before anything reads them, so the repeat
+    # check compares what was stored and the lead-time gate below measures the
+    # same `date_flexibility` that gets stored. The forms path calls the same
+    # helper — one canonical shape, settled at the write (CLAUDE.md pitfall
+    # #20). A department that retires the requested outreach type between a
+    # send and its repeat settles the repeat to "other", which the repeat check
+    # refuses as a different request; the requester can send again without
+    # the key's reply, which is the safe direction for a token-bearing reply.
     settled = normalize_request_preferences(
         org,
         {
@@ -394,6 +476,33 @@ async def submit_public_event_request(
             "preferred_date_end": data.preferred_date_end,
         },
     )
+
+    # A repeat of a submission already received — a double tap, or a retry
+    # after a lost reply — gets the first one's answer and does nothing else:
+    # no second request, no email, no allowance spent (EV2-64, owner decision
+    # 2026-12-12). Ahead of every other check so the repeat is answered the
+    # same way even if a setting changed in between.
+    # Only the key's digest is stored: the reply carries the status token, so
+    # a plain key read out of the table could be replayed to obtain it.
+    key_digest = (
+        hash_submission_key(data.submission_key) if data.submission_key else None
+    )
+    if key_digest:
+        prior = await _request_by_key(db, organization_id, key_digest)
+        if prior is not None:
+            return _repeat_reply(prior, data, settled)
+
+    # The department's minimum notice, enforced rather than merely stored.
+    #
+    # This has to come *before* the daily cap (EV-19). `daily_cap_exceeded` is
+    # an atomic Redis INCR — asking the question spends an allowance slot — so
+    # any rejection that runs after it lets refused traffic burn the
+    # department's quota. Distributed callers posting too-soon dates could
+    # exhaust the whole day's ceiling with requests that were never going to be
+    # stored, denying the legitimate submitters the cap exists to protect. The
+    # contract is that the counter is spent only by a submission that would
+    # otherwise be accepted, so every rejection path belongs above it — the
+    # same ordering `FormsService.submit_public_form` already keeps.
 
     lead_error = lead_time_error(
         pipeline,
@@ -411,6 +520,12 @@ async def submit_public_event_request(
         f"pub_event_request:{organization_id}",
         public_daily_limit(pipeline),
     ):
+        # A copy that missed the lookup above while the first copy took the
+        # day's last slot is still a repeat: answer it, don't refuse it.
+        if key_digest:
+            prior = await _request_by_key(db, organization_id, key_digest, lock=True)
+            if prior is not None:
+                return _repeat_reply(prior, data, settled)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="This department is not accepting further requests today.",
@@ -436,9 +551,24 @@ async def submit_public_event_request(
         special_requests=data.special_requests,
         status=EventRequestStatus.SUBMITTED,
         ip_address=get_client_ip(request),
+        submission_key=key_digest,
     )
     db.add(event_request)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError:
+        # Two copies of one submission raced past the lookup above; the
+        # unique (organization, key) constraint let one in. Answer with it.
+        # This copy has already spent a slot of the daily allowance.
+        await db.rollback()
+        prior = (
+            await _request_by_key(db, organization_id, key_digest)
+            if key_digest
+            else None
+        )
+        if prior is None:
+            raise
+        return _repeat_reply(prior, data, settled)
 
     activity = EventRequestActivity(
         request_id=event_request.id,
@@ -456,11 +586,7 @@ async def submit_public_event_request(
     # Send notification emails (non-blocking)
     await _send_request_notification(db, event_request, "on_submitted", org)
 
-    return {
-        "message": "Your event request has been submitted. You will receive updates at the provided email.",
-        "status_token": event_request.status_token,
-        "request_id": event_request.id,
-    }
+    return _submitted_reply(event_request)
 
 
 _STATUS_LOOKUPS_PER_MINUTE = 30

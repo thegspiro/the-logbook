@@ -354,6 +354,12 @@ class FormSubmission(Base):
         EncryptedText
     )  # For anonymous/public submissions
     is_public_submission: Mapped[Optional[bool]] = mapped_column(Boolean, default=False)
+    # The random key the public form page sends with each response (EV2-64),
+    # unique per form so a repeat of the same response is answered with the
+    # first one instead of stored, processed and notified again. NULL for
+    # in-app submissions and callers that send none. Holds the key's SHA-256
+    # digest, never the key (app/utils/submission_keys.py).
+    submission_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
 
     # Metadata
     ip_address: Mapped[Optional[str]] = mapped_column(String(45))
@@ -384,6 +390,9 @@ class FormSubmission(Base):
     __table_args__ = (
         Index("idx_form_submissions_org_form", "organization_id", "form_id"),
         Index("idx_form_submissions_org_user", "organization_id", "submitted_by"),
+        UniqueConstraint(
+            "form_id", "submission_key", name="uq_form_submissions_submission_key"
+        ),
     )
 
 
