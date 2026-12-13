@@ -566,17 +566,21 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       await page.waitForTimeout(500);
       await tap(page, row.getByRole('button', { name: 'Move up' }));
       await expect(rankLadder.locator('div.group').nth(6)).toContainText('Firefighter II');
-      expect(state.reorders.at(-1)).toEqual([
-        { id: rankId(0), sort_order: 0 },
-        { id: rankId(1), sort_order: 1 },
-        { id: rankId(2), sort_order: 2 },
-        { id: rankId(3), sort_order: 3 },
-        { id: rankId(4), sort_order: 4 },
-        { id: rankId(5), sort_order: 5 },
-        { id: NEW_RANK_ID, sort_order: 6 },
-        { id: rankId(6), sort_order: 7 },
-        { id: rankId(7), sort_order: 8 },
-      ]);
+      // The ladder redraws at once and each reorder is sent behind it, so the
+      // second tap's request can still be in flight when the row has moved.
+      await expect
+        .poll(() => state.reorders.at(-1))
+        .toEqual([
+          { id: rankId(0), sort_order: 0 },
+          { id: rankId(1), sort_order: 1 },
+          { id: rankId(2), sort_order: 2 },
+          { id: rankId(3), sort_order: 3 },
+          { id: rankId(4), sort_order: 4 },
+          { id: rankId(5), sort_order: 5 },
+          { id: NEW_RANK_ID, sort_order: 6 },
+          { id: rankId(6), sort_order: 7 },
+          { id: rankId(7), sort_order: 8 },
+        ]);
     });
 
     await shot('seats', async () => {
