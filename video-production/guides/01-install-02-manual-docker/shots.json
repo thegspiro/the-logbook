@@ -1,0 +1,103 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/01-installing-the-logbook.md — CHAPTER 4",
+  "series": "Installing The Logbook",
+  "chapter": "Chapter 4",
+  "title": "Manual Docker Setup",
+  "callout": "Your own settings file, checked before it starts.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Why go manual",
+      "say": "This time, we set The Logbook up by hand with Docker. It is the same set of services the installer builds, but you write the settings file yourself and see every step."
+    },
+    {
+      "id": "clone",
+      "section": "Clone the repository",
+      "say": "First, clone the repository and change into its folder. Everything The Logbook needs to run lives in that one folder."
+    },
+    {
+      "id": "templates",
+      "section": "The settings file",
+      "say": "The settings file starts from one of two templates. The short one has about forty settings and is all most departments need. The full one has nearly two hundred. Copy the short one, and bring single settings across from the full one when you need them."
+    },
+    {
+      "id": "secrets",
+      "say": "Next, make your own secrets. Each command on the card prints a new random value, labelled with its setting's name. Put each line in the file, in place of its change-me placeholder."
+    },
+    {
+      "id": "secret-names",
+      "say": "The first three are the signing key, the encryption key and its salt. The others are passwords for the database's root user, the app's own database user, and the cache. Keep the encryption key and salt safe, away from this server."
+    },
+    {
+      "id": "address",
+      "say": "Then the address. Set both of these to the address your members open. The backend only answers requests addressed to a host in the origins list, and every emailed link is built from the other one. If neither names a real address, a production server refuses to start."
+    },
+    {
+      "id": "in-app",
+      "say": "Two things are set in the app instead. The time zone here only reaches the database container. The department's own dates use the time zone you pick during setup. And modules are switched on and off in the app, under Settings, Modules."
+    },
+    {
+      "id": "cache",
+      "say": "One optional setting from the full template makes the cache required. By default the backend starts without it, with caching off. Set it to true, and the backend refuses to start until the cache answers."
+    },
+    {
+      "id": "production",
+      "section": "Production settings",
+      "say": "For a production server, add these lines too. The last one pins the production override, so every Compose command in this folder uses it. The bundled database and cache do not encrypt their connections, and this line records that choice. Without it, production refuses to start."
+    },
+    {
+      "id": "override",
+      "say": "Without the override, the base file is a development setup, with live reload, the interactive documentation, and the backend's port open. The override closes those, enforces secure connections, trusts your reverse proxy for client addresses, and adds nightly backups."
+    },
+    {
+      "id": "preflight",
+      "section": "Check it before you start it",
+      "say": "Before starting anything, check that it will boot. This command builds the backend and asks it, without starting the app. Zero means it starts. One means it will not, and it lists what is blocking. Two means a value is malformed."
+    },
+    {
+      "id": "preflight-details",
+      "say": "Two details matter. The build option checks the version you are about to deploy, not the old image. And name the same Compose files your deployment uses, because the blocking checks run only for production."
+    },
+    {
+      "id": "start",
+      "section": "Start the services",
+      "say": "Now start it. With the override pinned, this builds the images and starts everything in the background. Leave the production lines out for a quick local trial."
+    },
+    {
+      "id": "order",
+      "say": "The database and the cache start first. The backend waits for both to be healthy, then brings the database up to date itself as it starts. The front end waits for the backend, and the malware scanner starts alongside."
+    },
+    {
+      "id": "verify",
+      "section": "Verify the services",
+      "say": "Check the containers. Each should be up, and healthy where it has a health check. On a first run, the scanner can show starting for a few minutes while it downloads its virus signatures."
+    },
+    {
+      "id": "logs",
+      "say": "If something looks wrong, read the backend's recent log. Application startup complete means the backend is ready."
+    },
+    {
+      "id": "finish",
+      "say": "As with the installer, put an HTTPS reverse proxy in front of port 3000, then open your public address.",
+      "speak": "As with the installer, put an H T T P S reverse proxy in front of port 3000, then open your public address."
+    },
+    {
+      "id": "welcome",
+      "say": "A new install opens on the welcome screen, ready for first-time setup."
+    },
+    {
+      "id": "outro",
+      "say": "So: clone the repository, fill in the settings file with your own secrets and address, check it, and start it with the production override. Next in this guide: notes for a Raspberry Pi, the cloud, and Unraid."
+    }
+  ]
+}
