@@ -1026,12 +1026,14 @@ async function mock(page: Page) {
 
 /**
  * Put the caret just after `marker`, as a click there would. A chip moves the
- * caret past what it inserted on the next animation frame, and on a busy
- * recording that frame can come after the next keystroke, so the spec does
- * not lean on it.
+ * caret past what it inserted on the next animation frame, and a recording
+ * can hold that frame back past the next keystroke.
  */
 async function caretAfter(box: Locator, marker: string) {
-  await box.evaluate((el, text) => {
+  await box.evaluate(async (el, text) => {
+    // Let the editor's own frame-delayed caret move land first, or it lands
+    // after the next keystroke and puts the caret back one character.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const area = el as HTMLTextAreaElement;
     const at = area.value.indexOf(text);
     if (at < 0) throw new Error('marker not in the body');
