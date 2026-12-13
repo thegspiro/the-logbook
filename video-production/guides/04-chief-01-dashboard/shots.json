@@ -1,0 +1,79 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — CHAPTERS 1 and 2",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapters 1 & 2",
+  "title": "Leading with The Logbook: The Leadership Dashboard",
+  "callout": "Personal is yours. My Department is everyone's.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Leading with The Logbook",
+      "say": "As chief or department president, your job is the big picture. Are we staffed, are we trained, and are we ready? The Logbook puts all of it in one place. This guide shows what a department leader can do, starting with the dashboard."
+    },
+    {
+      "id": "sidebar",
+      "section": "What the chief can reach",
+      "say": "The seeded Chief position reaches nearly everything. Under Administration, you can manage members, events, training, scheduling, inventory and apparatus, and run reports."
+    },
+    {
+      "id": "settings",
+      "say": "It also opens Organization Settings, with Role Management, Platform Analytics, the Audit Log and Security Alerts. Only the IT Manager position is seeded with every permission.",
+      "speak": "It also opens Organization Settings, with Role Management, Platform Analytics, the Audit Log and Security Alerts. Only the I.T. Manager position is seeded with every permission."
+    },
+    {
+      "id": "limits",
+      "say": "Two things the Chief position leaves out: approving administrative hours, and medical screening records. An administrator can add either one to your position."
+    },
+    {
+      "id": "president",
+      "say": "The President position holds almost the same grants, without operational calls such as approving a driver exception or running performance evaluations. Governance, with elections and minutes, is where a president spends most of the time, so this guide covers both roles."
+    },
+    {
+      "id": "personal",
+      "section": "The Personal tab",
+      "say": "The dashboard opens on Personal: your own readiness, your hours, and the next thirty days of your shifts, open slots, drills and meetings, each with your reply."
+    },
+    {
+      "id": "department",
+      "section": "My Department",
+      "say": "Department-wide numbers live on My Department. Department pulse comes first, with the grant and outreach cards. The one period they cover is named once, in the line under the heading. Dues and cash flow cards need a finance grant, which the Chief position does not include."
+    },
+    {
+      "id": "clear",
+      "say": "Below it are the operations cards. When every count in Critical exceptions is zero, the section folds into a single All clear line. Select it, and each check is still one click away: shifts without an officer, overdue action items, failed equipment checks and failed notifications."
+    },
+    {
+      "id": "cards",
+      "say": "Beside it, Operational readiness counts today's shifts, Membership health counts active members, and Upcoming command dates covers the next thirty days of events, with the date of the next one."
+    },
+    {
+      "id": "overview",
+      "section": "Department overview",
+      "say": "Department overview gives the headline numbers: active members, training compliance, upcoming events, open action items and administrative hours."
+    },
+    {
+      "id": "compliance",
+      "say": "Training compliance is the share of graded members who are compliant. Since November, a month a member spent on leave is excused as soon as they have a single day of leave in it. Your department can go back to a fifteen day rule under Months on leave, in the compliance settings. And a member nothing is asked of reads Not applicable, and is left out of the figure."
+    },
+    {
+      "id": "scheduling",
+      "say": "Scheduling Operations shows staffing across the department: today's staffing, coverage gaps, open slots, pending changes and incomplete closeouts. Its Platoon filter is a dropdown of the platoons your shifts really carry, not a box you type a guess into."
+    },
+    {
+      "id": "assets",
+      "say": "Assets and operations counts what needs a look in inventory, apparatus and facilities. Each tile opens the matching list."
+    },
+    {
+      "id": "ahead",
+      "section": "Deeper numbers",
+      "say": "For trends over time, open the module behind a card, or build a report, which chapter seven covers. Next, managing events."
+    }
+  ]
+}
