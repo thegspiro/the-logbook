@@ -466,6 +466,20 @@ class TestSidecarRun:
         assert not list(backups.glob("*.enc"))
         assert _status(backups)["encrypted"] is False
 
+    def test_a_failed_restore_drill_is_recorded_as_a_failed_run(self, sidecar):
+        """The drill proves the archive can be restored. Its failure went only
+        to the service log, and the status file still said the run was ok,
+        so the application could not tell an administrator."""
+        base, env = sidecar
+        # Drill on every run; with no database to restore into it fails.
+        env = {**env, "VERIFY_EVERY_N_BACKUPS": "1", "DB_HOST": "203.0.113.9"}
+
+        result = _run(["bash", str(SIDECAR)], env=env)
+
+        assert "RESTORE VERIFICATION FAILED" in result.stderr
+        assert next((base / "backups").glob("*.tar.gz"))
+        assert _status(base / "backups")["ok"] is False
+
     def test_sidecar_keeps_session_schema_but_not_credentials(self, sidecar):
         base, env = sidecar
 
