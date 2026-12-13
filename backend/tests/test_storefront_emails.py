@@ -19,6 +19,7 @@ from typing import Any, Dict, List
 
 import pytest
 
+from app.models.email_template import EmailTemplate, EmailTemplateType
 from app.models.storefront import (
     StoreOrder,
     StoreOrderItem,
@@ -519,3 +520,34 @@ class TestThePlainTextPart:
         assert "(703) 555-0100" in message["html_body"]
         assert "(703) 555-0100" in message["text_body"]
         assert "{{" not in message["text_body"]
+
+    async def test_an_edited_notice_with_no_text_keeps_its_footer_choice(
+        self, monkeypatch
+    ):
+        """The coded text pairs with the edited HTML, footer included.
+
+        A department that picked the Public footer for its confirmation and
+        cleared the text body got the Public footer in the HTML and the
+        department default in the text.
+        """
+        template = EmailTemplate(
+            organization_id=str(uuid.uuid4()),
+            template_type=EmailTemplateType.STOREFRONT_ORDER_CONFIRMATION,
+            name="Order confirmation",
+            subject="Order {{order_number}}",
+            html_body="<p>Thanks for order {{order_number}}.</p>",
+            text_body="",
+            footer_key="public",
+        )
+        service = StorefrontNotificationService(None)
+
+        async def _edited(_org_id, _template_type):
+            return template
+
+        monkeypatch.setattr(service, "_load_template", _edited)
+        await service.send_order_confirmation(_order(), _settings(), _org())
+
+        message = _last()
+        public_line = "Replies to this message reach the department office."
+        assert public_line in message["html_body"]
+        assert public_line in message["text_body"]

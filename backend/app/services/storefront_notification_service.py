@@ -541,18 +541,25 @@ class StorefrontNotificationService:
             return 0
 
         filled = with_text_variables(context or {})
+        template = await self._load_template(
+            str(organization.id) if organization else None, template_type
+        )
         # build_context supplies the department's footer and contact details,
-        # which the HTML fallback closes with too; without it the coded text
-        # ended on an empty {{footer_text}}.
+        # which the HTML closes with too; without it the coded text ended on
+        # an empty {{footer_text}}. The edited template's footer choice goes
+        # with it, so an HTML part using the Public footer is not paired with
+        # a text part using the department default.
         text_body = (
             render_default_text(
                 template_type,
-                EmailTemplateService.build_context(filled, organization),
+                EmailTemplateService.build_context(
+                    filled,
+                    organization,
+                    footer_key=getattr(template, "footer_key", None),
+                    template=template,
+                ),
             )
             or ""
-        )
-        template = await self._load_template(
-            str(organization.id) if organization else None, template_type
         )
         if template is not None:
             rendered_subject, html_body, rendered_text = (
