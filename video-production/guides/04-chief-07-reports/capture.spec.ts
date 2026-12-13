@@ -906,7 +906,8 @@ test('capture 04-chief-07-reports', async ({ page }) => {
     const areas = page.getByRole('tablist', { name: 'Scheduling admin areas' });
     const hours = main.getByRole('region', { name: 'Member hours' });
     const memberRow = (name: string) => hours.getByRole('row').filter({ has: page.getByText(name, { exact: true }) });
-    const units = main.getByRole('region', { name: 'Outside apparatus staffed' });
+    // The section and its scrolling table are both regions with this name.
+    const units = main.locator('section[aria-labelledby="external-apparatus-summary-heading"]');
     const unitRow = (agency: string) => units.getByRole('row').filter({ has: page.getByText(agency, { exact: true }) });
     const review = main.locator('section[aria-labelledby="external-shifts-review-heading"]');
 
