@@ -1,0 +1,84 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — CHAPTER 5",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 5",
+  "title": "Running Elections",
+  "callout": "Set up the vote. Add the candidates. Run meeting night. Read the result.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Setting up an election",
+      "say": "Elections ships switched off; it's turned on in Organization Settings, under Modules. Your position holds both election permissions, view and manage, as do the deputy chief, president, vice president and secretary. Here is last year's officer election."
+    },
+    {
+      "id": "create",
+      "say": "Create Election opens the form. Choose the kind of vote: an annual meeting copies the department's voter rules from Election Settings, and the form counts who they admit today, eleven of fourteen active members."
+    },
+    {
+      "id": "window",
+      "say": "Voting opens at seven thirty, and the two-hour button sets the close. Offices come from your positions and ranks: Captain, Lieutenant and Treasurer are picked, not typed."
+    },
+    {
+      "id": "winner",
+      "say": "Majority Required means a winner needs more than half the votes, and with automatic runoffs on, a race nobody wins gets a runoff drawn up when voting closes. Anonymous voting stays on: the app records who voted, but not how."
+    },
+    {
+      "id": "created",
+      "say": "Create Election saves a draft, and the list counts it under Need Attention until voting opens."
+    },
+    {
+      "id": "candidates",
+      "section": "Candidates and nominations",
+      "say": "On the election's Candidates tab, choose the office, find the member and add a statement. A candidate an officer adds is accepted at once; a member whose membership tier may not hold office is refused."
+    },
+    {
+      "id": "nominations",
+      "say": "Departments that take nominations use Open Nominations, which emails every active member. Each nominee must accept, and Close Nominations makes the slate final: a nomination still pending stays off the ballot."
+    },
+    {
+      "id": "eligibility",
+      "section": "Who may vote",
+      "say": "Eligibility shows the rules this election copied, a row per member type: regular members need three of the last six meetings, and honorary members may not vote. An administrative member must also pass their status row. These rules can change until voting opens."
+    },
+    {
+      "id": "open",
+      "section": "Meeting night",
+      "say": "On meeting night, Open Election starts the vote. The voter roll freezes and the ballot locks; after that, only a voter override adds a member. Opening sends no email: members can vote here, and Send Ballot Emails sends their links."
+    },
+    {
+      "id": "turnout",
+      "say": "Live Turnout counts ballots as they arrive: ten of eleven. Candidate tallies stay sealed until the election closes, so nobody watching, the chief included, sees how a race stands."
+    },
+    {
+      "id": "close",
+      "say": "Close Election ends voting. With anonymous ballots, closing is final once a vote is in: a recount needs a new election."
+    },
+    {
+      "id": "results",
+      "section": "Results",
+      "say": "The results follow: thirty votes in three races from ten voters, just over ninety percent turnout, under the majority rule. Dana Whitfield is elected captain, Priya Natarajan lieutenant, and Chris Patel treasurer."
+    },
+    {
+      "id": "certified",
+      "say": "There is no publish step. Closing released the results to every member and emailed the report to you, as its creator, and to leadership. Send Me a Copy sends it again; Certified Results is the PDF for the minutes."
+    },
+    {
+      "id": "boundaries",
+      "say": "Some things no one can undo, the chief included. Roll Back is greyed out: closing destroyed the anonymity salt, so reopening would let members vote twice undetected. Votes are signed and chained, and Integrity and Audit checks them."
+    },
+    {
+      "id": "outro",
+      "say": "Back on the list, both officer elections are closed, with their votes counted. The shorter Elections videos take each of these steps in more detail."
+    }
+  ]
+}
