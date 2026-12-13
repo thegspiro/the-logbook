@@ -1,0 +1,98 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 8",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 8",
+  "title": "Platform Analytics & Monitoring",
+  "callout": "Counts of what is stored, errors that report themselves, and a checklist that checks itself.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Platform Analytics",
+      "say": "Last chapter connected outside services. This one keeps watch: Platform Analytics, the Error Monitor, and the Department Setup checklist. All three need the full settings permission."
+    },
+    {
+      "id": "analytics-adoption",
+      "say": "Platform Analytics is under Organization Settings. It counts current members only. Oakville has forty, and twenty-nine signed in during the last thirty days, an adoption rate of seventy-two point five percent."
+    },
+    {
+      "id": "analytics-trend",
+      "say": "The chart is not a count of sign-ins. Only each member's latest sign-in is kept, so every active member appears once, on the day they last signed in."
+    },
+    {
+      "id": "analytics-modules",
+      "say": "Module Usage shows, for eight modules, whether each is on, how many records it holds, and the date of the newest. It measures what is stored, not which pages members open."
+    },
+    {
+      "id": "analytics-activity",
+      "say": "Operational Activity leaves cancelled events out. Each thirty-day figure covers whole days in the department's time zone, ending today."
+    },
+    {
+      "id": "analytics-health",
+      "say": "System Health counts error reports from the last seven days. There is no storage figure. The page refreshes every minute, and Export saves these figures as a file."
+    },
+    {
+      "id": "errors-open",
+      "section": "Error Monitor",
+      "say": "The Error Monitor is in the same menu. The page needs the settings permission, but its list needs permission to view audit logs. A position with only the first sees an error instead of a list."
+    },
+    {
+      "id": "errors-sources",
+      "say": "Errors arrive on their own. The server records its own failures, and each browser reports failed requests, permission refusals, timeouts and page crashes. Session expiry, missing pages and form mistakes are left out, and so is anything before sign-in."
+    },
+    {
+      "id": "errors-pair",
+      "say": "One failure often makes two entries, and Source says who saw it. Jordan's schedule would not load. The browser entry has his page and the code from his message. The server entry has the endpoint, the exception, and a reference he can quote."
+    },
+    {
+      "id": "errors-traceback",
+      "say": "On a production server, the traceback is left off this page, because it names the server's own files. The server's log keeps it, and the reference finds it there."
+    },
+    {
+      "id": "errors-task",
+      "say": "Scheduled jobs report here too. Filter by scheduled task failures. Last night, event reminders lost the database connection. The message names the task, which runs again on its next schedule."
+    },
+    {
+      "id": "errors-burst",
+      "say": "Repeats are counted. This inventory page crash happened thirty-seven times in a minute on one tablet. A browser sends at most twenty reports a minute, then files one more entry saying how many it dropped, so a burst never looks quiet."
+    },
+    {
+      "id": "errors-privacy",
+      "say": "Before a report leaves the browser, email addresses, phone numbers, social security numbers and sign-in tokens are replaced, like this address. Reports are kept a hundred and eighty days by default."
+    },
+    {
+      "id": "errors-suggestions",
+      "say": "One exception, on purpose: failures on the anonymous suggestion box are never recorded, and the built-in web server leaves them out of its log. If you run your own proxy, add the same exclusion. The upgrade notes have it."
+    },
+    {
+      "id": "errors-codes",
+      "say": "Export Errors also needs the export permission and a fresh identity check. When a member reads you a code from a message, look it up in the Error Code Reference, with what it means and how to resolve it."
+    },
+    {
+      "id": "setup-open",
+      "section": "Department Setup",
+      "say": "Department Setup sits at the top of the Administration menu. It is a checklist, not a health check: a step is either done, ticked and struck through, or still open. Required marks the essentials."
+    },
+    {
+      "id": "setup-auto",
+      "say": "Most steps check themselves by counting real records, such as members who have signed in. You complete those by doing the work, and each card opens the page for it. Module steps appear only for modules that are on."
+    },
+    {
+      "id": "setup-review",
+      "say": "Two steps have nothing to count: reviewing organization settings, and reviewing modules. Look them over, then select Mark as reviewed. Oakville is now at fourteen of sixteen."
+    },
+    {
+      "id": "outro",
+      "say": "That's platform analytics and monitoring. Next in this guide: maintenance and operations."
+    }
+  ]
+}
