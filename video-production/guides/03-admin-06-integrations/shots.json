@@ -1,0 +1,119 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 7",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 7",
+  "title": "External Integrations",
+  "callout": "Keys first, public addresses only, and the server makes every connection.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "The Integrations page",
+      "say": "Last chapter covered module settings. This one connects The Logbook to services outside it: the Integrations page, a calendar feed, webhooks, outgoing email, and network label printers."
+    },
+    {
+      "id": "module-on",
+      "say": "Integrations is a module, and Oakville hasn't turned it on yet. Open Organization Settings, then Modules, and select Enable beside External Integrations. It saves straight away."
+    },
+    {
+      "id": "catalog",
+      "say": "Integrations now appears in the menu, under Forms and Comms. Thirty services are listed. Fifteen are ready to set up. The other fifteen say Coming Soon, because nothing in The Logbook can use them yet."
+    },
+    {
+      "id": "history",
+      "say": "The card at the top, Historical Data Import, brings in hours that members logged in a previous system. By default only the IT Manager can open it, and it has review steps of its own.",
+      "speak": "The card at the top, Historical Data Import, brings in hours that members logged in a previous system. By default only the I.T. Manager can open it, and it has review steps of its own."
+    },
+    {
+      "id": "stepup",
+      "say": "Start with PayPal, which settles store orders. Select Connect, leave the keys blank, and connect. Connecting is a sensitive action, so first you confirm it's you, with a code from your authenticator app."
+    },
+    {
+      "id": "keys-first",
+      "say": "Then the server checks the form. PayPal, Salesforce and the other services that take keys refuse to connect without them, and name what's missing. Here, that's the client ID and the client secret. Nothing is saved.",
+      "speak": "Then the server checks the form. PayPal, Salesforce and the other services that take keys refuse to connect without them, and name what's missing. Here, that's the client I.D. and the client secret. Nothing is saved."
+    },
+    {
+      "id": "ical-open",
+      "section": "Calendar feeds",
+      "say": "The iCalendar card publishes the department's events as a link any calendar app can subscribe to. With no types ticked, every type goes in. Oakville ticks business meetings, training and public education, and includes duty shifts.",
+      "speak": "The eye-calendar card publishes the department's events as a link any calendar app can subscribe to. With no types ticked, every type goes in. Oakville ticks business meetings, training and public education, and includes duty shifts."
+    },
+    {
+      "id": "ical-link",
+      "say": "Connected, and the link is on the card. Anyone who has it can read the feed without signing in, so share it with members only. It carries titles, times, places and types, and each shift's times and platoon, never who's on it."
+    },
+    {
+      "id": "ical-reset",
+      "say": "If the link spreads too far, select Reset link. The old one stops working at once, and every subscribed calendar needs the new one."
+    },
+    {
+      "id": "calendars",
+      "say": "Google Calendar and Outlook say Coming Soon. They're switched on in the server's own settings, not here. Then each publishes one way into a calendar of its own, and edits made there never come back. Members also have a personal feed, on My Shifts."
+    },
+    {
+      "id": "webhook-refused",
+      "section": "Webhooks",
+      "say": "Generic Webhooks tells another system when an event, a shift or a training record is created. Oakville's records system sits on the station network, so its address is refused. Every address an integration sends to must be public."
+    },
+    {
+      "id": "webhook-connect",
+      "say": "So Oakville uses its public relay. With a secret, each request is signed with HMAC SHA-256, so the receiver can check it came from you. Tick the events it needs, or none for all of them. Oakville sends training records.",
+      "speak": "So Oakville uses its public relay. With a secret, each request is signed with H MAC SHA two fifty-six, so the receiver can check it came from you. Tick the events it needs, or none for all of them. Oakville sends training records."
+    },
+    {
+      "id": "webhook-test",
+      "say": "Connected. Test sends a sample message and reports whether it was accepted. Slack, Microsoft Teams and Discord work the same way, with a webhook address from that service, and post a short notice to a channel."
+    },
+    {
+      "id": "email-link",
+      "section": "Email",
+      "say": "Outgoing email is in Organization Settings, under Email. At the top is the email link address. Every link in an email starts with it, password resets and ballots included. Oakville's is public, secure, and set on the server."
+    },
+    {
+      "id": "email-platform",
+      "say": "Oakville sends through its own mail server, set up as SMTP, any provider. That's also the choice for hosted mail services. The provider list fills in the host, port and encryption for twelve of them, and most want an app password.",
+      "speak": "Oakville sends through its own mail server, set up as S M T P, any provider. That's also the choice for hosted mail services. The provider list fills in the host, port and encryption for twelve of them, and most want an app password."
+    },
+    {
+      "id": "email-trap",
+      "say": "Not configured is not a fallback. It stores nothing and can't send. Switched on like this, the screen warns you and the server refuses to save, because an enabled email section replaces the server's own mail settings.",
+      "speak": "Not configured is not a fall-back. It stores nothing and can't send. Switched on like this, the screen warns you and the server refuses to save, because an enabled email section replaces the server's own mail settings."
+    },
+    {
+      "id": "email-test",
+      "say": "Oakville switches back. Test Connection signs in to the mail server with what's on the form, saved or not, and sends no email. Oakville's passes, and nothing changed, so there's nothing to save."
+    },
+    {
+      "id": "printers-open",
+      "section": "Label printers",
+      "say": "Label Printers lets label pages print straight to a network printer, with no print dialog to shrink a barcode. The server makes the connection, not the browser, and only to networks listed in its environment file. That list starts empty."
+    },
+    {
+      "id": "printer-add",
+      "say": "Select Add a printer, and choose its language: ZPL for Zebra and compatible printers, or ESC/POS for receipt printers. Then a name, a location and the address. The port must be a raw print port, such as 9100.",
+      "speak": "Select Add a printer, and choose its language: Z P L for Zebra and compatible printers, or E S C P O S for receipt printers. Then a name, a location and the address. The port must be a raw print port, such as ninety-one hundred."
+    },
+    {
+      "id": "printer-probe",
+      "say": "Test connection asks the printer to identify itself. This one reports three hundred dots per inch, so the form takes that over the default. Saving doesn't check the address, so test first. Then Add printer."
+    },
+    {
+      "id": "printer-test",
+      "say": "Send test label prints the printer's name and a barcode. If it scans, the server reached the printer and the stock size is right. Check status asks the printer for faults, such as running out of labels."
+    },
+    {
+      "id": "outro",
+      "say": "That's external integrations. Next in this guide: platform analytics and monitoring."
+    }
+  ]
+}
