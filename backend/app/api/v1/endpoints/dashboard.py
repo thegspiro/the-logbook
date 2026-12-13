@@ -932,7 +932,9 @@ async def get_operations_dashboard(
     if "scheduling" in enabled and _has_any(
         current_user, OPERATIONS_SECTION_PERMISSIONS["operational_readiness"]
     ):
-        count, oldest = await _count_and_oldest(
+        # Today's and future shifts are never overdue, so no age is reported:
+        # it would always be 0 and read as "0 days old".
+        count, _ = await _count_and_oldest(
             db,
             Shift,
             Shift.organization_id == org_id,
@@ -949,7 +951,6 @@ async def get_operations_dashboard(
                         label="Today's shifts",
                         severity="info",
                         count=count,
-                        oldest_age_days=_age_days(oldest, local_today, org_tz),
                         href="/scheduling",
                     )
                 ],
@@ -960,7 +961,7 @@ async def get_operations_dashboard(
     if "scheduling" in enabled and user_has_permission(
         current_user, "scheduling.manage"
     ):
-        count, oldest = await _count_and_oldest(
+        count, _ = await _count_and_oldest(
             db,
             Shift,
             Shift.organization_id == org_id,
@@ -974,7 +975,6 @@ async def get_operations_dashboard(
                 label="Shifts without an officer",
                 severity="critical" if count else "ok",
                 count=count,
-                oldest_age_days=_age_days(oldest, local_today, org_tz),
                 most_urgent="Next shift without an officer" if count else None,
                 href="/scheduling",
             )

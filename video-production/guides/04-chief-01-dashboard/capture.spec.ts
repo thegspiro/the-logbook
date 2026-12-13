@@ -386,8 +386,7 @@ const OPERATIONS = {
           label: "Today's shifts",
           severity: 'info',
           count: 3,
-          // The server ages today's shifts from today, so this is always 0.
-          oldest_age_days: 0,
+          oldest_age_days: null,
           most_urgent: null,
           href: '/scheduling',
         },
