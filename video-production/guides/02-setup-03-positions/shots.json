@@ -1,0 +1,91 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/02-first-time-setup-and-onboarding.md — CHAPTER 5",
+  "series": "First-Time Setup",
+  "chapter": "Chapter 5",
+  "title": "Ranks, Tiers and Positions",
+  "callout": "A rank is where you sit. A position is what you can do.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Ranks and positions",
+      "say": "Step five of setup is Ranks and Positions. It describes the structure your department already uses, in three parts: the membership ladder, the rank ladder, and the positions that decide what members can view and manage. The step is optional, and nothing here is fixed."
+    },
+    {
+      "id": "ladder",
+      "section": "Membership ladder",
+      "say": "First, the membership ladder: the stages a member moves through. A new department starts from the ladder The Logbook ships. Probationary, then Active Member at one year of service, Senior Member at ten, and Life Member at twenty."
+    },
+    {
+      "id": "rename",
+      "say": "Rename each stage to what your bylaws call it, and set the years it takes. Oakville calls its second stage Full Member, reached at two years. Your own account sits on that stage, so it can be renamed, but not removed."
+    },
+    {
+      "id": "rights",
+      "say": "Show rights opens what a stage allows: whether its members can hold elected office, and whether they're exempt from training. Probationary members can't hold office, and Life Members aren't graded for training. Who may vote is set per member type in Election Settings, after setup."
+    },
+    {
+      "id": "advance",
+      "say": "Members move up on their own. On the first of each month, a scheduled job moves each member to the highest stage their years of service reach. If your department promotes by vote, by application, or on a date of its own, clear this box."
+    },
+    {
+      "id": "rejoin",
+      "say": "Years of service count only time spent in the department. When a former member rejoins, Continue prior service keeps their earlier years. Restart at zero starts them over, and keeps the old years on record. It's only the default; whoever reinstates them can choose the other."
+    },
+    {
+      "id": "save-tiers",
+      "say": "Add a tier puts in a stage of your own, and the arrows change the order. Ladder edits wait for Save tiers, and Continue won't leave the step until they're saved. After setup, the same editor is under Members, Settings, Membership Tiers."
+    },
+    {
+      "id": "ranks",
+      "section": "Rank ladder",
+      "say": "Next, the rank ladder: the ranks your members hold. It starts from what your type of agency usually has. A fire department gets eight, from Chief down to Firefighter and EMT. An EMS only service gets no Firefighter, and its Engineer is called Driver Operator."
+    },
+    {
+      "id": "rename-rank",
+      "say": "Each rank has an edit and a delete button. Oakville's Engineers are Driver Operators, so the name changes here. Rank edits are saved as you make them. A built-in rank keeps its code, because its default permissions are tied to it."
+    },
+    {
+      "id": "add-rank",
+      "say": "Add Rank puts in one of your own. Oakville adds Firefighter Two, then uses the arrows to move it above Firefighter. After setup, this ladder is under Members, Settings, Operational Ranks."
+    },
+    {
+      "id": "seats",
+      "say": "Each rank lists the shift seats it can fill. The new rank has none yet, so choose them: Firefighter and EMT. Seats your department adds later in the scheduling settings appear in this list too."
+    },
+    {
+      "id": "rank-vs-position",
+      "say": "Notice the new rank's badge: No default permissions. A rank sets where someone sits and which seats they can fill. Most of what they can do comes from their positions. The built-in ranks are the exception: each carries permissions a member keeps whatever their position, so limiting a position doesn't limit a chief."
+    },
+    {
+      "id": "positions",
+      "section": "Positions",
+      "say": "Then positions. Every position a fire department could have starts selected, thirty-six of them: the ranks again, the IT Manager position your own account holds, President and the other officers, support roles, Regular Member, and committees."
+    },
+    {
+      "id": "permissions",
+      "say": "Select a position to see a View and a Manage switch for each module, set to exactly what The Logbook gives it. The Chief manages almost everything here. A Firefighter can view most of it, and manage none. Only modules you turned on get a row, and Show all modules brings back the rest."
+    },
+    {
+      "id": "lieutenant",
+      "say": "View means seeing a module. Manage means creating, editing and deleting in it. Say Oakville's lieutenants run department events: open Lieutenant, and turn on Manage for Events."
+    },
+    {
+      "id": "custom",
+      "say": "Untick a position you don't have, and it's removed when you continue. Oakville has no meeting hall. Your own position and the baseline member position are always kept. Create Custom Position adds one the list lacks, like Chaplain. It starts with view access to every module, and nothing to manage."
+    },
+    {
+      "id": "continue",
+      "say": "Continue without editing anything, and nothing changes. Select Continue to Stations. The step saves the positions and names any it removed. Every position and permission can be changed later, under Settings, Role Management. Next come your stations."
+    }
+  ]
+}
