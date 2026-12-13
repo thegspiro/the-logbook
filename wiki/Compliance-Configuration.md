@@ -176,7 +176,7 @@ box is read-only. Switching the chief's escalation on makes it required.
 still goes out. The officer report and chief's escalation list members'
 compliance by name, so previewing either also needs training management
 access, the same as the compliance matrix. Each person may send twenty
-previews an hour.
+previews an hour, counted once however many networks they use.
 
 ---
 
