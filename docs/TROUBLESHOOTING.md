@@ -1014,12 +1014,15 @@ docker-compose restart backend
 **Port Conflicts**:
 
 ```bash
-# Check if port 3001 is in use
-lsof -i :3001
+# Check whether something else holds a port The Logbook publishes:
+# 3000 (FRONTEND_PORT), 3002 (PUBLIC_SITE_PORT), and 3001 (BACKEND_PORT)
+# only when docker-compose.prod.yml is not in use
+lsof -i :3000
 
 # If another process is using it:
 # Option 1: Stop the other process
-# Option 2: Change port in docker-compose.yml
+# Option 2: Set FRONTEND_PORT, PUBLIC_SITE_PORT or BACKEND_PORT in .env,
+#           then run: docker compose up -d
 ```
 
 **CORS Errors**:
