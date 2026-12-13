@@ -111,7 +111,7 @@ export const AnonymizeMemberModal: React.FC<AnonymizeMemberModalProps> = ({
               <li>Audit log and election records, unchanged</li>
             </ul>
             <p className="text-theme-text-muted mt-2 text-xs">
-              These stay linked to a placeholder named &ldquo;Former Member&rdquo;.
+              These stay linked to a placeholder named &ldquo;Former Member&rdquo; followed by a short code.
             </p>
           </div>
         </div>
