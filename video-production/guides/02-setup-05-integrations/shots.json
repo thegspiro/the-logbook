@@ -54,7 +54,7 @@
     },
     {
       "id": "smtp",
-      "say": "SMTP covers everything else: Yahoo, Fastmail, a relay like SendGrid or Mailgun, or your own mail server. Oakville runs its own. Select SMTP, then Continue.",
+      "say": "SMTP covers every other mail service, whether a hosted relay or a mail server of your own. Oakville runs its own. Select SMTP, then Continue.",
       "speak": "S M T P covers everything else: Yahoo, Fastmail, a relay like SendGrid or Mailgun, or your own mail server. Oakville runs its own. Select S M T P, then Continue."
     },
     {
