@@ -394,12 +394,19 @@ const LabelPrintersSection: React.FC = () => {
 
       <div className="border-theme-accent-blue/20 bg-theme-accent-blue-muted flex items-start gap-3 rounded-lg border p-4">
         <Printer className="text-theme-accent-blue mt-0.5 h-5 w-5 shrink-0" />
-        <p className="text-theme-text-secondary text-sm">
-          Works with any printer that accepts raw printing on port 9100 — Zebra and the many printers with a ZPL
-          emulation mode (TSC, Godex, Honeywell, Citizen, SATO), and ESC/POS receipt printers, which print asset tags
-          well when loaded with linerless label roll. The printer must be reachable from the server on the department
-          network. Use <strong>Test connection</strong> before saving and <strong>Send test label</strong> afterwards.
-        </p>
+        <div className="space-y-2">
+          <p className="text-theme-text-secondary text-sm">
+            Works with any printer that accepts raw printing on port 9100 — Zebra and the many printers with a ZPL
+            emulation mode (TSC, Godex, Honeywell, Citizen, SATO), and ESC/POS receipt printers, which print asset tags
+            well when loaded with linerless label roll. The printer must be reachable from the server on the department
+            network. Use <strong>Test connection</strong> before saving and <strong>Send test label</strong> afterwards.
+          </p>
+          <p className="text-theme-text-secondary text-sm">
+            The server prints only to networks listed in its <code>LABEL_PRINTER_ALLOWED_NETWORKS</code> setting, which
+            starts empty, so every printer is refused until whoever runs the server adds the printer&apos;s network
+            there.
+          </p>
+        </div>
       </div>
 
       {loading ? (

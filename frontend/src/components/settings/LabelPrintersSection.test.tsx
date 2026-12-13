@@ -102,6 +102,18 @@ describe('LabelPrintersSection', () => {
     expect(await screen.findByText(/No label printers yet/)).toBeInTheDocument();
   });
 
+  it('says the server must approve the printer network before any printer works', async () => {
+    // The server refuses every printer until its operator lists the network,
+    // and that refusal alone does not say which setting to change.
+    render(<LabelPrintersSection />);
+    const note = await screen.findByText(
+      (_, element) => element?.tagName === 'P' && (element.textContent ?? '').includes('LABEL_PRINTER_ALLOWED_NETWORKS')
+    );
+    expect(note).toHaveTextContent(
+      'The server prints only to networks listed in its LABEL_PRINTER_ALLOWED_NETWORKS setting, which starts empty'
+    );
+  });
+
   it('lists a configured printer with its address and stock', async () => {
     mockList.mockResolvedValue([zebra]);
     render(<LabelPrintersSection />);
