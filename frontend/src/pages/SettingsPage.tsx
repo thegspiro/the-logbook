@@ -1124,7 +1124,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <p className="text-theme-text-primary text-sm font-medium">Department Logo</p>
-                <p className="text-theme-text-muted mb-2 text-xs">PNG, JPG, or SVG. Max 2 MB.</p>
+                <p className="text-theme-text-muted mb-2 text-xs">PNG or JPG. Max 2 MB.</p>
                 <button
                   type="button"
                   onClick={() => logoInputRef.current?.click()}
@@ -1150,7 +1150,7 @@ export const SettingsPage: React.FC = () => {
                 <input
                   ref={logoInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg"
                   aria-label="Department logo file"
                   className="hidden"
                   onChange={handleLogoUpload}

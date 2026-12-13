@@ -49,7 +49,7 @@
     },
     {
       "id": "logo",
-      "say": "The logo appears on the sign-in page, at the top of emails, and as the icon of the installed app. Upload logo replaces it, and Remove logo takes it off. Use a PNG or JPEG file under two megabytes. The hint also lists SVG, but the server turns SVG files away."
+      "say": "The logo appears on the sign-in page, at the top of emails, and as the icon of the installed app. Upload logo replaces it, and Remove logo takes it off. Use a PNG or JPEG file under two megabytes."
     },
     {
       "id": "layout",

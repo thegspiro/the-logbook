@@ -45,15 +45,16 @@ export const isValidEmail = (email: string): boolean => {
  * - Node.js: file-type, mmmagic
  */
 export const isValidImageFile = (file: File): { valid: boolean; error?: string; warning?: string } => {
-  // SECURITY: Removed SVG from allowed types due to XSS risk
-  const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+  // SVG is excluded: it can carry script. WebP is excluded because the
+  // server's logo validator (image_validator.py) accepts PNG and JPEG only.
+  const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
   const maxSize = MAX_AVATAR_SIZE;
   const recommendedMaxSize = 2 * 1024 * 1024; // 2MB recommended
 
   if (!validTypes.includes(file.type)) {
     return {
       valid: false,
-      error: 'Upload a PNG, JPG, or WebP image',
+      error: 'Upload a PNG or JPG image',
     };
   }
 
@@ -66,12 +67,12 @@ export const isValidImageFile = (file: File): { valid: boolean; error?: string; 
 
   // Additional check: verify file extension matches MIME type
   const extension = file.name.split('.').pop()?.toLowerCase();
-  const validExtensions = ['png', 'jpg', 'jpeg', 'webp'];
+  const validExtensions = ['png', 'jpg', 'jpeg'];
 
   if (!extension || !validExtensions.includes(extension)) {
     return {
       valid: false,
-      error: 'The file name must end in .png, .jpg, .jpeg, or .webp',
+      error: 'The file name must end in .png, .jpg, or .jpeg',
     };
   }
 

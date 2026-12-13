@@ -1243,7 +1243,7 @@ const OrganizationSetup: React.FC = () => {
                         ref={fileInputRef}
                         type="file"
                         onChange={(e) => handleLogoChange(e.target.files?.[0] || null)}
-                        accept="image/png,image/jpeg,image/jpg,image/webp"
+                        accept="image/png,image/jpeg,image/jpg"
                         className="hidden"
                         aria-label="Logo file"
                       />
@@ -1255,7 +1255,7 @@ const OrganizationSetup: React.FC = () => {
                           <p className="text-theme-text-primary mb-1 font-medium">
                             Drop your logo here, or click to browse
                           </p>
-                          <p className="text-theme-text-muted text-sm">PNG, JPG or WebP (max 5MB)</p>
+                          <p className="text-theme-text-muted text-sm">PNG or JPG (max 5MB)</p>
                         </div>
                       </div>
                     </div>

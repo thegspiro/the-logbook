@@ -18,7 +18,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * - Twelve steps, three of them required (organization, administrator, and
  *   the encryption key), from config/steps.ts — not eleven and two.
  * - Organization types are Fire Department, EMS Only and Fire/EMS Combined.
- * - The logo takes PNG, JPG or WebP; SVG is refused (utils/validation.ts).
+ * - The logo takes PNG or JPG, the formats the server's validator accepts.
  * - Member numbers live inside the collapsed Department Identifiers section.
  * - The administrator form also asks for a username, and there is no
  *   two-factor step in setup: that is My Account → Security afterwards.

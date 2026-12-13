@@ -60,7 +60,7 @@
     },
     {
       "id": "logo",
-      "say": "Then the logo: a PNG, JPG or WebP file, up to five megabytes. It appears in the header and on reports, and can be changed later in Settings."
+      "say": "Then the logo: a PNG or JPG file, up to five megabytes. It appears in the header and on reports, and can be changed later in Settings."
     },
     {
       "id": "continue",

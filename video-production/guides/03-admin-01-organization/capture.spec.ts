@@ -24,7 +24,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * - The logo: the screen refuses a file over 2 MB before sending it, and the
  *   server accepts PNG or JPEG only (image_validator.ALLOWED_MIME_TYPES), so
  *   the script's "five megabytes" is the server's limit, not the one a member
- *   meets. The hint beside the button still reads "PNG, JPG, or SVG".
+ *   meets.
  * - Navigation Layout is on Profile, department-wide, Left sidebar or Top bar.
  * - Members Administration → Settings has six sections, not five: Leave of
  *   Absence joined (membersSettingsSections.ts).
@@ -449,7 +449,7 @@ test('capture 03-admin-01-organization', async ({ page }) => {
 
     await shot('logo', async () => {
       await expect(main.getByAltText(`${DEPARTMENT} logo`)).toBeVisible();
-      await expect(main.getByText('PNG, JPG, or SVG. Max 2 MB.', { exact: true })).toBeVisible();
+      await expect(main.getByText('PNG or JPG. Max 2 MB.', { exact: true })).toBeVisible();
       await expect(main.getByRole('button', { name: 'Upload logo', exact: true })).toBeVisible();
       await expect(main.getByRole('button', { name: 'Remove logo', exact: true })).toBeVisible();
       await centre(page, main.getByText('Department Logo', { exact: true }));
