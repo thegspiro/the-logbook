@@ -1387,6 +1387,10 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
       await clearToasts();
       await tap(page, editTab);
       await tap(page, group('Events & Scheduling'));
+      // Let the group finish opening before reaching into it.
+      await page.waitForTimeout(600);
+      await centre(page, row('Event Reminder'));
+      await page.waitForTimeout(800);
       await tap(page, row('Event Reminder'));
       await expect(main.locator('#template-subject')).toHaveValue(REMINDER.subject);
       const panel = main.getByRole('region', { name: 'Previous version (before the redesign)' });
