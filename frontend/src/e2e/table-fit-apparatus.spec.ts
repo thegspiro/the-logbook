@@ -114,7 +114,6 @@ const APPARATUS = {
   nfpaTrackingEnabled: false,
   hasDeficiency: false,
   deficiencySince: null,
-  customFieldValues: {},
   description: null,
   notes: null,
   createdBy: null,

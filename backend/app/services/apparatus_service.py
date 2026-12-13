@@ -16,7 +16,6 @@ from app.models.apparatus import (
     Apparatus,
     ApparatusComponent,
     ApparatusComponentNote,
-    ApparatusCustomField,
     ApparatusDocument,
     ApparatusEquipment,
     ApparatusFuelLog,
@@ -40,8 +39,6 @@ from app.models.user import User
 from app.schemas.apparatus import (
     ApparatusArchive,
     ApparatusCreate,
-    ApparatusCustomFieldCreate,
-    ApparatusCustomFieldUpdate,
     ApparatusDocumentCreate,
     ApparatusEquipmentCreate,
     ApparatusEquipmentUpdate,
@@ -1012,124 +1009,6 @@ class ApparatusService:
         return True
 
     # =========================================================================
-    # Custom Field Methods
-    # =========================================================================
-
-    async def create_custom_field(
-        self,
-        field_data: ApparatusCustomFieldCreate,
-        organization_id: str,
-        created_by: str,
-    ) -> ApparatusCustomField:
-        """Create a custom field definition"""
-        result = await self.db.execute(
-            select(ApparatusCustomField)
-            .where(ApparatusCustomField.organization_id == str(organization_id))
-            .where(ApparatusCustomField.field_key == field_data.field_key)
-        )
-        if result.scalar_one_or_none():
-            raise ValueError(
-                f"Custom field with key '{field_data.field_key}' already exists"
-            )
-
-        custom_field = ApparatusCustomField(
-            organization_id=organization_id,
-            created_by=created_by,
-            **field_data.model_dump(),
-        )
-
-        self.db.add(custom_field)
-        await self.db.commit()
-        await self.db.refresh(custom_field)
-
-        return custom_field
-
-    async def get_custom_field(
-        self, field_id: str, organization_id: str
-    ) -> Optional[ApparatusCustomField]:
-        """Get custom field by ID"""
-        result = await self.db.execute(
-            select(ApparatusCustomField)
-            .where(ApparatusCustomField.id == str(field_id))
-            .where(ApparatusCustomField.organization_id == str(organization_id))
-        )
-        custom_field: Optional[ApparatusCustomField] = result.scalar_one_or_none()
-        return custom_field
-
-    async def list_custom_fields(
-        self,
-        organization_id: str,
-        is_active: Optional[bool] = True,
-        apparatus_type_id: Optional[str] = None,
-    ) -> List[ApparatusCustomField]:
-        """List custom fields"""
-        conditions = [ApparatusCustomField.organization_id == organization_id]
-
-        if is_active is not None:
-            conditions.append(ApparatusCustomField.is_active == is_active)
-
-        query = (
-            select(ApparatusCustomField)
-            .where(and_(*conditions))
-            .order_by(ApparatusCustomField.sort_order, ApparatusCustomField.name)
-        )
-
-        result = await self.db.execute(query)
-        fields = list(result.scalars().all())
-
-        # Filter by apparatus type if specified
-        if apparatus_type_id:
-            fields = [
-                f
-                for f in fields
-                if f.applies_to_types is None or apparatus_type_id in f.applies_to_types
-            ]
-
-        return fields
-
-    async def update_custom_field(
-        self,
-        field_id: str,
-        field_data: ApparatusCustomFieldUpdate,
-        organization_id: str,
-    ) -> Optional[ApparatusCustomField]:
-        """Update custom field"""
-        custom_field = await self.get_custom_field(field_id, organization_id)
-        if not custom_field:
-            return None
-
-        if field_data.field_key and field_data.field_key != custom_field.field_key:
-            result = await self.db.execute(
-                select(ApparatusCustomField)
-                .where(ApparatusCustomField.organization_id == str(organization_id))
-                .where(ApparatusCustomField.field_key == field_data.field_key)
-                .where(ApparatusCustomField.id != field_id)
-            )
-            if result.scalar_one_or_none():
-                raise ValueError(
-                    f"Custom field with key '{field_data.field_key}' already exists"
-                )
-
-        update_data = field_data.model_dump(exclude_unset=True)
-        apply_updates(custom_field, update_data, skip={"id", "organization_id"})
-
-        await self.db.commit()
-        await self.db.refresh(custom_field)
-
-        return custom_field
-
-    async def delete_custom_field(self, field_id: str, organization_id: str) -> bool:
-        """Delete custom field"""
-        custom_field = await self.get_custom_field(field_id, organization_id)
-        if not custom_field:
-            return False
-
-        await self.db.delete(custom_field)
-        await self.db.commit()
-
-        return True
-
-    # =========================================================================
     # Maintenance Type Methods
     # =========================================================================
 
@@ -1973,8 +1852,16 @@ class ApparatusService:
         organization_id: str,
         uploaded_by: str,
         document_id: Optional[str] = None,
+        *,
+        commit: bool = True,
     ) -> ApparatusPhoto:
-        """Create photo"""
+        """Create photo.
+
+        With ``commit=False`` the row is flushed, not committed or refreshed.
+        An upload that stored a file for it commits itself, so that a failure
+        before the commit, which must remove the file, is told apart from one
+        after it, which must not: the committed row links that file.
+        """
         # AP-1 (XC-1): the row is org-stamped from the caller, but apparatus_id
         # is client-supplied — validate it belongs to the caller's org so a
         # photo can't be filed against another org's apparatus.
@@ -2017,6 +1904,9 @@ class ApparatusService:
         )
 
         self.db.add(photo)
+        if not commit:
+            await self.db.flush()
+            return photo
         await self.db.commit()
         await self.db.refresh(photo)
 
@@ -2058,8 +1948,16 @@ class ApparatusService:
         organization_id: str,
         uploaded_by: str,
         document_id: Optional[str] = None,
+        *,
+        commit: bool = True,
     ) -> ApparatusDocument:
-        """Create document"""
+        """Create document.
+
+        With ``commit=False`` the row is flushed, not committed or refreshed.
+        An upload that stored a file for it commits itself, so that a failure
+        before the commit, which must remove the file, is told apart from one
+        after it, which must not: the committed row links that file.
+        """
         # AP-1 (XC-1): validate the client-supplied apparatus_id is in-org
         # before filing a document against it.
         await assert_in_org(
@@ -2077,6 +1975,9 @@ class ApparatusService:
         )
 
         self.db.add(document)
+        if not commit:
+            await self.db.flush()
+            return document
         await self.db.commit()
         await self.db.refresh(document)
 

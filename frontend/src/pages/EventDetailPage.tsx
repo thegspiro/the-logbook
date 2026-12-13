@@ -95,6 +95,7 @@ import EventGuestHeadcountCard from '../components/event-detail/EventGuestHeadco
 import EventStaffingCard from '../components/event-detail/EventStaffingCard';
 import EventVolunteerSignupCard from '../components/event-detail/EventVolunteerSignupCard';
 import EventOutreachCloseoutCard from '../components/event-detail/EventOutreachCloseoutCard';
+import NoPhotoConsentBadge from '../components/event-detail/NoPhotoConsentBadge';
 import EventCrrActivitiesCard from '../components/event-detail/EventCrrActivitiesCard';
 import { GuestCheckInQRCard } from '../components/events/GuestCheckInQRCard';
 import EventAttendancePetitionPrompt from '../components/event-detail/EventAttendancePetitionPrompt';
@@ -1303,6 +1304,7 @@ export const EventDetailPage: React.FC = () => {
                     Postponed
                   </span>
                 )}
+                {event.outreach_photos === 'not_consented' && <NoPhotoConsentBadge />}
                 {event.is_mandatory && (
                   <span className="inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-medium text-orange-800 dark:bg-orange-500/20 dark:text-orange-400">
                     Mandatory

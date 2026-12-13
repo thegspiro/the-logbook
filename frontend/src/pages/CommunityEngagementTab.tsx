@@ -18,6 +18,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { formatNumber, getTodayLocalDate } from '../utils/dateFormatting';
 import { formatHours } from '../utils/hoursFormatting';
 import { buildCsv, downloadCsv } from '../utils/csv';
+import NoPhotoConsentBadge from '../components/event-detail/NoPhotoConsentBadge';
 import { getErrorMessage } from '../utils/errorHandling';
 import {
   COMMUNITY_PERIODS,
@@ -361,6 +362,11 @@ const CommunityEngagementTab: React.FC = () => {
                       </span>
                       <span className="text-theme-text-muted shrink-0 text-xs">{eventDate(r, tz)}</span>
                     </span>
+                    {r.photos === 'not_consented' && (
+                      <span className="mt-1 block">
+                        <NoPhotoConsentBadge />
+                      </span>
+                    )}
                     <span className="text-theme-text-secondary mt-0.5 flex justify-between gap-3 text-xs">
                       <span>
                         {r.type_label} · {r.crew} crew
@@ -419,6 +425,11 @@ const CommunityEngagementTab: React.FC = () => {
                           <div className="text-theme-text-muted text-xs">
                             {r.title}
                             {r.request_id && ' · from a public request'}
+                          </div>
+                        )}
+                        {r.photos === 'not_consented' && (
+                          <div className="mt-1">
+                            <NoPhotoConsentBadge />
                           </div>
                         )}
                       </div>

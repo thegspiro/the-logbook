@@ -125,6 +125,11 @@ export interface AttendanceWaiverRequest {
   user_id: string;
   member_name: string | null;
   event_id: string | null;
+  /**
+   * Shared by the requests one series submission made; null for a request
+   * made on its own. The queue groups by it, and "Approve all" takes it.
+   */
+  series_batch_id?: string | null;
   event_title: string;
   event_start: string;
   session_date: string;
@@ -195,4 +200,19 @@ export interface AttendanceWaiverSeriesSubmit {
   event_ids: string[];
   category?: string | undefined;
   reason?: string | undefined;
+}
+
+/** A request "Approve all" could not approve, and why; it stays pending. */
+export interface AttendanceWaiverSeriesLeftPending {
+  request: AttendanceWaiverRequest;
+  reason: string;
+}
+
+/**
+ * What "Approve all" did to a series: the requests it approved, earliest
+ * first, and those it left pending for a decision on their own.
+ */
+export interface AttendanceWaiverSeriesApproval {
+  approved: AttendanceWaiverRequest[];
+  left_pending: AttendanceWaiverSeriesLeftPending[];
 }

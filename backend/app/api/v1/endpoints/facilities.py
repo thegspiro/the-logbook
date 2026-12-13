@@ -372,7 +372,8 @@ async def _store_facility_file(
     Folders are resolved and locked before the document exists, the canonical
     order atop documents_service.py (FAC-35). Flushes, does not commit: the
     caller inserts the facility record in the same transaction, and removes
-    the file with ``module_documents.discard_file`` if that fails.
+    the file with ``module_documents.discard_file`` if that fails before the
+    commit.
     """
     organization_id = UUID(str(current_user.organization_id))
     facility = await FacilitiesService(db).get_facility(
@@ -1106,7 +1107,9 @@ async def upload_facility_photo(
             ),
             organization_id=current_user.organization_id,
             uploaded_by=current_user.id,
+            commit=False,
         )
+        await db.commit()
     except Exception as e:
         await db.rollback()
         await module_documents.discard_file(document)
@@ -1115,6 +1118,9 @@ async def upload_facility_photo(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
             )
         raise
+    # Past the commit: the document and the photo link the file, so a
+    # failure from here on must not remove it.
+    await db.refresh(photo)
 
     await log_audit_event(
         db=db,
@@ -1348,7 +1354,9 @@ async def upload_facility_document(
             ),
             organization_id=current_user.organization_id,
             uploaded_by=current_user.id,
+            commit=False,
         )
+        await db.commit()
     except Exception as e:
         await db.rollback()
         await module_documents.discard_file(document)
@@ -1357,6 +1365,9 @@ async def upload_facility_document(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
             )
         raise
+    # Past the commit: the document and the record link the file, so a
+    # failure from here on must not remove it.
+    await db.refresh(record)
 
     await log_audit_event(
         db=db,

@@ -896,6 +896,13 @@ None of these is a regression from the range. Each is a gap the pass found
 while checking the guides against the code; the guides describe the behaviour
 as it stands. The Website News limit is under the Public Website section above.
 
+- **Settled 2026-12-05 by #4958; nothing left to enforce.** The owner's
+  decision of that date replaced the required note with an **Ask to be
+  excused** section in the same form, ticked by default. The reason now lives
+  on the excuse request, whose fields the server checks. Unticking it is
+  allowed on purpose and declines through `POST …/declined-without-asking`,
+  so requiring a reason in `POST /events/{id}/rsvp` would reverse that
+  decision. As recorded:
 - **The reason for declining a counting session or meeting is required only
   in the browser.** The RSVP form will not save **Not going** without an
   answer to **Why can't you attend?** (#4771, #4801), but
@@ -11122,6 +11129,11 @@ one does.
 
 ### AP2-15 — Apparatus custom-field definitions are stored and never read
 
+**✅ Decided and fixed 2026-12-12.** Owner decision: retire them rather than
+build them out. Revision `82352ca576a9` drops `apparatus_custom_fields` and
+`apparatus.custom_field_values`, and the endpoints, schemas and service methods
+are gone. As recorded:
+
 The custom-field definitions (`apparatus_custom_fields`: required flag,
 options, minimum and maximum, length, pattern) have API endpoints and no
 screen, and nothing on the backend checks an apparatus's
@@ -11840,6 +11852,22 @@ refuse the self case.
 
 **The decision:** whether recording one's own completed training needs a
 second officer, as approving a submission does.
+
+**Addendum (security review TR-17 pass 20, 2026-12-12):** the consequence
+widened on 2026-12-11 when a course gained `grants_qualification`. A
+`training.manage` holder who records their own completion on a course already
+pointed at a built-in qualification (set by someone with `members.manage`, per
+the course-side gate `_check_course_qualification`) is granted that
+qualification by `_sync_qualifications`/`sync_from_training_record` the same
+way any other completion is — including `driver_operator` or
+`officer_in_charge`, which clear a real shift seat. This is the same gap
+TR2-8 already names (no `assert_different_person` on
+`create_record`/`create_records_bulk`/`update_record`), not a new one — the
+`members.manage` gate governs who may decide _what a course certifies_, not
+who may _record a completion_ of it — but it sharpens the stakes of the
+existing decision from self-credited hours to a self-granted operational
+qualification. Not fixed here: changing it is the same owner decision already
+on file, now with a fuller account of what it is deciding.
 
 ### TR2-9 — My Training's Certifications section and Upcoming disagree
 

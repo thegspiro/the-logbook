@@ -183,7 +183,8 @@ export const CSV_HEADER = [
 const PHOTO_LABELS: Record<string, string> = {
   none: 'No photos',
   consented: 'With consent',
-  not_consented: 'Without consent',
+  // The same words the event page and the report put on the event.
+  not_consented: 'Without consent — do not publish',
 };
 
 /**

@@ -1844,12 +1844,23 @@ class DocumentsService:
         organization_id: UUID | str,
         doc_data: Dict[str, Any],
         uploaded_by: UUID | str,
+        *,
+        commit: bool = True,
     ) -> Document:
-        """Create a new document record. Raises on failure."""
+        """Create a new document record. Raises on failure.
+
+        With ``commit=False`` the row is flushed, not committed or refreshed.
+        An upload that stored a file for it commits itself, so that a failure
+        before the commit, which must remove the file, is told apart from one
+        after it, which must not: the committed row links that file.
+        """
         document = Document(
             organization_id=organization_id, uploaded_by=uploaded_by, **doc_data
         )
         self.db.add(document)
+        if not commit:
+            await self.db.flush()
+            return document
         await self.db.commit()
         await self.db.refresh(document)
         return document
