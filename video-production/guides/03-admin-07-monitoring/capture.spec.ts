@@ -224,7 +224,8 @@ const TASK_ROW = report('d1f5a2c8-7b39-4e0a-a6d4-3c2b1e0f9a04', zoned(zoneDay(-1
   user_message: "The scheduled task 'Event reminders' failed for this department",
   troubleshooting_steps: [
     'The task runs again on its next schedule; check whether the next run succeeds.',
-    "If it keeps failing, the traceback in this entry's context names the cause.",
+    // Production stores no traceback on the entry, so the advice points to the server log.
+    "If it keeps failing, the server log has the traceback, under this task's name and the time of this entry.",
   ],
   context: { source: 'scheduled_task', task: 'Event reminders' },
 });
@@ -513,9 +514,10 @@ const ERROR_CODES = [
     code: 'LB-SYS-001',
     category: 'SYS',
     title: 'Internal server error',
-    description: 'An unexpected failure occurred on the server. The full traceback is recorded in the error log.',
+    description:
+      'An unexpected failure occurred on the server. Its traceback is in the server log, and outside production on the Error Monitor entry as well.',
     resolution: [
-      'Retry once; if it recurs, check the Error Monitoring page for the matching server-side entry and traceback.',
+      'Retry once; if it recurs, find the matching server-side entry on the Error Monitoring page, then the traceback in the server log at that time.',
       'Report the code, the time, and what the member was doing.',
     ],
   },
@@ -1092,7 +1094,7 @@ const checklist = (acknowledged: Set<string>) => {
     auto(
       'integrations',
       'Set Up Integrations',
-      'Connect external services like Google Calendar, Slack, or other tools your department uses.',
+      'Connect the outside services your department uses, such as a calendar feed, Slack or a webhook.',
       '/integrations',
       'integrations',
       0,
@@ -1481,6 +1483,7 @@ test('capture 03-admin-07-monitoring', async ({ page }) => {
       await expect(details(CLIENT_ROW)).toHaveCount(0);
       await tap(page, details(TASK_ROW));
       await expect(detailPanel(TASK_ROW)).toContainText(TASK_ROW.error_message);
+      await expect(detailPanel(TASK_ROW)).toContainText('Scheduled task: Event reminders');
       await expect(main.getByText('Scheduled task', { exact: true })).toBeVisible();
       await centre(page, detailPanel(TASK_ROW));
     });

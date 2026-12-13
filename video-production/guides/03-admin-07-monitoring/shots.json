@@ -59,7 +59,7 @@
     },
     {
       "id": "errors-task",
-      "say": "Scheduled jobs report here too. Filter by scheduled task failures. Last night, event reminders lost the database connection. The message names the task, which runs again on its next schedule."
+      "say": "Scheduled jobs report here too. Filter by scheduled task failures. Last night, event reminders lost the database connection. The entry names the task, which runs again on its next schedule, and points to the server log for the cause."
     },
     {
       "id": "errors-burst",
