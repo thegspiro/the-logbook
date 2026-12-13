@@ -1190,6 +1190,9 @@ async function mock(page: Page) {
   await page.route('**/api/v1/training/module-config/config', (route) => json(route, { shift_reports_enabled: true }));
   await page.route('**/api/v1/admin-hub/scheduling/summary**', (route) => json(route, HUB_SUMMARY));
   await page.route('**/api/v1/scheduling/summary**', (route) => json(route, SCHEDULING_SUMMARY));
+  await page.route('**/api/v1/scheduling/my-hours-history**', (route) =>
+    json(route, { current_month: { hours: 36, shifts: 3, calls: 7 }, months: [], years: [], all_time: { hours: 6120 } })
+  );
 
   // ── Events ──
   await page.route(
