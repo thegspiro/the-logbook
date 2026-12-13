@@ -168,7 +168,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                 type="button"
                 onClick={() => setSchemeOverride(value)}
                 aria-pressed={scheme === value}
-                className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${
+                className={`touch-target-phone flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${
                   scheme === value ? 'bg-red-800 text-white' : 'text-theme-text-muted hover:text-theme-text-primary'
                 }`}
               >
