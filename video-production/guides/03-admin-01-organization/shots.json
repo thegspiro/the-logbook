@@ -1,0 +1,94 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTERS 1–2",
+  "series": "IT Manager Guide",
+  "chapter": "Chapters 1–2",
+  "title": "Organization Settings",
+  "callout": "Where the department's own settings live, and what each one does.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "The IT manager role",
+      "say": "This is the IT manager's guide. Setup made your account the System Owner, with the IT Manager position. That position holds every permission there is, including any added in later versions. Every module, every setting and every member's record is open to you.",
+      "speak": "This is the I.T. manager's guide. Setup made your account the System Owner, with the I.T. Manager position. That position holds every permission there is, including any added in later versions. Every module, every setting and every member's record is open to you."
+    },
+    {
+      "id": "admin-menu",
+      "say": "Administrator pages sit at the bottom of the menu, under Administration. Department Setup comes first. At the end of setup, you marked Review Organization Settings as reviewed. Here's what that screen holds."
+    },
+    {
+      "id": "org-group",
+      "say": "There's no single Settings item. Open the Organization Settings group, which holds Role Management, the Audit Log and more. Its first item, Organization, is the department's own settings. Select it."
+    },
+    {
+      "id": "sections",
+      "section": "General",
+      "say": "Organization Settings has eight sections across the top. Email, storage and sign-in were chosen during setup, and can be changed here. This chapter covers the first two, General and Modules."
+    },
+    {
+      "id": "profile",
+      "say": "General opens on Profile: the department's logo, name, timezone and short name, which every member sees. There's no Save button on this page. Each change saves itself, and the status beside the title says when it's done."
+    },
+    {
+      "id": "timezone",
+      "say": "The timezone matters most. Oakville's is America, Chicago: Central Time, chosen during setup. Every time a member sees is shown in it, and it decides when a day starts for expiry dates and compliance. Set it wrong, and dates can be a day out."
+    },
+    {
+      "id": "short-name",
+      "say": "Short Name is used where the full name won't fit, such as beside the department's own shifts in a member's hours. Oakville types OFD. A moment after typing stops, it saves, and the status reads All changes saved.",
+      "speak": "Short Name is used where the full name won't fit, such as beside the department's own shifts in a member's hours. Oakville types O. F. D. A moment after typing stops, it saves, and the status reads All changes saved."
+    },
+    {
+      "id": "logo",
+      "say": "The logo appears on the sign-in page, at the top of emails, and as the icon of the installed app. Upload logo replaces it, and Remove logo takes it off. Use a PNG or JPEG file under two megabytes. The hint also lists SVG, but the server turns SVG files away."
+    },
+    {
+      "id": "layout",
+      "say": "Below that is the Navigation Layout: Left sidebar or Top bar. It applies to everyone in the department, not just this browser. Oakville chose the sidebar. With the top bar, groups that don't fit move into a More menu."
+    },
+    {
+      "id": "contact",
+      "say": "Contact holds the department's phone, email, website and county. The email is printed at the foot of department emails, so a mistyped address isn't saved, and the last good one stays. Oakville adds its website."
+    },
+    {
+      "id": "addresses",
+      "say": "Addresses holds the mailing address from setup. Same as mailing address is ticked, so the station's physical address is the same one. Untick it to enter a different address."
+    },
+    {
+      "id": "modules",
+      "section": "Modules",
+      "say": "Modules turns parts of The Logbook on and off. Members, Events and Documents are always on. Standard Modules lists twelve more, and Oakville runs the six it chose during setup."
+    },
+    {
+      "id": "disable",
+      "say": "Disabling a module hides it from every member's menu. Anyone who opens one of its pages is told it's switched off, and that an administrator can turn it back on. Nothing is deleted. Turn it on again, and the records are all still there."
+    },
+    {
+      "id": "enable-reports",
+      "say": "Oakville wants reports. Select Enable beside Reports and Analytics. It saves straight away, and Reports appears in the menu under Administration, for everyone allowed to view reports."
+    },
+    {
+      "id": "additional",
+      "say": "Additional Modules stay off until you turn them on. Elections is on, from setup. Further down is History: the department's archive of past members and the Honor Roll."
+    },
+    {
+      "id": "moved",
+      "section": "Settings that live elsewhere",
+      "say": "At the foot of every section is a link to Members Administration, Settings. Contact visibility, membership IDs, the rank ladder, membership tiers, leave of absence and EVOC levels are there, because they're about the roster.",
+      "speak": "At the foot of every section is a link to Members Administration, Settings. Contact visibility, membership I.D.s, the rank ladder, membership tiers, leave of absence and E-VOC levels are there, because they're about the roster."
+    },
+    {
+      "id": "outro",
+      "say": "One thing you won't find is a department colour scheme. Each member picks light, dark, system or high contrast for themselves, under My Account, Appearance. Next in this guide: adding members and importing your roster."
+    }
+  ]
+}
