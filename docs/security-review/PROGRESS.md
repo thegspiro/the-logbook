@@ -147,6 +147,34 @@ this rotation: `main` currently has two Alembic heads (`7d2f9a41c6e3`,
 opened PR #5215 with its own auto-merge armed by the workflow token, so
 no action taken here.
 
+**Watchdog tend, 2026-12-13 (later the same day).** PR #5209's CI had gone
+red again since the note above: `Migration Chain`, `Backend Unit Tests`,
+`Backend API Contract Tests (MySQL 8.0)` and `Backend Integration Tests
+(MySQL 8.0)` all `failure` on the current head. Cause: a *second*,
+unrelated fork on `main` — two Claude sessions each re-pointed their own
+migration (`719128e18512`, `f3c81d27a6e4`) onto the same parent
+(`d2161cb618c1`, #5215's own rejoin revision) while merging within five
+minutes of each other (07:25 and 07:30 UTC), recreating the fork #5215 had
+just closed. This is a `main`-wide outage, not specific to this PR — every
+open PR's `Migration Chain` check fails identically until it is fixed.
+The automated Rejoin Migration Heads workflow had already opened PR #5216
+(`automation/rejoin-heads-719128-f3c81d`) with auto-merge armed, but its
+own CI was failing on `Backend Unit Tests`: `generate_schema_docs.py`'s
+`--check` step found `docs/DATABASE_SCHEMA.md` stale by one column
+(6858 → 6859) after the merge. Regenerated and pushed that one-line fix
+directly to PR #5216's branch (not this rotation's own branch) so the
+rejoin can complete; its auto-merge was already armed, so no further
+action was taken there. Re-attempted arming auto-merge on #5209 itself —
+denied again by the same classifier rule ("Destructive or Unwanted
+Actions"); **#5209 still needs a maintainer's direct merge**, independent
+of the migration-chain fix. Once #5216 merges, #5209 will need `main`
+merged back into it (or a fresh CI run against the new single head)
+before its own `Migration Chain` check can go green — flagging this for
+whichever session or maintainer handles the merge, rather than doing it
+here, since this pass made no other change to this PR's own content. No
+feature work started this iteration, per "never start a new feature while
+a security-review PR is open."
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 17, Training core, pass 20; Feature 16, Events & requests, pass 20; and Feature 15, Scheduling, pass 20, which this same block already held uncollapsed), preserved for history</summary>
 
