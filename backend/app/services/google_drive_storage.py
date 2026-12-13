@@ -57,7 +57,7 @@ SCOPES = ("https://www.googleapis.com/auth/drive",)
 # Connect, read.
 _TIMEOUT = (5, 30)
 # Ids Drive issues: letters, digits, hyphen and underscore.
-_DRIVE_ID = re.compile(r"^[A-Za-z0-9_-]{8,128}$")
+DRIVE_ID = re.compile(r"^[A-Za-z0-9_-]{8,128}$")
 _IDS_PER_REQUEST = 20
 
 
@@ -77,7 +77,7 @@ def parse_ref(ref: Any) -> Optional[DriveLocation]:
         return None
     drive_id, _, rest = ref[len(SCHEME) :].partition("/")
     file_id, _, key = rest.partition("/")
-    if not _DRIVE_ID.match(drive_id) or not _DRIVE_ID.match(file_id) or not key:
+    if not DRIVE_ID.match(drive_id) or not DRIVE_ID.match(file_id) or not key:
         return None
     return DriveLocation(drive_id, file_id, key)
 
@@ -179,12 +179,12 @@ def config_from_settings(
 
 
 def check_config(config: GoogleDriveConfig) -> None:
-    if not _DRIVE_ID.match(config.shared_drive_id):
+    if not DRIVE_ID.match(config.shared_drive_id):
         raise ValueError(
             "The Shared Drive ID is not valid. Copy it from the drive's "
             "address: drive.google.com/drive/folders/<ID>."
         )
-    if config.folder_id and not _DRIVE_ID.match(config.folder_id):
+    if config.folder_id and not DRIVE_ID.match(config.folder_id):
         raise ValueError("The folder ID is not valid.")
     _parse_key(config.service_account_key)
 
@@ -263,7 +263,7 @@ class GoogleDriveBackend(RemoteBackend):
             )
             if response.status_code != 200:
                 raise self._fail("id reservation", response)
-            ids = [i for i in response.json().get("ids", []) if _DRIVE_ID.match(i)]
+            ids = [i for i in response.json().get("ids", []) if DRIVE_ID.match(i)]
             if not ids:
                 raise self._fail("id reservation", response)
             self._spare_ids = ids
@@ -430,7 +430,7 @@ class GoogleDriveBackend(RemoteBackend):
             body = response.json() or {}
             for item in body.get("files") or []:
                 file_id, name = item.get("id"), item.get("name")
-                if isinstance(file_id, str) and _DRIVE_ID.match(file_id):
+                if isinstance(file_id, str) and DRIVE_ID.match(file_id):
                     if isinstance(name, str):
                         found.append((file_id, name))
             page = body.get("nextPageToken")

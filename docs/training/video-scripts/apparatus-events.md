@@ -191,6 +191,16 @@ member count, add a note and press **Send email**.
 > members that is before you send. One email lists every night that still
 > has an open seat. Members who turned off volunteer call emails are skipped.
 
+### Not in the 2026-11-17 recording: messaging the crew
+
+**Message crew** was added on 2026-12-12. To cover it, record one more short
+scene on a coordinator's crew card: press **Message crew**, type a note, send,
+and show the "Crew last messaged" line.
+
+> Need to reach the crew? Message crew sends everyone with a seat on this
+> night an email and a notice in the app. It goes to this night only, and the
+> card shows what was last sent.
+
 ### Not in the 2026-11-17 recording: approving sign-ups
 
 **Coordinator approves self sign-ups** was added on 2026-11-23. To cover it,

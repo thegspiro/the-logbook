@@ -6,11 +6,12 @@ and report export.
 """
 
 import asyncio
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
 from typing import Any, List, Optional
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,17 +19,31 @@ from app.api.dependencies import require_permission, user_has_permission
 from app.api.prospect_privacy import get_hidden_prospect_ids
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.security_middleware import check_rate_limit
 from app.core.utils import ensure_found, safe_error_detail
 from app.models.analytics import SavedReport
 from app.models.user import Organization, User
 from app.schemas.reports import (
+    GoogleSheetsExportResponse,
+    GoogleSheetsExportStatus,
     ReportExportRequest,
+    ReportExportSource,
     ReportRequest,
     SavedReportCreate,
     SavedReportResponse,
     SavedReportUpdate,
 )
+from app.services.directory_account_service import DirectoryAccountService
 from app.services.document_provenance import preparer_label
+from app.services.google_sheets_export import (
+    GoogleSheetsExporter,
+    GoogleSheetsExportError,
+    SheetsTarget,
+    target_for,
+)
+from app.services.integration_services.google_workspace_service import (
+    GOOGLE_WORKSPACE_PROVIDER,
+)
 from app.services.report_export import (
     XLSX_MEDIA_TYPE,
     export_filename,
@@ -36,7 +51,12 @@ from app.services.report_export import (
     render_report_pdf,
     render_report_xlsx,
 )
-from app.services.report_tables import build_export_table, export_spec, report_title
+from app.services.report_tables import (
+    ExportTable,
+    build_export_table,
+    export_spec,
+    report_title,
+)
 from app.services.reports_service import ReportsService
 from app.services.saved_report_schedule import (
     PII_REPORT_PERMISSIONS as _PII_REPORT_PERMISSIONS,
@@ -186,36 +206,56 @@ async def generate_report(
     return report
 
 
-@router.post("/export")
-async def export_report(
-    request: ReportExportRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("reports.view")),
-    hidden_prospect_ids: set[str] = Depends(get_hidden_prospect_ids),
-):
-    """Download a report as PDF, CSV or an Excel workbook (``xlsx``).
+@dataclass(frozen=True)
+class _ExportRun:
+    """A report re-run for an export, and what its audit row records."""
 
-    The report is run again here, under the same gates as Generate and Run,
-    rather than printed from rows the browser holds: the file is what the
-    server would show this caller, and the audit row records a fact. A report
-    listing members' personal data also needs the permission that guards that
-    data at its source (RPT-3).
+    report_type: str
+    filters: dict[str, Any]
+    start_date: Optional[date]
+    end_date: Optional[date]
+    title: Optional[str]
+    saved_report_id: Optional[str]
+    table: ExportTable
 
-    **Requires permission: reports.view**
+    def audit_data(self, export_format: str, **extra: Any) -> dict[str, Any]:
+        # Ids and parameters only, never the report's content.
+        return {
+            "report_type": self.report_type,
+            "format": export_format,
+            "saved_report_id": self.saved_report_id,
+            "start_date": _iso_date(self.start_date),
+            "end_date": _iso_date(self.end_date),
+            "filter_keys": sorted(str(key) for key in self.filters),
+            "row_count": len(self.table.rows),
+            **extra,
+        }
+
+
+async def _run_for_export(
+    source: ReportExportSource,
+    db: AsyncSession,
+    current_user: User,
+    hidden_prospect_ids: set[str],
+) -> _ExportRun:
+    """Re-run the report an export names, under Generate's and Run's gates.
+
+    Every export path goes through here, so a download and a Google Sheet are
+    refused for exactly the same callers.
     """
     title: Optional[str] = None
     saved_report_id: Optional[str] = None
-    if request.saved_report_id is not None:
-        saved = await _active_saved_report(db, request.saved_report_id, current_user)
+    if source.saved_report_id is not None:
+        saved = await _active_saved_report(db, source.saved_report_id, current_user)
         report_type = saved.report_type
         filters = saved.filters or {}
         start_date, end_date = await _saved_report_dates(db, filters, current_user)
         title = saved.name
         saved_report_id = str(saved.id)
     else:
-        report_type = str(request.report_type)
-        filters = request.filters or {}
-        start_date, end_date = request.start_date, request.end_date
+        report_type = str(source.report_type)
+        filters = source.filters or {}
+        start_date, end_date = source.start_date, source.end_date
 
     _enforce_report_pii_permission(current_user, report_type)
     if report_type not in export_spec():
@@ -234,7 +274,37 @@ async def export_report(
     )
     if "error" in report:
         raise HTTPException(status_code=400, detail=report["error"])
-    table = build_export_table(report_type, report, title=title)
+    return _ExportRun(
+        report_type=report_type,
+        filters=filters,
+        start_date=start_date,
+        end_date=end_date,
+        title=title,
+        saved_report_id=saved_report_id,
+        table=build_export_table(report_type, report, title=title),
+    )
+
+
+@router.post("/export")
+async def export_report(
+    request: ReportExportRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("reports.view")),
+    hidden_prospect_ids: set[str] = Depends(get_hidden_prospect_ids),
+):
+    """Download a report as PDF, CSV or an Excel workbook (``xlsx``).
+
+    The report is run again here, under the same gates as Generate and Run,
+    rather than printed from rows the browser holds: the file is what the
+    server would show this caller, and the audit row records a fact. A report
+    listing members' personal data also needs the permission that guards that
+    data at its source (RPT-3).
+
+    **Requires permission: reports.view**
+    """
+    run = await _run_for_export(request, db, current_user, hidden_prospect_ids)
+    report_type, title, table = run.report_type, run.title, run.table
+    start_date, end_date = run.start_date, run.end_date
 
     org_id = str(current_user.organization_id)
     today = await resolve_org_today(db, org_id)
@@ -273,24 +343,15 @@ async def export_report(
         content = render_report_csv(table)
         media_type = "text/csv; charset=utf-8"
 
-    # Ids and parameters only, never the report's content; written after the
-    # file exists, so a refused or failed export leaves no row.
+    # Written after the file exists, so a refused or failed export leaves no
+    # row.
     await log_audit_event(
         db=db,
         event_type="report_exported",
         event_category="reports",
         severity="info",
-        event_data={
-            "report_type": report_type,
-            "format": request.format,
-            "saved_report_id": saved_report_id,
-            "start_date": _iso_date(start_date),
-            "end_date": _iso_date(end_date),
-            "filter_keys": sorted(str(key) for key in filters),
-            "row_count": len(table.rows),
-            # Printed on every page of a PDF, so a page traces back here.
-            "report_number": report_number,
-        },
+        # Printed on every page of a PDF, so a page traces back here.
+        event_data=run.audit_data(request.format, report_number=report_number),
         user_id=str(current_user.id),
         organization_id=org_id,
     )
@@ -308,6 +369,106 @@ async def export_report(
         content=content,
         media_type=media_type,
         headers={"Content-Disposition": disposition},
+    )
+
+
+async def _sheets_target(db: AsyncSession, organization_id: str) -> SheetsTarget:
+    """The department's reports folder, or 409 when there is none to use.
+
+    Only a connected, enabled Google Workspace integration that names a folder
+    counts; the folder itself is checked by that integration's Test.
+    """
+    integration = await DirectoryAccountService(db).active_integration(
+        organization_id, GOOGLE_WORKSPACE_PROVIDER
+    )
+    try:
+        target = target_for(integration) if integration is not None else None
+    except GoogleSheetsExportError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Google Sheets export is not set up. An administrator connects "
+                "Google Workspace and sets its reports folder."
+            ),
+        )
+    return target
+
+
+@router.get("/google-sheets/status", response_model=GoogleSheetsExportStatus)
+async def google_sheets_export_status(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("reports.view")),
+):
+    """Whether the department can send reports to Google Sheets.
+
+    Answers only yes or no; the folder and the account are an
+    administrator's concern, on the Integrations page.
+
+    **Requires permission: reports.view**
+    """
+    try:
+        await _sheets_target(db, str(current_user.organization_id))
+    except HTTPException:
+        return GoogleSheetsExportStatus(available=False)
+    return GoogleSheetsExportStatus(available=True)
+
+
+@router.post("/export/google-sheets", response_model=GoogleSheetsExportResponse)
+async def export_report_to_google_sheets(
+    source: ReportExportSource,
+    http_request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("reports.view")),
+    hidden_prospect_ids: set[str] = Depends(get_hidden_prospect_ids),
+):
+    """Create a Google Sheet of a report in the department's Shared Drive.
+
+    The report is re-run under exactly the download's gates, including the
+    personal-data permission of RPT-3, and the sheet is the Excel workbook
+    the download serves, converted by Drive. Anyone with access to that
+    Shared Drive can read the sheet: what reaches it leaves The Logbook's
+    permissions behind, which is the department's choice of folder.
+
+    **Requires permission: reports.view**
+    """
+    # Each call makes a file in the department's drive and spends its Drive
+    # quota; a double-click or a stuck key should not make dozens.
+    await check_rate_limit(
+        http_request,
+        max_requests=10,
+        window_seconds=60,
+        lockout_seconds=60,
+        scope="report_google_sheets_export",
+        account=str(current_user.id),
+    )
+    org_id = str(current_user.organization_id)
+    target = await _sheets_target(db, org_id)
+    run = await _run_for_export(source, db, current_user, hidden_prospect_ids)
+    today = await resolve_org_today(db, org_id)
+    workbook = await asyncio.to_thread(render_report_xlsx, run.table)
+    name = export_filename(run.table.title, today, "xlsx").removesuffix(".xlsx")
+    try:
+        created = await asyncio.to_thread(
+            GoogleSheetsExporter(target).upload, name, workbook
+        )
+    except GoogleSheetsExportError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+    # After the sheet exists, so a refused or failed export leaves no row;
+    # the file id is what finds the sheet in Drive's own activity log.
+    await log_audit_event(
+        db=db,
+        event_type="report_exported",
+        event_category="reports",
+        severity="info",
+        event_data=run.audit_data("google_sheets", drive_file_id=created.file_id),
+        user_id=str(current_user.id),
+        organization_id=org_id,
+    )
+    return GoogleSheetsExportResponse(
+        file_id=created.file_id, url=created.url, row_count=len(run.table.rows)
     )
 
 

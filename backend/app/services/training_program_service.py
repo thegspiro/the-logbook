@@ -100,6 +100,7 @@ from app.utils.checklist import (
     prune_done_ids,
     to_storage,
 )
+from app.utils.hours import meets_recorded_hours
 from app.utils.json_ids import json_array_contains, normalize_id_list
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import PROGRAM_ENROLLMENT, lock_organization_scope
@@ -202,10 +203,25 @@ def compliance_projection(
     requirement carries its count ("4 of 6 hours" is 4 and 67%); a status
     requirement (certification, skills, test) is all or nothing. Only a met
     requirement is complete; a lapsed one is worth nothing, as on My Training.
+
+    One departure from the grader: an hours requirement it passed on the
+    quarter-hour figure shown is not complete here until the recorded total
+    reaches the target. Completing a program acts (an EVOC program certifies
+    a driver), so it needs the full hours (owner decision, 2026-12-13). An
+    excused requirement owes nothing and stays complete.
     """
     met = ev.status == TrainingStatus.COMPLETED.value
     required = ev.progress_required
     current = ev.progress_current
+    if (
+        met
+        and ev.progress_unit == "hours"
+        and not ev.excused
+        and required
+        and current is not None
+        and not meets_recorded_hours(current, required)
+    ):
+        met = False
     if required and required > 0 and current is not None:
         value = float(current)
         if met:

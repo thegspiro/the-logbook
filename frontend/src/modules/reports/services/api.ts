@@ -8,6 +8,7 @@ import { createApiClient } from '../../../utils/createApiClient';
 import { filenameFromContentDisposition, type DownloadedFile } from '../../../utils/fileDownload';
 import type {
   AvailableReportsResponse,
+  GoogleSheetsExportResult,
   ReportData,
   ReportExportFormat,
   ReportExportSource,
@@ -50,6 +51,29 @@ export const reportsApiService = {
       blob: response.data,
       filename: filenameFromContentDisposition(typeof header === 'string' ? header : undefined) ?? fallbackName,
     };
+  },
+
+  /** Whether the department has a Google Sheets reports folder connected. */
+  async getGoogleSheetsExportStatus(): Promise<boolean> {
+    const response = await api.get<{ available: boolean }>('/reports/google-sheets/status');
+    return response.data.available === true;
+  },
+
+  /**
+   * Have the server re-run the report and create it as a Google Sheet in the
+   * department's Shared Drive. The server audits it; nothing is downloaded.
+   */
+  async exportToGoogleSheets(source: ReportExportSource): Promise<GoogleSheetsExportResult> {
+    // signature_lines belongs to a PDF; the sheet has no page to sign.
+    const { signature_lines: _unused, ...report } = source;
+    // `timeout: 0` rather than the default 30 seconds: Drive converts the
+    // workbook before it answers, and the server bounds that wait itself
+    // (40 seconds, inside nginx's 60). Giving up first would report a failure
+    // for a sheet that was made, and a retry would make a second one.
+    const response = await api.post<GoogleSheetsExportResult>('/reports/export/google-sheets', report, {
+      timeout: 0,
+    });
+    return response.data;
   },
 };
 

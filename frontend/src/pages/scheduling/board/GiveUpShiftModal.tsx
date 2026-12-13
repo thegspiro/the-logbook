@@ -356,7 +356,7 @@ export const GiveUpShiftModal: React.FC<GiveUpShiftModalProps> = ({
           </h4>
           <p className="text-theme-text-secondary mx-auto mt-1.5 max-w-[380px] text-sm">
             {choice === 'trade'
-              ? `You are still on the roster until ${target?.user_name ?? 'they'} accept. If nobody accepts, the ${shiftNoun(shift)} stays yours and the duty officer is notified.`
+              ? `You are still on the roster until ${target?.user_name ? `${target.user_name} accepts` : 'they accept'}. If nobody accepts, the ${shiftNoun(shift)} stays yours and the duty officer is notified.`
               : 'The seat is back on the calendar and the duty officer has been notified. Anyone qualified can now claim it.'}
           </p>
         </div>

@@ -2493,12 +2493,15 @@ class TestSwapRequests:
     ):
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        # Tomorrow, not today: a targeted offer is refused once the shift's
+        # member signup window has closed, and today's 07:00 has passed for
+        # most of every day.
+        day = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
-                "shift_date": today,
-                "start_time": datetime(today.year, today.month, today.day, 7),
+                "shift_date": day,
+                "start_time": datetime(day.year, day.month, day.day, 7),
             },
             uuid.UUID(user_id),
         )
@@ -2508,11 +2511,12 @@ class TestSwapRequests:
             {"user_id": user_id, "position": "firefighter"},
             uuid.UUID(user_id),
         )
-        swap, _ = await svc.create_swap_request(
+        swap, error = await svc.create_swap_request(
             uuid.UUID(org_id),
             uuid.UUID(user_id),
             {"offering_shift_id": shift.id, "target_user_id": user2_id},
         )
+        assert error is None, error
         swap_id = uuid.UUID(swap.id)
 
         result, err = await svc.review_swap_request(

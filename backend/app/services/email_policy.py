@@ -173,6 +173,8 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         includes=(
             "Messages sent from Communications > Messages",
             "Announcements an event's organizer sends about an event",
+            "A message the coordinator sends the crew of an apparatus night "
+            "you hold a seat on",
         ),
         rationale=(
             "Email is the channel of record for department announcements; "

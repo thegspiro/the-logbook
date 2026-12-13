@@ -64,7 +64,7 @@ def _step_facts() -> str:
     return facts(
         [
             [
-                fact("Member", "{{member_name}}"),
+                fact("Member evaluated", "{{member_name}}"),
                 fact("Review period", "{{period_name}}"),
             ],
             [fact("Step", "{{step_label}}"), fact("Due", "{{due_date}}")],
@@ -80,7 +80,7 @@ Hello {{{{recipient_name}}}},
 
 {{{{summary}}}}
 
-Member: {{{{member_name}}}}
+Member evaluated: {{{{member_name}}}}
 Review period: {{{{period_name}}}}
 Step: {{{{step_label}}}}
 Due: {{{{due_date}}}}
@@ -141,7 +141,12 @@ FINALIZED_HTML = build_shell(
         <p>{{summary}}</p>
 """
     + facts(
-        [[fact("Member", "{{member_name}}"), fact("Review period", "{{period_name}}")]],
+        [
+            [
+                fact("Member evaluated", "{{member_name}}"),
+                fact("Review period", "{{period_name}}"),
+            ]
+        ],
         panel=True,
     )
     + """        <p>You can read it and download its PDF in the Logbook.</p>
@@ -156,7 +161,7 @@ Hello {{recipient_name}},
 
 {{summary}}
 
-Member: {{member_name}}
+Member evaluated: {{member_name}}
 Review period: {{period_name}}
 
 You can read it and download its PDF in the Logbook.
@@ -172,7 +177,12 @@ AMENDED_HTML = build_shell(
         <p>{{summary}}</p>
 """
     + facts(
-        [[fact("Member", "{{member_name}}"), fact("Review period", "{{period_name}}")]],
+        [
+            [
+                fact("Member evaluated", "{{member_name}}"),
+                fact("Review period", "{{period_name}}"),
+            ]
+        ],
         panel=True,
     )
     + """        <p>Why it was amended is recorded with the evaluation in the
@@ -188,7 +198,7 @@ Hello {{recipient_name}},
 
 {{summary}}
 
-Member: {{member_name}}
+Member evaluated: {{member_name}}
 Review period: {{period_name}}
 
 Why it was amended is recorded with the evaluation in the Logbook.
@@ -204,7 +214,12 @@ RESPONSE_HTML = build_shell(
         <p>{{summary}}</p>
 """
     + facts(
-        [[fact("Member", "{{member_name}}"), fact("Review period", "{{period_name}}")]],
+        [
+            [
+                fact("Member evaluated", "{{member_name}}"),
+                fact("Review period", "{{period_name}}"),
+            ]
+        ],
         panel=True,
     )
     + """        <p>The response is with the evaluation in the Logbook and on its
@@ -220,7 +235,7 @@ Hello {{recipient_name}},
 
 {{summary}}
 
-Member: {{member_name}}
+Member evaluated: {{member_name}}
 Review period: {{period_name}}
 
 The response is with the evaluation in the Logbook and on its PDF.

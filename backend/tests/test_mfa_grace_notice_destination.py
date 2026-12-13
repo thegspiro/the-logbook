@@ -9,10 +9,11 @@ grace banner.
 """
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from app.api import dependencies
 from app.api.dependencies import evaluate_mfa_requirement
 from app.core.error_codes import ERROR_CODE_CATALOG, ErrorCode
 
@@ -22,6 +23,8 @@ pytestmark = pytest.mark.unit
 def _privileged_member():
     return SimpleNamespace(
         id="user-1",
+        organization_id="org-1",
+        email="chief@example.com",
         username="chief",
         positions=[SimpleNamespace(permissions=["audit.export"])],
         rank=None,
@@ -31,14 +34,13 @@ def _privileged_member():
 
 
 async def _notice_kwargs():
+    """The notice the start stages for delivery once the request commits."""
     db = MagicMock()
-    db.flush = AsyncMock()
-    with patch(
-        "app.utils.security_notifications.notify_security_event", AsyncMock()
-    ) as notify:
-        await evaluate_mfa_requirement(db, _privileged_member(), False)
-    notify.assert_awaited_once()
-    return notify.await_args.kwargs
+    db.info = {}
+    db.execute = AsyncMock(return_value=SimpleNamespace(rowcount=1))
+    await evaluate_mfa_requirement(db, _privileged_member(), False)
+    ((_, notice),) = db.info[dependencies._GRACE_NOTICES]
+    return notice
 
 
 async def test_the_notice_links_to_the_security_tab():
