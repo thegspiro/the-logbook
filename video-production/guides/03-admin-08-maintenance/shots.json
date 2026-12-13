@@ -1,0 +1,91 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 9",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 9",
+  "title": "Maintenance & Operations",
+  "callout": "Check before you restart, back up before you update, and keep the keys apart from the backups.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Regular maintenance",
+      "say": "Last chapter set up the watch. This one is the routine checks, safe updates, and backups. The two red notices at the top are about the server itself. We'll come back to them."
+    },
+    {
+      "id": "weekly-errors",
+      "say": "Each week, open the Error Monitor and look for anything new. A failure that repeats on one page usually means something changed."
+    },
+    {
+      "id": "weekly-audit",
+      "say": "Then search the Audit Log for login failed. Each entry shows the account and the address. Where no account matched, the user reads system. Several failures from one address, against different accounts, is someone guessing passwords."
+    },
+    {
+      "id": "monthly-analytics",
+      "say": "Each month, open Platform Analytics. Are members signing in? Is a module turned on with nothing in it? Elections has never been used here. Promote it, or turn it off."
+    },
+    {
+      "id": "quarterly-roles",
+      "say": "Each quarter, review who holds which position. Filter the Audit Log by roles to see every change. Anyone who has left should no longer have an active account. And keep two administrators, so losing one never locks you out."
+    },
+    {
+      "id": "update-version",
+      "section": "Updating The Logbook",
+      "say": "The app doesn't tell you when the project releases a new version, so check its releases each month. Under My Account, the App section shows the version this browser runs. Check for updates compares it with your own server, not with the project."
+    },
+    {
+      "id": "update-before",
+      "say": "Before updating, take a backup. Then, on the server, run the preflight check from the upgrading notes, with the same compose files the server uses. In production, some settings stop the app from starting, such as rate limiting turned off. Preflight names them before you restart."
+    },
+    {
+      "id": "update-banner",
+      "say": "Then rebuild with the new version. The backend applies its database changes as it starts. Each open browser notices the new version within a few minutes, shows this banner, and reloads on the next page it opens."
+    },
+    {
+      "id": "update-refresh",
+      "say": "Dismiss it, and it comes back an hour later. If a device still shows the old version, Force refresh, on this page, clears its stored copy and loads the new one. Members stay signed in."
+    },
+    {
+      "id": "update-timing",
+      "say": "Mind the time of day. A restart runs again every daily job whose time has already passed today. Most remember what they sent, but the low stock email goes out a second time. Updating between midnight and half past twelve, before the first daily job, avoids that."
+    },
+    {
+      "id": "backup-service",
+      "section": "Backups",
+      "say": "Now backups. The production compose file includes a backup service. Every night at two in the morning, UTC, it saves the database, the uploaded files and the audit archives, and keeps thirty days of them.",
+      "speak": "Now backups. The production compose file includes a backup service. Every night at two in the morning, U T C, it saves the database, the uploaded files and the audit archives, and keeps thirty days of them."
+    },
+    {
+      "id": "backup-drill",
+      "say": "Every seventh backup, it loads the copy into a scratch database, checks the tables came back, and deletes it. If a backup or that check fails, only the backup service's log says so, so read it each week."
+    },
+    {
+      "id": "backup-encrypt",
+      "say": "This notice stays until backups are encrypted. On the server, run the backup key script once, and keep the private key it prints somewhere other than the server. From the next run, backups are encrypted, and older ones are converted."
+    },
+    {
+      "id": "backup-keys",
+      "say": "The backups leave out the encryption key and salt on purpose, so a stolen backup can't be read. Without them, neither can you. Keep both offline, in two places, then confirm it here. Only a fingerprint of the key is shown."
+    },
+    {
+      "id": "backup-confirm",
+      "say": "Dana's name and the time go in the audit log, and the notice clears. If you rotate the encryption key, which the documentation walks through, it comes back for the new key."
+    },
+    {
+      "id": "backup-offsite",
+      "say": "Two things the service can't do. The backups sit on the same server, so copy them somewhere else. And files a department keeps in its own storage bucket or shared drive aren't included. Back those up with the provider's own tools."
+    },
+    {
+      "id": "outro",
+      "say": "That's maintenance and operations. Next in this guide: privacy, retention and member data rights."
+    }
+  ]
+}
