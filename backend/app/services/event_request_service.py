@@ -54,6 +54,20 @@ STATUS_LABELS = {
 }
 
 
+def request_status_closing(status_value: str, org_name: str) -> str:
+    """The last line of the Event Request Status email (owner decision,
+    2026-12-12): a completed request is thanked for having the department —
+    the email a requester gets once the visit is over is the thank-you, rather
+    than a second email beside it — and every other status thanks them for the
+    request."""
+    if status_value == "completed":
+        return (
+            f"Thank you for having {org_name}. We hope everyone enjoyed the "
+            "visit, and we would be glad to come back."
+        )
+    return "Thank you for your request."
+
+
 def _event_settings_defaults() -> dict:
     """Read the events-module defaults.
 
@@ -827,6 +841,7 @@ async def send_request_notification(
                     if message
                     else ""
                 ),
+                "closing": request_status_closing(status_value, org_name),
                 "organization_name": org_name,
             }
 

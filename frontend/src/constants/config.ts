@@ -105,6 +105,15 @@ export const EVENT_RSVP_DEADLINE_SOON_MS = 48 * 60 * 60 * 1000; // 48 hours
 export const EVENT_MANDATORY_RSVP_WINDOW_DAYS = 60;
 export const EVENT_MANDATORY_RSVP_WINDOW_MIN_DAYS = 1;
 export const EVENT_MANDATORY_RSVP_WINDOW_MAX_DAYS = 365;
+/**
+ * Bounds and defaults for the outreach reminders' timing (Events settings →
+ * Outreach Reminders). Mirror `DAYS_MIN`, `DAYS_MAX` and `DEFAULTS` in
+ * backend/app/utils/outreach_reminders.py.
+ */
+export const OUTREACH_REMINDER_DAYS_MIN = 1;
+export const OUTREACH_REMINDER_DAYS_MAX = 30;
+export const OUTREACH_UNFILLED_ROLES_DEFAULT_DAYS_BEFORE = 3;
+export const OUTREACH_CLOSEOUT_DEFAULT_DAYS_AFTER = 1;
 /** How far back the list looks for mandatory events with no check-in. */
 export const EVENT_MISSED_LOOKBACK_DAYS = 30;
 /** Rows the "Needs You" band shows before collapsing the rest into a link. */

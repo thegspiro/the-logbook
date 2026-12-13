@@ -206,6 +206,8 @@ from app.utils.contact_visibility import load_contact_policy
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import assert_current_members, assert_in_org
 from app.utils.org_timezone import resolve_scheduling_timezone
+from app.utils.outreach_reminders import DEFAULTS as OUTREACH_REMINDER_DEFAULTS
+from app.utils.outreach_reminders import SETTINGS_KEY as OUTREACH_REMINDER_SETTINGS_KEY
 from app.utils.outreach_roles import settle_type_role_presets
 
 router = APIRouter()
@@ -1317,6 +1319,7 @@ EVENT_SETTINGS_DEFAULTS = {
     # to respond. Served to every member through /visible-event-types, since
     # the events page needs it and /settings is gated on events.manage.
     "mandatory_rsvp_window_days": MANDATORY_RSVP_WINDOW_DAYS_DEFAULT,
+    OUTREACH_REMINDER_SETTINGS_KEY: dict(OUTREACH_REMINDER_DEFAULTS),
 }
 
 

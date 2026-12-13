@@ -1046,6 +1046,17 @@ export interface EventModuleSettings {
   attendance_request_fallback_positions: Partial<Record<EventType, string | null>>;
   /** Days before an unanswered mandatory event starts that members are asked to respond. */
   mandatory_rsvp_window_days: number;
+  /** The reminders sent to an outreach event's organizers and outreach managers. */
+  outreach_reminders: OutreachReminderSettings;
+}
+
+export interface OutreachReminderSettings {
+  /** Warn when essential volunteer roles are still open shortly before the event. */
+  unfilled_roles_enabled: boolean;
+  unfilled_roles_days_before: number;
+  /** Ask for the headcount and "How it went" once the event is over. */
+  closeout_enabled: boolean;
+  closeout_days_after: number;
 }
 
 /** A transfer of an event to a new organizer and alternate. */

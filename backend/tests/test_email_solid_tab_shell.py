@@ -128,6 +128,7 @@ _ADDED_AFTER_THE_FREEZE = {
     EmailTemplateType.SCREENING_APPOINTMENT_REMINDER.value: "b911b3aee4e7",
     EmailTemplateType.SCREENING_EXPIRY_REMINDER.value: "1a54c458c998",
     EmailTemplateType.SCREENING_APPOINTMENT_DAY_OF.value: "bb4e71b335a0",
+    EmailTemplateType.OUTREACH_UNFILLED_ROLES.value: "a7d3e95c1f42",
     EmailTemplateType.APPLICATION_RECRUITMENT_PAUSED.value: "2ab993dafede",
     EmailTemplateType.APPLICATION_RECRUITMENT_REOPENED.value: "2ab993dafede",
 }
@@ -565,6 +566,17 @@ class TestTheMigrationsFrozenDefaults:
                 previous["subject"],
                 current["subject"],
             )
+        # c4e81a6f2d93 carried the Event Request Status bodies when their last
+        # line became {{closing}}, so a completed request is thanked for having
+        # the department. Its subject did not change.
+        outreach_wording = _load("*_c4e81a6f2d93_*.py")
+        status = "event_request_status"
+        carried[status] = (
+            outreach_wording.PREVIOUS[status]["html_body"],
+            outreach_wording.CURRENT[status]["html_body"],
+            outreach_wording.PREVIOUS[status]["text_body"],
+            outreach_wording.CURRENT[status]["text_body"],
+        )
         assert set(MIGRATION.DEFAULTS) == set(_DEFAULTS) - set(_ADDED_AFTER_THE_FREEZE)
         for template_type, frozen in MIGRATION.DEFAULTS.items():
             shipped = _DEFAULTS[template_type]

@@ -1485,12 +1485,26 @@ opt-out applies. `GET /member-audience/options` and `POST
   **Print summary** opens. An outreach event's **Guest
   headcount** card (`PUT /events/{id}/guest-headcount`, `events.manage`) sets or
   clears `events.guest_headcount`. The daily `guest_headcount_reminders` task
-  emails and notifies, once, the organizer and alternate (else the creator) who
-  hold `events.manage` of an outreach event that ended before today, within the
-  last 14 days, with no headcount. The email is the switchable **Guest Headcount
-  Reminder** template, under the member's **Event officer duties** preference;
-  the event's `custom_fields.guest_headcount_reminder_sent` records that it was
-  sent, and postponing clears it. _(2026-11-21)_ Beside it, a **How it went**
+  is the **close-out reminder**: it emails and notifies, once, the organizer
+  and alternate (else the creator) who hold `events.manage`, and every
+  Community Outreach Manager who does, about an outreach event that ended the
+  configured number of days ago (one by default), within the last 14 days, and
+  is still missing its headcount or **How it went**. It names whichever is
+  missing. The email is the switchable **Outreach Close-out Reminder**
+  template, under the member's **Event officer duties** preference; the
+  event's `custom_fields.guest_headcount_reminder_sent` records that it was
+  sent, and postponing clears it. _(2026-11-21; close-out and managers
+  2026-12-13)_ The daily `outreach_unfilled_roles_reminders` task (07:50) tells
+  the same people, once per event date, when an outreach event starting within
+  the configured number of days (three by default) still has open seats in a
+  role marked essential on its signup sheet. It lists them as "2 x Tour guide".
+  The email is the switchable **Outreach Roles Still Open** template, and
+  `custom_fields.outreach_unfilled_roles_reminder_sent` is cleared when the
+  start moves. Both reminders are switched on and timed under **Events
+  settings → Outreach Reminders** (`events.outreach_reminders`, 1–30 days). A
+  completed request's **Event Request Status** email ends with a thank-you for
+  having the department (`{{closing}}`) rather than "Thank you for your
+  request." _(2026-12-13)_ Beside it, a **How it went**
   card (`PUT /events/{id}/outreach-closeout`, same rule) records the outcome
   and follow-ups, the apparatus that attended, the materials handed out and
   whether photos were taken with the host's consent. The tab totals
