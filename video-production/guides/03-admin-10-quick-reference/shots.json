@@ -84,8 +84,8 @@
     },
     {
       "id": "report-export",
-      "say": "Download it as CSV, Excel or PDF. The server builds each file from live data, and records the download in the audit log.",
-      "speak": "Download it as C S V, Excel or P D F. The server builds each file from live data, and records the download in the audit log."
+      "say": "Download it as a comma-separated file, an Excel workbook or a PDF. The server builds each file from live data, and records the download in the audit log.",
+      "speak": "Download it as a comma-separated file, an Excel workbook or a P D F. The server builds each file from live data, and records the download in the audit log."
     },
     {
       "id": "outro",
