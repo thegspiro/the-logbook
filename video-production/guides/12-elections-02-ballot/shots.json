@@ -76,7 +76,7 @@
     {
       "id": "save-template",
       "section": "Saved ballots",
-      "say": "Save as Template keeps this ballot for next year. It stores the items, the voting method and the write-in setting, never candidates, voters, votes or attendance."
+      "say": "Save as Template keeps this ballot for next year. It stores the items, the voting method, and whether voters may type in a name that is not on the ballot. It never stores candidates, voters, votes or attendance."
     },
     {
       "id": "saved-list",
@@ -101,7 +101,7 @@
     },
     {
       "id": "on-behalf",
-      "say": "If they change their mind, Accept on their behalf restores them, labelled Accepted by manager, and emails them."
+      "say": "If the nominee changes their mind, the button that accepts for them puts the candidate back. The card then reads Accepted by manager, and the nominee gets an email."
     },
     {
       "id": "remove",
