@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**450 tables · 6857 columns · 1482 foreign keys**
+**450 tables · 6858 columns · 1482 foreign keys**
 
 ---
 
@@ -943,7 +943,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`training_session_requirements`](#training_session_requirements) | `TrainingSessionRequirement` | 5 | A session that counts toward a SESSION_ATTENDANCE requirement. |
 | [`training_sessions`](#training_sessions) | `TrainingSession` | 30 | Training Session model |
 | [`training_submissions`](#training_submissions) | `TrainingSubmission` | 29 | Training Submission model |
-| [`training_unmet_since`](#training_unmet_since) | `TrainingUnmetSince` | 6 | The first month-end a member was seen unmet on a requirement for which |
+| [`training_unmet_since`](#training_unmet_since) | `TrainingUnmetSince` | 7 | The first month-end a member was seen unmet on a requirement for which |
 | [`training_waivers`](#training_waivers) | `TrainingWaiver` | 13 | Training Waiver / Leave of Absence |
 | [`xapi_statements`](#xapi_statements) | `XAPIStatement` | 27 | xAPI (Experience API / Tin Can) Statement model |
 
@@ -14405,7 +14405,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **TrainingUnmetSince** · `app/models/training.py`
 
-> The first month-end a member was seen unmet on a requirement for which nothing else dates the lapse. The monthly training emails count days out of compliance from an expiry date, a rolling last-met date or a passed catch-up deadline where one exists. A requirement unmet with none of those starts its clock here. Written and cleared by ``monthly_training_report`` only: deleted the next time the requirement is seen met, so a later lapse starts a new clock.
+> The first month-end a member was seen unmet on a requirement for which nothing else dates the lapse. The monthly training emails count days out of compliance from an expiry date, a rolling last-met date or a passed catch-up deadline where one exists. A requirement unmet with none of those starts its clock here. Written and cleared by ``monthly_training_report`` only: deleted once the requirement is met, or in the first month-end report that does not count the lapse (the requirement not applying), so a later lapse starts a new clock.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -14414,6 +14414,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
 | `requirement_id` | VARCHAR(36) | no | FK |  | → `training_requirements.id` ON DELETE CASCADE |
 | `unmet_since` | DATE | no |  |  |  |
+| `last_reported_on` | DATE | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 
 **Indexes**

@@ -10,6 +10,8 @@ export type {
   EmailTemplateUpdate,
   EmailTemplatePreview,
   TemplatePreviewOverrides,
+  EmailAppearance,
+  EmailAppearanceChoice,
   EmailFooter,
   EmailFooterContactDetails,
   EmailFooterLibrary,

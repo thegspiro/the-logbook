@@ -208,6 +208,7 @@ describe('ComplianceRequirementsConfigPage — clearing a field on update', () =
       };
       mockGetConfig.mockResolvedValue({ ...baseConfig, monthlyEmails });
       await renderLoaded();
+      await userEvent.clear(screen.getByPlaceholderText('30, 14, 7'));
 
       await userEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
 
@@ -379,6 +380,7 @@ describe('ComplianceRequirementsConfigPage — a refused save says why', () => {
   it("shows the server's reason, not a bare failure", async () => {
     const user = userEvent.setup();
     await renderLoaded();
+    await user.clear(screen.getByPlaceholderText('30, 14, 7'));
 
     await user.click(screen.getByRole('button', { name: 'Save Configuration' }));
 

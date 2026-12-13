@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TemplatePreview } from './TemplatePreview';
 
@@ -104,5 +104,92 @@ describe('TemplatePreview', () => {
 
     const refreshBtn = screen.getByRole('button', { name: /refresh/i });
     expect(refreshBtn).toBeDisabled();
+  });
+
+  describe('appearance switch', () => {
+    const darkDoc =
+      '<html><head><style data-inline="false">@media (prefers-color-scheme: dark) { body { color: #fff !important; } }</style></head><body>x</body></html>';
+
+    afterEach(() => document.documentElement.classList.remove('dark'));
+
+    const written = () => {
+      const frame = screen.getByTitle<HTMLIFrameElement>('Email template preview');
+      return frame.contentDocument?.documentElement.outerHTML ?? '';
+    };
+
+    it('starts on the app theme, not the device setting, and switches on request', async () => {
+      const user = userEvent.setup();
+      render(
+        <TemplatePreview
+          preview={{ subject: 'S', html_body: darkDoc, text_body: 't' }}
+          isPreviewing={false}
+          onRefresh={vi.fn()}
+        />
+      );
+
+      expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
+      expect(written()).toContain('@media not all');
+
+      await user.click(screen.getByRole('button', { name: 'Dark' }));
+      expect(written()).toContain('@media all');
+      expect(written()).not.toContain('not all');
+    });
+
+    it('starts dark when the app is in dark mode', () => {
+      document.documentElement.classList.add('dark');
+      render(
+        <TemplatePreview
+          preview={{ subject: 'S', html_body: darkDoc, text_body: 't' }}
+          isPreviewing={false}
+          onRefresh={vi.fn()}
+        />
+      );
+      expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('follows an app theme change made before the admin picks an appearance', async () => {
+      render(
+        <TemplatePreview
+          preview={{ subject: 'S', html_body: darkDoc, text_body: 't' }}
+          isPreviewing={false}
+          onRefresh={vi.fn()}
+        />
+      );
+      expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
+
+      act(() => document.documentElement.classList.add('dark'));
+
+      expect(await screen.findByRole('button', { name: 'Dark', pressed: true })).toBeInTheDocument();
+      expect(written()).toContain('@media all');
+    });
+
+    it('keeps an appearance the admin picked when the app theme changes', async () => {
+      const user = userEvent.setup();
+      render(
+        <TemplatePreview
+          preview={{ subject: 'S', html_body: darkDoc, text_body: 't' }}
+          isPreviewing={false}
+          onRefresh={vi.fn()}
+        />
+      );
+      await user.click(screen.getByRole('button', { name: 'Light' }));
+
+      act(() => document.documentElement.classList.add('dark'));
+      await Promise.resolve();
+
+      expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
+      expect(written()).toContain('@media not all');
+    });
+
+    it('is not offered for a document with no dark rendering', () => {
+      render(
+        <TemplatePreview
+          preview={{ subject: 'S', html_body: '<html><body>x</body></html>', text_body: 't' }}
+          isPreviewing={false}
+          onRefresh={vi.fn()}
+        />
+      );
+      expect(screen.queryByRole('group', { name: 'Preview appearance' })).not.toBeInTheDocument();
+    });
   });
 });

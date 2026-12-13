@@ -302,23 +302,32 @@ class TestConfigService:
             }
         ]
 
-    async def test_get_available_positions_returns_id_name_and_slug_only(self):
-        # The pickers need nothing more (the slug names a position in the
-        # monthly emails' recipient setting), and a compliance officer without
-        # positions.view must not be able to read a position's permissions here.
+    async def test_get_available_positions_does_not_return_permissions(self):
+        # The pickers need the id, name and slug (the slug names a position in
+        # the monthly emails' recipient setting) plus a holder count; a
+        # compliance officer without positions.view must not be able to read a
+        # position's permissions here.
         position = SimpleNamespace(
             id="pos-1",
             name="Life Member - Non-Operational",
             slug="life_member",
             permissions=["settings.manage"],
         )
-        db = _db([_all([position])])
+        counts = MagicMock()
+        counts.all.return_value = [
+            ("pos-1", "u-1", "a@x.test"),
+            ("pos-1", "u-2", "b@x.test"),
+            ("pos-1", "u-3", ""),
+        ]
+        db = _db([_all([position]), counts])
         out = await ComplianceConfigService(db).get_available_positions("org-1")
         assert out == [
             {
                 "id": "pos-1",
                 "name": "Life Member - Non-Operational",
                 "slug": "life_member",
+                "holders": 2,
+                "offices": [],
             }
         ]
 

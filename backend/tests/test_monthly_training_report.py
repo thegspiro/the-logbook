@@ -363,6 +363,136 @@ class TestTheReport:
         )
         assert await rows() == []
 
+    async def test_a_lapse_date_does_not_survive_a_gap_where_it_stopped_applying(
+        self, db_session
+    ):
+        """A lapse that stops being reported is over, whether or not the
+        member met it: a requirement switched off for December and back on for
+        January starts a new lapse on January 31, not the November 30 one."""
+        from app.models.training import DueDateType, TrainingUnmetSince
+
+        org, member = await _department(db_session)
+        req = await _requirement(
+            db_session,
+            org,
+            name="Rolling CE",
+            required_hours=12.0,
+            due_date_type=DueDateType.ROLLING,
+            rolling_period_months=12,
+        )
+
+        async def rows():
+            result = await db_session.execute(
+                select(TrainingUnmetSince.unmet_since).where(
+                    TrainingUnmetSince.organization_id == org.id
+                )
+            )
+            return result.scalars().all()
+
+        await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        assert await rows() == [date(2026, 11, 30)]
+
+        req.active = False
+        await db_session.flush()
+        await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90, persist=False
+        )
+        assert await rows() == [date(2026, 11, 30)], "a preview clears nothing"
+        await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        assert await rows() == []
+
+        req.active = True
+        await db_session.flush()
+        back = await report.build_monthly_report(
+            db_session, org, date(2027, 2, 1), expiring_within_days=90
+        )
+        (lapse,) = back.members[0].lapses
+        assert lapse.since == date(2027, 1, 31)
+        assert member.id == back.members[0].graded.member.id
+
+    async def test_a_retry_in_the_same_period_keeps_a_reported_lapse_date(
+        self, db_session
+    ):
+        """The send rebuilds the month's report each day of its window. A
+        requirement switched off on the 2nd, after the 1st reported its lapse,
+        did not stop applying at that month end: the retry keeps the date, and
+        the lapse is still dated from it once switched back on."""
+        from app.models.training import DueDateType, TrainingUnmetSince
+
+        org, _member = await _department(db_session)
+        req = await _requirement(
+            db_session,
+            org,
+            name="Rolling CE",
+            required_hours=12.0,
+            due_date_type=DueDateType.ROLLING,
+            rolling_period_months=12,
+        )
+        await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        req.active = False
+        await db_session.flush()
+        await report.build_monthly_report(
+            db_session, org, date(2026, 12, 2), expiring_within_days=90
+        )
+        stored = await db_session.execute(
+            select(TrainingUnmetSince.unmet_since).where(
+                TrainingUnmetSince.organization_id == org.id
+            )
+        )
+        assert stored.scalars().all() == [date(2026, 11, 30)]
+
+        req.active = True
+        await db_session.flush()
+        later = await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        assert later.members[0].lapses[0].since == date(2026, 11, 30)
+
+    async def test_a_retry_that_regrades_the_lapse_away_clears_its_date(
+        self, db_session
+    ):
+        """Only a requirement left out of the retry keeps its reported date.
+        One the retry still grades, but no longer as a lapse (here a catch-up
+        period granted on the 2nd), is over: kept, the old date would make a
+        later lapse look overdue from November."""
+        from app.models.training import DueDateType, TrainingUnmetSince
+
+        org, _member = await _department(db_session)
+        req = await _requirement(
+            db_session,
+            org,
+            name="Rolling CE",
+            required_hours=12.0,
+            due_date_type=DueDateType.ROLLING,
+            rolling_period_months=12,
+        )
+        await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        req.new_member_cutoff_date = date(2026, 1, 1)
+        req.existing_member_deadline = date(2026, 12, 15)
+        await db_session.flush()
+        await report.build_monthly_report(
+            db_session, org, date(2026, 12, 2), expiring_within_days=90
+        )
+        stored = await db_session.execute(
+            select(TrainingUnmetSince.unmet_since).where(
+                TrainingUnmetSince.organization_id == org.id
+            )
+        )
+        assert stored.scalars().all() == []
+
+        later = await report.build_monthly_report(
+            db_session, org, date(2027, 1, 1), expiring_within_days=90
+        )
+        assert later.members[0].lapses[0].since != date(2026, 11, 30)
+
     async def test_a_preview_writes_no_row(self, db_session):
         from app.models.training import DueDateType, TrainingUnmetSince
 

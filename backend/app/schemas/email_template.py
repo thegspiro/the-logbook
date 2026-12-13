@@ -5,7 +5,7 @@ Pydantic schemas for email template API requests and responses.
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
@@ -383,6 +383,16 @@ class EmailFooterLibraryResponse(BaseModel):
     contact_details: EmailFooterContactDetails = Field(
         default_factory=EmailFooterContactDetails
     )
+
+
+class EmailAppearance(BaseModel):
+    """How the department's mail picks between light and dark.
+
+    ``auto`` follows each reader's device or mail app; ``light`` sends the
+    light rendering only.
+    """
+
+    appearance: Literal["auto", "light"]
 
 
 # --- Scheduled Email schemas ---
