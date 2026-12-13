@@ -136,6 +136,7 @@ The setup script automatically:
 - **Database** - MySQL 8.0
 - **Cache** - Redis 7
 - **Backup** - nightly database + uploads archives with restore drills
+- **ClamAV** - virus scanning for uploaded files
 
 ### 📁 Directory Structure
 
