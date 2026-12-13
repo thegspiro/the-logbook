@@ -13,6 +13,10 @@
  * signing up, giving your own seat up, and (with `scheduling.assign`, as on the
  * crew board) assigning someone to an open seat.
  *
+ * A member holding a seat can also offer it to a named colleague (owner
+ * decision, 2026-12-12), through the schedule board's own give-up flow: the
+ * offer holds the seat until they accept, so it is never left empty.
+ *
  * Below the seats is the waiting list (2026-12-12): who is waiting, in order,
  * and for a member with no seat, a button to wait for each role the server
  * reports as one that can be waited for. The server seats whoever has waited longest when a seat
@@ -22,7 +26,7 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
-import { Clock, Loader2, UserMinus, UserPlus } from 'lucide-react';
+import { ArrowLeftRight, Clock, Loader2, UserMinus, UserPlus } from 'lucide-react';
 import { eventService } from '../../services/api';
 import { schedulingService } from '../../modules/scheduling/services/api';
 import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
@@ -31,6 +35,11 @@ import { useAuthStore } from '../../stores/authStore';
 import type { EventVolunteerSeat, EventVolunteerSeatBoard } from '../../types/event';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { readinessTone } from '../../pages/apparatus-events/tones';
+import { GiveUpShiftModal } from '../../pages/scheduling/board/GiveUpShiftModal';
+import type { ShiftRecord } from '../../modules/scheduling';
+import { useTimezone } from '../../hooks/useTimezone';
+import { useSignupWindow } from '../../modules/scheduling/hooks/useSignupWindow';
+import { memberSignupClosedReason } from '../../modules/scheduling/utils/shiftBoard';
 
 interface VolunteerSeatBoardProps {
   eventId: string;
@@ -97,6 +106,18 @@ const AssignSeatForm: React.FC<{
 const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast, onChanged }) => {
   const { confirm } = useConfirm();
   const canAssign = useAuthStore((s) => s.checkPermission('scheduling.assign'));
+  const currentUserId = useAuthStore((s) => s.user?.id ?? null);
+  // The offer reads the sheet as a shift and files a swap request, and those
+  // two endpoints have their own grants; a seat on the sheet implies neither.
+  const canOffer = useAuthStore(
+    (s) =>
+      s.checkPermission('scheduling.swap') &&
+      (s.checkPermission('scheduling.view') || s.checkPermission('scheduling.manage'))
+  );
+  const signupWindow = useSignupWindow();
+  const tz = useTimezone();
+  // The sheet as the schedule board reads it, while the offer dialog is open.
+  const [offerShift, setOfferShift] = useState<ShiftRecord | null>(null);
   const [board, setBoard] = useState<EventVolunteerSeatBoard | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   // The row being changed, so only that row's button spins.
@@ -171,6 +192,25 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
       'You have given up your spot.',
       'Could not give up your spot.'
     );
+  };
+
+  const openOffer = async (index: number) => {
+    setBusyIndex(index);
+    try {
+      const shift = await schedulingService.getShift(board.shift_id);
+      // The colleague accepts within the member signup window, as if signing
+      // up themselves, so an offer made after it closes could never be taken.
+      const closed = memberSignupClosedReason(shift, signupWindow);
+      if (closed) {
+        toast.error(`${closed} A colleague could no longer accept your spot; ask a duty officer to reassign it.`);
+        return;
+      }
+      setOfferShift(shift);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not open the offer.'));
+    } finally {
+      setBusyIndex(null);
+    }
   };
 
   const assign = (index: number, seat: EventVolunteerSeat, userId: string) =>
@@ -325,6 +365,19 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
                       <span className="sm:hidden">Give up</span>
                     </button>
                   )}
+                  {seat.is_me && canOffer && (
+                    <button
+                      type="button"
+                      onClick={() => void openOffer(index)}
+                      disabled={busyIndex !== null}
+                      aria-label={`Offer my spot as ${seat.label} to someone`}
+                      className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 sm:px-3"
+                    >
+                      <ArrowLeftRight className="h-3 w-3" aria-hidden="true" />
+                      <span className="hidden sm:inline">Offer to someone…</span>
+                      <span className="sm:hidden">Offer</span>
+                    </button>
+                  )}
                   {!seat.member_name && canAssign && assigningIndex !== index && (
                     <button
                       type="button"
@@ -445,6 +498,19 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
           </Link>
           .
         </p>
+      )}
+      {offerShift && (
+        <GiveUpShiftModal
+          shift={offerShift}
+          initialChoice="trade"
+          currentUserId={currentUserId}
+          timezone={tz}
+          onClose={() => setOfferShift(null)}
+          onChanged={() => {
+            void load();
+            void onChanged?.();
+          }}
+        />
       )}
     </div>
   );
