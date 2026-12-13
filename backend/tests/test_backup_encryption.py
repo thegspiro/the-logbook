@@ -471,8 +471,13 @@ class TestSidecarRun:
         to the service log, and the status file still said the run was ok,
         so the application could not tell an administrator."""
         base, env = sidecar
-        # Drill on every run; with no database to restore into it fails.
-        env = {**env, "VERIFY_EVERY_N_BACKUPS": "1", "DB_HOST": "203.0.113.9"}
+        # Drill on every run, against a mysql client that always fails: an
+        # unreachable host would instead wait out the TCP connect timeout,
+        # which on CI is longer than the test's own.
+        mysql = base / "bin" / "mysql"
+        mysql.write_text("#!/bin/sh\necho 'ERROR 2003: refused' >&2\nexit 1\n")
+        mysql.chmod(0o755)
+        env = {**env, "VERIFY_EVERY_N_BACKUPS": "1"}
 
         result = _run(["bash", str(SIDECAR)], env=env)
 
