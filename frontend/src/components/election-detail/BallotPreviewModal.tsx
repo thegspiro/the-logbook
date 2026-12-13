@@ -18,6 +18,26 @@ const BallotPreviewModal: React.FC<BallotPreviewModalProps> = ({ election, candi
   // overlay and a React-level Escape handler never saw the key (W50-61).
   const dialogRef = useDialog<HTMLDivElement>({ onClose });
 
+  // A plain position that no ballot item claims reaches voters as a race of
+  // its own, after the items (backend `position_ballot_items`), so the
+  // preview lists it the same way. An item claims its `position`, or, for an
+  // item stored without one, its title or id.
+  const storedItems = election.ballot_items || [];
+  const claimed = new Set(storedItems.flatMap((item) => (item.position ? [item.position] : [item.title, item.id])));
+  const previewItems: BallotItem[] = [
+    ...storedItems,
+    ...(election.positions || [])
+      .filter((name) => !claimed.has(name))
+      .map((name) => ({
+        id: `position-${name}`,
+        type: BallotItemType.OFFICER_ELECTION,
+        title: name,
+        position: name,
+        vote_type: VoteType.CANDIDATE_SELECTION,
+        eligible_voter_types: ['all'],
+      })),
+  ];
+
   const getPreviewCandidatesForItem = (item: BallotItem): Candidate[] => {
     if (item.position) {
       return candidates.filter((c) => c.position === item.position && !c.is_write_in);
@@ -54,17 +74,17 @@ const BallotPreviewModal: React.FC<BallotPreviewModalProps> = ({ election, candi
 
         <div className="px-6 pt-6">
           <p className="text-theme-text-secondary text-sm">
-            {(election.ballot_items || []).some((item) => itemAllowsWriteIn(item, election.allow_write_ins))
+            {previewItems.some((item) => itemAllowsWriteIn(item, election.allow_write_ins))
               ? 'Make a selection for each item below. You can vote for an option, write in your own choice where offered, or abstain on any item.'
               : 'Make a selection for each item below. You can vote for an option or abstain on any item.'}
           </p>
         </div>
 
         <div className="space-y-6 px-6 py-6">
-          {(election.ballot_items || []).length === 0 ? (
+          {previewItems.length === 0 ? (
             <div className="text-theme-text-muted py-8 text-center">No ballot items have been added yet.</div>
           ) : (
-            (election.ballot_items || []).map((item, index) => {
+            previewItems.map((item, index) => {
               const itemCandidates = getPreviewCandidatesForItem(item);
               const isApprovalType = item.vote_type === VoteType.APPROVAL;
 
@@ -190,7 +210,7 @@ const BallotPreviewModal: React.FC<BallotPreviewModalProps> = ({ election, candi
             })
           )}
 
-          {(election.ballot_items || []).length > 0 && (
+          {previewItems.length > 0 && (
             <div className="pt-4 text-center">
               <button
                 type="button"
