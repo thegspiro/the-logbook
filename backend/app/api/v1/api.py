@@ -414,7 +414,7 @@ api_router.include_router(
     short_links.router,
     prefix="/links",
     tags=["links"],
-    dependencies=module_gate("links", "Link Shortener"),
+    dependencies=module_gate("links", "Short Links"),
 )
 api_router.include_router(
     history.router,
