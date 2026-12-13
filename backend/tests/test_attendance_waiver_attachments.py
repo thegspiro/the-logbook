@@ -522,6 +522,43 @@ class TestSubmittingASeries:
         assert _files_on_disk(dept.uploads) == []
         assert await _request_count(db_session, dept.org) == 0
 
+    async def test_a_heic_photo_is_decoded_once_for_the_whole_series(
+        self, as_user, dept, db_session, monkeypatch
+    ):
+        """A series files the same documents under every occurrence (up to
+        365 of them). HEIC decoding is native code run one at a time behind a
+        single global slot (``heic_to_jpeg.py``) — decoding the same photo
+        once per occurrence would hold that slot, and the malware scanner,
+        for every other member's upload for as long as this one series takes
+        to store, instead of decoding once and copying the result."""
+        ids = await _series_of_two(db_session, dept)
+        calls: list[int] = []
+        real = heic_converter.heic_to_jpeg
+
+        async def _counting(content, max_bytes=None):
+            calls.append(len(content))
+            return await real(content, max_bytes)
+
+        monkeypatch.setattr(waiver_attachments, "heic_to_jpeg", _counting)
+        async with as_user(dept.member) as client:
+            resp = await client.post(
+                f"{BASE}/series/with-attachments",
+                data={"event_ids": ids},
+                files=[("files", ("IMG_0007.HEIC", PHOTO, "image/heic"))],
+            )
+        assert resp.status_code == 201, resp.text
+        assert len(calls) == 1
+        made = resp.json()
+        assert [r["event_id"] for r in made] == ids
+        for request in made:
+            (attachment,) = request["attachments"]
+            assert attachment["mime_type"] == "image/jpeg"
+        on_disk = _files_on_disk(dept.uploads)
+        assert len(on_disk) == 2
+        for path in on_disk:
+            stored = await file_storage_service.read_bytes(path)
+            assert detect_mime_type(stored) == "image/jpeg"
+
 
 async def _filed(as_user, dept, count=1) -> str:
     resp = await _submit_with(

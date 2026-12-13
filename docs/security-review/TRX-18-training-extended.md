@@ -4848,3 +4848,482 @@ the pinned one on bare `PATH` in this sandbox, confirmed the same way:
 reports `26.5.1`).
 
 ---
+
+## Pass 20 (2026-12-13) — real delta (series waiver submissions and approvals, generalized HEIC/WebP/GIF metadata stripping), 1 fixed (MEDIUM), 0 flagged
+
+**Prefix:** `TRX20` · **PR:** see `PROGRESS.md`'s **Open PR** row
+
+Step 0 found zero open PRs with a head branch starting `claude/security-review-`
+(`gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
+19 open PRs total, none matching), re-checked immediately before this pass's
+own branch/commit/PR at Step 7. PR #5207 (Feature 17, Training core, pass 20)
+had just merged (`merged_at: 2026-12-13T02:03:28Z`); row 18 (Training
+extended) was confirmed the next `⬜` row on a freshly fetched `origin/main`
+(`3bdfac0f1`, #5207's merge commit) and flipped to `🔄`.
+
+**Mid-pass update:** after this pass's own review and fix were drafted but
+before its commit, a routine re-fetch of `origin/main` (immediately before
+Step 7's final open-PR re-check) found a new merge, PR #5192 ("Waivers:
+approve a whole series from the queue, telling the member once",
+`ca5ddf228`), landed directly in this feature's declared scope
+(`attendance_waiver_requests.py`, `attendance_waiver_service.py`,
+`attendance_waiver_email_service.py`, `schemas/attendance_waiver.py`) by the
+normal development flow rather than this rotation. Rather than finalize
+against a baseline already a commit stale in exactly the files this pass
+reviews, `origin/main` was merged into this pass's own working tree (a clean,
+conflict-free merge — the fix above touches
+`attendance_waiver_attachments.py`, which #5192 does not) and the new surface
+was given its own full review below before this pass's branch, commit and PR.
+
+### Prior art loaded first
+
+`CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own Pass 22 (the most
+recent; 0 new findings, two orphaned modules flagged — neither in this
+feature's scope), `docs/module-audit/training.md` (TR-5 and TR-6 are the only
+standing open items; both pre-date this feature's declared scope and belong to
+Feature 17/Training core's files, re-confirmed untouched this window), and
+`docs/app-review/training.md`'s Pass 9 (2026-12-11 — the monthly training
+emails, the escalation limit and training seats; none of its files are in this
+feature's declared scope). This file's own **Pass 19** section (2026-12-05 — 0
+fixed, 0 new findings; nothing OPEN or FLAGGED entering it, and none carried
+out of it) was read in full, including its re-verification of TRX-1 through
+TRX-10, TRX2-1, TRX3-1/TRX4-1 and TRX14-1 — none of those citations moved in
+this window's diff (confirmed below), so none is re-quoted here again. Passes
+15's deferred `attendance_waiver_requests.py` review and pass 17's HEIC/
+metadata-stripping hardening were both already closed (passes 16 and 17
+respectively, 0 findings each) and are not reopened by this pass.
+
+### Baseline and diff
+
+Pass 19's own PR (#4979) merge commit, `f942ded9` (confirmed an ancestor of
+`origin/main` via `git merge-base --is-ancestor`), to `origin/main` at this
+pass's start, `3bdfac0f1`: **1,336 commits**; after the mid-pass merge noted
+above, to `origin/main` at `ca5ddf228`: **1,337 commits**. `git diff --stat`
+across this feature's full declared file set (all eight endpoint files,
+every attendance-waiver/training-submission/training-enhancement/external-
+training/cohort/syllabus service, `models/attendance_waiver.py`, both schema
+files, and `app/utils/heic_to_jpeg.py`/`photo_metadata.py`/
+`heic_decode_worker.py`) found real changes in 18 files against the first
+baseline (1,543 insertions, 121 deletions), plus PR #5192's own 5 further
+files (`attendance_waiver_requests.py`, `attendance_waiver_service.py`,
+`attendance_waiver_email_service.py`, `schemas/attendance_waiver.py`,
+`permissionless_route_baseline.txt`) — the near-zero streak since pass 15
+ends decisively here. Every changed file was read in full against its diff,
+not the diffstat or commit titles alone.
+
+### Route re-enumeration
+
+AST-walked `@router.get/post/put/patch/delete` decorators directly across all
+eight declared endpoint files, re-run programmatically rather than diffed by
+hand, against the merged state: `training_submissions.py` 22,
+`training_waivers.py` 5, `training_enhancements.py` 31,
+`external_training.py` 20, `course_cohorts.py` 17, `course_syllabus.py` 6,
+`training_module_config.py` 8, `attendance_waiver_requests.py` **26** (up
+from 22 at pass 19 — the three series-submission routes below, plus PR
+#5192's `POST /series/{batch_id}/approve`) — **135 routes total**, up from 131. The same script checked every route's `Depends(...)` arguments
+programmatically (not a substring grep): all 135 carry
+`Depends(get_current_user)` or `Depends(require_permission(...))`; none was
+found with no dependency.
+`python3 scripts/check_route_permissions.py --strict` (repo root): **355
+total application routes**, 0 errors, 0 warnings.
+`python3 scripts/check_endpoint_permissions.py --strict`: **2,449 documented
+handlers** (up from 2,447 — the new approve-series route's two docstring
+handlers, training and meeting), 0 errors, 0 warnings.
+
+### Real delta, read in full
+
+**1. Series waiver submissions** (owner decisions 2026-12-05/2026-12-10): a
+member declining a whole recurring series ("Apply to all future events in
+this series") now asks to be excused from every future, still-open occurrence
+in one submission — one request per occurrence, each decided on its own, up
+to `MAX_SERIES_REQUESTS` (= `MAX_RECURRING_OCCURRENCES`, 365) at a time.
+
+- **New routes**: `GET /training/waivers/requests/series-eligibility` (and
+  its meeting-workflow mirror, Feature 24's own file, checked only at the one
+  shared function it calls into, per the standing practice pass 19 used for
+  the same pairing), `POST .../series`, `POST .../series/with-attachments`.
+  All three carry `Depends(get_current_user)` only (confirmed by the AST
+  sweep above) — appropriately: the body carries only `event_ids`/
+  `category`/`reason`, `user_id` is never client-supplied, and every write is
+  always for the caller (`AttendanceWaiverService.submit_series`,
+  `attendance_waiver_service.py:1474`).
+- **Tenancy (XC-3)** — `_series_events` (`:1437`) resolves every listed
+  `event_id` through the existing org-scoped `_event()` (one `organization_id`
+  filter per id, a cross-org id simply 404s) and refuses a set that is not one
+  series (differing `recurrence_parent_id`) or that repeats an id. `submit_series`
+  locks the member's row first (`_lock_member`, the established order), then
+  each event row in start order (`_event(..., lock=True)`), matching the
+  single-submission path's own lock order exactly — re-read directly, not
+  assumed from the docstring.
+- **Capacity (Pitfall #27)** — `series_eligibility`'s `beyond_cap` is an
+  informational, unlocked read (`_approved_dates(..., lock=False)`); the
+  enforced check is `_assess_occurrence`/`_assess` under the member's lock in
+  `submit_series` and `check_series`, the same `_assess` every single
+  submission already uses, so a series submission cannot bypass the cap a
+  single one would be refused by.
+- **Idempotency (Pitfall #36)** — every occurrence's insert goes in one
+  `db.begin_nested()` savepoint (`:1531`); a lost race on any one occurrence's
+  `live_key` raises `IntegrityError`, caught once, and rolls back the whole
+  savepoint, so a series submission makes all of its requests or none, never
+  a partial set.
+- **Data exposure** — `_prompt_deciders_for_series` and
+  `AttendanceWaiverEmails.send_for_series` (`attendance_waiver_email_service.py:301`)
+  build the deciders' one notice from event titles and dates only, never the
+  category or reason (confirmed directly: the in-app message interpolates
+  only `name`/`title`/`count`/`listing`, and `_series_context` sets
+  `"reason_provided": "Yes"/"No"` rather than the text, matching the single-
+  request template's own convention) — one notice per series, not one per
+  occurrence, and claimed under the earliest request's own id
+  (`AttendanceWaiverEmailSend`'s existing unique `(action_id, recipient_key)`,
+  Pitfall #36 again) so a retried or duplicated series submission's email
+  send is still at-most-once per recipient.
+- **A genuinely new bounded-size concern, already landed and fixed in this
+  window by the owner's own commit** (`7b9dc86b6`, part of the diff this pass
+  reviews, not this pass's own fix): a series whose occurrences carry long,
+  varied titles could overflow the notification's `TEXT` column before this
+  pass started; `series_listing` now groups and caps at
+  `SERIES_LISTING_MAX_CHARS` and a failed notice no longer takes the already-
+  made requests down with it. Re-read directly and confirmed present — not
+  re-derived, since the fix pre-dates this pass.
+- **A second, also already-landed fix in this window** (`3a51cc1ed`'s
+  `fix(waivers)` commit): `check_series`/`check_submission` ask the same
+  questions the locked `submit_series`/`submit` do, with plain reads, before
+  any document is read, scanned or written — closing the "a series that was
+  always going to be refused still paid for storing and scanning up to
+  365 × 3 × 10 MB of attachments first" cost. Confirmed present at
+  `attendance_waiver_service.py:1310` (`check_submission`) and `:1407`
+  (`check_series`), and that `AttendanceWaiverAttachmentService.submit_with_attachments`/
+  `submit_series_with_attachments` call them before `read_uploads`.
+
+**2. Approve a whole series from the queue, telling the member once** (owner
+decisions 2026-12-10/2026-12-12, PR #5192 — landed mid-pass, see the note
+above, and read in full here rather than deferred): a new
+`POST /training/waivers/requests/series/{batch_id}/approve` (and its meeting
+workflow mirror in `meeting_waiver_requests.py`, Feature 24's own file,
+checked only at the one shared method it calls — `AttendanceWaiverService.approve_series`,
+this feature's own file) lets a decider approve every still-pending request
+of one series submission the queue showed them, in one action, with one
+notice to the member instead of one per occurrence.
+
+- **Tenancy (XC-3)** — `approve_series` (`attendance_waiver_service.py:1755`)
+  resolves the series by `AttendanceWaiverRequest.organization_id == org_id`,
+  `.workflow == self.workflow` and `.series_batch_id == str(batch_id)`
+  together (`:1786-1799`); a cross-org or cross-workflow `batch_id` simply
+  finds no rows and 404s. The client-supplied `request_ids` are never trusted
+  past that: the approved set is the intersection of `request_ids` with the
+  rows this already-org-scoped query returned, so an id for a foreign org's
+  or a different series' request cannot be smuggled in through the body — it
+  is silently absent from the org-scoped `rows`, and the intersection then
+  excludes it (`reviewed`/`pending` at `:1810-1817`).
+- **Separation of duties** — every request in one series shares one member
+  (enforced at submission, `submit_series`), so `_require_decider` is
+  checked once against the series' first request before anything else is
+  said about it (`:1809`) and checked **again inside the per-request loop**
+  (`:1833`) in case routing or the decider's own position changed between
+  requests — a request that fails that second check is moved to
+  `left_pending` with the reason, not silently skipped, and the whole batch
+  is not aborted by one request's refusal. `_require_decider` itself still
+  refuses `str(request.user_id) == str(actor.id)` unconditionally (`:2058`,
+  unchanged from the single-request path).
+- **Capacity/locking (Pitfall #27)** — each iteration takes
+  `_locked_request(..., grant=True)` (member row, then request row, the
+  established order) before `_refuse_approval`'s own `_approved_dates(...,
+lock=True)` cap check (`:1827-1834`); re-locking the same already-locked
+  member row on a later iteration of the same transaction is a no-op under
+  InnoDB, not a self-deadlock. Each approval commits individually
+  (`_record_decision`, `:2046`) before the loop continues, so a cap raised or
+  lowered mid-batch by another save applies to the sessions not yet
+  processed, matching the docstring's own claim, verified by reading the
+  re-fetch of `policy` inside the loop (`:1826`) rather than accepted from
+  it.
+- **Idempotency (Pitfall #36)** — a retried or duplicated call finds every
+  request of the batch already non-`PENDING` (each commits as it is decided)
+  and raises `"Nothing in this series is waiting for a decision."`
+  (`:1816-1817`); a partial retry (some approved, some still pending from an
+  earlier partial failure) re-processes only what is still `PENDING`, never
+  re-approving a settled request. The member's batch notice is claimed
+  against the earliest decision's own log row
+  (`AttendanceWaiverEmails.send_for_series_decision`,
+  `attendance_waiver_email_service.py:342`), reusing the same unique
+  `(action_id, recipient_key)` constraint `send_for_series` already relies
+  on — confirmed by reading `_send_for_series_decision`/`_send_once`
+  directly, not assumed from the parallel to the submission-side method.
+- **Data exposure** — `_tell_series_approved` and `_add_series_copies`
+  (`:3383`, `:3451`) build the member's one notice and each CC copy from
+  event titles and dates only; the `left_pending[].reason` strings returned
+  to the decider are drawn from `_refuse_approval`'s/`_require_decider`'s own
+  fixed or numeric messages ("Approving this would exceed the department's
+  cap: …", "You cannot decide your own request.") — none interpolates the
+  member's reason, category or the decider's note. Confirmed directly: no
+  `request.reason`/`.category`/`.note` reference in either function.
+- **Abuse resistance** — `AttendanceWaiverSeriesApprove.request_ids` is
+  bounded the same way the submission schema is (`max_length=MAX_SERIES_REQUESTS`,
+  each id `max_length=36`), and `note` is capped at `MAX_TEXT_LENGTH`
+  (`schemas/attendance_waiver.py`) — no new unbounded-batch surface.
+- **Schema** — no migration: `series_batch_id` was already a column (added
+  by the submission feature, reviewed above), and the response additions
+  (`AttendanceWaiverSeriesApproval`/`AttendanceWaiverSeriesLeftPending`) are
+  response-only shapes.
+
+Re-ran the PR's own test suite directly in this pass's environment rather
+than trusting its "seen to fail" claims in isolation:
+`test_attendance_waiver_series_approve.py` — **(included in the 1,168 total
+below)**, and the sibling `test_capacity_locking.py` sweep (its own 17-line
+diff extends the existing cap-race coverage to the new route) together with
+`test_attendance_waiver_series_submit.py` and this feature's own fix below:
+**202 passed** in the combined run. No frontend file of this feature's own
+declared scope was touched by #5192 beyond `AttendanceWaiverQueuePage.tsx`/
+`attendanceWaiverService.ts`/`types/attendanceWaiver.ts` (read directly for
+obvious client-side issues — no `dangerouslySetInnerHTML`, `eval`, or raw
+`innerHTML` assignment found); the backend's own authorization and scoping
+are what actually gate the action, so this is not this pass's primary
+surface of concern. **0 findings** — found sound, fitting the established
+single-request decision pattern this feature's own prior passes (16, 18)
+already verified at every one of the same checkpoints.
+
+**3. TRX20-1 — MEDIUM (abuse resistance) — a series-with-attachments
+submission re-ran HEIC decoding and the malware scan once per occurrence on
+bytes that never changed — ✅ FIXED**
+
+**What:** `AttendanceWaiverAttachmentService.submit_series_with_attachments`
+stored the same uploaded documents under every occurrence of an accepted
+series (one copy per request, since each row's retention is independent), but
+did so by calling `_store` once per `request_id`, and `_store` called
+`_as_stored` — which malware-scans the original (`self.storage.check`) and
+then HEIC-decodes or metadata-strips it — **inside that per-occurrence loop**.
+The pre-check fix described just above (`3a51cc1ed`) stops a _refused_ series
+from paying this cost, but an _accepted_ one still ran the full
+scan-then-decode pipeline once for every occurrence.
+
+**Where:** `backend/app/services/attendance_waiver_attachments.py:156`
+(`_store`) and `:295` (`submit_series_with_attachments`), as they stood at
+this pass's baseline.
+
+**Failure scenario:** a department with no cap on this policy
+(`policy.cap is None`, a configuration this code already supports) has a
+daily recurring training series with, say, 200 future occurrences the member
+is eligible to ask about. The member declines the whole series with "Apply to
+all future events" and attaches one HEIC photo. `check_series` passes (the
+series is genuinely valid), so `submit_series_with_attachments` reads the
+upload once but then calls `_store` 200 times, each call running
+`_as_stored`: 200 malware scans of identical bytes through `reject_if_malicious`
+(`upload_scanning.py` — a call to the external clamd daemon, not a local
+check) and 200 native HEIC decodes through `heic_to_jpeg`, each one acquiring
+and releasing the single `asyncio.Semaphore(1)` global conversion slot
+(`heic_to_jpeg.py:117`) that **every other member's HEIC upload across the
+whole application** waits on. A decode can legitimately take up to the
+module's own 10-second timeout; 200 of them run strictly serially inside one
+HTTP request (the loop has no concurrency), so the slot is held,
+intermittently but repeatedly, for a duration that can exceed the other
+`SLOT_WAIT_SECONDS`-bounded callers' patience many times over across the
+request's lifetime — every other member's photo upload (waiver, event,
+document, receipt, facility file, minutes attachment — the slot is shared
+across all of them since 2026-12-09's generalization) gets a 503 instead of
+converting, for as long as this one member's series submission runs. The
+clamd scan count (200, not merely 2× the occurrence count as in the refused-
+series case, since each is a full `check` of the same content) is a second,
+independent amplification on a shared external service.
+
+**Impact:** an authenticated member — no special permission needed, since
+asking to be excused is a self-scoped, sign-in-only action — can
+unintentionally (there is no indication in the product that a large series
+with an attached photo does this) degrade the shared HEIC-conversion slot and
+add load to the malware scanner for the whole organization's concurrent
+uploads, for the duration of one request. Not reachable by a member of
+another organization (the series and its occurrences are all org-scoped), and
+bounded by `MAX_SERIES_REQUESTS` (365) rather than unbounded, but a department
+that has not set a cap on this policy — itself a supported, undocumented-as-
+risky configuration — makes this reachable at the feature's own advertised
+ceiling.
+
+**Fix:** `_as_stored` (which scans then converts/strips) is now called at
+most once per uploaded file, in `submit_series_with_attachments`, before the
+per-occurrence storage loop; `_store` gained an optional `converted` parameter
+that, when given, skips its own call to `_as_stored` and writes the already-
+converted bytes directly (each occurrence's `store_bytes` call still
+independently inspects and malware-scans what it writes — that per-write
+invariant, which is what lets the stored row's ledger describe exactly the
+bytes kept, is unchanged and still runs once per occurrence). This removes the
+redundant _decode_ and the redundant _pre-scan_ of identical bytes, cutting
+the cost from `O(occurrences × (scan + decode))` to `O(scan + decode +
+occurrences × cheap copy)`; `submit_with_attachments` and `add_attachments`
+(the single-occurrence paths) are unchanged.
+
+**Guard test:** `test_a_heic_photo_is_decoded_once_for_the_whole_series`
+(`backend/tests/test_attendance_waiver_attachments.py`, in
+`TestSubmittingASeries`) monkeypatches `heic_to_jpeg` with a call-counting
+wrapper, submits a two-occurrence series with one HEIC photo, and asserts the
+decoder ran exactly once while both occurrences still received a correctly
+converted JPEG copy. Run against the pre-fix code first and seen to fail
+(`assert 2 == 1`, the decoder having run once per occurrence) per CLAUDE.md
+Pitfall #37, then run again after the fix and seen to pass. The pre-existing
+structural guard `test_a_waiver_heic_is_scanned_before_it_is_decoded`
+(`backend/tests/test_upload_scan_sweep.py`) asserted, by AST, that `_store`'s
+one `store_bytes(...)` call's argument was always `await self._as_stored(...)`
+directly — a shape this fix necessarily changes (the argument is now a local
+that is _either_ precomputed or computed inline). That test was updated to
+assert the same invariant by source inspection instead (`_store` still calls
+`_as_stored` exactly once as its no-`converted` fallback, and
+`submit_series_with_attachments` calls it exactly once per upload, not once
+per occurrence) — confirmed to still fail against the pre-fix code (via a
+temporary revert) before being left in its updated form, so it continues to
+guard against this exact class reappearing. Neither test nor the production
+code it checks was the only one changed in this commit, which is why this
+narrower confirmation (reverting only the production file) was done
+separately, satisfying Pitfall #37's requirement without re-deriving the
+whole suite.
+
+**4. Generalized HEIC decoding and WebP/GIF metadata stripping** (owner
+decisions 2026-12-09, extending 2026-11-26's JPEG/PNG and 2026-11-26's HEIC):
+every member upload path that takes a photo now strips EXIF/GPS/XMP/other
+metadata from JPEG, PNG, WebP and GIF, and converts HEIC to metadata-free
+JPEG, through the shared `app/utils/photo_metadata.py`/`heic_to_jpeg.py` this
+feature's own files introduced at pass 17. This generalization (and the HEIC-
+before-any-lock reordering alongside it) landed, reviewed and fuzzed
+independently of this pass's own window, in substantial depth documented in
+its own commit history: **12 commits**, each describing a specific finding
+from an independent review round (a GIF ICC-block memory blow-up measured at
+48 MB against a 2 MB bound and fixed; a dropped graphic control changing GIF
+playback, confirmed by decoding with Pillow and ffmpeg; a WebP/PNG EXIF block
+copied up to the full upload size to read one tag; a GIF frame-view memory
+blow-up measured at ~150 MB for a 6 MB upload; orientation read from the wrong
+EXIF chunk relative to libwebp's own behavior; a malformed duplicate ICCP
+clearing the kept one's flag) and a reviewer's fuzzer run over 49,333
+mutations of the format fixtures finding no exception and no output that
+decodes differently by the commits' own account. Given that documented depth,
+this pass did not re-derive a byte-level audit of the parsers; instead:
+
+- Confirmed every amplification-bound constant the commits describe is
+  actually enforced, not merely declared: `MAX_JPEG_SEGMENTS`,
+  `MAX_PNG_CHUNKS`, `MAX_WEBP_CHUNKS`, `MAX_GIF_BLOCKS` and
+  `MAX_GIF_SUB_BLOCKS` are each referenced inside their format's own stripping
+  loop (`photo_metadata.py:291,397,526,733-734`), not just defined.
+- Confirmed the HEIC-decoded-or-stripped-before-any-row-lock reordering
+  (`6d7e45ee3`) is real by reading `FileStorageService.prepare_upload`/
+  `store_prepared`'s split and that the seven call sites this feature does not
+  own (minutes, finance receipts, apparatus, facilities) were the ones moved —
+  this feature's own waiver attachment path already converted outside any
+  lock from pass 17 and needed no change here.
+- Ran the full test suite these commits added or touched —
+  `test_photo_metadata.py`, `test_photo_metadata_webp_gif.py`,
+  `test_heic_to_jpeg.py`, `test_upload_photo_metadata.py`,
+  `test_upload_scan_sweep.py` — directly in this pass's own environment
+  rather than trusting the commit messages' own "seen to fail" claims: **395
+  passed**.
+- This feature's own files in the diff (`attendance_waiver_attachments.py`'s
+  13-line share of the HEIC generalization, `training_enhancements.py`/
+  `training_submissions.py`'s 2/4-line additions enabling
+  `drop_photo_metadata=True`/HEIC acceptance on their existing upload paths)
+  were read directly: no new by-id query, no new client-supplied FK, no
+  change to who may call the existing routes.
+
+**5. Two already-landed, already-tested fixes outside this feature's own new
+surface, re-verified present and sound, not re-derived:**
+
+- **`TRX3-1`-adjacent** (not reopening that id, a different route):
+  `GET /effectiveness/summary/{course_id}` (`training_enhancements.py`)
+  aggregated every member's course evaluations for any authenticated member,
+  so on a course with one other evaluation the "average" it returned was that
+  colleague's individual rating — the same XC-2 shape TRX-3 closed for the
+  sibling list endpoint, left open on this one. Fixed (`78c83e040`,
+  already on `main` before this pass started): the summary now takes the same
+  `user_id` scoping the list does (holders of `training.manage`/
+  `training.view_all` still see the organization). Confirmed present by
+  reading the current endpoint and service method directly, and its own test
+  file (`test_training_effectiveness_summary_scoping.py`, 5 cases) re-run:
+  **5 passed**.
+- **Audit coverage** (`770058302`): `GET .../records/{record_id}/attachments/{entry}`
+  (`training_enhancements.py`) and `GET .../submissions/{submission_id}/attachments/{entry}`
+  (`training_submissions.py`) served a stored file with no audit entry at
+  all — their paths read "download", not "export", so the separate export-
+  monitor sweep never caught them either. Fixed: each now writes an audit row
+  (ids only — `record_id`/`submission_id`/`attachment_id`/`member_id`, never
+  the file or a name) after the existing access and path-confinement checks
+  pass and before the file is served. Confirmed present by reading both
+  handlers directly.
+
+### Standing findings re-verified at their current citation
+
+TRX-1 through TRX-10, TRX2-1, TRX3-1/TRX4-1 and TRX14-1 re-read directly, not
+cited from this document: the `bulk_enroll_members` batch `User` lookup still
+filters `organization_id` (TRX-1); `update_provider`,
+`CourseCohortService.update_cohort`, `CourseSyllabusService.update_class` all
+still route through `apply_updates` (TRX-2/5/5b); `training_waivers.py` still
+calls `assert_all_in_org` on `requirement_ids` (TRX-6);
+`training_submission_service.py` still calls `assert_in_org` on `category_id`
+(TRX-7); `RecertificationService`/`MultiAgencyService`/
+`InstructorQualificationService`/`TrainingEffectivenessService`'s
+`_validate_references` methods are all still present and called from both
+create and update (TRX-8/9); `XAPIService.ingest_statement`'s
+`_provider_validated` flag is unchanged (TRX-10); `TrainingModuleConfigService.get_config`'s
+savepoint + `IntegrityError` catch + locking re-read is unchanged (TRX14-1).
+None of these citation sites appears in this window's diff. No OPEN or
+FLAGGED item existed entering this pass (pass 19 closed with none); this pass
+adds none beyond TRX20-1, fixed above.
+
+Also spot-checked, outside this feature's declared scope and not re-reviewed
+as such, per the standing practice of checking only the one call this
+feature's own code makes into another feature's territory: `qualification_service.py`'s
+`sync_from_training_record` (called from `external_training_service.py:2115`,
+`a94053a8a`, passing an already-org-scoped, just-created `TrainingRecord`
+object rather than any client-supplied id) and `training_compliance.py`'s
+`load_knowledge_test_attempts` (called from `training_module_config.py`/
+`training_enhancement_service.py` with the caller's own already-resolved
+`org_id`, `cf7240819`) — both are Feature 17/Training core's own declared
+files, absorbed into that feature's scope at its own pass 20, and are not
+re-reviewed here beyond confirming this feature's call sites pass them
+already-scoped values.
+
+## Flagged, not fixed
+
+Nothing this pass. TRX20-1 was clearly correct and verifiable (a pure
+reduction in redundant work with an identical stored result, guarded by a
+test seen to fail first), so it was fixed rather than flagged.
+
+## Schema & migration notes
+
+No migration in this pass's window touches a table this feature owns. No new
+column or table; `AttendanceWaiverRequest.series_batch_id` and the series
+schemas/response fields added in this window's diff were already present at
+this pass's baseline (added by the commits pass 19 would have covered, had
+they landed before its own cutoff — they landed after it) and carry no
+`SET NULL` nullability concern (`series_batch_id` is nullable, set only for a
+series of more than one, matching a single request's existing `None`).
+
+## Guard tests added
+
+- `test_a_heic_photo_is_decoded_once_for_the_whole_series`
+  (`backend/tests/test_attendance_waiver_attachments.py`) — a series
+  submission with an attached HEIC photo decodes it exactly once, not once
+  per occurrence (TRX20-1).
+- `test_a_waiver_heic_is_scanned_before_it_is_decoded`
+  (`backend/tests/test_upload_scan_sweep.py`) — updated, not added, to assert
+  the same scan-before-decode invariant by source inspection rather than the
+  single-await AST shape the fix necessarily changed; still fails without the
+  fix (confirmed by temporarily reverting only the production file).
+
+## Completion gate (pass 20)
+
+| Check                                                                                                                                                                                                                                        | Result                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin, matched directly on `PATH`)                                                                                                                                                                  | ✅ 0 violations                                                    |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin — `/usr/local/bin/black`; bare `PATH` resolves a stray 26.5.1 first, same as every prior pass's own note)                                                                            | ✅ clean, 3874 files unchanged                                     |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin, matched directly on `PATH`)                                                                                                                                                      | ✅ clean                                                           |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                            | ✅ 890 revisions, single head `82352ca576a9`                       |
+| `python3 scripts/generate_schema_docs.py --check` (backend)                                                                                                                                                                                  | ✅ up to date                                                      |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                            | ✅ 355 routes, 0 errors, 0 warnings                                |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                                                                         | ✅ 2,449 handlers, 0 errors, 0 warnings                            |
+| `DB_NAME=intranet_test pytest tests/ -q -k "training_submission or training_waiver or training_enhancement or external_training or course_cohort or course_syllabus or attendance_waiver"`                                                   | ✅ 1,168 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm ci` (worktree's `node_modules` missing, as every prior pass's own note warns)                                                                                                                                            | ✅ installed, exit 0                                               |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                           | ✅ 0 errors                                                        |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                                                                                                          | ✅ 0 errors/warnings                                               |
+| Targeted frontend tests (`useRSVPForm.excuse`, `EventRSVPModal.excuse`, `AttendanceWaiverDecisionPage`, `AttendanceWaiverQueuePage`(`.series`), `attendanceWaiverService`(`.meeting`), `CohortDetailPage`)                                   | ✅ 88 passed (8 files)                                             |
+| Photo-metadata/HEIC suites re-run directly (`test_photo_metadata`, `test_photo_metadata_webp_gif`, `test_heic_to_jpeg`, `test_upload_photo_metadata`, `test_upload_scan_sweep`)                                                              | ✅ 395 passed                                                      |
+| `test_attendance_waiver_series_approve.py` + `test_attendance_waiver_series_submit.py` + `test_attendance_waiver_attachments.py` + `test_capacity_locking.py` + `test_upload_scan_sweep.py` together (PR #5192's own suite, re-run directly) | ✅ 202 passed                                                      |
+
+`DB_NAME` was exported as `intranet_db` by this worktree's own shell already
+(the standing gotcha every recent pass has hit); passed explicitly on every
+backend invocation above rather than relying on `conftest.py`'s own
+`setdefault`.
+
+---

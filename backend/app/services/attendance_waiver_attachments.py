@@ -159,15 +159,32 @@ class AttendanceWaiverAttachmentService:
         request_id: str,
         member: User,
         pending: Sequence[PendingUpload],
+        *,
+        converted: Optional[Sequence[bytes]] = None,
     ) -> List[StoredFile]:
         """Check, scan and write every file, or none: a refusal of the second
-        removes the first."""
+        removes the first.
+
+        ``converted`` lets a caller that already ran ``_as_stored`` once skip
+        repeating it: a series submission stores the same documents under
+        every occurrence, and redoing the HEIC decode or the metadata strip
+        per occurrence would run it up to ``MAX_SERIES_REQUESTS`` times for
+        bytes that never change between them — HEIC decoding is native code
+        serialized behind one global slot, so that would also hold it, and
+        the malware scanner, for every other member's upload for as long as
+        this submission's series takes to store.
+        """
         stored: List[StoredFile] = []
         try:
-            for upload in pending:
+            for index, upload in enumerate(pending):
+                content = (
+                    converted[index]
+                    if converted is not None
+                    else await self._as_stored(upload, member)
+                )
                 stored.append(
                     await self.storage.store_bytes(
-                        await self._as_stored(upload, member),
+                        content,
                         original_name=upload.filename,
                         organization_id=org_id,
                         area=AREA,
@@ -290,6 +307,13 @@ class AttendanceWaiverAttachmentService:
         A document row belongs to one request and retention removes it with
         that request, so each request gets its own stored copy. The uploads
         are read once; a failure removes every copy no committed row names.
+
+        Each upload is also converted (HEIC decoded, or metadata stripped)
+        only once, not once per occurrence: the bytes are identical across
+        every copy, and HEIC decoding is native code serialized behind one
+        global slot, so redoing it up to ``MAX_SERIES_REQUESTS`` times would
+        hold that slot, and the malware scanner, for every other member's
+        upload for as long as this submission's series takes to store.
         """
         org_id = str(organization_id)
         # Refused before any file is read, scanned or written: up to 365
@@ -301,11 +325,16 @@ class AttendanceWaiverAttachmentService:
             org_id, member, event_ids, category, reason, len(uploads)
         )
         pending = await self.read_uploads(uploads)
+        converted = [await self._as_stored(upload, member) for upload in pending]
         request_ids = [generate_uuid() for _ in event_ids]
         stored: List[List[StoredFile]] = []
         try:
             for request_id in request_ids:
-                stored.append(await self._store(org_id, request_id, member, pending))
+                stored.append(
+                    await self._store(
+                        org_id, request_id, member, pending, converted=converted
+                    )
+                )
             return await self.engine.submit_series(
                 org_id,
                 member,
