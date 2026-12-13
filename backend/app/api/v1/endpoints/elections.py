@@ -4912,9 +4912,11 @@ class VoterOverrideRequest(BaseModel):
     """Request to grant a member voting rights despite tier/attendance restrictions."""
 
     user_id: UUID
+    # Ten characters, as the bulk endpoint and the officer's screen require:
+    # the reason is the only record of why the member was let in.
     reason: str = Field(
         ...,
-        min_length=1,
+        min_length=10,
         max_length=500,
         description="Why this member is being allowed to vote",
     )
@@ -5010,8 +5012,10 @@ async def add_voter_override(
     )
 
     logger.info(
-        f"Voter override granted | election={election_id} "
-        f"member={body.user_id} ({target_user.full_name}) by={current_user.id} reason={body.reason!r}"
+        "Voter override granted | election={} member={} by={}",
+        election_id,
+        body.user_id,
+        current_user.id,
     )
 
     return override_record
