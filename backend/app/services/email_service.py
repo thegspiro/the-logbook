@@ -32,6 +32,7 @@ from app.services.branding_service import email_logo_src
 from app.services.email_template_service import EmailTemplateService
 from app.services.email_theme import (
     ACCENT_RED,
+    apply_email_appearance,
     build_email_document,
     build_logo_block,
     build_shell,
@@ -39,6 +40,7 @@ from app.services.email_theme import (
     fact,
     facts,
     find_element_end,
+    read_email_appearance,
 )
 from app.services.gmail_api_sender import GmailApiSender
 from app.utils.email_attachments import confined_template_attachments
@@ -1445,6 +1447,16 @@ class EmailService:
         )
         return built.recipients, built.mime
 
+    def _with_appearance(self, html_body: str) -> str:
+        """Apply the department's light/dark choice to an outgoing document.
+
+        Here, at the two places every message is finished, so no render path
+        can send the dark rendering to a department that turned it off.
+        """
+        return apply_email_appearance(
+            html_body, read_email_appearance(self.organization)
+        )
+
     def build_batch_message(
         self,
         to_email: str,
@@ -1463,7 +1475,7 @@ class EmailService:
         batch through the REST API instead of failing on a fallback to an
         SMTP server it has not configured.
         """
-        html_body = inline_email_css(html_body)
+        html_body = inline_email_css(self._with_appearance(html_body))
         reply_to = reply_to or self.default_reply_to()
 
         msg = MIMEMultipart("alternative")
@@ -1614,7 +1626,7 @@ class EmailService:
 
         # Inline CSS: convert <style> class rules to inline style=""
         # attributes so they survive Gmail's <style> stripping.
-        html_body = inline_email_css(html_body)
+        html_body = inline_email_css(self._with_appearance(html_body))
         reply_to = reply_to or self.default_reply_to()
 
         # --- Cloudflare Email Service path (REST API, no SMTP) ---
