@@ -86,3 +86,24 @@ describe('ExpiringCertsTab summary cards', () => {
     expect(screen.getByText(/^Warning/)).toHaveTextContent('Warning (31–90d)');
   });
 });
+
+describe('ExpiringCertsTab after a failed load', () => {
+  beforeEach(() => {
+    mockExpiring.mockReset();
+    manager = false;
+  });
+
+  it('shows the list once a later load succeeds, not the earlier error', async () => {
+    mockExpiring.mockRejectedValueOnce(new Error('Server error')).mockResolvedValue([]);
+    const user = userEvent.setup();
+    render(<ExpiringCertsTab />);
+
+    expect(await screen.findByText('Failed to load expiring certifications')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Expiring within'), '180');
+
+    expect(await screen.findByText(/No certifications expiring within/)).toBeInTheDocument();
+    expect(screen.queryByText('Failed to load expiring certifications')).not.toBeInTheDocument();
+    expect(mockExpiring).toHaveBeenLastCalledWith(180);
+  });
+});

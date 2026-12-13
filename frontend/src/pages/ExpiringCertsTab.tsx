@@ -24,21 +24,26 @@ const ExpiringCertsTab: React.FC = () => {
   const [daysWindow, setDaysWindow] = useState(90);
 
   useEffect(() => {
-    void loadCerts();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [daysWindow]);
-
-  const loadCerts = async () => {
-    try {
+    // A window changed while a load is in flight must not have the older
+    // answer land last and show the wrong window's certificates.
+    let current = true;
+    const load = async () => {
       setLoading(true);
-      const data = await trainingService.getExpiringCertificationsDetailed(daysWindow);
-      setCerts(data);
-    } catch {
-      setError('Failed to load expiring certifications');
-    } finally {
-      setLoading(false);
-    }
-  };
+      setError(null);
+      try {
+        const data = await trainingService.getExpiringCertificationsDetailed(daysWindow);
+        if (current) setCerts(data);
+      } catch {
+        if (current) setError('Failed to load expiring certifications');
+      } finally {
+        if (current) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      current = false;
+    };
+  }, [daysWindow]);
 
   const getUrgencyClass = (days: number) => {
     if (days < 0) return 'text-red-700 dark:text-red-400 bg-red-500/10 border-red-500/20';
