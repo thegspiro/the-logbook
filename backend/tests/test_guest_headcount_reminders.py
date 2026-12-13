@@ -1,9 +1,13 @@
-"""The morning-after reminder to record an outreach event's guest headcount.
+"""The close-out reminder for an outreach event that has ended.
 
 An outreach event that ended with no headcount leaves the Outreach Impact
-report on the requester's estimate, or on nothing. These tests pin who is
-reminded, that it happens once, and every event that must be left alone,
-against real rows.
+report on the requester's estimate, or on nothing, and one with no "How it
+went" leaves the department nothing to learn from. Since 2026-12-12 the one
+reminder asks for whichever of the two is missing, goes to the Community
+Outreach Managers as well as the organizers, and is timed and switched in
+Events settings. These tests pin who is reminded, what they are asked for,
+that it happens once, and every event that must be left alone, against real
+rows.
 """
 
 import json
@@ -25,7 +29,9 @@ from app.services.guest_headcount_reminder_service import (
     NOTIFICATION_CATEGORY,
     REMINDER_MARKER,
     GuestHeadcountReminderService,
+    still_missing,
 )
+from app.services.outreach_reminder_recipients import OUTREACH_MANAGER_SLUG
 from app.utils.org_timezone import org_today, scheduling_timezone
 
 pytestmark = pytest.mark.integration
@@ -57,13 +63,25 @@ async def _member_by_rank(db_session, org, rank):
     return user_id
 
 
-async def _member(db_session, org, *permissions, preferences=None):
-    position = Position(
-        organization_id=org.id,
-        name=f"Holder {uuid4().hex[:6]}",
-        slug=f"holder-{uuid4().hex[:8]}",
-        permissions=list(permissions),
+async def _member(db_session, org, *permissions, preferences=None, slug=None):
+    position = (
+        (
+            await db_session.execute(
+                select(Position).where(
+                    Position.organization_id == org.id, Position.slug == slug
+                )
+            )
+        ).scalar_one_or_none()
+        if slug
+        else None
     )
+    if position is None:
+        position = Position(
+            organization_id=org.id,
+            name=f"Holder {uuid4().hex[:6]}",
+            slug=slug or f"holder-{uuid4().hex[:8]}",
+            permissions=list(permissions),
+        )
     db_session.add(position)
     await db_session.flush()
     user_id = str(uuid4())
@@ -170,7 +188,7 @@ class TestWhoIsReminded:
         call = send_email.await_args.kwargs
         assert call["to_emails"] == [f"m-{organizer[:8]}@example.org"]
         assert call["template_type"] == "guest_headcount_reminder"
-        assert call["subject"] == "How many people came to Station 2 Open House?"
+        assert call["subject"] == "Close out Station 2 Open House"
         assert f"/events/{event.id}" in call["html_body"]
         assert await _bells(db_session, event) == {organizer}
         assert event.custom_fields[REMINDER_MARKER] is True
@@ -292,10 +310,259 @@ class TestOnce:
         assert moved.custom_fields == {"keep_me": "yes"}
 
 
-class TestLeftAlone:
-    async def test_an_event_with_a_headcount(self, db_session, org, send_email):
+class TestWhatIsAskedFor:
+    async def test_an_event_with_nothing_recorded_asks_for_both(
+        self, db_session, org, send_email
+    ):
+        organizer = await _member(db_session, org, "events.manage")
+        event = await _event(db_session, org, organizer_id=organizer)
+
+        await _run(db_session, org)
+
+        body = send_email.await_args.kwargs["text_body"]
+        assert "The guest headcount and how it went" in body
+        bell = (
+            await db_session.execute(
+                select(NotificationLog).where(
+                    NotificationLog.action_url == f"/events/{event.id}"
+                )
+            )
+        ).scalar_one()
+        assert bell.message == (
+            '"Station 2 Open House" has ended. Still to record: '
+            "The guest headcount and how it went."
+        )
+
+    async def test_a_headcount_alone_still_asks_how_it_went(
+        self, db_session, org, send_email
+    ):
         organizer = await _member(db_session, org, "events.manage")
         await _event(db_session, org, organizer_id=organizer, guest_headcount=140)
+
+        await _run(db_session, org)
+
+        body = send_email.await_args.kwargs["text_body"]
+        assert "Still to record: How it went\n" in body
+
+    async def test_how_it_went_alone_still_asks_for_the_headcount(
+        self, db_session, org, send_email
+    ):
+        organizer = await _member(db_session, org, "events.manage")
+        await _event(
+            db_session,
+            org,
+            organizer_id=organizer,
+            outreach_outcome_note="Kids loved the engine.",
+        )
+
+        await _run(db_session, org)
+
+        assert send_email.await_count == 1
+        assert "The guest headcount" in send_email.await_args.kwargs["text_body"]
+
+    @pytest.mark.parametrize(
+        "closeout",
+        [
+            {"outreach_outcome_note": "Went well"},
+            {"outreach_apparatus_ids": ["e-1"]},
+            {"outreach_materials": [{"item": "Leaflets", "quantity": 20}]},
+            {"outreach_photos": "none"},
+        ],
+    )
+    def test_any_part_of_how_it_went_counts_as_recorded(self, closeout):
+        event = Event(guest_headcount=12, **closeout)
+        assert still_missing(event) == []
+
+    def test_a_blank_outcome_note_is_not_recorded(self):
+        event = Event(guest_headcount=12, outreach_outcome_note="   ")
+        assert still_missing(event) == ["How it went"]
+
+
+class TestOutreachManagers:
+    async def test_a_community_outreach_manager_is_reminded_beside_the_organizer(
+        self, db_session, org, send_email
+    ):
+        organizer = await _member(db_session, org, "events.manage")
+        manager = await _member(
+            db_session, org, "events.manage", slug=OUTREACH_MANAGER_SLUG
+        )
+        event = await _event(db_session, org, organizer_id=organizer)
+
+        await _run(db_session, org)
+
+        assert await _bells(db_session, event) == {organizer, manager}
+        assert sorted(_emailed(send_email)) == sorted(
+            [f"m-{organizer[:8]}@example.org", f"m-{manager[:8]}@example.org"]
+        )
+
+    async def test_a_manager_who_also_organizes_is_reminded_once(
+        self, db_session, org, send_email
+    ):
+        manager = await _member(
+            db_session, org, "events.manage", slug=OUTREACH_MANAGER_SLUG
+        )
+        await _event(db_session, org, organizer_id=manager)
+
+        await _run(db_session, org)
+
+        assert send_email.await_count == 1
+
+    async def test_a_manager_without_events_manage_is_not_reminded(
+        self, db_session, org, send_email
+    ):
+        organizer = await _member(db_session, org, "events.manage")
+        manager = await _member(
+            db_session, org, "events.view", slug=OUTREACH_MANAGER_SLUG
+        )
+        event = await _event(db_session, org, organizer_id=organizer)
+
+        await _run(db_session, org)
+
+        assert manager not in await _bells(db_session, event)
+
+    async def test_another_departments_manager_is_not_reminded(
+        self, db_session, org, send_email
+    ):
+        other = await _org(db_session, "Other")
+        stranger = await _member(
+            db_session, other, "events.manage", slug=OUTREACH_MANAGER_SLUG
+        )
+        organizer = await _member(db_session, org, "events.manage")
+        event = await _event(db_session, org, organizer_id=organizer)
+
+        await _run(db_session, org)
+
+        assert stranger not in await _bells(db_session, event)
+
+    async def test_a_manager_is_reminded_when_no_organizer_can_be(
+        self, db_session, org, send_email
+    ):
+        manager = await _member(
+            db_session, org, "events.manage", slug=OUTREACH_MANAGER_SLUG
+        )
+        event = await _event(db_session, org)
+
+        await _run(db_session, org)
+
+        assert await _bells(db_session, event) == {manager}
+
+
+def _configure(org, **reminders):
+    org.settings = {**(org.settings or {}), "events": {"outreach_reminders": reminders}}
+
+
+class TestDepartmentSettings:
+    async def test_switched_off_sends_nothing_and_marks_nothing(
+        self, db_session, org, send_email
+    ):
+        organizer = await _member(db_session, org, "events.manage")
+        event = await _event(db_session, org, organizer_id=organizer)
+        _configure(org, closeout_enabled=False)
+
+        counts = await _run(db_session, org)
+
+        assert (counts.events, counts.notifications) == (0, 0)
+        send_email.assert_not_awaited()
+        # Not marked, so turning it back on reminds about this event.
+        assert REMINDER_MARKER not in (event.custom_fields or {})
+
+    async def test_waiting_three_days_skips_an_event_that_ended_yesterday(
+        self, db_session, org, send_email
+    ):
+        organizer = await _member(db_session, org, "events.manage")
+        await _event(db_session, org, organizer_id=organizer)
+        _configure(org, closeout_days_after=3)
+
+        await _run(db_session, org)
+
+        send_email.assert_not_awaited()
+
+    async def test_waiting_three_days_reminds_about_one_that_ended_three_days_ago(
+        self, db_session, org, send_email
+    ):
+        organizer = await _member(db_session, org, "events.manage")
+        await _event(
+            db_session,
+            org,
+            organizer_id=organizer,
+            ended_before_today=timedelta(days=2, hours=3),
+        )
+        _configure(org, closeout_days_after=3)
+
+        await _run(db_session, org)
+
+        assert send_email.await_count == 1
+
+    async def test_a_nonsense_setting_falls_back_to_the_default(
+        self, db_session, org, send_email
+    ):
+        organizer = await _member(db_session, org, "events.manage")
+        await _event(db_session, org, organizer_id=organizer)
+        _configure(org, closeout_enabled="yes", closeout_days_after="soon")
+
+        await _run(db_session, org)
+
+        assert send_email.await_count == 1
+
+
+class TestLeftAlone:
+    async def test_a_draft_that_was_never_published(self, db_session, org, send_email):
+        organizer = await _member(db_session, org, "events.manage")
+        event = await _event(db_session, org, organizer_id=organizer, is_draft=True)
+
+        await _run(db_session, org)
+
+        send_email.assert_not_awaited()
+        assert REMINDER_MARKER not in (event.custom_fields or {})
+
+    async def test_an_event_that_ran_past_midnight_waits_for_its_recorded_end(
+        self, db_session, org, send_email
+    ):
+        """Scheduled to end before today, actually finished today: it ended
+        today, by the same rule as everywhere else (``_event_ended_at``), so
+        the one-day reminder waits for tomorrow."""
+        organizer = await _member(db_session, org, "events.manage")
+        event = await _event(
+            db_session,
+            org,
+            organizer_id=organizer,
+            ended_before_today=timedelta(minutes=15),
+        )
+        event.actual_end_time = _start_of_today(org) + timedelta(minutes=15)
+        await db_session.flush()
+
+        await _run(db_session, org)
+
+        send_email.assert_not_awaited()
+
+    async def test_a_recorded_end_before_today_is_reminded_about(
+        self, db_session, org, send_email
+    ):
+        """And the other way: scheduled to end today, actually finished
+        before midnight, so it ended yesterday."""
+        organizer = await _member(db_session, org, "events.manage")
+        event = await _event(
+            db_session,
+            org,
+            organizer_id=organizer,
+            ended_before_today=-timedelta(minutes=30),
+        )
+        event.actual_end_time = _start_of_today(org) - timedelta(minutes=10)
+        await db_session.flush()
+
+        await _run(db_session, org)
+
+        assert send_email.await_count == 1
+
+    async def test_an_event_that_is_fully_closed_out(self, db_session, org, send_email):
+        organizer = await _member(db_session, org, "events.manage")
+        await _event(
+            db_session,
+            org,
+            organizer_id=organizer,
+            guest_headcount=140,
+            outreach_outcome_note="Went well",
+        )
 
         counts = await _run(db_session, org)
 

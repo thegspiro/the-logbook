@@ -41,6 +41,8 @@ from app.schemas.training_session import (
     TrainingSessionDetailsUpdate,
     TrainingTypeName,
 )
+from app.utils.outreach_reminders import DAYS_MAX as REMINDER_DAYS_MAX
+from app.utils.outreach_reminders import DAYS_MIN as REMINDER_DAYS_MIN
 
 _response_config = ConfigDict(from_attributes=True)
 
@@ -217,6 +219,28 @@ class EventCategoryConfig(BaseModel):
     color: str = Field(..., max_length=200)
 
 
+class OutreachReminderSettingsUpdate(BaseModel):
+    """The outreach reminder emails' switches and timing (owner decision,
+    2026-12-12); see ``app/utils/outreach_reminders``. Merged field by field,
+    so any may be left out; none may be null."""
+
+    unfilled_roles_enabled: Optional[bool] = None
+    unfilled_roles_days_before: Optional[int] = Field(
+        None, ge=REMINDER_DAYS_MIN, le=REMINDER_DAYS_MAX
+    )
+    closeout_enabled: Optional[bool] = None
+    closeout_days_after: Optional[int] = Field(
+        None, ge=REMINDER_DAYS_MIN, le=REMINDER_DAYS_MAX
+    )
+
+    @model_validator(mode="after")
+    def _no_nulls(self):
+        for name in self.model_fields_set:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
+
+
 class EventSettingsUpdate(BaseModel):
     """
     Schema for updating event module settings.
@@ -244,15 +268,20 @@ class EventSettingsUpdate(BaseModel):
         ge=MANDATORY_RSVP_WINDOW_DAYS_MIN,
         le=MANDATORY_RSVP_WINDOW_DAYS_MAX,
     )
+    outreach_reminders: Optional[OutreachReminderSettingsUpdate] = None
 
-    @field_validator("mandatory_rsvp_window_days")
-    @classmethod
-    def _window_not_null(cls, value):
-        # The field is optional so a partial update can leave it out, but an
-        # explicit null would be stored and served to members as "no window".
-        if value is None:
-            raise ValueError("mandatory_rsvp_window_days cannot be null")
-        return value
+    @model_validator(mode="after")
+    def _no_setting_is_null(self):
+        # Every key is optional so a partial update can leave it out, but an
+        # explicit null is stored as the setting's value: served back to the
+        # screen as "no window" or no list, and for a dict-valued key the
+        # read's {**default, **stored} merge then raises on every request
+        # until the row is repaired. A null *inside* a mapping (a fallback
+        # position cleared back to the default) is still allowed.
+        for name in self.model_fields_set:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
 
     @field_validator("attendance_request_fallback_positions")
     @classmethod

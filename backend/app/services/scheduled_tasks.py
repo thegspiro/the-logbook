@@ -68,8 +68,11 @@ Recommended crontab (add to host or container cron):
 # Every 30 minutes — post-event validation notifications
 */30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=post_event_validation
 
-# Daily at 7:40 AM — ask the officer running an outreach event that ended yesterday to record its guest headcount
+# Daily at 7:40 AM — ask the organizers and outreach managers of an outreach event that has ended to close it out (headcount, how it went)
 40 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=guest_headcount_reminders
+
+# Daily at 7:50 AM — tell the organizers and outreach managers of an upcoming outreach event that essential volunteer roles are still open
+50 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=outreach_unfilled_roles_reminders
 
 # Daily at 10:10 AM — once, ask an outreach requester whose request was completed 3 days ago to share feedback
 10 10 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=outreach_feedback_reminders
@@ -551,13 +554,25 @@ SCHEDULE = {
     "guest_headcount_reminders": {
         "description": (
             "Email and notify the organizer, alternate or creator holding "
-            "events.manage of an outreach event that ended before today with "
-            "no guest headcount, once per event, for events ended in the last "
-            "14 days"
+            "events.manage, and the Community Outreach Managers, of an "
+            "outreach event that ended the configured days ago (one by "
+            "default) still missing its guest headcount or How it went, once "
+            "per event, for events ended in the last 14 days"
         ),
         "frequency": "daily",
         "recommended_time": "07:40",
         "cron": "40 7 * * *",
+    },
+    "outreach_unfilled_roles_reminders": {
+        "description": (
+            "Email and notify the organizers and Community Outreach Managers "
+            "of an outreach event starting within the configured days (three "
+            "by default) whose signup sheet still has essential roles open, "
+            "once per event date"
+        ),
+        "frequency": "daily",
+        "recommended_time": "07:50",
+        "cron": "50 7 * * *",
     },
     "outreach_feedback_reminders": {
         "description": (
@@ -2256,6 +2271,19 @@ async def run_guest_headcount_reminders(db: AsyncSession) -> Dict[str, Any]:
         return counts.emails
 
     return await _for_each_org(db, "guest_headcount_reminders", _process)
+
+
+async def run_outreach_unfilled_roles_reminders(db: AsyncSession) -> Dict[str, Any]:
+    """Warn outreach organizers of essential roles still open; see the service."""
+    from app.services.outreach_unfilled_roles_service import (
+        OutreachUnfilledRolesService,
+    )
+
+    async def _process(db_session, org):
+        counts = await OutreachUnfilledRolesService(db_session).send_reminders(org)
+        return counts.emails
+
+    return await _for_each_org(db, "outreach_unfilled_roles_reminders", _process)
 
 
 async def run_outreach_feedback_reminders(db: AsyncSession) -> Dict[str, Any]:
@@ -9388,6 +9416,7 @@ TASK_RUNNERS = {
     "post_event_validation": run_post_event_validation,
     "apparatus_seat_request_lapse": run_apparatus_seat_request_lapse,
     "guest_headcount_reminders": run_guest_headcount_reminders,
+    "outreach_unfilled_roles_reminders": run_outreach_unfilled_roles_reminders,
     "outreach_feedback_reminders": run_outreach_feedback_reminders,
     "training_approval_reminders": run_training_approval_reminders,
     "post_shift_validation": run_post_shift_validation,
@@ -9508,6 +9537,8 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "post_event_validation": 1800,
     # Daily; each event is reminded once (guest_headcount_reminder_service).
     "guest_headcount_reminders": 86400,
+    # Daily; each event date is reminded once (outreach_unfilled_roles_service).
+    "outreach_unfilled_roles_reminders": 86400,
     # Daily; each request is reminded once, stamped in
     # feedback_reminder_sent_at (outreach_feedback_reminder_service).
     "outreach_feedback_reminders": 86400,

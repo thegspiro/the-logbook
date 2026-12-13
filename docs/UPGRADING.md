@@ -148,6 +148,32 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Outreach reminders: roles still open, and one close-out reminder (2026-12-13)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `a7d3e95c1f42` widens `email_templates.template_type`
+  with `outreach_unfilled_roles`. No existing row changes. Its downgrade
+  deletes any row of that type before narrowing the column.
+- **Template wording.** Migration `c4e81a6f2d93` rewrites the Event Request
+  Status and Guest Headcount Reminder templates, but only rows still holding
+  the previous default word for word. Rows a department edited are left
+  alone. Its downgrade puts the previous wording back on rows holding the new
+  one.
+- **New scheduled task.** `outreach_unfilled_roles_reminders` runs daily
+  (07:50 in the sample crontab). A deployment that drives tasks from its own
+  crontab rather than the built-in scheduler needs that line added.
+- **Behaviour, on by default.** Three days before an outreach event, its
+  organizers and every Community Outreach Manager are told when its signup
+  sheet still has essential roles open. The morning after, the guest headcount
+  reminder becomes a close-out reminder: it also asks for "How it went", and
+  now goes to the Community Outreach Managers as well. A completed request's
+  status email now thanks the requester for having the department. Both
+  reminders are switched and timed under Events settings → Outreach Reminders.
+- **Rolling back.** The previous image ignores the new settings key and the
+  new template rows. Downgrade both migrations first if the new template type
+  has been saved.
+
 ### The Community Outreach Manager's assignment is limited to signup sheets (2026-12-12)
 
 - **Permission.** A migration (`b7d2f4a91c35`) takes `scheduling.assign` off

@@ -111,6 +111,15 @@ EVENT_LIFECYCLE_CUSTOM_FIELD_KEYS = (
     "series_end_reminder_sent",
     "attendance_finalized",
     "guest_headcount_reminder_sent",
+    "outreach_unfilled_roles_reminder_sent",
+)
+
+# The markers above that count down to the event's start, so a moved start
+# clears them and the reminder goes out again for the new time
+# (``EventService._forget_sent_reminders_if_moved``).
+TIMED_REMINDER_MARKERS = (
+    "reminders_sent",
+    "outreach_unfilled_roles_reminder_sent",
 )
 
 
