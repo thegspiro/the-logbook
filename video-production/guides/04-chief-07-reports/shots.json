@@ -1,0 +1,90 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — CHAPTER 7",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 7",
+  "title": "Reports & Decision-Making",
+  "callout": "Know what expires. Compare the periods. Keep the reports you reuse.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Generating reports",
+      "say": "An officer meeting runs on facts. Reports, under Administration, runs department reports from live data: members, training, events, compliance and operations. Each card is one report."
+    },
+    {
+      "id": "offered",
+      "say": "The cards follow your grants. A report that lists protected member data needs the permission that guards that data at its source. The Chief position does not approve administrative hours, so the Admin Hours Report is not offered."
+    },
+    {
+      "id": "compliance",
+      "say": "Select Compliance. Certification Expiration has no Date Range badge, so the reporting period above does not apply. It always covers every certification on file for your current members."
+    },
+    {
+      "id": "cert",
+      "say": "Select Generate Report. The totals come first: twelve certifications, two already expired, and four expiring soon, which means within ninety days."
+    },
+    {
+      "id": "days",
+      "say": "The list starts with the soonest. Days Left counts down to each expiration, and an expired one reads below zero, in red. Select a column header to sort by it."
+    },
+    {
+      "id": "export",
+      "say": "Then download it. CSV and Excel are for a spreadsheet, and the Excel workbook keeps numbers and dates as real values. For a copy that goes up the chain, tick Add signature lines to PDF, then select PDF."
+    },
+    {
+      "id": "pdf",
+      "say": "The server runs the report again and builds the file itself, with the department's letterhead, page numbers, and lines for Prepared by, Reviewed by and Approved by. Every download is recorded in the audit log."
+    },
+    {
+      "id": "program",
+      "say": "One card is easy to misread. Program Requirement Progress follows members through their training programs. It is not requirement compliance. For who is current and who is not, use the Training dashboard."
+    },
+    {
+      "id": "attendance",
+      "section": "Comparing periods",
+      "say": "Cards marked Date Range use the reporting period. Under Events, choose Last 90 Days, then generate Event Attendance: each event, its replies, how many checked in, and the attendance rate."
+    },
+    {
+      "id": "compare",
+      "say": "Select Compare. The ninety days before run underneath, so you can see whether turnout is rising or falling."
+    },
+    {
+      "id": "saved",
+      "section": "Standing reports",
+      "say": "A report you need every month can be saved. Saved reports lists your department's, like a certification check the training officer set to email on the first of each month."
+    },
+    {
+      "id": "manage",
+      "say": "Saving or scheduling one takes the reports manage permission, which the Chief position does not include, so there is no New saved report button. An administrator can add it."
+    },
+    {
+      "id": "run",
+      "say": "Run opens the report with its saved settings. The scheduled email itself carries only totals, never member details, and a report that lists member data goes only to members allowed to see it."
+    },
+    {
+      "id": "hours",
+      "section": "Scheduling reports",
+      "say": "Staffing numbers live in Scheduling Administration, under Reports. Over the last thirty days, Member Hours shows an Outside Hours column: time members logged on other departments' apparatus.",
+      "speak": "Staffing numbers live in Sked-yooling Administration, under Reports. Over the last thirty days, Member Hours shows an Outside Hours column: time members logged on other departments' apparatus."
+    },
+    {
+      "id": "outside",
+      "say": "Outside apparatus staffed totals each unit: shifts, hours, and how many members rode it. Those shifts count toward your shift requirements."
+    },
+    {
+      "id": "reject",
+      "say": "If one should not count, reject it with a reason. Terry Vance's standby leaves every total, and the reason appears on Terry's own hours screen. You can restore it later."
+    },
+    {
+      "id": "outro",
+      "say": "For a monthly officer meeting, three reports cover most of it: Certification Expiration, Event Attendance with Compare, and Coverage on Scheduling Reports. Next, the chief's daily routine.",
+      "speak": "For a monthly officer meeting, three reports cover most of it: Certification Expiration, Event Attendance with Compare, and Coverage on Sked-yooling Reports. Next, the chief's daily routine."
+    }
+  ]
+}
