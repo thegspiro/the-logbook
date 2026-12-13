@@ -1040,6 +1040,17 @@ export const eventRequestService = {
     );
     return response.data;
   },
+  /** Email the requester their status link, because the organizer chose to (events.manage). */
+  async emailStatusLink(
+    requestId: string,
+    data: { message?: string | undefined }
+  ): Promise<{ message: string; status_link_sent_at: string }> {
+    const response = await api.post<{ message: string; status_link_sent_at: string }>(
+      `/event-requests/${requestId}/status-link`,
+      data
+    );
+    return response.data;
+  },
   async sendVolunteerCall(
     requestId: string,
     data: {

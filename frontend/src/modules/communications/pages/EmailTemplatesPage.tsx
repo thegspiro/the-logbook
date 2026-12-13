@@ -131,6 +131,7 @@ const TEMPLATE_FIELDS: FieldSpecs<TemplateEditorField> = {
   default_cc: { id: 'template-default-cc', label: 'Default CC' },
   default_bcc: { id: 'template-default-bcc', label: 'Default BCC' },
   html_body: { id: 'template-html', label: 'HTML body' },
+  text_body: { id: 'template-text', label: 'Plain-text body' },
 };
 const TEMPLATE_FIELD_ORDER = Object.keys(TEMPLATE_FIELDS) as TemplateEditorField[];
 
@@ -177,6 +178,7 @@ const EmailTemplatesPage: React.FC = () => {
     restoreAfterSave.current = null;
     if (restore.subject !== undefined) draft.setSubject(restore.subject);
     if (restore.html_body !== undefined) draft.setHtmlBody(restore.html_body);
+    if (restore.text_body !== undefined) draft.setTextBody(restore.text_body);
     if (restore.status_chip !== undefined) draft.setStatusChip(restore.status_chip);
     if (restore.default_cc !== undefined) draft.setDefaultCc(restore.default_cc);
     if (restore.default_bcc !== undefined) draft.setDefaultBcc(restore.default_bcc);
@@ -328,6 +330,7 @@ const EmailTemplatesPage: React.FC = () => {
     const typed: Record<TemplateEditorField, string> = {
       subject: draft.subject,
       html_body: draft.htmlBody,
+      text_body: draft.textBody,
       status_chip: draft.statusChip,
       default_cc: draft.defaultCc,
       default_bcc: draft.defaultBcc,

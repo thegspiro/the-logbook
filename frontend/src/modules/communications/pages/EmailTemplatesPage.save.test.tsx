@@ -133,6 +133,87 @@ describe('EmailTemplatesPage save (batch 24)', () => {
     expect(flagged).toHaveAccessibleDescription('Subject is too long.');
   });
 
+  it('resends without a plain-text body the server refuses, and flags it', async () => {
+    // A status-link template refuses a plain-text body without the link, as
+    // {field, message} entries (#5193). With text_body unknown to the page the
+    // refusal matched no field and the whole save failed.
+    mockUpdateTemplate.mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: {
+          detail: [{ field: 'text_body', message: 'The plain-text message must include the link, {{status_url}}.' }],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<EmailTemplatesPage />);
+
+    await user.click(await screen.findByRole('button', { name: /Plain-Text Body/ }));
+    await user.type(screen.getByLabelText('Plain-text body'), 'Thanks for writing.');
+    const chip = screen.getByLabelText('Status chip');
+    await user.clear(chip);
+    await user.type(chip, 'Soon');
+    await user.click(screen.getByRole('button', { name: /^Save$/ }));
+
+    await waitFor(() => expect(mockUpdateTemplate).toHaveBeenCalledTimes(2));
+    const [, retry] = mockUpdateTemplate.mock.calls[1] as [string, Record<string, unknown>];
+    expect(retry).toEqual({ status_chip: 'Soon' });
+    const flagged = await screen.findByLabelText('Plain-text body');
+    await waitFor(() => expect(flagged).toHaveValue('Thanks for writing.'));
+    expect(flagged).toHaveAttribute('aria-invalid', 'true');
+    expect(flagged).toHaveAccessibleDescription('The plain-text message must include the link, {{status_url}}.');
+    expect(screen.getByRole('status')).toHaveTextContent('Template saved, except plain-text body.');
+  });
+
+  it('sends nothing more when the server refuses the only change, and says nothing saved', async () => {
+    mockUpdateTemplate.mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: {
+          detail: [{ field: 'text_body', message: 'The plain-text message must include the link, {{status_url}}.' }],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<EmailTemplatesPage />);
+
+    await user.click(await screen.findByRole('button', { name: /Plain-Text Body/ }));
+    await user.type(screen.getByLabelText('Plain-text body'), 'Thanks for writing.');
+    await user.click(screen.getByRole('button', { name: /^Save$/ }));
+
+    const flagged = screen.getByLabelText('Plain-text body');
+    await waitFor(() => expect(flagged).toHaveAttribute('aria-invalid', 'true'));
+    expect(mockUpdateTemplate).toHaveBeenCalledTimes(1);
+    expect(flagged).toHaveValue('Thanks for writing.');
+    expect(screen.queryByText(/Template saved/)).not.toBeInTheDocument();
+    expect(mockToastSuccess).not.toHaveBeenCalled();
+  });
+
+  it('keeps a blank subject flagged beside a refused plain-text body when nothing saves', async () => {
+    mockUpdateTemplate.mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: {
+          detail: [{ field: 'text_body', message: 'The plain-text message must include the link, {{status_url}}.' }],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<EmailTemplatesPage />);
+
+    await user.clear(await screen.findByLabelText(/^Subject Line/));
+    await user.click(screen.getByRole('button', { name: /Plain-Text Body/ }));
+    await user.type(screen.getByLabelText('Plain-text body'), 'Thanks for writing.');
+    await user.click(screen.getByRole('button', { name: /^Save$/ }));
+
+    const body = screen.getByLabelText('Plain-text body');
+    await waitFor(() => expect(body).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByLabelText(/^Subject Line/)).toHaveAttribute('aria-invalid', 'true');
+    expect(mockUpdateTemplate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Template saved/)).not.toBeInTheDocument();
+    expect(mockToastSuccess).not.toHaveBeenCalled();
+  });
+
   it('says a failure no field answers for by the Save button, not in a toast', async () => {
     mockUpdateTemplate.mockRejectedValue({
       response: { status: 409, data: { detail: 'Someone else saved this first.' } },
