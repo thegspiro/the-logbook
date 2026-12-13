@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**450 tables · 6860 columns · 1482 foreign keys**
+**450 tables · 6861 columns · 1482 foreign keys**
 
 ---
 
@@ -263,7 +263,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_request_activity`](#event_request_activity) | `EventRequestActivity` | 9 | Audit trail for event request pipeline actions. |
 | [`event_request_email_templates`](#event_request_email_templates) | `EventRequestEmailTemplate` | 12 | Reusable email templates for the event request pipeline. |
 | [`event_request_feedback`](#event_request_feedback) | `EventRequestFeedback` | 10 | A requester's answers to the department's feedback form, one per request. |
-| [`event_requests`](#event_requests) | `EventRequest` | 39 | Public outreach event request. |
+| [`event_requests`](#event_requests) | `EventRequest` | 40 | Public outreach event request. |
 
 ### Events
 
