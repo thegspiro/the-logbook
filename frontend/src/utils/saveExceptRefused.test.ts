@@ -81,15 +81,20 @@ describe('saveExceptRefused', () => {
     const err = refusal('name');
     const send = vi.fn().mockRejectedValueOnce(err).mockResolvedValueOnce('ok');
 
-    await expect(
-      saveExceptRefused<Field, string>({
-        payload: { name: 'A', notes: '' },
-        refused: { notes: 'Add a note.' },
-        send,
-        place,
-      })
-    ).rejects.toBe(err);
+    const thrown: unknown = await saveExceptRefused<Field, string>({
+      payload: { name: 'A', notes: '' },
+      refused: { notes: 'Add a note.' },
+      send,
+      place,
+    }).catch((e: unknown) => e);
+
     expect(send).toHaveBeenCalledTimes(1);
+    // The thrown refusal names the field refused before sending too, so a
+    // form that places it flags both (Devin review on #5193).
+    expect(place(thrown)?.fieldErrors).toEqual({
+      name: 'Name is too long — keep it to 10 characters.',
+      notes: 'Add a note.',
+    });
   });
 
   it('throws a failure that is not a 422', async () => {
