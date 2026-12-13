@@ -199,8 +199,8 @@ const AAA_CONTRAST_BUDGET: Record<string, number> = {
   // status badges beside them were raised to AAA in the same change.
   '/scheduling/admin/planning/templates': 4,
   '/elections': 3,
-  // One node: the `alert-warning` heading that tells an officer this ladder
-  // decides who votes. `--alert-warning-title` is amber-800 on amber-50 and
+  // One node: the `alert-warning` heading that tells an officer to check this
+  // ladder against the bylaws. `--alert-warning-title` is amber-800 on amber-50 and
   // measures 6.83:1 — AA-clean, AAA short by a hair, and the same shortfall the
   // audit log's severity badges carry two entries above. It is a shared token at
   // 65 call sites, so clearing it is a palette decision taken app-wide (see the

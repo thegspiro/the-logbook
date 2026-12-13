@@ -55,7 +55,7 @@ describe('MembershipLadderSection', () => {
     render(<MembershipLadderSection />);
     await screen.findByDisplayValue('Probationary');
 
-    expect(screen.getByText(/this ladder decides who votes/i)).toBeInTheDocument();
+    expect(screen.getByText(/check this ladder against your bylaws/i)).toBeInTheDocument();
   });
 
   it('offers auto-advance as something a department can turn off', async () => {
@@ -141,7 +141,7 @@ describe('the rung the System Owner is already on', () => {
     useAuthStore.setState({ user: { membership_type: 'honorary' } as never });
     render(<MembershipLadderSection />);
 
-    await screen.findByText(/This ladder decides who votes/i);
+    await screen.findByText(/check this ladder against your bylaws/i);
     expect(screen.queryByText(/can be renamed to whatever your bylaws call it/i)).not.toBeInTheDocument();
   });
 });

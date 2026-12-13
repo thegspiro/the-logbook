@@ -92,7 +92,7 @@ const MembershipLadderSection: React.FC<MembershipLadderSectionProps> = ({
           <h2 className="text-theme-text-primary text-xl font-bold">Your Membership Ladder</h2>
           <p className="text-theme-text-secondary text-sm">
             The stages a member moves through in your department, and what each one lets them do. Check it against your
-            bylaws — it decides who votes.
+            bylaws — it decides who may hold office and who is graded for training.
           </p>
         </div>
       </div>
