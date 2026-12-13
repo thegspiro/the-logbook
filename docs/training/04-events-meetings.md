@@ -2238,6 +2238,15 @@ off, and it is never a text. The card then shows when the crew was last
 messaged and what was said. The button appears once someone holds a seat, and
 stays after the night so you can send a thank-you.
 
+The dialog says how many members it reaches before you send. A member who has
+left the department is not counted and is not messaged, even if their name is
+still on a seat. A message can be up to 2,000 characters. A night switched back
+to a draft can't be messaged: members can't open a draft, so publish the night
+first. If email isn't set up, the notices in the app still go and the card
+tells you no email went out.
+
+![Message crew, with a note to the night's three crew members typed in, explains it goes to this night's crew by email and in the app](./images/04-170-apparatus-message-crew.png)
+
 ### Emailing members about open seats
 
 On a night's event page, **Email members** on the **Apparatus & Crew** card

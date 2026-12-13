@@ -5,6 +5,22 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 13, 2026 — Message crew
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-13-2026--message-crew-5198).
+This section covers one change only; the next full pass picks up everything
+else merged since December 12.
+
+- **Message crew.** A coordinator can message everyone with a seat on one
+  apparatus night ("Meet at Station 1 at 5:30") from **Message crew** on the
+  night's crew card. It goes by email and as a notice in the app, never as a
+  text, and members can't turn these emails off. Only that night's crew gets
+  it, not the run's other nights, and members who have left the department are
+  skipped. A draft night can't be messaged until it is published. The card
+  shows when the crew was last messaged and what was said. See
+  [Events](Module-Events).
+
 ## Recent changes: December 11 – 12, 2026
 
 The engineering audit is

@@ -5323,6 +5323,8 @@ function demoApparatusCrew(withRequests) {
       allow_self_signup: true, require_signup_approval: withRequests, show_on_schedule: true,
       night_number: 2, night_count: 4, my_seat_id: "demo-seat-1", my_request: null,
       can_manage: true, can_sign_up: true, warnings: [], last_seat_call: null,
+      // Jordan, Dana and Riley hold seats, so Message crew reaches three.
+      last_crew_message: null, crew_recipients: 3,
       series: [[5, 3], [3, 2], [0, 0], [4, 3]].map(([filled, essential], i) => ({
         event_id: i === 1 ? eventId : `demo-night-${i}`, start_datetime: date(i + 2),
         filled, total: 6, essential_filled: essential, essential_total: 3,
@@ -5661,6 +5663,18 @@ export const SHOTS = [
       prepare: openMonthlyMeeting("?tab=staffing"),
     },
   )),
+  eventScreenshot("04-170-apparatus-message-crew", 2231, {
+    route: "/events", selector: '[role="dialog"]', expect: "Send to crew",
+    anchor: "__placed-by-hand-04-170__",
+    alt: "Message crew, with a note to the night's three crew members typed in, explains it goes to this night's crew by email and in the app",
+    beforeNavigate: demoApparatusCrew(false),
+    prepare: async (page) => {
+      await openMonthlyMeeting("?tab=staffing")(page);
+      await page.getByRole("button", { name: "Message crew", exact: true }).click();
+      await page.getByRole("dialog").getByRole("textbox")
+        .fill("Meet at Station 1 at 5:30. The suit is in the closet by the bay door.");
+    },
+  }),
   eventScreenshot("04-127-crr-repeat-visit-card", 4053, {
     route: "/events/crr-activities", fullPage: true,
     expect: "1 earlier visit to this address",
