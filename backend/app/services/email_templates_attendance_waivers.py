@@ -361,9 +361,20 @@ SAMPLE_SESSION_DAYS: Dict[str, int] = {
     EmailTemplateType.MEETING_WAIVER_WITHDRAWN.value: 9,
 }
 
-# The test send greets the admin it goes to.
+# The test send greets the admin it goes to. A decision goes to the member
+# who asked, so its requester is the recipient too; the request and
+# withdrawal notices go to approvers and name someone else.
+_DECIDED_TYPES = {
+    EmailTemplateType.SESSION_WAIVER_DECIDED.value,
+    EmailTemplateType.MEETING_WAIVER_DECIDED.value,
+}
 TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
-    key: {"recipient_name": "full"} for key in SAMPLE_CONTEXT
+    key: (
+        {"recipient_name": "full", "member_name": "full"}
+        if key in _DECIDED_TYPES
+        else {"recipient_name": "full"}
+    )
+    for key in SAMPLE_CONTEXT
 }
 
 DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [

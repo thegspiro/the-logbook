@@ -96,7 +96,7 @@ from app.services.notification_channels import SMS_ALERT_DETAILS, SMS_CONDITIONS
 from app.services.officer_service import OfficerService
 from app.services.organization_service import OrganizationService
 from app.utils import email_attachments as email_attachment_paths
-from app.utils.member_names import format_display_name, format_legal_name
+from app.utils.member_names import format_display_name
 
 router = APIRouter()
 
@@ -899,6 +899,53 @@ async def reset_email_template(
     return await _with_list_metadata(service, template)
 
 
+def _preview_member_context(
+    template_type_key: str, member: Any, organization: Any
+) -> dict:
+    """The variables a preview fills from the member the admin picked.
+
+    Names the member the way the real sender would: by the name they go by,
+    except on the notices email_template_service marks as carrying the legal
+    name (election notices, storefront billing).
+
+    A type that names its recipient fields gets the member's name in those
+    fields only. In several notices another name belongs to someone else: the
+    evaluation reminders greet the evaluator and name the member being
+    evaluated, and stamping the picked member into both made the evaluator
+    read as the one being evaluated.
+    """
+    recipient_fields = TEST_RECIPIENT_FIELDS.get(template_type_key, {})
+    values: dict = {}
+    if not recipient_fields:
+        first = getattr(member, "first_name", "") or ""
+        last = getattr(member, "last_name", "") or ""
+        preferred = getattr(member, "preferred_name", None) or ""
+        full = format_display_name(first, last, preferred)
+        values = {
+            "first_name": preferred.strip() or first,
+            "last_name": last,
+            "full_name": full,
+            "recipient_name": full,
+            "member_name": full,
+            "coordinator_name": full,
+            "contact_name": full,
+            "user_name": full,
+            "username": getattr(member, "username", "") or "",
+        }
+        if getattr(member, "email", None):
+            values["user_email"] = member.email
+        return values
+    # The greeting variables take exactly the form a test send uses, so the
+    # preview and the test email in the inbox agree.
+    member_sample = live_sample_context(
+        template_type_key, organization, recipient=member
+    )
+    for key in recipient_fields:
+        if key in member_sample:
+            values[key] = member_sample[key]
+    return values
+
+
 @router.post("/{template_id}/preview", response_model=EmailTemplatePreviewResponse)
 async def preview_email_template(
     template_id: str,
@@ -981,40 +1028,9 @@ async def preview_email_template(
         )
         member = member_result.scalar_one_or_none()
         if member:
-            # Name the member the way the real sender would: by the name they
-            # go by, except on the notices email_template_service marks as
-            # carrying the legal name (election notices, storefront billing).
-            recipient_fields = TEST_RECIPIENT_FIELDS.get(template_type_key, {})
-            legal = any(form.startswith("legal_") for form in recipient_fields.values())
-            legal_first = getattr(member, "first_name", "") or ""
-            last = getattr(member, "last_name", "") or ""
-            preferred = getattr(member, "preferred_name", None) or ""
-            first = legal_first if legal else (preferred.strip() or legal_first)
-            full = (
-                format_legal_name(legal_first, last)
-                if legal
-                else format_display_name(legal_first, last, preferred)
+            context.update(
+                _preview_member_context(template_type_key, member, organization)
             )
-            # Populate all common name/email variables used across templates
-            context["first_name"] = first
-            context["last_name"] = last
-            context["full_name"] = full
-            context["recipient_name"] = full
-            context["member_name"] = full
-            context["coordinator_name"] = full
-            context["contact_name"] = full
-            context["user_name"] = full
-            context["username"] = getattr(member, "username", "") or ""
-            if getattr(member, "email", None):
-                context["user_email"] = member.email
-            # The greeting variables take exactly the form a test send uses,
-            # so the preview and the test email in the inbox agree.
-            member_sample = live_sample_context(
-                template_type_key, organization, recipient=member
-            )
-            for key in recipient_fields:
-                if key in member_sample:
-                    context[key] = member_sample[key]
 
     # Apply overrides for preview if provided
     # `is not None`, not `or`: an admin who clears the plain-text body or the
