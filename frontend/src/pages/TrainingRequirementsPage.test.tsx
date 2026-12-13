@@ -244,6 +244,67 @@ describe('TrainingRequirementsPage', () => {
     expect(screen.queryByText('2026')).not.toBeInTheDocument();
   });
 
+  it('words a two-year cycle the way the form offers it, not as the stored value', async () => {
+    // The form's option reads "Every 2 Years"; the card printed "biannual",
+    // which most readers take to mean twice a year.
+    mockGetRequirements.mockResolvedValue([
+      {
+        id: 'req-cpr',
+        name: 'CPR/BLS Certification',
+        requirement_type: 'certification',
+        source: 'department',
+        frequency: 'biannual',
+        applies_to_all: true,
+        active: true,
+        due_date_type: 'rolling',
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      },
+    ]);
+    renderWithRouter(<TrainingRequirementsPage />);
+
+    expect(await screen.findByText('Every 2 years')).toBeInTheDocument();
+    expect(screen.queryByText(/biannual/i)).not.toBeInTheDocument();
+  });
+
+  it('shows no hour count for a requirement that requires zero hours', async () => {
+    mockGetRequirements.mockResolvedValue([
+      {
+        id: 'req-zero',
+        name: 'Station Tour',
+        requirement_type: 'checklist',
+        source: 'department',
+        checklist_items: ['Station tour'],
+        required_hours: 0,
+        frequency: 'annual',
+        applies_to_all: true,
+        active: true,
+        due_date_type: 'calendar_period',
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      },
+    ]);
+    renderWithRouter(<TrainingRequirementsPage />);
+
+    await screen.findByText('Station Tour');
+    // `0 && <x/>` renders the 0 itself, as a bare text node.
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+    expect(screen.queryByText(/0 hours/)).not.toBeInTheDocument();
+  });
+
+  it('badges a one-time template as One Time, not as a calendar period', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<TrainingRequirementsPage />);
+
+    await user.click(await screen.findByRole('button', { name: /use template/i }));
+    const nims = screen.getByRole('button', { name: /NIMS\/ICS Initial Certification/i });
+    expect(within(nims).getByText('One Time')).toBeInTheDocument();
+    expect(within(nims).queryByText('Calendar Period')).not.toBeInTheDocument();
+
+    const cpr = screen.getByRole('button', { name: /CPR\/BLS Certification/i });
+    expect(within(cpr).getByText('Every 2 years')).toBeInTheDocument();
+  });
+
   it('names each requirement action after its requirement', async () => {
     mockGetRequirements.mockResolvedValue([
       {
