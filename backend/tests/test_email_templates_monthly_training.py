@@ -417,3 +417,106 @@ def test_leadership_links_open_the_compliance_matrix_tab():
     # /training/admin/compliance is not a route; the hub selects its area and
     # tab by query string (frontend/src/modules/training/routes.tsx).
     assert tpl.COMPLIANCE_PATH == "/training/admin?page=dashboard&tab=compliance"
+
+
+def test_a_member_whose_requirements_are_all_ungraded_is_not_told_0_of_0():
+    """Every requirement in its catch-up period, or with no session held yet,
+    is counted neither for nor against the member: "0 of 0 requirements met"
+    is an empty denominator read as a score (CLAUDE.md pitfall #29)."""
+    member = _member()
+    catch_up = RequirementEvaluation(status="catch_up")
+    not_held = RequirementEvaluation(status="not_applicable")
+    month = _month(
+        member,
+        standing="not_applicable",
+        evaluations=[(_req("EMT"), catch_up), (_req("Drills"), not_held)],
+    )
+    rendered = tpl.render_member_summary(ORG, month, _report(month), LINK_BASE)
+    assert "0 of 0" not in rendered.text
+    assert "0 of 0" not in rendered.subtitle
+    assert rendered.subtitle == (
+        "As of November 30, 2026 · None of your requirements are graded yet"
+    )
+    assert "Requirements: None of your requirements are graded yet" in rendered.text
+
+
+def test_a_missed_period_gets_a_callout_in_the_member_summary():
+    member = _member()
+    drills = _req("Monthly drills")
+    month = _missed(member, drills, 2, 4)
+    rendered = tpl.render_member_summary(ORG, month, _report(month), LINK_BASE)
+    assert "Missed last period: You did not meet Monthly drills" in rendered.text
+    assert "callout-title-warning" in rendered.body_html
+    assert "Needs your attention" not in rendered.text
+
+
+def test_a_lapse_and_a_missed_period_each_get_their_callout():
+    member = _member()
+    emt, drills = _req("EMT"), _req("Monthly drills")
+    lapse_ev = RequirementEvaluation(status="expired", expiry_date="2026-10-02")
+    missed_ev = RequirementEvaluation(
+        status="in_progress",
+        progress_current=1,
+        progress_required=4,
+        progress_unit="hours",
+        window_end=AS_OF.isoformat(),
+    )
+    month = _month(
+        member,
+        standing="non_compliant",
+        evaluations=[(emt, lapse_ev), (drills, missed_ev)],
+        lapses=[
+            Lapse(emt, lapse_ev, date(2026, 10, 2), False),
+            Lapse(drills, missed_ev, None, True),
+        ],
+    )
+    rendered = tpl.render_member_summary(ORG, month, _report(month), LINK_BASE)
+    assert "Needs your attention: You are out of compliance on EMT." in rendered.text
+    assert "Missed last period: You did not meet Monthly drills" in rendered.text
+    assert "out of compliance on EMT, Monthly drills" not in rendered.text
+
+
+def test_a_missed_periods_name_is_escaped_in_the_callout():
+    month = _missed(_member(), _req("<b>Drills</b>"), 1, 4)
+    rendered = tpl.render_member_summary(ORG, month, _report(month), LINK_BASE)
+    assert "<b>Drills</b>" not in rendered.body_html
+    assert "&lt;b&gt;Drills&lt;/b&gt;" in rendered.body_html
+
+
+def test_a_missed_period_is_dated_by_its_own_window_not_the_report():
+    """A custom window can close mid-month, and the next need not have opened
+    by the time the email goes out: the callout names each requirement's own
+    end date and does not claim a new period has started."""
+    member = _member()
+    drills = _req("Monthly drills")
+    custom = _req("Annual hours")
+    drills_ev = RequirementEvaluation(
+        status="in_progress",
+        progress_current=1,
+        progress_required=4,
+        progress_unit="hours",
+        window_end=AS_OF.isoformat(),
+    )
+    custom_ev = RequirementEvaluation(
+        status="in_progress",
+        progress_current=10,
+        progress_required=40,
+        progress_unit="hours",
+        window_end="2026-11-15",
+    )
+    month = _month(
+        member,
+        standing="non_compliant",
+        evaluations=[(drills, drills_ev), (custom, custom_ev)],
+        lapses=[
+            Lapse(drills, drills_ev, None, True),
+            Lapse(custom, custom_ev, None, True),
+        ],
+    )
+    rendered = tpl.render_member_summary(ORG, month, _report(month), LINK_BASE)
+    assert (
+        "Missed last period: You did not meet Monthly drills "
+        "(period ended November 30, 2026), Annual hours "
+        "(period ended November 15, 2026)."
+    ) in rendered.text
+    assert "new period has started" not in rendered.text

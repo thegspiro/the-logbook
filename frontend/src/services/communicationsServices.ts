@@ -22,6 +22,8 @@ import type {
   EmailTemplateBackup,
   EmailTemplatePreview,
   TemplatePreviewOverrides,
+  EmailAppearance,
+  EmailAppearanceChoice,
   EmailFooter,
   EmailFooterLibrary,
 } from './adminServices';
@@ -754,6 +756,16 @@ export const emailTemplatesService = {
   /** Saved whole: the default and the list have to stay consistent. */
   async updateFooters(data: { default_key: string; footers: EmailFooter[] }): Promise<EmailFooterLibrary> {
     const response = await api.put<EmailFooterLibrary>('/email-templates/footers', data);
+    return response.data;
+  },
+
+  async getAppearance(): Promise<EmailAppearance> {
+    const response = await api.get<EmailAppearance>('/email-templates/appearance');
+    return response.data;
+  },
+
+  async updateAppearance(appearance: EmailAppearanceChoice): Promise<EmailAppearance> {
+    const response = await api.put<EmailAppearance>('/email-templates/appearance', { appearance });
     return response.data;
   },
 };

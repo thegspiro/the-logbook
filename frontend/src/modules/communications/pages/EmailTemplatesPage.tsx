@@ -62,6 +62,7 @@ import ScheduledEmailList from '../components/ScheduledEmailList';
 import MessageHistoryList from '../components/MessageHistoryList';
 import RecipientsPanel from '../components/RecipientsPanel';
 import OfficersPanel from '../components/OfficersPanel';
+import EmailAppearanceCard from '../components/EmailAppearanceCard';
 import FootersPanel from '../components/FootersPanel';
 import { EmailLinkReachabilityNotice } from '../components/EmailLinkReachabilityNotice';
 import { useTemplateDraft } from '../hooks/useTemplateDraft';
@@ -105,7 +106,12 @@ const SECTIONS: SettingsSection<EmailTemplatesTab>[] = [
     icon: LayoutTemplate,
     description: 'Message bodies, grouped by the module that sends them',
   },
-  { key: 'footers', label: 'Footers', icon: AlignLeft, description: 'Signature blocks appended to outgoing mail' },
+  {
+    key: 'footers',
+    label: 'Footers',
+    icon: AlignLeft,
+    description: 'Signature blocks and light or dark mode for outgoing mail',
+  },
   { key: 'officers', label: 'Officers', icon: Users, description: 'Who is addressed by officer-role placeholders' },
   { key: 'scheduled', label: 'Scheduled', icon: CalendarClock, description: 'Messages queued to send later' },
   { key: 'history', label: 'History', icon: History, description: 'What has been sent, and to whom' },
@@ -671,7 +677,12 @@ const EmailTemplatesPage: React.FC = () => {
         )}
 
         {/* Footers Tab */}
-        {activeTab === 'footers' && <FootersPanel />}
+        {activeTab === 'footers' && (
+          <div className="space-y-6">
+            <EmailAppearanceCard />
+            <FootersPanel />
+          </div>
+        )}
 
         {/* Officers Tab */}
         {activeTab === 'officers' && <OfficersPanel members={members} isLoadingMembers={isLoadingMembers} />}
