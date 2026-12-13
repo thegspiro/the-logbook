@@ -728,7 +728,7 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 
 **[SCREEN: Show the integrations dashboard with available/connected services]**
 
-**[SCREEN: Try to connect PayPal with the key fields empty — the message "PayPal needs: client_id, client_secret"]**
+**[SCREEN: Try to connect PayPal with the key fields empty — the message "PayPal needs: Client ID, Client Secret"]**
 
 > "One change to know when you connect things. **PayPal, Documenso, Cal.com and
 > Salesforce** now ask for their keys first. Leave them blank and it refuses,

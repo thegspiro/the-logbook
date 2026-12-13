@@ -24,7 +24,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  *   My Shifts, not an integration.
  * - Connecting needs a step-up (require_stepup on /connect). PayPal refuses
  *   to connect without client_id and client_secret, with the backend's own
- *   "PayPal needs: …" (_CREDENTIALS_REQUIRED_TO_CONNECT).
+ *   "PayPal needs: …" (_CREDENTIALS_REQUIRED_TO_CONNECT, worded by _field_label).
  * - A webhook address is refused when it resolves to a private address
  *   (validate_integration_url), with the validator's own message.
  * - Email: the link-address card, the five platforms, the "Not configured"
@@ -535,8 +535,11 @@ async function connect(route: Route, integration: Integration, body: unknown) {
       ? ((body as { config: Record<string, unknown> }).config ?? {})
       : {};
   if (integration.integration_type === 'paypal') {
-    const missing = ['client_id', 'client_secret'].filter((key) => !config[key]);
-    if (missing.length > 0) return json(route, { detail: `PayPal needs: ${missing.join(', ')}` }, 400);
+    const labels: Record<string, string> = { client_id: 'Client ID', client_secret: 'Client Secret' };
+    const missing = Object.keys(labels).filter((key) => !config[key]);
+    if (missing.length > 0) {
+      return json(route, { detail: `PayPal needs: ${missing.map((key) => labels[key] ?? key).join(', ')}` }, 400);
+    }
   }
   if (integration.integration_type === 'generic-webhook' && config.url === STATION_WEBHOOK) {
     return json(
@@ -1045,7 +1048,7 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
             },
           },
         ]);
-      await expect(page.getByText('PayPal needs: client_id, client_secret')).toBeVisible();
+      await expect(page.getByText('PayPal needs: Client ID, Client Secret')).toBeVisible();
       await page.waitForTimeout(3500);
       const dialog = connectDialog('PayPal');
       await tap(page, dialog.getByRole('button', { name: 'Cancel', exact: true }));

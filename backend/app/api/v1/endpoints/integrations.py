@@ -742,6 +742,41 @@ _CREDENTIALS_REQUIRED_TO_CONNECT: dict[str, tuple[str, ...]] = {
 }
 
 
+# How the connect form labels each setting a refusal can name. The refusal is
+# read on that form, so it uses the form's words rather than the settings key
+# ("Client ID", not "client_id"). Keep these in step with the <label>s in
+# frontend/src/pages/IntegrationsPage.tsx.
+_FIELD_LABELS: dict[str, str] = {
+    "webhook_url": "Webhook URL",
+    "url": "Webhook URL",
+    "zone_id": "NWS Zone ID",
+    "state_code": "State Code",
+    "state_fdid": "Fire Department ID (FDID)",
+    "agency_id": "State-Assigned Agency ID",
+    "import_format": "Import Format",
+    "instance_url": "Salesforce Instance URL",
+    "admin_email": "Admin to act as",
+    "domain": "Domain",
+    "tenant_id": "Directory (tenant) ID",
+    "client_id": "Client ID",
+    "client_secret": "Client Secret",
+    "api_key": "API Key",
+    "api_token": "API Token",
+}
+
+# Where one integration's form words a setting differently from the default.
+_FIELD_LABEL_OVERRIDES: dict[tuple[str, str], str] = {
+    ("salesforce", "client_id"): "Connected App Client ID",
+    ("microsoft-365", "client_id"): "Application (client) ID",
+}
+
+
+def _field_label(integration_type: str, name: str) -> str:
+    return _FIELD_LABEL_OVERRIDES.get(
+        (integration_type, name), _FIELD_LABELS.get(name, name)
+    )
+
+
 def _missing_required_fields(
     integration: Integration, config: dict[str, Any]
 ) -> list[str]:
@@ -1254,7 +1289,12 @@ async def connect_integration(
     if missing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"{integration.name} needs: {', '.join(missing)}",
+            detail=(
+                f"{integration.name} needs: "
+                + ", ".join(
+                    _field_label(integration.integration_type, name) for name in missing
+                )
+            ),
         )
     clear_salesforce_refresh_token = (
         integration.integration_type == "salesforce"
