@@ -42,13 +42,13 @@ describe('VoterOverrideManagement row headline (W50-51)', () => {
     getVoterOverrides.mockReset();
   });
 
-  it('shows member_name as the headline and the id as the small aside', async () => {
+  it('shows member_name as the headline and does not print the raw id beside it', async () => {
     getVoterOverrides.mockResolvedValue([named]);
     render(<VoterOverrideManagement electionId="elec-1" canManage />);
 
     const headline = await screen.findByText('Tess Park');
     expect(headline).toHaveClass('font-medium');
-    expect(screen.getByText(named.user_id)).toHaveClass('text-xs');
+    expect(screen.queryByText(named.user_id)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove override for Tess Park' })).toBeInTheDocument();
   });
 
