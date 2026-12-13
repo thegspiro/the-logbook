@@ -1386,7 +1386,10 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
     await shot('previous', async () => {
       await clearToasts();
       await tap(page, editTab);
-      await tap(page, group('Events & Scheduling'));
+      // The group may already be open from earlier in the walkthrough, and a
+      // tap would close it.
+      const events = group('Events & Scheduling');
+      if ((await events.getAttribute('aria-expanded')) !== 'true') await tap(page, events);
       // Let the group finish opening before reaching into it.
       await page.waitForTimeout(600);
       await centre(page, row('Event Reminder'));
