@@ -810,6 +810,27 @@ class TestARowWithoutAnIdOnlyReplays:
         )
         assert stored.all() == [(saved_ids[0], 4)]
 
+    async def test_a_refused_unit_names_where_units_are_edited(
+        self, db_session: AsyncSession
+    ):
+        """Units are edited under Operations, Apparatus after setup; the
+        message once sent the owner to Scheduling, which has no unit editor."""
+        marker = uuid.uuid4().hex[:6]
+        _org_id, _saved_ids, renewed = await self._renewed_after(
+            db_session, ApparatusRequest(unit_number=f"E{marker}", min_staffing=4)
+        )
+
+        with pytest.raises(HTTPException) as refused:
+            await _post_apparatus(
+                db_session,
+                renewed,
+                ApparatusRequest(unit_number=f"E{marker}", min_staffing=2),
+            )
+
+        assert refused.value.status_code == 409
+        assert "under Operations, Apparatus after setup" in refused.value.detail
+        assert "Scheduling" not in refused.value.detail
+
     async def test_an_unchanged_unit_replay_leaves_the_unit_untouched(
         self, db_session: AsyncSession
     ):

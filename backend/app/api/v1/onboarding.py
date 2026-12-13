@@ -2714,7 +2714,7 @@ async def save_session_apparatus(
             ],
             ("unit_number",),
             noun="unit",
-            edit_elsewhere="under Scheduling",
+            edit_elsewhere="under Operations, Apparatus",
         )
     except _RowConflict as e:
         # See save_session_stations.
