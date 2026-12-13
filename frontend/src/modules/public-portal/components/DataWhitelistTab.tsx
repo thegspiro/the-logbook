@@ -36,7 +36,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ category, fields, onT
             />
           </svg>
         );
-      case 'statistics':
+      case 'stats':
         return (
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
