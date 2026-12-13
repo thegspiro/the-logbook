@@ -143,3 +143,34 @@ class TestTheSetting:
             "before": "auto",
             "after": "light",
         }
+
+
+class TestTheExternalApprovalEmail:
+    """Sent with no organization, so it applies the choice itself."""
+
+    async def _sent_html(self, appearance):
+        from app.services.finance_service import FinanceService
+
+        db = MagicMock()
+        db.get = AsyncMock(return_value=_org(appearance))
+        service = FinanceService(db)
+        service.approval_subject = AsyncMock(return_value=None)
+        send = AsyncMock(return_value=(1, 0))
+        with patch("app.services.email_service.EmailService.send_email", send):
+            delivered = await service._deliver_approval_email(
+                SimpleNamespace(id="rec-1", entity_type="x", entity_id="y"),
+                SimpleNamespace(name="Board"),
+                "org-1",
+                "board@example.com",
+                "token",
+            )
+        assert delivered is True
+        return send.await_args.kwargs["html_body"]
+
+    async def test_it_follows_the_reader_by_default(self):
+        assert "prefers-color-scheme: dark" in await self._sent_html(None)
+
+    async def test_it_is_light_only_when_set(self):
+        html = await self._sent_html("light")
+        assert "prefers-color-scheme" not in html
+        assert 'content="light only"' in html
