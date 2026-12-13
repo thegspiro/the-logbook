@@ -838,8 +838,8 @@ test('capture 04-chief-01-dashboard', async ({ page }) => {
     await shot('personal', async () => {
       await centre(page, nextThirty);
       await expect(nextThirty.getByText('Shift · Command 1').first()).toBeVisible();
-      await expect(nextThirty.getByText('Open Shift · Engine 2')).toBeVisible();
-      await expect(nextThirty.getByText('Officers Meeting')).toBeVisible();
+      await expect(nextThirty.getByText('Open Shift · Engine 2', { exact: true })).toBeVisible();
+      await expect(nextThirty.getByText('Officers Meeting', { exact: true }).first()).toBeVisible();
       await page.waitForTimeout(600);
     });
 
