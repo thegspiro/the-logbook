@@ -38,7 +38,7 @@ from datetime import datetime, time, timedelta, timezone
 from typing import List, Optional
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -55,6 +55,7 @@ from app.services.email_policy import (
 )
 from app.services.email_service import EmailService, _redact_email
 from app.services.email_template_service import EmailTemplateService
+from app.services.event_service import EventService
 from app.services.outreach_reminder_recipients import (
     load_event_people,
     load_outreach_managers,
@@ -141,14 +142,19 @@ class GuestHeadcountReminderService:
         ended_before = start_of_today - timedelta(days=config.closeout_days_after - 1)
         earliest_end = ended_before - timedelta(days=LOOKBACK_DAYS)
 
+        # When it ended by the rule every other screen uses: the finish a
+        # host recorded, else the scheduled end (pitfall #29). A draft was
+        # never held, so there is nothing to close out.
+        ended_at = EventService._event_ended_at()
         events = (
             (
                 await self.db.execute(
                     select(Event).where(
                         Event.organization_id == org_id,
                         outreach_event_clause(org_id),
-                        Event.end_datetime < ended_before,
-                        Event.end_datetime >= earliest_end,
+                        or_(Event.is_draft.is_(None), Event.is_draft.is_(False)),
+                        ended_at < ended_before,
+                        ended_at >= earliest_end,
                     )
                 )
             )

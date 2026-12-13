@@ -270,14 +270,18 @@ class EventSettingsUpdate(BaseModel):
     )
     outreach_reminders: Optional[OutreachReminderSettingsUpdate] = None
 
-    @field_validator("mandatory_rsvp_window_days")
-    @classmethod
-    def _window_not_null(cls, value):
-        # The field is optional so a partial update can leave it out, but an
-        # explicit null would be stored and served to members as "no window".
-        if value is None:
-            raise ValueError("mandatory_rsvp_window_days cannot be null")
-        return value
+    @model_validator(mode="after")
+    def _no_setting_is_null(self):
+        # Every key is optional so a partial update can leave it out, but an
+        # explicit null is stored as the setting's value: served back to the
+        # screen as "no window" or no list, and for a dict-valued key the
+        # read's {**default, **stored} merge then raises on every request
+        # until the row is repaired. A null *inside* a mapping (a fallback
+        # position cleared back to the default) is still allowed.
+        for name in self.model_fields_set:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
 
     @field_validator("attendance_request_fallback_positions")
     @classmethod

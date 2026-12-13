@@ -98,6 +98,34 @@ class TestWritingTheSettings:
             EventSettingsUpdate(outreach_reminders={field: None})
 
 
+class TestNoSettingIsStoredAsNull:
+    """Every key is optional so a partial update can leave it out, but a
+    stored null is served back to the screen as the setting's value, and for
+    the dict-valued ones the GET's ``{**default, **stored}`` then raises on
+    every read until somebody repairs the row."""
+
+    @pytest.mark.parametrize(
+        "key",
+        sorted(
+            name
+            for name in EventSettingsUpdate.model_fields
+            if name in EVENT_SETTINGS_DEFAULTS
+        ),
+    )
+    def test_an_explicit_null_is_refused(self, key):
+        with pytest.raises(ValidationError):
+            EventSettingsUpdate(**{key: None})
+
+    def test_leaving_every_key_out_is_still_a_valid_update(self):
+        assert EventSettingsUpdate().model_dump(exclude_unset=True) == {}
+
+    def test_a_null_inside_the_fallback_map_still_clears_one_type(self):
+        update = EventSettingsUpdate(
+            attendance_request_fallback_positions={"training": None}
+        )
+        assert update.attendance_request_fallback_positions == {"training": None}
+
+
 class TestTheCompletedEmailSaysThankYou:
     def test_a_completed_request_thanks_them_for_having_the_department(self):
         assert request_status_closing("completed", "Falls FD") == (

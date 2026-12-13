@@ -506,6 +506,54 @@ class TestDepartmentSettings:
 
 
 class TestLeftAlone:
+    async def test_a_draft_that_was_never_published(self, db_session, org, send_email):
+        organizer = await _member(db_session, org, "events.manage")
+        event = await _event(db_session, org, organizer_id=organizer, is_draft=True)
+
+        await _run(db_session, org)
+
+        send_email.assert_not_awaited()
+        assert REMINDER_MARKER not in (event.custom_fields or {})
+
+    async def test_an_event_that_ran_past_midnight_waits_for_its_recorded_end(
+        self, db_session, org, send_email
+    ):
+        """Scheduled to end before today, actually finished today: it ended
+        today, by the same rule as everywhere else (``_event_ended_at``), so
+        the one-day reminder waits for tomorrow."""
+        organizer = await _member(db_session, org, "events.manage")
+        event = await _event(
+            db_session,
+            org,
+            organizer_id=organizer,
+            ended_before_today=timedelta(minutes=15),
+        )
+        event.actual_end_time = _start_of_today(org) + timedelta(minutes=15)
+        await db_session.flush()
+
+        await _run(db_session, org)
+
+        send_email.assert_not_awaited()
+
+    async def test_a_recorded_end_before_today_is_reminded_about(
+        self, db_session, org, send_email
+    ):
+        """And the other way: scheduled to end today, actually finished
+        before midnight, so it ended yesterday."""
+        organizer = await _member(db_session, org, "events.manage")
+        event = await _event(
+            db_session,
+            org,
+            organizer_id=organizer,
+            ended_before_today=-timedelta(minutes=30),
+        )
+        event.actual_end_time = _start_of_today(org) - timedelta(minutes=10)
+        await db_session.flush()
+
+        await _run(db_session, org)
+
+        assert send_email.await_count == 1
+
     async def test_an_event_that_is_fully_closed_out(self, db_session, org, send_email):
         organizer = await _member(db_session, org, "events.manage")
         await _event(
