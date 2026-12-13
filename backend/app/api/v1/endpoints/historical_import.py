@@ -50,6 +50,8 @@ from app.schemas.historical_import import (
     StaffingCommitPreview,
     StaffingDecisionsUpdate,
     StaffingFileKind,
+    StaffingLeftoversReviewed,
+    StaffingLeftoversReviewShown,
     StaffingLeftoversUpdate,
     StaffingLeftoversView,
     StaffingMappingList,
@@ -936,6 +938,32 @@ async def update_staffing_leftovers(
         )
     except Exception as exc:
         raise _http_error(exc)
+
+
+@router.post(
+    "/{import_id}/staffing/leftovers/review-shown",
+    response_model=StaffingLeftoversReviewed,
+)
+async def review_shown_staffing_leftovers(
+    import_id: UUID,
+    payload: StaffingLeftoversReviewShown,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("integrations.historical_import")),
+):
+    """Mark reviewed every open leftover the list shows for these filters,
+    across every page. Returns how many were marked; a repeat marks none."""
+    try:
+        count = await HistoricalStaffingCommitService(db).review_shown_leftovers(
+            str(current_user.organization_id),
+            str(import_id),
+            kind=payload.kind,
+            member_id=payload.member_id,
+            date_from=payload.date_from,
+            date_to=payload.date_to,
+        )
+    except Exception as exc:
+        raise _http_error(exc)
+    return {"reviewed": count}
 
 
 @router.post("/{import_id}/staffing/commit", response_model=StaffingCommitPreview)

@@ -821,6 +821,42 @@ class TestASwapMovesTheRsvp:
         assert arrived.status == RSVPStatus.GOING
         assert arrived.is_volunteer is True
 
+    async def test_no_offer_once_signups_have_closed(self, db_session):
+        """Accepting an offer is bounded by the member signup deadline, so an
+        offer made after it could never be accepted, and is refused."""
+        from app.models.training import ShiftSwapRequest
+        from app.services.scheduling_service import SchedulingService
+
+        org, officer = await _dept(db_session)
+        event = await _event(db_session, org, officer)
+        await _open(db_session, officer, event, ("educator", 2))
+        shift = await _sheet(db_session, event)
+        giver = await _member(db_session, org, "jordan")
+        taker = await _member(db_session, org, "riley")
+        await TestVolunteersAreGoing()._seat(db_session, org, shift, giver)
+        # The event got under way an hour ago.
+        started = datetime.now(timezone.utc) - timedelta(hours=1)
+        shift.start_time = started
+        shift.end_time = started + timedelta(hours=3)
+        shift.shift_date = started.date()
+        await db_session.flush()
+
+        offer, error = await SchedulingService(db_session).create_swap_request(
+            org.id,
+            giver.id,
+            {"offering_shift_id": shift.id, "target_user_id": taker.id},
+        )
+
+        assert offer is None
+        assert error is not None
+        assert "could no longer accept it" in error
+        pending = await db_session.scalar(
+            select(ShiftSwapRequest).where(
+                ShiftSwapRequest.offering_shift_id == shift.id
+            )
+        )
+        assert pending is None
+
 
 class TestTheEventsOwnVolunteerCall:
     """An event's own sheet can email the membership for help (2026-11-22)."""

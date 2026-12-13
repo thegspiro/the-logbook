@@ -102,6 +102,12 @@ overlap takes it.
     beside the figure; seats you paired read "N of them by you".
   - **Show paired and reviewed** brings those back: **Unpair** a seat you
     paired, or **Mark open again**.
+  - **Mark all N reviewed** _(2026-12-12)_, beside the count, marks every
+    open entry the side and filters select reviewed, across every page, after
+    a confirmation naming how many. Narrow by **Member** or dates first to
+    settle one member or one month at once. It is hidden while **Show paired
+    and reviewed** is on, and leaves seats you paired by hand alone; marking
+    the same filters again marks nothing more.
 
   Nothing is written until the roster is, and the choices are kept with the
   import, so a second write honours them.

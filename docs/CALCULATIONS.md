@@ -471,6 +471,13 @@ by `frontend/src/utils/hoursFormatting.ts`.
   prorated target is not on the quarter, and a total that meets it as
   recorded meets it too: rounding only ever helps (1.83 recorded against a
   1.83 target is met although it shows as 1.75).
+- **Programs are the exception.** A training program's hours requirement is
+  complete only once the recorded total reaches the target
+  (`compliance_projection`, `meets_recorded_hours`), because completing a
+  program acts rather than reports: an EVOC program certifies a driver
+  (owner decision, 2026-12-13). Until then the program shows the requirement
+  in progress at the recorded percentage, while compliance screens show it
+  met. An excused requirement stays complete.
 
 ---
 

@@ -554,6 +554,8 @@ export interface ComplianceMatrixRequirement {
   frequency?: string | null;
   target?: number | null;
   target_unit?: string | null;
+  /** The one seat whose time counts, as the department names it; null when any seat counts. */
+  credited_seat_label?: string | null;
   /** The viewer may record a Chief's override on this requirement. */
   can_override?: boolean;
 }

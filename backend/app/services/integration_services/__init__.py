@@ -125,13 +125,14 @@ async def test_integration_connection(integration: Integration) -> str:
         # are re-raised as a bare Exception, which is what the test-connection
         # endpoint trusts (see sanitize_connector_error).
         try:
-            return await directory_for(integration).test_connection(
+            message = await directory_for(integration).test_connection(
                 str(config.get("domain", "")),
                 list(config.get("group_emails") or []),
                 str(config.get("org_unit_path") or "/"),
             )
         except GoogleWorkspaceError as exc:
             raise Exception(str(exc)) from exc
+        return await _check_sheets_folder(integration, message)
 
     if itype == "microsoft-365":
         from app.services.integration_services.microsoft_365_service import (
@@ -158,6 +159,33 @@ async def test_integration_connection(integration: Integration) -> str:
         return "File-based integration — no connection test needed"
 
     raise Exception(f"Test not available for integration type: {itype}")
+
+
+async def _check_sheets_folder(integration: Integration, message: str) -> str:
+    """Add the reports folder check to Google Workspace's Test, when a folder
+    is set. A folder that was configured and does not work fails the test:
+    Test is the only place an administrator learns of it before an officer's
+    export does. The directory half has already passed, and the message says
+    so, so it is not read as account creation being broken."""
+    import asyncio
+
+    from app.services.google_sheets_export import (
+        GoogleSheetsExporter,
+        GoogleSheetsExportError,
+        target_for,
+    )
+
+    try:
+        target = target_for(integration)
+        if target is None:
+            return message
+        note = await asyncio.to_thread(GoogleSheetsExporter(target).check_folder)
+    except GoogleSheetsExportError as exc:
+        raise Exception(
+            f"{message.rstrip('.')}. Account creation is connected, but the "
+            f"Google Sheets reports folder is not: {exc}"
+        ) from exc
+    return f"{message.rstrip('.')}. {note}"
 
 
 def _get_calendar_credentials(integration: Integration) -> dict[str, Any]:

@@ -30,7 +30,8 @@ SECURITY_CATEGORY = "security"
 
 def _record_in_app(
     db: AsyncSession,
-    user: User,
+    organization_id: str,
+    recipient_id: str,
     *,
     subject: str,
     message: str,
@@ -38,13 +39,14 @@ def _record_in_app(
 ) -> None:
     """Add the in-app NotificationLog row to the caller's transaction.
 
-    Synchronous on purpose: it's a single insert that commits with the request,
-    so the member sees the notification even if the email never sends.
+    Synchronous on purpose: it's a single insert that commits with the caller's
+    transaction, so the member sees the notification even if the email never
+    sends.
     """
     notif = NotificationLog(
         id=generate_uuid(),
-        organization_id=str(user.organization_id),
-        recipient_id=str(user.id),
+        organization_id=organization_id,
+        recipient_id=recipient_id,
         channel="in_app",
         category=SECURITY_CATEGORY,
         subject=subject,
@@ -90,6 +92,43 @@ async def _send_security_email(
         logger.warning("Security notification email failed: {}", e)
 
 
+async def deliver_security_notice(
+    organization_id: str,
+    recipient_id: str,
+    to_email: Optional[str],
+    subject: str,
+    message: str,
+    action_url: str,
+) -> None:
+    """Record a security notice in-app and email it, each on a fresh session.
+
+    For a notice that must go out only once the caller's transaction has
+    committed, so it runs after that transaction rather than in it (the MFA
+    grace notice). Only primitive values are taken. Never raises.
+    """
+    from app.core.database import database_manager
+
+    try:
+        async for session in database_manager.get_session():
+            _record_in_app(
+                session,
+                organization_id,
+                recipient_id,
+                subject=subject,
+                message=message,
+                action_url=action_url,
+            )
+    except Exception as e:
+        logger.warning(
+            "Security in-app notice for user {} failed: {}",
+            recipient_id,
+            type(e).__name__,
+        )
+
+    if to_email:
+        await _send_security_email(organization_id, to_email, subject, message)
+
+
 async def notify_security_event(
     db: AsyncSession,
     user: User,
@@ -116,7 +155,12 @@ async def notify_security_event(
     """
     try:
         _record_in_app(
-            db, user, subject=subject, message=message, action_url=action_url
+            db,
+            str(user.organization_id),
+            str(user.id),
+            subject=subject,
+            message=message,
+            action_url=action_url,
         )
         await db.flush()
     except Exception as e:  # pragma: no cover - defensive

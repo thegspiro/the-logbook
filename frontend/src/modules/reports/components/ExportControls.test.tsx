@@ -1,18 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockExportReport = vi.fn();
+const mockSheetsStatus = vi.fn();
+const mockExportToSheets = vi.fn();
 const mockSaveFile = vi.fn();
 const mockToastError = vi.fn();
+const mockToastSuccess = vi.fn();
 vi.mock('../services/api', () => ({
-  reportsApiService: { exportReport: (...args: unknown[]) => mockExportReport(...args) as unknown },
+  reportsApiService: {
+    exportReport: (...args: unknown[]) => mockExportReport(...args) as unknown,
+    getGoogleSheetsExportStatus: (...args: unknown[]) => mockSheetsStatus(...args) as unknown,
+    exportToGoogleSheets: (...args: unknown[]) => mockExportToSheets(...args) as unknown,
+  },
 }));
 vi.mock('@/utils/fileDownload', () => ({
   saveFile: (...args: unknown[]) => mockSaveFile(...args) as unknown,
 }));
 vi.mock('react-hot-toast', () => ({
-  default: { error: (...args: unknown[]) => mockToastError(...args) as unknown },
+  default: {
+    error: (...args: unknown[]) => mockToastError(...args) as unknown,
+    success: (...args: unknown[]) => mockToastSuccess(...args) as unknown,
+  },
 }));
 
 import { ExportControls } from './ExportControls';
@@ -23,8 +33,12 @@ describe('ExportControls', () => {
   beforeEach(() => {
     mockExportReport.mockReset();
     mockExportReport.mockResolvedValue({ blob: new Blob(['x']), filename: 'event_attendance_2026-11-15.csv' });
+    mockSheetsStatus.mockReset();
+    mockSheetsStatus.mockResolvedValue(false);
+    mockExportToSheets.mockReset();
     mockSaveFile.mockReset();
     mockToastError.mockReset();
+    mockToastSuccess.mockReset();
   });
 
   it('asks the server for the format clicked and saves what it sends', async () => {
@@ -115,5 +129,86 @@ describe('ExportControls', () => {
     expect(screen.getByRole('button', { name: 'CSV' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Excel' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'PDF' })).toBeDisabled();
+  });
+});
+
+describe('ExportControls — Google Sheets', () => {
+  const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1SheetId_abcdefgh/edit';
+
+  beforeEach(() => {
+    mockExportReport.mockReset();
+    mockSheetsStatus.mockReset();
+    mockSheetsStatus.mockResolvedValue(true);
+    mockExportToSheets.mockReset();
+    mockExportToSheets.mockResolvedValue({ file_id: '1SheetId_abcdefgh', url: SHEET_URL, row_count: 3 });
+    mockSaveFile.mockReset();
+    mockToastError.mockReset();
+    mockToastSuccess.mockReset();
+  });
+
+  it('is not offered when the department has no reports folder', async () => {
+    mockSheetsStatus.mockResolvedValue(false);
+    render(<ExportControls reportTitle="Event Attendance" source={SOURCE} />);
+
+    await waitFor(() => expect(mockSheetsStatus).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Google Sheets' })).not.toBeInTheDocument();
+  });
+
+  it('is not offered when the status cannot be read', async () => {
+    mockSheetsStatus.mockRejectedValue(new Error('offline'));
+    render(<ExportControls reportTitle="Event Attendance" source={SOURCE} />);
+
+    await waitFor(() => expect(mockSheetsStatus).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Google Sheets' })).not.toBeInTheDocument();
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  it('sends the report and links to the sheet it made, downloading nothing', async () => {
+    const user = userEvent.setup();
+    render(<ExportControls reportTitle="Event Attendance" source={SOURCE} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Google Sheets' }));
+
+    expect(mockExportToSheets).toHaveBeenCalledWith(SOURCE);
+    const link = await screen.findByRole('link', { name: /Open the sheet/ });
+    expect(link).toHaveAttribute('href', SHEET_URL);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(mockToastSuccess).toHaveBeenCalledWith("Report saved to the department's Google Drive");
+    expect(mockSaveFile).not.toHaveBeenCalled();
+  });
+
+  it('links nowhere but a Google Sheets address', async () => {
+    const user = userEvent.setup();
+    mockExportToSheets.mockResolvedValue({ file_id: 'x', url: 'javascript:alert(1)', row_count: 0 });
+    render(<ExportControls reportTitle="Event Attendance" source={SOURCE} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Google Sheets' }));
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled());
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('says why when the server refuses', async () => {
+    const user = userEvent.setup();
+    mockExportToSheets.mockRejectedValue(new Error('Google Sheets export is not set up.'));
+    render(<ExportControls reportTitle="Member Roster" source={SOURCE} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Google Sheets' }));
+
+    expect(mockToastError).toHaveBeenCalledWith('Google Sheets export is not set up.');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Google Sheets' })).toBeEnabled();
+  });
+
+  it('drops the link when a different report is shown', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ExportControls reportTitle="Event Attendance" source={SOURCE} />);
+    await user.click(await screen.findByRole('button', { name: 'Google Sheets' }));
+    expect(await screen.findByRole('link', { name: /Open the sheet/ })).toBeInTheDocument();
+
+    rerender(<ExportControls reportTitle="Member Roster" source={{ report_type: 'member_roster' }} />);
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });
