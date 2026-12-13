@@ -71,7 +71,12 @@ def _integration():
 def _service(org):
     db = AsyncMock()
     db.add = MagicMock()
-    db.scalar.side_effect = [org, None]
+    # The first read is the lookup for a request this submission already
+    # filed: there is none.
+    db.scalar.side_effect = [None, org, None]
+    # A plain MagicMock, so `async with db.begin_nested():` gets an async
+    # context manager rather than a coroutine.
+    db.begin_nested = MagicMock()
     db.execute.return_value = SimpleNamespace(first=lambda: ("Sam", "Ortiz"))
     return FormsService(db), db
 

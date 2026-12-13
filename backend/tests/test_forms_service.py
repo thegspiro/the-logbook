@@ -434,6 +434,9 @@ def _db_returning(row):
     db.execute = AsyncMock(
         return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=row))
     )
+    # Single-value reads find nothing — for the equipment processor, no
+    # assignment of the item to the member already exists.
+    db.scalar = AsyncMock(return_value=None)
     db.commit = AsyncMock()
     db.flush = AsyncMock()
     db.refresh = AsyncMock()

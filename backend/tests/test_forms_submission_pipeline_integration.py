@@ -411,3 +411,143 @@ class TestEquipmentAssignmentCommitsWithTheSubmission:
             .where(ItemAssignment.item_id == item_id)
         )
         assert assigned == 0
+
+
+@pytest.mark.integration
+class TestOneEventRequestPerSubmission:
+    """A submission files one event request however its integrations run.
+
+    A membership-interest integration commits on its own and so releases the
+    submission's row lock; a keyed retry can then file the request while the
+    first run is still going. The first run must find that request, and when
+    both miss each other the unique key on form_submission_id decides.
+    """
+
+    async def _filed_once(self, db):
+        org_id, (member,) = await _org_and_members(db)
+        form, (name, email) = await _form(
+            db,
+            org_id,
+            [
+                {"label": "Contact Name", "field_type": FieldType.TEXT},
+                {"label": "Contact Email", "field_type": FieldType.EMAIL},
+            ],
+            integration_type="event_request",
+        )
+        submission, err = await FormsService(db).submit_form(
+            form.id,
+            org_id,
+            {name.id: "Dana", email.id: "dana@example.org"},
+            submitted_by=member,
+        )
+        assert err is None
+        first = await db.scalar(
+            select(EventRequest.id).where(
+                EventRequest.form_submission_id == submission.id
+            )
+        )
+        assert first is not None
+        return submission, form, first
+
+    async def _count(self, db, submission) -> int:
+        return await db.scalar(
+            select(func.count()).where(EventRequest.form_submission_id == submission.id)
+        )
+
+    async def test_a_run_that_was_not_first_to_file_returns_the_filed_request(
+        self, db_session
+    ):
+        submission, form, first = await self._filed_once(db_session)
+
+        result = await FormsService(db_session)._process_event_request(
+            submission, form=form
+        )
+
+        assert result == {
+            "success": True,
+            "event_request_id": first,
+            "message": "Event request already created from this submission",
+        }
+        assert await self._count(db_session, submission) == 1
+
+    async def test_two_runs_that_miss_each_other_still_file_one(self, db_session):
+        submission, form, first = await self._filed_once(db_session)
+        real = FormsService._filed_event_request_id
+
+        async def missed_unless_current(self, sub, *, current=False):
+            # The plain lookup misses the other run's request, as it does
+            # when both look before either has inserted.
+            if not current:
+                return None
+            return await real(self, sub, current=current)
+
+        notify = AsyncMock()
+        with (
+            patch.object(
+                FormsService, "_filed_event_request_id", missed_unless_current
+            ),
+            patch(
+                "app.services.event_request_service.send_request_notification",
+                notify,
+            ),
+        ):
+            service = FormsService(db_session)
+            result = await service._process_event_request(submission, form=form)
+            # The savepoint kept the session usable for the run's final commit.
+            await db_session.commit()
+            await service._run_post_commit()
+
+        assert result["success"] is True
+        assert result["event_request_id"] == first
+        assert await self._count(db_session, submission) == 1
+        notify.assert_not_awaited()
+
+
+@pytest.mark.integration
+class TestEquipmentAlreadyHeld:
+    async def test_a_repeat_reports_the_assignment_already_made(self, db_session):
+        org_id, (member,) = await _org_and_members(db_session)
+        item = InventoryItem(organization_id=org_id, name="Helmet")
+        db_session.add(item)
+        form, (member_field, item_field) = await _form(
+            db_session,
+            org_id,
+            [
+                {"label": "Member", "field_type": FieldType.TEXT},
+                {"label": "Item", "field_type": FieldType.TEXT},
+            ],
+        )
+        integration = FormIntegration(
+            form_id=form.id,
+            organization_id=org_id,
+            field_mappings={member_field.id: "member_id", item_field.id: "item_id"},
+        )
+        submission = FormSubmission(
+            organization_id=org_id,
+            form_id=form.id,
+            data={member_field.id: member, item_field.id: item.id},
+        )
+        db_session.add(submission)
+        await db_session.commit()
+        service = FormsService(db_session)
+
+        first = await service._process_equipment_assignment(
+            submission, integration, form
+        )
+        await db_session.commit()
+        repeat = await service._process_equipment_assignment(
+            submission, integration, form
+        )
+
+        assert first["success"] is True
+        assert repeat == {
+            "success": True,
+            "assignment_id": first["assignment_id"],
+            "message": "Equipment already assigned to this member",
+        }
+        assigned = await db_session.scalar(
+            select(func.count())
+            .select_from(ItemAssignment)
+            .where(ItemAssignment.item_id == item.id)
+        )
+        assert assigned == 1
