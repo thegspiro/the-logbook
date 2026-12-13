@@ -1,0 +1,109 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 10",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 10",
+  "title": "Privacy, Retention & Member Data Rights",
+  "callout": "Know what the system deletes and when, let members answer for themselves, and anonymize only after clearance.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Records retention",
+      "say": "This chapter is about privacy. How long the system keeps records, what members control themselves, and what happens to a member's details after they leave."
+    },
+    {
+      "id": "retention-classes",
+      "say": "Six kinds of operational record are deleted on a schedule. Message history goes after ninety days, error reports after a hundred and eighty, and practice skills tests after a year. Notification logs, form submissions and guest check-ins are kept forever, until you choose a period."
+    },
+    {
+      "id": "retention-api",
+      "say": "There is no settings screen for this yet. Whoever runs the server changes a period through the retention policy in the API. Each change is recorded here. This one set form submissions to three years.",
+      "speak": "There is no settings screen for this yet. Whoever runs the server changes a period through the retention policy in the A P I. Each change is recorded here. This one set form submissions to three years."
+    },
+    {
+      "id": "retention-floors",
+      "say": "Each kind has a minimum. Thirty days for most, and ninety for form submissions and guest check-ins. A shorter period is refused when it is saved, and raised to the minimum again when the job runs."
+    },
+    {
+      "id": "retention-nightly",
+      "say": "The job runs once a night, and records how many of each kind it removed."
+    },
+    {
+      "id": "retention-documents",
+      "say": "Documents and meeting minutes are never deleted on a timer. They are official records, and destroying one is a decision a person makes under your records schedule."
+    },
+    {
+      "id": "privacy-open",
+      "section": "Member data rights",
+      "say": "Members handle two things themselves, under My Account, in the Privacy section. First, privacy choices. Photo use, the public roster listing, and text messages. None of them is required for membership."
+    },
+    {
+      "id": "privacy-silence",
+      "say": "A choice a member has never answered is treated as a no. Silence is never consent. Text messages need an express opt in under US telephone rules, and this box is where a member gives it.",
+      "speak": "A choice a member has never answered is treated as a no. Silence is never consent. Text messages need an express opt in under U S telephone rules, and this box is where a member gives it."
+    },
+    {
+      "id": "privacy-answer",
+      "say": "Each answer saves at once and is written to the audit log. That log can't be edited, so it is the record of who agreed to what, and when."
+    },
+    {
+      "id": "privacy-download",
+      "say": "Second, Download my data. One button gives the member a file of everything the system holds about them. Profile, training, attendance, dues, medical screening, and more."
+    },
+    {
+      "id": "privacy-export-limits",
+      "say": "It leaves out passwords, two factor secrets and other sign in codes, and it can only ever export the member's own record. Each member can download it three times an hour."
+    },
+    {
+      "id": "anon-profile",
+      "section": "Anonymizing a departed member",
+      "say": "When a member leaves, the department still needs their history, but not their home address or medical details forever. Here is Jesse Marlowe, who left last year and has been archived."
+    },
+    {
+      "id": "anon-dialog",
+      "say": "Anonymize member, under Status, separates the two. It removes the identity. Name, contact details, address, date of birth, photo, emergency contacts, medical screening details, and their original application."
+    },
+    {
+      "id": "anon-kept",
+      "say": "It keeps the operational record. Training, attendance, hours, equipment custody and dues, linked to a placeholder named Former Member. A medical screening keeps its status and dates, so you can still show it happened."
+    },
+    {
+      "id": "anon-files",
+      "say": "It also deletes the certificates they uploaded with training reports, and the documents attached to their training records, even ones an officer uploaded. The records stay. If a roster or skills sheet must be kept, download it first."
+    },
+    {
+      "id": "anon-documents",
+      "say": "Their personal folder under Member Files is deleted, with everything in it. Their separation letter stays, with the items and values, but loses the home address and the reason they left. Where they taught a class, the instructor reads Former member."
+    },
+    {
+      "id": "anon-untouched",
+      "say": "The audit log is never rewritten, because it is chained. Older entries keep the details they recorded, and the new entry names only an internal ID. Election records stay as they are, so ballots remain intact.",
+      "speak": "The audit log is never rewritten, because it is chained. Older entries keep the details they recorded, and the new entry names only an internal I D. Election records stay as they are, so ballots remain intact."
+    },
+    {
+      "id": "anon-history",
+      "say": "A History record of the member is left alone too. If the request should reach it, ask your historian to edit or delete it."
+    },
+    {
+      "id": "anon-confirm",
+      "say": "Type the member's name to confirm. Pressing Anonymize then asks you to confirm it's you, with your authenticator code. Afterwards they leave the roster, and can't be reactivated."
+    },
+    {
+      "id": "anon-rules",
+      "say": "It only works on members who were dropped or archived, not retired. You can't run it on yourself, or on anyone holding permissions you don't. Run it after departure clearance, and after any wait your records schedule sets. And remind members to download their data before they go."
+    },
+    {
+      "id": "outro",
+      "say": "That's privacy, retention and member data rights. Next in this guide: the quick reference."
+    }
+  ]
+}
