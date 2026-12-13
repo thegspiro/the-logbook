@@ -13,7 +13,9 @@ writer the profile panel uses, and the table shift eligibility reads.
 """
 
 import csv
+import hashlib
 import io
+import json
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Dict, List, Optional, Set, Tuple
@@ -25,6 +27,7 @@ from app.models.qualification import MemberQualification
 from app.models.user import User
 from app.services.qualification_service import (
     QUALIFICATIONS,
+    QualificationCardChanged,
     QualificationService,
     department_qualification_labels,
 )
@@ -71,12 +74,43 @@ class ImportRow:
     action: str  # "create" or "update"
 
 
+class ImportPreviewChanged(Exception):
+    """What would be written is no longer what the preview showed."""
+
+
 @dataclass
 class ImportResult:
     total_rows: int
     rows: List[ImportRow] = field(default_factory=list)
     errors: List[ImportRowError] = field(default_factory=list)
     imported: int = 0
+
+    @property
+    def preview_token(self) -> str:
+        """A digest of exactly what this result would write.
+
+        The confirmation sends the whole file again, and the rows are judged
+        again against the records as they then are. Sent back with the
+        confirmation, this lets the server refuse to write anything the
+        officer was not shown: a row the preview refused that would now pass,
+        or one that would now do something else.
+        """
+        digest = hashlib.sha256()
+        for item in self.rows:
+            digest.update(
+                json.dumps(
+                    [
+                        item.row,
+                        item.user_id,
+                        item.qualification_code,
+                        item.granted_on.isoformat() if item.granted_on else None,
+                        item.expires_on.isoformat() if item.expires_on else None,
+                        item.notes,
+                        item.action,
+                    ]
+                ).encode("utf-8")
+            )
+        return digest.hexdigest()
 
 
 def _parse_date(raw: str) -> Optional[date]:
@@ -122,6 +156,7 @@ class QualificationImportService:
         organization_id: str,
         *,
         dry_run: bool,
+        preview_token: Optional[str] = None,
     ) -> ImportResult:
         """Validate every row, then (unless ``dry_run``) write the valid ones."""
         reader = csv.DictReader(io.StringIO(text))
@@ -157,7 +192,7 @@ class QualificationImportService:
         # the lock, so one deleted meanwhile fails the import rather than
         # being stored.
         department = await department_qualification_labels(self.db, organization_id)
-        held = await self._held_pairs(organization_id)
+        held, withdrawn = await self._held_pairs(organization_id)
 
         result = ImportResult(total_rows=0)
         seen: Dict[Tuple[str, str], int] = {}
@@ -216,6 +251,19 @@ class QualificationImportService:
                 else:
                     seen[key] = line
 
+            if (
+                member is not None
+                and code is not None
+                and (str(member.id), code) in withdrawn
+            ):
+                # A bulk update must not undo an officer's withdrawal. Found
+                # in review: the row read as "Replace dates" and committing
+                # it made the card count again.
+                problems.append(
+                    "this qualification was withdrawn from the member by an "
+                    "officer; restore it on their profile first"
+                )
+
             if problems or member is None or code is None:
                 result.errors.append(ImportRowError(line, "; ".join(problems)))
                 continue
@@ -235,16 +283,31 @@ class QualificationImportService:
             )
 
         if not dry_run:
+            if preview_token is not None and preview_token != result.preview_token:
+                raise ImportPreviewChanged()
             service = QualificationService(self.db)
             for item in result.rows:
-                await service.grant_manual(
-                    user_id=item.user_id,
-                    organization_id=organization_id,
-                    qualification_code=item.qualification_code,
-                    granted_on=item.granted_on,
-                    expires_on=item.expires_on,
-                    notes=item.notes,
-                )
+                try:
+                    await service.grant_manual(
+                        user_id=item.user_id,
+                        organization_id=organization_id,
+                        qualification_code=item.qualification_code,
+                        granted_on=item.granted_on,
+                        expires_on=item.expires_on,
+                        notes=item.notes,
+                        # Enforced again on the locked card, for one
+                        # withdrawn after the rows above were checked.
+                        restore_withdrawn=False,
+                        # The token compares what was read above, not what
+                        # the write meets: a card saved or removed while the
+                        # earlier rows were being written is refused there,
+                        # and the caller rolls the whole import back.
+                        card_expected=(
+                            None if preview_token is None else item.action == "update"
+                        ),
+                    )
+                except QualificationCardChanged:
+                    raise ImportPreviewChanged() from None
             result.imported = len(result.rows)
         return result
 
@@ -291,10 +354,21 @@ class QualificationImportService:
                 by_email[user.email.strip().lower()] = user
         return by_membership, by_email
 
-    async def _held_pairs(self, organization_id: str) -> Set[Tuple[str, str]]:
+    async def _held_pairs(
+        self, organization_id: str
+    ) -> Tuple[Set[Tuple[str, str]], Set[Tuple[str, str]]]:
+        """(member, code) for every card on record, and for the withdrawn ones."""
         result = await self.db.execute(
             select(
-                MemberQualification.user_id, MemberQualification.qualification_code
+                MemberQualification.user_id,
+                MemberQualification.qualification_code,
+                MemberQualification.withdrawn_at,
             ).where(MemberQualification.organization_id == str(organization_id))
         )
-        return {(str(user_id), code) for user_id, code in result.all()}
+        held: Set[Tuple[str, str]] = set()
+        withdrawn: Set[Tuple[str, str]] = set()
+        for user_id, code, withdrawn_at in result.all():
+            held.add((str(user_id), code))
+            if withdrawn_at is not None:
+                withdrawn.add((str(user_id), code))
+        return held, withdrawn

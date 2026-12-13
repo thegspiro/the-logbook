@@ -720,6 +720,29 @@ record**, and follows those records from then on. Sending the same removal
 twice does not remove that remaining card: the second request is refused and
 the list is read again.
 
+**Withdrawing a card that training earned.** On a card marked **From a
+training record**, the remove button reads **Withdraw**. You can give a
+reason; it is optional. The card stays on the member's profile, marked
+**Withdrawn** with the date, your name and the reason, and it no longer
+clears the member for any shift seat. Training does not bring it back:
+saving the member's record again, or the member completing the course
+again, leaves it withdrawn. Only an officer does, in one of two ways:
+
+- **Restore** counts the card again on whatever the member's completed
+  training supports now. If no completed training supports it any more, the
+  card is removed from the profile instead.
+- **Edit** and save it brings it back as your own entry, on the dates you
+  give it.
+
+A qualification import does not bring a withdrawn card back. A row for one
+is listed as an error in the preview, and nothing is written for it until the
+card is restored on the member's profile. If members' records change between
+the preview and **Import**, so that the import would write something the
+preview did not show, it is refused and the file is checked again.
+
+A withdrawn card does not stop a department-defined qualification from being
+deleted.
+
 A completion with no expiry date of its own takes its expiry from the
 course's renewal cycle. A completion with no completion date either, on a
 course that has a renewal cycle, earns nothing until it is given a date:

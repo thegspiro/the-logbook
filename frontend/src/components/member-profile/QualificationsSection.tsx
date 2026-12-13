@@ -15,8 +15,8 @@
  */
 
 import { useInlineFormFocus } from '../../hooks/useInlineFormFocus';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Loader2, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { memberQualificationService, qualificationCatalogueService } from '../../services/api';
 import { COURSE_QUALIFICATIONS } from '../../constants/enums';
@@ -55,6 +55,8 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
   canManageTraining,
 }) => {
   const { confirm } = useConfirm();
+  // What is typed into the withdraw dialog's reason field, read when it closes.
+  const withdrawReason = useRef('');
   const [rows, setRows] = useState<MemberQualification[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<DepartmentQualification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -151,16 +153,52 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
   };
 
   const remove = async (row: MemberQualification) => {
+    // A card completed training earned is withdrawn, not deleted: deleted,
+    // the next save of the member's record on the course handed it back.
+    const fromTraining = row.source === 'training_record';
+    withdrawReason.current = '';
+    const cleared = `${memberName} will no longer be cleared for the shift seats ${row.label} unlocks.`;
     const confirmed = await confirm({
-      title: 'Remove qualification?',
-      message: `${memberName} will no longer be cleared for the shift seats ${row.label} unlocks.`,
-      confirmLabel: 'Remove',
+      title: fromTraining ? 'Withdraw qualification?' : 'Remove qualification?',
+      message: fromTraining ? (
+        <div className="space-y-3">
+          <p>
+            {cleared} It stays on this record as withdrawn. Completing the course again will not bring it back; only
+            restoring it here will.
+          </p>
+          <div>
+            <label htmlFor="qualification-withdraw-reason" className="form-label">
+              Reason <span className="text-theme-text-muted font-normal">(optional)</span>
+            </label>
+            <textarea
+              id="qualification-withdraw-reason"
+              className="form-input"
+              rows={2}
+              maxLength={500}
+              onChange={(e) => {
+                withdrawReason.current = e.target.value;
+              }}
+            />
+          </div>
+        </div>
+      ) : (
+        cleared
+      ),
+      confirmLabel: fromTraining ? 'Withdraw' : 'Remove',
       cancelLabel: 'Keep it',
     });
     if (!confirmed) return;
     try {
-      setRows(await memberQualificationService.remove(userId, row.qualification_code, row.source));
-      toast.success('Qualification removed');
+      const reason = withdrawReason.current.trim();
+      setRows(
+        await memberQualificationService.remove(
+          userId,
+          row.qualification_code,
+          row.source,
+          fromTraining && reason ? reason : undefined
+        )
+      );
+      toast.success(fromTraining ? 'Qualification withdrawn' : 'Qualification removed');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Unable to remove the qualification.'));
       // A refusal can mean the card is no longer what this list shows.
@@ -168,7 +206,28 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
     }
   };
 
+  const restore = async (row: MemberQualification) => {
+    const confirmed = await confirm({
+      title: 'Restore qualification?',
+      message: `${row.label} will count again for ${memberName}, for as long as their completed training supports it. If no completed training supports it any more, it is removed from this record instead.`,
+      confirmLabel: 'Restore',
+      cancelLabel: 'Leave withdrawn',
+      variant: 'info',
+    });
+    if (!confirmed) return;
+    try {
+      setRows(await memberQualificationService.restore(userId, row.qualification_code));
+      toast.success('Qualification restored');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Unable to restore the qualification.'));
+      void load();
+    }
+  };
+
   const statusLabel = (row: MemberQualification): { text: string; className: string } => {
+    if (row.withdrawn) {
+      return { text: 'Withdrawn', className: 'badge bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-white' };
+    }
     if (row.in_force) {
       return { text: 'In force', className: 'badge bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-white' };
     }
@@ -246,6 +305,14 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
                             : 'Also supported by completed training, with no expiry'}
                         </p>
                       )}
+                      {row.withdrawn && (
+                        <p className="text-theme-text-secondary mt-1 text-sm">
+                          Withdrawn
+                          {row.withdrawn_at ? ` ${formatDate(row.withdrawn_at, tz)}` : ''}
+                          {row.withdrawn_by_name ? ` by ${row.withdrawn_by_name}` : ''}
+                          {row.withdrawn_reason ? `: ${row.withdrawn_reason}` : ''}
+                        </p>
+                      )}
                       {row.notes && <p className="text-theme-text-secondary mt-1 text-sm">{row.notes}</p>}
                     </div>
                     {canChange(row) && (
@@ -261,16 +328,29 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => void remove(row)}
-                          className="btn-icon text-red-700 dark:text-red-400"
-                          aria-label={`Remove ${row.label}`}
-                          title="Remove"
-                          disabled={draft !== null}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        {row.withdrawn ? (
+                          <button
+                            type="button"
+                            onClick={() => void restore(row)}
+                            className="btn-icon"
+                            aria-label={`Restore ${row.label}`}
+                            title="Restore"
+                            disabled={draft !== null}
+                          >
+                            <RotateCcw className="h-4 w-4" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void remove(row)}
+                            className="btn-icon text-red-700 dark:text-red-400"
+                            aria-label={`${row.source === 'training_record' ? 'Withdraw' : 'Remove'} ${row.label}`}
+                            title={row.source === 'training_record' ? 'Withdraw' : 'Remove'}
+                            disabled={draft !== null}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
                       </div>
                     )}
                   </li>
@@ -296,10 +376,16 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
                 <legend className="text-theme-text-secondary px-1 text-xs font-medium uppercase">
                   {draft.existing ? `Edit ${draft.existing.label}` : 'Add a qualification'}
                 </legend>
-                {draft.existing?.source === 'training_record' && (
+                {draft.existing?.source === 'training_record' && !draft.existing.withdrawn && (
                   <p className="alert-info text-sm">
                     This came from a training record. Saving it here makes it a direct entry, so voiding that record
                     will no longer remove it.
+                  </p>
+                )}
+                {draft.existing?.withdrawn && (
+                  <p className="alert-info text-sm">
+                    This qualification is withdrawn. Saving it here brings it back as a direct entry, on the dates you
+                    give it.
                   </p>
                 )}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
