@@ -620,6 +620,27 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
             ),
         },
     ],
+    "event_request_status_link": [
+        {"name": "contact_name", "description": "Requester's name"},
+        {
+            "name": "outreach_type",
+            "description": "What was requested, e.g. Station Tour",
+        },
+        {"name": "status_url", "description": "Link to the request's status page"},
+        {
+            "name": "event_date",
+            "description": "Scheduled date in the department's timezone, empty if none",
+        },
+        {"name": "message", "description": "The organizer's note, as written"},
+        {
+            "name": "message_html",
+            "description": "The organizer's note as a paragraph, empty if none",
+        },
+        {
+            "name": "message_text",
+            "description": "The organizer's note followed by a blank line, empty if none",
+        },
+    ],
     "it_password_notification": [
         {
             "name": "user_name",
@@ -1496,6 +1517,17 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
             "previous_status": "Dropped",
         }
     ),
+    "event_request_status_link": _sample(
+        {
+            "contact_name": "John Doe",
+            "outreach_type": "Station Tour",
+            "status_url": "https://example.com/event-request/status/sample-token",
+            "event_date": "April 15, 2026 at 06:00 PM",
+            "message": "We look forward to seeing your group.",
+            "message_html": "<p>We look forward to seeing your group.</p>",
+            "message_text": "We look forward to seeing your group.\n\n",
+        }
+    ),
     "event_request_status": _sample(
         {
             "contact_name": "John Doe",
@@ -1942,6 +1974,7 @@ TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
     "election_rollback": {"recipient_name": "legal_first"},
     "election_deleted": {"recipient_name": "legal_first"},
     "event_request_status": {"contact_name": "full"},
+    "event_request_status_link": {"contact_name": "full"},
     "duplicate_application": {"applicant_name": "full"},
     "application_withdrawn": {"applicant_name": "full"},
     "application_step_completed": {"first_name": "first", "applicant_name": "full"},
@@ -2068,6 +2101,7 @@ TEST_SAMPLE_DATES: Dict[
         "closed_at": (0, time(17, 0), _strf(_DATE_TIME)),
     },
     "event_request_status": {"event_date": (21, time(18, 0), _strf(_DATE_TIME))},
+    "event_request_status_link": {"event_date": (21, time(18, 0), _strf(_DATE_TIME))},
     "it_password_notification": {"request_time": (0, None, _strf(_DATE_TIME))},
     "duplicate_application": {"original_date": (-30, None, _strf(_DATE))},
     "application_withdrawn": {"withdrawal_date": (0, None, _strf(_DATE))},
@@ -2877,6 +2911,33 @@ Your event request has been updated to: {{status_label}}.
 {{footer_text}}"""
 
 DEFAULT_EVENT_REQUEST_STATUS_SUBJECT = "Event Request Update — {{status_label}}"
+
+# Sent by an organizer, when they choose, with the requester's private status
+# link (owner decision, 2026-12-12). Never automatic: an organizer may be
+# deliberately keeping a group at arm's length (see "Outreach Requests — Two
+# Deliberate Choices" in docs/KNOWN_LIMITATIONS.md).
+DEFAULT_EVENT_REQUEST_STATUS_LINK_HTML = build_shell(
+    "Follow Your Event Request",
+    """        <p>Hello {{contact_name}},</p>
+        {{message_html}}
+        <p>You can follow your {{outreach_type}} request with the department
+        online, and cancel it there if your plans change.</p>
+""" + action("{{status_url}}", "View Your Request"),
+    accent=ACCENT_BLUE,
+    chip="Request update",
+)
+
+DEFAULT_EVENT_REQUEST_STATUS_LINK_TEXT = """Follow Your Event Request
+
+Hello {{contact_name}},
+
+{{message_text}}You can follow your {{outreach_type}} request with the
+department online, and cancel it there if your plans change:
+{{status_url}}
+
+{{footer_text}}"""
+
+DEFAULT_EVENT_REQUEST_STATUS_LINK_SUBJECT = "Your {{outreach_type}} request"
 
 # Default IT password reset notification email
 DEFAULT_IT_PASSWORD_NOTIFICATION_HTML = build_shell(
@@ -4191,6 +4252,9 @@ ALWAYS_SENT_TYPES: frozenset = frozenset(
         EmailTemplateType.WELCOME,
         EmailTemplateType.BALLOT_NOTIFICATION,
         EmailTemplateType.APPLICATION_STATUS_LINK,
+        # Sent only when an organizer presses Email status link, so switching
+        # it off would leave the button doing nothing.
+        EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
         # The form link and the old-address notice: the first is the only way
         # the applicant reaches the form, the second the only warning of an
         # address taken over through a forwarded link.
@@ -4198,6 +4262,69 @@ ALWAYS_SENT_TYPES: frozenset = frozenset(
         EmailTemplateType.APPLICATION_CONTACT_CHANGED,
     }
 )
+
+
+# Emails that carry a link built for one record at send time — an applicant's
+# or a requester's private status page. Scheduled by hand there is no record,
+# so the email would go out with an empty link; they are sent only by the
+# action that has the record, and refused by the scheduler.
+NEVER_SCHEDULED_TYPES: frozenset = frozenset(
+    {
+        EmailTemplateType.APPLICATION_STATUS_LINK,
+        EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
+    }
+)
+
+
+_STATUS_URL_VARIABLE = re.compile(r"\{\{\s*status_url\s*\}\}")
+
+
+class TemplateFieldsRefusedError(ValueError):
+    """A template save refused field by field.
+
+    ``fields`` maps each refused request field to what to tell the editor,
+    so the endpoint can answer the 422 the editor places on those fields and
+    resends the save without — the rest of the edit still saves.
+    """
+
+    def __init__(self, fields: dict[str, str]):
+        super().__init__(" ".join(fields.values()))
+        self.fields = fields
+
+
+def status_link_template_problems(
+    subject: Optional[str], html_body: Optional[str], text_body: Optional[str]
+) -> dict[str, str]:
+    """Why a status-link template cannot be saved as given, by field.
+
+    The email exists to deliver one record's private link, so the link must
+    be in the message a recipient reads — the HTML body, and the plain-text
+    body when there is one — and not in the subject, which the sent-email
+    history shows to readers who should not hold it. Checked when the
+    template is saved, so a department learns at the editor rather than when
+    an organizer's send is refused.
+    """
+    problems: dict[str, str] = {}
+    if subject and _STATUS_URL_VARIABLE.search(subject):
+        problems["subject"] = (
+            "Keep {{status_url}} out of the subject; put it in the message."
+        )
+    if not html_body or not _STATUS_URL_VARIABLE.search(html_body):
+        problems["html_body"] = "The message must include the link, {{status_url}}."
+    if text_body and not _STATUS_URL_VARIABLE.search(text_body):
+        problems["text_body"] = (
+            "The plain-text message must include the link, {{status_url}}."
+        )
+    return problems
+
+
+def is_never_scheduled(template_type: Any) -> bool:
+    try:
+        return EmailTemplateType(getattr(template_type, "value", template_type)) in (
+            NEVER_SCHEDULED_TYPES
+        )
+    except ValueError:
+        return False
 
 
 def is_always_sent(template_type: Any) -> bool:
@@ -4777,6 +4904,16 @@ class EmailTemplateService:
                 "This email names a member's medical screening, so it is sent "
                 "to the member alone and cannot be copied to anyone"
             )
+        if is_never_scheduled(template.template_type) and (
+            {"subject", "html_body", "text_body"} & set(fields)
+        ):
+            problems = status_link_template_problems(
+                fields.get("subject", template.subject),
+                fields.get("html_body", template.html_body),
+                fields.get("text_body", template.text_body),
+            )
+            if problems:
+                raise TemplateFieldsRefusedError(problems)
         if "html_body" in fields and is_always_sent(template.template_type):
             refused = protected_template_link_problems(fields["html_body"])
             if refused:
@@ -4828,12 +4965,13 @@ class EmailTemplateService:
         # was acknowledged with a 200 while the old address kept receiving
         # every copy. The endpoint pairs this with exclude_unset, so a key
         # that reaches here at all is one the client actually sent.
-        apply_updates(
-            template,
-            {k: v for k, v in fields.items() if k in allowed_fields},
-        )
+        writes = {k: v for k, v in fields.items() if k in allowed_fields}
+        apply_updates(template, writes)
 
-        template.updated_by = updated_by
+        # An update naming no field writes nothing, so it must not take the
+        # last edit from the member whose wording is still there.
+        if writes:
+            template.updated_by = updated_by
         await self.db.flush()
         # Refresh server-computed updated_at to avoid MissingGreenlet on
         # async lazy-load when Pydantic serializes the response.
@@ -5713,6 +5851,18 @@ class EmailTemplateService:
             "description": (
                 "Sent to the event requester and/or assigned coordinator when "
                 "an event request status changes (e.g. submitted, scheduled, declined)."
+            ),
+        },
+        {
+            "type": EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
+            "footer": "public",
+            "name": "Event Request Status Link",
+            "subject": DEFAULT_EVENT_REQUEST_STATUS_LINK_SUBJECT,
+            "html": DEFAULT_EVENT_REQUEST_STATUS_LINK_HTML,
+            "text": DEFAULT_EVENT_REQUEST_STATUS_LINK_TEXT,
+            "description": (
+                "Sent to an event requester when an organizer chooses to email "
+                "them the private link to follow their request online."
             ),
         },
         {

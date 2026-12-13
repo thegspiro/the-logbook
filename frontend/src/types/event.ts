@@ -1213,6 +1213,8 @@ export interface EventRequest {
   staffing_roles?: StaffingRoleNeed[];
   volunteer_call_sent_at?: string;
   status_token?: string;
+  /** When an organizer last emailed the requester their status link. */
+  status_link_sent_at?: string;
   /** How it arrived: `web` for the public form, otherwise as the coordinator entered it. */
   source?: EventRequestSource;
   created_at: string;

@@ -13,8 +13,9 @@
  *      of this form, add those to the refused set and send once more without
  *      them;
  *   3. anything else — a 422 naming a key the form does not show, a 403, a
- *      network failure, or a second refusal — is thrown to the caller, which
- *      reports it the way it reports any failed save.
+ *      network failure, a second refusal, or a refusal that leaves nothing to
+ *      send — is thrown to the caller, which reports it the way it reports
+ *      any failed save.
  *
  * Only for an update whose payload keys map one to one onto the form's
  * fields. An update that replaces a whole record (an agenda, a suggestion box)
@@ -44,6 +45,31 @@ export interface SaveExceptRefusedResult<T, K extends string> {
   refused: Partial<Record<K, string>>;
 }
 
+/**
+ * The server's 422 with the fields this form refused before sending added to
+ * it. Thrown when nothing is left to save, so a caller that places the
+ * refusal on its fields (`setFromApiError`) flags every field that held the
+ * save back, not only the ones the server saw.
+ */
+function withLocalRefusals<K extends string>(
+  err: unknown,
+  refused: Partial<Record<K, string>>,
+  keysFor: (field: K) => readonly string[]
+): unknown {
+  const response = (err as { response?: { data?: { detail?: unknown } } }).response;
+  const detail: unknown = response?.data?.detail;
+  if (!response || !Array.isArray(detail)) return err;
+  const server: unknown[] = detail;
+  const local = (Object.keys(refused) as K[]).map((field) => ({
+    field: keysFor(field)[0] ?? field,
+    message: refused[field],
+  }));
+  return {
+    ...(err as object),
+    response: { ...response, data: { ...response.data, detail: [...server, ...local] } },
+  };
+}
+
 export async function saveExceptRefused<K extends string, T>({
   payload,
   refused,
@@ -67,7 +93,11 @@ export async function saveExceptRefused<K extends string, T>({
     // A refusal this form cannot point at is not one it can save around.
     if (!placed || fieldKeys.length === 0 || placed.unmatched.length > 0) throw err;
     const next = { ...refused, ...placed.fieldErrors };
-    return { result: await send(without(next)), refused: next };
+    const rest = without(next);
+    // Nothing left is nothing saved. An empty update is not a no-op: the
+    // backend stamps who edited and audits a save that changed nothing.
+    if (Object.keys(rest).length === 0) throw withLocalRefusals(err, refused, keysFor);
+    return { result: await send(rest), refused: next };
   }
 }
 

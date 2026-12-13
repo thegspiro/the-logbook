@@ -533,6 +533,8 @@ export interface EmailTemplate {
    * name a member's medical screening, which go to the member alone.
    */
   never_copied?: boolean;
+  /** Carries a private link built for one record when sent, so it cannot be scheduled. */
+  never_scheduled?: boolean;
   created_at: string;
   updated_at: string;
   attachments: EmailAttachment[];
@@ -636,6 +638,16 @@ export interface EmailFooterContactDetails {
   email: string;
   website: string;
   mailing_address: string;
+}
+
+/**
+ * How the department's mail picks light or dark: `auto` follows each reader's
+ * device or mail app, `light` sends the light rendering only.
+ */
+export type EmailAppearanceChoice = 'auto' | 'light';
+
+export interface EmailAppearance {
+  appearance: EmailAppearanceChoice;
 }
 
 export interface EmailFooterLibrary {

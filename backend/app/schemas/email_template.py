@@ -5,7 +5,7 @@ Pydantic schemas for email template API requests and responses.
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
@@ -96,6 +96,10 @@ class EmailTemplateResponse(UTCResponseBase):
     # True where the editor offers no CC/BCC: the credential templates and the
     # ones naming a member's medical screening (is_never_copied).
     never_copied: bool = False
+    # Carries a link built for one record at send time, so it is sent only by
+    # the action that has the record and cannot be scheduled
+    # (is_never_scheduled).
+    never_scheduled: bool = False
     created_at: datetime
     updated_at: datetime
     created_by: Optional[str] = None
@@ -383,6 +387,16 @@ class EmailFooterLibraryResponse(BaseModel):
     contact_details: EmailFooterContactDetails = Field(
         default_factory=EmailFooterContactDetails
     )
+
+
+class EmailAppearance(BaseModel):
+    """How the department's mail picks between light and dark.
+
+    ``auto`` follows each reader's device or mail app; ``light`` sends the
+    light rendering only.
+    """
+
+    appearance: Literal["auto", "light"]
 
 
 # --- Scheduled Email schemas ---

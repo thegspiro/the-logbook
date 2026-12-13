@@ -589,3 +589,105 @@ class TestReviewFixes:
         # Reading the second department after the first lost its race.
         assert await monthly.send_monthly_training_emails(db_session, second) == 1
         assert [s["to"] for s in mailer.sends] == [[winner.email]]
+
+
+@pytest.fixture
+def warnings_logged():
+    from loguru import logger
+
+    messages: list[str] = []
+    sink_id = logger.add(lambda m: messages.append(str(m)), level="WARNING")
+    try:
+        yield messages
+    finally:
+        logger.remove(sink_id)
+
+
+@pytest.mark.integration
+class TestARecipientPositionNobodyHolds:
+    """An officer report or escalation addressed to positions nobody holds
+    reaches no one. That is a setting to fix, so it is said in the log rather
+    than passing for a quiet month."""
+
+    async def test_an_empty_position_is_logged_per_kind(
+        self, db_session, mailer, monkeypatch, warnings_logged
+    ):
+        org = await _department(db_session)
+        member = await _user(db_session, org, "Dana", "Reyes")
+        _today(monkeypatch, FIRST)
+        _stub_report(monkeypatch, _out(member))
+
+        assert await monthly.send_monthly_training_emails(db_session, org) == 1
+
+        officer = [m for m in warnings_logged if "officer_report" in m]
+        chief = [m for m in warnings_logged if "chief_escalation" in m]
+        assert len(officer) == 1
+        assert len(chief) == 1
+        assert "training_officer" in officer[0]
+        assert org.id in officer[0]
+        assert "chief" in chief[0]
+        assert "no current holder" in officer[0]
+
+    async def test_a_holder_without_an_email_counts_as_nobody(
+        self, db_session, mailer, monkeypatch, warnings_logged
+    ):
+        org = await _department(db_session)
+        member = await _user(db_session, org, "Dana", "Reyes")
+        officer = await _user(
+            db_session, org, "Toni", "Officer", positions=["training_officer"]
+        )
+        officer.email = ""
+        await db_session.flush()
+        _today(monkeypatch, FIRST)
+        _stub_report(monkeypatch, _out(member))
+
+        await monthly.send_monthly_training_emails(db_session, org)
+
+        assert [m for m in warnings_logged if "officer_report" in m]
+
+    async def test_no_warning_when_each_position_is_held(
+        self, db_session, mailer, monkeypatch, warnings_logged
+    ):
+        org = await _department(db_session)
+        member = await _user(db_session, org, "Dana", "Reyes")
+        await _user(db_session, org, "Toni", "Officer", positions=["training_officer"])
+        await _user(db_session, org, "Cal", "Chief", positions=["chief"])
+        _today(monkeypatch, FIRST)
+        _stub_report(monkeypatch, _out(member))
+
+        await monthly.send_monthly_training_emails(db_session, org)
+
+        assert not [m for m in warnings_logged if "no current holder" in m]
+
+
+@pytest.mark.integration
+class TestThePickerCanSeeAnEmptyPosition:
+    """The settings screen marks a recipient position nobody would receive the
+    email through, so the department learns it there and not from the log.
+    The count is the one the send uses: current members with an email."""
+
+    async def test_positions_carry_their_holder_count_and_offices(self, db_session):
+        from app.models.user import UserStatus
+        from app.services.compliance_config_service import ComplianceConfigService
+
+        org = await _department(db_session)
+        await _user(db_session, org, "Toni", "Officer", positions=["training_officer"])
+        await _user(
+            db_session, org, "Pat", "Second", positions=["training_officer", "captain"]
+        )
+        retired = await _user(db_session, org, "Cal", "Chief", positions=["fire_chief"])
+        retired.status = UserStatus.RETIRED
+        no_email = await _user(db_session, org, "Ann", "Nomail", positions=["captain"])
+        no_email.email = ""
+        await db_session.flush()
+
+        out = await ComplianceConfigService(db_session).get_available_positions(org.id)
+        by_slug = {p["slug"]: p for p in out}
+        assert set(by_slug) == {"training_officer", "captain", "fire_chief"}
+        assert by_slug["training_officer"]["holders"] == 2
+        assert by_slug["captain"]["holders"] == 1
+        assert by_slug["fire_chief"]["holders"] == 0
+        assert by_slug["fire_chief"]["offices"] == ["chief"]
+        assert by_slug["training_officer"]["offices"] == ["training_officer"]
+        assert by_slug["captain"]["offices"] == []
+        assert set(by_slug["captain"]) == {"id", "name", "slug", "holders", "offices"}

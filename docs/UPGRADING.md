@@ -174,6 +174,20 @@ Nothing blocks a restart.
   new template rows. Downgrade both migrations first if the new template type
   has been saved.
 
+### Outreach: organizers can email a requester their status link (2026-12-12)
+
+Nothing blocks a restart. Migration `f3c81d27a6e4` lets
+`email_templates.template_type` and `scheduled_emails.template_type` hold
+`event_request_status_link`, and adds the nullable
+`event_requests.status_link_sent_at`. No existing row changes. Its downgrade
+deletes template rows of that type, a department's edits included, and drops
+the column.
+
+- **No email goes out on its own.** The new template is sent only when an
+  organizer presses **Email status link** on a request. It cannot be switched
+  off, because the button would then do nothing; a department can edit its
+  wording under Communications → Email Templates.
+
 ### Apparatus custom fields are removed (2026-12-12)
 
 - **Schema.** A migration (`82352ca576a9`) drops the

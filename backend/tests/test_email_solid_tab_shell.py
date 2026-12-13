@@ -131,6 +131,7 @@ _ADDED_AFTER_THE_FREEZE = {
     EmailTemplateType.OUTREACH_UNFILLED_ROLES.value: "a7d3e95c1f42",
     EmailTemplateType.APPLICATION_RECRUITMENT_PAUSED.value: "2ab993dafede",
     EmailTemplateType.APPLICATION_RECRUITMENT_REOPENED.value: "2ab993dafede",
+    EmailTemplateType.EVENT_REQUEST_STATUS_LINK.value: "f3c81d27a6e4",
 }
 
 

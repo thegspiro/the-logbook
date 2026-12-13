@@ -372,6 +372,23 @@ class EventRequestVolunteerCallResult(UTCResponseBase):
     volunteer_call_sent_at: datetime
 
 
+class EventRequestStatusLinkSend(BaseModel):
+    """An organizer emailing the requester their status link."""
+
+    message: Optional[str] = Field(
+        None,
+        max_length=2000,
+        description="Optional note from the organizer, shown above the link",
+    )
+
+
+class EventRequestStatusLinkResult(UTCResponseBase):
+    """Result of emailing the requester their status link."""
+
+    message: str
+    status_link_sent_at: datetime
+
+
 class EventRequestPostpone(BaseModel):
     """Schema for postponing a request (with or without a new date)."""
 
@@ -547,6 +564,7 @@ class EventRequestResponse(UTCResponseBase):
     staffing_roles: Optional[List[Dict[str, Any]]] = None
     volunteer_call_sent_at: Optional[datetime] = None
     status_token: Optional[str] = None
+    status_link_sent_at: Optional[datetime] = None
     # How it arrived: "web" for the public form, otherwise how a coordinator
     # said it came in (EventRequestSource).
     source: str = "web"

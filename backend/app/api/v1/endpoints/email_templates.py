@@ -46,6 +46,7 @@ from app.models.email_template import (
 from app.models.user import Organization, User
 from app.schemas.base import as_utc
 from app.schemas.email_template import (
+    EmailAppearance,
     EmailAttachmentResponse,
     EmailFooterContactDetails,
     EmailFooterLibrary,
@@ -66,7 +67,7 @@ from app.schemas.email_template import (
     ScheduledEmailResponse,
     ScheduledEmailUpdate,
 )
-from app.services import email_footers
+from app.services import email_footers, email_theme
 from app.services import file_storage_service as file_storage
 from app.services.email_policy import (
     EMAIL_POLICIES,
@@ -82,8 +83,10 @@ from app.services.email_template_service import (
     GLOBAL_VARIABLES,
     TEST_RECIPIENT_FIELDS,
     EmailTemplateService,
+    TemplateFieldsRefusedError,
     is_always_sent,
     is_never_copied,
+    is_never_scheduled,
     live_sample_context,
 )
 from app.services.email_test_records import real_record_context
@@ -495,6 +498,59 @@ async def update_email_footers(
     return await _footer_library_response(db, current_user.organization_id)
 
 
+@router.get("/appearance", response_model=EmailAppearance)
+async def get_email_appearance(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("settings.manage", "organization.update_settings")
+    ),
+):
+    """Whether the department's mail follows each reader's light/dark mode.
+
+    Requires: settings.manage or organization.update_settings permission.
+    """
+    organization = await db.get(Organization, str(current_user.organization_id))
+    return EmailAppearance(appearance=email_theme.read_email_appearance(organization))
+
+
+@router.put("/appearance", response_model=EmailAppearance)
+async def update_email_appearance(
+    payload: EmailAppearance,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("settings.manage", "organization.update_settings")
+    ),
+):
+    """Choose whether mail follows each reader's mode or is always light.
+
+    Requires: settings.manage or organization.update_settings permission.
+    """
+    organization = await _locked_org(db, current_user)
+    before = email_theme.read_email_appearance(organization)
+    # Deep copy for the same reason as the footer save: see CLAUDE.md
+    # pitfall 12.
+    settings = copy.deepcopy(organization.settings or {})
+    settings[email_theme.ORG_SETTINGS_APPEARANCE_KEY] = payload.appearance
+    organization.settings = settings
+    await db.commit()
+    await log_audit_event(
+        db=db,
+        event_type="email_appearance_updated",
+        event_category="settings",
+        severity="info",
+        event_data={"before": before, "after": payload.appearance},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    logger.info(
+        "Email appearance set org={} by={} to={}",
+        current_user.organization_id,
+        current_user.id,
+        payload.appearance,
+    )
+    return EmailAppearance(appearance=payload.appearance)
+
+
 async def _with_list_metadata(
     service: EmailTemplateService, template: EmailTemplate
 ) -> EmailTemplateResponse:
@@ -516,6 +572,7 @@ async def _with_list_metadata(
             "sent_count": counts.get(_type_value(template.template_type), 0),
             "always_sent": is_always_sent(template.template_type),
             "never_copied": is_never_copied(template.template_type),
+            "never_scheduled": is_never_scheduled(template.template_type),
         }
     )
     return response
@@ -572,6 +629,7 @@ async def list_email_templates(
                 "sent_count": counts.get(_type_value(template.template_type), 0),
                 "always_sent": is_always_sent(template.template_type),
                 "never_copied": is_never_copied(template.template_type),
+                "never_scheduled": is_never_scheduled(template.template_type),
             }
         )
         for template in templates
@@ -789,6 +847,16 @@ async def update_email_template(
             organization_id=current_user.organization_id,
             updated_by=current_user.id,
             **update_data.model_dump(exclude_unset=True),
+        )
+    except TemplateFieldsRefusedError as e:
+        # The validation handler's shape (main.py), so the editor flags each
+        # field and resends the rest of the edit without it.
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=[
+                {"field": field, "message": message}
+                for field, message in e.fields.items()
+            ],
         )
     except ValueError as e:
         # apply_updates raises rather than letting a null against a NOT NULL
@@ -1082,6 +1150,11 @@ async def preview_email_template(
     # document showed a layout no recipient would actually get.
     from app.services.email_service import inline_email_css
 
+    # And the department's light/dark choice, as EmailService applies it: a
+    # department sending light only should not be offered a dark preview.
+    html_body = email_theme.apply_email_appearance(
+        html_body, email_theme.read_email_appearance(organization)
+    )
     return EmailTemplatePreviewResponse(
         subject=subject,
         html_body=inline_email_css(html_body),
@@ -1385,6 +1458,16 @@ async def schedule_email(
     # task's own copy-merge only drops a template's *stored* default CC/BCC
     # for a never-copied type, never the per-email cc_emails/bcc_emails
     # typed on this request.
+    # Checked against the resolved type for the reason given below.
+    if is_never_scheduled(resolved_template_type):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "This email carries a private link built for one record when "
+                "it is sent, so it cannot be scheduled"
+            ),
+        )
+
     if is_never_copied(resolved_template_type) and (body.cc_emails or body.bcc_emails):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

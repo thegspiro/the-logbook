@@ -15,7 +15,7 @@ narrows the enum back. The previous release sends no such reminder and reads
 no such row, so it boots against the downgraded database.
 
 Revision ID: a7d3e95c1f42
-Revises: d2161cb618c1
+Revises: c83cfcc20b84
 Create Date: 2026-12-13 01:00:00.000000
 """
 
@@ -26,13 +26,13 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "a7d3e95c1f42"
-down_revision: Union[str, None] = "d2161cb618c1"
+down_revision: Union[str, None] = "c83cfcc20b84"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 _NEW_TEMPLATE_TYPES = ("outreach_unfilled_roles",)
 
-# EmailTemplateType as this revision finds it (bb4e71b335a0's ALL_TYPES).
+# EmailTemplateType as this revision finds it (f3c81d27a6e4's ALL_TYPES).
 # Written out rather than imported so a later edit to the enum cannot rewrite
 # this step.
 _EXISTING_TEMPLATE_TYPES = (
@@ -137,6 +137,7 @@ _EXISTING_TEMPLATE_TYPES = (
     "screening_appointment_reminder",
     "screening_expiry_reminder",
     "screening_appointment_day_of",
+    "event_request_status_link",
     "custom",
 )
 

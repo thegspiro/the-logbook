@@ -261,6 +261,8 @@ export type {
   EmailTemplateBackup,
   EmailTemplatePreview,
   TemplatePreviewOverrides,
+  EmailAppearance,
+  EmailAppearanceChoice,
   EmailFooter,
   EmailFooterContactDetails,
   EmailFooterLibrary,

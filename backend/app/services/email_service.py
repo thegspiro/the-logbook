@@ -32,6 +32,7 @@ from app.services.branding_service import email_logo_src
 from app.services.email_template_service import EmailTemplateService
 from app.services.email_theme import (
     ACCENT_RED,
+    apply_email_appearance,
     build_email_document,
     build_logo_block,
     build_shell,
@@ -39,6 +40,7 @@ from app.services.email_theme import (
     fact,
     facts,
     find_element_end,
+    read_email_appearance,
 )
 from app.services.gmail_api_sender import GmailApiSender
 from app.utils.email_attachments import confined_template_attachments
@@ -1445,6 +1447,16 @@ class EmailService:
         )
         return built.recipients, built.mime
 
+    def _with_appearance(self, html_body: str) -> str:
+        """Apply the department's light/dark choice to an outgoing document.
+
+        Here, at the two places every message is finished, so no render path
+        can send the dark rendering to a department that turned it off.
+        """
+        return apply_email_appearance(
+            html_body, read_email_appearance(self.organization)
+        )
+
     def build_batch_message(
         self,
         to_email: str,
@@ -1463,7 +1475,7 @@ class EmailService:
         batch through the REST API instead of failing on a fallback to an
         SMTP server it has not configured.
         """
-        html_body = inline_email_css(html_body)
+        html_body = inline_email_css(self._with_appearance(html_body))
         reply_to = reply_to or self.default_reply_to()
 
         msg = MIMEMultipart("alternative")
@@ -1614,7 +1626,7 @@ class EmailService:
 
         # Inline CSS: convert <style> class rules to inline style=""
         # attributes so they survive Gmail's <style> stripping.
-        html_body = inline_email_css(html_body)
+        html_body = inline_email_css(self._with_appearance(html_body))
         reply_to = reply_to or self.default_reply_to()
 
         # --- Cloudflare Email Service path (REST API, no SMTP) ---
@@ -2913,6 +2925,76 @@ class EmailService:
             text_body=text_body,
             db=db,
             template_type=EmailTemplateType.APPLICATION_STATUS_LINK.value,
+        )
+
+        return success_count > 0
+
+    async def send_event_request_status_link_email(
+        self,
+        to_email: str,
+        contact_name: str,
+        outreach_type: str,
+        status_url: str,
+        event_date: str = "",
+        message: str = "",
+        db: Optional[Any] = None,
+        organization_id: Optional[str] = None,
+    ) -> bool:
+        """Send an event requester the private link to their status page."""
+        from app.services.email_template_service import (
+            DEFAULT_EVENT_REQUEST_STATUS_LINK_HTML,
+            DEFAULT_EVENT_REQUEST_STATUS_LINK_SUBJECT,
+            DEFAULT_EVENT_REQUEST_STATUS_LINK_TEXT,
+        )
+
+        message = message.strip()
+        context = {
+            "contact_name": contact_name,
+            "outreach_type": outreach_type,
+            "status_url": status_url,
+            "event_date": event_date,
+            "message": message,
+            # Built here so a send with no note leaves no empty paragraph or
+            # stray blank line behind; the HTML one is a raw variable.
+            "message_html": f"<p>{_html.escape(message)}</p>" if message else "",
+            "message_text": f"{message}\n\n" if message else "",
+        }
+
+        rendered = await self._render_unless_switched_off(
+            template_type=EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
+            context=context,
+            db=db,
+            organization_id=organization_id,
+            default_subject=DEFAULT_EVENT_REQUEST_STATUS_LINK_SUBJECT,
+            default_html=DEFAULT_EVENT_REQUEST_STATUS_LINK_HTML,
+            default_text=DEFAULT_EVENT_REQUEST_STATUS_LINK_TEXT,
+        )
+        if rendered is None:
+            return False
+        subject, html_body, text_body = rendered
+        # A department edits this template. The send is recorded as the link
+        # having been shared, so it must actually carry the link; and not in
+        # the subject, which the sent-email history shows to readers who
+        # should not hold a requester's bearer link.
+        if status_url in subject:
+            raise ValueError(
+                "The Event Request Status Link template puts the link in its "
+                "subject. Move {{status_url}} into the message in Email "
+                "Templates."
+            )
+        if status_url not in html_body or (text_body and status_url not in text_body):
+            raise ValueError(
+                "The Event Request Status Link template no longer includes the "
+                "link. Put {{status_url}} back in its message in Email Templates."
+            )
+
+        success_count, _ = await self.send_email(
+            to_emails=[to_email],
+            subject=subject,
+            html_body=html_body,
+            text_body=text_body,
+            db=db,
+            template_type=EmailTemplateType.EVENT_REQUEST_STATUS_LINK.value,
         )
 
         return success_count > 0
