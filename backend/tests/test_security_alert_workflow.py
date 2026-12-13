@@ -248,6 +248,34 @@ class TestAlertListing:
         )
         assert [a["id"] for a in unacked["alerts"]] == [open_alert.id]
 
+    async def test_an_alert_names_its_member_but_not_one_from_another_department(
+        self, db_session, two_orgs
+    ):
+        # A per-account brute-force alert carries only the member's id; the
+        # screen showed that id, which tells an officer nothing.
+        mine = _alert(two_orgs.org_a, user_id=two_orgs.officer_a.id)
+        # An id from another department must not be resolved to its name.
+        stray = _alert(two_orgs.org_a, user_id=two_orgs.officer_b.id)
+        anonymous = _alert(two_orgs.org_a)
+        db_session.add_all([mine, stray, anonymous])
+        await db_session.flush()
+
+        out = await sm_ep.get_security_alerts(
+            _request(),
+            limit=50,
+            threat_level=None,
+            alert_type=None,
+            state=None,
+            db=db_session,
+            current_user=two_orgs.officer_a,
+        )
+        names = {a["id"]: a["username"] for a in out["alerts"]}
+        assert names == {
+            mine.id: two_orgs.officer_a.username,
+            stray.id: None,
+            anonymous.id: None,
+        }
+
     async def test_an_unknown_state_is_refused(self, db_session, two_orgs):
         with pytest.raises(HTTPException) as exc:
             await sm_ep.get_security_alerts(

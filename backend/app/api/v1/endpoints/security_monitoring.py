@@ -167,6 +167,21 @@ async def get_security_alerts(
     )
     counts = await security_monitor.count_alerts_by_state(db, org_id)
 
+    # An account-targeted alert stores only the member's id. Name the member
+    # for the screen, resolving only ids in this department so a stray
+    # foreign id can never surface another department's username.
+    member_ids = {a["user_id"] for a in alerts if a.get("user_id")}
+    names: dict[str, str] = {}
+    if member_ids:
+        rows = await db.execute(
+            select(User.id, User.username).where(
+                User.id.in_(member_ids), User.organization_id == org_id
+            )
+        )
+        names = {str(uid): username for uid, username in rows.all()}
+    for alert in alerts:
+        alert["username"] = names.get(alert.get("user_id") or "")
+
     return {"alerts": alerts, "total": len(alerts), "counts": counts}
 
 
