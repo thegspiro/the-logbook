@@ -18,6 +18,92 @@ feature. The rotation cannot outrun its own review queue.
 
 **None, pending this pass's own PR.** Step 0 (`gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
+filtered to `claude/security-review-*`) returned zero results (19 open PRs
+in total, none with a `claude/security-review-` head), run fresh at the
+start of this iteration (2026-12-13). PR #5207 (Feature 17, Training core,
+pass 20) was confirmed merged via `gh api .../pulls/5207` →
+`merged: true`, `merged_at: 2026-12-13T02:03:28Z`. Row 18 (Training
+extended) was confirmed the next `⬜` row on a freshly fetched `origin/main`
+(`3bdfac0f1`, the merge commit of #5207) and flipped to `🔄`, now
+`✅ (pending this PR's merge)`.
+
+This iteration worked **18 (Training extended), pass 20** — 1 fixed
+(TRX20-1, MEDIUM), 0 flagged. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`'s own pass 22 section,
+`docs/module-audit/training.md` (TR-5/TR-6 remain the only standing open
+items, both pre-dating this feature's declared scope and belonging to
+Feature 17's files), `docs/app-review/training.md`'s own pass 9
+(2026-12-11, none of its files in this feature's scope) and this file's
+own pass 19 section (2026-12-05 — 0 fixed, 0 new findings, nothing OPEN
+or FLAGGED entering or leaving it), all in full. Baseline `f942ded9` (pass
+19's own head, PR #4979's merge) → head `3bdfac0f1` (`origin/main`'s tip
+at the start of this iteration): 1,336 commits, real delta confined to 18
+of the declared files (1,543 insertions, 121 deletions) — the near-zero
+streak since pass 15 ends here. Route inventory re-enumerated by AST at
+**134** (up from 131 — `attendance_waiver_requests.py` gained three new
+series-submission routes), all carrying an auth dependency, checked
+programmatically rather than sampled; `check_route_permissions.py
+--strict`: 355 routes repo-wide, 0 errors/warnings;
+`check_endpoint_permissions.py --strict`: 2,447 handlers, 0
+errors/warnings.
+
+The window's real delta was dominated by a new feature (declining a whole
+recurring series asks to be excused from every future occurrence in one
+submission, owner decisions 2026-12-05/2026-12-10) and a generalization of
+pass 17's HEIC/metadata-stripping work to WebP, GIF and every other member
+upload path — the latter already independently reviewed and fuzzed across
+12 of its own commits before this pass started, re-confirmed rather than
+re-derived (bound constants enforced, not merely declared; its own 395-test
+suite re-run clean). The series feature's own tenancy, capacity-locking,
+idempotency and data-exposure invariants all checked out against the
+established single-submission patterns they share code with. **TRX20-1
+(MEDIUM, fixed):** `AttendanceWaiverAttachmentService.submit_series_with_
+attachments` ran the malware scan and the HEIC decode/metadata-strip once
+per occurrence on bytes that never changed between them — on a series with
+no cap and many eligible occurrences, this could hold the application-wide,
+single-slot HEIC conversion lock, and load the external malware scanner,
+for every other member's unrelated photo upload for as long as one
+member's series submission took to store. Fixed by converting/scanning
+each upload once, before the per-occurrence storage loop, and reusing the
+result; a new guard test (seen failing against the pre-fix code) asserts
+the decoder runs once per upload, not once per occurrence, and the
+existing structural guard this fix necessarily reshaped was updated to
+assert the same invariant by source inspection, re-confirmed to still fail
+without the fix. Two other, already-landed-and-tested fixes in the window
+were re-verified present and sound rather than re-derived: a cross-member
+rating leak on `GET /effectiveness/summary/{course_id}` (the same XC-2
+shape TRX-3 closed for the sibling list route), and two attachment-download
+routes that served files with no audit entry at all. Full write-up:
+`TRX-18-training-extended.md`'s **Pass 20** section.
+
+Completion gate: `flake8`/`black`/`isort` clean on `app/ tests/ alembic/`
+(black run against `/usr/local/bin/black`: the same stray 26.5.1 shadow on
+bare `PATH` every recent pass has noted); `validate_migrations.py --strict`
+(single head `82352ca576a9`, 890 revisions, no fork); `generate_schema_docs.py
+--check` (up to date); `check_route_permissions.py --strict` (355 routes,
+0 errors/warnings); `check_endpoint_permissions.py --strict` (2,447
+handlers, 0 errors/warnings); `npm ci` restored this worktree's missing
+`node_modules`; frontend typecheck clean (0 errors) and lint clean (0
+errors/warnings). Scoped backend tests (`-k "training_submission or
+training_waiver or training_enhancement or external_training or
+course_cohort or course_syllabus or attendance_waiver"`, `DB_NAME=intranet_test`
+passed explicitly per this worktree's own shell already exporting
+`DB_NAME=intranet_db`): **1,147 passed**, 1 pre-existing environment-only
+skip (`py_vapid`); the photo-metadata/HEIC suites re-run directly: **395
+passed**. Frontend: 6 targeted test files (`useRSVPForm.excuse`,
+`EventRSVPModal.excuse`, `AttendanceWaiverDecisionPage`,
+`AttendanceWaiverQueuePage`, `attendanceWaiverService.meeting`,
+`CohortDetailPage`): 73 passed.
+
+**Next feature:** 19 (Skills testing) — ⬜, once this PR merges.
+
+**PR (this pass, pass 20):** [#5214](https://github.com/thegspiro/the-logbook/pull/5214).
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 17, Training core, pass 20; Feature 16, Events & requests, pass 20; and Feature 15, Scheduling, pass 20, which this same block already held uncollapsed), preserved for history</summary>
+
+**None, pending this pass's own PR.** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
 filtered to `claude/security-review-*`) returned zero results (22 open PRs
 in total, none with a `claude/security-review-` head), run fresh at the
 start of this iteration (2026-12-12). PR #5187 (Feature 16, Events &
@@ -2766,7 +2852,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 15  | Scheduling                | SCH    | `scheduling.py` (117 routes, up from 115 pass 20 — training-seat set/move), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 121 total, re-enumerated by AST pass 20; `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅ (pending this PR's merge) |
 | 16  | Events & requests         | EV     | `events.py` (74 routes, up from 71 pass 20 — export-record, template starters), `event_requests.py` (32 routes, +1 pass 20 — feedback follow-up note editing), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 117 total, re-enumerated by AST pass 20; `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training), `event_staffing_service.py` (outreach signup waiting list, pass 20)                                                                                                                                                                                                                                                                                                                                                                                                              | ✅ (pending this PR's merge) |
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated by AST pass 20 (unchanged since pass 18); `services/requirement_seat.py` (added pass 17, credited-seat rule); `services/qualification_service.py`/`department_qualification_service.py`/`qualification_import_service.py`, `api/v1/endpoints/qualifications.py`/`member_qualifications.py`, `models/qualification.py` and both their schema files (absorbed pass 20 — load-bearing for `training.py`'s course-qualification gate; previously only spot-checked by Scheduling's own pass 20)                                                                                                                                                                      | ✅ (pending this PR's merge) |
-| 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (22, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19) — 131 total, re-enumerated by AST pass 19                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜                           |
+| 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (25, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19; `GET /series-eligibility`/`POST /series`/`POST /series/with-attachments` added pass 20) — 134 total, re-enumerated by AST pass 20                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅ (pending this PR's merge) |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,361 L, re-enumerated by AST pass 19, unchanged from pass 17/18), `services/skills_testing_service.py` (1,618 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                           |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                           |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 19, unchanged from pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
@@ -2971,6 +3057,8 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-13 — Feature 17 (Training core, pass 20) merged (PR #5207); Feature 18 (Training extended, pass 20): 1 fixed (TRX20-1, MEDIUM — a series waiver submission with attachments re-ran the malware scan and HEIC decode once per occurrence instead of once, holding the app-wide HEIC conversion slot and the malware scanner for every other member's upload), 0 flagged; the series-submission feature and the generalized HEIC/WebP/GIF metadata stripping (already independently fuzzed before this pass) both re-verified sound
 
 ### 2026-12-12 — Feature 16 (Events & requests, pass 20) merged (PR #5187); Feature 17 (Training core, pass 20): 0 fixed, 0 new findings; scope widened to absorb the department-qualification surface (`qualification_service.py` and around it), previously only spot-checked by Scheduling's own pass 20; TR2-8 re-confirmed open with a wider consequence noted in `KNOWN_LIMITATIONS.md`
 
