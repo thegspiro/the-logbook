@@ -1556,7 +1556,7 @@ test('capture 03-admin-03-positions', async ({ page }) => {
       const captain = card('Captain');
       await centre(page, captain);
       await expect(captain.getByText('Mirrors a rank', { exact: true })).toBeVisible();
-      await expect(captain.getByText(/Carries the Captain rank.s access/)).toBeVisible();
+      await expect(captain.getByText(/Members get the Captain rank.s access from their Rank field/)).toBeVisible();
     });
 
     // ── Assigning positions ──
