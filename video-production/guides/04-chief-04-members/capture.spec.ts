@@ -1300,7 +1300,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
         { new_status: 'dropped_voluntary', reason: DROP_REASON, separation_date: day(0) },
       ]);
       await expect(statusDialog).toBeHidden();
-      await expect(statusButton('Dropped Voluntary')).toBeVisible();
+      await expect(statusButton('Dropped (voluntary)')).toBeVisible();
       await page.waitForTimeout(1200);
       const undo = main.getByTestId('undo-drop');
       await centre(page, heading('Membership'));
