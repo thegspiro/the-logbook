@@ -2297,6 +2297,8 @@ export interface RequirementDetail {
   description?: string;
   /** What `completed_hours` / `required_hours` count — hours only for `hours`. */
   requirement_type?: RequirementType;
+  /** The one seat whose time counts, as the department names it; null when any seat counts. */
+  credited_seat_label?: string | null;
   frequency: string;
   training_type?: string;
   required_hours: number;

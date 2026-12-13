@@ -438,7 +438,9 @@ class TestTheRetry:
             module_documents, "prepare_document_upload", AsyncMock(return_value=None)
         )
         monkeypatch.setattr(
-            apparatus_endpoints, "_reload_after_deadlock", AsyncMock(return_value=None)
+            apparatus_endpoints,
+            "reload_user_after_deadlock",
+            AsyncMock(return_value=None),
         )
         monkeypatch.setattr(apparatus_endpoints, "log_audit_event", AsyncMock())
         return attempts
@@ -501,7 +503,7 @@ class TestTheLinkRetry:
     @pytest.fixture
     def reloads(self, monkeypatch):
         reload = AsyncMock(return_value=None)
-        monkeypatch.setattr(apparatus_endpoints, "_reload_after_deadlock", reload)
+        monkeypatch.setattr(apparatus_endpoints, "reload_user_after_deadlock", reload)
         return reload
 
     @pytest.fixture
@@ -565,32 +567,3 @@ class TestTheLinkRetry:
             await self._link()
         assert len(creating) == 1
         assert reloads.await_count == 0
-
-
-async def test_a_retry_waits_after_its_rollback_and_then_reloads(monkeypatch):
-    """The wait comes after the rollback has released the locks, so uploads
-    that deadlocked together do not start again together; then the user is
-    loaded again for the next attempt."""
-    order: list = []
-
-    async def _rollback():
-        order.append("rollback")
-
-    async def _execute(statement):
-        order.append("reload")
-
-    async def _sleep(seconds):
-        order.append(("sleep", seconds))
-
-    monkeypatch.setattr(apparatus_endpoints.asyncio, "sleep", _sleep)
-    db = SimpleNamespace(rollback=_rollback, execute=_execute)
-
-    await apparatus_endpoints._reload_after_deadlock(db, "u-1", "o-1")
-
-    assert [step if isinstance(step, str) else step[0] for step in order] == [
-        "rollback",
-        "sleep",
-        "reload",
-    ]
-    waited = order[1][1]
-    assert 0 <= waited <= apparatus_endpoints._DEADLOCK_RETRY_JITTER

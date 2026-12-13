@@ -14,7 +14,18 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
-import { Check, CheckCircle2, Clock, Megaphone, Pencil, Truck, UserMinus, UserPlus, X } from 'lucide-react';
+import {
+  Check,
+  CheckCircle2,
+  Clock,
+  Megaphone,
+  MessageSquare,
+  Pencil,
+  Truck,
+  UserMinus,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { apparatusEventService } from '../../services/api';
 import {
   ApparatusEventSeatType,
@@ -37,6 +48,7 @@ import {
 import AssignSeatDialog from './apparatus-crew/AssignSeatDialog';
 import EditNightDialog from './apparatus-crew/EditNightDialog';
 import SeatCallDialog from './apparatus-crew/SeatCallDialog';
+import CrewMessageDialog from './apparatus-crew/CrewMessageDialog';
 import { seatLabels } from './apparatus-crew/seatLabels';
 
 interface EventApparatusCrewCardProps {
@@ -61,6 +73,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
   const [assigning, setAssigning] = useState<{ unit: CrewUnit; seat: CrewSeat; label: string } | null>(null);
   const [editing, setEditing] = useState(false);
   const [emailing, setEmailing] = useState(false);
+  const [messaging, setMessaging] = useState(false);
   const [declining, setDeclining] = useState<{ request: SeatRequest; label: string } | null>(null);
   const [declineError, setDeclineError] = useState<string | null>(null);
   const [declineBusy, setDeclineBusy] = useState(false);
@@ -116,6 +129,9 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
   const canAnswer = board.can_manage && !closed && !started;
   const waiting = board.units.reduce((n, u) => n + u.seats.reduce((m, s) => m + s.requests.length, 0), 0);
   const filled = board.units.reduce((n, u) => n + u.seats.filter((s) => s.user_id).length, 0);
+  // The server's count, not the seats: a former member still in a seat is
+  // not messaged, and the button must not offer a send the server refuses.
+  const crewCount = board.crew_recipients;
   const total = board.units.reduce((n, u) => n + u.seats.length, 0);
   const essentialSeats = board.units.flatMap((u) => u.seats.filter((s) => s.is_essential));
   const essentialFilled = essentialSeats.filter((s) => s.user_id).length;
@@ -193,18 +209,26 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
             {readinessLabel(essentialFilled, essentialSeats.length, filled, total)}
           </p>
         </div>
-        {board.can_manage && !closed && (
+        {board.can_manage && !board.is_cancelled && (
           <div className="flex flex-wrap gap-2">
-            {!ended && (
+            {crewCount > 0 && (
+              <button type="button" className="btn-secondary btn-sm" onClick={() => setMessaging(true)}>
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                Message crew
+              </button>
+            )}
+            {!closed && !ended && (
               <button type="button" className="btn-secondary btn-sm" onClick={() => setEmailing(true)}>
                 <Megaphone className="h-4 w-4" aria-hidden="true" />
                 Email members
               </button>
             )}
-            <button type="button" className="btn-secondary btn-sm" onClick={() => setEditing(true)}>
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              Edit this night
-            </button>
+            {!closed && (
+              <button type="button" className="btn-secondary btn-sm" onClick={() => setEditing(true)}>
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Edit this night
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -245,6 +269,17 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
             Withdraw request
           </button>
         </div>
+      )}
+
+      {board.last_crew_message && (
+        <p className="text-theme-text-muted mt-2 text-xs">
+          Crew last messaged {formatShortDateTime(board.last_crew_message.sent_at, timezone)} ·{' '}
+          {board.last_crew_message.recipients} {board.last_crew_message.recipients === 1 ? 'member' : 'members'}
+          {board.last_crew_message.sent_by_name ? ` · by ${board.last_crew_message.sent_by_name}` : ''}
+          <span className="text-theme-text-secondary mt-0.5 block whitespace-pre-line">
+            “{board.last_crew_message.message}”
+          </span>
+        </p>
       )}
 
       {board.last_seat_call && (
@@ -547,6 +582,15 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
         onAssigned={(updated) => {
           setAssigning(null);
           setBoard(updated);
+        }}
+      />
+      <CrewMessageDialog
+        eventId={messaging ? board.event_id : null}
+        crewCount={crewCount}
+        onClose={() => setMessaging(false)}
+        onSent={() => {
+          setMessaging(false);
+          void load();
         }}
       />
       <SeatCallDialog

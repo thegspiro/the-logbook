@@ -503,5 +503,8 @@ export const requirementMeta = (requirement: ComplianceMatrixRequirement | undef
   } else if (requirement.requirement_type) {
     parts.push(requirement.requirement_type.replace(/_/g, ' '));
   }
+  if (requirement.credited_seat_label) {
+    parts.push(`as ${requirement.credited_seat_label}`);
+  }
   return parts.join(' · ');
 };

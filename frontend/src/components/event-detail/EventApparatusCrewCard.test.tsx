@@ -6,6 +6,7 @@ const mockRemovePlan = vi.fn();
 const mockUpdatePlan = vi.fn();
 const mockEditorOptions = vi.fn();
 const mockSendSeatCall = vi.fn();
+const mockMessageCrew = vi.fn();
 const mockApprove = vi.fn();
 const mockDecline = vi.fn();
 const mockWithdraw = vi.fn();
@@ -22,6 +23,7 @@ vi.mock('../../services/api', () => ({
     removePlan: (...args: unknown[]) => mockRemovePlan(...args) as unknown,
     updateNightPlan: (...args: unknown[]) => mockUpdatePlan(...args) as unknown,
     sendSeatCall: (...args: unknown[]) => mockSendSeatCall(...args) as unknown,
+    messageCrew: (...args: unknown[]) => mockMessageCrew(...args) as unknown,
     approveRequest: (...args: unknown[]) => mockApprove(...args) as unknown,
     declineRequest: (...args: unknown[]) => mockDecline(...args) as unknown,
     withdrawRequest: (...args: unknown[]) => mockWithdraw(...args) as unknown,
@@ -147,6 +149,8 @@ const board = (overrides: Partial<CrewBoard> = {}): CrewBoard => ({
   can_sign_up: true,
   warnings: [],
   last_seat_call: null,
+  last_crew_message: null,
+  crew_recipients: 1,
   ...overrides,
 });
 
@@ -175,6 +179,7 @@ describe('EventApparatusCrewCard', () => {
     mockEditorOptions.mockReset();
     mockEditorOptions.mockResolvedValue({ apparatus: [], categories: [], mapped_event_types: [] });
     mockSendSeatCall.mockReset();
+    mockMessageCrew.mockReset();
     mockApprove.mockReset();
     mockDriverCandidates.mockReset();
     mockDriverCandidates.mockResolvedValue(null);
@@ -571,6 +576,74 @@ describe('EventApparatusCrewCard', () => {
 
       expect(await screen.findByText('Could not check who can drive. Assigning still checks it.')).toBeInTheDocument();
       expect(screen.queryByText('Checking…')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Message crew', () => {
+    it('sends this night’s crew a message and shows it as the last one', async () => {
+      const sentAt = new Date().toISOString();
+      mockGetBoard.mockResolvedValueOnce(board({ can_manage: true })).mockResolvedValueOnce(
+        board({
+          can_manage: true,
+          last_crew_message: { sent_at: sentAt, recipients: 1, sent_by_name: 'A. Chief', message: 'Meet at 5:30.' },
+        })
+      );
+      mockMessageCrew.mockResolvedValue({
+        message: 'Messaged 1 crew member.',
+        recipients: 1,
+        emailed: 1,
+        sent_at: sentAt,
+      });
+      const user = userEvent.setup();
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
+      await user.click(await screen.findByRole('button', { name: /Message crew/ }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText(/Goes to the 1 member with a seat on this night/)).toBeInTheDocument();
+      const send = within(dialog).getByRole('button', { name: /Send to crew/ });
+      expect(send).toBeDisabled();
+      await user.type(within(dialog).getByRole('textbox', { name: 'Message' }), '  Meet at 5:30.  ');
+      await user.click(send);
+
+      expect(mockMessageCrew).toHaveBeenCalledWith('night-1', 'Meet at 5:30.');
+      expect(await screen.findByText(/Crew last messaged/)).toBeInTheDocument();
+      expect(screen.getByText('“Meet at 5:30.”')).toBeInTheDocument();
+    });
+
+    it('is not offered with nobody seated, or to a member', async () => {
+      const unit = nth(board().units, 0);
+      const empty = board({
+        can_manage: true,
+        crew_recipients: 0,
+        units: [{ ...unit, seats: unit.seats.map((s) => ({ ...s, user_id: null, user_name: null })) }],
+      });
+      mockGetBoard.mockResolvedValue(empty);
+      const { unmount } = renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+      await screen.findByText('Outreach · not a shift');
+      expect(screen.queryByRole('button', { name: /Message crew/ })).not.toBeInTheDocument();
+      unmount();
+
+      mockGetBoard.mockResolvedValue(board({ can_manage: false }));
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+      await screen.findByText('Outreach · not a shift');
+      expect(screen.queryByRole('button', { name: /Message crew/ })).not.toBeInTheDocument();
+    });
+
+    it('is not offered when the only seat holder has left the department', async () => {
+      // The seat is still filled, but the server counts no one a send reaches.
+      mockGetBoard.mockResolvedValue(board({ can_manage: true, crew_recipients: 0 }));
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
+      await screen.findByText('Outreach · not a shift');
+      expect(screen.queryByRole('button', { name: /Message crew/ })).not.toBeInTheDocument();
+    });
+
+    it('is still offered once attendance is finalized, for a thank-you', async () => {
+      mockGetBoard.mockResolvedValue(board({ can_manage: true, attendance_finalized: true }));
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
+      expect(await screen.findByRole('button', { name: /Message crew/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Edit this night/ })).not.toBeInTheDocument();
     });
   });
 });

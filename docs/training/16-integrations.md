@@ -708,15 +708,18 @@ only through the webhook.
 
 ### Configuration
 
-| Field                   | Description                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Service account key** | The JSON key of a Google Cloud service account with domain-wide delegation. Stored encrypted, never shown.          |
-| **Admin to act as**     | A Workspace admin allowed to create users and manage groups.                                                        |
-| **Domain**              | Must match **Organization Settings → Department Email**, which must be on. Accounts are created at those addresses. |
-| **Organizational unit** | Where new accounts go, for example `/Members`.                                                                      |
-| **Groups** _(optional)_ | Up to 20 group addresses each new member is added to.                                                               |
+| Field                                             | Description                                                                                                           |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Service account key**                           | The JSON key of a Google Cloud service account with domain-wide delegation. Stored encrypted, never shown.            |
+| **Admin to act as**                               | A Workspace admin allowed to create users and manage groups.                                                          |
+| **Domain**                                        | Must match **Organization Settings → Department Email**, which must be on. Accounts are created at those addresses.   |
+| **Organizational unit**                           | Where new accounts go, for example `/Members`.                                                                        |
+| **Groups** _(optional)_                           | Up to 20 group addresses each new member is added to.                                                                 |
+| **Reports folder for Google Sheets** _(optional)_ | A folder in a Shared Drive. When set, the Reports page offers a **Google Sheets** button that saves the report there. |
 
 Authorize the service account's client ID in the Google Admin console (**Security → API controls → Domain-wide delegation**) for `admin.directory.user` and `admin.directory.group.member`, plus the read-only `admin.directory.orgunit.readonly` that lets **Test** confirm the organizational unit exists. Each account uses a Workspace license.
+
+**Reports folder.** Add the service account's email (from its key file) to the Shared Drive as a **Contributor**, then paste the folder's ID or address. This needs no extra domain-wide delegation scope: the account reaches the folder as itself. Anyone with access to that Shared Drive can read the reports sent there. **Test** checks the folder as well as the account settings. See [Reports to Google Sheets](../../wiki/Integration-Google-Workspace.md#reports-to-google-sheets-2026-12-12).
 
 **To change these later**, an organization administrator selects **Settings** on the connected Google Workspace card. The form opens with the saved admin, domain, organizational unit, groups and retirement setting. The key is never shown: choose a key file only to replace it, and the saved key is kept otherwise. A save applies to the next member converted. Accounts already created are not moved or changed. The domain must still match **Organization Settings → Department Email**, or the save is refused.
 
@@ -1124,6 +1127,12 @@ hand. **Mark reviewed** accepts a seat or an hours entry as unpaired. **Show
 paired and reviewed** brings those back, with **Unpair** or **Mark open
 again**. Each choice is saved as you make it; nothing is written to the
 roster until you write it.
+
+_(2026-12-12)_ **Mark all N reviewed**, beside the count, marks every open
+entry the side and filters show reviewed, on every page, after asking. It is
+offered while **Show paired and reviewed** is off, when the count is the
+number it marks; seats you paired by hand are left as they are. Any of them
+can be marked open again one at a time.
 
 _(2026-12-02)_ An hours cell reading `inf` or `nan` is a row error,
 "<column> '<cell>' is not a number of hours.", listed with the other row

@@ -1002,6 +1002,7 @@ MATRIX_SNAPSHOT: dict[str, Any] = {
     "requirements": [
         {
             "can_override": False,
+            "credited_seat_label": None,
             "frequency": "annual",
             "id": "Annual",
             "name": "Annual",
@@ -1011,6 +1012,7 @@ MATRIX_SNAPSHOT: dict[str, Any] = {
         },
         {
             "can_override": False,
+            "credited_seat_label": None,
             "frequency": "annual",
             "id": "CatchUp",
             "name": "CatchUp",
@@ -1020,6 +1022,7 @@ MATRIX_SNAPSHOT: dict[str, Any] = {
         },
         {
             "can_override": False,
+            "credited_seat_label": None,
             "frequency": "one_time",
             "id": "Cert",
             "name": "Cert",
@@ -1029,6 +1032,7 @@ MATRIX_SNAPSHOT: dict[str, Any] = {
         },
         {
             "can_override": False,
+            "credited_seat_label": None,
             "frequency": "annual",
             "id": "Outside",
             "name": "Outside",
@@ -1038,6 +1042,7 @@ MATRIX_SNAPSHOT: dict[str, Any] = {
         },
         {
             "can_override": False,
+            "credited_seat_label": None,
             "frequency": "annual",
             "id": "Rolling",
             "name": "Rolling",
@@ -1047,6 +1052,7 @@ MATRIX_SNAPSHOT: dict[str, Any] = {
         },
         {
             "can_override": False,
+            "credited_seat_label": None,
             "frequency": "annual",
             "id": "Sessions",
             "name": "Sessions",

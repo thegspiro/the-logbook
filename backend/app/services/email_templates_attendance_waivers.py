@@ -52,24 +52,24 @@ from app.services.email_theme import (
 RAW_HTML_VARIABLES = {"review_buttons_html"}
 
 
-def _facts(with_category: bool) -> str:
+def _facts(noun: str, with_category: bool) -> str:
     rows = [
         [fact("Member", "{{member_name}}"), fact("Date", "{{session_date}}")],
     ]
-    second = [fact("Session", "{{session_title}}")]
+    second = [fact(noun, "{{session_title}}")]
     if with_category:
         second.append(fact("Category", "{{category}}"))
     rows.append(second)
     return facts(rows, panel=True)
 
 
-def _requested_html(chip: str) -> str:
+def _requested_html(chip: str, noun: str) -> str:
     return build_shell(
         "A Waiver Request Needs a Decision",
         """        <p>Hello {{recipient_name}},</p>
         <p>{{summary}}</p>
 """
-        + _facts(with_category=True)
+        + _facts(noun, with_category=True)
         + facts([[fact("Reason provided", "{{reason_provided}}")]])
         + """        <p>Any reason the member gave is not in this email. Open the
         request in the Logbook to read it.</p>
@@ -100,7 +100,7 @@ Logbook to read it.
 {{footer_text}}"""
 
 
-def _decided_html(chip: str) -> str:
+def _decided_html(chip: str, noun: str) -> str:
     return build_shell(
         "Your Waiver Request Was Decided",
         """        <p>Hello {{recipient_name}},</p>
@@ -110,7 +110,7 @@ def _decided_html(chip: str) -> str:
             [
                 [fact("Outcome", "{{outcome}}"), fact("Decided by", "{{decided_by}}")],
                 [
-                    fact("Session", "{{session_title}}"),
+                    fact(noun, "{{session_title}}"),
                     fact("Date", "{{session_date}}"),
                 ],
                 [fact("Note", "{{decision_note}}")],
@@ -140,13 +140,13 @@ Open the request: {{request_url}}
 {{footer_text}}"""
 
 
-def _withdrawn_html(chip: str) -> str:
+def _withdrawn_html(chip: str, noun: str) -> str:
     return build_shell(
         "A Waiver Request Was Withdrawn",
         """        <p>Hello {{recipient_name}},</p>
         <p>{{summary}}</p>
 """
-        + _facts(with_category=False)
+        + _facts(noun, with_category=False)
         + """        <p>Nothing is left for you to decide.</p>
 """,
         accent=ACCENT_AMBER,
@@ -172,21 +172,34 @@ Nothing is left for you to decide.
 _TRAINING_CHIP = "Training waiver"
 _MEETING_CHIP = "Meeting waiver"
 
+# What the excused occasion is called on its fact row. The two workflows share
+# one body, and a business meeting labelled "Session" read as a training
+# notice sent by mistake.
+_TRAINING_NOUN = "Session"
+_MEETING_NOUN = "Meeting"
+
+
+def _text(body: str, noun: str) -> str:
+    return body.replace(
+        "\nSession: {{session_title}}", f"\n{noun}: {{{{session_title}}}}"
+    )
+
+
 SESSION_REQUESTED_SUBJECT = "Waiver request: {{member_name}}, {{session_title}}"
-SESSION_REQUESTED_HTML = _requested_html(_TRAINING_CHIP)
+SESSION_REQUESTED_HTML = _requested_html(_TRAINING_CHIP, _TRAINING_NOUN)
 SESSION_DECIDED_SUBJECT = "Waiver request {{outcome_word}}: {{session_title}}"
-SESSION_DECIDED_HTML = _decided_html(_TRAINING_CHIP)
+SESSION_DECIDED_HTML = _decided_html(_TRAINING_CHIP, _TRAINING_NOUN)
 SESSION_WITHDRAWN_SUBJECT = (
     "Waiver request withdrawn: {{member_name}}, {{session_title}}"
 )
-SESSION_WITHDRAWN_HTML = _withdrawn_html(_TRAINING_CHIP)
+SESSION_WITHDRAWN_HTML = _withdrawn_html(_TRAINING_CHIP, _TRAINING_NOUN)
 
 MEETING_REQUESTED_SUBJECT = SESSION_REQUESTED_SUBJECT
-MEETING_REQUESTED_HTML = _requested_html(_MEETING_CHIP)
+MEETING_REQUESTED_HTML = _requested_html(_MEETING_CHIP, _MEETING_NOUN)
 MEETING_DECIDED_SUBJECT = SESSION_DECIDED_SUBJECT
-MEETING_DECIDED_HTML = _decided_html(_MEETING_CHIP)
+MEETING_DECIDED_HTML = _decided_html(_MEETING_CHIP, _MEETING_NOUN)
 MEETING_WITHDRAWN_SUBJECT = SESSION_WITHDRAWN_SUBJECT
-MEETING_WITHDRAWN_HTML = _withdrawn_html(_MEETING_CHIP)
+MEETING_WITHDRAWN_HTML = _withdrawn_html(_MEETING_CHIP, _MEETING_NOUN)
 
 
 # ----------------------------------------------------------------------
@@ -348,9 +361,20 @@ SAMPLE_SESSION_DAYS: Dict[str, int] = {
     EmailTemplateType.MEETING_WAIVER_WITHDRAWN.value: 9,
 }
 
-# The test send greets the admin it goes to.
+# The test send greets the admin it goes to. A decision goes to the member
+# who asked, so its requester is the recipient too; the request and
+# withdrawal notices go to approvers and name someone else.
+_DECIDED_TYPES = {
+    EmailTemplateType.SESSION_WAIVER_DECIDED.value,
+    EmailTemplateType.MEETING_WAIVER_DECIDED.value,
+}
 TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
-    key: {"recipient_name": "full"} for key in SAMPLE_CONTEXT
+    key: (
+        {"recipient_name": "full", "member_name": "full"}
+        if key in _DECIDED_TYPES
+        else {"recipient_name": "full"}
+    )
+    for key in SAMPLE_CONTEXT
 }
 
 DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
@@ -359,7 +383,7 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         "name": "Training Waiver Requested",
         "subject": SESSION_REQUESTED_SUBJECT,
         "html": SESSION_REQUESTED_HTML,
-        "text": _REQUESTED_TEXT,
+        "text": _text(_REQUESTED_TEXT, _TRAINING_NOUN),
         "description": (
             "Sent to each approver when a member asks to be excused from a "
             "training session, with Approve and Deny buttons. Says whether a "
@@ -371,7 +395,7 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         "name": "Training Waiver Decided",
         "subject": SESSION_DECIDED_SUBJECT,
         "html": SESSION_DECIDED_HTML,
-        "text": _DECIDED_TEXT,
+        "text": _text(_DECIDED_TEXT, _TRAINING_NOUN),
         "description": (
             "Sent to the member when their request to be excused from a "
             "training session is approved, denied, or approved on the Chief's "
@@ -383,7 +407,7 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         "name": "Training Waiver Withdrawn",
         "subject": SESSION_WITHDRAWN_SUBJECT,
         "html": SESSION_WITHDRAWN_HTML,
-        "text": _WITHDRAWN_TEXT,
+        "text": _text(_WITHDRAWN_TEXT, _TRAINING_NOUN),
         "description": (
             "Sent to the approvers who were asked when a member withdraws a "
             "request to be excused from a training session."
@@ -394,11 +418,11 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         "name": "Meeting Waiver Requested",
         "subject": MEETING_REQUESTED_SUBJECT,
         "html": MEETING_REQUESTED_HTML,
-        "text": _REQUESTED_TEXT,
+        "text": _text(_REQUESTED_TEXT, _MEETING_NOUN),
         "description": (
             "Sent to each approver when a member asks to be excused from a "
-            "business meeting, with Approve and Deny buttons. Not sent until "
-            "the meeting workflow is available."
+            "business meeting, with Approve and Deny buttons. Says whether a "
+            "reason was given; the reason stays in the Logbook."
         ),
     },
     {
@@ -406,11 +430,11 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         "name": "Meeting Waiver Decided",
         "subject": MEETING_DECIDED_SUBJECT,
         "html": MEETING_DECIDED_HTML,
-        "text": _DECIDED_TEXT,
+        "text": _text(_DECIDED_TEXT, _MEETING_NOUN),
         "description": (
             "Sent to the member when their request to be excused from a "
-            "business meeting is decided. Not sent until the meeting workflow "
-            "is available."
+            "business meeting is approved, denied, or approved on the Chief's "
+            "override."
         ),
     },
     {
@@ -418,11 +442,10 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         "name": "Meeting Waiver Withdrawn",
         "subject": MEETING_WITHDRAWN_SUBJECT,
         "html": MEETING_WITHDRAWN_HTML,
-        "text": _WITHDRAWN_TEXT,
+        "text": _text(_WITHDRAWN_TEXT, _MEETING_NOUN),
         "description": (
             "Sent to the approvers who were asked when a member withdraws a "
-            "request to be excused from a business meeting. Not sent until the "
-            "meeting workflow is available."
+            "request to be excused from a business meeting."
         ),
     },
 ]
