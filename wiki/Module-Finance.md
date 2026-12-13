@@ -398,6 +398,9 @@ Rules worth knowing:
 - If the page cannot load it says _"Could not load the QuickBooks export
   settings."_ with **Try again**, and hides the categories and mappings
   _(2026-12-01)_.
+- If the **QuickBooks chart of accounts** cannot load it says _"Could not
+  load the chart of accounts."_ with **Try again** _(2026-12-10, FIN2-54)_. A
+  refused upload or removal shows its message without **Try again**.
 - An advance return deleted while an export is being made still goes into that
   file (FIN2-33); reverse it in QuickBooks by hand.
 - One export runs at a time per department.
@@ -430,14 +433,17 @@ until then the card says it is not configured and the export works as above.
 
 ## Edge cases
 
-| Scenario                                          | Behavior                                                                                        |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| A member opens another member's request by its id | **404**, the same answer as an id that does not exist                                           |
-| Approver also raised the request                  | Refused, whatever their permissions; they may still deny it                                     |
-| A step's position has no active holder            | The request waits; the chain page flags the step. An approvals admin can override with a reason |
-| Two lines for the same category and station       | Allowed; the line picker numbers them apart                                                     |
-| A refused request after the budget is amended     | Not reprocessed; the member resubmits                                                           |
-| Module turned off with data in it                 | Pages and API close; nothing is deleted                                                         |
+| Scenario                                                         | Behavior                                                                                                                                                                              |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A member opens another member's request by its id                | **404**, the same answer as an id that does not exist                                                                                                                                 |
+| Approver also raised the request                                 | Refused, whatever their permissions; they may still deny it                                                                                                                           |
+| A step's position has no active holder                           | The request waits; the chain page flags the step. An approvals admin can override with a reason                                                                                       |
+| Two lines for the same category and station                      | Allowed; the line picker numbers them apart                                                                                                                                           |
+| A refused request after the budget is amended                    | Not reprocessed; the member resubmits                                                                                                                                                 |
+| Module turned off with data in it                                | Pages and API close; nothing is deleted                                                                                                                                               |
+| Two requests change lines on one draft expense report at once    | _(2026-12-10, FIN2-52)_ The report total is summed with a locking read, so it counts a line the other request committed while this one waited. Before, the stored total could miss it |
+| Editing or deleting an expense line another request just deleted | _(2026-12-10, FIN2-53)_ **404** "Expense line not found"; it was a 500. Pointing a deleted line at another line's receipt still gives the 500 (FIN2-56, open)                         |
+| A line added while a submit waits for the report                 | Submit can still validate the lines it read before its lock, so that line can skip the receipt, deadline and open-budget checks (FIN2-55, owner decision in Known Limitations)        |
 
 ## For developers
 

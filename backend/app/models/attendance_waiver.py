@@ -174,6 +174,12 @@ class AttendanceWaiverRequest(Base):
     attachments_removed_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Shared by the requests one submission made for a series of sessions
+    # (owner decision 2026-12-10): its deciders are told once, and the queue
+    # can show them together. Not a key to anything; NULL for a request made
+    # on its own, and for every request made before series were submitted
+    # together. Each request is still decided on its own.
+    series_batch_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -182,6 +188,11 @@ class AttendanceWaiverRequest(Base):
     )
 
     __table_args__ = (
+        Index(
+            "ix_attendance_waiver_requests_org_series",
+            "organization_id",
+            "series_batch_id",
+        ),
         Index(
             "ix_attendance_waiver_requests_org_workflow_status",
             "organization_id",

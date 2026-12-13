@@ -10,9 +10,14 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.skills_testing import ResultDisclosure, ResultRelease
+from app.models.skills_testing import (
+    ResultDisclosure,
+    ResultRelease,
+    SkillTemplateVisibility,
+)
 from app.schemas.base import RefusesNull, UTCResponseBase
 from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, INT32_MIN
+from app.schemas.enum_validation import validate_enum_value
 from app.services.skills_testing_service import SCORE_MODES
 
 # ============================================
@@ -237,6 +242,15 @@ class SkillTemplateCreate(BaseModel):
     def validate_result_release(cls, v: Optional[str]) -> Optional[str]:
         return _validate_result_release_value(v)
 
+    # The list endpoint shows members only rows whose visibility is exactly
+    # "all_members", so an unrecognised value (a typo, different casing) would
+    # hide the template from every member without saying why, and anything
+    # past the column's 20 characters failed at flush as a 500.
+    @field_validator("visibility")
+    @classmethod
+    def validate_visibility(cls, v: str) -> str:
+        return validate_enum_value(v, SkillTemplateVisibility, "visibility")
+
 
 class SkillSheetLibraryItem(BaseModel):
     """One sheet in the starter library, as the picker lists it.
@@ -302,6 +316,12 @@ class SkillTemplateUpdate(RefusesNull):
     @classmethod
     def validate_result_release(cls, v: Optional[str]) -> Optional[str]:
         return _validate_result_release_value(v)
+
+    # See SkillTemplateCreate.validate_visibility.
+    @field_validator("visibility")
+    @classmethod
+    def validate_visibility(cls, v: Optional[str]) -> Optional[str]:
+        return validate_enum_value(v, SkillTemplateVisibility, "visibility")
 
 
 class SkillTemplateResponse(UTCResponseBase):

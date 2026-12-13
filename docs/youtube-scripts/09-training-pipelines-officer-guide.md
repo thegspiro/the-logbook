@@ -144,6 +144,39 @@ that require confirmation. Narration only — the callout still works.]**
 > "**Two — shift completion reports.** File a shift report and the trainee's
 > shift, call, and hour requirements advance automatically."
 
+**[SCREEN: A shift's details panel, Training seats section: Make this a
+training shift with Driver/Operator training seat ticked, a driver candidate
+in the Driver/Operator (training) seat, and Driver/Operator trainer: with the
+trainer's name under them.]**
+
+> "For a driver or officer candidate, put them on a **training shift**. Open the
+> shift, tick **Driver/Operator training seat** under **Make this a training
+> shift**, and the candidate gets a seat of their own beside the real driver —
+> who should be one of your designated driver trainers. Only a member enrolled
+> in that program can take it, their program rides with the seat, and at
+> close-out their report is drafted against it. They don't count toward the
+> crew."
+
+**[PRODUCTION NOTE — 2026-12-11. New beat, about 25 seconds; re-time Chapter 3.
+Training seats are #5120, the designated trainer #5131. The demo trainer needs
+the Driver Trainer qualification on their profile, or the panel shows the
+amber "Driver/Operator trainer needed." note instead — film that too if the
+take wants it. The marker reads "(training)" in lower case everywhere since
+#5139; do not use footage showing "(Training)". Details:
+docs/training/03-scheduling.md, "Training shifts".]**
+
+**[PRODUCTION NOTE — 2026-12-12. Re-shoot check for the beat above (#5155).
+Since 2026-12-11 the real seat is held for a designated trainer from the
+moment **Driver/Operator training seat** is ticked, not from when a trainee
+signs up, so the "trainer needed" note shows on an empty training seat too.
+If the take shows a non-trainer signing into the driver seat before the
+candidate arrives, it is now wrong. Which qualification makes a trainer is a
+per-seat choice under **Scheduling Settings → General → Seat trainers**
+(Driver Trainer and Officer Trainer by default); the script's "one of your
+designated driver trainers" stays true. A program's **Target Position** can
+now also name EMT, Paramedic and the department's own seats. Details:
+docs/training/03-scheduling.md, "Trainers for other seats".]**
+
 > "**Three — skills tests.** Pass a skills test that's linked to a requirement,
 > and that requirement is complete."
 

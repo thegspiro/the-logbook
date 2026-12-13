@@ -46,9 +46,10 @@ SCANNING_CALLS = {
     # app.services.minutes_record_service: prepares, then stores through
     # store_prepared.
     "store_minutes_attachment",
-    # app.services.attendance_waiver_attachments: both store through
+    # app.services.attendance_waiver_attachments: all three store through
     # store_bytes (see the guard below).
     "submit_with_attachments",
+    "submit_series_with_attachments",
     "add_attachments",
     # app.services.history_media_service: stores through store_bytes (see the
     # guard below).
@@ -151,10 +152,14 @@ def test_the_prepared_upload_entry_points_route_through_the_scanning_service():
 
 
 def test_the_waiver_attachment_entry_points_route_through_the_scanning_service():
-    """The two waiver entries above are trusted only while this holds."""
+    """The three waiver entries above are trusted only while this holds."""
     service = attendance_waiver_attachments.AttendanceWaiverAttachmentService
     assert ".store_bytes(" in inspect.getsource(service._store)
-    for entry in (service.submit_with_attachments, service.add_attachments):
+    for entry in (
+        service.submit_with_attachments,
+        service.submit_series_with_attachments,
+        service.add_attachments,
+    ):
         assert "self._store(" in inspect.getsource(entry)
 
 

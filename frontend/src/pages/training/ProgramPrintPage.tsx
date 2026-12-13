@@ -14,11 +14,13 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate, formatDateCustom } from '../../utils/dateFormatting';
 import type { ProgramWithDetails, ProgramEnrollmentWithUser, ProgramRequirement } from '../../types/training';
 import PrintPageStyles from '../../components/print/PrintPageStyles';
+import { departmentSeatLabel, useDepartmentSeats } from '../../components/training/targetPositions';
 
 const ProgramPrintPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const programId = searchParams.get('id') || '';
   const tz = useTimezone();
+  const departmentSeats = useDepartmentSeats();
 
   const [program, setProgram] = useState<ProgramWithDetails | null>(null);
   const [programRequirements, setProgramRequirements] = useState<ProgramRequirement[]>([]);
@@ -147,7 +149,8 @@ const ProgramPrintPage: React.FC = () => {
                   <strong>Structure:</strong> {program.structure_type?.replace(/_/g, ' ') || '—'}
                 </td>
                 <td style={cellStyle}>
-                  <strong>Target Position:</strong> {program.target_position || 'All'}
+                  <strong>Target Position:</strong>{' '}
+                  {departmentSeatLabel(program.target_position, departmentSeats) || program.target_position || 'All'}
                 </td>
                 <td style={cellStyle}>
                   <strong>Time Limit:</strong> {program.time_limit_days ? `${program.time_limit_days} days` : 'None'}

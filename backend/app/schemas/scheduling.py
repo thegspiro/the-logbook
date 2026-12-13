@@ -182,10 +182,11 @@ class TrainingSeat(BaseModel):
 
     position: str
     seat: str
-    # The trainer rule (driver and officer seats only). While a trainee holds
-    # this training seat, the real seat beside it is for a designated trainer.
-    # ``trainer_needed`` is true when a trainee is on board and no designated
-    # trainer holds the real seat; ``trainer_user_id`` names the one who does.
+    # The trainer rule, for a seat the department has named a trainer card
+    # for. From the moment this training seat exists, the real seat beside it
+    # is for a designated trainer. ``trainer_needed`` is true when no
+    # designated trainer holds the real seat; ``trainer_user_id`` names the
+    # one who does.
     # Both are the server's verdict, so no screen re-derives who is a trainer.
     trainer_needed: bool = False
     trainer_user_id: Optional[str] = None
@@ -245,6 +246,9 @@ class OutreachRoleSlot(UTCResponseBase):
     total: int
     filled: int
     remaining: int
+    # Members in line for this role. An open seat in a role with a line is
+    # held for the line, so it is not one a member can sign up for directly.
+    waiting: int = 0
     essential: bool = True
 
     model_config = _response_config
@@ -1795,6 +1799,20 @@ class ShiftSignupRequest(BaseModel):
     # facilitator) and it is not a crew seat, which is why it is a separate
     # field from ``position`` — see ShiftAssignment.outreach_role.
     outreach_role: Optional[str] = Field(None, max_length=100)
+
+
+class ShiftWaitlistRequest(BaseModel):
+    """A member asking to wait for a role on a full volunteer signup sheet."""
+
+    outreach_role: Optional[str] = Field(None, max_length=100)
+
+
+class ShiftWaitlistResponse(BaseModel):
+    """The member's place on a signup sheet's waiting list."""
+
+    shift_id: str
+    outreach_role: str
+    outreach_role_label: str
 
 
 # ============================================

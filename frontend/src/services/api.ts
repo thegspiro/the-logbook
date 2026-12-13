@@ -194,6 +194,10 @@ export type {
   MemberTextAlert,
   MessageHistoryRecord,
   MessageHistoryListResponse,
+  RecipientReport,
+  RecipientReportChannel,
+  RecipientReportMessage,
+  RecipientReportPosition,
   SendTestEmailRequest,
   Location,
   LocationCreate,
@@ -230,6 +234,7 @@ export {
   reportsService,
   memberStatusService,
   memberQualificationService,
+  qualificationCatalogueService,
   shiftCompletionService,
   integrationsService,
 } from './adminServices';

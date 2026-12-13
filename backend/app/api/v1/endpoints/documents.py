@@ -642,8 +642,9 @@ async def upload_document(
 
     try:
         document = await service.create_document(
-            current_user.organization_id, doc_data, current_user.id
+            current_user.organization_id, doc_data, current_user.id, commit=False
         )
+        await db.commit()
     except Exception as e:
         # Clean up file on error
         await file_storage.delete_quietly(file_path)
@@ -656,6 +657,9 @@ async def upload_document(
         raise HTTPException(
             status_code=400, detail=safe_error_detail(e, "Unable to save document")
         )
+    # Past the commit: the row links the file, so a failure from here on must
+    # not remove it.
+    await db.refresh(document)
 
     await log_audit_event(
         db=db,

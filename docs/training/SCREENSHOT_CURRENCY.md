@@ -1,5 +1,74 @@
 # Screenshot currency
 
+## Queued by the December 11 – 12 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-11--12-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; the ids were checked against `images/`,
+every guide and this file, and none collide.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 01 | A member's Qualifications card at phone width: an **Entered directly** entry with **Also supported by completed training until …**, a **From a training record** entry, buttons on the first line (#5150, #5147) | Create `01-96-qualifications-card` |
+| 02 | **Curriculum → Qualifications**: two department qualifications with their usage lines, one bin greyed, the **Built-in qualifications** card (#5150) | Create `02-206-department-qualifications` |
+| 02 | **Add a qualification** with a refusal, e.g. "'Paramedic' is already one of the built-in qualifications." (#5150) | Create `02-207-department-qualification-add` |
+| 02 | The course form's **Certifies** list with the built-in choices greyed for an officer without **Manage member profiles** (#5150) | Create `02-208-course-certifies-built-in-locked` |
+| 03 | **Scheduling Settings → General → Seat trainers** (#5155) | Create `03-634-seat-trainers-card` |
+| 03 | A department seat's training seat with "Rescue Swimmer trainer needed." (#5155) | Create `03-635-custom-seat-trainer-needed` |
+| 04 | Event Templates **Starter templates** gallery, one card reading **In your templates** (#5152) | Create `04-167-event-templates-starter-gallery` |
+| 04 | Create Event from Station Tour with **Volunteer Sign-Up** filled (#5152) | Create `04-168-create-event-volunteer-signup` |
+| 04 | An events list card with **Volunteers needed · 3 open** (#5152) | Create `04-169-events-list-volunteers-needed` |
+| 08 | **Recipients**, Email, By message: one row opened, plus a sensitive row with totals only (#5153) | Create `08-183-email-recipients-by-message` |
+| 08 | **Recipients**, By position: the Chief's row opened (#5153) | Create `08-184-email-recipients-by-position` |
+| 04 | `04-09-event-templates`: the starter gallery now heads the page (#5152) | Replace |
+| 04 | `04-05-create-event`: **Volunteer Sign-Up** for outreach types (#5152) | Check |
+| 04 | `04-01-events-list`: the badge, if an outreach event is in frame (#5152) | Check |
+| 08 | `08-34-email-templates`: the sidebar now has six sections (#5153) | Check |
+| 05 | `05-68-equipment-request-states`: a loan-fulfilled row reads "Fulfilled via temporary loan" (#5160) | Check |
+| 02 | `02-136-curriculum-programs`: Curriculum now lists **Qualifications** (#5150) | Check |
+| 02 | `02-11-pipeline-wizard`: the **Target Position** list, if in frame (#5155) | Check |
+| 03 | `03-32-settings-general-closeout`: **Seat trainers** below **Position Names**, depending on the crop (#5155) | Check |
+| 09 | `09-02-create-template`: the **Visibility** field (#5161) | Check |
+| 03 | Placeholders `03-156` (wording updated) and `03-632` (may be taken on an empty training seat) | Check |
+
+## Queued by the December 10 – 11 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-10--11-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; the ids were allocated in reserved ranges
+per reviewer and checked against `images/`, every guide and this file, and none
+collide.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 03 | A future shift's **Training seats** section: **Make this a training shift**, an open **Driver/Operator (training)** seat, the Move form (#5120) | Create `03-631-training-seats-section` |
+| 03 | A trainee row with the amber "Driver/Operator trainer needed." note (#5131, #5139) | Create `03-632-training-seat-trainer-needed` |
+| 03 | **Driver/Operator trainer:** with a name, and **Make … the evaluator for …'s report** (#5131) | Create `03-633-training-seat-trainer-evaluator` |
+| 02 | The three **Monthly training emails** cards on the **Thresholds** tab (#5095) | Create `02-203-monthly-training-emails-settings` |
+| 02 | The requirement form's **Tell the chief after this many days out of compliance** field (#5095) | Create `02-204-requirement-escalation-limit` |
+| 02 | Waiver decision with **Waivers used** "3 of 3 … (0 left)" and the warning in **Decide** (#5127) | Create `02-205-waiver-decision-limit-reached` |
+| 04 | Feedback follow-up note being edited: the hint, **Save note**, **Cancel** (#5116) | Create `04-166-feedback-follow-up-edit-note` |
+| 07 | Create Folder, Specific positions: "Could not load the positions. …" with **Try again** (#5115) | Create `07-57-folder-positions-load-failed` |
+| 07 | Documents List view as cards at about 820px, a long name wrapped (#5115) | Create `07-58-documents-list-cards-tablet` |
+| 08 | **Preview website** under **Publish the website**, with its hint (#5084) | Create `08-179-public-website-preview-button` |
+| 08 | The previewed home page with the "Preview of the website…" band (#5084) | Create `08-180-public-website-preview-band` |
+| 08 | A draft post's preview with the "Preview of a draft…" band (#5084) | Create `08-181-public-website-news-post-preview` |
+| 08 | The public News page with **Follow the news in a feed reader (RSS)** (#5082) | Create `08-182-public-website-news-feed-link` |
+| 01 | Member ID Cards **Settings** after a failed load: alert and **Try again**, no field or Save (#5138) | Create `01-95-id-cards-settings-load-failed` |
+| 05 | **My Checklists → Completed checklists**: "Your check history could not be loaded." with **Try again** (#5110) | Create `05-163-my-checklists-history-load-failed` |
+| 11 | QuickBooks chart of accounts after a failed load, with **Try again** (#5137) | Create `11-34-chart-of-accounts-load-failed` |
+| 15 | Applicant drawer for another pipeline's applicant while its stages load: the note, no Back / Skip / Advance (#5122) | Create `15-50-drawer-stages-not-loaded` |
+| 04 | `04-130-feedback-followed-up`: now shows **Edit note** (#5116) | Replace |
+| 08 | `08-136-public-website-news-list`: a draft now has a **Preview** button (#5084) | Replace |
+| 03 | `03-02-shift-detail-panel`, `03-102-shift-details-modal`, `03-103-shift-details-modal-phone`, `03-54-crew-board-open-slots`: an officer on a future shift now sees **Training seats** (#5120) | Check |
+| 02 | `02-66-compliance-thresholds`: the tab now ends with **Monthly training emails** (#5095) | Check |
+| 02 | `02-92-requirement-evaluation-period`, `02-181-requirement-seat-limit`: the escalation field, if in frame (#5095) | Check |
+| 08 | `08-131-public-website-settings`: **Preview website**, depending on the crop (#5084) | Check |
+| 08 | `08-138-public-website-news-page`: the RSS link, if the demo has a website address (#5082) | Check |
+| 07 | `07-26-starter-templates` (#5129) | Check |
+| 01 | `01-56-id-cards-settings`; 08 `08-64-email-footers-tab` (#5138, #5123) | Check |
+| 15 | `15-48` placeholder (pause card): take it with a future re-open date, not an overdue one (#5122) | Check |
+
 ## Queued by the December 9 – 10 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-9--10-2026).

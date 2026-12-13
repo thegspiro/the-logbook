@@ -592,6 +592,10 @@ class StoreOrderWindowResponse(UTCResponseBase):
     cancelled_at: Optional[datetime] = None
     notes: Optional[str] = None
     order_count: int = 0
+    # Any order at all, cancelled ones included (order_count leaves those
+    # out). Filled on the windows list, where it decides whether Delete is
+    # offered; false on the single-window responses.
+    has_orders: bool = False
     total_sales: Decimal = Decimal("0")
     outstanding_balance: Decimal = Decimal("0")
     offerings: List[StoreWindowOfferingResponse] = Field(default_factory=list)

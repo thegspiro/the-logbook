@@ -259,8 +259,12 @@ roster can reach it. Four tabs:
 - **Cards** — every card, searchable, with bulk **Suspend**, **Reactivate**,
   **Report lost** and **Revoke** (`POST /nfc-tags/bulk-status`, which applies
   the per-card lifecycle rules card by card).
+  A failed reload clears the cards, the selection and the bulk-action bar
+  and shows an alert with **Try again** _(2026-12-11, ORU2-56)_.
 - **Coverage** — current members with no working card (issue from the row),
   active cards unused for _N_ days, and cards still held by former members.
+  A failed load clears the previous window's lists, count and **Revoke**
+  buttons and shows an alert with **Try again** _(2026-12-11, ORU2-55)_.
 - **Tap log** — every station and kiosk tap, refusals included, from the new
   `nfc_card_taps` table. An unknown card is kept only as its peppered hash.
   Filterable, paginated and exportable as CSV through `SafeCsvWriter`; the
@@ -270,6 +274,10 @@ roster can reach it. Four tabs:
   returns taps _(2026-12-07, ORU2-49)_.
 - **Settings** — tap retention per department, 3–84 months, 24 by default,
   purged nightly by `nfc_card_tap_purge`. Attendance rows are not affected.
+  **Keep the tap log for (months)** and **Save** render only after the stored
+  period has loaded; a failed load shows an alert with **Try again** instead.
+  Before, a failed load left the field blank and **Save** enabled, so a save
+  replaced a period nobody had seen _(2026-12-11, ORU2-54)_.
 
 ### Leavers' cards suspend themselves
 

@@ -384,10 +384,6 @@ export function defaultStageConfig(stageType: StageType): StageConfig {
 }
 
 // =============================================================================
-// Pipeline Stage
-// =============================================================================
-
-// =============================================================================
 // Follow-up Forms
 // =============================================================================
 
@@ -1122,12 +1118,6 @@ export interface ApplicantDocument {
   mime_type: string;
   uploaded_by: string;
   uploaded_at: string;
-}
-
-export interface DocumentUploadRequest {
-  stage_id: string;
-  document_type: string;
-  file: File;
 }
 
 // =============================================================================

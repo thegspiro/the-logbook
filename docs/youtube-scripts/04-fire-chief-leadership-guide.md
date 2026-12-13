@@ -292,6 +292,21 @@ says so.]**
 > "Create a template once, reuse it all year. It saves time and ensures
 > consistency."
 
+**[SCREEN: The Starter templates gallery at the top of Event Templates; select
+Add on Station Tour, then start a new event from it and scroll to the Volunteer
+Sign-Up section, already filled in]**
+
+> "For outreach there are five starters — station tour, school fire safety
+> visit, CPR class, smoke alarm install day and open house. Add one and it is
+> yours to change. An outreach template carries its volunteer signup sheet, so
+> the event opens its sheet the moment you save it."
+
+**[PRODUCTION NOTE — 2026-12-12. New beat, about 20 seconds (#5152). The
+opening narration's "Navigate to Events → Templates" is the Events page's ⋯
+menu → Event Templates. A starter whose name your department already uses
+reads "In your templates" instead of Add, so record on a department without
+them.]**
+
 ### MONITORING ATTENDANCE (8:00 – 9:00)
 
 **[SCREEN: Navigate to an event's detail page (EventDetailPage): the summary
@@ -1265,6 +1280,22 @@ requester in the same way.]**
 > **Member Hours** now shows it under **Outside apparatus staffed** — shifts,
 > hours and member counts per unit. Those outside shifts count toward the
 > scheduling compliance report, and officers can reject any that shouldn't."
+
+**[SCREEN: A Chief's escalation email in an inbox: members past a
+requirement's limit, members who will pass it before the next email, and
+requirements missed this period.]**
+
+> "And one report comes to you without asking. If your training officer
+> switches on the **Chief's escalation**, you get an email in the first week of
+> each month naming the members who've been out of compliance on a requirement
+> longer than the limit set on it — and the ones about to be. No one on that
+> list? No email that month."
+
+**[PRODUCTION NOTE — 2026-12-11. New beat, about 20 seconds (#5095). The
+department sets it up under Compliance Settings → Thresholds → Monthly
+training emails (Script 16, Chapter 3), and the limit is per requirement.
+Film a "[Preview]" copy sent from that page rather than a real member list,
+and blur names.]**
 
 > "Having this data readily available transforms officer meetings from guessing
 > games into informed decision-making."

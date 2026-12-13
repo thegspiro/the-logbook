@@ -26,6 +26,8 @@ GET    /training/waivers/requests/{id}               - One request
 POST   /training/waivers/requests/{id}/withdraw      - Withdraw my pending request
 POST   /training/waivers/requests/{id}/confirm       - My moved session still needs it
 POST   /training/waivers/requests/{id}/approve       - Approve a pending request
+POST   /training/waivers/requests/series/{batch_id}/approve - Approve what of one
+                                                       series submission is pending
 POST   /training/waivers/requests/{id}/deny          - Deny a pending request
 POST   /training/waivers/requests/{id}/override      - The Chief approves a denial
 POST   /training/waivers/requests/{id}/request-info  - Ask the member a question
@@ -51,6 +53,7 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Path,
     Query,
     UploadFile,
     status,
@@ -71,6 +74,7 @@ from app.models.attendance_waiver import (
 from app.models.user import User
 from app.schemas.attendance_waiver import (
     MAX_CATEGORY_LENGTH,
+    MAX_SERIES_REQUESTS,
     MAX_TEXT_LENGTH,
     AttendanceWaiverAlternateOptions,
     AttendanceWaiverAttention,
@@ -84,7 +88,11 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverPositionOptions,
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
+    AttendanceWaiverSeriesApproval,
+    AttendanceWaiverSeriesApprove,
     AttendanceWaiverSeriesEligibilityResponse,
+    AttendanceWaiverSeriesLeftPending,
+    AttendanceWaiverSeriesSubmit,
     AttendanceWaiverSubmit,
     QueueState,
     member_policy,
@@ -99,6 +107,7 @@ from app.services.attendance_waiver_service import (
     TRAINING_WORKFLOW,
     AttendanceWaiverNotFound,
     AttendanceWaiverService,
+    SeriesApproval,
 )
 from app.services.compliance_config_service import ComplianceConfigService
 
@@ -141,6 +150,43 @@ async def _one(
         log_read=log_read,
     )
     return AttendanceWaiverRequestResponse(**bodies[0])
+
+
+async def _many(
+    service: AttendanceWaiverService,
+    viewer: User,
+    requests: List[AttendanceWaiverRequest],
+) -> List[AttendanceWaiverRequestResponse]:
+    """The caller's own new requests, each as ``_one`` would describe it."""
+    return [
+        AttendanceWaiverRequestResponse(**body)
+        for body in await service.describe(
+            str(viewer.organization_id), viewer, requests, with_actions=True
+        )
+    ]
+
+
+async def _series_approval(
+    service: AttendanceWaiverService, viewer: User, result: SeriesApproval
+) -> AttendanceWaiverSeriesApproval:
+    """``approve_series``'s result, each request as the queue lists it."""
+    left = [request for request, _ in result.left]
+    bodies = await service.describe(
+        str(viewer.organization_id), viewer, [*result.approved, *left]
+    )
+    responses = [AttendanceWaiverRequestResponse(**body) for body in bodies]
+    done = len(result.approved)
+    return AttendanceWaiverSeriesApproval(
+        approved=responses[:done],
+        left_pending=[
+            AttendanceWaiverSeriesLeftPending(request=response, reason=reason)
+            for response, (_, reason) in zip(responses[done:], result.left)
+        ],
+    )
+
+
+# A series id is a UUID; anything longer is not one.
+SERIES_ID = Path(..., min_length=1, max_length=36)
 
 
 @router.get(
@@ -333,6 +379,77 @@ async def submit_attendance_waiver_request_with_attachments(
     return await _one(AttendanceWaiverService(db), current_user, request)
 
 
+@router.post(
+    "/series",
+    response_model=List[AttendanceWaiverRequestResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_attendance_waiver_series(
+    body: AttendanceWaiverSeriesSubmit,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Ask to be excused from several occurrences of one training series in one
+    submission: one request each, all made or none. Always for the caller;
+    400 naming the occurrence when any is refused, or when the sessions are
+    not one series. The deciders are told once. Requests come back in
+    session order.
+
+    **Authentication required**
+    """
+    service = AttendanceWaiverService(db)
+    with _refusals():
+        requests = await service.submit_series(
+            str(current_user.organization_id),
+            current_user,
+            body.event_ids,
+            body.category,
+            body.reason,
+        )
+    return await _many(service, current_user, requests)
+
+
+@router.post(
+    "/series/with-attachments",
+    response_model=List[AttendanceWaiverRequestResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_attendance_waiver_series_with_attachments(
+    event_ids: List[str] = Form(..., min_length=1, max_length=MAX_SERIES_REQUESTS),
+    category: Optional[str] = Form(None, max_length=MAX_CATEGORY_LENGTH),
+    reason: Optional[str] = Form(None, max_length=MAX_TEXT_LENGTH),
+    files: List[UploadFile] = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    As ``POST /training/waivers/requests/series``, filing the same documents
+    (up to three; PDF, JPEG, PNG or HEIC, 10 MB each) with each request, as
+    multipart form data with ``event_ids`` repeated. Every request and its
+    documents are saved together or not at all.
+
+    **Authentication required**
+    """
+    if any(not e or len(e) > 36 for e in event_ids):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Each event id must be 1 to 36 characters.",
+        )
+    with _refusals():
+        requests = await AttendanceWaiverAttachmentService(
+            db
+        ).submit_series_with_attachments(
+            str(current_user.organization_id),
+            current_user,
+            event_ids,
+            category,
+            reason,
+            files,
+        )
+    return await _many(AttendanceWaiverService(db), current_user, requests)
+
+
 @router.post("/declined-without-asking", status_code=status.HTTP_204_NO_CONTENT)
 async def declined_training_session_without_asking(
     body: AttendanceWaiverDeclinedWithoutAsking,
@@ -514,6 +631,37 @@ async def approve_attendance_waiver_request(
             str(current_user.organization_id), current_user, request_id, body.note
         )
     return await _one(service, current_user, request)
+
+
+@router.post(
+    "/series/{batch_id}/approve", response_model=AttendanceWaiverSeriesApproval
+)
+async def approve_attendance_waiver_series(
+    body: AttendanceWaiverSeriesApprove,
+    batch_id: str = SERIES_ID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Approve the listed ``request_ids`` of one series submission (those the
+    decider was shown) that are still pending, earliest first,
+    each checked as approving it alone would be. One that cannot be approved
+    (past the member's limit, closed, waiting on the member) stays pending
+    and is listed with the reason. The member is told once. Only someone the
+    series is routed to, never its member; 400 when nothing in it is pending.
+
+    **Authentication required**
+    """
+    service = AttendanceWaiverService(db)
+    with _refusals():
+        result = await service.approve_series(
+            str(current_user.organization_id),
+            current_user,
+            batch_id,
+            body.note,
+            request_ids=body.request_ids,
+        )
+    return await _series_approval(service, current_user, result)
 
 
 @router.post("/{request_id}/deny", response_model=AttendanceWaiverRequestResponse)

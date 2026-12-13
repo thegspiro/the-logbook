@@ -148,6 +148,97 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Apparatus custom fields are removed (2026-12-12)
+
+- **Schema.** A migration (`82352ca576a9`) drops the
+  `apparatus_custom_fields` table and the `apparatus.custom_field_values`
+  column. Any definitions or values created through the API are discarded;
+  no screen ever showed them. The `/api/v1/apparatus/custom-fields` endpoints
+  are gone.
+- **Rolling back.** The previous image reads `custom_field_values`. To go
+  back to it, run the downgrade (which rebuilds the table and column empty)
+  or restore the backup taken before the upgrade.
+
+### Unraid: `unraid-setup.sh` gives the backend's folders to uid 1000 (2026-12-12)
+
+The backend image runs as uid 1000, but `unraid-setup.sh` handed `data/`,
+`uploads/` and `logs/` to Unraid's `nobody:users` (99:100), leaving them
+read-only to it: uploads, log files and audit archives could not be written.
+The script now gives those three folders to uid 1000 and leaves `mysql/`,
+`redis/` and the backups folder with 99:100. `unraid/update.sh`, run as root,
+does the same for an installation set up earlier, before it rebuilds, and
+creates `data/audit_archives` unless `.env` sets `AUDIT_ARCHIVE_DIR`. Run as
+another user it changes nothing and prints the command; to fix the folders by
+hand:
+
+```bash
+cd /mnt/user/appdata/the-logbook
+chown -hR 1000:1000 data/ uploads/ logs/
+```
+
+### Unraid: audit archives move onto a host folder (2026-12-12)
+
+Rows past `HIPAA_AUDIT_RETENTION_DAYS` are exported to `AUDIT_ARCHIVE_DIR` and
+then deleted, so those files become the only copy of that history. On Unraid
+the default was `./audit_archives` inside the container, which a rebuild or
+image update throws away.
+
+- **Compose Manager installs** (`docker-compose-unraid.yml`,
+  `docker-compose-build-from-source.yml`): the default is now
+  `/app/data/audit_archives`, inside the existing
+  `/mnt/user/appdata/the-logbook/data` mount. The backend runs as uid 1000,
+  so give it that folder (`unraid-setup.sh` now does this on every run):
+
+  ```bash
+  mkdir -p /mnt/user/appdata/the-logbook/data/audit_archives
+  chown -hR 1000:1000 /mnt/user/appdata/the-logbook/data/audit_archives
+  chmod 700 /mnt/user/appdata/the-logbook/data/audit_archives
+  ```
+
+  Skip this if you set `AUDIT_ARCHIVE_DIR` yourself in `.env`.
+
+- **Community Applications template** (`the-logbook.xml`): a new required
+  **Audit Archives** path maps `/mnt/user/appdata/the-logbook/audit_archives`
+  to `/app/audit_archives`, and the container now refuses to start, naming
+  that folder, when uid 1000 cannot write to it, as it already does for
+  uploads and logs. Create it before updating:
+
+  ```bash
+  mkdir -p /mnt/user/appdata/the-logbook/audit_archives
+  chown -R 1000:1000 /mnt/user/appdata/the-logbook/audit_archives
+  ```
+
+### The Community Outreach Manager can assign shifts; Recruitment events can open a signup sheet (2026-12-12)
+
+- **Permission.** A migration (`e14ad4643db8`) adds `scheduling.assign` to the
+  seeded Community Outreach Manager position, so its holder can seat members
+  on the volunteer signup sheets they open. The permission is not limited to
+  signup sheets: it also lets the holder assign members on duty shifts. The
+  position is changed only where it still holds `events.manage` or
+  `events.*`, and not where `scheduling.*` already covers it; one an
+  administrator took event management off is left alone, as is any position
+  a department created itself. Remove the permission on the positions screen
+  if your department does not want it. The downgrade removes it from the same
+  seeded position, including where an administrator had granted it by hand.
+- **Hours for recruitment events.** New departments get a default mapping
+  that credits a Recruitment event's hours to **Community Outreach**. An
+  existing department has no mapping for Recruitment until it adds one under
+  the event hour-tracking settings (or re-runs **seed defaults** there, which
+  adds only what is missing); until then a recruitment signup sheet records
+  who came and credits no hours.
+
+### Full volunteer signup sheets have a waiting list (2026-12-12)
+
+- **Table.** A migration (`99c298b044c6`) adds `shift_waitlist_entries`. It
+  changes no existing table. Its downgrade drops the table, and with it every
+  member's place in line; no seat is affected.
+- **Behaviour.** A member can wait for a role whose seats are all taken on a
+  signup sheet. When a seat frees, the member who has waited longest is signed
+  up and told. That notice is sent, and emailed, even where the department has
+  shift-assignment notices or their email switched off under Scheduling
+  settings; a member's own shift-email preference still applies.
+- Nothing to configure. Duty shifts have no waiting list.
+
 ### Fundraising campaigns get public web addresses; donor names move off the Support page (2026-12-09)
 
 Nothing blocks a restart. Migration `d80173a8e14e` adds the nullable
@@ -217,8 +308,9 @@ off. Each step is skipped where `create_all` already built it. Its downgrade
 drops both columns and both tables, and with them every escalation limit,
 the monthly email settings, and the record of which monthly emails were sent.
 
-- **No email goes out until a department turns one on**, under Training →
-  Compliance Settings → Monthly training emails. A new daily task,
+- **No email goes out until a department turns one on**, under Training
+  Admin → Settings & Data → Compliance → Open compliance settings, in
+  **Monthly training emails** on the Thresholds tab. A new daily task,
   `monthly_training_emails` (09:15 in the external crontab, and in the
   in-process scheduler), sends only on the first seven days of a month, and
   only the emails switched on there.

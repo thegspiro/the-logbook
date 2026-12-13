@@ -395,6 +395,8 @@ POST   /events/templates                                     # Create (manage)
 GET    /events/templates/{template_id}                       # Get (manage)
 PATCH  /events/templates/{template_id}                       # Update (manage)
 DELETE /events/templates/{template_id}                       # Deactivate (manage)
+GET    /events/templates/starters                            # Starter outreach templates, with already_added (manage)
+POST   /events/templates/starters/{key}                      # Copy a starter into the department's templates; 409 if an active one has its name (manage)
 ```
 
 Upload and delete rewrite the JSON `events.attachments` list whole, so both
@@ -487,7 +489,7 @@ POST   /event-requests/{id}/volunteer-call            # Email members for volunt
 POST   /event-requests/{id}/apparatus-crew            # Put an apparatus event template's crew on the request's event (manage + apparatus_events.manage)
 GET    /event-requests/{id}/feedback                  # The requester's response, question by question; Sensitive answers only counted (manage)
 PUT    /event-requests/{id}/feedback/follow-up        # Mark a low rating followed up, {"note"} <= 2000 chars; 400 when not low (manage)
-PATCH  /event-requests/{id}/feedback/follow-up        # Change the note only, keeping who/when; empty removes it; 400 when not followed up (manage)
+PATCH  /event-requests/{id}/feedback/follow-up        # Change the note only, keeping who/when; {"note"} required, null or blank removes it, omitted is 422; 400 when not followed up (manage)
 DELETE /event-requests/{id}/feedback/follow-up        # Clear a mark made in error; a no-op when unmarked (manage)
 GET    /events/settings/feedback-forms                # Published forms usable as the feedback form (manage)
 POST   /events/settings/feedback-forms/starter        # Create the starter feedback form; returns the existing one on a repeat (manage)
@@ -636,15 +638,15 @@ serialized with an explicit UTC offset.
 
 ## Data Model
 
-| Table                        | Purpose                                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `events`                     | The event                                                                                               |
-| `event_rsvps`                | One RSVP per member per event (unique `event_id, user_id`), with check-in, override and duration fields |
-| `rsvp_history`               | RSVP status changes                                                                                     |
-| `event_templates`            | Reusable event defaults; `training_details` JSON on Training templates only, one shape settled at write |
-| `event_external_attendees`   | Guests and non-member attendees                                                                         |
-| `event_attendance_petitions` | "I was there" requests (unique `event_id, user_id`)                                                     |
-| `event_hour_mappings`        | Event type / custom category → admin hours category, with percentage                                    |
+| Table                        | Purpose                                                                                                                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `events`                     | The event                                                                                                                                                                         |
+| `event_rsvps`                | One RSVP per member per event (unique `event_id, user_id`), with check-in, override and duration fields                                                                           |
+| `rsvp_history`               | RSVP status changes                                                                                                                                                               |
+| `event_templates`            | Reusable event defaults; `training_details` JSON on Training templates only, one shape settled at write; `staffing_roles` JSON (2026-12-11) on outreach and recruitment templates |
+| `event_external_attendees`   | Guests and non-member attendees                                                                                                                                                   |
+| `event_attendance_petitions` | "I was there" requests (unique `event_id, user_id`)                                                                                                                               |
+| `event_hour_mappings`        | Event type / custom category → admin hours category, with percentage                                                                                                              |
 
 ### `events` — notable columns
 

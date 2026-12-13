@@ -16,7 +16,7 @@ import {
   type PhaseGateOccurrence,
 } from '../utils/errorHandling';
 import { useTimezone } from './useTimezone';
-import { formatDate, formatDateTime } from '../utils/dateFormatting';
+import { formatDateTime } from '../utils/dateFormatting';
 
 import { useConfirm } from '../contexts/ConfirmContext';
 import { useExcuseRequestForm } from './useExcuseRequestForm';
@@ -144,9 +144,6 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
     excuseOffered &&
     Boolean(seriesWorkflow);
   const [seriesAnswer, setSeriesAnswer] = useState<SeriesAnswer | null>(null);
-  // Occurrences whose request went through, so submitting again after one
-  // failed sends only the rest.
-  const [seriesSent, setSeriesSent] = useState<string[]>([]);
 
   useEffect(() => {
     if (!excuseSeriesApplies || !eventId || !seriesWorkflow) return undefined;
@@ -227,7 +224,6 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
     setRsvpSavedAwaitingRequest(false);
     setRsvpChangedSinceSave(false);
     setSeriesAnswer(null);
-    setSeriesSent([]);
     resetExcuse();
   }, [resetExcuse]);
 
@@ -297,7 +293,6 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       setRsvpSavedAwaitingRequest(false);
       setRsvpChangedSinceSave(false);
       setSeriesAnswer(null);
-      setSeriesSent([]);
       resetExcuse();
     } else {
       resetForm();
@@ -438,24 +433,21 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
         }
 
         if (asking && seriesOccurrences && excuse) {
-          const label = excuse.workflow.sessionLabel;
-          const targets = seriesOccurrences
-            .filter((o) => o.allowed && !seriesSent.includes(o.event_id))
-            .map((o) => ({ event_id: o.event_id, label: `${label} on ${formatDate(o.session_date, tz)}` }));
-          const { sent, complete } = await excuseForm.sendEach(targets);
-          const sentSoFar = [...seriesSent, ...sent];
-          setSeriesSent(sentSoFar);
-          if (!complete) {
-            // The form shows why; the RSVP is saved, so the next submit sends
-            // only the requests that have not gone.
-            setRsvpSavedAwaitingRequest(true);
-            setSubmitError(
-              `Your RSVP is saved as Not going and ${sentSoFar.length} of your requests to be excused were sent, but not all of them. Correct it below and submit again to send the rest.`
-            );
-            return;
-          }
-          if (sentSoFar.length > 0) {
-            toast.success(sentSoFar.length === 1 ? 'Request sent' : `${sentSoFar.length} requests sent`);
+          const ids = seriesOccurrences.filter((o) => o.allowed).map((o) => o.event_id);
+          if (ids.length > 0) {
+            let made: number;
+            try {
+              made = (await excuseForm.sendSeries(ids)).length;
+            } catch {
+              // The form shows why. Nothing was made, so the RSVP is saved
+              // and the next submit sends the whole series again.
+              setRsvpSavedAwaitingRequest(true);
+              setSubmitError(
+                'Your RSVP is saved as Not going, but your requests to be excused were not sent. None of them was made. Correct it below and submit again.'
+              );
+              return;
+            }
+            toast.success(made === 1 ? 'Request sent' : `${made} requests sent`);
           }
         } else if (asking) {
           try {
@@ -515,7 +507,6 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       rsvpChangedSinceSave,
       isSeries,
       seriesAnswer,
-      seriesSent,
     ]
   );
 

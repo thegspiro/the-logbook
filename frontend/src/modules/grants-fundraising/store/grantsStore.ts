@@ -78,6 +78,7 @@ interface GrantsState {
     taskId: string,
     data: Partial<GrantComplianceTask>
   ) => Promise<GrantComplianceTask>;
+  deleteComplianceTask: (applicationId: string, taskId: string) => Promise<void>;
   addGrantNote: (applicationId: string, data: Partial<GrantNote>) => Promise<GrantNote>;
   clearError: () => void;
 }
@@ -431,6 +432,16 @@ export const useGrantsStore = create<GrantsState>((set, get) => ({
       set({
         error: handleStoreError(error, 'Failed to update compliance task'),
       });
+      throw error;
+    }
+  },
+
+  deleteComplianceTask: async (applicationId, taskId) => {
+    try {
+      await grantsService.deleteComplianceTask(applicationId, taskId);
+      await refreshAfterWrite(applicationId, set, get);
+    } catch (error) {
+      set({ error: handleStoreError(error, 'Failed to delete compliance task') });
       throw error;
     }
   },

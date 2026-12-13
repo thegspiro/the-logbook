@@ -391,10 +391,11 @@ class TestADecisionIsSerialized:
         await CourseCohortService(db_session).credit_missed_class(
             s["cohort"].id, s["late"], s["classes"][0].id, s["org"], s["officer"]
         )
-        assert self._tables_locked(locked) == [
-            "course_cohort_members",
-            "course_cohort_missed_classes",
-        ]
+        # The first two, as for a makeup below. A credit completes the course
+        # for the member, and the qualification sync that follows takes its
+        # own locking reads on their training records after these.
+        tables = self._tables_locked(locked)
+        assert tables[:2] == ["course_cohort_members", "course_cohort_missed_classes"]
 
     async def test_a_makeup_locks_the_roster_row_then_re_reads_the_decision(
         self, db_session, cohort_setup, monkeypatch

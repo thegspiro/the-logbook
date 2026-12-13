@@ -10,10 +10,16 @@ exceptions propagate immediately.
 
 import asyncio
 import functools
+import random
 from typing import Awaitable, Callable, TypeVar
 
 from loguru import logger
+from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError, OperationalError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.user import User
 
 T = TypeVar("T")
 
@@ -56,6 +62,40 @@ def is_deadlock_error(exc: BaseException) -> bool:
         args: tuple[object, ...] = tuple(getattr(exc.orig, "args", ()))
         return bool(args) and args[0] == _DEADLOCK_PYMYSQL_CODE
     return False
+
+
+# Attempts in all before a deadlock is raised. Two were not enough: rows with
+# no children yet share one index gap, and with eight first-primary photo
+# filings at once a retry started straight away often met the same cycle.
+DEADLOCK_ATTEMPTS = 3
+# The most a retry waits, in seconds, after its rollback has released its
+# locks, so the requests that deadlocked together do not start again together.
+DEADLOCK_RETRY_JITTER = 0.05
+
+
+async def reload_user_after_deadlock(
+    db: AsyncSession, user_id: str, organization_id: str
+) -> None:
+    """Make a request's session usable for another attempt after a deadlock.
+
+    InnoDB has rolled the whole transaction back, and the rollback expired
+    every object the session holds, the signed-in user among them; reading
+    an expired attribute would load it lazily, which an async session cannot
+    do. The user is loaded again in place, with the positions its rights
+    come from, as get_current_user loaded it. Whatever get_current_user
+    flushed earlier in the transaction (the session's last activity, a
+    notice stamp) is lost with the rollback, as it is from any request that
+    fails. The caller re-runs everything it did in the transaction, so a
+    retried request must have no side effect outside it (pitfall #36).
+    """
+    await db.rollback()
+    await asyncio.sleep(random.uniform(0, DEADLOCK_RETRY_JITTER))
+    await db.execute(
+        select(User)
+        .where(User.id == user_id, User.organization_id == organization_id)
+        .options(selectinload(User.roles))
+        .execution_options(populate_existing=True)
+    )
 
 
 async def with_db_retry(

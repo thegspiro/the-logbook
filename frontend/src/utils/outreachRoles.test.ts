@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { describePreset, initialRoleNeeds } from './outreachRoles';
+import {
+  configuredRoleNeeds,
+  describePreset,
+  eventDurationMinutes,
+  initialRoleNeeds,
+  sheetPayload,
+  templateStaffingRoles,
+} from './outreachRoles';
 
 const ROLES = [
   { value: 'tour_guide', label: 'Tour Guide' },
@@ -43,5 +50,87 @@ describe('outreach role presets', () => {
         ROLES
       )
     ).toBe('2 × Tour Guide, 1 × Greeter (optional)');
+  });
+});
+
+describe('a signup sheet carried by a template', () => {
+  const sheet = (patch: object) => ({ slots_total: 0, slots_filled: 0, roles: [], volunteers: [], ...patch });
+  const row = (role: string, total: number, essential?: boolean) => ({
+    role,
+    label: role,
+    total,
+    filled: 0,
+    remaining: total,
+    ...(essential === undefined ? {} : { essential }),
+  });
+
+  it('keeps only roles still configured, as copies', () => {
+    const needs = [
+      { role: 'tour_guide', count: 2 },
+      { role: 'retired_role', count: 1 },
+    ];
+    const kept = configuredRoleNeeds(needs, ROLES);
+    expect(kept).toEqual([{ role: 'tour_guide', count: 2 }]);
+    expect(kept[0]).not.toBe(needs[0]);
+    expect(configuredRoleNeeds(null, ROLES)).toEqual([]);
+    expect(configuredRoleNeeds(undefined, ROLES)).toEqual([]);
+  });
+
+  it('sends a blanked count as one seat', () => {
+    expect(
+      sheetPayload([
+        { role: 'tour_guide', count: 0 },
+        { role: 'greeter', count: 3, essential: false },
+      ])
+    ).toEqual([
+      { role: 'tour_guide', count: 1 },
+      { role: 'greeter', count: 3, essential: false },
+    ]);
+  });
+
+  it("takes a live sheet's roles at the size the sheet asks for", () => {
+    expect(
+      templateStaffingRoles(
+        sheet({
+          shift_id: 'sh-1',
+          // Planned roles are ignored once a sheet is live.
+          planned_roles: [{ role: 'greeter', count: 9 }],
+          roles: [
+            { ...row('tour_guide', 2), filled: 2, remaining: 0 },
+            row('greeter', 1, false),
+            // Held by somebody, no longer asked for.
+            { ...row('greeter_extra', 0), filled: 1 },
+            // Removed from the department's settings.
+            row('retired_role', 1),
+          ],
+        }),
+        ROLES
+      )
+    ).toEqual([
+      { role: 'tour_guide', count: 2, essential: true },
+      { role: 'greeter', count: 1, essential: false },
+    ]);
+  });
+
+  it('takes the roles an event is still waiting to open', () => {
+    expect(
+      templateStaffingRoles(
+        sheet({
+          planned_roles: [
+            { role: 'greeter', count: 3 },
+            { role: 'retired_role', count: 1 },
+          ],
+        }),
+        ROLES
+      )
+    ).toEqual([{ role: 'greeter', count: 3 }]);
+    expect(templateStaffingRoles(sheet({}), ROLES)).toEqual([]);
+  });
+
+  it('measures an event in whole minutes, and not at all when it does not run forward', () => {
+    expect(eventDurationMinutes('2030-04-15T18:00:00Z', '2030-04-15T20:30:00Z')).toBe(150);
+    expect(eventDurationMinutes('2030-04-15T18:00:00Z', '2030-04-15T18:00:00Z')).toBeUndefined();
+    expect(eventDurationMinutes('2030-04-15T18:00:00Z', '2030-04-15T17:00:00Z')).toBeUndefined();
+    expect(eventDurationMinutes('not a date', '2030-04-15T17:00:00Z')).toBeUndefined();
   });
 });

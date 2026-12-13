@@ -12,7 +12,6 @@ import secrets
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Request, status
 from loguru import logger
@@ -1343,42 +1342,6 @@ async def verify_csrf_token(request: HTTPConnection) -> None:
 # ============================================
 
 
-class SecurityAuditLogger:
-    """
-    Log security-relevant events
-    """
-
-    @staticmethod
-    async def log_event(
-        event_type: str,
-        user_id: str | None,
-        ip_address: str,
-        user_agent: str | None,
-        details: dict,
-        severity: str = "INFO",
-    ) -> None:
-        """
-        Log security event to audit log
-
-        In production, send to centralized logging system
-        """
-        timestamp = datetime.now(timezone.utc).isoformat()
-
-        log_entry = {
-            "timestamp": timestamp,
-            "event_type": event_type,
-            "user_id": user_id,
-            "ip_address": ip_address,
-            "user_agent": user_agent,
-            "details": details,
-            "severity": severity,
-        }
-
-        from loguru import logger
-
-        logger.warning(f"[SECURITY AUDIT] {log_entry}")
-
-
 # ============================================
 # Helper Functions
 # ============================================
@@ -1884,7 +1847,9 @@ class SecurityMonitoringMiddleware:
         "/api/v1/nfc-tags/taps/export",
         "/api/v1/organization/template/export",
         "/api/v1/reports/export",
+        "/api/v1/reports/export/google-sheets",
         "/api/v1/security/audit-log/export",
+        "/api/v1/security/audit-log/export/file",
         "/api/v1/store/orders/export",
         "/api/v1/training/module-config/my-training/export",
         "/api/v1/training/reports/export",

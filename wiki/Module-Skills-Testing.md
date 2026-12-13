@@ -67,7 +67,9 @@ a disclosure.
 **Add from library** to copy a ready-made starter sheet).
 
 1. **Template settings** — name, category, visibility (**All Members**,
-   **Officers Only** or **Assigned Members Only**), description, optional
+   **Officers Only** or **Assigned Members Only** — a member sees an
+   assigned-only sheet once a skills test on it names them as the candidate;
+   before 2026-12-12 it behaved as **Officers Only**), description, optional
    **Global Time Limit (minutes)**, **Passing Percentage (%)**, optional
    **Valid for (months)** (1–120), tags, and two scoring switches:
    - **Require all critical criteria to pass** — any failed critical step fails

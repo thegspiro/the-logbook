@@ -998,6 +998,9 @@ const DEFAULT_FIELD_CONFIG: Record<string, FieldConfig> = {
 
 // Mirrors ATTACHMENT_RETENTION_MIN_DAYS in backend/app/schemas/training_submission.py.
 const ATTACHMENT_RETENTION_MIN_DAYS = 90;
+// FieldConfig.label's max_length in backend/app/schemas/training_submission.py:
+// a longer label would reject the whole settings save.
+const FIELD_LABEL_MAX_LENGTH = 255;
 
 const ConfigEditor: React.FC<{
   config: SelfReportConfig;
@@ -1212,6 +1215,8 @@ const ConfigEditor: React.FC<{
                 <input
                   type="text"
                   value={fc.label}
+                  maxLength={FIELD_LABEL_MAX_LENGTH}
+                  aria-label={`Label shown for ${name}`}
                   onChange={(e) => updateField(name, 'label', e.target.value)}
                   className="text-theme-text-secondary min-w-0 flex-1 border-none bg-transparent text-sm focus:outline-hidden"
                 />

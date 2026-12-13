@@ -27,8 +27,8 @@ class ReportRequest(BaseModel):
     filters: Optional[Dict[str, Any]] = None
 
 
-class ReportExportRequest(BaseModel):
-    """A download of a report, re-run on the server.
+class ReportExportSource(BaseModel):
+    """The report an export re-runs on the server.
 
     Names either a report the page generated (``report_type`` and its dates
     and filters) or a saved report (``saved_report_id``), never both: a saved
@@ -36,21 +36,41 @@ class ReportExportRequest(BaseModel):
     resolves them.
     """
 
-    format: Literal["pdf", "csv", "xlsx"]
     report_type: Optional[str] = Field(default=None, min_length=1, max_length=50)
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     filters: Optional[Dict[str, Any]] = None
     saved_report_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
+
+    @model_validator(mode="after")
+    def _one_source(self) -> "ReportExportSource":
+        if (self.report_type is None) == (self.saved_report_id is None):
+            raise ValueError("Give either report_type or saved_report_id")
+        return self
+
+
+class ReportExportRequest(ReportExportSource):
+    """A download of a report, re-run on the server."""
+
+    format: Literal["pdf", "csv", "xlsx"]
     # End a PDF with Prepared by / Reviewed by / Approved by lines; a CSV or
     # an Excel workbook ignores it.
     signature_lines: bool = False
 
-    @model_validator(mode="after")
-    def _one_source(self) -> "ReportExportRequest":
-        if (self.report_type is None) == (self.saved_report_id is None):
-            raise ValueError("Give either report_type or saved_report_id")
-        return self
+
+class GoogleSheetsExportResponse(BaseModel):
+    """The Google Sheet an export created in the department's reports folder."""
+
+    file_id: str
+    url: str
+    row_count: int
+
+
+class GoogleSheetsExportStatus(BaseModel):
+    """Whether the Reports page offers "Google Sheets": the department's
+    Google Workspace integration is connected and names a reports folder."""
+
+    available: bool
 
 
 # ============================================

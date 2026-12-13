@@ -7292,7 +7292,6 @@ class MembershipPipelineService:
         pipeline_id: str,
         organization_id: str,
         prospect_ids: Optional[List[str]] = None,
-        purged_by: Optional[str] = None,
         exclude_prospect_ids: Optional[Iterable[str]] = None,
     ) -> int:
         """Permanently delete inactive prospects from a pipeline.
@@ -7828,17 +7827,29 @@ class MembershipPipelineService:
 
         await self.db.commit()
 
-        # Auto-advance if the step has auto_advance enabled
+        # Auto-advance if the step has auto_advance enabled. The document is
+        # committed by now and names its file, so nothing here may fail the
+        # upload: the endpoint removes the stored file on any exception from
+        # this call, which would leave the committed row pointing at nothing.
+        # _try_auto_advance_step already absorbs a refused or failed stage
+        # completion; this also covers its re-read of the prospect.
         if step_id:
-            await self._try_auto_advance_step(
-                prospect_id=prospect_id,
-                organization_id=organization_id,
-                step_id=step_id,
-                completed_by=uploaded_by,
-                trigger="document upload",
-                for_step_types={PipelineStepType.DOCUMENT_UPLOAD},
-                action_result={"document_id": doc.id},
-            )
+            try:
+                await self._try_auto_advance_step(
+                    prospect_id=prospect_id,
+                    organization_id=organization_id,
+                    step_id=step_id,
+                    completed_by=uploaded_by,
+                    trigger="document upload",
+                    for_step_types={PipelineStepType.DOCUMENT_UPLOAD},
+                    action_result={"document_id": doc.id},
+                )
+            except Exception:
+                logger.exception(
+                    "Auto-advance after document {} for prospect {} failed",
+                    doc.id,
+                    prospect_id,
+                )
 
         return doc
 

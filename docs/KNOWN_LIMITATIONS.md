@@ -2,6 +2,114 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Reports to Google Sheets — Owner Decisions and What It Leaves Open (2026-12-12)
+
+The Reports page can save a report as a Google Sheet in a department Shared
+Drive (`docs/PDF_REPORTS.md`, "Reports page downloads"). The owner chose:
+
+- **Google only, through the existing Google Workspace integration**, into a
+  **shared department folder**, for **anyone who may export the report**: no
+  new permission, the download's gates exactly.
+- **The service account joins the Shared Drive; no delegation is added.** The
+  owner first chose a dedicated export account acting through domain-wide
+  delegation. Delegation grants a scope to the key itself, not to one account,
+  so that design would have let a leaked key read every user's Drive. The
+  account instead signs in as itself and is a Contributor on one Shared Drive,
+  the same bounding as Decision 32's file store. Approved on 2026-12-12.
+
+What it leaves open:
+
+- **A sheet leaves The Logbook's permissions behind.** Every member of the
+  Shared Drive can read it, including a roster that needs `members.view`
+  here. The drive's membership is the department's control, and nothing in
+  The Logbook checks it.
+- **Sheets are not tracked after they are made.** The Logbook does not update,
+  expire or delete them, and does not list them. The audit row's
+  `drive_file_id` is the link back.
+- **A lost answer can leave a sheet the officer was told failed.** Drive does
+  not support its duplicate-proof upload for a file it converts, so the
+  create is never retried; if the answer is lost after Drive made the sheet,
+  the officer sees an error, there is no audit row, and trying again makes a
+  second one.
+- **Not exercised against a live Google account in CI.** The tests check the
+  requests sent and the answers read against Google's documented API. The
+  Drive conversion itself (text cells stay text, number and date cells stay
+  typed) has not been confirmed on a real Shared Drive; an administrator
+  setting it up should export a roster once and check it.
+- **The settings screenshot** in `docs/training/16-integrations.md`
+  (`16-30-google-workspace-settings.png`) predates the reports folder field
+  and should be recaptured.
+
+## Email Recipients Tab — Owner Decisions and What It Cannot Show (2026-12-11)
+
+Email Templates → Recipients reports who received each email and in-app
+notification. The owner chose, on 2026-12-11:
+
+- **From the delivery logs, not from the senders' rules.** About 115 message
+  types each pick their recipients in their own code, so a catalogue of "who
+  would receive" would be a second copy that can drift. The cost: a message
+  that was not sent in the period is not listed, and the report cannot say why
+  a member received a message, only that they did. A position is therefore
+  credited with everything its holder received, including messages sent to
+  them as an ordinary member.
+- **View only, with links.** Recipients are changed on the existing screens.
+  A message whose recipients are hardcoded (the leadership group on an election
+  rollback alert, for example) links to its template only; changing who gets it
+  is a code change.
+- **Sensitive messages are counted but not attributed.** Any email template
+  type or in-app category with the word `evaluation`, `screening`, `medical` or
+  `leave` in its key (`open_ended_leave_digest` included) shows a total and names no member, in either view. If one of those is
+  what floods an officer's inbox, this tab will not show it against them; the
+  History tab still lists each send.
+- **Outside addresses are one count per message**, never listed.
+- **Positions use term history.** An email counts under a position only if the
+  member held it when the email was sent (`member_position_terms`).
+- **The period stops at the log's retention** (90 days by default for email),
+  and at 365 days on either channel however long the log is kept.
+
+What the report does and does not count, settled in review on 2026-12-11:
+
+- **A copied address is counted once per email of a bulk send.** One send to
+  40 members with the Chief on CC is 40 emails, each carrying the CC, so the
+  Chief is credited with 40. That is what arrives in the inbox.
+- **Template tests are left out** ("Send Test to Me", and the store
+  settings' "Send this to me", recognised by their `[TEST]` subject and the
+  sender they record). They stay in History.
+- **In-app subject lines need `notifications.manage` as well.** They are the
+  department-wide notification log's, which is gated on that permission; a
+  viewer with only `settings.manage` sees categories, counts and recipients and
+  a line saying why the subjects are missing. **Owner decision pending:**
+  whether `settings.manage` alone should show them.
+- **Opening the report is audited** (`recipient_report_viewed`).
+- **A partly refused bulk send counts only the addresses sent** (fixed
+  2026-12-12). The history writer records it as two rows, a sent one naming
+  the addresses the mail server took and a failed one naming the rest, so the
+  History tab shows the refusal too.
+- **The weekly security report and the admin-only folder digest are counted**
+  (fixed 2026-12-12). They are sent with the department's own mail settings
+  and filed under the department.
+
+Not fixable from the log as it is stored today; each needs a change to what a
+send records, which is the owner's to decide:
+
+- **An email sent before a member changed their address counts as outside.**
+  The log stores the fingerprint of the address used; the report matches it
+  against the member's addresses today. Keeping the attribution needs the
+  send to record the recipient's member id beside the fingerprint — a new
+  column on `message_history`, filled by every sender that knows who it is
+  mailing. **Owner decision pending.**
+- **Election test ballots count as real sends.** A test ballot email is
+  logged under the live template type with a `[TEST]` subject and no sender,
+  which is also how a department announcement titled `[TEST] …` is logged.
+  Telling the two apart needs the test send to record its sender, as the
+  Email Templates and store tests now do, or a test flag on
+  `message_history`.
+- **The finance approval request writes no history row at all.**
+
+Not done: text messages are not included, and in-app notifications cannot be
+grouped by the same message names as email because the notification log
+records a category and a subject, not a template type.
+
 ## Photo Location — Member Photos Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02 and 2026-12-09)
 
 ✅ **Owner decision 2026-11-26: a JPEG or PNG photo filed with an attendance
@@ -62,11 +170,11 @@ Left open:
   `module_documents.prepare_document_upload`) before any folder or record
   lock, then `store_prepared`. (What authentication wrote earlier in the
   request stays locked through it, as during a waiver upload: always the
-  session row; the member's `users` row on a request that stamps a
-  password-expiry notice or starts or clears an MFA grace period; and, on
-  the request that starts one, the organization row, which the MFA notice's
-  `notification_logs` foreign key share-locks, so anything taking that row
-  for update waits for the upload.) The type is detected
+  session row; and the member's `users` row on a request that stamps a
+  password-expiry notice or starts or clears an MFA grace period. Since
+  2026-12-12 the MFA notice is written only after that request commits, so
+  the organization row, which the notice's `notification_logs` foreign key
+  share-locks, is no longer held through the upload.) The type is detected
   from the bytes, never the browser's claim; a JPEG or PNG (and, since
   2026-12-09, a WebP or GIF) has its original malware-scanned, is stripped
   on a worker thread, and the stripped file is what is checked, scanned
@@ -193,16 +301,18 @@ Left open:
   25-second conversion never holds up other writers to that record. What
   authentication wrote earlier in the request is held through it: always
   the session row, so other requests on the same browser session, a token
-  refresh among them, wait for the upload; the member's `users` row on a
+  refresh among them, wait for the upload; and the member's `users` row on a
   request that stamps a password-expiry notice or starts or clears an MFA
-  grace period; and on the request that starts one, a shared lock on the
-  organization row, taken by the MFA notice's `notification_logs` foreign
-  key, so anything that writes or locks the organization row waits for the
-  upload: every organization or module settings save, adding a member (the
-  next membership number is taken under that lock), creating a system or
-  module folder, and the finance and inventory paths that lock it. A
-  waiver upload behaves the same way. Moving the notice out of the request's
-  transaction is left to a separate owner decision. Each upload form offers
+  grace period. A waiver upload behaves the same way. The request that
+  starts an MFA grace period used to hold a shared lock on the organization
+  row too, taken by the MFA notice's `notification_logs` foreign key, so
+  every organization or module settings save, adding a member, creating a
+  system or module folder, and the finance and inventory paths that lock
+  that row waited for the upload. Owner decision 2026-12-12: the notice is
+  staged and written, with its email, only after the request that started
+  the grace period commits, which is also what keeps a failed or concurrent
+  request from telling the member twice; the organization row is no longer
+  locked through an upload. Each upload form offers
   HEIC in its file picker. The paths that re-encode their images (profile
   photos, equipment-check photos, storefront images, suggestion screenshots,
   the organization logo) still refuse HEIC as a type not allowed; they were
@@ -363,9 +473,9 @@ pass, which records them so they are decided rather than rediscovered.
 
 - **A store window cannot be cancelled from the console.** #4513 rebuilt
   `POST /store/windows/{id}/cancel` so cancelling a window cancels its
-  orders, but `StoreWindowsTab.tsx` has no Cancel control and
-  `storefrontService.cancelWindow`
-  (`frontend/src/modules/storefront/services/api.ts`) has no caller. The
+  orders, but `StoreWindowsTab.tsx` has no Cancel control. The uncalled
+  client method `storefrontService.cancelWindow` was removed on 2026-12-12
+  (#5170); a control would add it back. The
   training guide says nothing about cancelling a window until a control
   exists. Decide whether the console should offer it.
 - **History's settings page has two names.** The overview card reads
@@ -826,6 +936,13 @@ None of these is a regression from the range. Each is a gap the pass found
 while checking the guides against the code; the guides describe the behaviour
 as it stands. The Website News limit is under the Public Website section above.
 
+- **Settled 2026-12-05 by #4958; nothing left to enforce.** The owner's
+  decision of that date replaced the required note with an **Ask to be
+  excused** section in the same form, ticked by default. The reason now lives
+  on the excuse request, whose fields the server checks. Unticking it is
+  allowed on purpose and declines through `POST …/declined-without-asking`,
+  so requiring a reason in `POST /events/{id}/rsvp` would reverse that
+  decision. As recorded:
 - **The reason for declining a counting session or meeting is required only
   in the browser.** The RSVP form will not save **Not going** without an
   answer to **Why can't you attend?** (#4771, #4801), but
@@ -11052,6 +11169,11 @@ one does.
 
 ### AP2-15 — Apparatus custom-field definitions are stored and never read
 
+**✅ Decided and fixed 2026-12-12.** Owner decision: retire them rather than
+build them out. Revision `82352ca576a9` drops `apparatus_custom_fields` and
+`apparatus.custom_field_values`, and the endpoints, schemas and service methods
+are gone. As recorded:
+
 The custom-field definitions (`apparatus_custom_fields`: required flag,
 options, minimum and maximum, length, pattern) have API endpoints and no
 screen, and nothing on the backend checks an apparatus's
@@ -11770,6 +11892,22 @@ refuse the self case.
 
 **The decision:** whether recording one's own completed training needs a
 second officer, as approving a submission does.
+
+**Addendum (security review TR-17 pass 20, 2026-12-12):** the consequence
+widened on 2026-12-11 when a course gained `grants_qualification`. A
+`training.manage` holder who records their own completion on a course already
+pointed at a built-in qualification (set by someone with `members.manage`, per
+the course-side gate `_check_course_qualification`) is granted that
+qualification by `_sync_qualifications`/`sync_from_training_record` the same
+way any other completion is — including `driver_operator` or
+`officer_in_charge`, which clear a real shift seat. This is the same gap
+TR2-8 already names (no `assert_different_person` on
+`create_record`/`create_records_bulk`/`update_record`), not a new one — the
+`members.manage` gate governs who may decide _what a course certifies_, not
+who may _record a completion_ of it — but it sharpens the stakes of the
+existing decision from self-credited hours to a self-granted operational
+qualification. Not fixed here: changing it is the same owner decision already
+on file, now with a fuller account of what it is deciding.
 
 ### TR2-9 — My Training's Certifications section and Upcoming disagree
 

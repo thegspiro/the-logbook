@@ -25,7 +25,7 @@ import { join } from 'node:path';
 
 const source = readFileSync(join(__dirname, 'EmailTemplatesPage.tsx'), 'utf8');
 
-const TABS = ['templates', 'footers', 'officers', 'scheduled', 'history'];
+const TABS = ['templates', 'footers', 'officers', 'scheduled', 'history', 'recipients'];
 
 describe('EmailTemplatesPage tab deep links', () => {
   it('reads the tab back out of the URL', () => {

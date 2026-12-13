@@ -50,6 +50,7 @@ const AttendanceWaiverQueuePage = lazyWithRetry(() => import('./training/Attenda
 const CreateTrainingSessionPage = lazyWithRetry(() => import('./CreateTrainingSessionPage'));
 const ShiftReportPage = lazyWithRetry(() => import('./ShiftReportPage'));
 const ManualEntrySettingsPanel = lazyWithRetry(() => import('./training/ManualEntrySettingsPanel'));
+const DepartmentQualificationsPanel = lazyWithRetry(() => import('./training/DepartmentQualificationsPanel'));
 const PracticalSkillsSettingsPanel = lazyWithRetry(() => import('./training/PracticalSkillsSettingsPanel'));
 const ShiftEvaluationSettingsPanel = lazyWithRetry(() => import('./training/ShiftEvaluationSettingsPanel'));
 const SessionWaiverSettingsPanel = lazyWithRetry(() => import('./training/SessionWaiverSettingsPanel'));
@@ -130,6 +131,8 @@ const TabContent: React.FC<{
       return <CourseLinksPanel onLinksChanged={onQueueChanged} />;
     case 'pipelines':
       return view === PROGRAM_WIZARD_VIEW ? <CreatePipelinePage /> : <TrainingProgramsPage embedded />;
+    case 'qualifications':
+      return <DepartmentQualificationsPanel />;
     case 'skill-evaluations':
       return <SkillEvaluationsTab />;
     case 'knowledge-tests':

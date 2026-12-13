@@ -1150,6 +1150,7 @@ the election uses _(2026-11-30)_.
 | You try to vote on an item you may not vote on           | Refused when you submit, not just hidden                                                                        |
 | Your link has expired                                    | Links expire at the election's end, or after 30 days, whichever is sooner. Ask the secretary to resend          |
 | An old link says it was replaced                         | A reminder sent you a newer link. Use the newest email                                                          |
+| The page says **This link has no voting token**          | The address was opened without the ballot link's code. Open the link from the email again, not a copied address |
 | The link says **You've already voted**                   | _(2026-11-13)_ The ballot was submitted and your vote is recorded. Each link works once                         |
 | **You've already voted** appears after **Submit Ballot** | _(2026-11-30)_ An earlier try got through before the page heard back. Your vote is recorded                     |
 | An old link says **Voting has closed**                   | The election is closed                                                                                          |
@@ -1157,6 +1158,10 @@ the election uses _(2026-11-30)_.
 | A write-in matches an existing candidate's name          | Saved as a separate write-in. The secretary can merge them                                                      |
 | You rank only some candidates                            | Only the ranked candidates count                                                                                |
 | One choice in your ballot is refused                     | Nothing is saved — no partial ballots                                                                           |
+
+_(2026-12-11)_ Before this date a good ballot link could now and then show
+**This link has no voting token** as the page first loaded, most often in
+Safari on an iPhone or iPad. That is fixed; the link was never used up by it.
 
 ---
 

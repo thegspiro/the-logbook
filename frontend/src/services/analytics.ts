@@ -14,15 +14,6 @@
 
 import { analyticsApiService, type AnalyticsMetrics } from './api';
 
-export interface AnalyticsEvent {
-  id: string;
-  timestamp: Date;
-  eventType: 'qr_scan' | 'check_in_success' | 'check_in_failure' | 'qr_view' | 'qr_print';
-  eventId: string;
-  userId?: string;
-  metadata: Record<string, unknown>;
-}
-
 export interface QRCodeMetrics {
   totalScans: number;
   successfulCheckIns: number;
@@ -61,80 +52,6 @@ function mapApiMetrics(data: AnalyticsMetrics): QRCodeMetrics {
 
 class AnalyticsService {
   /**
-   * Track a QR code scan
-   */
-  trackQRScan(eventId: string, userId?: string): void {
-    this.trackEvent('qr_scan', eventId, userId, {
-      deviceType: this.getDeviceType(),
-      timestamp: new Date().toISOString(),
-    });
-  }
-
-  /**
-   * Track successful check-in
-   */
-  trackCheckInSuccess(eventId: string, userId: string, timeToCheckIn: number): void {
-    this.trackEvent('check_in_success', eventId, userId, {
-      timeToCheckIn,
-      deviceType: this.getDeviceType(),
-      timestamp: new Date().toISOString(),
-    });
-  }
-
-  /**
-   * Track failed check-in
-   */
-  trackCheckInFailure(eventId: string, userId: string | undefined, errorType: string, errorMessage: string): void {
-    this.trackEvent('check_in_failure', eventId, userId, {
-      errorType,
-      errorMessage,
-      deviceType: this.getDeviceType(),
-      timestamp: new Date().toISOString(),
-    });
-  }
-
-  /**
-   * Track QR code view (when page is loaded)
-   */
-  trackQRView(eventId: string): void {
-    this.trackEvent('qr_view', eventId, undefined, {
-      deviceType: this.getDeviceType(),
-      timestamp: new Date().toISOString(),
-    });
-  }
-
-  /**
-   * Track QR code print
-   */
-  trackQRPrint(eventId: string): void {
-    this.trackEvent('qr_print', eventId, undefined, {
-      deviceType: this.getDeviceType(),
-      timestamp: new Date().toISOString(),
-    });
-  }
-
-  /**
-   * Generic event tracking - sends to backend
-   */
-  private trackEvent(
-    eventType: AnalyticsEvent['eventType'],
-    eventId: string,
-    userId: string | undefined,
-    metadata: Record<string, unknown>
-  ): void {
-    void analyticsApiService
-      .trackEvent({
-        event_type: eventType,
-        event_id: eventId,
-        user_id: userId,
-        metadata,
-      })
-      .catch(() => {
-        // Silently fail - analytics should not block the user
-      });
-  }
-
-  /**
    * Get metrics for a specific event (from backend)
    */
   async getEventMetrics(eventId: string): Promise<QRCodeMetrics> {
@@ -153,43 +70,11 @@ class AnalyticsService {
   }
 
   /**
-   * Detect device type
-   */
-  private getDeviceType(): 'mobile' | 'desktop' | 'tablet' | 'unknown' {
-    const ua = navigator.userAgent.toLowerCase();
-
-    if (/(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua)) {
-      return 'tablet';
-    }
-
-    if (
-      /mobile|iphone|ipod|android|blackberry|opera mini|opera mobi|skyfire|maemo|windows phone|palm|iemobile|symbian|symbianos|fennec/i.test(
-        ua
-      )
-    ) {
-      return 'mobile';
-    }
-
-    if (/mozilla|chrome|safari|firefox|opera/i.test(ua)) {
-      return 'desktop';
-    }
-
-    return 'unknown';
-  }
-
-  /**
    * Export analytics data (from backend)
    */
   async exportAnalytics(eventId?: string): Promise<string> {
     // Rethrown: a stand-in body was saved as if it were the export.
     return analyticsApiService.exportAnalytics(eventId);
-  }
-
-  /**
-   * Clear all analytics data
-   */
-  clearAnalytics(): void {
-    // No-op for backend-persisted analytics
   }
 }
 

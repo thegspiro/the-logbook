@@ -944,6 +944,24 @@ the Public Website (#4868, #4872, #4878), so the narration names them. The
 settings screen now also shows the Minutes, History and Support sections.
 Re-record this narration line only, about 6 seconds longer.]**
 
+**[SCREEN: Public Website settings, select **Preview website** under
+**Publish the website**; a new tab opens on the website's home page with the
+band "Preview of the website. The website is switched off, so the public
+cannot see any of it."]**
+
+> "Before you publish, press **Preview website**. It opens the website in a
+> new tab, exactly as it was last saved, with a band across the top saying
+> it's a preview. Only members who manage the website can open it, and the
+> public still sees nothing until you publish."
+
+**[PRODUCTION NOTE (2026-12-11): **Preview website** (#5084) and the news RSS
+feed (#5082) are new. The beat above is new, about 12 seconds, and replaces
+the 2026-11-26 note's "two seconds of its Home page at the public website
+port": film the home page through the preview instead, so the demo website
+can stay unpublished. A draft or scheduled news post also has its own
+**Preview** button on **Website News**; it is not narrated here. The RSS
+feed needs **Website address** set and is not shown in this chapter.]**
+
 **[TRANSITION: Suggestion boxes]**
 
 ---

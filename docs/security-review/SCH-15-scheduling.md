@@ -4,7 +4,8 @@
 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-15 (pass 8), 2026-10-19
 (pass 9), 2026-10-23 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12),
 2026-11-02 (pass 13), 2026-11-08 (pass 14), 2026-11-20 (pass 15), 2026-11-25
-(pass 16), 2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19) ·
+(pass 16), 2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19),
+2026-12-12 (pass 20) ·
 **PR:**
 [#1846](https://github.com/thegspiro/the-logbook/pull/1846) (pass 1),
 [#2628](https://github.com/thegspiro/the-logbook/pull/2628) (pass 6),
@@ -52,58 +53,400 @@ cosmetic frontend touch-target CSS commit — 0 fixed, 0 new findings; fresh
 AST route re-enumeration, 119 routes unchanged; independent re-verification
 of seat-capacity locking and officer-seat-eligibility logic, two self-scoped
 member-history routes, and the Cal.com integration's one route, all found
-sound)
+sound),
+pass 20 (real delta — the largest single-pass diff since pass 16: a
+department-nameable training-seat "trainer" card, generalized from the two
+built-in driver/officer rules to any seat and to a department's own custom
+qualifications, plus a concurrency fix to the trainer-eligibility read found
+by a review bot on the feature's own PR; 0 fixed in Scheduling's own scope —
+everything the delta touched was already fixed and tested by app-review B19
+passes 8/9 before this pass started — 0 new findings)
 
-**Backend:** `api/v1/endpoints/scheduling.py` (115 routes, unchanged — the
-pass's +3 lines are a new keyword argument on an existing call, not a new
-decorator), `api/v1/endpoints/scheduling_module_config.py` (3 routes,
-unchanged), `api/v1/endpoints/calcom_sync.py` (1 route, unchanged) — 119
-routes across the three files, re-confirmed by AST walk, unchanged from pass
-17's 119 (matching the diff: no new route decorator in the window),
-`services/scheduling_service.py` (+150/−16 this pass — the leave-of-absence
-self-signup feature: `_attach_on_leave`, `_drop_leave_days`,
-`allow_on_leave` threaded through `_validate_assignment_candidate` and
-`create_assignment`, and the platoon roster's `on_leave`/`time_off` split),
-`services/scheduling_module_config_service.py` (zero diff this pass),
-`services/standing_shift_service.py` (zero diff this pass),
-`services/call_tracking_service.py` (zero diff this pass),
-`services/shift_eligibility_service.py` (zero diff this pass),
-`services/shift_completion_service.py` (+8/−0 this pass — SCH2-29, an
-already-merged app-review fix re-verified below), `services/
-integration_services/calcom_service.py` (zero diff since pass 6),
-`services/scheduling_widget_service.py` (zero diff this pass),
-`services/pre_shift_work_service.py` (zero diff this pass),
-`mcp/tools/scheduling.py` (zero diff), `schemas/scheduling.py` (+12/−6 this
-pass — `PlatoonRosterEntry.status`'s new `"time_off"` value,
-`ShiftAssignmentResponse.on_leave`, and SCH2-30's `duration_minutes` bound),
-`schemas/scheduling_module_config.py` (zero diff this pass),
-`models/call_tracking.py`, `models/scheduling_module_config.py` (zero diff
-this pass), `utils/scheduling_dates.py` (zero diff), `services/
-outreach_sheet_credit.py` (zero diff since pass 16), `app/utils/
-shift_seats.py` (zero diff since pass 17's extraction).
-**Read this pass for SCH2-31/32, out of Scheduling's own declared scope but
-touched by the same app-review commit:** `services/
-external_shift_hours_service.py` (the "External Shift Hours" scope-boundary
-group, SCH-15/17 below — `.with_for_update()` added to `get`/`delete_own`'s
-callers) and `services/shift_history_import_service.py` (the CSV parser's
-`csv.Error` → `ValueError` translation) — reviewed below, not re-reported
-against another row.
+**Backend:** `api/v1/endpoints/scheduling.py` (117 routes, up from 115 — two
+new routes, `PUT /shifts/{id}/training-seats` and `POST
+/assignments/{id}/move-to-training`), `api/v1/endpoints/
+scheduling_module_config.py` (3 routes, unchanged), `api/v1/endpoints/
+calcom_sync.py` (1 route, unchanged) — 121 routes across the three files,
+re-confirmed by AST walk (up from 119 at pass 19, matching the two new
+decorators), `services/scheduling_service.py` (+1073/−16 lines across the
+window — `set_training_seats`, `move_to_training_seat`, `training_trainer_status`,
+`_trainer_seats`, `trainer_gated_seats`, the `trainer_waived` parameter
+threaded through `_validate_assignment_candidate`/`create_assignment`/
+`update_assignment`/`review_swap_request`, and SCH2-45's standing-claim
+session-expiry fix), `services/scheduling_module_config_service.py`
+(+166/−? — `trainer_qualifications` CRUD, `load_trainer_cards`,
+`_settled_trainer_cards`, the first-save concurrency savepoint),
+`services/standing_shift_service.py` (+44/−? — SCH2-45, already fixed and
+tested, re-verified below), `services/call_tracking_service.py` (zero diff
+this pass), `services/shift_eligibility_service.py` (+203/−? —
+`holds_trainer_card`, `get_training_seat_programs`, `_training_seat_grants`,
+department-qualification label lookups), `services/shift_completion_service.py`
+(+55/−? — SCH2-46/SCH2-47, already fixed and tested, re-verified below),
+`services/integration_services/calcom_service.py` (zero diff since pass 6),
+`services/scheduling_widget_service.py` (+44/−? — SCH2-65, already fixed and
+tested, re-verified below), `services/pre_shift_work_service.py` (zero diff
+this pass), `mcp/tools/scheduling.py` (zero diff), `schemas/scheduling.py`
+(+54/−? — `TrainingSeat`, `ShiftTrainingSeatsUpdate`, `MoveToTrainingSeatRequest`,
+`ShiftResponse.training_positions`), `schemas/scheduling_module_config.py`
+(+72/−? — `trainer_qualifications` validator, the built-in-seat-name guard on
+`CustomPositionSchema.value`), `models/call_tracking.py` (zero diff),
+`models/scheduling_module_config.py` (+10 — the new nullable
+`trainer_qualifications` JSON column), `utils/scheduling_dates.py` (zero
+diff), `services/outreach_sheet_credit.py` (zero diff since pass 16),
+`app/utils/shift_seats.py` (zero diff since pass 17's extraction).
+**Migration added this pass:** `20261211_1700_7c0e8d245cf9_seat_trainer_qualifications.py`
+(the new column, nullable, `create_all`-tolerant per Pitfall #26).
+**Read this pass, out of Scheduling's declared scope but load-bearing for
+the trainer-card feature:** `app/services/qualification_service.py`
+(+906/−? — the `driver_trainer`/`officer_trainer` built-in codes and the
+department-defined-qualification (`dept_…`) vocabulary) and the new
+`app/api/v1/endpoints/qualifications.py` (190 L, department-qualification
+CRUD) — both Training's own declared scope (Feature 17/18), spot-checked
+for permission gating (`training.manage` on every mutation,
+`members.manage` additionally required by `training.py`'s
+`_check_course_qualification` before a course can certify a _built-in_
+qualification) and org-scoping, found sound, not claimed as a Scheduling
+finding. **Also read, out of scope:** the migration
+`20261212_0510_e14ad4643db8_grant_scheduling_assign_to_outreach_.py`
+(Feature 16/Events' own PR #5169, "Outreach manager can assign shifts") —
+reviewed below under Pitfall #23 because it seeds a `scheduling.assign`
+grant, even though the rest of that PR (`event_requests.py`, `events.py`,
+`event_service.py`, `event_staffing_service.py`) is Feature 16's own file
+set.
 **Out of declared scope, seen and not reviewed here:** `models/training.py`'s
 `credited_seat` column and `services/requirement_seat.py` (a Training
 requirement's own "only this seat counts" setting) and
 `services/evaluation_data_service.py` (the Shift Evaluations feature's figure
 breakdowns) — both belong to other rows of `PROGRESS.md`'s rotation table, not
 Scheduling; flagged here only so each row's own reviewer picks them up.
-**Frontend:** `modules/scheduling`, `pages/scheduling` — 18 files changed this
-pass (+669/−71): `SchedulingNotificationsPanel.tsx` (SCH2-26's fail-closed
-load, re-verified below), `ShiftSettingsPanel.tsx` (SCH2-33), `ShiftBoard.tsx`/
-`ShiftSeatList.tsx`/`CrewBoardSlot.tsx`/`DayDetailPanel.tsx`/
-`PhoneDaySheet.tsx` (SCH2-34, a failed crew load no longer draws every seat as
-open), `ShiftReportsTab.tsx` (SCH2-35/36), `shiftBoard.ts` (SCH2-37's
-overnight-end date math), plus their test files — none outside
-`modules/scheduling`/`pages/scheduling` this pass (no roster/seat-filter
-files touched, unlike pass 17).
-**Migrations:** none in Scheduling's own declared scope this pass.
+**Frontend:** `modules/scheduling`, `pages/scheduling` — 57 files changed in
+the window (+3435/−289): `TrainingSeatsSection.tsx` (new, 375 L — the
+training-seat/trainer panel), `SeatTrainersCard.tsx` (new, 153 L — Scheduling
+Settings' per-seat trainer-card picker), `TargetPositionSelect.tsx` (new, in
+`components/training/`, shared by the course form), `ShiftDetailPanel.tsx`
+(+336/−?, the training-seat UI and the on-leave/outreach wording from SCH2-62
+through SCH2-64), `OpenShiftsTab.tsx`/`DriverExceptionsPanel.tsx`/
+`DriverBlockedDialog.tsx`/`ExternalShiftsReview.tsx`/
+`ExternalApparatusSummary.tsx`/`PositionRosterPage.tsx`/
+`SchedulingPlatoonsPage.tsx`/`ShiftCloseoutWizard.tsx`/`ShiftEvaluationPage.tsx`
+(stale-response/touch-target/wording fixes, all already fixed and tested per
+app-review pass 8), board components (`ShiftBoard.tsx`/`ShiftSeatList.tsx`/
+`PhoneDaySheet.tsx`/`GiveUpShiftModal.tsx`/`DayDetailPanel.tsx`), plus their
+test files — none outside `modules/scheduling`/`pages/scheduling`/
+`components/training` this window.
+**Migrations:** `7c0e8d245cf9` (in Scheduling's own tables, above);
+`e14ad4643db8` (HEAD, Feature 16/Events' own, seeds a Scheduling permission
+grant — reviewed below, not claimed).
+
+---
+
+## Pass 20 (2026-12-12) — real delta (a department-nameable training-seat trainer card, generalized to any seat and to department-defined qualifications; a concurrency fix to the feature's own eligibility read; three app-review locking races), 0 fixed in Scheduling's own scope, 0 new findings
+
+**Step 0.** `gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
+per_page=100` filtered to `claude/security-review-` returned zero results (4
+open PRs total: a trainer-card feature PR, a Member Guide docs PR, and two
+Dependabot PRs — none matching). PR #5168 (Feature 14, Equipment check &
+shifts, pass 21) was confirmed merged via `gh api .../pulls/5168` →
+`merged: true`, `merged_at: 2026-12-12T12:49:22Z`, rather than trusted from
+`PROGRESS.md`'s own note (which still named it open — Step 0 reads GitHub,
+not the tracker). Row 15 was confirmed the next `⬜` row on a freshly fetched
+`origin/main` and flipped to `🔄`.
+
+This worktree's checkout was 3 commits behind `origin/main` at the time of
+the fetch (`37f8cfb43` vs the worktree's prior `c55642ffa`) and was
+fast-forwarded before any review began.
+
+**Baseline** `05d39129f` (pass 19's own head) to head `37f8cfb43`
+(`origin/main`'s tip at the start of this iteration — `git merge-base
+--is-ancestor` confirms ancestry). 1667 commits land on `main` in the window
+(1059 non-merge) — the zero-delta/near-zero streak since pass 18 ends here.
+`git diff --stat` against every declared backend file: 10 of 19 files carry
+a real diff (1761 insertions, 234 deletions — the full list is in the scope
+block above); the other 9 are byte-identical to pass 19's head. The
+frontend's `modules/scheduling`/`pages/scheduling` trees carry 57 changed
+files (+3435/−289), the largest frontend delta since pass 16.
+
+### What the delta actually is
+
+Reading every non-merge commit touching a declared file (`git log --no-merges
+05d39129f..origin/main -- <declared files>`, 22 commits) sorted them into four
+groups:
+
+1. **The trainer-card feature itself** (`a80959370`, `83b905d98`,
+   `45f510100`, `1b12c2d68`, `8adc7132a`, then — after a parallel app-review
+   commit landed on `main` — `8978232aa`, `171dfa01b`, `5d05136cd`,
+   `31515a307`, `69ca38579`, `ff3dc81ac`). Training seats for the driver and
+   officer positions (already app-reviewed in B19 pass 9, 2026-12-11, 5
+   fixed/1 flagged — see "Already-fixed, independently re-verified" below)
+   were generalized in three steps, **all landing after app-review's own pass
+   9 docs commit and so unreviewed by either B19 or this file until now**:
+   a designated-trainer rule for the real seat beside a trainee
+   (`1b12c2d68`), a concurrency fix to that rule found by a review bot on
+   the feature's own PR (`8adc7132a`), then letting a department name the
+   trainer card for _any_ seat — not just driver/officer — from either the
+   built-in qualification vocabulary or a qualification the department
+   defines itself (`69ca38579`, riding on `8978232aa`'s new
+   department-qualification vocabulary in Training's own
+   `qualification_service.py`).
+2. **Three already-fixed, already-tested locking/race fixes**
+   (`332075ce4`/SCH2-45, `fda64c974`/SCH2-46, `78c8dbc58`/SCH2-47, plus the
+   isort-only `824236641` and the SCH2-46 follow-up `edbe196d9`), all from
+   app-review B19 pass 8 (2026-12-05) — see below.
+3. **Two already-fixed frontend/wording commits** (`328ac7526`, `7e226d6d4`)
+   from the same app-review pass.
+4. **Three cosmetic outreach-wording commits** (`1afe115a6`, `ea19003b8`,
+   `4c4cd146d`) already read by app-review pass 9's own notice that "only the
+   `scheduling_service.py` hunks and `shift_wording.py` were read" there —
+   re-confirmed here to be text only (no logic change) by reading the same
+   hunks directly rather than trusting that note.
+
+Group 1 is the only unreviewed surface. It is the one this pass worked in
+full, against every `CHECKLIST.md` dimension.
+
+### Route re-enumeration (fresh AST walk)
+
+Walked every `@router.<verb>()` decorator across all three declared endpoint
+files with a standalone AST script (independent of `check_route_permissions.py`,
+cross-checked against it): **121 routes** (117 in `scheduling.py`, up from
+115; 3 in `scheduling_module_config.py`; 1 in `calcom_sync.py`) — the two new
+ones are `PUT /shifts/{shift_id}/training-seats` and `POST
+/assignments/{assignment_id}/move-to-training`. Every one of the 121
+function signatures contains at least one `Depends(...)` (checked
+programmatically, not by inspection). `check_route_permissions.py --strict`:
+355 routes repo-wide (unchanged from SEC-00 pass 22), 0 errors/0 warnings.
+
+Both new routes gate through the feature's existing shift/assignment
+authorization helpers, not a new check: `set_shift_training_seats` calls
+`_authorize_shift_management(service, current_user, shift_id,
+"scheduling.assign")` (`scheduling.py:1568`) and
+`move_assignment_to_training_seat` calls `_authorize_assignment_management`
+(`scheduling.py:3151`) — both resolve the target org-scoped first
+(`get_shift_by_id`/`get_assignment_by_id(..., organization_id)`) and allow
+either `scheduling.assign` org-wide or the shift's own on-duty officer,
+exactly the OR-gate every other roster-mutation route in this file uses.
+
+### The trainer-card feature, worked against all seven checklist dimensions
+
+- **Self-escalation (checklist §2).** The entire trainer-card rule turns on
+  one boolean, `trainer_waived`, threaded into
+  `_validate_assignment_candidate` (`scheduling_service.py:5523`). Every call
+  site was enumerated (`grep -n "trainer_waived"`, 5 hits): `create_assignment`
+  passes `trainer_waived=not self_signup` (`:6049`) — so a member's own
+  signup (`self_signup=True`) is held to the rule and only an officer's
+  assignment (`self_signup=False`) waives it; `update_assignment`'s seat-edit
+  helper (`:6505`) and `review_swap_request`'s reviewer-override path
+  (`:8445`) both pass it unconditionally/from a reviewer-only flag, but both
+  are reachable only through routes that already require
+  `scheduling.assign`/the shift officer or `scheduling.manage` (manager
+  swap review) — never from a self-signup path. `self_signup=True` itself has
+  exactly two call sites in the whole service
+  (`scheduling_service.py:1490`, the standing-claim auto-seat, and
+  `scheduling.py:4239`, the signup route), both hardcoded by the caller, not
+  read from client input. No path lets a self-signing member set
+  `trainer_waived=True` or `self_signup=False` on their own request.
+- **Tenant isolation (XC-3/XC-1, checklist §3).** `holds_trainer_card`
+  (`shift_eligibility_service.py:1142`) resolves the trainer-card map through
+  `load_trainer_cards(db, organization_id)` (itself filtered on
+  `SchedulingModuleConfig.organization_id`) and the member's held
+  qualification codes through `QualificationService.get_member_codes(user_id,
+organization_id, as_of)`, which filters
+  `MemberQualification.organization_id`. `get_training_seat_programs`
+  (`:1172`) filters `ProgramEnrollment.organization_id` and
+  `TrainingProgram.organization_id` on the same parameter, never a
+  client-supplied one. `SchedulingModuleConfigService.update_settings`
+  validates every client-supplied department-qualification code (both a
+  custom seat's `qualifications` list and a seat's `trainer_qualifications`
+  entry) against `department_qualification_labels(db, organization_id,
+listed, lock=True)` before storing it (`scheduling_module_config_service.py:397`),
+  refusing an unknown or foreign-org code with a 400 rather than silently
+  dropping or storing it (Pitfall #19's rule, applied to the new column too).
+- **Capacity/seat-locking (Pitfall #27, checklist §6).** `set_training_seats`
+  and `move_to_training_seat` both lock the shift row first
+  (`get_shift_by_id(..., for_update=True)`, `:6766`/`:6851`) before touching
+  `training_positions`, and `move_to_training_seat` asks
+  `_roster_locked_error` _before_ adding a seat, specifically so a refusal's
+  rollback takes the added seat with it rather than leaving it flushed into
+  the transaction (the SCH2-67 fix, already app-reviewed and still present).
+  The training-**seat's own capacity** (how many trainees fit in it) is a
+  genuine read-then-write and is checked by `_trainee_counts`
+  (`:6710`), a `.with_for_update()` locking read over `ShiftAssignment` —
+  unchanged this pass, both halves of Pitfall #27 present. Who may hold the
+  **real** crew seat beside a trainee is a different question
+  (`_trainer_seats`, `:6574`), and its history is worth recording precisely
+  because the mechanism changed twice in three days: the interim design
+  (`1b12c2d68`, 2026-12-10) gated the real seat only once a trainee had
+  actually signed up, decided by a plain, non-locking roster `select()`
+  (`_seats_with_trainees`) — a race a reviewer bot caught the same day,
+  fixed in `8adc7132a` by adding a `locking: bool` parameter and
+  `.with_for_update()` to that same query. The very next day's redesign
+  (`69ca38579`, "the seat is held for a trainer from the moment the
+  training seat is added, not from the moment a trainee signs up" — an
+  explicit, dated owner decision, 2026-12-11) replaced the occupancy-based
+  rule, and the locking read it needed, with an **existence**-based one:
+  `_trainer_seats` now reads `shift.training_positions` directly off the
+  `Shift` ORM object already in hand, with no separate query at all. This
+  is still race-free, but for a different reason than Pitfall #27's
+  locking-read shape — `get_shift_by_id(..., for_update=True)` passes
+  `populate_existing` specifically so that a `for_update` lock refreshes an
+  already-loaded object's attributes from the row it just locked
+  (documented at `scheduling_service.py:2270`, confirmed by reading that
+  docstring against the method's own `execution_options`), so by the time
+  `_validate_assignment_candidate` reads `shift.training_positions` the
+  caller has already locked and refreshed that exact row. Read directly
+  against the current code, not inferred from either commit message: the
+  `_seats_with_trainees`/`locking` shape no longer exists anywhere in the
+  file (`grep -n "_seats_with_trainees\|locking: bool" scheduling_service.py`
+  — 0 hits), so there is nothing left to re-fix, and `_trainer_seats`'s own
+  docstring states the current rule plainly enough to verify against its
+  four-line body.
+- **Schema/abuse resistance (checklist §4/§6/§7).** `ShiftTrainingSeatsUpdate.positions`
+  and the service's own `MAX_TRAINING_SEATS` check both cap the list
+  (defense in depth — schema _and_ service, `schemas/scheduling.py:208`/
+  `scheduling_service.py:6783`). `ShiftSettingsSchema.trainer_qualifications`
+  is `Field(..., max_length=200)` and its validator caps each seat name at
+  `SEAT_NAME_MAX_LENGTH` and truncates an unknown-code error message to
+  `MAX_QUALIFICATION_CODE_LENGTH` before echoing it back
+  (`schemas/scheduling_module_config.py:142`) — an attacker-controlled
+  qualification string cannot inflate a 400 response arbitrarily. The new
+  `trainer_qualifications` column is a nullable `JSON` added by a migration
+  that checks `_has_table()`/`_has_column()` before altering (Pitfall #26 —
+  tolerates a table `create_all` has not yet built on a fresh install), with
+  NULL defined to mean "the two built-in rules", so no backfill is needed and
+  no existing row changes behavior. `_settled_trainer_cards`
+  (`scheduling_module_config_service.py:209`) builds a fresh dict on every
+  read rather than mutating the stored one (Pitfall #12), and
+  `SchedulingModuleConfigService._create_row`'s savepoint + locking re-read
+  (`:442`) closes the same first-save race `test_database_schema.py`'s
+  sibling tables already guard, verified by `TestConcurrentFirstSave` in
+  `test_scheduling_module_config_service.py`.
+
+### Already-fixed, independently re-verified (not re-fixed here)
+
+- **SCH2-45 (MED)** — a refused standing-claim seat used to drop the shift's
+  other claims and could answer 500 (`standing_shift_service.py`). Fixed by
+  copying every claim's plain values out before the first seating, so a
+  later claim never reads an attribute off a session `create_assignment`
+  already rolled back. Re-derived directly: the loop now reads
+  `claim.id`/`claim.user_id`/`claim.position` into a list comprehension
+  _before_ the seating loop starts (`:542`-`:552`), confirmed by reading the
+  diff rather than the commit message.
+- **SCH2-46 (LOW/MED)** — clearing one end of an attendance pair kept a stale
+  computed duration and read unlocked (`shift_completion_service.py`). Fixed
+  to clear a duration only when it equals the whole-minutes figure every
+  computing path writes (so a manually-credited duration survives a reopen),
+  and to lock the shift then the attendance row before the edit.
+- **SCH2-47 (LOW/MED)** — two approvals of one shift report both ran its
+  deferred training-competency progress, so a double click, two reviewers in
+  batch review, or a double-submitted draft could credit a competency twice.
+  Fixed by `_lock_report_for_release` (`shift_completion_service.py:1771`),
+  which locks the organization row then the report row — the same order
+  `_reject_deleting_a_used_call_type` and this file's own pre-existing
+  call-type check use, so the fix does not reopen the deadlock
+  `KNOWN_LIMITATIONS.md`'s INV2-62 records for a different, gap-locking
+  shape. Re-derived directly (also independently re-verified by EC-14's own
+  pass 21, since the file is shared with Feature 14): the lock order and the
+  "config read before the lock" comment both match the code as it stands.
+- **SCH2-65 (LOW/MED)** — the scheduling widget's open-seat/gap figures
+  counted a trainee as crew, so a two-seat shift with one firefighter and one
+  trainee read as fully staffed. Fixed by `_is_trainee`
+  (`scheduling_widget_service.py:43`), which excludes an assignment holding
+  one of the shift's training-seat tokens from the crew tally used for the
+  gap count (the headcount-only "on duty today" figure is unchanged, by
+  design).
+- **SCH2-66/SCH2-67** — an assignment edit that changed only the training
+  fields (not the seat) used to skip `_settle_training_seat`, and a refused
+  `move_to_training_seat` could leave its added seat flushed into the
+  transaction. Both fixed before this pass (see the capacity-locking
+  paragraph above for SCH2-67's mechanism); both re-derived directly.
+
+None of these five needed a further change here; each was checked against
+the current code, not cited from app-review's or EC-14's own verdict.
+
+### Out-of-scope reads, found sound (not claimed as Scheduling findings)
+
+- **`app/services/qualification_service.py` and
+  `app/api/v1/endpoints/qualifications.py`** (new file, 190 L) — Training's
+  own declared scope (Feature 17/18). The department-qualification CRUD
+  (`POST`/`PUT`/`DELETE /qualifications/department/{id}`) requires
+  `training.manage`; `training.py`'s `_check_course_qualification` (read,
+  not modified) additionally requires `members.manage` before a course can
+  be pointed at a _built-in_ qualification, leaving `training.manage` able
+  to point one only at a department-defined code. Spot-checked for
+  permission gating and org-scoping; sound.
+- **`20261212_0510_e14ad4643db8_grant_scheduling_assign_to_outreach_.py`**
+  (Feature 16/Events' own PR #5169) seeds `scheduling.assign` onto the
+  seeded `public_outreach` (Community Outreach Manager) position. Reviewed
+  under Pitfall #23 because the grant lands in Scheduling's own permission
+  namespace: it is an explicit, dated owner decision (recorded in the
+  migration's own docstring, 2026-12-12), gated on positive evidence
+  (`events.manage`/`events.*` still held — a position stripped of event
+  management is left alone), idempotent (`_COVERING` skips a row that
+  already holds `scheduling.assign`/`scheduling.*`/`*`), `is_system`-only,
+  and reversible (the downgrade removes exactly what the upgrade added).
+  `validate_migrations.py --strict` confirms it is the current single head
+  (`e14ad4643db8`, 888 revisions). The rest of that PR
+  (`event_requests.py`/`events.py`/`event_service.py`/
+  `event_staffing_service.py`/`dashboard_widget_service.py`) is Feature 16's
+  own file set and not reviewed here.
+
+### Standing items re-confirmed, unchanged
+
+- **SCH-9, SCH-10, SCH-13, SCH-16, SCH-18, SCH-19 (fixed/accepted)** and
+  **SCH-20 (accepted)** — every named file shows zero diff since the pass
+  that last confirmed each (`git diff --stat` empty, checked individually
+  against `05d39129f`).
+- **SCH-15, SCH-17 (scope-boundary groups)** — `external_shift_hours_service.py`
+  and `shift_history_import_service.py` both byte-identical since pass 19.
+- **`member_supervisor_service.py` (SCH-20's file)** — byte-identical since
+  pass 14.
+
+### Guard tests
+
+None added this pass. The feature's own commits already ship the tests that
+cover every invariant checked above: `test_training_shift_seats.py` (seat
+capacity, the trainer rule, SCH2-66/67's edit/rollback cases —
+`TestWhatPassNineFound` and its siblings; the interim occupancy-based
+locking fix (`8adc7132a`) had no concurrency test and none is needed for its
+existence-based replacement, which reads an already-locked attribute rather
+than racing a second query), `test_scheduling_module_config_service.py::TestSeatTrainerCards`/
+`TestConcurrentFirstSave` (the trainer-card settle rule and the first-save
+race), `test_scheduling_widgets.py::test_a_trainee_does_not_fill_a_crew_gap`
+(SCH2-65), `test_shift_report_double_approval.py` (SCH2-47),
+`test_shift_attendance_update_duration.py::TestManualCloseOutHours`
+(SCH2-46), and `test_standing_claim_refusal_session.py` (SCH2-45) — all seen
+to fail on the unfixed code per their own commit messages, none re-verified
+to fail here (that would mean reverting a merged, already-reviewed fix).
+
+### Completion gate
+
+A stray `uv`-managed `black` (26.5.1) on `PATH` ahead of `/usr/local/bin/black`
+(26.10.1, matching CI's pin) was bypassed by calling the latter explicitly —
+the same shadowing class the last several passes have hit with `flake8`.
+The worktree's `intranet_test` database did not exist and `DB_NAME` was
+already exported as `intranet_db` (this worktree's dev database, missing
+every column younger than it) by the session's own shell init, so
+`conftest.py`'s `os.environ.setdefault("DB_NAME", "intranet_test")` was a
+no-op; the scoped test run was re-run with `DB_NAME=intranet_test` passed
+explicitly, matching app-review B19's own documented practice ("ran serially
+with `DB_NAME=intranet_test`"), which both created the database fresh via
+`create_all` (picking up `trainer_qualifications` and every other column
+this feature's migrations add) and passed cleanly.
+
+| Check                                                                                                                                       | Result                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (pinned 7.4.1, matching CI, already on `PATH`)                                                                | 0 errors                                                      |
+| `black --check app/ tests/ alembic/` (pinned 26.10.1 via `/usr/local/bin/black`, matching CI)                                               | clean (3867 files unchanged)                                  |
+| `isort --check-only app/ tests/ alembic/` (pinned 9.0.2, matching CI, already on `PATH`)                                                    | clean                                                         |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                        | PASSED — 888 revisions, single head `e14ad4643db8`            |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                        | up to date                                                    |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                           | 355 routes, 0 errors/0 warnings                               |
+| Scoped backend suite (`-k "scheduling or shift_eligibility or pre_shift_work or outreach_sheet_credit or calcom"`, `DB_NAME=intranet_test`) | 761 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `npm ci` (worktree's `frontend/node_modules` did not exist)                                                                                 | restored, 658 packages                                        |
+| `npm run typecheck`                                                                                                                         | 0 errors                                                      |
+| `npm run lint`                                                                                                                              | 0 errors/warnings (`--max-warnings 10`)                       |
+
+Row 15 → ✅ (pending this PR's merge); next is Feature 16 (Events & requests)
+— re-check `gh api .../pulls` fresh rather than trusting this note.
 
 ---
 

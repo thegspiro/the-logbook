@@ -677,6 +677,19 @@ describe('cellFor', () => {
 });
 
 describe('requirementMeta', () => {
+  it('names the one seat whose time counts', () => {
+    expect(
+      requirementMeta(
+        requirement({
+          requirement_type: 'shifts',
+          target: 12,
+          target_unit: 'shifts',
+          credited_seat_label: 'Driver/Operator',
+        })
+      )
+    ).toBe('annual · 12 shifts · as Driver/Operator');
+  });
+
   it('states the frequency and the countable target', () => {
     expect(requirementMeta(requirement())).toBe('annual · 24 hours');
   });

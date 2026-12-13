@@ -68,15 +68,30 @@ class TestMeetsRequiredHours:
     @pytest.mark.parametrize(
         ("total", "required"),
         [
-            (4.9, 5.0),
-            (5.0 - 1 / 60, 5.0),  # one minute short
-            (999.98, 1000.0),
+            (4.8, 5.0),  # shown as 4.75
+            (5.0 - 8 / 60, 5.0),  # eight minutes short: shown as 4.75
+            (999.8, 1000.0),
             (0.0, 0.5),
             (2, 3),  # a whole-number count one short
         ],
     )
-    def test_a_real_shortfall_is_still_short(self, total, required):
+    def test_a_shortfall_that_shows_is_still_short(self, total, required):
         assert not meets_required_hours(total, required)
+
+    @pytest.mark.parametrize(
+        ("total", "required"),
+        [
+            (4.9, 5.0),  # shown as 5
+            (5.0 - 7 / 60, 5.0),  # seven minutes short: shown as 5
+            (999.98, 1000.0),
+            (1.83, 1.83),  # an off-quarter prorated target: shown as 1.75
+            (1.85, 1.83),  # recorded total over the target, shown as 1.75
+        ],
+    )
+    def test_a_total_shown_as_the_target_meets_it(self, total, required):
+        """The owner's rule (2026-12-12): a bar is passed on the figure shown,
+        so a total that reads as the target on screen meets it."""
+        assert meets_required_hours(total, required)
 
     def test_absent_values_read_as_zero(self):
         assert not meets_required_hours(None, 1.0)

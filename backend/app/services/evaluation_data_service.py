@@ -81,6 +81,7 @@ from app.services.member_service_history_service import (
 from app.services.membership_tier_service import tally_attendance
 from app.services.qualification_service import (
     QualificationService,
+    department_qualification_labels,
     qualification_label,
 )
 from app.services.scheduling_service import SchedulingService
@@ -1237,24 +1238,31 @@ class EvaluationDataService:
     async def _held_certifications(
         self, org_id: str, member: User, coverage: Coverage
     ) -> List[Tuple[str, Optional[date]]]:
-        """``(code, expires_on)`` for each qualification in force at coverage
+        """``(label, expires_on)`` for each qualification in force at coverage
         end, sorted by label. Shared by both certification sources so they
         cannot disagree on what the member held."""
         windows = await QualificationService(self.db).get_member_code_windows(
             member.id, org_id
         )
         in_force = set(QualificationService.codes_in_force(windows, coverage.end))
-        held: Dict[str, Optional[date]] = {}
-        for code, _granted, expires in windows:
-            if code in in_force:
-                current = held.get(code)
-                # The latest expiry among overlapping grants is the one that
-                # decides when the member lapses.
-                if code not in held or (
-                    current is not None and (expires is None or expires > current)
-                ):
-                    held[code] = expires
-        return sorted(held.items(), key=lambda kv: qualification_label(kv[0]))
+        by_code: Dict[str, List[Tuple[Optional[date], Optional[date]]]] = {}
+        for code, granted, expires in windows:
+            by_code.setdefault(code, []).append((granted, expires))
+        # When each lapses, by the rule the roster uses: the cover in force
+        # that day, run on through a window that takes over without a gap.
+        held: Dict[str, Optional[date]] = {
+            code: QualificationService.lapses_on(by_code[code], coverage.end)
+            for code in in_force
+        }
+        # One of the department's own reads as the department named it.
+        department_labels = await department_qualification_labels(self.db, org_id, held)
+        return sorted(
+            (
+                (qualification_label(code, department_labels), expires)
+                for code, expires in held.items()
+            ),
+            key=lambda kv: kv[0],
+        )
 
     async def _certifications(
         self, org_id: str, member: User, coverage: Coverage
@@ -1263,10 +1271,10 @@ class EvaluationDataService:
         return _value(
             [
                 {
-                    "label": qualification_label(code),
+                    "label": label,
                     "expires_on": expires.isoformat() if expires else None,
                 }
-                for code, expires in held
+                for label, expires in held
             ]
         )
 
@@ -1284,10 +1292,10 @@ class EvaluationDataService:
         return _value(
             [
                 {
-                    "label": qualification_label(code),
+                    "label": label,
                     "expires_on": expires.isoformat(),
                 }
-                for code, expires in held
+                for label, expires in held
                 if expires is not None and expires <= horizon
             ]
         )

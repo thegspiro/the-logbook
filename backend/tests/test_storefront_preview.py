@@ -11,9 +11,11 @@ settings — and that previewing never sends anything or writes anything.
 
 import uuid
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 
+from app.api.v1.endpoints.storefront import send_store_notification_test
 from app.models.storefront import StoreProduct, StoreProductStatus
 from app.models.user import Organization, User
 from app.services import storefront_notification_service as notify_module
@@ -25,6 +27,9 @@ from app.services.storefront_preview_service import (
 from app.services.storefront_service import StorefrontService
 
 pytestmark = pytest.mark.integration
+
+# The admin asking for a test send; only recorded, so any id will do.
+QUINN = str(uuid.uuid4())
 
 
 class _ExplodingEmailService:
@@ -245,7 +250,7 @@ class TestSendingYourselfATest:
 
         org = await _store(db_session)
         result = await StorefrontPreviewService(db_session).send_test(
-            "order_confirmation", org.id, "quinn@example.org"
+            "order_confirmation", org.id, "quinn@example.org", sent_by=QUINN
         )
 
         assert result["delivered"] is True
@@ -255,6 +260,34 @@ class TestSendingYourselfATest:
         # Same email as the preview: the department's own payment details.
         assert "Pay with Venmo" in sent[0]["html_body"]
         assert "FallsChurchFire" in sent[0]["html_body"]
+
+    async def test_it_is_recorded_as_sent_by_the_requester(
+        self, db_session, monkeypatch
+    ):
+        """The send log names who asked for it, which is how the Recipients
+        report tells a test from a real store notice to that admin."""
+        sent = []
+
+        class _Capturing(_ExplodingEmailService):
+            async def send_email(self, **kwargs):
+                sent.append(kwargs)
+                return 1, 0
+
+        monkeypatch.setattr(notify_module, "EmailService", _Capturing)
+        monkeypatch.setattr(preview_module, "EmailService", _Capturing)
+
+        org = await _store(db_session)
+        requester = SimpleNamespace(
+            id=str(uuid.uuid4()),
+            username="quinn",
+            email="quinn@example.org",
+            organization_id=org.id,
+        )
+        await send_store_notification_test(
+            "order_confirmation", db=db_session, current_user=requester
+        )
+
+        assert sent[0].get("sent_by") == requester.id
 
     async def test_it_is_marked_as_a_test_in_both_bodies(self, db_session, monkeypatch):
         """The sample announces an order number that does not exist.
@@ -274,7 +307,7 @@ class TestSendingYourselfATest:
 
         org = await _store(db_session)
         await StorefrontPreviewService(db_session).send_test(
-            "order_confirmation", org.id, "quinn@example.org"
+            "order_confirmation", org.id, "quinn@example.org", sent_by=QUINN
         )
 
         assert sent[0]["subject"].startswith("[TEST] ")
@@ -311,7 +344,7 @@ class TestSendingYourselfATest:
 
         # window_opened would otherwise resolve the whole active roster.
         await StorefrontPreviewService(db_session).send_test(
-            "window_opened", org.id, "quinn@example.org"
+            "window_opened", org.id, "quinn@example.org", sent_by=QUINN
         )
 
         assert sent[0]["to_emails"] == ["quinn@example.org"]
@@ -321,7 +354,7 @@ class TestSendingYourselfATest:
         org = await _store(db_session)
         with pytest.raises(PreviewNotAvailable):
             await StorefrontPreviewService(db_session).send_test(
-                "order_confirmation", org.id, None
+                "order_confirmation", org.id, None, sent_by=QUINN
             )
 
     async def test_an_unknown_notice_is_refused_before_anything_is_sent(
@@ -330,7 +363,7 @@ class TestSendingYourselfATest:
         org = await _store(db_session)
         with pytest.raises(PreviewNotAvailable):
             await StorefrontPreviewService(db_session).send_test(
-                "nonsense", org.id, "quinn@example.org"
+                "nonsense", org.id, "quinn@example.org", sent_by=QUINN
             )
 
     async def test_email_being_switched_off_is_reported_not_raised(
@@ -347,7 +380,7 @@ class TestSendingYourselfATest:
 
         org = await _store(db_session)
         result = await StorefrontPreviewService(db_session).send_test(
-            "order_confirmation", org.id, "quinn@example.org"
+            "order_confirmation", org.id, "quinn@example.org", sent_by=QUINN
         )
 
         assert result["delivered"] is False

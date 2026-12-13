@@ -179,6 +179,15 @@ def test_migration_snapshot_matches_the_registry_it_was_written_against():
             "_links_grants",
         )._PERMISSIONS
     )
+    # scheduling.assign reached the outreach manager, who fills the signup
+    # sheets they open, in its own evidence-gated revision.
+    later_grants.add(
+        _load_module(
+            versions
+            / "20261212_0510_e14ad4643db8_grant_scheduling_assign_to_outreach_.py",
+            "_outreach_assign_grant",
+        )._PERMISSION
+    )
     for slug, expected in migration._PRIOR_DEFAULTS.items():
         current = set(DEFAULT_POSITIONS[slug]["permissions"]) - later_grants
         assert current == expected | {PERMISSION}, (

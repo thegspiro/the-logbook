@@ -8,15 +8,6 @@
 import { isAxiosError } from 'axios';
 
 /**
- * API Error type
- */
-export interface ApiError {
-  message: string;
-  status?: number;
-  code?: string;
-}
-
-/**
  * Type guard: checks if value is an object with a string `message` property
  */
 function hasMessage(value: unknown): value is { message: string } {

@@ -77,11 +77,6 @@ export const storefrontService = {
     return asArray(response.data);
   },
 
-  async getMyOrder(orderId: string): Promise<StoreOrder> {
-    const response = await api.get<StoreOrder>(`/store/orders/mine/${orderId}`);
-    return response.data;
-  },
-
   async reportPayment(
     orderId: string,
     payload: { paymentMethod: string; reference?: string | undefined; note?: string | undefined }
@@ -212,16 +207,18 @@ export const storefrontService = {
     return response.data;
   },
 
-  async cancelWindow(windowId: string): Promise<StoreOrderWindow> {
-    const response = await api.post<StoreOrderWindow>(`/store/windows/${windowId}/cancel`, {});
-    return response.data;
-  },
-
   async fulfillWindow(windowId: string): Promise<StoreOrderWindow> {
     const response = await api.post<StoreOrderWindow>(`/store/windows/${windowId}/fulfill`, {});
     return response.data;
   },
 
+  /** Cancels the window and every order still open in it; refused while any of them holds money. */
+  async cancelWindow(windowId: string): Promise<StoreOrderWindow> {
+    const response = await api.post<StoreOrderWindow>(`/store/windows/${windowId}/cancel`, {});
+    return response.data;
+  },
+
+  /** Deletes a window that never took an order. */
   async deleteWindow(windowId: string): Promise<void> {
     await api.delete(`/store/windows/${windowId}`);
   },

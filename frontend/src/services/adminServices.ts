@@ -66,30 +66,6 @@ export const securityService = {
     const response = await api.post<{ status: string; alert_id: string }>(`/security/alerts/${alertId}/acknowledge`);
     return response.data;
   },
-
-  async verifyAuditIntegrity(params?: {
-    start_id?: number;
-    end_id?: number;
-  }): Promise<{ verified: boolean; total_checked: number; errors: string[] }> {
-    const response = await api.get<{ verified: boolean; total_checked: number; errors: string[] }>(
-      '/security/audit-log/integrity',
-      { params }
-    );
-    return response.data;
-  },
-
-  async triggerManualCheck(): Promise<{
-    check_completed: boolean;
-    overall_status: string;
-    integrity: Record<string, unknown>;
-  }> {
-    const response = await api.post<{
-      check_completed: boolean;
-      overall_status: string;
-      integrity: Record<string, unknown>;
-    }>('/security/manual-check');
-    return response.data;
-  },
 };
 
 // ============================================
@@ -219,15 +195,6 @@ export interface TrainingApprovalSubmit {
 }
 
 export const analyticsApiService = {
-  async trackEvent(data: {
-    event_type: string;
-    event_id: string;
-    user_id?: string | undefined;
-    metadata: Record<string, unknown>;
-  }): Promise<void> {
-    await api.post('/analytics/track', data);
-  },
-
   async getMetrics(eventId?: string): Promise<AnalyticsMetrics> {
     const response = await api.get<AnalyticsMetrics>('/analytics/metrics', {
       params: eventId ? { event_id: eventId } : undefined,
@@ -360,6 +327,12 @@ export interface AuditLogFilters {
   limit?: number | undefined;
 }
 
+/** The filters the export route accepts; it has no free-text search. */
+interface AuditLogExportFilters {
+  event_category?: string | undefined;
+  severity?: AuditSeverity | undefined;
+}
+
 export const auditLogService = {
   async list(filters: AuditLogFilters = {}): Promise<AuditLogListResponse> {
     const response = await api.get<AuditLogListResponse>('/audit-logs', { params: filters });
@@ -371,8 +344,22 @@ export const auditLogService = {
     return response.data;
   },
 
-  async getEntry(id: number): Promise<AuditLogEntry> {
-    const response = await api.get<AuditLogEntry>(`/audit-logs/${id}`);
+  /**
+   * Every entry matching `filters` as one JSON file, with the hash-chain
+   * fields needed to verify it offline. Kept as the server's bytes and never
+   * parsed: `timestamp_nanos` is 19 digits, past a JavaScript number's exact
+   * range, and a parsed copy would no longer match its row hash. The route
+   * needs `audit.export` and a recent step-up; the shared client prompts for
+   * the step-up and retries. `timeout: 0` because the client's default is a
+   * deadline on the whole transfer, and a full log can take longer than that
+   * to arrive while still arriving.
+   */
+  async downloadExport(filters: AuditLogExportFilters = {}): Promise<Blob> {
+    const response = await api.get<Blob>('/security/audit-log/export/file', {
+      params: filters,
+      responseType: 'blob',
+      timeout: 0,
+    });
     return response.data;
   },
 };
@@ -770,10 +757,71 @@ export interface NotificationsSummary {
 }
 
 /** Qualifications entered directly on a member's record (QUAL-1). */
+type QualificationCatalogue = import('../types/user').QualificationCatalogue;
+type DepartmentQualificationSave = import('../types/user').DepartmentQualificationSave;
+type DepartmentQualificationUpdate = import('../types/user').DepartmentQualificationUpdate;
+
+/**
+ * The catalogue with both lists present. Three screens map over them on
+ * arrival, so a body missing either one (a proxy's error page served as 200,
+ * an older server) would otherwise throw in render instead of showing an
+ * empty list.
+ */
+const settledCatalogue = (data: Partial<QualificationCatalogue> | null | undefined): QualificationCatalogue => ({
+  built_in: Array.isArray(data?.built_in) ? data.built_in : [],
+  // Each entry's own lists too: the panel reads their lengths.
+  department: Array.isArray(data?.department)
+    ? data.department.map((q) => ({
+        ...q,
+        seats: Array.isArray(q.seats) ? q.seats : [],
+        courses: Array.isArray(q.courses) ? q.courses : [],
+      }))
+    : [],
+});
+
+/**
+ * The qualification catalogue: the built-in list and the department's own.
+ * Every write resolves with the catalogue as it now stands.
+ */
+export const qualificationCatalogueService = {
+  /** `fresh` reads past the GET cache, for a caller that knows it is stale. */
+  async get(options: { fresh?: boolean } = {}): Promise<QualificationCatalogue> {
+    const response = await api.get<Partial<QualificationCatalogue>>(
+      '/qualifications',
+      options.fresh ? { _skipCache: true } : undefined
+    );
+    return settledCatalogue(response.data);
+  },
+
+  async create(data: DepartmentQualificationSave): Promise<QualificationCatalogue> {
+    const response = await api.post<Partial<QualificationCatalogue>>('/qualifications/department', data);
+    return settledCatalogue(response.data);
+  },
+
+  async update(id: string, data: DepartmentQualificationUpdate): Promise<QualificationCatalogue> {
+    const response = await api.put<Partial<QualificationCatalogue>>(
+      `/qualifications/department/${encodeURIComponent(id)}`,
+      data
+    );
+    return settledCatalogue(response.data);
+  },
+
+  /** Refused with 409 while a member has it on record or a seat lists it. */
+  async remove(id: string): Promise<QualificationCatalogue> {
+    const response = await api.delete<Partial<QualificationCatalogue>>(
+      `/qualifications/department/${encodeURIComponent(id)}`
+    );
+    return settledCatalogue(response.data);
+  },
+};
+
 export const memberQualificationService = {
   async list(userId: string): Promise<import('../types/user').MemberQualification[]> {
     const response = await api.get<import('../types/user').MemberQualification[]>(`/users/${userId}/qualifications`);
-    return response.data;
+    // The profile maps over this on arrival, and since department
+    // qualifications the card opens for training officers too: a body that
+    // is not a list must read as none on record, not throw in render.
+    return Array.isArray(response.data) ? response.data : [];
   },
 
   /** Records or corrects one qualification; resolves with the member's updated list. */
@@ -789,21 +837,52 @@ export const memberQualificationService = {
     return response.data;
   },
 
-  async remove(userId: string, code: string): Promise<import('../types/user').MemberQualification[]> {
+  /**
+   * Removes one qualification. `source` is the kind of card the officer was
+   * looking at: removing an entry made by hand can leave the card standing on
+   * completed training, and the server refuses to then remove that on a
+   * repeat of the same request. A card completed training earned is
+   * withdrawn, not deleted; `reason` is kept on it.
+   */
+  async remove(
+    userId: string,
+    code: string,
+    source: import('../types/user').MemberQualification['source'],
+    reason?: string
+  ): Promise<import('../types/user').MemberQualification[]> {
     const response = await api.delete<import('../types/user').MemberQualification[]>(
-      `/users/${userId}/qualifications/${encodeURIComponent(code)}`
+      `/users/${userId}/qualifications/${encodeURIComponent(code)}`,
+      // The reason goes in the body: the address is what access logs keep.
+      reason ? { params: { source }, data: { reason } } : { params: { source } }
+    );
+    return response.data;
+  },
+
+  /** Brings back a qualification an officer withdrew; resolves with the member's updated list. */
+  async restore(userId: string, code: string): Promise<import('../types/user').MemberQualification[]> {
+    const response = await api.post<import('../types/user').MemberQualification[]>(
+      `/users/${userId}/qualifications/${encodeURIComponent(code)}/restore`
     );
     return response.data;
   },
 
   /** Checks a CSV (dryRun) or writes the rows that pass. */
-  async importCsv(file: File, dryRun: boolean): Promise<import('../types/user').QualificationImportResult> {
+  async importCsv(
+    file: File,
+    dryRun: boolean,
+    previewToken?: string
+  ): Promise<import('../types/user').QualificationImportResult> {
     const formData = new FormData();
     formData.append('file', file);
     const response = await api.post<import('../types/user').QualificationImportResult>(
       '/users/qualifications/import',
       formData,
-      { params: { dry_run: dryRun }, headers: { 'Content-Type': 'multipart/form-data' } }
+      {
+        // The token of the check being confirmed: the server refuses to write
+        // anything that check did not show.
+        params: previewToken ? { dry_run: dryRun, preview_token: previewToken } : { dry_run: dryRun },
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }
     );
     return response.data;
   },
@@ -835,11 +914,6 @@ export const memberStatusService = {
       `/users/${userId}/status-change-reason`,
       { reason }
     );
-    return response.data;
-  },
-
-  async getArchivedMembers(): Promise<{ members: import('../types/user').ArchivedMember[] }> {
-    const response = await api.get<{ members: import('../types/user').ArchivedMember[] }>('/users/archived');
     return response.data;
   },
 
@@ -963,11 +1037,6 @@ export const memberStatusService = {
     return response.data;
   },
 
-  async advanceMembershipTiers(): Promise<Record<string, unknown>> {
-    const response = await api.post<Record<string, unknown>>('/users/advance-membership-tiers');
-    return response.data;
-  },
-
   // Leave of Absence
   async listLeavesOfAbsence(params?: { user_id?: string; active_only?: boolean }): Promise<LeaveOfAbsenceResponse[]> {
     return getAllPages<LeaveOfAbsenceResponse>('/users/leaves-of-absence', params);
@@ -1032,21 +1101,6 @@ export const memberStatusService = {
     requirement_ids?: string[];
   }): Promise<TrainingWaiverResponse> {
     const response = await api.post<TrainingWaiverResponse>('/training/waivers', data);
-    return response.data;
-  },
-
-  async updateTrainingWaiver(
-    waiverId: string,
-    data: {
-      waiver_type?: string;
-      reason?: string;
-      start_date?: string;
-      end_date?: string;
-      requirement_ids?: string[];
-      active?: boolean;
-    }
-  ): Promise<TrainingWaiverResponse> {
-    const response = await api.patch<TrainingWaiverResponse>(`/training/waivers/${waiverId}`, data);
     return response.data;
   },
 
@@ -1155,13 +1209,6 @@ export interface RoleOption {
 }
 
 export const shiftCompletionService = {
-  async createReport(
-    data: import('../types/training').ShiftCompletionReportCreate
-  ): Promise<import('../types/training').ShiftCompletionReport> {
-    const response = await api.post<import('../types/training').ShiftCompletionReport>('/training/shift-reports', data);
-    return response.data;
-  },
-
   async getMyReports(params?: {
     start_date?: string;
     end_date?: string;
@@ -1187,42 +1234,6 @@ export const shiftCompletionService = {
     const response = await api.get<import('../types/training').ShiftCompletionReport[]>(
       '/training/shift-reports/by-officer'
     );
-    return response.data;
-  },
-
-  async getReportsForTrainee(
-    traineeId: string,
-    params?: { start_date?: string; end_date?: string }
-  ): Promise<import('../types/training').ShiftCompletionReport[]> {
-    const response = await api.get<import('../types/training').ShiftCompletionReport[]>(
-      `/training/shift-reports/trainee/${traineeId}`,
-      { params }
-    );
-    return response.data;
-  },
-
-  async getTraineeStats(
-    traineeId: string,
-    params?: { start_date?: string; end_date?: string }
-  ): Promise<import('../types/training').TraineeShiftStats> {
-    const response = await api.get<import('../types/training').TraineeShiftStats>(
-      `/training/shift-reports/trainee/${traineeId}/stats`,
-      { params }
-    );
-    return response.data;
-  },
-
-  async getAllReports(params?: {
-    trainee_id?: string;
-    officer_id?: string;
-    start_date?: string;
-    end_date?: string;
-    limit?: number;
-    offset?: number;
-  }): Promise<import('../types/training').ShiftCompletionReport[]> {
-    const response = await api.get<import('../types/training').ShiftCompletionReport[]>('/training/shift-reports/all', {
-      params,
-    });
     return response.data;
   },
 
@@ -1321,16 +1332,6 @@ export const shiftCompletionService = {
     return response.data;
   },
 
-  async previewShiftData(
-    shiftId: string,
-    traineeId: string
-  ): Promise<{ hours_on_shift: number | null; calls_responded: number; call_types: string[] }> {
-    const response = await api.get<{ hours_on_shift: number | null; calls_responded: number; call_types: string[] }>(
-      `/training/shift-reports/shift-preview/${shiftId}/${traineeId}`
-    );
-    return response.data;
-  },
-
   async getShiftCrewStatus(shiftId: string): Promise<import('../types/training').ShiftCrewMember[]> {
     const response = await api.get<import('../types/training').ShiftCrewMember[]>(
       `/training/shift-reports/shift-crew/${shiftId}`
@@ -1372,15 +1373,6 @@ export interface CalcomBooking {
   end_time: string;
   status: string;
   attendee_emails: string[];
-}
-
-export interface SalesforceSyncStatus {
-  connected: boolean;
-  last_sync_at: string | null;
-  sync_direction: string;
-  sync_types: string[];
-  environment: string;
-  field_mappings: Record<string, Record<string, string>>;
 }
 
 export interface SalesforceSyncResult {
@@ -1572,11 +1564,6 @@ export const integrationsService = {
     return asArray(response.data?.bookings);
   },
 
-  async salesforceSyncStatus(): Promise<SalesforceSyncStatus> {
-    const response = await api.get<SalesforceSyncStatus>('/integrations/salesforce/status');
-    return response.data;
-  },
-
   async salesforcePushMembers(): Promise<SalesforceSyncResult> {
     const response = await api.post<SalesforceSyncResult>('/integrations/salesforce/push/members');
     return response.data;
@@ -1631,11 +1618,6 @@ export const integrationsService = {
   async getMcpStatus(): Promise<McpStatus> {
     const response = await api.get<McpStatus>('/integrations/claude-mcp/status');
     return response.data;
-  },
-
-  async listMcpKeys(): Promise<McpServiceKey[]> {
-    const response = await api.get<{ keys: McpServiceKey[] }>('/integrations/claude-mcp/keys');
-    return asArray(response.data.keys);
   },
 
   // ``expiresInDays`` null issues a lifetime key.

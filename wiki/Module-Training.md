@@ -33,6 +33,16 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 - **Department-Date Grading** — The compliance engine, program deadlines, recert
   windows and qualification/EVOC expiry judge "today" as the department's date,
   not the UTC server date
+- **Department Qualifications** _(2026-12-11, #5150)_ — **Training Admin →
+  Curriculum → Qualifications** lets anyone with `training.manage` define the
+  department's own qualifications (Rescue Swimmer, Tiller Operator) beside the
+  nine built-in ones, put them on members, have a course **Certifies** them,
+  and require them for a seat the department created. They never clear a
+  built-in seat. Pointing a course at a built-in qualification also needs
+  `members.manage`. A completion now records what it conferred, so changing a
+  course's **Certifies** is prospective, and a card an officer entered keeps
+  its own dates with training's kept beside them. Developer detail in
+  [Module-Training-Developer](Module-Training-Developer#department-qualifications-2026-12-11-5150)
 - **Training Programs (Pipelines)** — Structured multi-phase curricula with
   phase gating, milestone tracking, recert cycles, expiry and self-service
   withdrawal. See [Training Programs (Pipelines)](#training-programs-pipelines)
@@ -70,6 +80,12 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   truncating
 - **Expiring Certifications** — Tiered alerts at 90/60/30/7 days with
   escalation for expired certs
+- **Monthly Training Emails** _(2026-12-09, #5095)_ — a member summary to
+  every graded member, an out-of-compliance report to the training officer's
+  positions, and a chief's escalation of members past a requirement's limit.
+  Off until switched on under **Compliance Settings → Thresholds → Monthly
+  training emails**. See
+  [Compliance Configuration](Compliance-Configuration#monthly-training-emails)
 - **Compliance Summary** — Per-member green/yellow/red compliance card on
   profiles. Since 2026-11-18 (D10, #4403) the card, **My Training**, the
   officer's per-member requirements view and requirement progress list only
@@ -337,7 +353,9 @@ course_id}`, `POST /training/course-links/link-suggested`. Snake_case like the
   the helper the historical import undo uses — so the link's own write does
   not count as an edit. Records edited since are kept and counted (`kept` in
   the response). Members' qualifications are recomputed from the records still
-  on the course, so a qualification only the link supported is removed. A link
+  on the course, so a qualification only the link supported is removed
+  (since 2026-12-11 from the stamp each record carries of what it conferred;
+  officer-entered cards keep their own dates). A link
   can be undone once; a second attempt is a 400 ("That link has already been
   undone.").
 - **History**: `GET /training/course-links/history` (`offset`, `limit`),
@@ -1721,6 +1739,14 @@ told by `program_requirement_reopen.py` (bell always; email per template
 switch and the officer's duty-email setting).
 
 **Training waivers** (#4598, #4608, #4619, #4645; owner decisions 2026-11-23):
+
+- **A series goes in one submission** _(2026-12-11, #5146)_. Declining a
+  recurring session's whole series sends every request together through
+  `POST /training/waivers/requests/series` (or `/meetings/waiver-requests/series`):
+  every request is made or none is, and the form says none was sent. Each
+  decider gets one notice and one email for the series, listing the dates,
+  with one **Review requests** button; each request is still decided on its
+  own, and the notice clears when none is pending.
 
 - **One self-grant check.** `is_own_grant` in `app/utils/separation_of_duties.py`
   is used by waiver create and edit, leave create and edit, and the Chief's

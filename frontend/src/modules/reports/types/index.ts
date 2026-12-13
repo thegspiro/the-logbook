@@ -72,6 +72,13 @@ export interface ReportExportSource {
   signature_lines?: boolean | undefined;
 }
 
+/** A Google Sheet the server created in the department's reports folder. */
+export interface GoogleSheetsExportResult {
+  file_id: string;
+  url: string;
+  row_count: number;
+}
+
 // ============================================================================
 // Report Card (UI metadata)
 // ============================================================================
@@ -82,7 +89,6 @@ export interface ReportCardDefinition {
   description: string;
   icon: string;
   category: ReportCategory;
-  available: boolean;
   usesDateRange?: boolean;
 }
 

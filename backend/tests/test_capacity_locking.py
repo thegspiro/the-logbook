@@ -297,17 +297,50 @@ class TestEventRsvpCapacity:
 
 
 class TestOutreachRoleSeats:
+    """The lock and the count live in two helpers (2026-12-12) so that signing
+    up for a role and waiting for one read the same answer. The guards follow
+    them there, and pin that both callers go through them."""
+
     def test_the_request_row_is_locked_before_counting_a_role(self):
-        source = _source_of(event_request_service.resolve_outreach_signup_role)
+        source = _source_of(event_request_service._lock_sheet_roles)
         assert "with_for_update()" in source, (
             "Two members claiming the last Educator seat both read '0 taken' "
             "unless the request row serializes them."
         )
 
     def test_the_role_seat_count_is_a_locking_read(self):
-        _assert_every_count_locks(
-            event_request_service.resolve_outreach_signup_role, expected=1
+        _assert_every_count_locks(event_request_service._role_seats_taken, expected=1)
+
+    def test_the_waiting_list_check_is_a_locking_read(self):
+        source = _source_of(event_request_service._role_has_waiters)
+        assert "with_for_update()" in source, (
+            "Under REPEATABLE READ a plain read can miss a member who joined "
+            "the line just before the owner lock was taken, and hand their "
+            "seat to a direct signup."
         )
+
+    def test_the_waiting_list_cap_is_counted_under_the_lock(self):
+        from app.services import sheet_waitlist_service
+
+        _assert_every_count_locks(sheet_waitlist_service.join_waitlist, expected=1)
+
+    @pytest.mark.parametrize(
+        "resolver",
+        [
+            event_request_service.resolve_outreach_signup_role,
+            event_request_service.resolve_outreach_waitlist_role,
+        ],
+    )
+    def test_both_role_decisions_lock_then_count_under_the_lock(self, resolver):
+        source = _source_of(resolver)
+        lock = source.find("_lock_sheet_roles(")
+        count = source.find("_role_seats_taken(")
+        assert -1 < lock < count, (
+            f"{resolver.__qualname__} must lock the sheet's owner row and then "
+            f"count the role's seats through the locking helpers; a count of "
+            f"its own, or one made before the lock, reopens the race."
+        )
+        assert "func.count" not in source
 
 
 class TestFinanceApprovalStepLocking:
@@ -688,6 +721,44 @@ class TestStorefrontStockCapacity:
         )
 
 
+class TestStoreWindowChangesLockLikeCheckout:
+    """Cancelling or deleting a store window races a checkout into it, and
+    cancelling one races a payment on its orders. Each side must take the same
+    locks, and read again under them, or the second one acts on what it read
+    before the first committed: an order left open in a cancelled window, an
+    order whose window was deleted out from under it, or money recorded on an
+    order the batch then cancelled."""
+
+    def test_checkout_rereads_the_window_status_under_its_lock(self):
+        source = _source_of(storefront_service.StorefrontService._price_lines)
+        assert "select(StoreOrderWindow.status)" in source
+        assert "StoreWindowStatus.OPEN" in source
+
+    def test_cancel_and_delete_take_checkouts_locks(self):
+        for method in (
+            storefront_service.StorefrontService.cancel_window,
+            storefront_service.StorefrontService.delete_window,
+        ):
+            source = _source_of(method)
+            assert "self._lock_window(" in source, method.__name__
+            assert "with_for_update()" in source, method.__name__
+
+    def test_the_window_lock_follows_checkouts_order(self):
+        source = _source_of(storefront_service.StorefrontService._lock_window)
+        assert source.index("select(StoreSettings") < source.index(
+            "select(StoreOrderWindow"
+        )
+
+    def test_cancelling_a_window_commits_once(self):
+        source = _source_of(storefront_service.StorefrontService.cancel_window)
+        assert source.count("commit()") == 1
+        assert "self.cancel_order(" not in source
+
+    def test_a_payment_report_locks_its_order(self):
+        source = _source_of(storefront_service.StorefrontService.report_payment)
+        assert "for_update=True" in source
+
+
 class TestMembershipTierEligibility:
     """A tier id is what `User.membership_type` stores, and two different
     endpoints decide whether one is a legal value to write or a safe one to
@@ -1006,14 +1077,23 @@ class TestAttendanceWaiverCapLocking:
     def test_approval_counts_with_a_locking_read(self):
         from app.services.attendance_waiver_service import AttendanceWaiverService
 
-        approve = _source_of(AttendanceWaiverService.approve)
-        assert "_locked_request(" in approve
-        assert re.search(r"_approved_dates\([^)]*lock=True", approve), (
+        # One request's approval and each of a series' (2026-12-12) share the
+        # checks: each locks the request, then runs the cap's count.
+        for caller in (
+            AttendanceWaiverService.approve,
+            AttendanceWaiverService.approve_series,
+        ):
+            source = _source_of(caller)
+            assert "_locked_request(" in source
+            assert source.index("_locked_request(") < source.index(
+                "_refuse_approval("
+            ), "The request is locked before the cap is counted."
+        refusal = _source_of(AttendanceWaiverService._refuse_approval)
+        assert re.search(r"_approved_dates\([^)]*lock=True", refusal), (
             "The cap's count of approved requests must be a locking read: "
             "under REPEATABLE READ the second decider would otherwise count "
             "from the snapshot taken before the first approval committed."
         )
-        assert approve.index("_locked_request(") < approve.index("_approved_dates(")
         dates = _source_of(AttendanceWaiverService._approved_dates)
         assert "with_for_update()" in dates
 

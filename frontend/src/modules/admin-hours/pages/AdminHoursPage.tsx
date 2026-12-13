@@ -619,16 +619,14 @@ const AdminHoursPage: React.FC = () => {
                 item.requiredHours > 0 ? Math.min(100, (item.loggedHours / item.requiredHours) * 100) : 100;
               const progress = Math.round(exactProgress);
               // Whether the requirement is met is the server's decision, made on
-              // the raw minutes: loggedHours arrives already rounded to the
-              // quarter, so 7h53m of 8 reads 8 and comparing it here printed
-              // "Requirement met" beside a badge that still reads behind, which
-              // is how a member stops logging while short.
+              // the same quarter-hour figure this row shows (owner decision,
+              // 2026-12-12), so the badge and "Requirement met" agree.
               const met = item.status === 'compliant';
-              // So an unmet requirement never *looks* met: the shown figure is
-              // held an increment below the target until the raw hours reach it,
-              // and the shortfall is then the difference of the two as shown.
-              // Floored at zero, because the column takes any positive float and
-              // a target under a quarter would otherwise print negative hours.
+              // An unmet requirement never *looks* met: should the server's
+              // status and the shown figure ever disagree, the figure is held an
+              // increment below the target. Floored at zero, because the column
+              // takes any positive float and a target under a quarter would
+              // otherwise print negative hours.
               const loggedHours = met
                 ? roundHoursToQuarter(item.loggedHours)
                 : Math.max(0, Math.min(roundHoursToQuarter(item.loggedHours), item.requiredHours - QUARTER_HOUR));

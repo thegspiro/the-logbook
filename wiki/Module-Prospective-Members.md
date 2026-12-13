@@ -239,6 +239,12 @@ longer clears unsaved edits in one card when another card saves (MP2-44), and
 a failed pipeline list shows **Try again** rather than "No pipelines yet"
 (MP2-45).
 
+_(2026-12-10, MP2-49)_ After the re-open date has passed but before the hourly
+check re-opens the pipeline, **Save Pause Settings** accepts the stored date
+sent back unchanged (compared to the minute), so the message or choice can
+still be edited; any other past date is refused. The card then reads "It was
+due to re-open on … and re-opens at the next hourly check."
+
 The two emails are **Application Received While Recruitment Is Paused** and
 **Recruitment Re-opened**, under Communications → Email Templates →
 Prospective Members. Reword them there, or switch either off.
@@ -355,6 +361,21 @@ A coordinator can reactivate it like any other withdrawal.
     that races the pause, is stored with no applicant.
   - MP2-48: saving a stale pause screen after someone re-opened recruitment
     pauses it again.
+- **Fixed in app review B9 pass 9 (2026-12-10):**
+  - MP2-50: the applicant drawer decides **Back**, **Skip** and
+    **Advance**/**Convert** by the applicant's own pipeline
+    (`useApplicantStagePosition`), not the open board's. An applicant from
+    another pipeline could be offered **Advance** on their convert stage,
+    bypassing the Convert dialog. Until their pipeline loads, the drawer shows
+    no stage move and says why.
+  - MP2-51: a stage add, edit or delete in the pipeline builder no longer
+    overwrites a pipeline refresh that arrived while it saved.
+  - MP2-52: the form-field check in **Edit Stage** shows the answer for the
+    form chosen last, not a slower answer for an earlier pick.
+  - Still open: `GET /validate-form` accepts only `prospective_members.manage`,
+    while saving a form stage also accepts `members.manage`, so a
+    `members.manage`-only coordinator sees no field check. Details in
+    `docs/app-review/membership-pipeline.md` → Pass 9.
 - **A member never sees their own applicant record** (it answers "not found").
   The record is matched to a member by the conversion link, an email they own,
   or full name with date of birth. Once the applicant changes their email,

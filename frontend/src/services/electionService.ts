@@ -14,7 +14,6 @@ import type {
   BallotLookupResponse,
   MemberBallotResponse,
   MyProxyAuthorizationsResponse,
-  BallotPreview,
   BallotSubmissionResponse,
   BallotTemplate,
   BulkVoteItem,
@@ -760,16 +759,6 @@ export const electionService = {
    */
   async sendTestBallot(electionId: string): Promise<{ success: boolean; message: string }> {
     const response = await api.post<{ success: boolean; message: string }>(`/elections/${electionId}/send-test-ballot`);
-    return response.data;
-  },
-
-  /**
-   * Preview a ballot for a specific user (secretary view)
-   */
-  async previewBallot(electionId: string, userId: string): Promise<BallotPreview> {
-    const response = await api.get<BallotPreview>(`/elections/${electionId}/preview-ballot`, {
-      params: { user_id: userId },
-    });
     return response.data;
   },
 

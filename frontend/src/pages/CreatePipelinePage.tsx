@@ -34,6 +34,8 @@ import { EvaluationRequirementFields } from '../components/training/EvaluationRe
 import { ProgramEnrollmentRulesFields } from '../components/training/ProgramEnrollmentRulesFields';
 import { ProgramRequirementSettingsFields } from '../components/training/ProgramRequirementSettingsFields';
 import { ShiftEvaluationTemplateSelect } from '../components/training/ShiftEvaluationTemplateSelect';
+import { TargetPositionSelect } from '../components/training/TargetPositionSelect';
+import { departmentSeatLabel, TARGET_POSITIONS, useDepartmentSeats } from '../components/training/targetPositions';
 import { useCourseLibrary } from '../hooks/useCourseLibrary';
 import { useRequirementLibrary } from '../hooks/useRequirementLibrary';
 import type {
@@ -129,15 +131,6 @@ interface RequirementGroup {
   requirements: RequirementFormData[];
   milestones: MilestoneFormData[];
 }
-
-const TARGET_POSITIONS = [
-  { value: 'probationary', label: 'Probationary' },
-  { value: 'firefighter', label: 'Firefighter' },
-  { value: 'driver_candidate', label: 'Driver Candidate' },
-  { value: 'driver', label: 'Driver' },
-  { value: 'officer', label: 'Officer' },
-  { value: 'aic', label: 'AIC (Attendant in Charge)' },
-] as const;
 
 /** Group key for the program-level bucket (no phase). */
 const PROGRAM_GROUP = 'program';
@@ -503,20 +496,15 @@ const StepInfo: React.FC<{
         <label htmlFor="prog-target" className="form-label">
           Target Position
         </label>
-        <select
+        <TargetPositionSelect
           id="prog-target"
           value={data.target_position}
-          onChange={(e) => onChange('target_position', e.target.value)}
-          className="form-input"
-        >
-          <option value="">All Positions</option>
-          {TARGET_POSITIONS.map((position) => (
-            <option key={position.value} value={position.value}>
-              {position.label}
-            </option>
-          ))}
-        </select>
-        <HelpText>Who this program is aimed at. Informational — it does not restrict who you can enroll.</HelpText>
+          onChange={(value) => onChange('target_position', value)}
+        />
+        <HelpText>
+          Who this program is aimed at. It does not restrict who you can enroll. Where it names a crew seat, members
+          enrolled in the program can take that seat&rsquo;s training seat on a shift.
+        </HelpText>
       </div>
     </div>
 
@@ -1363,6 +1351,7 @@ const StepReview: React.FC<{
   courses: TrainingCourse[];
   requirementLibrary: TrainingRequirementEnhanced[];
 }> = ({ info, groups, phases, courses, requirementLibrary }) => {
+  const departmentSeats = useDepartmentSeats();
   const totalReqs = groups.reduce((sum, g) => sum + g.requirements.length, 0);
   const totalMs = groups.reduce((sum, g) => sum + g.milestones.length, 0);
   const courseNameById = new Map(courses.map((c) => [c.id, c.name]));
@@ -1415,6 +1404,7 @@ const StepReview: React.FC<{
           {info.target_position && (
             <span className="rounded-sm bg-red-500/20 px-2 py-1 text-red-800 dark:text-red-400">
               {TARGET_POSITIONS.find((position) => position.value === info.target_position)?.label ??
+                departmentSeatLabel(info.target_position, departmentSeats) ??
                 info.target_position}
             </span>
           )}

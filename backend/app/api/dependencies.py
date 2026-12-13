@@ -8,13 +8,19 @@ Permission aggregation combines **position permissions** (from the
 (from the ``OPERATIONAL_RANKS`` config keyed by ``User.rank``).
 """
 
+import asyncio
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Any
 
 from fastapi import Cookie, Depends, Header, HTTPException, Query, Request, status
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import Connection, event
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 from starlette.requests import HTTPConnection
 
 from app.core.config import settings
@@ -171,37 +177,200 @@ async def evaluate_mfa_requirement(
         return MfaRequirement(required=False)
 
     if started is None:
-        user.mfa_grace_started_at = now
-        await db.flush()
-        started = now
-        await _announce_mfa_grace(db, user)
+        started = await _start_mfa_grace(db, user, now)
 
+    # Measured from the later of the two: a start another request committed
+    # can carry a clock sample later than this request's, and measuring a
+    # zero-day period from the earlier one would let this request through.
+    now = max(now, _as_utc(started))
     if grace_expired(started, now):
         return MfaRequirement(required=True)
     return MfaRequirement(required=False, grace_ends_at=grace_ends_at(started))
 
 
-async def _announce_mfa_grace(db: AsyncSession, user: User) -> None:
-    """Tell a member, once, that MFA is becoming mandatory for their access."""
-    # Imported here: security_notifications pulls in services that import this
-    # module.
-    from app.utils.security_notifications import notify_security_event
+def _as_utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
-    await notify_security_event(
-        db,
-        user,
-        subject="Two-factor authentication is required for your access",
-        message=(
-            "Your positions give you access to administration or health "
-            f"records, so two-factor authentication is now required. You have "
-            f"{settings.MFA_GRACE_DAYS} days to set it up under My Account > "
-            "Security; after that you will only be able to reach the setup "
-            "screens until it is done."
-        ),
-        # The Security tab, where setup is: plain /account opens the profile
-        # tab (W07-2; the grace banner had the same fault, W05-11).
-        action_url="/account?tab=security",
+
+async def _start_mfa_grace(db: AsyncSession, user: User, now: datetime) -> datetime:
+    """Start ``user``'s grace clock, once; return when it started.
+
+    The start is a conditional transition, and the request whose update
+    changes the row is the only one that tells the member:
+
+    * The SPA fires several requests at load, each of which read an unstarted
+      clock. The update is a locking read, so a second request's update waits
+      for the first's transaction: if that commits, the second matches no row
+      and reads the start it committed; if it rolls back, the second starts
+      the clock itself.
+    * The notice is staged, not sent: it goes out only once this request's
+      transaction commits (``_deliver_grace_notices_after_commit``), so a
+      request that fails after the start (an error, a client disconnect, the
+      apparatus photo upload's deadlock retry) takes the stamp and the notice
+      back together, and the next request starts the clock and tells them once.
+
+    It runs in the request's own transaction rather than on a session of its
+    own: a second session would need a second pooled connection while this one
+    is held, and would wait on locks this request already holds (the session
+    row, a password-expiry stamp on this row, sign-in's session insert) in a
+    cycle MySQL cannot see.
+    """
+    user_id = str(user.id)
+    organization_id = str(user.organization_id)
+    # The column holds whole seconds; stamping exactly what it stores lets the
+    # request that starts the clock report the same start as the ones that
+    # read it back.
+    now = now.replace(microsecond=0)
+    result = await db.execute(
+        update(User)
+        .where(
+            User.id == user_id,
+            User.organization_id == organization_id,
+            User.mfa_grace_started_at.is_(None),
+        )
+        .values(mfa_grace_started_at=now)
+        .execution_options(synchronize_session=False)
     )
+    # The async Result type does not declare rowcount; the cursor result
+    # behind it does.
+    if getattr(result, "rowcount", 0):
+        _adopt_grace_start(user, now)
+        _stage_grace_notice(db, user)
+        return now
+
+    # A locking read: under REPEATABLE READ a plain one would answer from this
+    # transaction's snapshot, taken before the other request committed.
+    started = (
+        await db.execute(
+            select(User.mfa_grace_started_at)
+            .where(User.id == user_id, User.organization_id == organization_id)
+            .with_for_update(read=True)
+        )
+    ).scalar_one_or_none()
+    # None only if another request cleared the clock in between, which means
+    # the member stopped being privileged; this request still saw them so.
+    started = _as_utc(started) if started is not None else now
+    _adopt_grace_start(user, started)
+    return started
+
+
+def _adopt_grace_start(user: User, started: datetime) -> None:
+    """Give the request's copy of ``user`` the stored start without marking it
+    changed: the row already holds it, and a second write would be a no-op
+    UPDATE the request's flush issues for nothing."""
+    if sa_inspect(user, raiseerr=False) is None:
+        # Not a mapped instance (the unit tests pass plain namespaces).
+        user.mfa_grace_started_at = started
+        return
+    set_committed_value(user, "mfa_grace_started_at", started)
+
+
+_MFA_GRACE_NOTICE_SUBJECT = "Two-factor authentication is required for your access"
+# The Security tab, where setup is: plain /account opens the profile tab
+# (W07-2; the grace banner had the same fault, W05-11).
+_MFA_GRACE_NOTICE_URL = "/account?tab=security"
+_GRACE_NOTICES = "mfa_grace_notices"
+_grace_notice_tasks: set[asyncio.Task[None]] = set()
+
+
+def _mfa_grace_notice_message() -> str:
+    return (
+        "Your positions give you access to administration or health "
+        f"records, so two-factor authentication is now required. You have "
+        f"{settings.MFA_GRACE_DAYS} days to set it up under My Account > "
+        "Security; after that you will only be able to reach the setup "
+        "screens until it is done."
+    )
+
+
+def _stage_grace_notice(db: AsyncSession, user: User) -> None:
+    """Hold the notice until the transaction that started the clock commits.
+
+    Each notice is kept with the transaction it was staged in, the innermost
+    savepoint if there is one. A savepoint's release hands its notices to its
+    parent, and the outermost commit delivers only those that reached it, so a
+    savepoint that ended any other way (rolled back, or closed by a failed
+    flush) takes its notice with it. Only primitive values are kept: the
+    delivery runs after the request's session has closed.
+    """
+    sync = db.sync_session
+    staged_in = sync.get_nested_transaction() or sync.get_transaction()
+    db.info.setdefault(_GRACE_NOTICES, []).append(
+        (
+            staged_in,
+            {
+                "organization_id": str(user.organization_id),
+                "recipient_id": str(user.id),
+                "to_email": getattr(user, "email", None),
+                "subject": _MFA_GRACE_NOTICE_SUBJECT,
+                "message": _mfa_grace_notice_message(),
+                "action_url": _MFA_GRACE_NOTICE_URL,
+            },
+        )
+    )
+
+
+@event.listens_for(Session, "after_commit")
+def _deliver_grace_notices_after_commit(session: Session) -> None:
+    """Send what a committed grace start staged, on sessions of its own.
+
+    After the commit, so a crash between the two loses the notice rather than
+    repeating it (at most once, CLAUDE.md pitfall #36). That is the right side
+    to fail on: the grace banner shows on every screen until the member enrols.
+    The in-app row is written then too, so the share lock its foreign key takes
+    on the organization row is never held through the rest of the request.
+    """
+    staged = session.info.get(_GRACE_NOTICES)
+    if not staged:
+        return
+    # SQLAlchemy calls this for a savepoint's release too, while that
+    # savepoint is still the session's innermost transaction. Nothing is
+    # committed yet: what it staged now belongs to its parent.
+    released = session.get_nested_transaction()
+    if released is not None:
+        session.info[_GRACE_NOTICES] = [
+            (released.parent if tx is released else tx, notice) for tx, notice in staged
+        ]
+        return
+    # A session bound to a Connection someone else began a transaction on (the
+    # test fixture's outer transaction, a migration) has only released a
+    # savepoint at the connection: the start is not committed yet.
+    if isinstance(session.bind, Connection):
+        return
+    del session.info[_GRACE_NOTICES]
+    # Only what reached the committing transaction was committed. A notice
+    # still tied to a savepoint was staged in one that ended without being
+    # released: a failed flush inside it rolls it back through the flush's
+    # own subtransaction, which the rollback listener sees instead of it.
+    committing = session.get_transaction()
+    committed = [notice for tx, notice in staged if tx is committing]
+    if not committed:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return  # no event loop (a sync script): nothing in it starts a clock
+    from app.utils.security_notifications import deliver_security_notice
+
+    for notice in committed:
+        logger.info("MFA grace period started for user {}", notice["recipient_id"])
+        task = loop.create_task(deliver_security_notice(**notice))
+        _grace_notice_tasks.add(task)
+        task.add_done_callback(_grace_notice_tasks.discard)
+
+
+@event.listens_for(Session, "after_soft_rollback")
+def _forget_grace_notices(session: Session, previous_transaction: Any) -> None:
+    """A rollback takes back the starts made in the transaction it ended."""
+    staged = session.info.get(_GRACE_NOTICES)
+    if not staged:
+        return
+    if previous_transaction.parent is None and not previous_transaction.nested:
+        del session.info[_GRACE_NOTICES]
+        return
+    session.info[_GRACE_NOTICES] = [
+        (tx, notice) for tx, notice in staged if tx is not previous_transaction
+    ]
 
 
 async def get_current_user(
@@ -578,36 +747,6 @@ async def get_current_active_user(
             error_code=ErrorCode.AUTH_ACCOUNT_INACTIVE,
         )
     return current_user
-
-
-async def get_user_organization(
-    current_user: User = Depends(get_current_active_user),
-    db: AsyncSession = Depends(get_db),
-) -> Organization:
-    """Get the organization for the current user"""
-    result = await db.execute(
-        select(Organization).where(Organization.id == current_user.organization_id)
-    )
-    organization: Organization | None = result.scalar_one_or_none()
-
-    if not organization:
-        raise CodedHTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
-            error_code=ErrorCode.ORG_NOT_FOUND,
-        )
-
-    return organization
-
-
-# Convenience function for checking secretary position
-def require_secretary():
-    """Require user to have secretary permissions"""
-    return require_permission(
-        "settings.manage",
-        "settings.manage_contact_visibility",
-        "organization.update_settings",
-    )
 
 
 async def get_request_enabled_modules(

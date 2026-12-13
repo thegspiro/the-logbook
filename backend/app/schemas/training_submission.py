@@ -30,7 +30,7 @@ class FieldConfig(BaseModel):
 
     visible: bool = True
     required: bool = False
-    label: str = ""
+    label: str = Field("", max_length=255)
 
 
 class SelfReportConfigResponse(UTCResponseBase):
@@ -71,7 +71,10 @@ class SelfReportConfigUpdate(BaseModel):
     notify_officer_on_submit: Optional[bool] = None
     notify_member_on_decision: Optional[bool] = None
 
-    field_config: Optional[dict] = None
+    # Typed so each entry's visible/required/label hold the types the submit
+    # form and attachment_required() read: an untyped dict stored
+    # {"required": "no"} as given, and it read back truthy.
+    field_config: Optional[dict[str, FieldConfig]] = None
 
     allowed_training_types: Optional[list[str]] = None
     max_hours_per_submission: Optional[float] = Field(None, ge=0.5, le=FLOAT32_MAX)

@@ -1178,7 +1178,8 @@ the request into an actual issuance, loan or assignment in one step.
 
 1. Select **Fulfill** on the approved request.
 2. Choose how it goes out:
-   - **Checkout — returnable individual item** (a temporary loan)
+   - **Temporary loan — returnable individual item** _(2026-12-12; it read
+     **Checkout — …** before)_
    - **Assignment — assigned individual gear**
    - **Issuance — pool-tracked stock** (checked against the member's
      allowance unless you override it)
@@ -1193,15 +1194,16 @@ the request into an actual issuance, loan or assignment in one step.
    be a whole number of at least 1: a blank box or 0 is refused with "Enter a
    whole quantity of at least 1". (Before 2026-11-21 a blank box quietly issued
    the full requested quantity.)
-5. For a **Checkout**, set **Expected Return**, the day the item is due back.
+5. For a **Temporary loan**, set **Expected Return**, the day the item is due back.
    It must be in the future _(2026-12-10)_: a date today or earlier is
    refused, because the loan would be overdue the moment it was made. The field
-   appears for a checkout only. A date typed before you switch the method to
+   appears for a temporary loan only. A date typed before you switch the method to
    **Issuance** or **Assignment** is not sent.
 6. Confirm.
 
 The request then shows **Issued** and a line saying how and when, for example
-"Fulfilled via issuance on 8/11/2026". The line does not name who fulfilled it
+"Fulfilled via issuance on 8/11/2026"; a loan reads "Fulfilled via temporary
+loan" _(2026-12-12; it read "Fulfilled via checkout" before)_. The line does not name who fulfilled it
 or link to the record created. To trace it, find the issuance or loan by member
 and date.
 
@@ -2084,7 +2086,9 @@ by status (**Active and lost**, **Active** or **Lost**), or search. Then:
   kind, unlink it and link it again there. _(2026-12-05)_ If you pick a target
   and then search again, your pick is kept only if the new results still list
   it; otherwise nothing is picked, so **Move tag** cannot send the tag to
-  something no longer on the screen.
+  something no longer on the screen. _(2026-12-10)_ **Move tag** is also
+  greyed out while a search is still loading, so it cannot send the tag to the
+  pick you made in the previous results.
 - **Unlink** a tag. The register asks **Unlink this NFC tag?** first.
 - **CSV** downloads the register as filtered.
 
@@ -3505,6 +3509,15 @@ item picker and **Catalog Links** allow for this:
   "Nothing to check right now", which crews read as no check due. If a refresh
   fails after the list loaded, the list stays with "Your checklists could not
   be refreshed, so this list may be out of date."
+- **Check history that did not load says so** _(2026-12-10)_. If
+  **Completed checklists** cannot load your past checks, it reads "Your check
+  history could not be loaded." with **Try again**, instead of "No check
+  history found.", which read as though your checks had never been filed.
+
+  > **Screenshot needed** (`05-163-my-checklists-history-load-failed.png`):
+  > **My Checklists** with **Completed checklists** expanded, showing the red
+  > "Your check history could not be loaded." notice and **Try again**.
+
 - **Retrying an unscheduled check does not file it twice** _(2026-11-30)_. If
   **Submit** on a check started from **Unscheduled checklist** times out after
   the server saved it, the form says "Could not submit the check. Try again."
@@ -3571,6 +3584,11 @@ item picker and **Catalog Links** allow for this:
   a check that was ever filed part-way did neither when it was finished. A
   check still left incomplete does neither, whatever it found, so ask crews to
   finish a check that found a problem.
+- **A short count on a finished draft names who counted it** _(2026-12-10)_.
+  When a check filed part-way is finished and a count comes up short, the
+  restock report it raises now shows **Reported by** _member_ on **Apparatus
+  Inventory**, the same as a check submitted in one go. Before, it read only
+  **Reported**.
 - **A check filed part-way still gets the end-of-shift reminder**
   _(2026-11-26)_. The reminder used to stop as soon as anything was filed for
   that checklist.
@@ -3578,6 +3596,14 @@ item picker and **Catalog Links** allow for this:
   the truck's running total or the last check's number in its box. If the crew
   files the check without answering that item, the number is no longer recorded
   as a count, so it cannot reset the truck's stock.
+
+  > **Known limitation (EC2-49):** on a type-wide checklist, one used by every
+  > engine for example, that number and the seal shortcut come from whichever
+  > truck filed the checklist last, not necessarily the one in front of you,
+  > and the running total is one figure shared by every truck of that type.
+  > Count the item rather than accepting the number shown. This is waiting on
+  > an owner decision; see `docs/KNOWN_LIMITATIONS.md`.
+
 - **A dated item is judged on the earliest expiry date aboard**
   _(2026-11-26)_. After a
   top-up that left an expired lot on the truck, the item fails as expired until
@@ -4149,6 +4175,7 @@ the item list.
 | Labels print sideways on a thermal printer                            | Turn on **Auto-rotate for roll-fed**, and use the **PDF**                                                                                                                                                          |
 | Fleet Readiness says readiness could not be loaded                    | Select **Try again**. If it never loads for one position, that position may hold only the scheduling permission; it also needs **View equipment check templates and results** (EC2-36)                             |
 | My Checklists says your checklists could not be loaded                | A check may be due. Select **Try again**, or ask your shift officer; do not skip the shift check                                                                                                                   |
+| My Checklists says your check history could not be loaded             | Your past checks are still filed. Select **Try again** under **Completed checklists**                                                                                                                              |
 
 ---
 

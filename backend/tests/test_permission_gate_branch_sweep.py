@@ -78,6 +78,12 @@ ALLOWED = {
     # without a settings grant has no business editing settings at all.
     ("organizations.py", "PATCH", "/settings", "admin.access"),
     ("organizations.py", "PATCH", "/settings/email", "admin.access"),
+    # `notifications.manage` decides whether in-app subject lines are included
+    # in the recipient report, because they are the department-wide
+    # notification log's and that log is gated on it. Opening the report is
+    # `settings.manage` (owner decision, 2026-12-11); a notifications manager
+    # without a settings grant has no business on the email settings screen.
+    ("message_history.py", "GET", "/recipients", "notifications.manage"),
     # `training.manage` is required *in addition to* the compliance gate to
     # preview the officer report and the chief's escalation, which list
     # members' compliance by name (owner decision, 2026-12-09). It narrows

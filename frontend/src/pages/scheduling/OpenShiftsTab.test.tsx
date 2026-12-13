@@ -557,6 +557,26 @@ describe('OpenShiftsTab', () => {
       });
     });
 
+    it('does not offer an open seat that is held for the waiting list', async () => {
+      // The server refuses a direct signup for a role members are in line
+      // for, so the dialog says where the seat went instead of offering it.
+      const user = userEvent.setup();
+      mockGetOpenShifts.mockResolvedValue([
+        {
+          ...outreachShift,
+          outreach_roles: [{ role: 'educator', label: 'Educator', total: 1, filled: 0, remaining: 1, waiting: 1 }],
+        },
+      ]);
+      renderWithRouter(<OpenShiftsTab />);
+
+      const signupButtons = await screen.findAllByLabelText(/^Sign up for event on /);
+      await user.click(nth(signupButtons, 0));
+
+      expect(await screen.findByText(/held for members on its waiting list/)).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Confirm Sign Up' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('What would you like to do?')).not.toBeInTheDocument();
+    });
+
     it('falls back to the position picker when every role is taken', async () => {
       // A fully staffed sheet has no role to offer; the shift is still an
       // ordinary open shift and must not render an empty picker.

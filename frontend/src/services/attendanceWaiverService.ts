@@ -21,6 +21,8 @@ import type {
   AttendanceWaiverPositionOption,
   AttendanceWaiverRequest,
   AttendanceWaiverRequestPage,
+  AttendanceWaiverSeriesApproval,
+  AttendanceWaiverSeriesSubmit,
   AttendanceWaiverSubmit,
 } from '../types/attendanceWaiver';
 
@@ -118,6 +120,28 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
     return normalizeRequest(await waiverAttachmentService.submitWithAttachments<AttendanceWaiverRequest>(data, files));
   },
 
+  /**
+   * Ask to be excused from several occurrences of one series in one call:
+   * one request each, all made or none, and the deciders told once. A
+   * refusal names the occurrence. Requests come back in session order.
+   */
+  async submitSeries(data: AttendanceWaiverSeriesSubmit): Promise<AttendanceWaiverRequest[]> {
+    const response = await api.post<AttendanceWaiverRequest[]>(`${BASE}/series`, data);
+    return asArray(response.data).map(normalizeRequest);
+  },
+
+  /** `submitSeries` with the same documents filed with each request. */
+  async submitSeriesWithAttachments(
+    data: AttendanceWaiverSeriesSubmit,
+    files: readonly File[]
+  ): Promise<AttendanceWaiverRequest[]> {
+    if (!takesDocuments) throw new Error('Documents cannot be filed with this request.');
+    const { waiverAttachmentService } = await loadAttachmentService();
+    return asArray(await waiverAttachmentService.submitSeriesWithAttachments<AttendanceWaiverRequest>(data, files)).map(
+      normalizeRequest
+    );
+  },
+
   /** File more documents with the caller's own pending request. */
   async addAttachments(requestId: string, files: readonly File[]): Promise<AttendanceWaiverRequest> {
     if (!takesDocuments) throw new Error('Documents cannot be filed with this request.');
@@ -183,6 +207,26 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
       note,
     });
     return normalizeRequest(response.data);
+  },
+
+  /**
+   * Approve `requestIds` of one series submission, earliest first: the ones
+   * the decider was shown, and only those. Any the server cannot approve
+   * (past the member's limit, closed, waiting on the member) stay pending and
+   * come back with the reason.
+   */
+  async approveSeries(batchId: string, requestIds: string[], note?: string): Promise<AttendanceWaiverSeriesApproval> {
+    const response = await api.post<AttendanceWaiverSeriesApproval>(
+      `${BASE}/series/${encodeURIComponent(batchId)}/approve`,
+      { request_ids: requestIds, note }
+    );
+    return {
+      approved: asArray(response.data.approved).map(normalizeRequest),
+      left_pending: asArray(response.data.left_pending).map((left) => ({
+        request: normalizeRequest(left.request),
+        reason: left.reason,
+      })),
+    };
   },
 
   async deny(requestId: string, note: string): Promise<AttendanceWaiverRequest> {

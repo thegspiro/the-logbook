@@ -66,8 +66,15 @@ app/api/v1/endpoints/apparatus.py::list_driver_exception_approvers
 # any request, and how many wait on them), for the navigation's link.
 # Removing a document (2026-11-23): the member's alone, on their own pending
 # request (403 for a decider, 404 for anyone else), as adding one is.
+# A series (2026-12-10): submitting one, with or without documents, acts only
+# on current_user like submit; each event id is loaded org-scoped (another
+# department's is a 404) and must belong to one series.
+# Approving a series (2026-12-12) is approve for each pending request of one
+# submission: the series is read org- and workflow-scoped (another
+# department's is a 404) and its decider is checked as for one request.
 app/api/v1/endpoints/attendance_waiver_requests.py::add_attendance_waiver_attachments
 app/api/v1/endpoints/attendance_waiver_requests.py::approve_attendance_waiver_request
+app/api/v1/endpoints/attendance_waiver_requests.py::approve_attendance_waiver_series
 app/api/v1/endpoints/attendance_waiver_requests.py::confirm_attendance_waiver_request
 app/api/v1/endpoints/attendance_waiver_requests.py::deny_attendance_waiver_request
 app/api/v1/endpoints/attendance_waiver_requests.py::download_attendance_waiver_attachment
@@ -83,6 +90,8 @@ app/api/v1/endpoints/attendance_waiver_requests.py::request_attendance_waiver_in
 app/api/v1/endpoints/attendance_waiver_requests.py::respond_attendance_waiver_request
 app/api/v1/endpoints/attendance_waiver_requests.py::submit_attendance_waiver_request
 app/api/v1/endpoints/attendance_waiver_requests.py::submit_attendance_waiver_request_with_attachments
+app/api/v1/endpoints/attendance_waiver_requests.py::submit_attendance_waiver_series
+app/api/v1/endpoints/attendance_waiver_requests.py::submit_attendance_waiver_series_with_attachments
 app/api/v1/endpoints/attendance_waiver_requests.py::withdraw_attendance_waiver_request
 
 app/api/v1/endpoints/auth.py::change_password
@@ -362,7 +371,10 @@ app/api/v1/endpoints/medical_screening.py::set_my_appointment
 # 404 otherwise; withdraw is the member's alone; override needs a Chief.
 # Asking the member a question needs may_decide; answering it is the
 # member's alone, as for training. Attention answers only about the caller.
+# Submitting a series acts only on current_user, as for training (2026-12-10).
+# Approving a series needs may_decide on it, as for training (2026-12-12).
 app/api/v1/endpoints/meeting_waiver_requests.py::approve_meeting_waiver_request
+app/api/v1/endpoints/meeting_waiver_requests.py::approve_meeting_waiver_series
 app/api/v1/endpoints/meeting_waiver_requests.py::confirm_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::deny_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::get_meeting_waiver_attention
@@ -375,6 +387,7 @@ app/api/v1/endpoints/meeting_waiver_requests.py::override_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::request_meeting_waiver_info
 app/api/v1/endpoints/meeting_waiver_requests.py::respond_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::submit_meeting_waiver_request
+app/api/v1/endpoints/meeting_waiver_requests.py::submit_meeting_waiver_series
 app/api/v1/endpoints/meeting_waiver_requests.py::withdraw_meeting_waiver_request
 
 app/api/v1/endpoints/member_badges.py::get_member_badge
@@ -480,6 +493,13 @@ app/api/v1/endpoints/scheduling.py::get_shift_handoff
 # shift outside the caller's org). Returns names of members seated on it.
 app/api/v1/endpoints/scheduling.py::get_shift_trainee_report_requirement
 app/api/v1/endpoints/scheduling.py::get_standing_claim_for_shift
+# Any member, as signup_for_shift is: the member puts only themselves in line,
+# on a sheet resolved in their own organization, through the eligibility and
+# signup-window checks their own signup passes.
+app/api/v1/endpoints/scheduling.py::join_shift_waitlist
+# Any member: removes only the caller's own place, matched on their user id
+# and organization.
+app/api/v1/endpoints/scheduling.py::leave_shift_waitlist
 app/api/v1/endpoints/scheduling.py::list_apparatus_options
 app/api/v1/endpoints/scheduling.py::list_basic_apparatus
 app/api/v1/endpoints/scheduling.py::list_exchange_candidates

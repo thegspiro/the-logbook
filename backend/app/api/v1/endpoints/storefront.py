@@ -204,6 +204,7 @@ def _window_payload(
     order_count: int = 0,
     total_sales: Decimal = Decimal("0"),
     outstanding: Decimal = Decimal("0"),
+    has_orders: bool = False,
 ) -> Dict[str, Any]:
     return {
         "id": window.id,
@@ -227,6 +228,7 @@ def _window_payload(
         "cancelled_at": window.cancelled_at,
         "notes": window.notes,
         "order_count": order_count,
+        "has_orders": has_orders,
         "total_sales": total_sales,
         "outstanding_balance": outstanding,
         "offerings": [
@@ -608,7 +610,10 @@ async def send_store_notification_test(
         )
     try:
         result = await StorefrontPreviewService(db).send_test(
-            notice, str(current_user.organization_id), current_user.email
+            notice,
+            str(current_user.organization_id),
+            current_user.email,
+            sent_by=str(current_user.id),
         )
     except PreviewNotAvailable as exc:
         raise HTTPException(status_code=404, detail=safe_error_detail(exc))
@@ -878,6 +883,7 @@ async def list_windows(
             order_count=rollups[window.id]["order_count"],
             total_sales=rollups[window.id]["gross_sales"],
             outstanding=rollups[window.id]["outstanding"],
+            has_orders=rollups[window.id]["has_orders"],
         )
         for window in windows
     ]

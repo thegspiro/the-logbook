@@ -145,7 +145,7 @@ describe('RequestFeedbackSection follow-up', () => {
     expect(screen.queryByRole('button', { name: 'Save note' })).not.toBeInTheDocument();
   });
 
-  it('removes the note when the box is emptied', async () => {
+  it('sends an explicit null to remove the note when the box is emptied', async () => {
     const user = userEvent.setup();
     getRequestFeedback.mockResolvedValue(FOLLOWED_UP);
     changeFollowUpNote.mockResolvedValue({ ...FOLLOWED_UP, follow_up: { ...FOLLOWED_UP.follow_up, note: null } });
@@ -155,7 +155,9 @@ describe('RequestFeedbackSection follow-up', () => {
     await user.clear(screen.getByLabelText(/What was done/));
     await user.click(screen.getByRole('button', { name: 'Save note' }));
 
-    expect(changeFollowUpNote).toHaveBeenCalledWith('r1', undefined);
+    // null, not undefined: undefined drops the key from the JSON, and on an
+    // update an omitted key means "leave it alone" (CLAUDE.md pitfall #1).
+    expect(changeFollowUpNote).toHaveBeenCalledWith('r1', null);
     expect(await screen.findByRole('button', { name: 'Add a note' })).toBeInTheDocument();
   });
 

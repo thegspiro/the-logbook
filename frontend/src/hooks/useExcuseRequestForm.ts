@@ -14,7 +14,6 @@ import { AttendanceWaiverReasonText } from '../constants/enums';
 import type { AttendanceWaiverEligibility, AttendanceWaiverRequest } from '../types/attendanceWaiver';
 import type { AttendanceWaiverWorkflow } from '../utils/attendanceWaiverWorkflows';
 import { capSummary } from '../utils/attendanceWaivers';
-import { getErrorMessage } from '../utils/errorHandling';
 import type { WaiverAttachmentSelection } from '../components/waivers/WaiverAttachmentField';
 import { WaiverAttachmentMode } from '../services/waiverAttachmentService';
 
@@ -29,12 +28,6 @@ const NO_DOCUMENTS: WaiverAttachmentSelection = { files: [], valid: true };
 
 const SEND_FAILED = 'Your request could not be sent. Try again.';
 
-/** One occurrence of a series to ask about, and how to name it to the member. */
-export interface ExcuseRequestTarget {
-  event_id: string;
-  label: string;
-}
-
 export const useExcuseRequestForm = (
   eligibility: AttendanceWaiverEligibility | null,
   workflow: AttendanceWaiverWorkflow
@@ -44,8 +37,7 @@ export const useExcuseRequestForm = (
   const [documents, setDocuments] = useState<WaiverAttachmentSelection>(NO_DOCUMENTS);
   const [documentMissing, setDocumentMissing] = useState(false);
   const [summaryFocus, setSummaryFocus] = useState(0);
-  const { errors, formError, setErrors, setFormError, setFromApiError, summary, clear } =
-    useFieldErrors(EXCUSE_REQUEST_FIELDS);
+  const { errors, formError, setErrors, setFromApiError, summary, clear } = useFieldErrors(EXCUSE_REQUEST_FIELDS);
 
   const showCategory = (eligibility?.categories.length ?? 0) > 0;
   const categoryRequired = showCategory && Boolean(eligibility?.category_required);
@@ -121,30 +113,28 @@ export const useExcuseRequestForm = (
   };
 
   /**
-   * Send the same request for each occurrence of a series, in order: one
-   * request each (owner decision 2026-12-05). Stops at the first the server
-   * refuses and puts that refusal on the form, naming the occurrence, since
-   * the same refusal is likely for the rest. Returns the ids sent and whether
-   * every one was, so the caller can send only the rest on a retry.
+   * Send the request for every listed occurrence of a series in one
+   * submission (owner decision 2026-12-10): one request each, all made or
+   * none, and the deciders told once. Throws after putting the server's
+   * refusal on the form; a refusal about one occurrence already names it.
    */
-  const sendEach = async (targets: readonly ExcuseRequestTarget[]): Promise<{ sent: string[]; complete: boolean }> => {
-    const sent: string[] = [];
-    for (const target of targets) {
-      try {
-        await post(target.event_id);
-        sent.push(target.event_id);
-      } catch (err: unknown) {
-        // A field error reads the same for every occurrence, so it goes on
-        // the field; anything else is about this occurrence and says so.
-        const placed = setFromApiError(err, SEND_FAILED);
-        if (Object.keys(placed).length === 0) {
-          setFormError(`${target.label}: ${getErrorMessage(err, SEND_FAILED)}`);
-        }
-        setSummaryFocus((n) => n + 1);
-        return { sent, complete: false };
-      }
+  const sendSeries = async (eventIds: readonly string[]): Promise<AttendanceWaiverRequest[]> => {
+    // `|| undefined` omits a blank field (pitfall #1), as `post` does.
+    const body = {
+      event_ids: [...eventIds],
+      category: (showCategory && category) || undefined,
+      reason: (showReason && reason.trim()) || undefined,
+    };
+    const files = attachmentMode === WaiverAttachmentMode.OFF ? [] : documents.files;
+    try {
+      return files.length > 0
+        ? await workflow.service.submitSeriesWithAttachments(body, files)
+        : await workflow.service.submitSeries(body);
+    } catch (err: unknown) {
+      setFromApiError(err, SEND_FAILED);
+      setSummaryFocus((n) => n + 1);
+      throw err;
     }
-    return { sent, complete: true };
   };
 
   return {
@@ -171,7 +161,7 @@ export const useExcuseRequestForm = (
     reset,
     validate,
     send,
-    sendEach,
+    sendSeries,
   };
 };
 

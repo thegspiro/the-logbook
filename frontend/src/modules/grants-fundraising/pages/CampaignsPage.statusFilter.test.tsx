@@ -7,6 +7,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { ConfirmProvider } from '@/contexts/ConfirmContext';
 
 const mockCheckPermission = vi.fn();
 const mockListCampaigns = vi.fn();
@@ -35,9 +36,11 @@ describe('CampaignsPage — status filter from the URL', () => {
 
   it('applies ?status=active from the dashboard link as the initial filter', async () => {
     render(
-      <MemoryRouter initialEntries={['/grants/campaigns?status=active']}>
-        <CampaignsPage />
-      </MemoryRouter>
+      <ConfirmProvider>
+        <MemoryRouter initialEntries={['/grants/campaigns?status=active']}>
+          <CampaignsPage />
+        </MemoryRouter>
+      </ConfirmProvider>
     );
 
     await waitFor(() => {
@@ -47,9 +50,11 @@ describe('CampaignsPage — status filter from the URL', () => {
 
   it('loads every campaign when no status is in the URL', async () => {
     render(
-      <MemoryRouter initialEntries={['/grants/campaigns']}>
-        <CampaignsPage />
-      </MemoryRouter>
+      <ConfirmProvider>
+        <MemoryRouter initialEntries={['/grants/campaigns']}>
+          <CampaignsPage />
+        </MemoryRouter>
+      </ConfirmProvider>
     );
 
     await waitFor(() => {
@@ -59,9 +64,11 @@ describe('CampaignsPage — status filter from the URL', () => {
 
   it('falls back to unfiltered when the URL carries a status this page does not recognize', async () => {
     render(
-      <MemoryRouter initialEntries={['/grants/campaigns?status=archived']}>
-        <CampaignsPage />
-      </MemoryRouter>
+      <ConfirmProvider>
+        <MemoryRouter initialEntries={['/grants/campaigns?status=archived']}>
+          <CampaignsPage />
+        </MemoryRouter>
+      </ConfirmProvider>
     );
 
     // A stale bookmark or a typo should not silently apply a filter that
@@ -75,9 +82,11 @@ describe('CampaignsPage — status filter from the URL', () => {
   it('says the campaigns could not be loaded instead of that there are none', async () => {
     mockListCampaigns.mockRejectedValue(new Error('Server error'));
     render(
-      <MemoryRouter initialEntries={['/grants/campaigns']}>
-        <CampaignsPage />
-      </MemoryRouter>
+      <ConfirmProvider>
+        <MemoryRouter initialEntries={['/grants/campaigns']}>
+          <CampaignsPage />
+        </MemoryRouter>
+      </ConfirmProvider>
     );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);

@@ -78,8 +78,10 @@ from app.services.member_leave_service import MemberLeaveService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.notifications_service import NotificationsService
 from app.services.position_recipients import current_holder_ids
-from app.services.qualification_service import trainer_qualification
-from app.services.scheduling_module_config_service import department_seat_labels
+from app.services.scheduling_module_config_service import (
+    department_seat_labels,
+    load_trainer_cards,
+)
 from app.services.shift_eligibility_service import (
     DEFAULT_LATE_SIGNUP_GRACE_MINUTES,
     DEFAULT_SIGNUP_CLOSES_MINUTES_BEFORE,
@@ -2980,6 +2982,7 @@ class SchedulingService:
                         update_data["min_staffing"] = apparatus_min_staffing
 
             old_officer_id = shift.shift_officer_id
+            old_when = (shift.shift_date, shift.start_time, shift.end_time)
 
             # Moving a shift's apparatus or date changes what its drivers are
             # qualified against. Without this, the block is trivially
@@ -3012,6 +3015,23 @@ class SchedulingService:
 
             await self.db.commit()
             await self.db.refresh(shift)
+            if (shift.shift_date, shift.start_time, shift.end_time) != old_when:
+                # Moved off a time it overlapped: a member in line elsewhere
+                # whom this shift was in the way of can now be seated. So can
+                # one in this sheet's own line, if it is a sheet, whose other
+                # shift it has moved clear of, but only while the sheet sits
+                # on its event's time. An edit made here moves the sheet and
+                # not the event; seating a member because they are free at
+                # the sheet's new time would record them as going to an event
+                # that is still when they are not.
+                if await self._sheet_is_on_its_events_time(shift, organization_id):
+                    await self._promote_sheet_waitlist(shift_id, organization_id)
+                await self._promote_nearby_waitlists(
+                    shift_id,
+                    organization_id,
+                    near_dates=[old_when[0], shift.shift_date],
+                )
+                await self.db.refresh(shift)
             return shift, None
         except Exception as e:
             await self.db.rollback()
@@ -3066,8 +3086,16 @@ class SchedulingService:
                     f"Remove the reports first."
                 )
 
+            # Read before the row goes: the lines nearby are found by date.
+            shift_date = shift.shift_date
             await self.db.delete(shift)
             await self.db.commit()
+            # Its seats went with it, without passing through the per-seat
+            # sync: a member in line elsewhere whom this shift was in the way
+            # of can now be seated.
+            await self._promote_nearby_waitlists(
+                shift_id, organization_id, near_dates=[shift_date]
+            )
             return True, None
         except Exception as e:
             await self.db.rollback()
@@ -3354,6 +3382,10 @@ class SchedulingService:
             await self._cancel_swaps_for_vacated_seats(
                 organization_id, shift_ids=[shift_id]
             )
+            # Every seat on the shift is gone at once, without passing
+            # through the per-seat sync: a member in line elsewhere whom this
+            # shift was in the way of can now be seated.
+            await self._promote_nearby_waitlists(shift_id, organization_id)
             return shift, None
         except Exception as e:
             await self.db.rollback()
@@ -5519,12 +5551,22 @@ class SchedulingService:
         seat_override: Optional[bool] = None,
         allow_on_leave: bool = False,
         trainer_waived: bool = False,
+        availability_only: bool = False,
     ) -> Optional[str]:
         """Validate the live state needed to place a member in a shift seat.
 
+        ``availability_only`` stops after the checks on the member and the
+        shift (mutable, not past, active, not already on it, no overlapping
+        shift, leave, approved time off) and before anything about a seat. It
+        is for a signup sheet's waiting list (2026-12-12): a member joining it
+        is asking for a seat that is, by definition, taken, so the seat checks
+        would always refuse; they run when a seat frees and the member is
+        actually placed.
+
         ``trainer_waived`` is the officer's call (owner decision, 2026-12-10).
-        While a trainee rides a driver or officer training seat, the real seat
-        beside it is for a designated trainer, and a member cannot put
+        While the shift has a training seat for a seat the department has
+        named a trainer card for (from the moment it is added, 2026-12-11),
+        the real seat is for a designated trainer, and a member cannot put
         themselves in it without the card: not by signup, standing claim,
         swap or pickup. An officer assigning from the roster may still seat a
         qualified member who is not a trainer, and the shift goes on saying a
@@ -5674,6 +5716,9 @@ class SchedulingService:
             if time_off.scalar():
                 return "Member has approved time off for this date"
 
+        if availability_only:
+            return None
+
         # Raises UnknownSeatError for a seat the shift does not have, which
         # every caller carries up as a 422 — one rule for signup, assignment,
         # swaps, offers and pickups alike.
@@ -5693,24 +5738,10 @@ class SchedulingService:
             else None
         )
         training_tokens = self._training_tokens(shift)
-        if (
-            not trainer_waived
-            and position_value
-            and training_base is None
-            and trainer_qualification(position_value)
-        ):
+        if not trainer_waived and position_value and training_base is None:
             seat_key = str(position_value).casefold()
-            # A locking read, for the reason given on filled_query below: the
-            # trainee who signed up a moment ago committed after this
-            # transaction's snapshot was taken, and a plain read would not
-            # see them.
-            awaiting = await self._seats_with_trainees(
-                organization_id,
-                [shift],
-                exclude_assignment_ids=excluded,
-                locking=True,
-            )
-            if seat_key in awaiting.get(str(shift.id), set()):
+            reserved = await self._trainer_seats(organization_id, [shift])
+            if seat_key in reserved.get(str(shift.id), set()):
                 from app.services.shift_eligibility_service import (
                     ShiftEligibilityService,
                 )
@@ -5723,10 +5754,9 @@ class SchedulingService:
                         await department_seat_labels(self.db, organization_id),
                     )
                     return (
-                        f"A trainee is riding the {seat} training seat on this "
-                        f"{context}, so the {seat} seat is for a designated "
-                        f"{seat} trainer. An officer can assign you if no "
-                        f"trainer is available"
+                        f"This {context} has a {seat} training seat, so the "
+                        f"{seat} seat is for a designated {seat} trainer. An "
+                        f"officer can assign you if no trainer is available"
                     )
         candidate: Optional[User] = None
         if enforce_position_eligibility:
@@ -5958,8 +5988,15 @@ class SchedulingService:
         seat_override: Optional[bool] = None,
         override_reason: Optional[str] = None,
         allow_on_leave: bool = False,
+        from_waitlist: bool = False,
     ) -> Tuple[Optional[ShiftAssignment], Optional[str]]:
         """Create a new shift assignment.
+
+        ``from_waitlist`` marks a member seated from a signup sheet's waiting
+        list. It changes only the notice they are sent, which says a seat
+        opened and is emailed whatever the department's assignment-email
+        setting: they did not tap anything just now, so nothing else tells
+        them.
 
         ``allow_on_leave`` lets a member on a leave of absence take the seat
         (owner decision 2026-12-01). Only the member's own tap on the signup
@@ -6117,6 +6154,7 @@ class SchedulingService:
                     position=assigned_position or "",
                     organization_id=organization_id,
                     outreach_role=assignment_data.get("outreach_role"),
+                    from_waitlist=from_waitlist,
                 )
                 await self.db.commit()
 
@@ -6583,75 +6621,55 @@ class SchedulingService:
             if program_id:
                 data["training_program_id"] = program_id
 
-    async def _seats_with_trainees(
-        self,
-        organization_id: UUID | str,
-        shifts: Sequence[Any],
-        exclude_assignment_ids: Optional[Set[str]] = None,
-        locking: bool = False,
+    async def _trainer_seats(
+        self, organization_id: UUID | str, shifts: Sequence[Any]
     ) -> Dict[str, Set[str]]:
-        """shift id -> the seats (casefolded) whose training seat holds a trainee.
+        """shift id -> the seats (casefolded) that are a designated trainer's.
 
-        ``locking`` makes the roster read a locking one, for the caller that
-        decides a signup on the answer and already holds the shift's row
-        lock: under REPEATABLE READ only a locking read sees a trainee who
-        committed after the transaction's first read. The calendar and the
-        roster's status line read without it.
+        A seat is a trainer's from the moment the shift has a training seat
+        for it, trainee or no trainee (owner decision, 2026-12-11; it used to
+        wait for a trainee to sign up), and only where the department has
+        named a trainer card for that seat. Read from the shift itself, so a
+        caller that holds the shift's row lock decides on what is committed.
 
-        Only seats that have a trainer rule (driver, officer): those are the
-        ones where a trainee on board changes who may hold the real seat. A
-        shift with no such training seat costs no query.
+        A shift with no training seat costs no query.
         """
-        governed: Dict[str, Dict[str, str]] = {}
+        listed: Dict[str, Set[str]] = {}
         for shift in shifts:
-            tokens: Dict[str, str] = {}
-            for seat in normalize_training_positions(
-                getattr(shift, "training_positions", None)
-            ):
-                token = training_seat_token(seat["position"])
-                if (
-                    token
-                    and trainer_qualification(seat["position"])
-                    and self.training_seat_on_shift(shift, token) is not None
-                ):
-                    tokens[token.casefold()] = seat["position"].casefold()
-            if tokens:
-                governed[str(shift.id)] = tokens
-        if not governed:
+            seats = {
+                seat["position"].casefold()
+                for seat in normalize_training_positions(
+                    getattr(shift, "training_positions", None)
+                )
+                if self.training_seat_on_shift(
+                    shift, training_seat_token(seat["position"])
+                )
+                is not None
+            }
+            if seats:
+                listed[str(shift.id)] = seats
+        if not listed:
             return {}
-        roster_query = select(
-            ShiftAssignment.id, ShiftAssignment.shift_id, ShiftAssignment.position
-        ).where(
-            ShiftAssignment.shift_id.in_(list(governed)),
-            ShiftAssignment.organization_id == str(organization_id),
-            ShiftAssignment.assignment_status.notin_(self.INACTIVE_ASSIGNMENT_STATUSES),
-        )
-        if locking:
-            roster_query = roster_query.with_for_update()
-        rows = await self.db.execute(roster_query)
-        excluded = {str(value) for value in (exclude_assignment_ids or set())}
-        found: Dict[str, Set[str]] = {}
-        for assignment_id, shift_id, position in rows.all():
-            if str(assignment_id) in excluded:
-                continue
-            token = str(getattr(position, "value", position) or "").casefold()
-            base = governed.get(str(shift_id), {}).get(token)
-            if base:
-                found.setdefault(str(shift_id), set()).add(base)
-        return found
+        cards = await load_trainer_cards(self.db, organization_id)
+        governed = {
+            shift_id: {seat for seat in seats if seat in cards}
+            for shift_id, seats in listed.items()
+        }
+        return {shift_id: seats for shift_id, seats in governed.items() if seats}
 
     async def training_trainer_status(
         self, organization_id: UUID | str, shifts: Sequence[Any]
     ) -> Dict[str, Dict[str, Optional[str]]]:
-        """shift id -> seat -> the trainer in it, for seats with a trainee on board.
+        """shift id -> seat -> the trainer in it, for seats that are a trainer's.
 
-        A seat appears only while a trainee holds its training seat. Its value
+        A seat appears while the shift has a training seat for it and the
+        department has named its trainer card (``_trainer_seats``). Its value
         is the user id of the designated trainer in the real seat, or None
         when that seat is empty or held by a member without the trainer card:
         the "trainer needed" state the roster flags. Where several members
         hold the seat, the first seated trainer is the one named.
         """
-        with_trainees = await self._seats_with_trainees(organization_id, shifts)
+        with_trainees = await self._trainer_seats(organization_id, shifts)
         if not with_trainees:
             return {}
         # Imported here: the eligibility service imports this module.
@@ -6698,7 +6716,7 @@ class SchedulingService:
         shown a button whose only outcome is the refusal in
         ``_validate_assignment_candidate``.
         """
-        with_trainees = await self._seats_with_trainees(organization_id, shifts)
+        with_trainees = await self._trainer_seats(organization_id, shifts)
         if not with_trainees:
             return {}
         from app.services.shift_eligibility_service import ShiftEligibilityService
@@ -7226,6 +7244,9 @@ class SchedulingService:
                 )
             )
             if not is_outreach:
+                # Nothing of its own to sync, but giving up a duty shift can
+                # be what lets a member in line elsewhere be seated.
+                await self._promote_nearby_waitlists(shift_id, organization_id)
                 return
             from app.services.event_staffing_service import (
                 promote_after_sync,
@@ -7242,6 +7263,129 @@ class SchedulingService:
             logger.warning(
                 "Could not sync volunteer RSVPs for shift {}: {}", shift_id, e
             )
+        await self._promote_sheet_waitlist(shift_id, organization_id)
+        await self._promote_nearby_waitlists(shift_id, organization_id)
+
+    async def _sheet_is_on_its_events_time(
+        self, shift: Shift, organization_id: UUID | str
+    ) -> bool:
+        """Whether a signup sheet starts when the event it staffs does."""
+        if not shift.is_outreach:
+            return False
+        from app.services.event_staffing_service import sheet_event
+
+        event = await sheet_event(self.db, str(shift.id), str(organization_id))
+        if event is None:
+            return False
+        return _as_utc(event.start_datetime) == _as_utc(shift.start_time)
+
+    async def _promote_nearby_waitlists(
+        self,
+        shift_id: UUID | str,
+        organization_id: UUID | str,
+        near_dates: Optional[Sequence[Any]] = None,
+    ) -> None:
+        """Try the lines of signup sheets a seat change elsewhere may unblock.
+
+        A member in line who holds an overlapping shift when their seat frees
+        is passed over and keeps their place. When they give that shift up,
+        nothing has changed on the sheet itself, so its line would stand
+        beside an open seat until some unrelated change. Every seat change
+        therefore also tries the lines of sheets within a day of the shift
+        that changed, the window the overlap rule itself looks at. Promotion
+        runs its usual checks; a sheet with no open seat seats nobody.
+
+        ``near_dates`` names the dates to look around when the shift's own
+        row cannot say: it was deleted, or it was moved and the date it left
+        matters as much as the one it reached.
+        """
+        if getattr(self, "_promoting_sheet_waitlist", False):
+            return
+        try:
+            from app.models.training import ShiftWaitlistEntry
+
+            dates = [d for d in (near_dates or []) if d is not None]
+            if near_dates is None:
+                shift_date = await self.db.scalar(
+                    select(Shift.shift_date).where(
+                        Shift.id == str(shift_id),
+                        Shift.organization_id == str(organization_id),
+                    )
+                )
+                dates = [shift_date] if shift_date is not None else []
+            if not dates:
+                return
+            nearby = (
+                (
+                    await self.db.execute(
+                        select(Shift.id)
+                        .join(
+                            ShiftWaitlistEntry,
+                            ShiftWaitlistEntry.shift_id == Shift.id,
+                        )
+                        .where(
+                            Shift.organization_id == str(organization_id),
+                            ShiftWaitlistEntry.organization_id == str(organization_id),
+                            Shift.id != str(shift_id),
+                            or_(
+                                *(
+                                    Shift.shift_date.between(
+                                        day - timedelta(days=1),
+                                        day + timedelta(days=1),
+                                    )
+                                    for day in dates
+                                )
+                            ),
+                        )
+                        .distinct()
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        except Exception as e:
+            await self.db.rollback()
+            logger.warning(
+                "Could not look for waiting lists near shift {}: {}", shift_id, e
+            )
+            return
+        for sheet_id in nearby:
+            await self._promote_sheet_waitlist(sheet_id, organization_id)
+
+    async def _promote_sheet_waitlist(
+        self, shift_id: UUID | str, organization_id: UUID | str
+    ) -> None:
+        """Seat waiting members in seats a committed change freed.
+
+        Owner decision, 2026-12-12. Reached from ``_sync_outreach_rsvps``, the
+        one place every seat change on a signup sheet passes through once it
+        has committed, so no way of freeing a seat is missed. Seating a member
+        is itself a seat change and comes back here; the flag lets the pass
+        already running carry on instead of starting another inside it. A
+        failure never undoes the seat change it follows.
+        """
+        if getattr(self, "_promoting_sheet_waitlist", False):
+            return
+        self._promoting_sheet_waitlist = True
+        # Seating a member runs create_assignment on this same service, which
+        # resets what the assignment that led here reported about itself. The
+        # endpoint still has to read that (a seat override is audited from
+        # it), so it is put back whatever the promotion did.
+        overrode_seat = self.last_assignment_overrode_seat
+        warnings = self.last_assignment_warnings
+        try:
+            from app.services.sheet_waitlist_service import promote_waitlist
+
+            await promote_waitlist(self, str(shift_id), str(organization_id))
+        except Exception as e:
+            await self.db.rollback()
+            logger.warning(
+                "Could not seat the waiting list for shift {}: {}", shift_id, e
+            )
+        finally:
+            self._promoting_sheet_waitlist = False
+            self.last_assignment_overrode_seat = overrode_seat
+            self.last_assignment_warnings = warnings
 
     async def _sync_outreach_credit(
         self, shift_id: UUID | str, organization_id: UUID | str
@@ -7393,9 +7537,17 @@ class SchedulingService:
         position: str,
         organization_id: UUID | str,
         outreach_role: Optional[str] = None,
+        from_waitlist: bool = False,
     ) -> None:
         """Send in-app (and optionally email) notification when a
         member is assigned to a shift.
+
+        ``from_waitlist``: the member was seated from a signup sheet's waiting
+        list. The notice says so, and is sent and emailed even where the
+        department has assignment notices or their email switched off: those
+        settings are about telling a member what they or an officer just did,
+        and nobody did this in front of them. Their own email preference
+        (``EmailKind.SHIFT_NOTICES``) still decides.
 
         Reads ``org.settings["scheduling_assignment"]`` to decide
         whether to notify and whether to send email.  Failures are
@@ -7410,7 +7562,7 @@ class SchedulingService:
                 return
 
             assign_cfg = (org.settings or {}).get("scheduling_assignment", {})
-            if not assign_cfg.get("notify_on_assignment", True):
+            if not from_waitlist and not assign_cfg.get("notify_on_assignment", True):
                 return
 
             shift_result = await self.db.execute(
@@ -7439,7 +7591,13 @@ class SchedulingService:
             org_tz = ZoneInfo(org.timezone if org.timezone else "America/New_York")
 
             wording = await shift_wording(self.db, shift)
-            if wording.is_outreach:
+            if from_waitlist:
+                lead_in = (
+                    f"A seat opened up, so you are off the waiting list and "
+                    f"signed up as {position_label} for "
+                    f"{wording.dated(shift_date_str)}"
+                )
+            elif wording.is_outreach:
                 lead_in = (
                     f"You are signed up as {position_label} for "
                     f"{wording.dated(shift_date_str)}"
@@ -7486,11 +7644,15 @@ class SchedulingService:
                 DEFAULT_SHIFT_ASSIGNMENT_TEXT,
             )
 
-            wants_email = assign_cfg.get("send_email", False)
+            wants_email = from_waitlist or assign_cfg.get("send_email", False)
 
             await self._send_notification(
                 recipient_ids={str(user_id)},
-                subject=f"New {wording.noun_title} Assignment",
+                subject=(
+                    "A seat opened up for you"
+                    if from_waitlist
+                    else f"New {wording.noun_title} Assignment"
+                ),
                 message=message,
                 category="shift_assignment",
                 organization_id=organization_id,
@@ -7500,7 +7662,13 @@ class SchedulingService:
                 email_kind=EmailKind.SHIFT_NOTICES,
                 email_cc=assign_cfg.get("cc_emails", []),
                 email_template_type="shift_assignment",
-                email_template=EmailTemplateType.SHIFT_ASSIGNMENT,
+                # A seat from the waiting list is emailed as the message
+                # above, in the plain shell: the department's assignment
+                # template says the member was assigned, not that a seat
+                # opened for them.
+                email_template=(
+                    None if from_waitlist else EmailTemplateType.SHIFT_ASSIGNMENT
+                ),
                 email_context={
                     "recipient_name": await self._member_display_name(user_id),
                     "position": position_label,
@@ -7533,9 +7701,13 @@ class SchedulingService:
                     **wording.template_context(),
                 },
                 email_defaults=(
-                    DEFAULT_SHIFT_ASSIGNMENT_SUBJECT,
-                    DEFAULT_SHIFT_ASSIGNMENT_HTML,
-                    DEFAULT_SHIFT_ASSIGNMENT_TEXT,
+                    None
+                    if from_waitlist
+                    else (
+                        DEFAULT_SHIFT_ASSIGNMENT_SUBJECT,
+                        DEFAULT_SHIFT_ASSIGNMENT_HTML,
+                        DEFAULT_SHIFT_ASSIGNMENT_TEXT,
+                    )
                 ),
                 org=org,
             )
@@ -7814,6 +7986,22 @@ class SchedulingService:
                 )
                 if target_user.scalar_one_or_none() is None:
                     return None, "Target user not found"
+
+            # A one-way offer to a named colleague is accepted by that colleague
+            # alone (respond_to_swap_offer), and accepting is bounded by the
+            # member signup deadline. Refused here once that deadline has
+            # passed, or the offerer is told it went out and the colleague
+            # meets a refusal neither of them can do anything about.
+            if target_user_id and not requesting_shift_id:
+                if await self.signup_closed_reason(
+                    offering_shift, organization_id, SignupActor.MEMBER
+                ):
+                    return None, (
+                        "Signups for this "
+                        f"{'event' if offering_shift.is_outreach else 'shift'} "
+                        "have closed, so a colleague could no longer accept it. "
+                        "Ask a duty officer to reassign your seat."
+                    )
 
             # A two-way exchange is refused here, not left to fail at review:
             # a member must not be able to put an exchange with someone who
@@ -9980,6 +10168,10 @@ class SchedulingService:
             )
             await self.db.commit()
             await self._cancel_swaps_for_vacated_seats(organization_id, vacated_seats)
+            # A seat cancelled here is a seat freed on a signup sheet like any
+            # other: the member is no longer going, and whoever is waiting for
+            # the role is next (2026-12-12).
+            await self._sync_outreach_after_swap(organization_id, vacated_seats)
 
             return time_off, None
         except Exception as e:
@@ -10271,6 +10463,9 @@ class SchedulingService:
             vacated_seats = [(str(a.shift_id), str(a.user_id)) for a in conflicting]
             await self.db.commit()
             await self._cancel_swaps_for_vacated_seats(organization_id, vacated_seats)
+            # As in review_time_off: a seat a leave cancels on a signup sheet
+            # is freed for whoever is waiting (2026-12-12).
+            await self._sync_outreach_after_swap(organization_id, vacated_seats)
         return len(conflicting)
 
     async def get_availability_summary(

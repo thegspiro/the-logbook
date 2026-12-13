@@ -564,7 +564,8 @@ Each course shows:
 The **Certifies** field on the course form names the qualification that
 completing the course grants. The qualification is dated from the training
 record's completion and expiry dates. It decides which shift positions the
-member may fill. This is the only way qualifications are recorded; see
+member may fill. Who may set it is covered under
+[Department Qualifications](#department-qualifications-2026-12-11); see
 [Rank and Qualification Are Different Things](./01-membership.md#rank-and-qualification-are-different-things).
 
 ![Course Library showing course cards grouped by category](./images/02-04-course-library.png)
@@ -603,6 +604,156 @@ the course.
 Courses made up of several classes — a recruit school, a five-night EMT
 refresher — show a class count and a **Manage classes** action. See
 [Multi-Class Courses & Cohorts](#multi-class-courses--cohorts).
+
+### Department Qualifications _(2026-12-11)_
+
+The Logbook comes with a fixed list of qualifications: Firefighter I and II,
+Driver / Operator, EMT, Advanced EMT, Paramedic, Officer in Charge, Driver
+Trainer and Officer Trainer. A department qualification is one you add
+yourself, for a speciality your department trains for, such as Rescue Swimmer
+or Tiller Operator.
+
+Open **Training Admin → Curriculum → Qualifications**. Anyone who can manage
+training can use this page. It has two cards: **Department qualifications**,
+which you edit, and **Built-in qualifications**, which lists the fixed ones
+for reference.
+
+1. Select **Add**.
+2. Enter a name, and optionally a description of what a member must do to
+   earn it.
+3. Save.
+
+A name cannot be the name of a built-in qualification or of another one your
+department has defined. It also cannot be written the way an import file
+writes a qualification's code, such as `Driver_Operator` or
+`dept_rope_rescue`. Write it with spaces instead. Names that differ only by
+an accent, such as "Cote Rescue" and "Côte Rescue", are two names.
+
+Adding a qualification does not change who can fill any seat. To use it:
+
+- **Put it on a member.** Open the member's profile and add it on the
+  **Qualifications** card (see
+  [01 — Membership](./01-membership.md)). Officers who can manage training can
+  do this for department qualifications.
+- **Have a course certify it.** See **From a course** below.
+- **Make it clear a seat.** In **Scheduling Settings → General → Position
+  Names**, tick it under **Certifications that qualify** for one of the seats
+  your department added (see [03 — Scheduling](./03-scheduling.md)). It cannot
+  clear a built-in seat such as driver or officer.
+
+Each qualification on the page shows how many members have it, which seats
+require it and which courses certify it, for example _"3 members have it ·
+qualifies for Rescue Swimmer · certified by Swiftwater Technician"_. A
+department can define up to 100.
+
+> **Screenshot needed** (`02-206-department-qualifications.png`): **Training
+> Admin → Curriculum → Qualifications** with two department qualifications,
+> each showing its holder, seat and course line and the pencil and bin, the
+> bin greyed on the one in use, and the **Built-in qualifications** card
+> below.
+
+> **Screenshot needed** (`02-207-department-qualification-add.png`): the
+> **Add a qualification** form open on the same page, **Name** filled in as
+> "Rescue Swimmer", the description, and a refusal under it such as
+> _"'Paramedic' is already one of the built-in qualifications."_
+
+**Renaming.** Select the pencil. The new name appears everywhere. Members who
+hold it and seats that require it keep it. If the new name cannot be used (it
+is blank, or another qualification already has it), the qualification keeps
+its current name, a change to the description is still saved, and the name
+stays flagged until you fix it.
+
+**Deleting.** Select the bin, then **Delete** (or **Keep it**). A
+qualification cannot be deleted while a member has it on record, a seat
+requires it, a course certifies it or it is a seat's trainer card (see
+[03 — Scheduling](./03-scheduling.md#trainers-for-other-seats-2026-12-11)).
+The bin is greyed out for the first three. For a trainer card it is not, and
+the refusal names the seat: _"… cannot be deleted while it is the trainer card
+for the Rescue Swimmer seat"_. Remove it from those members, seats, courses
+and trainer cards first. Members whose accounts have been deleted do not
+count.
+
+**From a course.** In the Course Library, a course's **Certifies** field
+lists your department's qualifications under the built-in ones. Completing the
+course then grants it, as for a built-in qualification.
+
+**From a spreadsheet.** **Import Qualifications** accepts a department
+qualification by its name.
+
+**Who can put a qualification on a course.** Setting **Certifies** grants the
+qualification to everyone recorded as completing the course. Anyone who can
+manage training can set it to a department qualification. Setting it to a
+built-in qualification, or changing a course away from one, also needs the
+**Manage member profiles** permission. Without it the built-in choices are
+greyed out, and the rest of the course can still be edited.
+
+> **Screenshot needed** (`02-208-course-certifies-built-in-locked.png`): the
+> Course Library's course form, opened by a training officer without **Manage
+> member profiles**, with the **Certifies** list open: the built-in
+> qualifications greyed out and the department's own (such as Rescue Swimmer)
+> selectable.
+
+**Changing what a course certifies.** A member who already completed the
+course keeps the qualification it certified at the time. Completions recorded
+after the change earn the new one, or nothing if the field was cleared. If you
+later void or fail one of the earlier completions, the qualification it earned
+is removed, unless another completion or an entry on the member's profile
+still supports it. A completion from before the course certified anything
+earned nothing then and does not start counting later, so it cannot keep a
+card in place once the completion that earned it is gone.
+
+**Completions that arrive by import.** A completion imported from a provider
+onto a mapped course, or brought in by the historical import onto a course
+the import matched, earns the course's qualification the same way a
+completion recorded in a class does.
+
+**Cards an officer entered.** A qualification you added on a member's
+profile keeps its note and its dates. A training record never changes them
+and never removes the card. When a completed course also supports the same
+qualification, its dates are kept beside yours, and the profile shows them as
+**Also supported by completed training until …**. The member is qualified
+while either set of dates is current. If that completion is later voided or
+unmapped, only the training dates go; your card reads as you verified it.
+Removing the card yourself removes your entry. If completed training still
+supports the qualification, the card stays, now marked **From a training
+record**, and follows those records from then on. Sending the same removal
+twice does not remove that remaining card: the second request is refused and
+the list is read again.
+
+**Withdrawing a card that training earned.** On a card marked **From a
+training record**, the remove button reads **Withdraw**. You can give a
+reason; it is optional. The card stays on the member's profile, marked
+**Withdrawn** with the date, your name and the reason, and it no longer
+clears the member for any shift seat. Training does not bring it back:
+saving the member's record again, or the member completing the course
+again, leaves it withdrawn. Only an officer does, in one of two ways:
+
+- **Restore** counts the card again on whatever the member's completed
+  training supports now. If no completed training supports it any more, the
+  card is removed from the profile instead.
+- **Edit** and save it brings it back as your own entry, on the dates you
+  give it.
+
+A qualification import does not bring a withdrawn card back. A row for one
+is listed as an error in the preview, and nothing is written for it until the
+card is restored on the member's profile. If members' records change between
+the preview and **Import**, so that the import would write something the
+preview did not show, it is refused and the file is checked again.
+
+A withdrawn card does not stop a department-defined qualification from being
+deleted.
+
+A completion with no expiry date of its own takes its expiry from the
+course's renewal cycle. A completion with no completion date either, on a
+course that has a renewal cycle, earns nothing until it is given a date:
+there is nothing to count the cycle from. If you correct the cycle, cards already earned follow
+it the next time one of that member's records for the course is saved. Once
+the course certifies something else, earlier cards keep the cycle they were
+earned under.
+
+Undoing a course link takes back any qualification the linked records earned
+through that course. If you link them again later, they earn what the course
+certifies at that time.
 
 ### Course Links — Records That Name No Course _(2026-11-16)_
 
@@ -997,7 +1148,13 @@ step**. Its steps are:
 
 1. **Program Info** — enter the **Program Name** (the only required field),
    description, program type and **Program Code**. The code is a short name
-   such as `PROB-FF` used in reports and imports. You can also:
+   such as `PROB-FF` used in reports and imports. **Target Position** says
+   who the program is aimed at; it does not limit who you can enroll. When it
+   names a crew seat, enrolled members can take that seat's training seat on a
+   shift (see
+   [03 — Scheduling](./03-scheduling.md#training-shifts-a-training-seat-for-the-driver-or-officer)). Since
+   2026-12-11 the list also offers **EMT**, **Paramedic** and your
+   department's own seats. You can also:
    - tick **Prerequisite programs** — programs a member must finish before
      enrolling;
    - untick **Allow members to be enrolled in other programs at the same
@@ -1353,6 +1510,13 @@ continues it instead of drawing a new set of questions.
 > **0/1** beside **Complete**. An attempt that did not pass, or is not yet
 > submitted, shows the requirement as **In progress**. The pass counts on the department's date it
 > was submitted, within the requirement's own period.
+>
+> **A failed attempt still reads In progress** (CS9-2, an open owner
+> decision). A member who submitted a failing attempt reads **In progress**
+> on the compliance matrix, My Training and the reports until the
+> requirement's period ends, even with no attempts left. They are graded not
+> compliant either way; only the label is misleading. Check the officer's
+> results list to see whether an **In progress** member has actually failed.
 
 > **What if an attempt is not recorded?** The result page says why: the member
 > is not enrolled in a program with the requirement, the requirement was
@@ -1602,7 +1766,9 @@ requirements and invited creating them again.
 one named "_name_ (Copy)" with the same settings. _(2026-11-27)_ It now also
 copies **Sessions to Attend (%)** and the Chief's-override setting, so a
 session-attendance requirement can be duplicated; before, that copy always
-failed with _"Failed to duplicate requirement"_. If the copy and another
+failed with _"Failed to duplicate requirement"_. _(2026-12-11)_ It also copies
+**Tell the chief after this many days out of compliance** (see
+[Monthly Training Emails](#monthly-training-emails-2026-12-09)). If the copy and another
 session-attendance requirement cover the same members, the overlap warning
 appears, as it does after a save.
 
@@ -2183,6 +2349,17 @@ recorded, and time on another agency's apparatus, carry no seat and do not
 count toward one. Leave it on **Any seat** to count every shift. One seat per
 requirement: make a second requirement for a second seat.
 
+_(2026-12-12)_ The seat is named wherever the requirement's progress is read,
+so a member with twenty shifts worked who reads "3 of 12" can see why. The
+member's card on My Training, and the officer's view of the same member, read
+**Only time as Driver/Operator counts** under the requirement's name; the
+compliance matrix adds **as Driver/Operator** to the requirement's details;
+and the requirement's own details on this page list **Counts Time As**. Each
+uses the department's own name for the seat from Position Names. My Training
+and the matrix name the seat only on a **Shifts** requirement: they grade an
+Hours requirement from training records, which hold no seat, so its seat
+applies in Scheduling's Shift Compliance report alone.
+
 ![Shift Credit on an Hours requirement with Shift attendance satisfies this requirement ticked: Only time in this seat set to Driver/Operator, with its help text](./images/02-181-requirement-seat-limit.png)
 
 See [Shifts & Scheduling](./03-scheduling.md#compliance-report).
@@ -2287,7 +2464,7 @@ The areas are:
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Overview**             | Dashboard, Compliance Matrix, Expiring Certs, Training Waivers                                                                               |
 | **Records**              | Submissions to Review, Waiver Requests, Sessions, Possible Double Credit, Course Cohorts, Shift Reports, Monthly Status                      |
-| **Curriculum**           | Requirements, Course Library, Course Links, Programs                                                                                         |
+| **Curriculum**           | Requirements, Course Library, Course Links, Programs, Qualifications                                                                         |
 | **Evaluations**          | Practical-skills tools, Knowledge Tests                                                                                                      |
 | **Program Management**   | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                               |
 | **Compliance Reporting** | Annual Report, ISO Readiness, Record Quality, Attestations, Forecast, and **Configure**                                                      |
@@ -3198,8 +3375,8 @@ month or stops at the end of last month.
 
 1. Open **Training Admin → Settings & Data → Compliance** and select
    **Open compliance settings** _(2026-11-04)_. This opens **Compliance
-   Requirements Configuration**. (**Configure** under **Compliance Reporting**
-   opens the same page.)
+   Settings**. (**Configure** under **Compliance Reporting** opens the same
+   page.)
 2. On the **Thresholds** tab, find **Evaluation Period**.
 3. Leave **Count the current (in-progress) month in compliance calculations**
    ticked to measure members against this month's training (the default). Or
@@ -3287,6 +3464,83 @@ Optional requirements are never in either email.
 > **Important.** If your department saved its compliance configuration with
 > `30, 14, 7` in the reminder box, reminders go out daily from then on. Clear
 > the box if you do not want them.
+
+### Monthly Training Emails _(2026-12-09)_
+
+Three emails go out in the first week of each month, each showing compliance
+as it stood on the last day of the month before, graded the way the Compliance
+Matrix grades it. They are set under **Monthly training emails**, at the foot
+of the **Thresholds** tab on **Compliance Settings**. Every one is off until
+you switch it on and select **Save**.
+
+| Email                       | Goes to                                                                | What it holds                                                                                                                                                                |
+| --------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Member summary**          | Every member graded on a requirement, compliant or not                 | Each requirement and its status, the hours and sessions logged in the month, and certificates expiring soon                                                                  |
+| **Training officer report** | The members holding the positions you tick (Training Officer to start) | Every member out of compliance at month end and since when, what expires before the next report, and who came back into compliance                                           |
+| **Chief's escalation**      | The members holding the positions you tick (Chief to start)            | Members out of compliance on a requirement longer than that requirement's limit, and those who will pass it before the next email. Not sent in a month when nobody qualifies |
+
+Each email has its own card with a switch and:
+
+- **Required — recipients cannot turn this off.** Ticked, members cannot
+  turn that email off in their own email settings. It saves the moment you
+  tick it, and only someone who can change **Member Emails & Texts** may tick
+  it; for anyone else it reads _"Changed on Member Emails & Texts by an
+  administrator"_. Switching **Chief's escalation** on ticks it for you.
+- **"Expiring soon" looks ahead (days)** (member summary only). Certificates
+  expiring within this many days of month end are listed. It starts at 90.
+- **Send to positions** (officer report and chief's escalation). A member
+  holding two of the ticked positions gets one copy. At least one position
+  must stay ticked.
+- **Requirements that escalate** (chief's escalation). The requirements that
+  have a limit, with the limit in days, or _"None yet — set a limit on a
+  requirement"_.
+- **Send me a preview** emails you this month's version, marked
+  "[Preview]", from the saved settings. It records nothing, so the real email
+  still goes out. The officer report and the chief's escalation name members,
+  so previewing them also needs training management access.
+
+**Setting a requirement's limit.** On a requirement's form, **Tell the chief
+after this many days out of compliance** sets how long a member may be out of
+compliance on it before the chief's escalation names them. Leave it blank to
+never escalate; 0 escalates at the next month end; the most is 365. Duplicating
+a requirement copies the limit _(2026-12-11; before, the copy had none)_.
+
+**How "out since" is worked out.** A lapse is dated from a certificate's
+expiry date, the day after a rolling requirement was last met, or a passed
+catch-up deadline. Otherwise it dates from the first month end the requirement
+was seen unmet. A periodic requirement whose period ended unmet in the month
+(an annual hours total, say) is listed once as missed, for example "Missed:
+38.5 of 48 hours", with no day count.
+
+**When it is sent.** Every day from the 1st to the 7th the email for the
+month just ended is sent to anyone who has not had it. A send the mail server
+refused is tried again the next day. No one gets the same month's email twice.
+
+**Turning them off as a member.** Unless the department made it required, a
+member turns off **Monthly training summary** under **My Account →
+Notifications → Emails you can turn off**, and an officer turns off **Monthly
+training officer report** or **Chief's training escalation** the same way. A
+required one is listed under **Always emailed to you** instead.
+
+> **Check it yourself (TR2-54, open).** A member's "out since" date is cleared
+> only when they meet the requirement. If the requirement stops applying to
+> them for a while (a catch-up deadline, or a profile change) and they later
+> fall short again, the email dates the new lapse from the old one, and the
+> member can land straight on the chief's list. Check a surprising "out since"
+> date against the member's history. See
+> [Known Limitations](../KNOWN_LIMITATIONS.md).
+
+> **Screenshot needed** (`02-203-monthly-training-emails-settings.png`): the
+> **Monthly training emails** section of the **Thresholds** tab, with the
+> **Member summary**, **Training officer report** and **Chief's escalation**
+> cards, the chief's card switched on with **Required — recipients cannot turn
+> this off** ticked, **Send to positions**, **Requirements that escalate**
+> listing one requirement with its days, and **Send me a preview**.
+
+> **Screenshot needed** (`02-204-requirement-escalation-limit.png`): the
+> requirement form's **Tell the chief after this many days out of
+> compliance** field with its hint, "Leave blank to never escalate. 0 means
+> at the next month-end."
 
 ### Requirements with several categories
 
@@ -3503,10 +3757,18 @@ excused was not sent"_; submit again to send just the request.
   already asked to be excused from this session."_), and warns when approving
   them all would take you past your limit: _"You do not have enough waivers
   left for all of them: if every request were approved, 1 would be past your
-  limit."_ The officers decide each one, so sending them is still allowed. If
-  one cannot be sent, the form names its date and keeps the rest; submit again
-  to send the ones that did not go. Unticked, no reminder to ask is sent for
-  any of them.
+  limit."_ The officers decide each one, so sending them is still allowed.
+  Unticked, no reminder to ask is sent for any of them.
+- **A series is sent all at once** _(2026-12-11)_. The requests go in one
+  submission: either every one is made or none is. If one session cannot be
+  asked about, the form gives that session's title, date and reason (for
+  example, the deadline has passed for November 27), and says _"Your RSVP is
+  saved as Not going, but your requests to be excused were not sent. None of
+  them was made. Correct it below and submit again."_ Submitting again sends the whole series. The
+  officers who decide get **one** notice and one email for the series rather
+  than one per session. It lists the dates and its **Review requests** button
+  opens the Waiver Requests list, where each request is still approved or
+  denied on its own. The notice clears once none of the series is waiting.
 - **After the RSVP closes.** The RSVP form closes at the event's RSVP
   deadline, but asking does not: until your department's request deadline,
   use **Request to be excused** on the session's card, as in the steps above.
@@ -3644,12 +3906,18 @@ policy with a limit, a pending request you may decide shows **Waivers used**,
 for example _"Pat Doe has had 1 of 3 waivers approved for 2026 (2 left)."_ It
 counts the member's approved requests for this session's year, or under a
 rolling limit the fullest 12 months that include the session, and leaves
-this request out. When nothing is left, **Decide** warns _"Approving this
-would go past the department's limit and will be refused."_ before you
-choose: deny it, or the Chief can approve a denial on override. When
-approving uses the member's last waiver, the confirmation says so. The figure
-is not on the **Waiver Requests** list, and the member does not see it here:
-they see their own count on the request form.
+this request out. When nothing is left, **Decide** warns before you choose
+that the member has used all their waivers: _"Approving this would go past the
+department's limit and will be refused. You can deny it; a Chief can still
+approve a denial on override."_ When approving uses the member's last
+waiver, the confirmation says so. The figure is not on the **Waiver
+Requests** list, and the member does not see it here: they see their own
+count on the request form.
+
+> **Screenshot needed** (`02-205-waiver-decision-limit-reached.png`): a
+> pending session waiver request's decision page with **Waivers used**
+> reading "… has had 3 of 3 waivers approved for 2026 (0 left)." and the amber
+> warning at the top of **Decide**.
 
 The first decision stands: another decider cannot change it. It is decided
 again only if the session moves (see
@@ -3738,6 +4006,44 @@ _(2026-11-23)_ **Waiting for a decision** and the decided list each load 50
 requests at a time, with their own **Show more waiting requests** and **Show
 more decided requests** buttons. Before, a page of decided requests could come
 up short, and waiting requests past the 200th could not be reached at all.
+
+### Approving a whole series at once _(2026-12-12)_
+
+**Who can do this:** anyone who decides the member's requests.
+
+When a member asks to be excused from several sessions of one series in one
+go, **Waiting for a decision** shows those requests together under one line,
+for example _"Sam Member · Company Drill series · 3 sessions"_, earliest
+session first. Each request still opens its own page, where you can approve,
+deny or ask about it on its own.
+
+**Approve all** on that line approves the requests listed under it. You
+confirm first. The list loads 50 waiting requests at a time, so a long series
+can carry on past the bottom of the list: those further down are not approved
+until you reach them, and the member's notice counts them as still waiting.
+Then:
+
+- The requests are approved earliest first, each checked as approving it alone
+  would be. A request that cannot be approved stays waiting, and the page says
+  how many and why, for example _"1 request is still waiting, to be decided on
+  its own: Approving this would exceed the department's cap: the member has
+  already had 2 of 2 waivers approved in 2026."_ So a limit is used up in date
+  order. A request that has closed undecided, or is waiting on the member to
+  confirm a moved session, also stays as it is.
+- Each request gets its own entry in its decision log, as if you had approved
+  it on its own.
+- The member gets **one** notice and **one** email for the batch, listing the
+  approved dates, for example _"Your requests to be excused from 3 sessions of
+  "Company Drill": November 20, November 27 and December 4, 2026 were
+  approved."_ If any were left waiting, the notice adds how many. It opens
+  **My Training**, where the member's requests are listed. The email uses your
+  department's decision template.
+- Holders of the **Copy decisions to** positions get one copy for the batch,
+  without the member's reason or category.
+
+There is no **Deny all**: a denial needs its own reason, so each one is denied
+on its own page. Documents filed with a series are still stored with each
+request.
 
 ### Asking a member for more information _(2026-11-13)_
 
@@ -4202,6 +4508,19 @@ For the full steps — the checklist, the end-of-shift equipment-check rule,
 reopening a shift and the three-step wizard some departments use — see
 [Closing Out a Shift](./03-scheduling.md#closing-out-a-shift) in the
 scheduling guide.
+
+**Driver and officer trainees on a training shift** _(2026-12-10)_. A member
+in a driver or officer program can ride a **Driver/Operator (training)** or
+**Officer (training)** seat beside the qualified member, who should be a
+designated **Driver Trainer** or **Officer Trainer**. Only a member with an
+active enrollment in a program for that seat may take it, and the trainee's
+own program is recorded on the seat, so the draft made at close-out is filed
+against it. Once the trainer is seated, an officer is offered **Make … the
+evaluator for …'s report** when that trainer could finish the report. The
+trainee does not count toward the crew. See
+[Training shifts](./03-scheduling.md#training-shifts-a-training-seat-for-the-driver-or-officer)
+in the scheduling guide; give trainers their qualification on the member's
+profile.
 
 ![The pre-finalization checklist with attendance hours, call count, pass-down notes and the Finalize Shift button](./images/02-39-finalize-checklist.png)
 

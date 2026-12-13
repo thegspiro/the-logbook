@@ -7,7 +7,8 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 import toast from 'react-hot-toast';
-import { eventService, meetingsService, trainingSessionService } from '../services/api';
+import { eventRequestService, eventService, meetingsService, trainingSessionService } from '../services/api';
+import { eventDurationMinutes, templateStaffingRoles } from '../utils/outreachRoles';
 import type { TrainingSessionResponse } from '../services/api';
 import { electionService } from '../services/electionService';
 import type { ElectionListItem } from '../types/election';
@@ -94,6 +95,7 @@ import EventGuestHeadcountCard from '../components/event-detail/EventGuestHeadco
 import EventStaffingCard from '../components/event-detail/EventStaffingCard';
 import EventVolunteerSignupCard from '../components/event-detail/EventVolunteerSignupCard';
 import EventOutreachCloseoutCard from '../components/event-detail/EventOutreachCloseoutCard';
+import NoPhotoConsentBadge from '../components/event-detail/NoPhotoConsentBadge';
 import EventCrrActivitiesCard from '../components/event-detail/EventCrrActivitiesCard';
 import { GuestCheckInQRCard } from '../components/events/GuestCheckInQRCard';
 import EventAttendancePetitionPrompt from '../components/event-detail/EventAttendancePetitionPrompt';
@@ -1305,6 +1307,7 @@ export const EventDetailPage: React.FC = () => {
                     Postponed
                   </span>
                 )}
+                {event.outreach_photos === 'not_consented' && <NoPhotoConsentBadge />}
                 {event.is_mandatory && (
                   <span className="inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-medium text-orange-800 dark:bg-orange-500/20 dark:text-orange-400">
                     Mandatory
@@ -2192,7 +2195,7 @@ export const EventDetailPage: React.FC = () => {
                   {/* Volunteers for an outreach event: its own signup sheet, or the
                       request's when it was scheduled from one. */}
                   {event.can_staff_event ? (
-                    <EventStaffingCard eventId={event.id} isPast={isPastEvent} />
+                    <EventStaffingCard eventId={event.id} isPast={isPastEvent} isDraft={Boolean(event.is_draft)} />
                   ) : (
                     event.volunteer_signup && <EventVolunteerSignupCard eventId={event.id} isPast={isPastEvent} />
                   )}
@@ -2537,6 +2540,30 @@ export const EventDetailPage: React.FC = () => {
                     templateData.check_in_minutes_before = event.check_in_minutes_before;
                   if (event.check_in_minutes_after != null)
                     templateData.check_in_minutes_after = event.check_in_minutes_after;
+                  // The event's own length, so an event made from the
+                  // template does not fall back to an hour.
+                  const durationMinutes = eventDurationMinutes(event.start_datetime, event.end_datetime);
+                  if (durationMinutes) templateData.default_duration_minutes = durationMinutes;
+                  // An outreach template carries the event's signup sheet
+                  // (owner request 2026-12-11). Read here rather than from
+                  // the staffing card, which may not have been opened; a
+                  // failed read refuses the save rather than dropping the
+                  // roles behind "Template saved".
+                  if (event.can_staff_event) {
+                    try {
+                      const [staffing, vocabulary] = await Promise.all([
+                        eventService.getStaffing(event.id),
+                        eventRequestService.getStaffingVocabulary(),
+                      ]);
+                      const roles = templateStaffingRoles(staffing, vocabulary.roles);
+                      if (roles.length > 0) templateData.staffing_roles = roles;
+                    } catch {
+                      toast.error(
+                        "Could not read this event's volunteer signup sheet, so the template was not saved. Try again."
+                      );
+                      return;
+                    }
+                  }
                   // A Training template carries the session's training
                   // details (owner decision 2026-11-20). The linkage card
                   // reports no session while it loads or after a failed

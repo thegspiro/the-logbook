@@ -54,6 +54,7 @@ import { enumLabel } from '../utils/displayValue';
 import { getErrorDetail, getErrorMessage } from '../utils/errorHandling';
 import { formatDate } from '../utils/dateFormatting';
 import { formatLegalName, formatMemberName } from '../utils/memberName';
+import { departmentSeatLabel, useDepartmentSeats } from '../components/training/targetPositions';
 import {
   STATUS_META,
   countsTowardCompletion,
@@ -136,6 +137,7 @@ const StructureBadge: React.FC<{ type: ProgramStructureType }> = ({ type }) => {
 };
 
 const PositionBadge: React.FC<{ position: string }> = ({ position }) => {
+  const departmentSeats = useDepartmentSeats();
   const labels: Record<string, string> = {
     probationary: 'Probationary',
     firefighter: 'Firefighter',
@@ -147,7 +149,7 @@ const PositionBadge: React.FC<{ position: string }> = ({ position }) => {
 
   return (
     <span className="rounded-sm bg-red-500/20 px-2 py-1 text-xs text-red-800 dark:text-red-400">
-      {labels[position] || position}
+      {labels[position] || departmentSeatLabel(position, departmentSeats) || position}
     </span>
   );
 };
