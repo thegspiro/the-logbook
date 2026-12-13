@@ -7,8 +7,9 @@
  */
 
 import React, { useRef, useEffect, useState } from 'react';
-import { Monitor, Smartphone, Loader2, Eye, RefreshCw, Type, Users } from 'lucide-react';
+import { Monitor, Smartphone, Loader2, Eye, RefreshCw, Type, Users, Sun, Moon } from 'lucide-react';
 import type { EmailTemplatePreview } from '../types';
+import { appScheme, hasDarkRendering, withPreviewScheme, type PreviewScheme } from '../utils/previewScheme';
 import { displayNameOf } from '../../../utils/memberName';
 
 type PreviewMode = 'desktop' | 'mobile' | 'text';
@@ -54,6 +55,8 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   // matching the HTML the first time somebody edits one of them.
   const [viewport, setViewport] = useState<PreviewMode>('desktop');
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
+  const [scheme, setScheme] = useState<PreviewScheme>(appScheme);
+  const canSwitchScheme = Boolean(preview?.html_body && hasDarkRendering(preview.html_body));
 
   useEffect(() => {
     if (viewport === 'text') return;
@@ -61,11 +64,11 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
       const doc = iframeRef.current.contentDocument;
       if (doc) {
         doc.open();
-        doc.write(preview.html_body);
+        doc.write(withPreviewScheme(preview.html_body, scheme));
         doc.close();
       }
     }
-  }, [preview?.html_body, viewport]);
+  }, [preview?.html_body, viewport, scheme]);
 
   const handleMemberChange = (memberId: string) => {
     setSelectedMemberId(memberId);
@@ -138,6 +141,39 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
           })}
         </select>
       </div>
+
+      {/* Colour scheme. Real mail follows each reader's device, so both
+          renderings reach somebody; the preview starts on the app's theme. */}
+      {canSwitchScheme && viewport !== 'text' && (
+        <div className="flex items-center gap-2">
+          <span className="text-theme-text-muted text-xs">Appearance:</span>
+          <div
+            className="bg-theme-surface-secondary flex rounded-lg p-0.5"
+            role="group"
+            aria-label="Preview appearance"
+          >
+            {(
+              [
+                { value: 'light', label: 'Light', icon: Sun },
+                { value: 'dark', label: 'Dark', icon: Moon },
+              ] as const
+            ).map(({ value, label, icon: Icon }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setScheme(value)}
+                aria-pressed={scheme === value}
+                className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${
+                  scheme === value ? 'bg-red-800 text-white' : 'text-theme-text-muted hover:text-theme-text-primary'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Subject line */}
       {preview && (
