@@ -1933,6 +1933,16 @@ class FormsService:
             # submission the `is_public` distinction exists to exempt, and made
             # an authentication-required request form stop creating pipeline
             # requests whenever public intake was switched off.
+            # Claim the submission before running its integrations. It is
+            # already committed, so a repeat under the same key can find it
+            # and, seeing it unprocessed, finish its integrations
+            # (`_answer_repeat`). Both paths lock the row and read it again
+            # first, and the integrations commit once at the end, so whichever
+            # gets the lock second sees the other's result and files nothing.
+            if self._has_integration_to_run(form):
+                submission = await self._lock_submission(submission.id)
+                if submission.integration_processed:
+                    return submission, None
             await self._process_integrations(
                 submission, form, is_public=submitted_by is None
             )
@@ -1973,31 +1983,40 @@ class FormsService:
         submission failed. Their retry lands here. Reporting the stored row as
         a success would leave the department with no event request, prospect
         or registration and the visitor believing it went through, so the
-        unfinished integrations are run first, the way the Reprocess button
-        runs them: ``reprocessing=True`` makes an event request already filed
-        the result rather than a second one. The row is locked and read again
-        so two repeats arriving together run them once. If the run fails
-        again, the error propagates and the visitor is told to retry.
+        unfinished integrations are run first, exactly as the Reprocess button
+        runs them. ``reprocessing=True`` makes an event request already filed
+        the result rather than a second one. ``is_public=False`` keeps the run
+        out of the public gates and the daily outreach allowance: the first
+        attempt already passed them and reserved its slot, and that Redis
+        reservation survived the rollback, so a second reservation would spend
+        another slot and could refuse the very request it holds one for. The
+        row is locked and read again, as the first attempt also does before
+        its own run, so whichever arrives second sees the other's result. If
+        the run fails again, the error propagates and the visitor retries.
         """
         if prior.integration_processed:
             return prior, None
         form = await self.get_form_by_slug(slug)
         if form is None or not self._has_integration_to_run(form):
             return prior, None
-        locked = (
+        locked = await self._lock_submission(prior.id)
+        if locked.integration_processed:
+            return locked, None
+        await self._process_integrations(
+            locked, form, is_public=False, reprocessing=True
+        )
+        return locked, None
+
+    async def _lock_submission(self, submission_id: Any) -> FormSubmission:
+        """The submission row, locked and read afresh (see ``_answer_repeat``)."""
+        return (
             await self.db.execute(
                 select(FormSubmission)
-                .where(FormSubmission.id == prior.id)
+                .where(FormSubmission.id == str(submission_id))
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
         ).scalar_one()
-        if locked.integration_processed:
-            return locked, None
-        await self._process_integrations(
-            locked, form, is_public=submitted_by is None, reprocessing=True
-        )
-        return locked, None
 
     async def _submission_by_key(
         self,

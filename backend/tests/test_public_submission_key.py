@@ -270,6 +270,48 @@ class TestPublicFormRepeats:
         retried = integrations.await_args_list[1]
         assert str(retried.args[0].id) == str(second.id)
         assert retried.kwargs["reprocessing"] is True
+        # Run as the Reprocess button runs it: the first attempt already
+        # passed the public gates and reserved the daily outreach slot, so
+        # the retry must not compete for another one.
+        assert retried.kwargs["is_public"] is False
+
+    async def test_the_first_attempt_skips_integrations_a_repeat_finished(
+        self, db_session, form_cap
+    ):
+        # The submission is committed before the first attempt runs its
+        # integrations, so a repeat can find it and finish them first. The
+        # first attempt must then see that and not file a second request.
+        form = await _open_form(db_session, await _org(db_session))
+        form.integration_type = IntegrationType.EVENT_REQUEST
+        await db_session.flush()
+
+        real_create = FormsService._create_public_submission
+
+        async def create_then_a_repeat_finishes_it(self, *args, **kwargs):
+            submission, created_form, error = await real_create(self, *args, **kwargs)
+            await self.db.execute(
+                text(
+                    "UPDATE form_submissions SET integration_processed = 1 "
+                    "WHERE id = :id"
+                ),
+                {"id": str(submission.id)},
+            )
+            await self.db.commit()
+            return submission, created_form, error
+
+        with (
+            patch.object(
+                FormsService,
+                "_create_public_submission",
+                create_then_a_repeat_finishes_it,
+            ),
+            patch.object(
+                FormsService, "_process_integrations", AsyncMock()
+            ) as integrations,
+        ):
+            await _submit_form(db_session, form, KEY)
+
+        assert integrations.await_count == 0
 
     async def test_a_repeat_does_not_rerun_a_finished_integration(
         self, db_session, form_cap
