@@ -370,20 +370,33 @@ _REPEAT_MATCH_FIELDS = (
     "special_requests",
 )
 
+# Stored as `normalize_request_preferences` settles them, so a repeat is
+# compared after the same settling: comparing the raw answer would refuse a
+# genuine repeat whose answer was settled to something else on the first write.
+_REPEAT_MATCH_SETTLED_FIELDS = (
+    "outreach_type",
+    "date_flexibility",
+    "venue_preference",
+    "preferred_time_of_day",
+)
 
-def _repeat_reply(prior: EventRequest, data: EventRequestCreate) -> dict:
+
+def _repeat_reply(prior: EventRequest, data: EventRequestCreate, settled: dict) -> dict:
     """The first request's reply, for a repeat of that same request.
 
     The reply carries the status token, which can view and cancel the request,
     and a key alone does not prove the caller made it: a JSON client may send a
     guessable key, and only the form page is known to make a random one. A
     genuine repeat resends the same body, so the key answers only when every
-    field in `_REPEAT_MATCH_FIELDS` matches what is stored. Anything else is a
-    different or changed request reusing a key, and is refused without the
-    token.
+    stored field matches: those in `_REPEAT_MATCH_FIELDS` as sent, and those in
+    `_REPEAT_MATCH_SETTLED_FIELDS` as settled. Anything else is a different or
+    changed request reusing a key, and is refused without the token.
     """
     if any(
         getattr(prior, field) != getattr(data, field) for field in _REPEAT_MATCH_FIELDS
+    ) or any(
+        getattr(prior, field) != settled[field]
+        for field in _REPEAT_MATCH_SETTLED_FIELDS
     ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -443,6 +456,26 @@ async def submit_public_event_request(
             "message": "Request submitted successfully",
         }
 
+    # Settle the preference fields before anything reads them, so the repeat
+    # check compares what was stored and the lead-time gate below measures the
+    # same `date_flexibility` that gets stored. The forms path calls the same
+    # helper — one canonical shape, settled at the write (CLAUDE.md pitfall
+    # #20). A department that retires the requested outreach type between a
+    # send and its repeat settles the repeat to "other", which the repeat check
+    # refuses as a different request; the requester can send again without
+    # the key's reply, which is the safe direction for a token-bearing reply.
+    settled = normalize_request_preferences(
+        org,
+        {
+            "outreach_type": data.outreach_type,
+            "date_flexibility": data.date_flexibility,
+            "venue_preference": data.venue_preference,
+            "preferred_time_of_day": data.preferred_time_of_day,
+            "preferred_date_start": data.preferred_date_start,
+            "preferred_date_end": data.preferred_date_end,
+        },
+    )
+
     # A repeat of a submission already received — a double tap, or a retry
     # after a lost reply — gets the first one's answer and does nothing else:
     # no second request, no email, no allowance spent (EV2-64, owner decision
@@ -456,7 +489,7 @@ async def submit_public_event_request(
     if key_digest:
         prior = await _request_by_key(db, organization_id, key_digest)
         if prior is not None:
-            return _repeat_reply(prior, data)
+            return _repeat_reply(prior, data, settled)
 
     # The department's minimum notice, enforced rather than merely stored.
     #
@@ -469,22 +502,6 @@ async def submit_public_event_request(
     # contract is that the counter is spent only by a submission that would
     # otherwise be accepted, so every rejection path belongs above it — the
     # same ordering `FormsService.submit_public_form` already keeps.
-
-    # Settle the preference fields before anything reads them, so the lead-time
-    # gate below measures the same `date_flexibility` that gets stored. The
-    # forms path calls the same helper — one canonical shape, settled at the
-    # write (CLAUDE.md pitfall #20).
-    settled = normalize_request_preferences(
-        org,
-        {
-            "outreach_type": data.outreach_type,
-            "date_flexibility": data.date_flexibility,
-            "venue_preference": data.venue_preference,
-            "preferred_time_of_day": data.preferred_time_of_day,
-            "preferred_date_start": data.preferred_date_start,
-            "preferred_date_end": data.preferred_date_end,
-        },
-    )
 
     lead_error = lead_time_error(
         pipeline,
@@ -507,7 +524,7 @@ async def submit_public_event_request(
         if key_digest:
             prior = await _request_by_key(db, organization_id, key_digest, lock=True)
             if prior is not None:
-                return _repeat_reply(prior, data)
+                return _repeat_reply(prior, data, settled)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="This department is not accepting further requests today.",
@@ -550,7 +567,7 @@ async def submit_public_event_request(
         )
         if prior is None:
             raise
-        return _repeat_reply(prior, data)
+        return _repeat_reply(prior, data, settled)
 
     activity = EventRequestActivity(
         request_id=event_request.id,

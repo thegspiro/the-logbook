@@ -13336,8 +13336,9 @@ outreach request carries the status token, so only its SHA-256 digest is
 stored, in `submission_key` on `form_submissions` (unique per form) and
 `event_requests` (unique per organization), revision `5c467f71e7e0`. Because
 a JSON client may send a guessable key, an outreach request's key answers only
-when the repeat matches every field stored as sent (contact, description,
-dates, audience, venue and requests); any other body reusing the key, a
+when the repeat matches every stored field (contact, description, dates,
+audience, venue and requests as sent; outreach type, date flexibility, venue
+preference and time of day as settled); any other body reusing the key, a
 corrected date included, is refused with 409 and no token. A repeat
 stores nothing, runs no integration, sends no email and spends none of the
 daily allowance, with one exception: a form submission whose integrations

@@ -637,6 +637,12 @@ class TestPublicRequestRepeats:
             {"preferred_date_start": date(2027, 3, 27)},
             {"audience_size": 40},
             {"special_requests": "Please bring the ladder truck."},
+            # Stored after normalize_request_preferences settles them, so they
+            # are compared as settled rather than as sent.
+            {"outreach_type": "other"},
+            {"date_flexibility": "general_timeframe"},
+            {"venue_preference": "our_station"},
+            {"preferred_time_of_day": "evening"},
         ],
     )
     async def test_a_known_key_with_another_request_gets_no_token(
@@ -667,6 +673,9 @@ class TestPublicRequestRepeats:
             "age_group": "Ages 8 to 11",
             "venue_address": "100 Main St",
             "special_requests": "Wheelchair access, please.",
+            "date_flexibility": "specific_dates",
+            "venue_preference": "our_station",
+            "preferred_time_of_day": "morning",
         }
         first = await _submit_request(db_session, org_id, KEY, **full)
         second = await _submit_request(db_session, org_id, KEY, **full)
