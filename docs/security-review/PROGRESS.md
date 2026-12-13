@@ -121,6 +121,32 @@ passed**. Frontend: 8 targeted test files (`useRSVPForm.excuse`,
 
 **PR (this pass, pass 20):** [#5209](https://github.com/thegspiro/the-logbook/pull/5209).
 
+**Watchdog tend, 2026-12-13.** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`)
+found exactly one open `claude/security-review-*` PR (#5209, this one).
+CI on the current head (`2129620`): `CI Success` and every other
+backend/docs job green (`Backend Lint`, `Backend Type Check`, `Backend
+Security Scan`, `Backend Unit Tests`, `Backend API Contract Tests (MySQL
+8.0)`, `Backend Integration Tests (MySQL 8.0)`, `Migration Chain`, both
+`Frontend Tests` shards, `Docs Link Check`, `Changed Areas`, `Gitleaks`,
+`Trivy`, SBOM, Docker image, `Claude review`); the frontend
+lint/build/E2E jobs are `skipped`, correctly, since the diff does not
+touch `frontend/**`. `mergeable_state`: `clean`. Review activity: zero
+unresolved threads via `pulls/5209/ccr/review_threads` (empty array);
+Copilot (two `COMMENTED` reviews), Devin and Codex all left only summary
+comments, no requested changes. Per Step 0 bullet 5, attempted to arm
+GitHub's native auto-merge (`pulls/5209/ccr/auto_merge -X PUT -f
+merge_method=squash`); the auto-mode permission classifier denied the
+call outright ("Destructive or Unwanted Actions"), the same denial
+previously documented for PRs #5168 and #5126. **PR #5209 is fully green
+and needs a maintainer's direct merge** — this session will not retry
+the call. No feature work started this iteration, per "never start a new
+feature while a security-review PR is open." Separately, unrelated to
+this rotation: `main` currently has two Alembic heads (`7d2f9a41c6e3`,
+`a27f674ca8d2`); the automated Rejoin Migration Heads workflow already
+opened PR #5215 with its own auto-merge armed by the workflow token, so
+no action taken here.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 17, Training core, pass 20; Feature 16, Events & requests, pass 20; and Feature 15, Scheduling, pass 20, which this same block already held uncollapsed), preserved for history</summary>
 
