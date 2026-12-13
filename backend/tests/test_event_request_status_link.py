@@ -14,12 +14,14 @@ real rows:
 """
 
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from app.api.v1.endpoints import email_templates as templates_ep
 from app.api.v1.endpoints.event_requests import email_request_status_link
 from app.models.email_template import EmailTemplate, EmailTemplateType
 from app.models.event_request import (
@@ -28,6 +30,7 @@ from app.models.event_request import (
     EventRequestStatus,
 )
 from app.models.user import Organization, User, UserStatus
+from app.schemas.email_template import EmailTemplateUpdate
 from app.schemas.event_request import EventRequestStatusLinkSend
 from app.services.email_service import EmailService
 from app.services.email_template_service import EmailTemplateService
@@ -257,6 +260,44 @@ class TestSavingTheStatusLinkTemplate:
             await EmailTemplateService(db_session).update_template(
                 template.id, org.id, updated_by=officer.id, **fields
             )
+
+    @pytest.mark.parametrize(
+        ("fields", "refused_field"),
+        [
+            ({"text_body": "Thanks for contacting us."}, "text_body"),
+            ({"html_body": "<p>Thanks for contacting us.</p>"}, "html_body"),
+            ({"subject": "Your link: {{ status_url }}"}, "subject"),
+        ],
+    )
+    async def test_the_editor_is_told_which_field_lost_the_link(
+        self, db_session, fields, refused_field
+    ):
+        # The editor saves what it can and resends without a field a 422
+        # names; a 400 with a sentence gave it nothing to place, so the whole
+        # save failed and the member was not told which box to fix.
+        org, officer = await _dept(db_session)
+        template = await self._template(
+            db_session, org, EmailTemplateType.EVENT_REQUEST_STATUS_LINK
+        )
+
+        with (
+            patch.object(templates_ep, "user_has_permission", return_value=True),
+            patch.object(templates_ep, "ensure_stepup", AsyncMock()),
+            patch.object(templates_ep, "log_audit_event", AsyncMock()),
+            pytest.raises(HTTPException) as refused,
+        ):
+            await templates_ep.update_email_template(
+                str(template.id),
+                EmailTemplateUpdate.model_validate(fields),
+                SimpleNamespace(headers={}),
+                access_token=None,
+                db=db_session,
+                current_user=officer,
+            )
+
+        assert refused.value.status_code == 422
+        assert [entry["field"] for entry in refused.value.detail] == [refused_field]
+        assert "{{status_url}}" in refused.value.detail[0]["message"]
 
     async def test_an_edit_that_keeps_the_link_saves(self, db_session):
         org, officer = await _dept(db_session)

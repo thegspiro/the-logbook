@@ -82,6 +82,7 @@ from app.services.email_template_service import (
     GLOBAL_VARIABLES,
     TEST_RECIPIENT_FIELDS,
     EmailTemplateService,
+    TemplateFieldsRefusedError,
     is_always_sent,
     is_never_copied,
     is_never_scheduled,
@@ -792,6 +793,16 @@ async def update_email_template(
             organization_id=current_user.organization_id,
             updated_by=current_user.id,
             **update_data.model_dump(exclude_unset=True),
+        )
+    except TemplateFieldsRefusedError as e:
+        # The validation handler's shape (main.py), so the editor flags each
+        # field and resends the rest of the edit without it.
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=[
+                {"field": field, "message": message}
+                for field, message in e.fields.items()
+            ],
         )
     except ValueError as e:
         # apply_updates raises rather than letting a null against a NOT NULL

@@ -4271,10 +4271,23 @@ NEVER_SCHEDULED_TYPES: frozenset = frozenset(
 _STATUS_URL_VARIABLE = re.compile(r"\{\{\s*status_url\s*\}\}")
 
 
-def status_link_template_problem(
+class TemplateFieldsRefusedError(ValueError):
+    """A template save refused field by field.
+
+    ``fields`` maps each refused request field to what to tell the editor,
+    so the endpoint can answer the 422 the editor places on those fields and
+    resends the save without — the rest of the edit still saves.
+    """
+
+    def __init__(self, fields: dict[str, str]):
+        super().__init__(" ".join(fields.values()))
+        self.fields = fields
+
+
+def status_link_template_problems(
     subject: Optional[str], html_body: Optional[str], text_body: Optional[str]
-) -> Optional[str]:
-    """Why a status-link template cannot be saved as given, or None.
+) -> dict[str, str]:
+    """Why a status-link template cannot be saved as given, by field.
 
     The email exists to deliver one record's private link, so the link must
     be in the message a recipient reads — the HTML body, and the plain-text
@@ -4283,13 +4296,18 @@ def status_link_template_problem(
     template is saved, so a department learns at the editor rather than when
     an organizer's send is refused.
     """
+    problems: dict[str, str] = {}
     if subject and _STATUS_URL_VARIABLE.search(subject):
-        return "Keep {{status_url}} out of the subject; put it in the message."
+        problems["subject"] = (
+            "Keep {{status_url}} out of the subject; put it in the message."
+        )
     if not html_body or not _STATUS_URL_VARIABLE.search(html_body):
-        return "The message must include the link, {{status_url}}."
+        problems["html_body"] = "The message must include the link, {{status_url}}."
     if text_body and not _STATUS_URL_VARIABLE.search(text_body):
-        return "The plain-text message must include the link, {{status_url}}."
-    return None
+        problems["text_body"] = (
+            "The plain-text message must include the link, {{status_url}}."
+        )
+    return problems
 
 
 def is_never_scheduled(template_type: Any) -> bool:
@@ -4881,13 +4899,13 @@ class EmailTemplateService:
         if is_never_scheduled(template.template_type) and (
             {"subject", "html_body", "text_body"} & set(fields)
         ):
-            problem = status_link_template_problem(
+            problems = status_link_template_problems(
                 fields.get("subject", template.subject),
                 fields.get("html_body", template.html_body),
                 fields.get("text_body", template.text_body),
             )
-            if problem:
-                raise ValueError(problem)
+            if problems:
+                raise TemplateFieldsRefusedError(problems)
         if "html_body" in fields and is_always_sent(template.template_type):
             refused = protected_template_link_problems(fields["html_body"])
             if refused:
