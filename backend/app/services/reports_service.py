@@ -538,13 +538,8 @@ class ReportsService:
         # department's: bounded at its midnights rather than UTC's, which put an
         # evening event on the last day outside the range and dated it wrongly.
         tz = await resolve_reporting_timezone(self.db, organization_id)
-        # Only events that were held: a cancelled event or an unpublished draft
-        # has replies and no check-ins, and listing it added a 0% row to the
-        # average for a meeting that never took place.
         events_query = select(Event).where(
-            Event.organization_id == str(organization_id),
-            Event.is_cancelled.is_(False),
-            Event.is_draft.isnot(True),
+            Event.organization_id == str(organization_id)
         )
 
         range_start, range_end = local_range_utc(start_date, end_date, tz)
