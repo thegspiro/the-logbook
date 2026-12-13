@@ -1093,6 +1093,17 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
   const previewTab = main.getByRole('button', { name: 'Preview', exact: true });
   const email = page.frameLocator('iframe[title="Email template preview"]');
   const lastPreview = (id: string) => [...state.previews].reverse().find((p) => p.id === id)?.body;
+  // Toasts sit over the section bar. One stays while the pointer rests on it,
+  // so move the pointer away, let them all go, then bring the bar into view.
+  const toSection = async (name: string) => {
+    await page.mouse.move(SCREEN.width / 2, SCREEN.height * 0.75);
+    await expect(page.locator('[data-rht-toaster] [role="status"]')).toHaveCount(0, {
+      timeout: 15_000,
+    });
+    await sections.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    await page.waitForTimeout(800);
+    await tap(page, sections.getByRole('button', { name, exact: true }));
+  };
   const chip = (name: string) => main.getByRole('button', { name: `{{${name}}}`, exact: true });
 
   await row('Welcome Email').waitFor({ timeout: 15_000 });
@@ -1235,13 +1246,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
     });
 
     await shot('officers', async () => {
-      // The send-test toast sits over the section bar; let it go first. A
-      // toast stays while the pointer rests on it, so move the pointer away.
-      await page.mouse.move(SCREEN.width / 2, SCREEN.height * 0.75);
-      await expect(page.getByText('Test email sent to your inbox')).toBeHidden({ timeout: 15_000 });
-      await sections.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-      await page.waitForTimeout(800);
-      await tap(page, sections.getByRole('button', { name: 'Officers', exact: true }));
+      await toSection('Officers');
       await main.getByRole('heading', { name: 'Department Officers', level: 2 }).waitFor();
       const office = (label: string) =>
         main
@@ -1262,7 +1267,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
         .locator(`#footer-${i}-name`)
         .locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " card ")][1]');
     await shot('footers', async () => {
-      await tap(page, sections.getByRole('button', { name: 'Footers', exact: true }));
+      await toSection('Footers');
       await main.getByRole('heading', { name: 'Footers', level: 2 }).waitFor();
       await expect(main.locator('#footer-0-name')).toHaveValue('Internal — members');
       await expect(main.locator('#footer-1-name')).toHaveValue('Public — outside the department');
@@ -1315,7 +1320,7 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
 
     const footerSelect = main.locator('#template-footer');
     await shot('pick', async () => {
-      await tap(page, sections.getByRole('button', { name: 'Templates', exact: true }));
+      await toSection('Templates');
       await tap(page, editTab);
       await expect(footerSelect).toHaveValue('');
       await expect(footerSelect.locator('option').first()).toHaveText('Department default — Internal — members');
