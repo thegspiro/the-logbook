@@ -143,6 +143,45 @@ integration itself uses the standard `/api/v1/integrations/{id}/…` routes.
 
 ---
 
+## Reports to Google Sheets _(2026-12-12)_
+
+The same integration can send Reports page reports to a folder in a Shared
+Drive as Google Sheets. It is off until a folder is set.
+
+1. In Google Drive, create or choose a **Shared Drive** for reports (a folder
+   in someone's My Drive will not work: a service account cannot own files).
+2. Add the service account's email (`client_email` in its key file) to that
+   Shared Drive as a **Contributor**, or higher.
+3. On the Google Workspace card, select **Settings** and paste the folder's ID
+   or its whole `drive.google.com/drive/folders/…` address into **Reports
+   folder for Google Sheets**. Save, then select **Test**: it confirms the
+   folder is in a Shared Drive and the account can add to it.
+
+The Reports page then shows a **Google Sheets** button beside CSV, Excel and
+PDF, to anyone who can export that report. The sheet is the Excel download,
+converted by Drive, and the page links to it.
+
+- **No domain-wide delegation is added.** For this the service account signs
+  in as itself, not as the admin, and can reach only the Shared Drives it is a
+  member of. Delegation grants a scope to the key rather than to one user, so
+  adding a Drive scope there would let a leaked key read every user's Drive.
+- **Anyone with access to the Shared Drive can read what is sent there.** A
+  report that needs `members.view` in The Logbook is readable by every drive
+  member once it is in the drive, so choose the drive's membership with that
+  in mind.
+- The Logbook does not track, update or delete sheets after it creates them.
+  Each one is in the audit log as `report_exported` with its Drive file id.
+
+```
+GET    /api/v1/reports/google-sheets/status          # { available }: whether to show the button
+POST   /api/v1/reports/export/google-sheets          # Create the sheet; returns { file_id, url, row_count }
+```
+
+Both require `reports.view`; the POST also needs the source permission of a
+report that lists members' personal data, exactly as a download does.
+
+---
+
 ## When a Member Leaves or Returns
 
 | What happens in The Logbook                                      | Google account                                                                                                                            |

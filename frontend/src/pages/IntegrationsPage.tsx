@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { DialogPanel } from '../components/ux/DialogPanel';
+import { FormField } from '../components/ux/FormField';
 import { McpServiceKeyPanel } from '../components/integrations/McpServiceKeyPanel';
 import { McpOAuthPanel } from '../components/integrations/McpOAuthPanel';
 import { IcalFeedPanel } from '../components/integrations/IcalFeedPanel';
@@ -69,6 +70,7 @@ import {
   type GoogleWorkspaceAttentionItem,
 } from '../services/api';
 import type { McpStatus } from '../services/adminServices';
+import { driveFolderId, isDriveFolderId } from '../utils/driveFolderId';
 import { getErrorMessage } from '../utils/errorHandling';
 import { ConnectionStatus, EventType } from '../constants/enums';
 import { getEventTypeLabel } from '../utils/eventHelpers';
@@ -530,6 +532,12 @@ const IntegrationsPage: React.FC = () => {
   const [gwsDomain, setGwsDomain] = useState('');
   const [gwsOrgUnitPath, setGwsOrgUnitPath] = useState('/');
   const [gwsGroups, setGwsGroups] = useState('');
+  const [gwsSheetsFolder, setGwsSheetsFolder] = useState('');
+  const gwsSheetsFolderId = driveFolderId(gwsSheetsFolder);
+  const gwsSheetsFolderError =
+    gwsSheetsFolderId !== null && !isDriveFolderId(gwsSheetsFolderId)
+      ? "Not a Drive folder ID. Paste the folder's ID or its drive.google.com/drive/folders/… address. Until this is fixed, the saved folder is kept and your other changes still save."
+      : null;
   const [msTenantId, setMsTenantId] = useState('');
   const [msClientId, setMsClientId] = useState('');
   const [msClientSecret, setMsClientSecret] = useState('');
@@ -756,6 +764,7 @@ const IntegrationsPage: React.FC = () => {
         ? stored['group_emails'].filter((g): g is string => typeof g === 'string').join('\n')
         : ''
     );
+    setGwsSheetsFolder(typeof stored['sheets_folder_id'] === 'string' ? stored['sheets_folder_id'] : '');
     // The client secret is never echoed back either.
     setMsTenantId(typeof stored['tenant_id'] === 'string' ? stored['tenant_id'] : '');
     setMsClientId(typeof stored['client_id'] === 'string' ? stored['client_id'] : '');
@@ -842,6 +851,12 @@ const IntegrationsPage: React.FC = () => {
             .map((g) => g.trim())
             .filter(Boolean),
           suspend_on_retirement: suspendOnRetirement,
+          // null, not omitted, when emptied: that must clear a stored folder.
+          // A value the server would refuse is left out instead, so the stored
+          // folder is kept and the rest of the settings still save; the field
+          // stays flagged until it is fixed (single-save rule, KNOWN_LIMITATIONS
+          // "Forms — Save With an Error").
+          ...(gwsSheetsFolderError ? {} : { sheets_folder_id: driveFolderId(gwsSheetsFolder) }),
         };
       case 'microsoft-365':
         return {
@@ -962,6 +977,11 @@ const IntegrationsPage: React.FC = () => {
       }
     }
 
+    // The reports folder is left out of the save when it is not a folder id
+    // (getConfigFromForm). The rest saves, but the dialog stays open with the
+    // entry and its message, so the refusal is not lost on close.
+    const folderRefused = integration.integration_type === 'google-workspace' && gwsSheetsFolderError !== null;
+
     setSaving(integrationId, true);
     try {
       const updated = await integrationsService.updateIntegration(
@@ -969,6 +989,13 @@ const IntegrationsPage: React.FC = () => {
         getConfigFromForm(integration.integration_type)
       );
       setIntegrations((prev) => prev.map((i) => (i.id === integrationId ? updated : i)));
+      if (folderRefused) {
+        setMcpConfigVersion((v) => v + 1);
+        toast.error(
+          `${integration.name} settings saved, but not the reports folder: it is not a Drive folder ID. Fix it and save again.`
+        );
+        return;
+      }
       if (openModalRef.current === integrationId) {
         setShowConnectModal(null);
         resetFormState();
@@ -1858,6 +1885,32 @@ const IntegrationsPage: React.FC = () => {
                 </span>
               </span>
             </label>
+            <FormField
+              id="gws-sheets-folder"
+              label="Reports folder for Google Sheets"
+              optional
+              labelClassName={labelClass}
+              error={gwsSheetsFolderError}
+              hint={
+                <>
+                  Set this to add a Google Sheets button to the Reports page. Use a folder in a Shared Drive, and add
+                  the service account&apos;s email (from its key file) to that drive as a Contributor. The account signs
+                  in as itself to do this, so no domain-wide delegation is needed. Anyone with access to the drive can
+                  read the reports sent there. Leave blank to turn it off.
+                </>
+              }
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="text"
+                  value={gwsSheetsFolder}
+                  onChange={(e) => setGwsSheetsFolder(e.target.value)}
+                  placeholder="Folder ID or drive.google.com/drive/folders/… address"
+                  className={inputClass}
+                />
+              )}
+            </FormField>
             <p className="text-theme-text-muted text-xs">
               In the Google Admin console, open Security &rarr; API controls &rarr; Domain-wide delegation and authorize
               the service account&apos;s client ID for <code>https://www.googleapis.com/auth/admin.directory.user</code>{' '}
