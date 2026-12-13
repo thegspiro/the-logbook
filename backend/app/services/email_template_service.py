@@ -4957,12 +4957,13 @@ class EmailTemplateService:
         # was acknowledged with a 200 while the old address kept receiving
         # every copy. The endpoint pairs this with exclude_unset, so a key
         # that reaches here at all is one the client actually sent.
-        apply_updates(
-            template,
-            {k: v for k, v in fields.items() if k in allowed_fields},
-        )
+        writes = {k: v for k, v in fields.items() if k in allowed_fields}
+        apply_updates(template, writes)
 
-        template.updated_by = updated_by
+        # An update naming no field writes nothing, so it must not take the
+        # last edit from the member whose wording is still there.
+        if writes:
+            template.updated_by = updated_by
         await self.db.flush()
         # Refresh server-computed updated_at to avoid MissingGreenlet on
         # async lazy-load when Pydantic serializes the response.

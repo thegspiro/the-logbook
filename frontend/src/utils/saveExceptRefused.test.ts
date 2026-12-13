@@ -74,6 +74,24 @@ describe('saveExceptRefused', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it('throws a refusal that leaves nothing to save, without resending', async () => {
+    // An empty resend wrote nothing yet still recorded an edit: the template
+    // service stamped the editor and the audit log logged a save (Devin
+    // review on #5193).
+    const err = refusal('name');
+    const send = vi.fn().mockRejectedValueOnce(err).mockResolvedValueOnce('ok');
+
+    await expect(
+      saveExceptRefused<Field, string>({
+        payload: { name: 'A', notes: '' },
+        refused: { notes: 'Add a note.' },
+        send,
+        place,
+      })
+    ).rejects.toBe(err);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it('throws a failure that is not a 422', async () => {
     const err = new Error('offline');
     const send = vi.fn().mockRejectedValueOnce(err);

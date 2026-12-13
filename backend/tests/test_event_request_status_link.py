@@ -299,6 +299,35 @@ class TestSavingTheStatusLinkTemplate:
         assert [entry["field"] for entry in refused.value.detail] == [refused_field]
         assert "{{status_url}}" in refused.value.detail[0]["message"]
 
+    async def test_an_update_that_writes_nothing_does_not_claim_an_editor(
+        self, db_session
+    ):
+        # The editor once resent {} after its only change was refused, and
+        # the service recorded that member as the last to edit wording they
+        # never changed (Devin review on #5193).
+        org, officer = await _dept(db_session)
+        template = await self._template(
+            db_session, org, EmailTemplateType.EVENT_REQUEST_STATUS_LINK
+        )
+        template.updated_by = officer.id
+        await db_session.flush()
+        other = User(
+            organization_id=org.id,
+            username=f"other-{org.id[:8]}",
+            email=f"other-{org.id[:8]}@example.test",
+            first_name="Lee",
+            last_name="Park",
+            status=UserStatus.ACTIVE,
+        )
+        db_session.add(other)
+        await db_session.flush()
+
+        saved = await EmailTemplateService(db_session).update_template(
+            template.id, org.id, updated_by=other.id
+        )
+
+        assert saved.updated_by == officer.id
+
     async def test_an_edit_that_keeps_the_link_saves(self, db_session):
         org, officer = await _dept(db_session)
         template = await self._template(

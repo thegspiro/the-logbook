@@ -13,8 +13,9 @@
  *      of this form, add those to the refused set and send once more without
  *      them;
  *   3. anything else — a 422 naming a key the form does not show, a 403, a
- *      network failure, or a second refusal — is thrown to the caller, which
- *      reports it the way it reports any failed save.
+ *      network failure, a second refusal, or a refusal that leaves nothing to
+ *      send — is thrown to the caller, which reports it the way it reports
+ *      any failed save.
  *
  * Only for an update whose payload keys map one to one onto the form's
  * fields. An update that replaces a whole record (an agenda, a suggestion box)
@@ -67,7 +68,11 @@ export async function saveExceptRefused<K extends string, T>({
     // A refusal this form cannot point at is not one it can save around.
     if (!placed || fieldKeys.length === 0 || placed.unmatched.length > 0) throw err;
     const next = { ...refused, ...placed.fieldErrors };
-    return { result: await send(without(next)), refused: next };
+    const rest = without(next);
+    // Nothing left is nothing saved. An empty update is not a no-op: the
+    // backend stamps who edited and audits a save that changed nothing.
+    if (Object.keys(rest).length === 0) throw err;
+    return { result: await send(rest), refused: next };
   }
 }
 

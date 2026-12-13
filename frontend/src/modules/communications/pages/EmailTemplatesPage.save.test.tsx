@@ -165,6 +165,30 @@ describe('EmailTemplatesPage save (batch 24)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Template saved, except plain-text body.');
   });
 
+  it('sends nothing more when the server refuses the only change, and says nothing saved', async () => {
+    mockUpdateTemplate.mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: {
+          detail: [{ field: 'text_body', message: 'The plain-text message must include the link, {{status_url}}.' }],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<EmailTemplatesPage />);
+
+    await user.click(await screen.findByRole('button', { name: /Plain-Text Body/ }));
+    await user.type(screen.getByLabelText('Plain-text body'), 'Thanks for writing.');
+    await user.click(screen.getByRole('button', { name: /^Save$/ }));
+
+    const flagged = screen.getByLabelText('Plain-text body');
+    await waitFor(() => expect(flagged).toHaveAttribute('aria-invalid', 'true'));
+    expect(mockUpdateTemplate).toHaveBeenCalledTimes(1);
+    expect(flagged).toHaveValue('Thanks for writing.');
+    expect(screen.queryByText(/Template saved/)).not.toBeInTheDocument();
+    expect(mockToastSuccess).not.toHaveBeenCalled();
+  });
+
   it('says a failure no field answers for by the Save button, not in a toast', async () => {
     mockUpdateTemplate.mockRejectedValue({
       response: { status: 409, data: { detail: 'Someone else saved this first.' } },
