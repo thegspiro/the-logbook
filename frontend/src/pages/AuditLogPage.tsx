@@ -36,6 +36,15 @@ const SEVERITY_BADGE: Record<AuditSeverity, string> = {
   critical: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30',
 };
 
+/**
+ * Who an entry with no acting member is attributed to. A refused sign-in is
+ * audited with the member it matched, or none when the name matched no
+ * account, so an actor-less authentication entry is someone outside, not the
+ * server; everything else with no actor is the system's own work.
+ */
+const noActorLabel = (entry: AuditLogEntry): string =>
+  entry.event_category === 'authentication' ? 'no matching account' : 'system';
+
 const SEVERITY_ICON: Record<AuditSeverity, React.ReactNode> = {
   info: <Info className="h-3.5 w-3.5" aria-hidden="true" />,
   warning: <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />,
@@ -362,7 +371,7 @@ const AuditLogPage: React.FC = () => {
                     <span className="text-theme-text-secondary mt-3 grid gap-1 text-sm">
                       <span>{entry.timestamp ? formatDateTime(entry.timestamp, tz) : '—'}</span>
                       <span>
-                        {entry.username || 'system'} · {entry.event_category}
+                        {entry.username || noActorLabel(entry)} · {entry.event_category}
                       </span>
                     </span>
                   </button>
@@ -464,7 +473,9 @@ const AuditLogPage: React.FC = () => {
                           {entry.event_category}
                         </td>
                         <td data-label="User" className="text-theme-text-secondary px-4 py-3 text-sm">
-                          {entry.username || <span className="text-theme-text-muted italic">system</span>}
+                          {entry.username || (
+                            <span className="text-theme-text-muted italic">{noActorLabel(entry)}</span>
+                          )}
                         </td>
                         <td
                           data-label="IP"
