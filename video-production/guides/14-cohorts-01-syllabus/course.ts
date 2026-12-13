@@ -75,7 +75,7 @@ export const LOCATIONS = [
 export type CourseClassRow = ReturnType<typeof courseClass>;
 
 export const courseClass = (index: number, dayOffset: number, extra: Record<string, unknown> = {}) => {
-  const [classCourseId, name, code, credit, section] = SUBJECTS[index] ?? SUBJECTS[0]!;
+  const [classCourseId, name, code, , section] = SUBJECTS[index] ?? SUBJECTS[0]!;
   return {
     id: `cls-${index + 1}`,
     organization_id: 'org-1',
