@@ -23,7 +23,14 @@ from app.api.public.forms import submit_public_form
 from app.api.v1.endpoints import event_requests as event_requests_endpoint
 from app.api.v1.endpoints.event_requests import submit_public_event_request
 from app.models.event_request import EventRequest
-from app.models.forms import FieldType, Form, FormField, FormStatus, FormSubmission
+from app.models.forms import (
+    FieldType,
+    Form,
+    FormField,
+    FormStatus,
+    FormSubmission,
+    IntegrationType,
+)
 from app.schemas.event_request import EventRequestCreate
 from app.schemas.forms import PublicFormSubmissionCreate
 from app.services.forms_service import FormsService
@@ -220,6 +227,86 @@ class TestPublicFormRepeats:
         assert second.id == first.id
         assert len(calls) == 2
         assert await _form_rows(db_session, form) == 1
+
+    async def test_a_repeat_finishes_an_integration_that_never_completed(
+        self, db_session, form_cap
+    ):
+        # The submission is committed before its integration runs. If that
+        # run fails (a deadlock on its commit), the visitor is told so and
+        # retries; the retry must file the request, not just report the
+        # stored submission as a success.
+        form = await _open_form(db_session, await _org(db_session))
+        form.integration_type = IntegrationType.EVENT_REQUEST
+        await db_session.flush()
+
+        form_id, slug, field_id = form.id, form.public_slug, str(form.fields[0].id)
+
+        async def submit():
+            return await submit_public_form(
+                slug=slug,
+                submission=PublicFormSubmissionCreate(
+                    data={field_id: "Pat Visitor"}, submission_key=KEY
+                ),
+                request=_request(),
+                db=db_session,
+                current_user=None,
+            )
+
+        integrations = AsyncMock(side_effect=[RuntimeError("deadlock"), None])
+        with patch.object(FormsService, "_process_integrations", integrations):
+            with pytest.raises(HTTPException):
+                await submit()
+            second = await submit()
+
+        rows = (
+            await db_session.execute(
+                select(func.count())
+                .select_from(FormSubmission)
+                .where(FormSubmission.form_id == form_id)
+            )
+        ).scalar_one()
+        assert rows == 1
+        assert integrations.await_count == 2
+        retried = integrations.await_args_list[1]
+        assert str(retried.args[0].id) == str(second.id)
+        assert retried.kwargs["reprocessing"] is True
+
+    async def test_a_repeat_does_not_rerun_a_finished_integration(
+        self, db_session, form_cap
+    ):
+        form = await _open_form(db_session, await _org(db_session))
+        form.integration_type = IntegrationType.EVENT_REQUEST
+        await db_session.flush()
+
+        async def finish(self, submission, form, **kwargs):
+            submission.integration_processed = True
+            submission.integration_result = {"event_request": {"success": True}}
+            await self.db.commit()
+
+        with patch.object(
+            FormsService, "_process_integrations", autospec=True, side_effect=finish
+        ) as integrations:
+            await _submit_form(db_session, form, KEY)
+            await _submit_form(db_session, form, KEY)
+
+        assert integrations.await_count == 1
+
+    def test_only_a_form_with_an_integration_to_run_counts(self):
+        from types import SimpleNamespace
+
+        def row(active, kind=IntegrationType.EVENT_REQUEST):
+            return SimpleNamespace(is_active=active, integration_type=kind)
+
+        def form(int_type=None, rows=()):
+            return SimpleNamespace(integration_type=int_type, integrations=list(rows))
+
+        run = FormsService._has_integration_to_run
+        assert run(form()) is False
+        assert run(form(rows=[row(False)])) is False
+        assert run(form(rows=[row(True)])) is True
+        assert run(form(IntegrationType.EVENT_REQUEST)) is True
+        assert run(form(IntegrationType.EVENT_REQUEST, [row(False)])) is False
+        assert run(form(IntegrationType.EVENT_REQUEST, [row(True)])) is True
 
     async def test_the_key_is_stored_as_its_digest(self, db_session, form_cap):
         # The key is a bearer secret for the first submission's reply, so a

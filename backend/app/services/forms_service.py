@@ -1880,7 +1880,7 @@ class FormsService:
             if key_digest:
                 prior = await self._submission_by_key(slug, key_digest, submitted_by)
                 if prior is not None:
-                    return prior, None
+                    return await self._answer_repeat(slug, prior, submitted_by)
             try:
                 submission, form, error = await self._create_public_submission(
                     slug=slug,
@@ -1901,14 +1901,14 @@ class FormsService:
                 prior = await self._submission_by_key(slug, key_digest, submitted_by)
                 if prior is None:
                     raise
-                return prior, None
+                return await self._answer_repeat(slug, prior, submitted_by)
             if error:
                 if key_digest:
                     prior = await self._submission_by_key(
                         slug, key_digest, submitted_by, lock=True
                     )
                     if prior is not None:
-                        return prior, None
+                        return await self._answer_repeat(slug, prior, submitted_by)
                 return None, error
             if submission is None:
                 # Caught by the honeypot: nothing stored, and the caller
@@ -1941,6 +1941,63 @@ class FormsService:
         except Exception as e:
             await self.db.rollback()
             return None, safe_error_detail(e)
+
+    @staticmethod
+    def _has_integration_to_run(form: Form) -> bool:
+        """Whether ``_process_integrations`` would run anything for *form*.
+
+        Mirrors its two paths: an active ``FormIntegration`` row, or a
+        form-level ``integration_type`` that no switched-off row of the same
+        type disables. A form with neither never marks a submission
+        processed, so it must not count as unfinished.
+        """
+        rows = form.integrations or []
+        if any(i.is_active for i in rows):
+            return True
+        int_type = getattr(form, "integration_type", None)
+        if not int_type:
+            return False
+        return not any(
+            getattr(i.integration_type, "value", i.integration_type) == int_type
+            for i in rows
+        )
+
+    async def _answer_repeat(
+        self, slug: str, prior: FormSubmission, submitted_by: Optional[str]
+    ) -> Tuple[Optional[FormSubmission], Optional[str]]:
+        """The answer to a repeat of *prior*: the first submission itself.
+
+        The submission is committed before its integrations run, so a failed
+        run — a deadlock on the integration's own commit — leaves it stored
+        with ``integration_processed`` false, and the visitor was told the
+        submission failed. Their retry lands here. Reporting the stored row as
+        a success would leave the department with no event request, prospect
+        or registration and the visitor believing it went through, so the
+        unfinished integrations are run first, the way the Reprocess button
+        runs them: ``reprocessing=True`` makes an event request already filed
+        the result rather than a second one. The row is locked and read again
+        so two repeats arriving together run them once. If the run fails
+        again, the error propagates and the visitor is told to retry.
+        """
+        if prior.integration_processed:
+            return prior, None
+        form = await self.get_form_by_slug(slug)
+        if form is None or not self._has_integration_to_run(form):
+            return prior, None
+        locked = (
+            await self.db.execute(
+                select(FormSubmission)
+                .where(FormSubmission.id == prior.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+        if locked.integration_processed:
+            return locked, None
+        await self._process_integrations(
+            locked, form, is_public=submitted_by is None, reprocessing=True
+        )
+        return locked, None
 
     async def _submission_by_key(
         self,
