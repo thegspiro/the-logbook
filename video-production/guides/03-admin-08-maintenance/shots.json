@@ -65,7 +65,7 @@
     },
     {
       "id": "backup-drill",
-      "say": "Every seventh backup, it loads the copy into a scratch database, checks the tables came back, and deletes it. If a backup or that check fails, only the backup service's log says so, so read it each week."
+      "say": "Every seventh backup, it loads the copy into a scratch database, checks the tables came back, and deletes it. If a backup or that check fails, a red notice like these says the last backup failed, and another appears if no backup has run for two days. The backup service's log says why."
     },
     {
       "id": "backup-encrypt",

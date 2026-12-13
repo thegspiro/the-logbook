@@ -39,8 +39,10 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * - The backup sidecar (docker-compose.prod.yml, scripts/backup-sidecar.sh)
  *   runs at BACKUP_TIME (02:00 UTC), keeps BACKUP_RETENTION_DAYS (30) and
  *   drills every VERIFY_EVERY_N_BACKUPS (7) runs. A failed run or drill is
- *   reported only in its own log: GET /system-notices reports an unencrypted
- *   backup, never a failed one.
+ *   recorded in the sidecar's status file, and GET /system-notices then
+ *   reports "The last backup failed"; no recorded run for 48 hours reports
+ *   "No backup has run for two days". The film shows neither, so its
+ *   narration names them while the dashboard's backup notices are on screen.
  * - "Backups are not encrypted" and "Confirm the encryption key is stored
  *   somewhere safe" are the real notices (services/system_notices.py,
  *   endpoints/system_notices.py). The confirmation posts the fingerprint the
