@@ -5664,7 +5664,9 @@ export const SHOTS = [
     },
   )),
   eventScreenshot("04-170-apparatus-message-crew", 2231, {
-    route: "/events", selector: '[role="dialog"]', expect: "Send to crew",
+    // The panel, not the full-screen [role="dialog"] wrapper, so the shot is
+    // the dialog alone rather than the whole page behind it.
+    route: "/events", selector: '[data-testid="modal-panel"]', expect: "Send to crew",
     anchor: "__placed-by-hand-04-170__",
     alt: "Message crew, with a note to the night's three crew members typed in, explains it goes to this night's crew by email and in the app",
     beforeNavigate: demoApparatusCrew(false),
