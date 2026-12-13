@@ -638,6 +638,16 @@ export interface EmailFooterContactDetails {
   mailing_address: string;
 }
 
+/**
+ * How the department's mail picks light or dark: `auto` follows each reader's
+ * device or mail app, `light` sends the light rendering only.
+ */
+export type EmailAppearanceChoice = 'auto' | 'light';
+
+export interface EmailAppearance {
+  appearance: EmailAppearanceChoice;
+}
+
 export interface EmailFooterLibrary {
   default_key: string;
   footers: EmailFooter[];

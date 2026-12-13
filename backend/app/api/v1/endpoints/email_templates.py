@@ -46,6 +46,7 @@ from app.models.email_template import (
 from app.models.user import Organization, User
 from app.schemas.base import as_utc
 from app.schemas.email_template import (
+    EmailAppearance,
     EmailAttachmentResponse,
     EmailFooterContactDetails,
     EmailFooterLibrary,
@@ -66,7 +67,7 @@ from app.schemas.email_template import (
     ScheduledEmailResponse,
     ScheduledEmailUpdate,
 )
-from app.services import email_footers
+from app.services import email_footers, email_theme
 from app.services import file_storage_service as file_storage
 from app.services.email_policy import (
     EMAIL_POLICIES,
@@ -493,6 +494,59 @@ async def update_email_footers(
         len(payload.footers),
     )
     return await _footer_library_response(db, current_user.organization_id)
+
+
+@router.get("/appearance", response_model=EmailAppearance)
+async def get_email_appearance(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("settings.manage", "organization.update_settings")
+    ),
+):
+    """Whether the department's mail follows each reader's light/dark mode.
+
+    Requires: settings.manage or organization.update_settings permission.
+    """
+    organization = await db.get(Organization, str(current_user.organization_id))
+    return EmailAppearance(appearance=email_theme.read_email_appearance(organization))
+
+
+@router.put("/appearance", response_model=EmailAppearance)
+async def update_email_appearance(
+    payload: EmailAppearance,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("settings.manage", "organization.update_settings")
+    ),
+):
+    """Choose whether mail follows each reader's mode or is always light.
+
+    Requires: settings.manage or organization.update_settings permission.
+    """
+    organization = await _locked_org(db, current_user)
+    before = email_theme.read_email_appearance(organization)
+    # Deep copy for the same reason as the footer save: see CLAUDE.md
+    # pitfall 12.
+    settings = copy.deepcopy(organization.settings or {})
+    settings[email_theme.ORG_SETTINGS_APPEARANCE_KEY] = payload.appearance
+    organization.settings = settings
+    await db.commit()
+    await log_audit_event(
+        db=db,
+        event_type="email_appearance_updated",
+        event_category="settings",
+        severity="info",
+        event_data={"before": before, "after": payload.appearance},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    logger.info(
+        "Email appearance set org={} by={} to={}",
+        current_user.organization_id,
+        current_user.id,
+        payload.appearance,
+    )
+    return EmailAppearance(appearance=payload.appearance)
 
 
 async def _with_list_metadata(
@@ -1082,6 +1136,11 @@ async def preview_email_template(
     # document showed a layout no recipient would actually get.
     from app.services.email_service import inline_email_css
 
+    # And the department's light/dark choice, as EmailService applies it: a
+    # department sending light only should not be offered a dark preview.
+    html_body = email_theme.apply_email_appearance(
+        html_body, email_theme.read_email_appearance(organization)
+    )
     return EmailTemplatePreviewResponse(
         subject=subject,
         html_body=inline_email_css(html_body),

@@ -2,10 +2,10 @@
  * The monthly training emails section of the compliance configuration page.
  *
  * The three cards edit the `monthly_emails` the page saves with its Save
- * button; the "Required" checkbox writes the member email policy at once,
- * and only for someone who may change it. Turning the chief's email on makes
- * it required, so a chief cannot opt out of the escalation the department
- * asked for.
+ * button; the "Required" checkbox edits the page's draft of the member email
+ * policy, which the page writes on Save, and only for someone who may change
+ * it. Turning the chief's email on makes it required, so a chief cannot opt
+ * out of the escalation the department asked for.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -29,6 +29,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import MonthlyEmailsSettings from './MonthlyEmailsSettings';
+import { reachesNobody } from './monthlyEmailsRecipients';
 import { DEFAULT_MONTHLY_EMAILS } from './monthlyEmailsDefaults';
 import type { MonthlyEmailsSettings as Settings } from '../../types/training';
 
@@ -48,7 +49,7 @@ interface Overrides {
 
 function setup(overrides: Overrides = {}) {
   const onChange = vi.fn();
-  const onToggleRequired = vi.fn().mockResolvedValue(undefined);
+  const onRequiredChange = vi.fn();
   render(
     <MonthlyEmailsSettings
       value={overrides.value ?? DEFAULT_MONTHLY_EMAILS}
@@ -56,12 +57,12 @@ function setup(overrides: Overrides = {}) {
       canEditRequired={overrides.canEditRequired ?? true}
       canPreviewNamedReports={overrides.canPreviewNamedReports ?? true}
       requiredKinds={overrides.requiredKinds ?? []}
-      onToggleRequired={onToggleRequired}
+      onRequiredChange={onRequiredChange}
       positions={positions}
       escalatingRequirements={overrides.escalatingRequirements ?? []}
     />
   );
-  return { onChange, onToggleRequired };
+  return { onChange, onRequiredChange };
 }
 
 describe('MonthlyEmailsSettings', () => {
@@ -97,29 +98,29 @@ describe('MonthlyEmailsSettings', () => {
     expect(screen.getAllByText('Changed on Member Emails & Texts by an administrator')).not.toHaveLength(0);
   });
 
-  it('the Required checkbox saves at once', async () => {
-    const { onToggleRequired } = setup({ requiredKinds: ['monthly_training_summary'] });
+  it('the Required checkbox reports the change to the page', async () => {
+    const { onRequiredChange } = setup({ requiredKinds: ['monthly_training_summary'] });
     const boxes = screen.getAllByRole('checkbox', { name: /^Required/ });
     expect(boxes[0]).toBeChecked();
     await userEvent.click(boxes[1] as HTMLElement);
-    expect(onToggleRequired).toHaveBeenCalledWith('training_officer_monthly_report', true);
+    expect(onRequiredChange).toHaveBeenCalledWith('training_officer_monthly_report', true);
   });
 
   it('turning the chief email on makes it required, once', async () => {
-    const { onChange, onToggleRequired } = setup();
+    const { onChange, onRequiredChange } = setup();
     await userEvent.click(screen.getByRole('switch', { name: "Chief's escalation" }));
     expect(onChange).toHaveBeenCalledWith({
       ...DEFAULT_MONTHLY_EMAILS,
       chiefEscalation: { ...DEFAULT_MONTHLY_EMAILS.chiefEscalation, enabled: true },
     });
-    expect(onToggleRequired).toHaveBeenCalledTimes(1);
-    expect(onToggleRequired).toHaveBeenCalledWith('chief_training_escalation', true);
+    expect(onRequiredChange).toHaveBeenCalledTimes(1);
+    expect(onRequiredChange).toHaveBeenCalledWith('chief_training_escalation', true);
   });
 
   it('does not touch the policy when the chief email is already required', async () => {
-    const { onToggleRequired } = setup({ requiredKinds: ['chief_training_escalation'] });
+    const { onRequiredChange } = setup({ requiredKinds: ['chief_training_escalation'] });
     await userEvent.click(screen.getByRole('switch', { name: "Chief's escalation" }));
-    expect(onToggleRequired).not.toHaveBeenCalled();
+    expect(onRequiredChange).not.toHaveBeenCalled();
   });
 
   it('sends a preview and shows what the server said', async () => {
@@ -213,5 +214,31 @@ describe('MonthlyEmailsSettings', () => {
 
     await userEvent.click(buttons[0] as HTMLElement);
     expect(mockPreview).toHaveBeenCalledWith('member_summary');
+  });
+});
+
+describe('reachesNobody', () => {
+  const options = [
+    { key: 'training_officer', label: 'Training Officer', holders: 2, offices: ['training_officer'] },
+    { key: 'fire_chief', label: 'Fire Chief', holders: 0, offices: ['chief'] },
+    { key: 'chief', label: 'Chief', holders: 0, offices: ['chief'] },
+    { key: 'captain', label: 'Captain', holders: 1, offices: [] },
+  ];
+
+  it('is true when every position an office key expands to is empty', () => {
+    expect(reachesNobody(['chief'], options)).toBe(true);
+  });
+
+  it('is false when one selected position has a holder', () => {
+    expect(reachesNobody(['chief', 'captain'], options)).toBe(false);
+  });
+
+  it('is true for a key that names no position at all', () => {
+    expect(reachesNobody(['quartermaster'], options)).toBe(true);
+  });
+
+  it('says nothing without a position list or a count', () => {
+    expect(reachesNobody(['chief'], [])).toBe(false);
+    expect(reachesNobody(['captain'], [{ key: 'captain', label: 'Captain' }])).toBe(false);
   });
 });

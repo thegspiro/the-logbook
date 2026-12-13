@@ -7,12 +7,13 @@ and compliance report generation/retrieval.
 
 from typing import Any, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.security_middleware import check_rate_limit
 from app.core.utils import ensure_found, handle_service_errors
 from app.schemas.compliance_config import (
     ComplianceConfigCreate,
@@ -130,10 +131,16 @@ async def update_compliance_config(
 # The previews that list members by name; see preview_monthly_training_email.
 NAMED_REPORT_KINDS = frozenset({"officer_report", "chief_escalation"})
 
+# Each preview is an email under the department's name. Twenty an hour per
+# member covers previewing every kind after several rounds of changes; the
+# button is not to be a way to mail as fast as it can be clicked.
+_PREVIEWS_PER_HOUR = 20
+
 
 @router.post("/monthly-emails/preview", response_model=MonthlyEmailPreviewResponse)
 async def preview_monthly_training_email(
     data: MonthlyEmailPreviewRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_permission("settings.manage", "compliance.manage")),
 ):
@@ -144,7 +151,7 @@ async def preview_monthly_training_email(
     ``training.manage``: they name members and their compliance, which the
     compliance matrix shows only with that permission (owner decision
     2026-12-10). The preview goes to the caller alone and records nothing
-    that the real send reads.
+    that the real send reads. Each member may send twenty previews an hour.
 
     **Requires permission: settings.manage or compliance.manage**
     """
@@ -158,6 +165,15 @@ async def preview_monthly_training_email(
                 "members' compliance by name"
             ),
         )
+    # After the permission check, so a refused request spends nothing.
+    await check_rate_limit(
+        request,
+        max_requests=_PREVIEWS_PER_HOUR,
+        window_seconds=3600,
+        lockout_seconds=0,
+        scope="monthly_training_email_preview",
+        account=str(current_user.id),
+    )
     async with handle_service_errors("Failed to send the preview"):
         org = ensure_found(
             await OrganizationService(db).get_organization(
