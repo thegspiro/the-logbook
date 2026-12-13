@@ -628,7 +628,7 @@ async def check_email_settings(
             success=False,
             message=(
                 "No email platform selected. Choose Gmail, Microsoft 365, "
-                "Self-Hosted SMTP or Cloudflare before testing."
+                "SMTP (any provider) or Cloudflare before testing."
             ),
         )
 
